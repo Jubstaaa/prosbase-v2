@@ -1,0 +1,144 @@
+import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique } from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
+import { summoners } from './summoners.ts'
+import { champions } from './game-data.ts'
+
+export const matchList = pgTable('summoners_match_list', {
+    id: serial('id').primaryKey(),
+    matchId: varchar('match_id', { length: 128 }).unique().notNull(),
+    region: varchar('region', { length: 128 }).notNull(),
+    queueId: integer('queue_id'),
+    isFetchedMatchInfo: boolean('is_fetched_match_info').default(false),
+    isFetchedMatchTimeline: boolean('is_fetched_match_timeline').default(false),
+    gameStartTime: timestamp('game_start_time'),
+    gameDurationMinutes: integer('game_duration_minutes'),
+    gameDurationSeconds: integer('game_duration_seconds'),
+    gameVersion: varchar('game_version', { length: 128 }),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at'),
+}, (table) => [
+    index('match_list_region_idx').on(table.region),
+    index('match_list_version_idx').on(table.gameVersion),
+    index('match_list_fetched_info_idx').on(table.isFetchedMatchInfo),
+    index('match_list_fetched_timeline_idx').on(table.isFetchedMatchTimeline),
+    index('match_list_duration_idx').on(table.gameDurationMinutes),
+])
+
+export const matchInfo = pgTable('summoners_match_info', {
+    id: serial('id').primaryKey(),
+    gameName: varchar('game_name', { length: 50 }),
+    tagLine: varchar('tag_line', { length: 50 }),
+    champLevel: integer('champ_level'),
+    item0: integer('item0'),
+    item1: integer('item1'),
+    item2: integer('item2'),
+    item3: integer('item3'),
+    item4: integer('item4'),
+    item5: integer('item5'),
+    item6: integer('item6'),
+    teamPosition: varchar('team_position', { length: 20 }),
+    doubleKills: integer('double_kills'),
+    pentaKills: integer('penta_kills'),
+    quadraKills: integer('quadra_kills'),
+    tripleKills: integer('triple_kills'),
+    deaths: integer('deaths'),
+    kills: integer('kills'),
+    assists: integer('assists'),
+    goldEarned: integer('gold_earned'),
+    totalMinionsKilled: integer('total_minions_killed'),
+    totalAllyJungleMinionsKilled: integer('total_ally_jungle_minions_killed'),
+    totalEnemyJungleMinionsKilled: integer('total_enemy_jungle_minions_killed'),
+    totalDamageDealt: integer('total_damage_dealt'),
+    totalDamageDealtToChampions: integer('total_damage_dealt_to_champions'),
+    totalDamageTaken: integer('total_damage_taken'),
+    wardsKilled: integer('wards_killed'),
+    wardsPlaced: integer('wards_placed'),
+    runeDefense: integer('rune_defense'),
+    runeFlex: integer('rune_flex'),
+    runeOffense: integer('rune_offense'),
+    primaryStyle: integer('primary_style'),
+    primaryPerk1: integer('primary_perk1'),
+    primaryPerk2: integer('primary_perk2'),
+    primaryPerk3: integer('primary_perk3'),
+    primaryPerk4: integer('primary_perk4'),
+    subStyle: integer('sub_style'),
+    subPerk1: integer('sub_perk1'),
+    subPerk2: integer('sub_perk2'),
+    summoner1Casts: integer('summoner1_casts'),
+    summoner2Casts: integer('summoner2_casts'),
+    summoner1Id: integer('summoner1_id'),
+    summoner2Id: integer('summoner2_id'),
+    kda: real('kda'),
+    goldPerMinute: real('gold_per_minute'),
+    damagePerMinute: real('damage_per_minute'),
+    matchListId: integer('summoners_match_list_id').references(() => matchList.id),
+    summonerId: integer('summoner_id').references(() => summoners.id, { onDelete: 'cascade' }),
+    championId: integer('champion_id').references(() => champions.id),
+    teamId: integer('team_id'),
+    visionScore: integer('vision_score'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at'),
+}, (table) => [
+    unique('match_info_unique').on(table.matchListId, table.summonerId),
+    index('match_info_created_idx').on(table.createdAt),
+    index('match_info_penta_idx').on(table.pentaKills),
+    index('match_info_match_list_idx').on(table.matchListId),
+    index('match_info_position_idx').on(table.teamPosition),
+    index('match_info_summoner_idx').on(table.summonerId),
+    index('match_info_champion_idx').on(table.championId),
+    index('match_info_team_compound_idx').on(table.teamId, table.matchListId),
+])
+
+export const teamMatchInfo = pgTable('teams_match_info', {
+    id: serial('id').primaryKey(),
+    teamId: integer('team_id'),
+    matchListId: integer('summoners_match_list_id').references(() => matchList.id),
+    baronKills: integer('baron_kills'),
+    inhibitorKills: integer('inhibitor_kills'),
+    towerKills: integer('tower_kills'),
+    dragonKills: integer('dragon_kills'),
+    win: boolean('win'),
+    ban1: integer('ban1'),
+    ban2: integer('ban2'),
+    ban3: integer('ban3'),
+    ban4: integer('ban4'),
+    ban5: integer('ban5'),
+    riftHeraldKills: integer('rift_herald_kills'),
+    voidMonsterKills: integer('void_monster_kills'),
+    createdAt: timestamp('created_at').defaultNow(),
+    updatedAt: timestamp('updated_at'),
+}, (table) => [
+    unique('team_match_unique').on(table.teamId, table.matchListId),
+    index('team_match_list_idx').on(table.matchListId),
+])
+
+export const matchListSummoner = pgTable('summoners_match_list_summoner', {
+    id: serial('id').primaryKey(),
+    matchListId: integer('summoners_match_list_id').references(() => matchList.id, { onDelete: 'cascade' }).notNull(),
+    summonerId: integer('summoner_id').references(() => summoners.id).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at'),
+}, (table) => [
+    unique('match_list_summoner_unique').on(table.matchListId, table.summonerId),
+])
+
+export const matchListRelations = relations(matchList, ({ many }) => ({
+    teamInfos: many(teamMatchInfo),
+    matchListSummoners: many(matchListSummoner),
+}))
+
+export const matchInfoRelations = relations(matchInfo, ({ one }) => ({
+    matchList: one(matchList, { fields: [matchInfo.matchListId], references: [matchList.id] }),
+    summoner: one(summoners, { fields: [matchInfo.summonerId], references: [summoners.id] }),
+    champion: one(champions, { fields: [matchInfo.championId], references: [champions.id] }),
+}))
+
+export const teamMatchInfoRelations = relations(teamMatchInfo, ({ one, many }) => ({
+    matchList: one(matchList, { fields: [teamMatchInfo.matchListId], references: [matchList.id] }),
+    playerInfos: many(matchInfo),
+}))
+
+export const matchListSummonerRelations = relations(matchListSummoner, ({ one }) => ({
+    matchList: one(matchList, { fields: [matchListSummoner.matchListId], references: [matchList.id] }),
+    summoner: one(summoners, { fields: [matchListSummoner.summonerId], references: [summoners.id] }),
+}))
