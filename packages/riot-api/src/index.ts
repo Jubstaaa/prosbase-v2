@@ -1,16 +1,122 @@
-export { getAccountByRiotId, getAccountByPuuid } from './endpoints/account.ts'
-export { getSummonerByPuuid } from './endpoints/summoner.ts'
-export { getLeagueEntriesByPuuid, getChallengerLeague, getGrandmasterLeague, getMasterLeague, getSummonerBySummonerId } from './endpoints/league.ts'
-export { getMatchIdsByPuuid, getMatchById, getMatchTimeline } from './endpoints/match.ts'
-export { getActiveGame } from './endpoints/spectator.ts'
-export { fetchWithRateLimit } from './rate-limiter.ts'
-export {
-    getLatestVersion,
-    getProfileIconUrl,
-    getChampionImageUrl,
-    getItemImageUrl,
-    getSpellImageUrl,
-    getChampionsData,
-    getItemsData,
-    getRunesData,
-} from './ddragon.ts'
+import { Constants } from 'twisted'
+import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } from './client.ts'
+import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchResponse, RiotMatchTimeline, RiotActiveGame } from '@prosbase/types'
+import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
+
+export async function getAccountByRiotId(
+    gameName: string,
+    tagLine: string,
+    region = 'euw1',
+): Promise<RiotAccountResponse> {
+    const api = getRiotApi()
+    const { response } = await api.Account.getByRiotId(gameName, tagLine, toAccountRegionGroup(region))
+    return response as RiotAccountResponse
+}
+
+export async function getAccountByPuuid(
+    puuid: string,
+    region = 'euw1',
+): Promise<RiotAccountResponse> {
+    const api = getRiotApi()
+    const { response } = await api.Account.getByPUUID(puuid, toAccountRegionGroup(region))
+    return response as RiotAccountResponse
+}
+
+export async function getSummonerByPuuid(
+    puuid: string,
+    region: string,
+): Promise<RiotSummonerResponse> {
+    const api = getLolApi()
+    const { response } = await api.Summoner.getByPUUID(puuid, toRegion(region))
+    return response as unknown as RiotSummonerResponse
+}
+
+export async function getLeagueEntriesByPuuid(
+    puuid: string,
+    region: string,
+): Promise<RiotLeagueEntry[]> {
+    const api = getLolApi()
+    const { response } = await api.League.byPUUID(puuid, toRegion(region))
+    return response as unknown as RiotLeagueEntry[]
+}
+
+export async function getChallengerLeague(
+    region: string,
+): Promise<RiotChallengerLeague> {
+    const api = getLolApi()
+    const { response } = await api.League.getChallengerLeaguesByQueue(
+        Constants.Queues.RANKED_SOLO_5x5,
+        toRegion(region),
+    )
+    return response as unknown as RiotChallengerLeague
+}
+
+export async function getGrandmasterLeague(
+    region: string,
+): Promise<RiotChallengerLeague> {
+    const api = getLolApi()
+    const { response } = await api.League.getGrandMasterLeagueByQueue(
+        Constants.Queues.RANKED_SOLO_5x5,
+        toRegion(region),
+    )
+    return response as unknown as RiotChallengerLeague
+}
+
+export async function getMasterLeague(
+    region: string,
+): Promise<RiotChallengerLeague> {
+    const api = getLolApi()
+    const { response } = await api.League.getMasterLeagueByQueue(
+        Constants.Queues.RANKED_SOLO_5x5,
+        toRegion(region),
+    )
+    return response as unknown as RiotChallengerLeague
+}
+
+export async function getMatchIdsByPuuid(
+    puuid: string,
+    region: string,
+    count = 5,
+): Promise<string[]> {
+    const api = getLolApi()
+    const { response } = await api.MatchV5.list(puuid, toRegionGroup(region), {
+        queue: RANKED_SOLO_QUEUE_ID,
+        count,
+    })
+    return response
+}
+
+export async function getMatchById(
+    matchId: string,
+    region: string,
+): Promise<RiotMatchResponse> {
+    const api = getLolApi()
+    const { response } = await api.MatchV5.get(matchId, toRegionGroup(region))
+    return response as unknown as RiotMatchResponse
+}
+
+export async function getMatchTimeline(
+    matchId: string,
+    region: string,
+): Promise<RiotMatchTimeline> {
+    const api = getLolApi()
+    const { response } = await api.MatchV5.timeline(matchId, toRegionGroup(region))
+    return response as unknown as RiotMatchTimeline
+}
+
+export async function getActiveGame(
+    puuid: string,
+    region: string,
+): Promise<RiotActiveGame | null> {
+    const api = getLolApi()
+    try {
+        const result = await api.SpectatorV5.activeGame(puuid, toRegion(region))
+        if ('response' in result) {
+            return result.response as unknown as RiotActiveGame
+        }
+        return null
+    } catch {
+        return null
+    }
+}
+

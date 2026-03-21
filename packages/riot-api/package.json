@@ -5,6 +5,7 @@
     "main": "./src/index.ts",
     "types": "./src/index.ts",
     "dependencies": {
-        "@prosbase/types": "workspace:*"
+        "@prosbase/types": "workspace:*",
+        "twisted": "^1.72.2"
     }
 }

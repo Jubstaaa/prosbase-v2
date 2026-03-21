@@ -1,7 +1,6 @@
 import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { summoners } from './summoners.ts'
-import { champions } from './game-data.ts'
 
 export const matchList = pgTable('summoners_match_list', {
     id: serial('id').primaryKey(),
@@ -72,8 +71,8 @@ export const matchInfo = pgTable('summoners_match_info', {
     goldPerMinute: real('gold_per_minute'),
     damagePerMinute: real('damage_per_minute'),
     matchListId: integer('summoners_match_list_id').references(() => matchList.id),
-    summonerId: integer('summoner_id').references(() => summoners.id, { onDelete: 'cascade' }),
-    championId: integer('champion_id').references(() => champions.id),
+    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id, { onDelete: 'cascade' }),
+    championId: integer('champion_id'),
     teamId: integer('team_id'),
     visionScore: integer('vision_score'),
     createdAt: timestamp('created_at').defaultNow(),
@@ -115,7 +114,7 @@ export const teamMatchInfo = pgTable('teams_match_info', {
 export const matchListSummoner = pgTable('summoners_match_list_summoner', {
     id: serial('id').primaryKey(),
     matchListId: integer('summoners_match_list_id').references(() => matchList.id, { onDelete: 'cascade' }).notNull(),
-    summonerId: integer('summoner_id').references(() => summoners.id).notNull(),
+    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
@@ -130,7 +129,6 @@ export const matchListRelations = relations(matchList, ({ many }) => ({
 export const matchInfoRelations = relations(matchInfo, ({ one }) => ({
     matchList: one(matchList, { fields: [matchInfo.matchListId], references: [matchList.id] }),
     summoner: one(summoners, { fields: [matchInfo.summonerId], references: [summoners.id] }),
-    champion: one(champions, { fields: [matchInfo.championId], references: [champions.id] }),
 }))
 
 export const teamMatchInfoRelations = relations(teamMatchInfo, ({ one, many }) => ({

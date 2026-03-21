@@ -191,7 +191,8 @@ export interface RiotChallengerLeague {
     leagueId: string
     queue: string
     entries: Array<{
-        summonerId: string
+        puuid: string
+        summonerId?: string
         leaguePoints: number
         rank: string
         wins: number
