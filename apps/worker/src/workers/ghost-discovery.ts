@@ -1,7 +1,13 @@
 import { Worker } from 'bullmq'
-import { db, summoners, summonerRegions, ranks } from '@prosbase/db'
+import { db, summoners, summonerRegions } from '@prosbase/db'
 import { eq } from 'drizzle-orm'
-import { getChallengerLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
+import {
+    getChallengerLeague,
+    getGrandmasterLeague,
+    getMasterLeague,
+    getSummonerBySummonerId,
+    getAccountByPuuid,
+} from '@prosbase/riot-api'
 import { REGIONS } from '@prosbase/types'
 import type { Region } from '@prosbase/types'
 import { redis } from '../redis.ts'
@@ -11,69 +17,85 @@ const API_KEY = process.env.RIOT_API_KEY!
 export const ghostDiscoveryWorker = new Worker(
     'ghost-discovery',
     async () => {
-        console.log('[GhostDiscovery] Scanning Challenger leaderboards')
+        console.log('[GhostDiscovery] Scanning Master+ leaderboards')
 
         const regions = await db.select().from(summonerRegions)
         const regionMap = new Map(regions.map((r) => [r.region, r.id]))
 
         let discovered = 0
+        let skipped = 0
 
         for (const regionCode of REGIONS) {
-            try {
-                const league = await getChallengerLeague(regionCode, API_KEY)
+            const regionId = regionMap.get(regionCode)
+            if (!regionId) continue
 
-                for (const entry of league.entries) {
-                    const existing = await db
-                        .select({ id: summoners.id })
-                        .from(summoners)
-                        .where(eq(summoners.encryptedSummonerId, entry.summonerId))
-                        .limit(1)
+            const tiers = [
+                { fn: getChallengerLeague, tier: 'CHALLENGER' },
+                { fn: getGrandmasterLeague, tier: 'GRANDMASTER' },
+                { fn: getMasterLeague, tier: 'MASTER' },
+            ]
 
-                    if (existing.length > 0) continue
+            for (const { fn, tier } of tiers) {
+                try {
+                    const league = await fn(regionCode, API_KEY)
 
-                    try {
-                        const summonerData = await getSummonerByPuuid(
-                            entry.summonerId,
-                            regionCode,
-                            API_KEY,
-                        )
+                    for (const entry of league.entries) {
+                        const existing = await db
+                            .select({ id: summoners.id })
+                            .from(summoners)
+                            .where(eq(summoners.encryptedSummonerId, entry.summonerId))
+                            .limit(1)
 
-                        const account = await getAccountByPuuid(
-                            summonerData.puuid,
-                            API_KEY,
-                            regionCode as Region,
-                        )
+                        if (existing.length > 0) {
+                            skipped++
+                            continue
+                        }
 
-                        const regionId = regionMap.get(regionCode)
-                        if (!regionId) continue
+                        try {
+                            const summonerData = await getSummonerBySummonerId(
+                                entry.summonerId,
+                                regionCode,
+                                API_KEY,
+                            )
 
-                        await db.insert(summoners).values({
-                            puuid: summonerData.puuid,
-                            encryptedSummonerId: entry.summonerId,
-                            gameName: account.gameName,
-                            tagLine: account.tagLine,
-                            summonerRegionId: regionId,
-                            rank: `CHALLENGER I`,
-                            leaguePoints: entry.leaguePoints,
-                            peakedLp: entry.leaguePoints,
-                            peakedRank: 'CHALLENGER I',
-                            wins: entry.wins,
-                            losses: entry.losses,
-                            profileIcon: summonerData.profileIconId,
-                            summonerLevel: summonerData.summonerLevel,
-                        }).onConflictDoNothing()
+                            const account = await getAccountByPuuid(
+                                summonerData.puuid,
+                                API_KEY,
+                                regionCode as Region,
+                            )
 
-                        discovered++
-                    } catch {
-                        // skip individual summoner errors
+                            await db.insert(summoners).values({
+                                puuid: summonerData.puuid,
+                                encryptedSummonerId: entry.summonerId,
+                                gameName: account.gameName,
+                                tagLine: account.tagLine,
+                                summonerRegionId: regionId,
+                                rank: `${tier} I`,
+                                leaguePoints: entry.leaguePoints,
+                                peakedLp: entry.leaguePoints,
+                                peakedRank: `${tier} I`,
+                                peakedWins: entry.wins,
+                                peakedLosses: entry.losses,
+                                wins: entry.wins,
+                                losses: entry.losses,
+                                profileIcon: summonerData.profileIconId,
+                                summonerLevel: summonerData.summonerLevel,
+                            }).onConflictDoNothing()
+
+                            discovered++
+                        } catch {
+                            continue
+                        }
                     }
+
+                    console.log(`[GhostDiscovery] ${regionCode} ${tier}: ${league.entries.length} entries`)
+                } catch (err: any) {
+                    console.error(`[GhostDiscovery] ${regionCode} ${tier} failed: ${err.message}`)
                 }
-            } catch {
-                // skip region errors
             }
         }
 
-        console.log(`[GhostDiscovery] Discovered ${discovered} new ghost summoners`)
+        console.log(`[GhostDiscovery] Discovered ${discovered} new summoners (${skipped} already known)`)
     },
     { connection: redis, concurrency: 1 },
 )

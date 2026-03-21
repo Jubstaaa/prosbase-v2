@@ -6,6 +6,7 @@ import { ProbuildsPage } from './pages/probuilds/probuilds.tsx'
 import { StreamsPage } from './pages/streams/streams.tsx'
 import { LiveGamePage } from './pages/live-game/live-game.tsx'
 import { SearchPage } from './pages/search/search.tsx'
+import { GhostsPage } from './pages/ghosts/ghosts.tsx'
 
 export function App() {
     return (
@@ -17,6 +18,7 @@ export function App() {
                 <Route path="streams" element={<StreamsPage />} />
                 <Route path="live" element={<LiveGamePage />} />
                 <Route path="search" element={<SearchPage />} />
+                <Route path="ghosts" element={<GhostsPage />} />
             </Route>
         </Routes>
     )

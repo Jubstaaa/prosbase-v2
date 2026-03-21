@@ -7,6 +7,7 @@ const NAV_ITEMS = [
     { to: '/probuilds', label: 'Probuilds' },
     { to: '/streams', label: 'Streams' },
     { to: '/live', label: 'Live Game' },
+    { to: '/ghosts', label: 'Ghosts' },
 ]
 
 export function Navbar() {

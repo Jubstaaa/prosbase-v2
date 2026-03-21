@@ -10,6 +10,7 @@ import { searchRoute } from './routes/search.ts'
 import { gameDataRoute } from './routes/game-data.ts'
 import { probuildsRoute } from './routes/probuilds.ts'
 import { liveGameRoute } from './routes/live-game.ts'
+import { ghostsRoute } from './routes/ghosts.ts'
 
 const app = new Hono()
 
@@ -28,6 +29,7 @@ app.route('/api/search', searchRoute)
 app.route('/api', gameDataRoute)
 app.route('/api/probuilds', probuildsRoute)
 app.route('/api/live', liveGameRoute)
+app.route('/api/ghosts', ghostsRoute)
 
 export default {
     port: process.env.PORT ?? 3001,
