@@ -12,6 +12,8 @@
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
         "bullmq": "^5.71.0",
-        "ioredis": "^5.10.1"
+        "drizzle-orm": "^0.45.1",
+        "ioredis": "^5.10.1",
+        "mongodb": "^7.1.0"
     }
 }

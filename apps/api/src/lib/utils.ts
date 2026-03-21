@@ -1,0 +1,23 @@
+export function parseArrayParam(value: string | undefined): number[] {
+    if (!value) return []
+    return value.split(',').map(Number).filter(Boolean)
+}
+
+export function fixRole(role: string | undefined): string | undefined {
+    if (!role) return undefined
+    const map: Record<string, string> = {
+        mid: 'MIDDLE',
+        bot: 'BOTTOM',
+        support: 'UTILITY',
+        top: 'TOP',
+        jungle: 'JUNGLE',
+    }
+    return map[role.toLowerCase()] ?? role.toUpperCase()
+}
+
+export function getPagination(c: { req: { query: (key: string) => string | undefined } }) {
+    const page = Math.max(1, Number(c.req.query('page')) || 1)
+    const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 50))
+    const offset = (page - 1) * limit
+    return { page, limit, offset }
+}

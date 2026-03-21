@@ -1,0 +1,30 @@
+services:
+    postgres:
+        image: postgres:17
+        ports:
+            - '5432:5432'
+        environment:
+            POSTGRES_USER: prosbase
+            POSTGRES_PASSWORD: prosbase
+            POSTGRES_DB: prosbase
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+
+    mongo:
+        image: mongo:8
+        ports:
+            - '27017:27017'
+        volumes:
+            - mongo_data:/data/db
+
+    redis:
+        image: redis:7-alpine
+        ports:
+            - '6379:6379'
+        volumes:
+            - redis_data:/data
+
+volumes:
+    postgres_data:
+    mongo_data:
+    redis_data:

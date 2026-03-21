@@ -17,6 +17,7 @@
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
+        "drizzle-orm": "^0.45.1",
         "hono": "^4.12.8",
         "ioredis": "^5.10.1",
       },
@@ -48,7 +49,9 @@
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
         "bullmq": "^5.71.0",
+        "drizzle-orm": "^0.45.1",
         "ioredis": "^5.10.1",
+        "mongodb": "^7.1.0",
       },
     },
     "packages/db": {
