@@ -1,6 +1,6 @@
 import { db } from '@prosbase/db'
 import { players, teams, summoners } from '@prosbase/db'
-import { like, or } from 'drizzle-orm'
+import { ilike, or } from 'drizzle-orm'
 
 export async function search(query: string, limit = 10) {
     const pattern = `%${query}%`
@@ -15,7 +15,7 @@ export async function search(query: string, limit = 10) {
                 role: players.role,
             })
             .from(players)
-            .where(like(players.rosterName, pattern))
+            .where(ilike(players.rosterName, pattern))
             .limit(limit),
         db
             .select({
@@ -25,7 +25,7 @@ export async function search(query: string, limit = 10) {
                 logo: teams.logo,
             })
             .from(teams)
-            .where(or(like(teams.name, pattern), like(teams.shortName, pattern)))
+            .where(or(ilike(teams.name, pattern), ilike(teams.shortName, pattern)))
             .limit(limit),
     ])
 

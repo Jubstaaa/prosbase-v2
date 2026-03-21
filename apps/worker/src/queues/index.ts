@@ -12,6 +12,7 @@ export const nameChangeQueue = new Queue('name-change', { connection })
 export const streamStatusQueue = new Queue('stream-status', { connection })
 export const gameDataSyncQueue = new Queue('game-data-sync', { connection })
 export const seasonArchiveQueue = new Queue('season-archive', { connection })
+export const esportsSyncQueue = new Queue('esports-sync', { connection })
 
 export async function setupSchedulers() {
     await leaderboardQueue.upsertJobScheduler('leaderboard-cron', {
@@ -49,6 +50,10 @@ export async function setupSchedulers() {
     await seasonArchiveQueue.upsertJobScheduler('season-archive-cron', {
         every: 6 * 60 * 60 * 1000,
     }, { name: 'season-archive' })
+
+    await esportsSyncQueue.upsertJobScheduler('esports-sync-cron', {
+        every: 24 * 60 * 60 * 1000,
+    }, { name: 'esports-sync' })
 
     console.log('[Scheduler] All job schedules registered')
 }
