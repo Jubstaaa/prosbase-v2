@@ -1,18 +1,19 @@
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
 import { getPlayers, getPlayerBySlug, getPlayerRecords } from '../services/player.service.ts'
-import { getPagination } from '../lib/utils.ts'
+import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
 const playersRoute = new Hono()
 
 playersRoute.get('/', cache(120), async (c) => {
-    const { limit, offset } = getPagination(c)
-    const data = await getPlayers({
+    const { page, limit, offset } = getPagination(c)
+    const { data, total } = await getPlayers({
         search: c.req.query('search'),
+        roleType: c.req.query('role_type'),
         limit,
         offset,
     })
-    return c.json(data)
+    return c.json(paginatedResponse(data, total, page, limit))
 })
 
 playersRoute.get('/:slug', cache(120), async (c) => {

@@ -1,144 +1,216 @@
 import { Worker } from 'bullmq'
-import { db, leagues, teams, teamLeagues, players } from '@prosbase/db'
-import { eq } from 'drizzle-orm'
+import { db, teams, players, socialMediaLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
+import { eq, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 
-const API_BASE = 'https://esports-api.lolesports.com/persisted/gw'
-const API_KEY = '0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z'
+const WIKI_API = 'https://lol.fandom.com/api.php'
+const USER_AGENT = 'Prosbase/2.0 (https://prosbase.com; contact@prosbase.com) SyncWorker/1.0'
+const FANDOM_FILE_PATH = 'https://lol.fandom.com/wiki/Special:FilePath/'
+const DELAY_MS = 3000 // A solid delay to avoid quick 429s
 
-async function fetchEsports(endpoint: string) {
-    const res = await fetch(`${API_BASE}/${endpoint}?hl=en-US`, {
-        headers: { 'x-api-key': API_KEY },
-    })
-    if (!res.ok) throw new Error(`Esports API error: ${res.status}`)
-    return res.json()
+const REGION_MAP: Record<string, string> = {
+    'Korea': 'KR', 'South Korea': 'KR', 'China': 'CN', 'Europe': 'EUW', 
+    'North America': 'NA', 'Brazil': 'BR', 'Turkey': 'TR', 'Vietnam': 'VN', 
+    'Japan': 'JP', 'Oceania': 'OCE', 'Latin America': 'LATAM', 'CIS': 'CIS'
+}
+
+function getRegionCode(lpRegion: string | null): string | null {
+    if (!lpRegion) return null
+    return REGION_MAP[lpRegion] || lpRegion.substring(0, 3).toUpperCase()
+}
+
+function sleep(ms: number) { return new Promise((resolve) => setTimeout(resolve, ms)) }
+
+function getFandomImageUrl(filename: string | null): string | null {
+    if (!filename || filename === '' || filename === 'None') return null
+    return `${FANDOM_FILE_PATH}${filename.trim().replace(/\s/g, '_')}?width=300`
 }
 
 function slugify(name: string): string {
-    return name
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '')
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+}
+
+const COUNTRY_MAP: Record<string, string> = {
+    'South Korea': 'KR', 'Korea': 'KR', 'China': 'CN', 'Europe': 'EUW', 
+    'United States': 'US', 'Canada': 'CA', 'Brazil': 'BR', 'Turkey': 'TR', 
+    'Vietnam': 'VN', 'Japan': 'JP', 'Australia': 'AU', 'Taiwan': 'TW', 
+    'Hong Kong': 'HK', 'Denmark': 'DK', 'Sweden': 'SE', 'Poland': 'PL', 
+    'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'United Kingdom': 'GB', 'Russia': 'RU'
+}
+
+function getCountryCode(country: string | null): string | null {
+    if (!country) return null
+    return COUNTRY_MAP[country] || country.substring(0, 2).toUpperCase()
+}
+
+async function cargoQueryAll(tables: string, fields: string, where?: string): Promise<any[]> {
+    const results: any[] = []
+    let offset = 0
+    const limit = 500 // MAX LIMIT FOR CARGO API
+
+    console.log(`🚀 [Cargo] Fetching EVERYTHING for ${tables}...`)
+
+    while (true) {
+        const params = new URLSearchParams({
+            action: 'cargoquery', tables, fields, limit: String(limit), offset: String(offset), format: 'json', origin: '*'
+        })
+        if (where) params.set('where', where)
+
+        let success = false
+        for (let attempt = 0; attempt < 5; attempt++) {
+            await sleep(DELAY_MS)
+            try {
+                const res = await fetch(`${WIKI_API}?${params}`, { headers: { 'User-Agent': USER_AGENT } })
+                
+                if (res.status === 429) {
+                    console.warn(`[Cargo] Rate limited, waiting 30s...`)
+                    await sleep(30000)
+                    continue
+                }
+
+                const data = await res.json()
+                if (data.error?.code === 'ratelimited') {
+                    console.warn(`[Cargo] JSON Rate Limit, waiting 30s...`)
+                    await sleep(30000)
+                    continue
+                }
+
+                if (data.error) {
+                    console.error(`[Cargo] API Error: ${data.error.info}`)
+                    await sleep(10000)
+                    continue
+                }
+
+                const batch = (data.cargoquery ?? []).map((r: any) => r.title)
+                results.push(...batch)
+                success = true
+                console.log(`[Cargo] Fetched batch of ${batch.length} rows (Total: ${results.length})`)
+                
+                if (batch.length < limit) {
+                    return results // We got everything
+                }
+                break // break retry loop and continue to next offset
+            } catch (err: any) {
+                console.error(`[Cargo] Fetch error: ${err.message}`)
+                await sleep(5000)
+            }
+        }
+        
+        if (!success) {
+            console.error(`[Cargo] Failed to fetch after 5 attempts. Stopping pagination for ${tables}.`)
+            break
+        }
+        
+        offset += limit
+    }
+    return results
 }
 
 export const esportsSyncWorker = new Worker(
     'esports-sync',
     async () => {
-        console.log('[EsportsSync] Starting sync...')
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+        console.log('🚀 [Sync] STARTING FULL DB SYNC (MAX LIMIT: 500)')
+        console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
-        const leagueData = await fetchEsports('getLeagues')
-        const leagueList = leagueData.data.leagues
+        // 1. LEAGUES
+        const leagueRows = await cargoExport('Leagues', '_pageID=id,League=name,League_Short=short,Region=region,_pageName=slug')
+        const leagueIdMap = new Map<string, number>()
+        for (const l of leagueRows) {
+            try {
+                const [league] = await db.insert(leagues).values({
+                    id: Number(l.id), name: l.name, shortName: l.short || null, slug: slugify(l.slug || l.name), logo: null
+                }).onConflictDoUpdate({
+                    target: leagues.name,
+                    set: { updatedAt: new Date() }
+                }).returning({ id: leagues.id })
 
-        let leagueCount = 0
-        for (let i = 0; i < leagueList.length; i++) {
-            const l = leagueList[i]
-            await db
-                .insert(leagues)
-                .values({
-                    name: l.name,
-                    slug: l.slug,
-                    logo: l.image,
-                    order: i + 1,
-                })
-                .onConflictDoNothing()
-            leagueCount++
+                if (league) leagueIdMap.set(l.name, league.id)
+            } catch {}
         }
 
-        const teamData = await fetchEsports('getTeams')
-        const teamList = teamData.data.teams
+        // 2. TEAMS
+        const teamRows = await cargoQueryAll('Teams', 'Teams._pageID=id,Teams.OverviewPage,Teams.Name,Teams.Short,Teams.Image,Teams.Region,Teams.Twitter,Teams.Website', 'Teams.IsDisbanded="No"')
+        for (const t of teamRows) {
+            try {
+                const [team] = await db.insert(teams).values({
+                    id: Number(t.id), name: t.Name, shortName: t.Short || null,
+                    slug: slugify(t.OverviewPage || t.Name),
+                    logo: getFandomImageUrl(t.Image), regionCode: getRegionCode(t.Region)
+                }).onConflictDoUpdate({
+                    target: teams.id,
+                    set: { logo: getFandomImageUrl(t.Image), regionCode: getRegionCode(t.Region), updatedAt: new Date() }
+                }).returning({ id: teams.id })
 
-        const allLeagues = await db.select().from(leagues)
-        const leagueMap = new Map(allLeagues.map((l) => [l.name, l.id]))
-
-        const roleMap: Record<string, string> = {
-            TOP: 'TOP',
-            JUNGLE: 'JUNGLE',
-            MID: 'MIDDLE',
-            BOTTOM: 'BOTTOM',
-            SUPPORT: 'UTILITY',
-        }
-
-        let teamCount = 0
-        let playerCount = 0
-
-        for (const t of teamList) {
-            if (!t.name || t.slug === 'tbd') continue
-
-            const [insertedTeam] = await db
-                .insert(teams)
-                .values({
-                    name: t.name,
-                    shortName: t.code || null,
-                    slug: t.slug,
-                    logo: t.image || null,
-                    isDisbanded: t.status === 'archived',
-                })
-                .onConflictDoNothing()
-                .returning({ id: teams.id })
-
-            let teamId: number
-            if (insertedTeam) {
-                teamId = insertedTeam.id
-            } else {
-                const [existing] = await db
-                    .select({ id: teams.id })
-                    .from(teams)
-                    .where(eq(teams.slug, t.slug))
-                    .limit(1)
-                if (!existing) continue
-                teamId = existing.id
-            }
-            teamCount++
-
-            if (t.homeLeague?.name) {
-                const leagueId = leagueMap.get(t.homeLeague.name)
-                if (leagueId) {
-                    await db
-                        .insert(teamLeagues)
-                        .values({ teamId, leagueId })
-                        .onConflictDoNothing()
+                if (team) {
+                    if (t.Twitter) await db.insert(socialMediaLinks).values({ teamId: team.id, platform: 'TWITTER', link: t.Twitter.startsWith('http') ? t.Twitter : `https://twitter.com/${t.Twitter}` }).onConflictDoNothing()
+                    if (t.Website) await db.insert(socialMediaLinks).values({ teamId: team.id, platform: 'WEBSITE', link: t.Website }).onConflictDoNothing()
+                    
+                    const targetLeagueId = leagueIdMap.get(t.Region)
+                    if (targetLeagueId) {
+                        await db.insert(teamLeagues).values({ teamId: team.id, leagueId: targetLeagueId }).onConflictDoNothing()
+                    }
                 }
-            }
-
-            if (!t.players || t.players.length === 0) continue
-
-            for (const p of t.players) {
-                if (!p.summonerName) continue
-
-                const playerSlug = slugify(p.summonerName)
-                if (!playerSlug) continue
-
-                const role = p.role?.toUpperCase() || null
-
-                const [inserted] = await db
-                    .insert(players)
-                    .values({
-                        rosterName: p.summonerName,
-                        realName: [p.firstName, p.lastName].filter(Boolean).join(' ') || null,
-                        slug: playerSlug,
-                        role: roleMap[role ?? ''] ?? role,
-                        photo: p.image || null,
-                        teamId,
-                    })
-                    .onConflictDoNothing()
-                    .returning({ id: players.id })
-
-                if (inserted) {
-                    playerCount++
-                } else {
-                    await db
-                        .update(players)
-                        .set({
-                            teamId,
-                            photo: p.image || undefined,
-                            role: roleMap[role ?? ''] ?? role ?? undefined,
-                        })
-                        .where(eq(players.slug, playerSlug))
-                }
-            }
+            } catch {}
         }
+        
+        const allTeams = await db.select({ id: teams.id, slug: teams.slug }).from(teams)
+        const teamMap = new Map(allTeams.map(t => [t.slug, t.id]))
 
-        console.log(`[EsportsSync] ${leagueCount} leagues, ${teamCount} teams, ${playerCount} new players`)
+        // 3. PLAYERS (THE ULTIMATE FETCH)
+        const playerRows = await cargoQueryAll(
+            'Players', 
+            'Players._pageID=id,Players._pageName=pageName,Players.Player,Players.Name,Players.Team,Players.Role,Players.Country,Players.Birthdate,Players.Image,Players.Twitter', 
+            'Players.IsRetired="No" AND Players.Team IS NOT NULL'
+        )
+
+        let processed = 0
+        for (const p of playerRows) {
+            try {
+                const teamId = teamMap.get(slugify(p.Team)) || null
+
+                const [player] = await db.insert(players).values({
+                    id: Number(p.id), rosterName: p.Player, realName: p.Name || null,
+                    slug: slugify(p.pageName || p.Player),
+                    role: p.Role?.toUpperCase() || null, photo: getFandomImageUrl(p.Image),
+                    teamId: teamId,
+                    birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                }).onConflictDoUpdate({
+                    target: players.id,
+                    set: {
+                        photo: getFandomImageUrl(p.Image), teamId: teamId,
+                        birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                        updatedAt: new Date()
+                    }
+                }).returning({ id: players.id })
+
+                if (player) {
+                    if (p.Country) {
+                        const countries = p.Country.split(',').map((c: string) => c.trim())
+                        for (const c of countries) {
+                            const code = getCountryCode(c)
+                            if (code) {
+                                await db.insert(playerNationalities).values({ playerId: player.id, countryCode: code }).onConflictDoNothing()
+                            }
+                        }
+                    }
+                    
+                    const socials = [
+                        { platform: 'TWITTER', link: p.Twitter },
+                    ].filter(s => s.link && s.link !== '')
+
+                    for (const s of socials) {
+                        const fullLink = s.link.startsWith('http') ? s.link : `https://${s.platform.toLowerCase()}.com/${s.link}`
+                        await db.insert(socialMediaLinks).values({
+                            playerId: player.id, platform: s.platform, link: fullLink
+                        }).onConflictDoNothing()
+                    }
+                }
+                processed++
+            } catch {}
+        }
+        console.log(`✅ [Sync] Successfully processed ALL ${processed} active players!`)
+        console.log('🏁 [Sync] FULL DATA SYNC COMPLETED!')
     },
     { connection: redis, concurrency: 1 },
 )

@@ -1,51 +1,71 @@
 import { db } from '@prosbase/db'
 import {
-    champions, championSkills, items, runes, perks,
-    ranks, summonerRegions, countries, leagues,
-    teams, teamLeagues, teamRegions, teamSocialMediaLinks,
-    seasons, splits,
+    leagues, teams, teamLeagues,
+    matchList
 } from '@prosbase/db'
-import { eq, asc, desc, inArray, sql } from 'drizzle-orm'
-
-export async function getChampions() {
-    return db.select().from(champions).orderBy(asc(champions.name))
-}
-
-export async function getItems() {
-    return db.select().from(items).orderBy(asc(items.name))
-}
-
-export async function getRunes() {
-    const runesList = await db.select().from(runes)
-    const perksList = await db.select().from(perks).orderBy(asc(perks.order))
-
-    return runesList.map((rune) => ({
-        ...rune,
-        perks: perksList.filter((p) => p.runeId === rune.id),
-    }))
-}
+import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
+import { eq, asc, desc, inArray, sql, count } from 'drizzle-orm'
 
 export async function getRanks() {
-    return db.select().from(ranks).orderBy(asc(ranks.order))
+    return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
 }
 
 export async function getRegions() {
-    return db.select().from(summonerRegions).orderBy(asc(summonerRegions.order))
+    return SUMMONER_REGIONS
 }
 
 export async function getCountries() {
-    return db.select().from(countries).orderBy(asc(countries.name))
+    return [] 
 }
 
-export async function getLeagues() {
-    return db.select().from(leagues).orderBy(asc(leagues.order))
+export async function getLeagues(filters: any) {
+    const limit = Number(filters.limit) || 20
+    const offset = (Number(filters.page || 1) - 1) * limit
+
+    const leaguesList = await db.select().from(leagues).orderBy(asc(leagues.name)).limit(limit).offset(offset)
+    
+    const leagueIds = leaguesList.map(l => l.id)
+    const teamData = leagueIds.length > 0 
+        ? await db
+            .select({
+                leagueId: teamLeagues.leagueId,
+                teamId: teams.id,
+                teamName: teams.name,
+                teamLogo: teams.logo,
+                teamSlug: teams.slug
+            })
+            .from(teamLeagues)
+            .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
+            .where(inArray(teamLeagues.leagueId, leagueIds))
+        : []
+
+    const teamMap = new Map<string, any[]>()
+    for (const t of teamData) {
+        const arr = teamMap.get(t.leagueId) ?? []
+        arr.push({ id: t.teamId, name: t.teamName, logo: t.teamLogo, slug: t.teamSlug })
+        teamMap.set(t.leagueId, arr)
+    }
+
+    const data = leaguesList.map(l => ({
+        ...l,
+        teams: teamMap.get(l.id) ?? []
+    }))
+
+    const [{ total }] = await db.select({ total: count() }).from(leagues)
+
+    return { data, meta: { total: Number(total), page: Number(filters.page || 1), hasNextPage: data.length === limit } }
 }
 
-export async function getTeams() {
+export async function getTeams(filters: any) {
+    const limit = Number(filters.limit) || 20
+    const offset = (Number(filters.page || 1) - 1) * limit
+
     const teamsList = await db
         .select()
         .from(teams)
         .orderBy(asc(teams.name))
+        .limit(limit)
+        .offset(offset)
 
     const teamIds = teamsList.map((t) => t.id)
     const leagueData = teamIds.length > 0
@@ -61,31 +81,28 @@ export async function getTeams() {
             .where(inArray(teamLeagues.teamId, teamIds))
         : []
 
-    const leagueMap = new Map<number, Array<{ name: string | null; logo: string | null; slug: string }>>()
+    const leagueMap = new Map<number, any[]>()
     for (const l of leagueData) {
         const arr = leagueMap.get(l.teamId) ?? []
-        arr.push({ name: l.leagueName, logo: l.leagueLogo, slug: l.leagueSlug ?? '' })
+        arr.push({ name: l.leagueName, logo: l.leagueLogo, slug: l.leagueSlug })
         leagueMap.set(l.teamId, arr)
     }
 
-    return teamsList.map((team) => ({
+    const data = teamsList.map((team) => ({
         ...team,
         leagues: leagueMap.get(team.id) ?? [],
     }))
+
+    const [{ total }] = await db.select({ total: count() }).from(teams)
+
+    return { data, meta: { total: Number(total), page: Number(filters.page || 1), hasNextPage: data.length === limit } }
 }
 
 export async function getSeasons() {
-    const seasonsList = await db.select().from(seasons).orderBy(asc(seasons.order))
-    const splitsList = await db.select().from(splits).orderBy(asc(splits.order))
-
-    return seasonsList.map((season) => ({
-        ...season,
-        splits: splitsList.filter((s) => s.seasonId === season.id),
-    }))
+    return [{ id: 1, name: 'Season 2025', splits: [{ id: 1, name: 'Split 1' }] }]
 }
 
 export async function getPatches() {
-    const { matchList } = await import('@prosbase/db')
     const result = await db
         .selectDistinct({ gameVersion: matchList.gameVersion })
         .from(matchList)

@@ -6,8 +6,6 @@ import { getMatchTimeline } from '@prosbase/riot-api'
 import type { Region } from '@prosbase/types'
 import { redis } from '../redis.ts'
 
-const API_KEY = process.env.RIOT_API_KEY!
-
 function extractRegion(matchId: string): Region {
     const prefix = matchId.split('_')[0]!.toLowerCase()
     const map: Record<string, Region> = {
@@ -45,7 +43,7 @@ export const matchTimelineWorker = new Worker(
         for (const match of matches) {
             try {
                 const region = extractRegion(match.matchId)
-                const timeline = await getMatchTimeline(match.matchId, region, API_KEY)
+                const timeline = await getMatchTimeline(match.matchId, region)
 
                 const matchInfoRows = await db
                     .select({ id: matchInfo.id })

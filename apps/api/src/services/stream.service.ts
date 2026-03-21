@@ -1,5 +1,5 @@
 import { db } from '@prosbase/db'
-import { streams, players, playerNationalities, countries } from '@prosbase/db'
+import { streams, players, playerNationalities } from '@prosbase/db'
 import { eq, desc, like, inArray } from 'drizzle-orm'
 
 export async function getStreams(filters: {
@@ -23,11 +23,10 @@ export async function getStreams(filters: {
             slug: players.slug,
             photo: players.photo,
             roleType: players.roleType,
-            countryCode: countries.code,
+            countryCode: players.countryOfBirthCode,
         })
         .from(streams)
         .innerJoin(players, eq(streams.playerId, players.id))
-        .leftJoin(countries, eq(players.countryOfBirthId, countries.id))
         .where(conditions.length > 0 ? conditions[0] : undefined)
         .orderBy(desc(streams.viewerCount))
         .limit(filters.limit)
@@ -38,10 +37,9 @@ export async function getStreams(filters: {
         ? await db
             .select({
                 playerId: playerNationalities.playerId,
-                code: countries.code,
+                code: playerNationalities.countryCode,
             })
             .from(playerNationalities)
-            .innerJoin(countries, eq(playerNationalities.countryId, countries.id))
             .where(inArray(playerNationalities.playerId, playerIds))
         : []
 

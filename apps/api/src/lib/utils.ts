@@ -21,3 +21,18 @@ export function getPagination(c: { req: { query: (key: string) => string | undef
     const offset = (page - 1) * limit
     return { page, limit, offset }
 }
+
+export function paginatedResponse<T>(data: T[], total: number, page: number, limit: number) {
+    const totalPages = Math.ceil(total / limit)
+    return {
+        data,
+        meta: {
+            page,
+            limit,
+            total,
+            totalPages,
+            hasNextPage: page < totalPages,
+            hasPrevPage: page > 1,
+        },
+    }
+}
