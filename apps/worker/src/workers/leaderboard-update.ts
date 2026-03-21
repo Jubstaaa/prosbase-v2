@@ -1,8 +1,7 @@
 import { Worker } from 'bullmq'
 import { db, summoners } from '@prosbase/db'
-import { eq, and } from 'drizzle-orm'
 import { redis } from '../redis.ts'
-import { getChallengerLeague } from '@prosbase/riot-api'
+import { getChallengerLeague, getAccountByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
 export const leaderboardUpdateWorker = new Worker(
@@ -14,31 +13,48 @@ export const leaderboardUpdateWorker = new Worker(
             try {
                 console.log(`[Leaderboard] Fetching Challenger for ${region.code}...`)
                 const challenger = await getChallengerLeague(region.code)
-                
+
+                let inserted = 0
+                let updated = 0
+
                 for (const entry of challenger.entries) {
-                    await db
-                        .insert(summoners)
-                        .values({
-                            id: 'TBD',
-                            gameName: entry.summonerName,
-                            tagLine: region.code,
-                            region: region.code,
-                            summonerId: entry.summonerId,
-                            rank: 'CHALLENGER I',
-                            leaguePoints: entry.leaguePoints,
-                            wins: entry.wins,
-                            losses: entry.losses,
-                        })
-                        .onConflictDoUpdate({
-                            target: [summoners.gameName, summoners.tagLine, summoners.region],
-                            set: {
+                    if (!entry.puuid) continue
+
+                    try {
+                        const account = await getAccountByPuuid(entry.puuid, region.region)
+
+                        await db
+                            .insert(summoners)
+                            .values({
+                                id: entry.puuid,
+                                gameName: account.gameName,
+                                tagLine: account.tagLine,
+                                region: region.code,
+                                rank: 'CHALLENGER I',
                                 leaguePoints: entry.leaguePoints,
                                 wins: entry.wins,
                                 losses: entry.losses,
-                                updatedAt: new Date(),
-                            },
-                        })
+                            })
+                            .onConflictDoUpdate({
+                                target: summoners.id,
+                                set: {
+                                    gameName: account.gameName,
+                                    tagLine: account.tagLine,
+                                    rank: 'CHALLENGER I',
+                                    leaguePoints: entry.leaguePoints,
+                                    wins: entry.wins,
+                                    losses: entry.losses,
+                                    updatedAt: new Date(),
+                                },
+                            })
+
+                        inserted++
+                    } catch (err: any) {
+                        updated++
+                    }
                 }
+
+                console.log(`[Leaderboard] ${region.code}: ${inserted} upserted, ${updated} errors`)
             } catch (err: any) {
                 console.error(`[Leaderboard] Error for ${region.code}:`, err.message)
             }

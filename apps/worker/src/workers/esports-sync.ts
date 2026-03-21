@@ -114,7 +114,7 @@ export const esportsSyncWorker = new Worker(
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
 
         // 1. LEAGUES
-        const leagueRows = await cargoExport('Leagues', '_pageID=id,League=name,League_Short=short,Region=region,_pageName=slug')
+        const leagueRows = await cargoQueryAll('Leagues', '_pageID=id,League=name,League_Short=short,Region=region,_pageName=slug')
         const leagueIdMap = new Map<string, number>()
         for (const l of leagueRows) {
             try {

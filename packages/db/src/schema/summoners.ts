@@ -1,4 +1,5 @@
 import { pgTable, serial, varchar, integer, timestamp, uniqueIndex, index } from 'drizzle-orm/pg-core'
+import { relations } from 'drizzle-orm'
 import { players } from './players.ts'
 
 export const summoners = pgTable('summoners', {
@@ -22,3 +23,7 @@ export const summoners = pgTable('summoners', {
     index('summoners_player_idx').on(table.playerId),
     index('summoners_region_idx').on(table.region),
 ])
+
+export const summonersRelations = relations(summoners, ({ one }) => ({
+    player: one(players, { fields: [summoners.playerId], references: [players.id] }),
+}))

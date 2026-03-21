@@ -4,21 +4,23 @@ import type { Region } from '@prosbase/types'
 const { Regions, RegionGroups, regionToRegionGroup, regionToRegionGroupForAccountAPI } = Constants
 
 const REGION_MAP: Record<string, Constants.Regions> = {
-    br1: Regions.BRAZIL,
-    eun1: Regions.EU_EAST,
-    euw1: Regions.EU_WEST,
-    jp1: Regions.JAPAN,
-    kr: Regions.KOREA,
-    la1: Regions.LAT_NORTH,
-    la2: Regions.LAT_SOUTH,
-    na1: Regions.AMERICA_NORTH,
-    oc1: Regions.OCEANIA,
-    ru: Regions.RUSSIA,
-    tr1: Regions.TURKEY,
-    vn2: Regions.VIETNAM,
-    tw2: Regions.TAIWAN,
-    sg2: Regions.SINGAPORE,
-    me1: Regions.MIDDLE_EAST,
+    br1: Regions.BRAZIL, BR: Regions.BRAZIL,
+    eun1: Regions.EU_EAST, EUNE: Regions.EU_EAST,
+    euw1: Regions.EU_WEST, EUW: Regions.EU_WEST,
+    jp1: Regions.JAPAN, JP: Regions.JAPAN,
+    kr: Regions.KOREA, KR: Regions.KOREA,
+    la1: Regions.LAT_NORTH, LAN: Regions.LAT_NORTH,
+    la2: Regions.LAT_SOUTH, LAS: Regions.LAT_SOUTH,
+    na1: Regions.AMERICA_NORTH, NA: Regions.AMERICA_NORTH,
+    oc1: Regions.OCEANIA, OCE: Regions.OCEANIA,
+    ru: Regions.RUSSIA, RU: Regions.RUSSIA,
+    tr1: Regions.TURKEY, TR: Regions.TURKEY,
+    vn2: Regions.VIETNAM, VN: Regions.VIETNAM,
+    tw2: Regions.TAIWAN, TW: Regions.TAIWAN,
+    sg2: Regions.SINGAPORE, SG: Regions.SINGAPORE,
+    ph2: Regions.SINGAPORE, PH: Regions.SINGAPORE,
+    th2: Regions.SINGAPORE, TH: Regions.SINGAPORE,
+    me1: Regions.MIDDLE_EAST, ME: Regions.MIDDLE_EAST,
 }
 
 let _lolApi: LolApi | null = null
