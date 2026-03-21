@@ -1,7 +1,8 @@
 import { Worker } from 'bullmq'
 import { db, summoners } from '@prosbase/db'
+import { eq, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
-import { getChallengerLeague, getAccountByPuuid } from '@prosbase/riot-api'
+import { getChallengerLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
 export const leaderboardUpdateWorker = new Worker(
@@ -14,14 +15,17 @@ export const leaderboardUpdateWorker = new Worker(
                 console.log(`[Leaderboard] Fetching Challenger for ${region.code}...`)
                 const challenger = await getChallengerLeague(region.code)
 
-                let inserted = 0
-                let updated = 0
+                let success = 0
+                let errors = 0
 
                 for (const entry of challenger.entries) {
                     if (!entry.puuid) continue
 
                     try {
-                        const account = await getAccountByPuuid(entry.puuid, region.region)
+                        const [account, summoner] = await Promise.all([
+                            getAccountByPuuid(entry.puuid, region.region),
+                            getSummonerByPuuid(entry.puuid, region.region),
+                        ])
 
                         await db
                             .insert(summoners)
@@ -29,32 +33,39 @@ export const leaderboardUpdateWorker = new Worker(
                                 id: entry.puuid,
                                 gameName: account.gameName,
                                 tagLine: account.tagLine,
+                                profileIcon: summoner.profileIconId,
+                                summonerLevel: summoner.summonerLevel,
                                 region: region.code,
                                 rank: 'CHALLENGER I',
                                 leaguePoints: entry.leaguePoints,
                                 wins: entry.wins,
                                 losses: entry.losses,
+                                peakedLp: entry.leaguePoints,
+                                peakedRank: 'CHALLENGER I',
                             })
                             .onConflictDoUpdate({
                                 target: summoners.id,
                                 set: {
                                     gameName: account.gameName,
                                     tagLine: account.tagLine,
+                                    profileIcon: summoner.profileIconId,
+                                    summonerLevel: summoner.summonerLevel,
                                     rank: 'CHALLENGER I',
                                     leaguePoints: entry.leaguePoints,
                                     wins: entry.wins,
                                     losses: entry.losses,
+                                    peakedLp: sql`GREATEST(${summoners.peakedLp}, ${entry.leaguePoints})`,
                                     updatedAt: new Date(),
                                 },
                             })
 
-                        inserted++
-                    } catch (err: any) {
-                        updated++
+                        success++
+                    } catch {
+                        errors++
                     }
                 }
 
-                console.log(`[Leaderboard] ${region.code}: ${inserted} upserted, ${updated} errors`)
+                console.log(`[Leaderboard] ${region.code}: ${success} upserted, ${errors} errors`)
             } catch (err: any) {
                 console.error(`[Leaderboard] Error for ${region.code}:`, err.message)
             }

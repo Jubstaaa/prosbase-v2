@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq'
 import { db, summoners, matchList, matchListSummoner } from '@prosbase/db'
-import { eq, and, desc } from 'drizzle-orm'
+import { eq, and, desc, isNotNull } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
 
@@ -9,7 +9,7 @@ export const matchCollectionWorker = new Worker(
     async () => {
         console.log('[MatchCollection] Starting collection cycle')
 
-        const activeSummoners = await db.select().from(summoners)
+        const activeSummoners = await db.select().from(summoners).where(isNotNull(summoners.playerId))
 
         for (const s of activeSummoners) {
             try {
