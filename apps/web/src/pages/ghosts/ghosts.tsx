@@ -1,235 +1,187 @@
-import { useState, useCallback } from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useState, useMemo } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
+import { Spinner, Button } from '@heroui/react'
+import { get, map } from 'lodash-es'
+import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { formatRank, winRate, cn } from '@/lib/utils.ts'
+import { cn, formatRank, winRate, getRankImage } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { Icon } from '@/components/icons.tsx'
+import { SUMMONER_REGIONS } from '@prosbase/types'
 
 export function GhostsPage() {
-    const [page, setPage] = useState(1)
-    const [claimId, setClaimId] = useState<number | null>(null)
+    const [search, setSearch] = useState('')
+    const [region, setRegion] = useState('')
+    const [debouncedSearch] = useDebounce(search, 500)
 
-    const { data, isLoading, isError } = useQuery({
-        queryKey: ['ghosts', page],
-        queryFn: () => fetch(`/api/ghosts?page=${page}&limit=50`).then((r) => r.json()),
+    const regions = SUMMONER_REGIONS
+
+    const filters = useMemo(() => {
+        const f: Record<string, any> = {}
+        if (debouncedSearch) f.search = debouncedSearch
+        if (region) f.region = region
+        return f
+    }, [debouncedSearch, region])
+
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+    } = useInfiniteQuery({
+        queryKey: ['ghosts', filters],
+        queryFn: ({ pageParam = 1 }) => api.ghosts({ 
+            ...filters, 
+            page: String(pageParam), 
+            limit: '12' 
+        }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const meta = lastPage.meta
+            return meta.hasNextPage ? meta.page + 1 : undefined
+        },
     })
 
-    if (isLoading) return <Loading />
-    if (isError) return <ErrorMessage />
+    const items = useMemo(() => 
+        data?.pages.flatMap(page => page.data) ?? [], 
+    [data])
+
+    const meta = data?.pages[data.pages.length - 1]?.meta
 
     return (
-        <div>
-            <div className="mb-6">
-                <h1 className="text-2xl font-bold">Ghost Players</h1>
-                <p className="text-sm text-gray-400 mt-1">
-                    Master+ accounts not linked to any known pro player. Know who they are? Submit a claim!
-                </p>
+        <div className="flex flex-col gap-8">
+            <div className="flex items-center justify-between px-2">
+                <div className="flex flex-col gap-1 text-left">
+                    <h1 className="text-2xl font-black italic text-white uppercase tracking-tighter text-shadow-lg">Ghost Players</h1>
+                    <p className="text-[10px] font-bold text-pb-white/30 uppercase tracking-[0.2em] italic">Unidentified High ELO Summoners</p>
+                </div>
+                {meta && (
+                    <span className="text-xs font-bold text-pb-white/40 uppercase tracking-widest leading-none">
+                        {meta.total} DISCOVERED
+                    </span>
+                )}
             </div>
 
-            {data && data.length > 0 && (
-                <>
-                    <div className="bg-dark-800 rounded-xl border border-dark-600 overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-b border-dark-600 text-left text-xs text-gray-500 uppercase">
-                                        <th className="px-4 py-3">#</th>
-                                        <th className="px-4 py-3">Summoner</th>
-                                        <th className="px-4 py-3 hidden sm:table-cell">Region</th>
-                                        <th className="px-4 py-3">Rank</th>
-                                        <th className="px-4 py-3 hidden sm:table-cell">Win Rate</th>
-                                        <th className="px-4 py-3 w-24"></th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.map((ghost: any, i: number) => (
-                                        <tr key={ghost.id} className="border-b border-dark-700 hover:bg-dark-700/50 transition-colors">
-                                            <td className="px-4 py-3 text-sm text-gray-500">
-                                                {(page - 1) * 50 + i + 1}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <span className="text-sm font-medium">
-                                                    {ghost.gameName}
-                                                    <span className="text-gray-500">#{ghost.tagLine}</span>
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm text-gray-400 hidden sm:table-cell">
-                                                {ghost.regionCode}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="text-sm font-medium">{formatRank(ghost.rank)}</div>
-                                                <div className="text-xs text-gray-500">{ghost.leaguePoints} LP</div>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm hidden sm:table-cell">
-                                                <span className={cn(
-                                                    'font-medium',
-                                                    parseInt(winRate(ghost.wins, ghost.losses)) >= 50 ? 'text-win' : 'text-loss',
-                                                )}>
-                                                    {winRate(ghost.wins, ghost.losses)}
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setClaimId(claimId === ghost.id ? null : ghost.id)}
-                                                    className="text-xs text-brand-500 hover:text-brand-400 font-medium"
-                                                >
-                                                    {claimId === ghost.id ? 'Cancel' : 'Claim'}
-                                                </button>
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
+            {/* Filter Bar - Replicated from old project */}
+            <div className="flex flex-col items-start rounded-[24px] bg-pb-graymid overflow-hidden border border-white/[0.02] shadow-2xl">
+                <div className="w-full flex flex-wrap p-4 items-center gap-4 bg-white/[0.01]">
+                    {/* Region Select */}
+                    <select
+                        value={region}
+                        onChange={(e) => setRegion(e.target.value)}
+                        className="bg-pb-graydark border border-white/5 rounded-xl px-4 py-2.5 text-xs font-black text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer min-w-[140px] uppercase italic shadow-inner"
+                    >
+                        <option value="">All Regions</option>
+                        {map(regions, (r: any) => (
+                            <option key={r.code} value={r.code} className="bg-pb-graymid">{r.name}</option>
+                        ))}
+                    </select>
+
+                    <div className="bg-pb-graydark rounded-xl border border-white/5 flex items-center px-4 h-12 ml-auto group focus-within:border-brand-500/50 transition-all shadow-inner">
+                        <input 
+                            type="text" 
+                            placeholder="Search summoner..." 
+                            className="bg-transparent border-none outline-none text-xs font-black text-white placeholder-white/20 uppercase italic w-48"
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                        />
+                        <Icon type="search" className="w-4 h-4 text-white/20 group-focus-within:text-brand-500 transition-colors" />
                     </div>
-
-                    {claimId && <ClaimForm summonerId={claimId} onClose={() => setClaimId(null)} />}
-
-                    <div className="flex justify-center gap-2 mt-6">
-                        <button
-                            type="button"
-                            disabled={page === 1}
-                            onClick={() => setPage((p) => p - 1)}
-                            className="px-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-sm text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-600 transition-colors"
-                        >
-                            Previous
-                        </button>
-                        <span className="px-4 py-2 text-sm text-gray-400">Page {page}</span>
-                        <button
-                            type="button"
-                            disabled={!data || data.length < 50}
-                            onClick={() => setPage((p) => p + 1)}
-                            className="px-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-sm text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-600 transition-colors"
-                        >
-                            Next
-                        </button>
-                    </div>
-                </>
-            )}
-
-            {data && data.length === 0 && (
-                <div className="text-center py-12 text-gray-500 text-sm">
-                    No ghost players found. Workers are still scanning...
                 </div>
-            )}
+            </div>
+
+            {isLoading && <Loading />}
+            {isError && <ErrorMessage />}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                {items.map((ghost: any) => (
+                    <GhostCard key={ghost.id} ghost={ghost} />
+                ))}
+
+                {items.length === 0 && !isLoading && (
+                    <div className="col-span-full bg-pb-graymid rounded-[32px] p-20 text-center border border-white/[0.02]">
+                        <span className="text-pb-white/10 font-bold uppercase italic tracking-[0.3em] text-xl leading-none">No ghost players discovered</span>
+                    </div>
+                )}
+            </div>
+
+            <div className="flex flex-col items-center gap-6 mt-8 mb-20">
+                {(isFetchingNextPage) && (
+                    <div className="flex flex-col items-center gap-3">
+                        <Spinner color="primary" />
+                        <span className="text-[10px] font-black text-white/20 uppercase tracking-widest animate-pulse">Scanning High ELO...</span>
+                    </div>
+                )}
+
+                {hasNextPage && !isFetchingNextPage && (
+                    <Button
+                        onPress={() => fetchNextPage()}
+                        className="bg-pb-graymid border border-white/5 text-white text-xs font-black uppercase italic tracking-[0.2em] px-12 h-12 rounded-xl hover:bg-brand-500 hover:border-brand-500 transition-all shadow-xl"
+                    >
+                        Load More
+                    </Button>
+                )}
+            </div>
         </div>
     )
 }
 
-function ClaimForm({ summonerId, onClose }: { summonerId: number; onClose: () => void }) {
-    const queryClient = useQueryClient()
-    const [form, setForm] = useState({
-        name: '',
-        surname: '',
-        role: '',
-        proof: '',
-        socialMediaAccounts: '',
-    })
-    const [submitted, setSubmitted] = useState(false)
-
-    const mutation = useMutation({
-        mutationFn: () =>
-            fetch(`/api/ghosts/${summonerId}/claim`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(form),
-            }).then((r) => {
-                if (!r.ok) throw new Error('Failed')
-                return r.json()
-            }),
-        onSuccess: () => {
-            setSubmitted(true)
-            queryClient.invalidateQueries({ queryKey: ['ghosts'] })
-        },
-    })
-
-    const handleSubmit = useCallback((e: React.FormEvent) => {
-        e.preventDefault()
-        if (!form.name || !form.proof) return
-        mutation.mutate()
-    }, [form, mutation])
-
-    if (submitted) {
-        return (
-            <div className="mt-4 bg-dark-800 rounded-xl border border-win/20 p-6 text-center">
-                <p className="text-win font-medium">Claim submitted! We'll review it shortly.</p>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="mt-3 text-sm text-gray-400 hover:text-white"
-                >
-                    Close
-                </button>
-            </div>
-        )
-    }
+function GhostCard({ ghost }: { ghost: any }) {
+    const wins = ghost.wins || 0
+    const losses = ghost.losses || 0
+    const wr = winRate(wins, losses)
+    const rankImage = getRankImage(ghost.rank)
 
     return (
-        <div className="mt-4 bg-dark-800 rounded-xl border border-brand-500/20 p-6">
-            <h3 className="text-sm font-semibold text-gray-400 uppercase mb-4">Submit Claim</h3>
-            <form onSubmit={handleSubmit} className="space-y-3">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <input
-                        type="text"
-                        placeholder="Player name *"
-                        value={form.name}
-                        onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                        className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500"
-                        required
-                    />
-                    <input
-                        type="text"
-                        placeholder="Surname"
-                        value={form.surname}
-                        onChange={(e) => setForm((f) => ({ ...f, surname: e.target.value }))}
-                        className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500"
-                    />
+        <div className="relative px-4 py-3 flex flex-col justify-center items-start bg-pb-graymid rounded-xl overflow-hidden border border-white/[0.02] group hover:border-brand-500/20 transition-all">
+            <div className="absolute right-0 top-[4px] z-10 pointer-events-none opacity-40">
+                <Icon type="ghost" width="159" height="159" className="w-40 h-40" />
+            </div>
+
+            <div className="flex gap-4 py-1 border-b border-pb-graylight z-20 justify-between w-full">
+                <div className="flex gap-4 justify-start items-center">
+                    <img src={rankImage} className="w-12 h-12 object-contain drop-shadow-lg" alt={ghost.rank} />
+                    <div className="flex flex-col justify-center items-start">
+                        <div className="text-pb-white text-sm font-bold tracking-tight italic">
+                            {ghost.gameName}<span className="text-white/30 ml-0.5 font-bold">#{ghost.tagLine}</span>
+                        </div>
+                        <div className="opacity-60 text-pb-white text-[11px] font-black uppercase italic tracking-widest">
+                            {formatRank(ghost.rank)}
+                        </div>
+                    </div>
                 </div>
-                <select
-                    value={form.role}
-                    onChange={(e) => setForm((f) => ({ ...f, role: e.target.value }))}
-                    className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-500"
+                <div className="bg-brand-500/10 h-fit px-2 py-0.5 rounded text-brand-500 text-[10px] font-black uppercase italic border border-brand-500/20 shadow-sm">
+                    {ghost.region?.code?.toUpperCase()}
+                </div>
+            </div>
+
+            <div className="flex pl-1 pt-3 pb-1 justify-between w-full items-center z-20">
+                <div className="flex gap-4 w-full">
+                    <div className="flex flex-col gap-1 w-1/3 border-r border-pb-graylight p-0">
+                        <div className="opacity-30 text-pb-white text-[9px] font-black uppercase tracking-widest">ELO</div>
+                        <div className="text-pb-white text-xs font-black italic tracking-tighter">{ghost.leaguePoints} LP</div>
+                    </div>
+                    <div className="flex flex-col gap-1 w-1/3 border-r border-pb-graylight p-0">
+                        <div className="opacity-30 text-neutral-50 text-[9px] font-black uppercase tracking-widest">W/L</div>
+                        <div className="text-neutral-50 text-xs font-black italic tracking-tighter">{wins}/{losses}</div>
+                    </div>
+                    <div className="flex flex-col gap-1 w-1/3">
+                        <div className="opacity-30 text-neutral-50 text-[9px] font-black uppercase tracking-widest">WR</div>
+                        <div className={cn("text-xs font-black italic tracking-tighter", parseInt(wr) >= 50 ? "text-pb-green" : "text-pb-red")}>{wr}</div>
+                    </div>
+                </div>
+
+                <Link
+                    to={`/create-profile?ghost_name=${encodeURIComponent(ghost.gameName + "#" + ghost.tagLine)}`}
+                    className="flex px-3 w-14 h-7 bg-brand-500 hover:bg-brand-600 rounded-lg justify-center items-center z-20 transition-all shadow-lg hover:scale-105 active:scale-95"
                 >
-                    <option value="">Select role</option>
-                    <option value="TOP">Top</option>
-                    <option value="JUNGLE">Jungle</option>
-                    <option value="MIDDLE">Mid</option>
-                    <option value="BOTTOM">ADC</option>
-                    <option value="UTILITY">Support</option>
-                </select>
-                <textarea
-                    placeholder="Proof (links, screenshots, how you know) *"
-                    value={form.proof}
-                    onChange={(e) => setForm((f) => ({ ...f, proof: e.target.value }))}
-                    rows={3}
-                    className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500 resize-none"
-                    required
-                />
-                <input
-                    type="text"
-                    placeholder="Social media links (Twitter, Discord, etc.)"
-                    value={form.socialMediaAccounts}
-                    onChange={(e) => setForm((f) => ({ ...f, socialMediaAccounts: e.target.value }))}
-                    className="w-full bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-brand-500"
-                />
-                <div className="flex gap-3">
-                    <button
-                        type="submit"
-                        disabled={mutation.isPending}
-                        className="px-4 py-2 bg-brand-500 hover:bg-brand-600 rounded-lg text-sm font-medium text-white disabled:opacity-50 transition-colors"
-                    >
-                        {mutation.isPending ? 'Submitting...' : 'Submit Claim'}
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="px-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-sm text-gray-400 hover:text-white transition-colors"
-                    >
-                        Cancel
-                    </button>
-                </div>
-            </form>
+                    <Icon type="plus" width="10" height="10" className="w-2.5 h-2.5 fill-white" />
+                </Link>
+            </div>
         </div>
     )
 }

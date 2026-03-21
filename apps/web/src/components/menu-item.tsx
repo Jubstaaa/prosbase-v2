@@ -1,0 +1,31 @@
+import { NavLink } from 'react-router-dom'
+import { cn } from '@/lib/utils.ts'
+import { Icon, PulseBadge } from './icons.tsx'
+
+interface MenuItemProps {
+    text: string
+    to: string
+    icon: string
+    badge?: string
+}
+
+export function MenuItem({ text, to, icon, badge }: MenuItemProps) {
+    return (
+        <NavLink
+            to={to}
+            className={({ isActive }) =>
+                cn(
+                    "font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full",
+                    isActive
+                        ? "opacity-100 bg-pb-graymid text-white"
+                        : "opacity-50 hover:opacity-100 bg-transparent text-gray-400 hover:text-white"
+                )
+            }
+            end={to === '/'}
+        >
+            <Icon type={icon} className="w-5 h-5 flex-shrink-0" />
+            <span className="flex-1">{text}</span>
+            {badge === 'Live' && <PulseBadge />}
+        </NavLink>
+    )
+}

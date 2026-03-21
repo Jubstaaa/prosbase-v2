@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
-import { getLatestVersion, championIcon } from '@/lib/ddragon.ts'
+import { find } from 'lodash-es'
+import { dd, fetchChampions, getLatestVersion } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/utils.ts'
 
 interface ChampionIconProps {
@@ -17,8 +17,14 @@ const SIZE_MAP = {
 
 export function ChampionIcon({ championId, size = 'md', className }: ChampionIconProps) {
     const { data: champions } = useQuery({
-        queryKey: ['champions'],
-        queryFn: api.champions,
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
+    useQuery({
+        queryKey: ['ddragon-version'],
+        queryFn: getLatestVersion,
         staleTime: Infinity,
     })
 
@@ -26,14 +32,14 @@ export function ChampionIcon({ championId, size = 'md', className }: ChampionIco
         return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
     }
 
-    const champ = champions.find((c: any) => c.id === championId)
+    const champ = find(champions, (c) => parseInt(c.key) === championId)
     if (!champ) {
         return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
     }
 
     return (
         <img
-            src={championIcon('latest', champ.image)}
+            src={dd.images.champion(champ.image.full)}
             alt={champ.name}
             className={cn('rounded-lg object-cover', SIZE_MAP[size], className)}
         />

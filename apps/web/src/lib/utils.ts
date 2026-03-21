@@ -1,7 +1,25 @@
 import { clsx, type ClassValue } from 'clsx'
+import { twMerge } from 'tailwind-merge'
 
 export function cn(...inputs: ClassValue[]) {
-    return clsx(inputs)
+    return twMerge(clsx(inputs))
+}
+
+const STORAGE_URL = 'https://cdn.prosbase.com/'
+
+export function getPlayerImage(photo: string | null): string {
+    if (!photo) return `${STORAGE_URL}web/GhostPlayer.webp`
+    return photo // Now comes as a full URL from DB
+}
+
+export function getTeamLogo(logo: string | null): string {
+    if (!logo) return ''
+    return logo // Now comes as a full URL from DB
+}
+
+export function getRankImage(rank: string): string {
+    const tier = rank?.split(' ')[0]?.toLowerCase() || 'unranked'
+    return `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images/${tier}.png`
 }
 
 export function formatNumber(n: number): string {
@@ -65,18 +83,6 @@ export function formatRank(rank: string | null): string {
     const parts = rank.split(' ')
     const tier = RANK_TIERS[parts[0]?.toUpperCase() ?? ''] ?? parts[0]
     return parts.length > 1 ? `${tier} ${parts[1]}` : tier
-}
-
-const ROLE_ICONS: Record<string, string> = {
-    TOP: '⬆',
-    JUNGLE: '🌲',
-    MIDDLE: '⬛',
-    BOTTOM: '⬇',
-    UTILITY: '🛡',
-}
-
-export function roleIcon(role: string): string {
-    return ROLE_ICONS[role?.toUpperCase()] ?? ''
 }
 
 export function roleLabel(role: string): string {

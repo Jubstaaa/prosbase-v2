@@ -1,190 +1,182 @@
-import { useState, useCallback, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { useState, useMemo } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { Table, Avatar, Button, Spinner, Autocomplete, ListBox, SearchField } from '@heroui/react'
+import { useDebounce } from 'use-debounce'
+import ReactCountryFlag from 'react-country-flag'
 import { api } from '@/lib/api.ts'
-import { cn, formatRank, winRate, roleLabel } from '@/lib/utils.ts'
+import { cn, getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
+import { RoleIcon } from '@/components/role-icon.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { Icon } from '@/components/icons.tsx'
+import { SUMMONER_REGIONS } from '@prosbase/types'
+
+const ROLES = ["TOP", "JUNGLE", "MIDDLE", "BOTTOM", "UTILITY"]
 
 export function LeaderboardPage() {
-    const [filters, setFilters] = useState<Record<string, string>>({})
-    const [page, setPage] = useState(1)
+    const [region, setRegion] = useState<string>('EUW')
+    const [role, setRole] = useState<string | null>(null)
+    const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 500)
 
-    const { data: regions } = useQuery({
-        queryKey: ['regions'],
-        queryFn: api.regions,
-        staleTime: Infinity,
+    const filters = useMemo(() => ({
+        region,
+        role,
+        search: debouncedSearch,
+    }), [region, role, debouncedSearch])
+
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+    } = useInfiniteQuery({
+        queryKey: ['leaderboard', filters],
+        queryFn: ({ pageParam = 0 }) => api.leaderboard({ 
+            ...filters, 
+            offset: String(pageParam), 
+            limit: '50' 
+        }),
+        initialPageParam: 0,
+        getNextPageParam: (lastPage, allPages) => {
+            const currentTotal = allPages.length * 50
+            return currentTotal < (lastPage?.total || 0) ? currentTotal : undefined
+        },
     })
 
-    const { data: leagues } = useQuery({
-        queryKey: ['leagues'],
-        queryFn: api.leagues,
-        staleTime: Infinity,
-    })
-
-    const params = useMemo(() => ({
-        ...filters,
-        page: String(page),
-        limit: '50',
-    }), [filters, page])
-
-    const { data, isLoading, isError } = useQuery({
-        queryKey: ['leaderboard', params],
-        queryFn: () => api.leaderboard(params),
-    })
-
-    const handleFilterChange = useCallback((key: string, value: string) => {
-        setFilters((prev) => {
-            const next = { ...prev }
-            if (value) next[key] = value
-            else delete next[key]
-            return next
-        })
-        setPage(1)
-    }, [])
+    const items = useMemo(() => data?.pages.flatMap(page => page.data) ?? [], [data])
 
     return (
-        <div>
-            <h1 className="text-2xl font-bold mb-6">Leaderboard</h1>
+        <div className="flex flex-col gap-8 text-foreground">
+            <div className="flex flex-col gap-1 px-2 text-left">
+                <h1 className="text-2xl font-black italic text-white uppercase tracking-tighter">Global Leaderboard</h1>
+                <p className="text-[10px] font-bold text-pb-white/30 uppercase tracking-[0.2em] italic">Top professional players across all regions</p>
+            </div>
 
-            <div className="flex flex-wrap gap-3 mb-6">
-                <select
-                    value={filters.region ?? ''}
-                    onChange={(e) => handleFilterChange('region', e.target.value)}
-                    className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-500"
-                >
-                    <option value="">All Regions</option>
-                    {regions?.map((r: any) => (
-                        <option key={r.id} value={r.id}>{r.name}</option>
-                    ))}
-                </select>
+            <div className="flex flex-wrap items-center gap-4 px-2">
+                {/* Official HeroUI v3 Autocomplete Implementation */}
+                <div className="w-[200px]">
+                    <Autocomplete 
+                        defaultSelectedKey="EUW"
+                        onSelectionChange={(key) => {
+                            if (key) setRegion(key.toString())
+                        }}
+                    >
+                        <Autocomplete.Trigger className="bg-pb-graydark border border-white/5 rounded-xl h-10 px-4 flex items-center justify-between text-white font-black italic text-xs uppercase shadow-inner cursor-pointer hover:border-brand-500/50 transition-colors">
+                            <Autocomplete.Value />
+                            <Autocomplete.Indicator />
+                        </Autocomplete.Trigger>
+                        
+                        <Autocomplete.Popover className="bg-pb-graymid border border-white/5 rounded-2xl p-2 shadow-2xl">
+                            <Autocomplete.Filter>
+                                {/* SearchField is required by HeroUI for filtering inside the popover */}
+                                <SearchField className="mb-2">
+                                    <SearchField.Group className="bg-pb-graydark rounded-lg px-3 py-2 flex items-center border border-white/5">
+                                        <SearchField.SearchIcon className="w-3 h-3 text-white/50 mr-2" />
+                                        <SearchField.Input placeholder="Search region..." className="bg-transparent border-none outline-none text-xs text-white placeholder-white/30 w-full" />
+                                    </SearchField.Group>
+                                </SearchField>
+                                
+                                <ListBox items={SUMMONER_REGIONS} className="flex flex-col gap-1 max-h-[200px] overflow-y-auto">
+                                    {(item) => (
+                                        <ListBox.Item 
+                                            id={item.code} 
+                                            textValue={item.name}
+                                            className="px-4 py-2 rounded-lg hover:bg-white/5 transition-colors cursor-pointer text-xs font-bold text-white uppercase italic data-[selected=true]:bg-brand-500 data-[selected=true]:text-white"
+                                        >
+                                            {item.name}
+                                        </ListBox.Item>
+                                    )}
+                                </ListBox>
+                            </Autocomplete.Filter>
+                        </Autocomplete.Popover>
+                    </Autocomplete>
+                </div>
 
-                <select
-                    value={filters.role ?? ''}
-                    onChange={(e) => handleFilterChange('role', e.target.value)}
-                    className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-500"
-                >
-                    <option value="">All Roles</option>
-                    {['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'].map((r) => (
-                        <option key={r} value={r}>{roleLabel(r)}</option>
+                <div className="flex bg-pb-graymid p-1 rounded-xl border border-white/5">
+                    {ROLES.map((r) => (
+                        <Button
+                            key={r}
+                            isIconOnly
+                            className={cn(
+                                "w-10 h-10 min-w-0 bg-transparent rounded-lg transition-all",
+                                role === r ? "bg-brand-500 text-white shadow-lg" : "text-white/20 hover:text-white"
+                            )}
+                            onPress={() => setRole(role === r ? null : r)}
+                        >
+                            <RoleIcon role={r} width={16} height={16} />
+                        </Button>
                     ))}
-                </select>
-
-                <select
-                    value={filters.league ?? ''}
-                    onChange={(e) => handleFilterChange('league', e.target.value)}
-                    className="bg-dark-700 border border-dark-600 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-500"
-                >
-                    <option value="">All Leagues</option>
-                    {leagues?.map((l: any) => (
-                        <option key={l.id} value={l.id}>{l.name}</option>
-                    ))}
-                </select>
+                </div>
             </div>
 
             {isLoading && <Loading />}
             {isError && <ErrorMessage />}
 
-            {data && (
-                <>
-                    <div className="bg-dark-800 rounded-xl border border-dark-600 overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="border-b border-dark-600 text-left text-xs text-gray-500 uppercase">
-                                        <th className="px-4 py-3 w-12">#</th>
-                                        <th className="px-4 py-3">Player</th>
-                                        <th className="px-4 py-3 hidden sm:table-cell">Region</th>
-                                        <th className="px-4 py-3 hidden md:table-cell">Role</th>
-                                        <th className="px-4 py-3">Rating</th>
-                                        <th className="px-4 py-3 hidden sm:table-cell">Win Rate</th>
-                                        <th className="px-4 py-3 hidden lg:table-cell">Team</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    {data.map((player: any, i: number) => (
-                                        <tr
-                                            key={player.id ?? i}
-                                            className="border-b border-dark-700 hover:bg-dark-700/50 transition-colors"
-                                        >
-                                            <td className="px-4 py-3 text-sm text-gray-500 font-medium">
-                                                {(page - 1) * 50 + i + 1}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <Link
-                                                    to={`/player/${player.slug}`}
-                                                    className="flex items-center gap-3 group"
-                                                >
-                                                    {player.photo ? (
-                                                        <img
-                                                            src={player.photo}
-                                                            alt={player.rosterName}
-                                                            className="w-8 h-8 rounded-full object-cover"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-8 h-8 rounded-full bg-dark-600" />
-                                                    )}
-                                                    <div>
-                                                        <span className="text-sm font-medium text-white group-hover:text-brand-500 transition-colors">
-                                                            {player.rosterName}
-                                                        </span>
-                                                        {player.realName && (
-                                                            <p className="text-xs text-gray-500">{player.realName}</p>
-                                                        )}
-                                                    </div>
-                                                </Link>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm text-gray-400 hidden sm:table-cell">
-                                                {player.regionCode}
-                                            </td>
-                                            <td className="px-4 py-3 text-sm text-gray-400 hidden md:table-cell">
-                                                {roleLabel(player.role ?? '')}
-                                            </td>
-                                            <td className="px-4 py-3">
-                                                <div className="text-sm font-medium">{formatRank(player.rank)}</div>
-                                                <div className="text-xs text-gray-500">{player.leaguePoints} LP</div>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm hidden sm:table-cell">
-                                                <span className={cn(
-                                                    'font-medium',
-                                                    parseInt(winRate(player.wins, player.losses)) >= 50 ? 'text-win' : 'text-loss',
-                                                )}>
-                                                    {winRate(player.wins, player.losses)}
-                                                </span>
-                                                <span className="text-gray-500 text-xs ml-1">
-                                                    ({player.wins}W {player.losses}L)
-                                                </span>
-                                            </td>
-                                            <td className="px-4 py-3 text-sm text-gray-400 hidden lg:table-cell">
-                                                {player.teamName ?? '-'}
-                                            </td>
-                                        </tr>
-                                    ))}
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
+            <Table 
+                aria-label="Leaderboard"
+                className="bg-pb-graymid/50 rounded-[24px] border border-white/[0.02]"
+                removeWrapper
+            >
+                <Table.Header>
+                    <Table.Column className="bg-transparent text-[10px] font-black text-white/20 uppercase tracking-widest italic py-6">Rank</Table.Column>
+                    <Table.Column className="bg-transparent text-[10px] font-black text-white/20 uppercase tracking-widest italic py-6">Player</Table.Column>
+                    <Table.Column className="bg-transparent text-[10px] font-black text-white/20 uppercase tracking-widest italic py-6">Rating</Table.Column>
+                    <Table.Column className="bg-transparent text-[10px] font-black text-white/20 uppercase tracking-widest italic py-6 text-right">Winrate</Table.Column>
+                </Table.Header>
+                <Table.Body emptyContent="No players found in this region">
+                    {items.map((row: any, i: number) => (
+                        <Table.Row key={i} className="border-b border-white/[0.02] hover:bg-white/[0.02] transition-colors group cursor-pointer">
+                            <Table.Cell>
+                                <span className="text-sm font-black text-white/40 italic">#{i + 1}</span>
+                            </Table.Cell>
+                            <Table.Cell>
+                                <div className="flex items-center gap-4 py-2">
+                                    <Avatar src={getPlayerImage(row.player?.photo)} className="w-10 h-10 rounded-xl border border-white/5 grayscale group-hover:grayscale-0 transition-all shadow-lg" />
+                                    <div className="flex flex-col gap-0.5">
+                                        <div className="flex items-center gap-2">
+                                            {row.player?.nationalities?.[0]?.code && <ReactCountryFlag countryCode={row.player.nationalities[0].code} svg className="rounded-[2px] opacity-60" />}
+                                            <span className="text-sm font-black text-white uppercase italic tracking-tight group-hover:text-brand-500 transition-colors">{row.player?.rosterName}</span>
+                                        </div>
+                                        <div className="flex items-center gap-2 opacity-40">
+                                            {row.player?.team?.logo && <img src={getTeamLogo(row.player.team.logo)} className="w-3 h-3 object-contain" alt="" />}
+                                            <span className="text-[9px] font-bold uppercase tracking-widest">{row.player?.team?.name || 'Free Agent'}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </Table.Cell>
+                            <Table.Cell>
+                                <div className="flex items-center gap-3">
+                                    <img src={getRankImage(row.rank)} className="w-8 h-8 object-contain drop-shadow-lg" alt="" />
+                                    <div className="flex flex-col">
+                                        <span className="text-[10px] font-black text-white uppercase italic leading-none">{row.rank}</span>
+                                        <span className="text-[11px] font-black text-brand-500 italic mt-1">{row.leaguePoints} LP</span>
+                                    </div>
+                                </div>
+                            </Table.Cell>
+                            <Table.Cell className="text-right">
+                                <div className="flex flex-col items-end">
+                                    <span className="text-xs font-black text-white italic">{row.wins + row.losses > 0 ? Math.round((row.wins / (row.wins + row.losses)) * 100) : 0}%</span>
+                                    <span className="text-[9px] font-bold text-white/20 uppercase tracking-widest">{row.wins}W {row.losses}L</span>
+                                </div>
+                            </Table.Cell>
+                        </Table.Row>
+                    ))}
+                </Table.Body>
+            </Table>
 
-                    <div className="flex justify-center gap-2 mt-6">
-                        <button
-                            type="button"
-                            disabled={page === 1}
-                            onClick={() => setPage((p) => p - 1)}
-                            className="px-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-sm text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-600 transition-colors"
-                        >
-                            Previous
-                        </button>
-                        <span className="px-4 py-2 text-sm text-gray-400">Page {page}</span>
-                        <button
-                            type="button"
-                            disabled={!data || data.length < 50}
-                            onClick={() => setPage((p) => p + 1)}
-                            className="px-4 py-2 bg-dark-700 border border-dark-600 rounded-lg text-sm text-white disabled:opacity-50 disabled:cursor-not-allowed hover:bg-dark-600 transition-colors"
-                        >
-                            Next
-                        </button>
-                    </div>
-                </>
+            {hasNextPage && (
+                <div className="flex justify-center py-10">
+                    <Button 
+                        isLoading={isFetchingNextPage}
+                        onPress={() => fetchNextPage()}
+                        className="bg-pb-graymid border border-white/5 text-white font-black uppercase italic tracking-[0.2em] px-12 h-14 rounded-2xl hover:bg-brand-500 transition-all"
+                    >
+                        Load More
+                    </Button>
+                </div>
             )}
         </div>
     )

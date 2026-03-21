@@ -1,37 +1,73 @@
-@import 'tailwindcss';
+@import "tailwindcss";
+@import "@heroui/styles";
 
 @theme {
-    --font-sans: 'Inter', sans-serif;
+    /* Color Palette from Old Project */
+    --color-main: #101010;
+    --color-pb-graydark: #161616;
+    --color-pb-graymid: #1D1D1D;
+    --color-pb-graylight: #282828;
+    --color-pb-grayhover: #282828;
+    --color-pb-green: #4D9A10;
+    --color-pb-red: #CD3E3E;
+    --color-pb-blue: #1256DB;
+    --color-pb-purpleprimary: #AD5CFF;
+    --color-pb-purplehighlight: #AD5CFF;
+    --color-pb-white: #FAFAFA;
 
-    --color-dark-900: #0a0e14;
-    --color-dark-800: #111820;
-    --color-dark-700: #1a2332;
-    --color-dark-600: #243044;
-    --color-dark-500: #2e3d56;
+    /* Semantic Colors */
+    --color-brand-500: #AD5CFF;
+    --color-brand-600: #9E49F1;
+    --color-win: #4D9A10;
+    --color-loss: #CD3E3E;
 
-    --color-brand-500: #3b82f6;
-    --color-brand-600: #2563eb;
-    --color-brand-700: #1d4ed8;
+    /* Dark Mode Defaults */
+    --color-background: #101010;
+    --color-foreground: #FAFAFA;
 
-    --color-gold: #f59e0b;
-    --color-win: #22c55e;
-    --color-loss: #ef4444;
+    /* Custom Keyframes & Animations from Old Project */
+    @keyframes table-pulse {
+        0%, 100% { opacity: 0.75; }
+        50% { opacity: 0.4; }
+    }
+    @keyframes wave {
+        0% { transform: rotate(0.0deg); }
+        10% { transform: rotate(14deg); }
+        20% { transform: rotate(-8deg); }
+        30% { transform: rotate(14deg); }
+        40% { transform: rotate(-4deg); }
+        50% { transform: rotate(10.0deg); }
+        60% { transform: rotate(0.0deg); }
+        100% { transform: rotate(0.0deg); }
+    }
+
+    --animate-loading-table: table-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    --animate-waving-hand: wave 2s linear infinite;
+    --animate-loading: table-pulse 2s cubic-bezier(0.4, 0, 0.5, 1) infinite;
 }
 
-body {
-    @apply bg-dark-900 text-white font-sans antialiased;
-    margin: 0;
+/* Custom Utilities */
+@utility container {
+    margin-inline: auto;
+    padding-inline: 1rem;
+    width: 100%;
+
+    @media (width >= 640px) { max-width: 600px; }
+    @media (width >= 768px) { max-width: 700px; }
+    @media (width >= 1024px) { max-width: 800px; }
+    @media (width >= 1280px) { max-width: 1128px; }
 }
 
-::-webkit-scrollbar {
-    width: 6px;
+@layer base {
+    body {
+        @apply bg-main text-pb-white font-sans antialiased selection:bg-brand-500/30;
+    }
 }
 
-::-webkit-scrollbar-track {
-    background: var(--color-dark-800);
-}
-
-::-webkit-scrollbar-thumb {
-    background: var(--color-dark-600);
-    border-radius: 3px;
+/* HeroUI / NextUI Overrides */
+[data-theme='dark'] {
+    --nextui-colors-primary: #AD5CFF;
+    --nextui-colors-background: #101010;
+    --nextui-colors-content1: #1D1D1D;
+    --nextui-colors-default-100: #282828;
 }
