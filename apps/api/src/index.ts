@@ -8,6 +8,8 @@ import { streamsRoute } from './routes/streams.ts'
 import { pentakillsRoute } from './routes/pentakills.ts'
 import { searchRoute } from './routes/search.ts'
 import { gameDataRoute } from './routes/game-data.ts'
+import { probuildsRoute } from './routes/probuilds.ts'
+import { liveGameRoute } from './routes/live-game.ts'
 
 const app = new Hono()
 
@@ -24,6 +26,8 @@ app.route('/api/streams', streamsRoute)
 app.route('/api/pentakills', pentakillsRoute)
 app.route('/api/search', searchRoute)
 app.route('/api', gameDataRoute)
+app.route('/api/probuilds', probuildsRoute)
+app.route('/api/live', liveGameRoute)
 
 export default {
     port: process.env.PORT ?? 3001,
