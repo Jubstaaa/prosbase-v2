@@ -1,0 +1,81 @@
+services:
+    postgres:
+        image: postgres:17
+        restart: unless-stopped
+        environment:
+            POSTGRES_USER: prosbase
+            POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+            POSTGRES_DB: prosbase
+        volumes:
+            - postgres_data:/var/lib/postgresql/data
+        ports:
+            - '5432:5432'
+
+    mongo:
+        image: mongo:8
+        restart: unless-stopped
+        environment:
+            MONGO_INITDB_ROOT_USERNAME: prosbase
+            MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
+        volumes:
+            - mongo_data:/data/db
+        ports:
+            - '27017:27017'
+
+    redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        volumes:
+            - redis_data:/data
+        ports:
+            - '6379:6379'
+
+    api:
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+        restart: unless-stopped
+        depends_on:
+            - postgres
+            - mongo
+            - redis
+        environment:
+            PORT: 3001
+            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
+            REDIS_URL: redis://redis:6379
+            RIOT_API_KEY: ${RIOT_API_KEY}
+        ports:
+            - '3001:3001'
+
+    worker:
+        build:
+            context: .
+            dockerfile: apps/worker/Dockerfile
+        restart: unless-stopped
+        depends_on:
+            - postgres
+            - mongo
+            - redis
+        environment:
+            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
+            REDIS_URL: redis://redis:6379
+            RIOT_API_KEY: ${RIOT_API_KEY}
+            TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID}
+            TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
+
+    web:
+        build:
+            context: .
+            dockerfile: apps/web/Dockerfile
+        restart: unless-stopped
+        depends_on:
+            - api
+        ports:
+            - '80:80'
+
+volumes:
+    postgres_data:
+    mongo_data:
+    redis_data:
