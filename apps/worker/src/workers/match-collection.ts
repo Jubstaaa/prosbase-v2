@@ -16,9 +16,10 @@ export const matchCollectionWorker = new Worker(
                 const matchIds = await getMatchIdsByPuuid(s.id, s.region)
                 
                 for (const mId of matchIds) {
+                    const region = mId.split('_')[0]
                     const [inserted] = await db
                         .insert(matchList)
-                        .values({ matchId: mId })
+                        .values({ matchId: mId, region })
                         .onConflictDoNothing()
                         .returning({ id: matchList.id })
 
