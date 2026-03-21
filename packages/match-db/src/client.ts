@@ -1,14 +1,21 @@
 import { MongoClient } from 'mongodb'
 import type { MatchTimelineDocument } from './models/match-timeline.ts'
 
-const mongoUrl = process.env.MONGODB_URL!
+let client: MongoClient | null = null
 
-const client = new MongoClient(mongoUrl)
+function getClient() {
+    if (!client) {
+        const mongoUrl = process.env.MONGODB_URL
+        if (!mongoUrl) throw new Error('MONGODB_URL is not set')
+        client = new MongoClient(mongoUrl)
+    }
+    return client
+}
 
-export const mongo = client
+export const mongo = { get client() { return getClient() } }
 
 export function getMatchDb() {
-    return client.db('prosbase')
+    return getClient().db('prosbase')
 }
 
 export function getTimelineCollection() {
