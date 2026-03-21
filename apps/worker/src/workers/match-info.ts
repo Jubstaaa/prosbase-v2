@@ -2,10 +2,8 @@ import { Worker } from 'bullmq'
 import { db, matchList, matchInfo, teamMatchInfo, summoners } from '@prosbase/db'
 import { eq, and } from 'drizzle-orm'
 import { getMatchById } from '@prosbase/riot-api'
-import type { Region, RiotMatchParticipant } from '@prosbase/types'
+import type { RiotMatchParticipant } from '@prosbase/types'
 import { redis } from '../redis.ts'
-
-const API_KEY = process.env.RIOT_API_KEY!
 const MIN_GAME_DURATION = 300
 
 function extractRegion(matchId: string): Region {
@@ -41,7 +39,7 @@ export const matchInfoWorker = new Worker(
         for (const match of unfetched) {
             try {
                 const region = extractRegion(match.matchId)
-                const data = await getMatchById(match.matchId, region, API_KEY)
+                const data = await getMatchById(match.matchId, region)
 
                 if (data.info.gameDuration < MIN_GAME_DURATION) {
                     await db
@@ -96,7 +94,7 @@ export const matchInfoWorker = new Worker(
                     const [summoner] = await db
                         .select({ id: summoners.id })
                         .from(summoners)
-                        .where(eq(summoners.puuid, p.puuid))
+                        .where(eq(summoners.id, p.puuid))
                         .limit(1)
 
                     const primaryStyle = p.perks.styles.find((s) => s.description === 'primaryStyle')

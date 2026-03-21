@@ -1,6 +1,6 @@
 import { db } from '@prosbase/db'
-import { matchInfo, matchList, summoners, players, champions } from '@prosbase/db'
-import { eq, gte, desc, like, and } from 'drizzle-orm'
+import { matchInfo, matchList, summoners, players } from '@prosbase/db'
+import { eq, gte, desc, ilike, and, count as countFn } from 'drizzle-orm'
 
 export async function getPentakills(filters: {
     search?: string
@@ -10,31 +10,38 @@ export async function getPentakills(filters: {
     const conditions = [gte(matchInfo.pentaKills, 1)]
 
     if (filters.search) {
-        conditions.push(like(summoners.gameName, `%${filters.search}%`))
+        conditions.push(ilike(summoners.gameName, `%${filters.search}%`))
     }
 
-    return db
-        .select({
-            kills: matchInfo.kills,
-            assists: matchInfo.assists,
-            deaths: matchInfo.deaths,
-            pentaKills: matchInfo.pentaKills,
-            createdAt: matchInfo.createdAt,
-            summonerGameName: summoners.gameName,
-            summonerTagLine: summoners.tagLine,
-            playerRosterName: players.rosterName,
-            playerPhoto: players.photo,
-            playerSlug: players.slug,
-            championName: champions.name,
-            championImage: champions.image,
-            championSlug: champions.slug,
-        })
-        .from(matchInfo)
-        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-        .innerJoin(players, eq(summoners.playerId, players.id))
-        .innerJoin(champions, eq(matchInfo.championId, champions.id))
-        .where(and(...conditions))
-        .orderBy(desc(matchInfo.createdAt))
-        .limit(filters.limit)
-        .offset(filters.offset)
+    const [rows, [{ total }]] = await Promise.all([
+        db
+            .select({
+                kills: matchInfo.kills,
+                assists: matchInfo.assists,
+                deaths: matchInfo.deaths,
+                pentaKills: matchInfo.pentaKills,
+                championId: matchInfo.championId,
+                createdAt: matchInfo.createdAt,
+                summonerGameName: summoners.gameName,
+                summonerTagLine: summoners.tagLine,
+                playerRosterName: players.rosterName,
+                playerPhoto: players.photo,
+                playerSlug: players.slug,
+            })
+            .from(matchInfo)
+            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+            .innerJoin(players, eq(summoners.playerId, players.id))
+            .where(and(...conditions))
+            .orderBy(desc(matchInfo.createdAt))
+            .limit(filters.limit)
+            .offset(filters.offset),
+        db
+            .select({ total: countFn() })
+            .from(matchInfo)
+            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+            .innerJoin(players, eq(summoners.playerId, players.id))
+            .where(and(...conditions)),
+    ])
+
+    return { data: rows, total: Number(total) }
 }

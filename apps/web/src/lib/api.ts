@@ -1,77 +1,42 @@
-const BASE_URL = '/api'
-
-async function request<T>(path: string, params?: Record<string, string | number | undefined>): Promise<T> {
-    const url = new URL(path, window.location.origin)
-    url.pathname = `${BASE_URL}${path}`
-
-    if (params) {
-        for (const [key, value] of Object.entries(params)) {
-            if (value !== undefined && value !== '') {
-                url.searchParams.set(key, String(value))
-            }
-        }
-    }
-
-    const res = await fetch(url.toString())
-    if (!res.ok) throw new Error(`API error: ${res.status}`)
-    return res.json()
-}
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export const api = {
-    leaderboard: (params?: Record<string, string | number | undefined>) =>
-        request<any[]>('/leaderboard', params),
+    // Pro Players
+    players: (params: any) => {
+        const q = new URLSearchParams(params).toString()
+        return fetch(`${API_URL}/players?${q}`).then(res => res.json())
+    },
+    player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
 
-    players: (params?: Record<string, string | number | undefined>) =>
-        request<any[]>('/players', params),
+    // Teams & Leagues
+    leagues: () => fetch(`${API_URL}/leagues`).then(res => res.json()),
+    teams: () => fetch(`${API_URL}/teams`).then(res => res.json()),
+    team: (slug: string) => fetch(`${API_URL}/teams/${slug}`).then(res => res.json()),
 
-    player: (slug: string) =>
-        request<any>(`/players/${slug}`),
+    // Live Game
+    liveGame: (region: string, gameName: string, tagLine: string) => 
+        fetch(`${API_URL}/live-game/${region}/${gameName}/${tagLine}`).then(res => res.json()),
+    playerLiveGame: (playerId: number) => 
+        fetch(`${API_URL}/live-game/player/${playerId}`).then(res => res.json()),
 
-    playerRecords: (slug: string) =>
-        request<any>(`/players/${slug}/records`),
+    // Leaderboard & Search
+    leaderboard: (params: any) => {
+        const q = new URLSearchParams(params).toString()
+        return fetch(`${API_URL}/leaderboard?${q}`).then(res => res.json())
+    },
+    ghosts: (params: any) => {
+        const q = new URLSearchParams(params).toString()
+        return fetch(`${API_URL}/ghosts?${q}`).then(res => res.json())
+    },
+    streams: (params?: any) => {
+        const q = params ? new URLSearchParams(params).toString() : ''
+        return fetch(`${API_URL}/streams${q ? `?${q}` : ''}`).then(res => res.json())
+    },
+    search: (query: string) => fetch(`${API_URL}/search?q=${query}`).then(res => res.json()),
 
-    probuilds: (params?: Record<string, string | number | undefined>) =>
-        request<any[]>('/probuilds', params),
-
-    probuildDetail: (matchId: string, summonerId: number) =>
-        request<any>(`/probuilds/${matchId}/${summonerId}`),
-
-    streams: () =>
-        request<any[]>('/streams'),
-
-    liveGames: () =>
-        request<any[]>('/live'),
-
-    search: (q: string) =>
-        request<any>('/search', { q }),
-
-    champions: () =>
-        request<any[]>('/champions'),
-
-    items: () =>
-        request<any[]>('/items'),
-
-    runes: () =>
-        request<any[]>('/runes'),
-
-    regions: () =>
-        request<any[]>('/regions'),
-
-    countries: () =>
-        request<any[]>('/countries'),
-
-    leagues: () =>
-        request<any[]>('/leagues'),
-
-    teams: () =>
-        request<any[]>('/teams'),
-
-    seasons: () =>
-        request<any[]>('/seasons'),
-
-    ranks: () =>
-        request<any[]>('/ranks'),
-
-    patches: () =>
-        request<string[]>('/patches'),
+    // Probuilds
+    probuilds: (params: any) => {
+        const q = new URLSearchParams(params).toString()
+        return fetch(`${API_URL}/probuilds?${q}`).then(res => res.json())
+    },
 }

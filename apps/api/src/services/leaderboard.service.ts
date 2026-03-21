@@ -1,48 +1,49 @@
 import { db } from '@prosbase/db'
-import { summoners, summonerArchives } from '@prosbase/db'
-import { players, playerNationalities, socialMediaLinks } from '@prosbase/db'
+import { summoners } from '@prosbase/db'
+import { players, playerNationalities } from '@prosbase/db'
 import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
-import { countries } from '@prosbase/db'
-import { summonerRegions } from '@prosbase/db'
-import { ranks } from '@prosbase/db'
-import { splits } from '@prosbase/db'
-import { eq, and, isNotNull, gte, inArray, desc, sql, type SQL } from 'drizzle-orm'
+import { socialMediaLinks } from '@prosbase/db'
+import { eq, and, isNotNull, gte, inArray, desc, sql, count as countFn, type SQL, isNull } from 'drizzle-orm'
 
 interface LeaderboardFilters {
-    regionIds: number[]
+    regionCodes: string[]
     roleType: string | undefined
     hasTeam: string | undefined
     leagueIds: number[]
-    countryIds: number[]
+    countryCodes: string[]
     teamId: number | undefined
     limit: number
     offset: number
 }
 
-export async function getLeaderboard(filters: LeaderboardFilters) {
+export async function getLeaderboard(filters: any) {
+    const limit = Number(filters.limit) || 50
+    const offset = Number(filters.offset) || 0
+
     const conditions: SQL[] = [
-        isNotNull(summoners.playerId),
-        gte(ranks.order, 29),
+        isNotNull(summoners.playerId)
     ]
 
-    if (filters.regionIds.length > 0) {
-        conditions.push(inArray(summoners.summonerRegionId, filters.regionIds))
+    if (filters.region && filters.region !== '') {
+        conditions.push(eq(summoners.region, filters.region))
     }
 
-    if (filters.roleType) {
-        conditions.push(eq(players.roleType, filters.roleType))
+    if (filters.role) {
+        conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
     }
 
     if (filters.hasTeam === 'true') {
         conditions.push(isNotNull(players.teamId))
     } else if (filters.hasTeam === 'false') {
-        conditions.push(sql`${players.teamId} IS NULL`)
+        conditions.push(isNull(players.teamId))
     }
 
     if (filters.teamId) {
         conditions.push(eq(players.teamId, filters.teamId))
     }
+
+    const where = and(...conditions)
 
     let query = db
         .selectDistinctOn([summoners.playerId], {
@@ -52,45 +53,40 @@ export async function getLeaderboard(filters: LeaderboardFilters) {
             losses: summoners.losses,
             peakedLp: summoners.peakedLp,
             peakedRank: summoners.peakedRank,
-            rankOrder: ranks.order,
-            regionCode: summonerRegions.code,
+            region: summoners.region,
             playerId: players.id,
             rosterName: players.rosterName,
             playerSlug: players.slug,
             playerPhoto: players.photo,
             playerRole: players.role,
-            playerRoleType: players.roleType,
-            countryCode: countries.code,
             teamId: teams.id,
             teamName: teams.name,
             teamLogo: teams.logo,
             teamSlug: teams.slug,
         })
         .from(summoners)
-        .innerJoin(players, eq(summoners.playerId, players.id))
-        .innerJoin(ranks, eq(summoners.rank, ranks.id))
-        .innerJoin(summonerRegions, eq(summoners.summonerRegionId, summonerRegions.id))
-        .leftJoin(teams, eq(players.teamId, teams.id))
-        .leftJoin(countries, eq(players.countryOfBirthId, countries.id))
-        .where(and(...conditions))
-        .orderBy(summoners.playerId, desc(ranks.order), desc(summoners.leaguePoints))
-        .limit(filters.limit)
-        .offset(filters.offset)
+            .innerJoin(players, eq(summoners.playerId, players.id))
+            .leftJoin(teams, eq(players.teamId, teams.id))
+        .where(where)
+        .orderBy(summoners.playerId, desc(summoners.rank), desc(summoners.leaguePoints))
+        .limit(limit)
+        .offset(offset)
         .$dynamic()
 
-    if (filters.leagueIds.length > 0) {
+    if (filters.league) {
         query = query
             .innerJoin(teamLeagues, eq(teams.id, teamLeagues.teamId))
-            .where(and(...conditions, inArray(teamLeagues.leagueId, filters.leagueIds)))
+            .where(and(...conditions, eq(teamLeagues.leagueId, Number(filters.league))))
     }
 
-    if (filters.countryIds.length > 0) {
-        query = query
-            .innerJoin(playerNationalities, eq(players.id, playerNationalities.playerId))
-            .where(and(...conditions, inArray(playerNationalities.countryId, filters.countryIds)))
-    }
-
-    const rows = await query
+    const [rows, [{ total }]] = await Promise.all([
+        query,
+        db
+            .select({ total: countFn(sql`DISTINCT ${summoners.playerId}`) })
+            .from(summoners)
+            .innerJoin(players, eq(summoners.playerId, players.id))
+            .where(where)
+    ])
 
     const playerIds = rows.map((r) => r.playerId)
     const [nationalitiesData, leaguesData] = await Promise.all([
@@ -98,11 +94,9 @@ export async function getLeaderboard(filters: LeaderboardFilters) {
             ? db
                 .select({
                     playerId: playerNationalities.playerId,
-                    code: countries.code,
-                    name: countries.name,
+                    code: playerNationalities.countryCode,
                 })
                 .from(playerNationalities)
-                .innerJoin(countries, eq(playerNationalities.countryId, countries.id))
                 .where(inArray(playerNationalities.playerId, playerIds))
             : [],
         playerIds.length > 0
@@ -124,37 +118,34 @@ export async function getLeaderboard(filters: LeaderboardFilters) {
             : [],
     ])
 
-    const natMap = new Map<number, Array<{ code: string; name: string }>>()
+    const natMap = new Map<number, Array<{ code: string }>>()
     for (const n of nationalitiesData) {
         const arr = natMap.get(n.playerId) ?? []
-        arr.push({ code: n.code, name: n.name })
+        arr.push({ code: n.code })
         natMap.set(n.playerId, arr)
     }
 
     const leagueMap = new Map<number, Array<{ name: string | null; logo: string | null; slug: string }>>()
     for (const l of leaguesData) {
         const arr = leagueMap.get(l.teamId) ?? []
-        arr.push({ name: l.leagueName, logo: l.leagueLogo, slug: l.leagueSlug ?? '' })
+        arr.push({ name: l.leagueName, logo: l.logo, slug: l.leagueSlug ?? '' })
         leagueMap.set(l.teamId, arr)
     }
 
-    return rows.map((row) => ({
+    const data = rows.map((row) => ({
         rank: row.rank,
         leaguePoints: row.leaguePoints,
         wins: row.wins,
         losses: row.losses,
         peakedLp: row.peakedLp,
         peakedRank: row.peakedRank,
-        rankOrder: row.rankOrder,
-        region: { code: row.regionCode },
+        region: { code: row.region },
         player: {
             id: row.playerId,
             rosterName: row.rosterName,
             slug: row.playerSlug,
             photo: row.playerPhoto,
             role: row.playerRole,
-            roleType: row.playerRoleType,
-            countryOfBirth: row.countryCode ? { code: row.countryCode } : null,
             nationalities: natMap.get(row.playerId) ?? [],
             team: row.teamId
                 ? {
@@ -166,4 +157,6 @@ export async function getLeaderboard(filters: LeaderboardFilters) {
                 : null,
         },
     }))
+
+    return { data, total: Number(total) }
 }
