@@ -5,7 +5,7 @@ import { redis } from '../redis.ts'
 
 const WIKI_API = 'https://lol.fandom.com/api.php'
 const USER_AGENT = 'Prosbase/2.0 (https://prosbase.com; contact@prosbase.com) SyncWorker/1.0'
-const DELAY_MS = 3000
+const DELAY_MS = 5000
 
 const REGION_MAP: Record<string, string> = {
     'Korea': 'KR', 'South Korea': 'KR', 'China': 'CN', 'Europe': 'EUW',
@@ -172,15 +172,18 @@ export const esportsSyncWorker = new Worker(
         for (const l of leagueRows) {
             try {
                 const [league] = await db.insert(leagues).values({
-                    id: Number(l.id), name: l.name, shortName: l.short || null,
+                    name: l.name, shortName: l.short || null,
                     slug: slugify(l.slug || l.name), logo: null,
+                    regionCode: getRegionCode(l.region),
                 }).onConflictDoUpdate({
-                    target: leagues.id,
-                    set: { shortName: l.short || null, updatedAt: new Date() },
+                    target: leagues.name,
+                    set: { shortName: l.short || null, regionCode: getRegionCode(l.region), updatedAt: new Date() },
                 }).returning({ id: leagues.id })
 
                 if (league) leagueIdMap.set(l.name, league.id)
-            } catch {}
+            } catch (err: any) {
+                console.error(`[Sync] League insert error for "${l.name}":`, err.message?.substring(0, 100))
+            }
         }
         console.log(`[Sync] ${leagueIdMap.size} leagues synced`)
 
@@ -197,13 +200,14 @@ export const esportsSyncWorker = new Worker(
         for (const t of teamRows) {
             try {
                 const logo = teamImageMap.get(t.Image) || null
+                const teamSlug = slugify(t.OverviewPage || t.Name)
                 const [team] = await db.insert(teams).values({
-                    id: Number(t.id), name: t.Name, shortName: t.Short || null,
-                    slug: slugify(t.OverviewPage || t.Name),
+                    name: t.Name, shortName: t.Short || null,
+                    slug: teamSlug,
                     logo, regionCode: getRegionCode(t.Region),
                 }).onConflictDoUpdate({
-                    target: teams.id,
-                    set: { logo, regionCode: getRegionCode(t.Region), updatedAt: new Date() },
+                    target: teams.slug,
+                    set: { name: t.Name, logo, regionCode: getRegionCode(t.Region), updatedAt: new Date() },
                 }).returning({ id: teams.id })
 
                 if (team) {
@@ -220,7 +224,9 @@ export const esportsSyncWorker = new Worker(
                         await db.insert(teamLeagues).values({ teamId: team.id, leagueId: targetLeagueId }).onConflictDoNothing()
                     }
                 }
-            } catch {}
+            } catch (err: any) {
+                console.error(`[Sync] Team insert error for "${t.Name}":`, err.message?.substring(0, 100))
+            }
         }
         console.log(`[Sync] ${teamRows.length} teams synced`)
 
@@ -243,14 +249,15 @@ export const esportsSyncWorker = new Worker(
                 const teamId = teamMap.get(slugify(p.Team)) || null
                 const photo = playerImageMap.get(p.Image) || null
 
+                const playerSlug = slugify(p.pageName || p.Player)
                 const [player] = await db.insert(players).values({
-                    id: Number(p.id), rosterName: p.Player, realName: p.Name || null,
-                    slug: slugify(p.pageName || p.Player),
+                    rosterName: p.Player, realName: p.Name || null,
+                    slug: playerSlug,
                     role: p.Role?.toUpperCase() || null, photo,
                     teamId,
                     birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
                 }).onConflictDoUpdate({
-                    target: players.id,
+                    target: players.slug,
                     set: {
                         rosterName: p.Player, realName: p.Name || null,
                         role: p.Role?.toUpperCase() || null, photo, teamId,
@@ -276,7 +283,9 @@ export const esportsSyncWorker = new Worker(
                     }
                 }
                 processed++
-            } catch {}
+            } catch (err: any) {
+                console.error(`[Sync] Player insert error for "${p.Player}":`, err.message?.substring(0, 100))
+            }
         }
         console.log(`[Sync] ${processed} players synced`)
         console.log('[Sync] ESPORTS SYNC COMPLETED')

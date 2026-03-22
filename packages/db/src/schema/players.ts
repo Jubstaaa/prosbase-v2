@@ -1,17 +1,17 @@
-import { pgTable, varchar, integer, date, timestamp, uniqueIndex, index, char } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, date, timestamp, uniqueIndex, index, char } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { teams } from './teams.ts'
 import { socialMediaLinks } from './users.ts'
 
 export const players = pgTable('players', {
-    id: integer('id').primaryKey(), // Leaguepedia ID
+    id: serial('id').primaryKey(),
     realName: varchar('real_name', { length: 255 }),
     rosterName: varchar('roster_name', { length: 255 }),
     slug: varchar('slug', { length: 100 }).notNull(),
     birthdate: date('birthdate'),
     role: varchar('role', { length: 25 }),
     teamId: integer('team_id').references(() => teams.id),
-    photo: varchar('photo', { length: 255 }),
+    photo: varchar('photo', { length: 512 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [

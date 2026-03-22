@@ -1,13 +1,13 @@
-import { pgTable, varchar, integer, timestamp, uniqueIndex, index, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, timestamp, uniqueIndex, index, boolean } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { teamLeagues } from './leagues.ts'
 
 export const teams = pgTable('teams', {
-    id: integer('id').primaryKey(), // Leaguepedia ID
+    id: serial('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     shortName: varchar('short_name', { length: 50 }),
     slug: varchar('slug', { length: 100 }).notNull(),
-    logo: varchar('logo', { length: 255 }),
+    logo: varchar('logo', { length: 512 }),
     regionCode: varchar('region_code', { length: 10 }),
     isDisbanded: boolean('is_disbanded').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),

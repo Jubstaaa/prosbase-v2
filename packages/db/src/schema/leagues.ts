@@ -1,8 +1,8 @@
-import { pgTable, varchar, timestamp, uniqueIndex, integer } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, timestamp, uniqueIndex, integer } from 'drizzle-orm/pg-core'
 import { teams } from './teams.ts'
 
 export const leagues = pgTable('leagues', {
-    id: integer('id').primaryKey(), // Leaguepedia ID
+    id: serial('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull().unique(),
     shortName: varchar('short_name', { length: 50 }),
     slug: varchar('slug', { length: 100 }).notNull(),
