@@ -1,7 +1,7 @@
 import { db } from '@prosbase/db'
 import {
     leagues, teams, teamLeagues,
-    matchList
+    matchList,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
 import { eq, asc, desc, inArray, sql, count } from 'drizzle-orm'
@@ -15,31 +15,31 @@ export async function getRegions() {
 }
 
 export async function getCountries() {
-    return [] 
+    return []
 }
 
 export async function getLeagues(filters: any) {
-    const limit = Number(filters.limit) || 20
-    const offset = (Number(filters.page || 1) - 1) * limit
+    const limit = Number(filters.limit) || 50
+    const offset = Number(filters.offset) || 0
 
     const leaguesList = await db.select().from(leagues).orderBy(asc(leagues.name)).limit(limit).offset(offset)
-    
+
     const leagueIds = leaguesList.map(l => l.id)
-    const teamData = leagueIds.length > 0 
+    const teamData = leagueIds.length > 0
         ? await db
             .select({
                 leagueId: teamLeagues.leagueId,
                 teamId: teams.id,
                 teamName: teams.name,
                 teamLogo: teams.logo,
-                teamSlug: teams.slug
+                teamSlug: teams.slug,
             })
             .from(teamLeagues)
             .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
             .where(inArray(teamLeagues.leagueId, leagueIds))
         : []
 
-    const teamMap = new Map<string, any[]>()
+    const teamMap = new Map<number, any[]>()
     for (const t of teamData) {
         const arr = teamMap.get(t.leagueId) ?? []
         arr.push({ id: t.teamId, name: t.teamName, logo: t.teamLogo, slug: t.teamSlug })
@@ -48,17 +48,17 @@ export async function getLeagues(filters: any) {
 
     const data = leaguesList.map(l => ({
         ...l,
-        teams: teamMap.get(l.id) ?? []
+        teams: teamMap.get(l.id) ?? [],
     }))
 
     const [{ total }] = await db.select({ total: count() }).from(leagues)
 
-    return { data, meta: { total: Number(total), page: Number(filters.page || 1), hasNextPage: data.length === limit } }
+    return { data, total: Number(total) }
 }
 
 export async function getTeams(filters: any) {
-    const limit = Number(filters.limit) || 20
-    const offset = (Number(filters.page || 1) - 1) * limit
+    const limit = Number(filters.limit) || 50
+    const offset = Number(filters.offset) || 0
 
     const teamsList = await db
         .select()
@@ -95,7 +95,7 @@ export async function getTeams(filters: any) {
 
     const [{ total }] = await db.select({ total: count() }).from(teams)
 
-    return { data, meta: { total: Number(total), page: Number(filters.page || 1), hasNextPage: data.length === limit } }
+    return { data, total: Number(total) }
 }
 
 export async function getSeasons() {

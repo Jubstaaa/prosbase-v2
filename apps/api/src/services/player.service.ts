@@ -3,9 +3,9 @@ import {
     players, playerNationalities,
     teams, leagues, teamLeagues,
     summoners,
-    socialMediaLinks
+    socialMediaLinks,
 } from '@prosbase/db'
-import { eq, and, inArray, count, sql } from 'drizzle-orm'
+import { eq, and, count, sql } from 'drizzle-orm'
 
 export async function getPlayerBySlug(slug: string) {
     const player = await db.query.players.findFirst({
@@ -52,14 +52,14 @@ export async function getPlayerBySlug(slug: string) {
         leagues: leagueData,
         summoners: summonerList.map(s => ({
             ...s,
-            region: { code: s.region, name: s.region }
+            region: { code: s.region, name: s.region },
         })),
     }
 }
 
 export async function getPlayers(filters: any) {
     const limit = Number(filters.limit) || 20
-    const offset = (Number(filters.page || 1) - 1) * limit
+    const offset = Number(filters.offset) || 0
 
     const conditions = []
 
@@ -84,9 +84,13 @@ export async function getPlayers(filters: any) {
 
     const [{ total }] = await db.select({ total: count() }).from(players).where(where)
 
-    return { data, meta: { total: Number(total), page: Number(filters.page || 1), hasNextPage: data.length === limit } }
+    return { data, total: Number(total) }
 }
 
-export async function getPlayerRecords(playerId: number) {
+export async function getPlayerRecords(slug: string) {
+    const player = await db.query.players.findFirst({
+        where: eq(players.slug, slug),
+    })
+    if (!player) return null
     return []
 }

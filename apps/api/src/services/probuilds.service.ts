@@ -81,6 +81,6 @@ export async function getProbuilds(filters: any) {
     return { data: rows, total: Number(total) }
 }
 
-export async function getProbuildDetail(matchId: string) {
+export async function getProbuildDetail(matchId: string, summonerId?: number) {
     return null
 }

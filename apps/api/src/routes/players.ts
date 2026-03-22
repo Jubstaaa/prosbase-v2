@@ -9,7 +9,7 @@ playersRoute.get('/', cache(120), async (c) => {
     const { page, limit, offset } = getPagination(c)
     const { data, total } = await getPlayers({
         search: c.req.query('search'),
-        roleType: c.req.query('role_type'),
+        role: c.req.query('role'),
         limit,
         offset,
     })

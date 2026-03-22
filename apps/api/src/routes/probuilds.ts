@@ -6,7 +6,7 @@ import { paginatedResponse } from '../lib/utils.ts'
 export const probuildsRoute = new Hono()
 
 probuildsRoute.get('/', cache(30), async (c) => {
-    const championId = c.req.query('champion') ? Number(c.req.query('champion')) : undefined
+    const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
     const role = c.req.query('role') || undefined
     const region = c.req.query('region') || undefined
     const page = Math.max(1, Number(c.req.query('page') || '1'))
