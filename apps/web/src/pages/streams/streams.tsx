@@ -1,46 +1,102 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState, useMemo } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Card, Avatar } from '@heroui/react'
-import { map, get } from 'lodash-es'
+import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
-import { Loading } from '@/components/loading.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { cn, getPlayerImage } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { EmptyState } from '@/components/empty-state.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
+import { PageContent } from '@/components/page-content.tsx'
+import { VirtualGrid } from '@/components/virtual-grid.tsx'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+
+const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
 export function StreamsPage() {
-    const { data: response, isLoading, isError } = useQuery({
-        queryKey: ['streams'],
-        queryFn: () => api.streams(),
+    const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 700)
+
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+    } = useInfiniteQuery({
+        queryKey: ['streams', debouncedSearch],
+        queryFn: ({ pageParam = 1 }) => api.streams({
+            page: String(pageParam),
+            limit: '9',
+            ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const meta = lastPage?.meta
+            return meta?.hasNextPage ? meta.page + 1 : undefined
+        },
     })
 
-    const items = get(response, 'data', []) as any[]
+    const streams = useMemo(() =>
+        data?.pages.flatMap(page => page.data) ?? [],
+    [data])
+
+    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
+
+    if (isError) return <ErrorMessage />
+
+    const filterContent = (
+        <input
+            type="text"
+            placeholder="Search Stream"
+            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+        />
+    )
 
     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between">
-                <h1 className="text-2xl font-black italic text-white uppercase tracking-tighter">Live Streams</h1>
-                <span className="text-xs font-bold text-pb-white/40 uppercase tracking-widest">
-                    {items.length} PLAYERS ONLINE
-                </span>
-            </div>
+        <PageContent
+            title="Streams"
+            subtitle="Live streams from professional players"
+            filters={filterContent}
+        >
+            {isLoading && streams.length === 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {Array.from({ length: 6 }).map((_, i) => (
+                        <div key={i} className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden animate-pulse">
+                            <div className="h-12" />
+                            <div className="aspect-video bg-white/5" />
+                        </div>
+                    ))}
+                </div>
+            )}
 
-            {isLoading && <Loading />}
-            {isError && <ErrorMessage />}
+            {streams.length > 0 && (
+                <VirtualGrid
+                    items={streams}
+                    columns={GRID_COLUMNS}
+                    estimateRowSize={260}
+                    gap={12}
+                    renderItem={(stream: any) => (
+                        <StreamCard stream={stream} />
+                    )}
+                />
+            )}
 
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-                {map(items, (stream: any) => (
-                    <StreamCard key={stream.id} stream={stream} />
-                ))}
+            {streams.length === 0 && !isLoading && (
+                <EmptyState message="No streams currently online" icon="streams" />
+            )}
 
-                {items.length === 0 && !isLoading && (
-                    <div className="col-span-full bg-pb-graymid rounded-[20px] p-12 text-center border border-white/5">
-                        <span className="text-pb-white/20 font-bold uppercase tracking-widest">No streams currently online</span>
-                    </div>
-                )}
-            </div>
-        </div>
+            {isFetchingNextPage && (
+                <div className="flex justify-center py-4">
+                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+            )}
+            <div ref={ref} className="h-1" />
+        </PageContent>
     )
 }
 
@@ -49,66 +105,42 @@ function StreamCard({ stream }: { stream: any }) {
     const flagCode = player?.nationalities?.[0]?.code
 
     return (
-        <Link to={`/player/${player?.slug}`}>
-            <Card className="bg-pb-graymid border border-white/[0.02] shadow-none overflow-hidden rounded-[20px] hover:scale-[1.02] transition-all">
-                <div className="flex h-14 pl-3 pr-4 justify-between items-center w-full bg-[#1a1a1a]/50">
-                    <div className="flex items-center gap-2">
-                        <Avatar className="bg-[#151515] w-8 h-8 rounded-lg">
-                            {player?.photo ? (
-                                <img src={getPlayerImage(player.photo)} className="w-full h-full object-cover" alt="" />
-                            ) : (
-                                <span className="text-[10px] font-black">{player?.rosterName?.substring(0, 2)}</span>
-                            )}
-                        </Avatar>
-                        <div className="flex flex-col items-start">
-                            <div className="flex items-center gap-1.5 text-[13px] font-black text-white uppercase tracking-tight">
-                                <Flag code={flagCode} className="w-4 h-2.5" />
-                                {player?.rosterName}
-                            </div>
-                            <span className="text-[10px] font-bold text-white/40 uppercase tracking-tighter">
-                                {stream.username}
-                            </span>
-                        </div>
+        <Link
+            to={`/player/${player?.slug}`}
+            className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors"
+        >
+            <div className="flex h-12 px-3 justify-between items-center min-w-0">
+                <div className="flex items-center gap-2 min-w-0 flex-1">
+                    <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
+                        <img
+                            src={getPlayerImage(player?.photo)}
+                            className="w-full h-full object-cover"
+                            alt={player?.rosterName}
+                        />
                     </div>
-                    <div className="flex items-center gap-2">
-                        <div className="flex items-center gap-1.5 opacity-60">
-                            <RoleIcon
-                                role={player?.roleType}
-                                width={12}
-                                height={12}
-                            />
-                            <div className="bg-[#242424] px-1.5 py-0.5 rounded text-[9px] font-black text-white/70 border border-white/5 uppercase">
-                                EUW
-                            </div>
+                    <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-1 text-[13px] font-bold min-w-0">
+                            <Flag code={flagCode} className="!w-4 !h-3 object-cover rounded-sm flex-shrink-0" />
+                            <span className="truncate">{player?.rosterName}</span>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                            <div className="w-2 h-2 rounded-full bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)] anim-pulse"></div>
-                            <span className="text-xs font-black text-white/90 tabular-nums">
-                                {stream.viewerCount > 0 ? formatViewerCount(stream.viewerCount) : ''}
-                            </span>
-                        </div>
+                        <span className="text-[11px] text-white/50 truncate">{stream.username}</span>
                     </div>
                 </div>
-                
-                <div className="aspect-video relative bg-[#101010]">
-                    <img
-                        src={`https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`}
-                        className="w-full h-full object-cover opacity-80"
-                        alt={stream.username}
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent pointer-events-none" />
-                    <div className="absolute bottom-3 left-3">
-                        <div className="bg-red-600 px-2 py-0.5 rounded text-[9px] font-black text-white uppercase tracking-widest shadow-lg">
-                            LIVE
-                        </div>
+                <div className="flex items-center gap-2 flex-shrink-0 ml-2">
+                    <RoleIcon role={player?.role} className="w-3.5 h-3.5 flex-shrink-0" />
+                    <div className="flex items-center gap-1 text-xs font-bold">
+                        <div className="w-2 h-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
+                        {stream.viewerCount > 0 && (
+                            <span className="text-[11px] tabular-nums text-white/60">{stream.viewerCount}</span>
+                        )}
                     </div>
                 </div>
-            </Card>
+            </div>
+            <img
+                src={`https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`}
+                className="aspect-video object-cover w-full"
+                alt="Stream Preview"
+            />
         </Link>
     )
-}
-
-function formatViewerCount(n: number): string {
-    if (n >= 1000) return `${(n / 1000).toFixed(1)}K`
-    return n.toString()
 }

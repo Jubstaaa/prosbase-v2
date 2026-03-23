@@ -2,6 +2,7 @@ import { Worker } from 'bullmq'
 import { db, summoners } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
+import { dataRedis } from '../data-redis.ts'
 import { getChallengerLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
@@ -70,6 +71,9 @@ export const leaderboardUpdateWorker = new Worker(
                 console.error(`[Leaderboard] Error for ${region.code}:`, err.message)
             }
         }
+
+        const keys = await dataRedis.keys('leaderboard:*')
+        if (keys.length > 0) await dataRedis.del(...keys)
     },
-    { connection: redis, concurrency: 1 },
+    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

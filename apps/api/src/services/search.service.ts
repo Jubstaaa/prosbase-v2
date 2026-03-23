@@ -1,22 +1,19 @@
 import { db } from '@prosbase/db'
-import { players, teams, summoners } from '@prosbase/db'
-import { ilike, or } from 'drizzle-orm'
+import { players, teams, playerNationalities } from '@prosbase/db'
+import { eq, ilike, or, inArray } from 'drizzle-orm'
 
 export async function search(query: string, limit = 10) {
     const pattern = `%${query}%`
 
     const [playerResults, teamResults] = await Promise.all([
-        db
-            .select({
-                id: players.id,
-                rosterName: players.rosterName,
-                slug: players.slug,
-                photo: players.photo,
-                role: players.role,
-            })
-            .from(players)
-            .where(ilike(players.rosterName, pattern))
-            .limit(limit),
+        db.query.players.findMany({
+            where: ilike(players.rosterName, pattern),
+            limit,
+            with: {
+                team: true,
+                nationalities: true,
+            },
+        }),
         db
             .select({
                 id: teams.id,
@@ -29,8 +26,13 @@ export async function search(query: string, limit = 10) {
             .limit(limit),
     ])
 
+    const mappedPlayers = playerResults.map(p => ({
+        ...p,
+        nationalities: (p.nationalities ?? []).map(n => ({ code: n.countryCode })),
+    }))
+
     return {
-        players: playerResults,
+        players: mappedPlayers,
         teams: teamResults,
     }
 }

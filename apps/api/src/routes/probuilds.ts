@@ -5,7 +5,10 @@ import { paginatedResponse } from '../lib/utils.ts'
 
 export const probuildsRoute = new Hono()
 
-probuildsRoute.get('/', cache(30), async (c) => {
+probuildsRoute.get('/', cache(60, (c) => {
+    const q = c.req.query()
+    return `probuilds:${q.championId || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.page || '1'}:${q.limit || '20'}`
+}), async (c) => {
     const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
     const role = c.req.query('role') || undefined
     const region = c.req.query('region') || undefined
@@ -16,11 +19,9 @@ probuildsRoute.get('/', cache(30), async (c) => {
     return c.json(paginatedResponse(data, total, page, limit))
 })
 
-probuildsRoute.get('/:matchId/:summonerId', cache(120), async (c) => {
+probuildsRoute.get('/:matchId', cache(3600, (c) => `match:${c.req.param('matchId')}`), async (c) => {
     const matchId = c.req.param('matchId') as string
-    const summonerId = Number(c.req.param('summonerId'))
-
-    const data = await getProbuildDetail(matchId, summonerId)
+    const data = await getProbuildDetail(matchId)
     if (!data) return c.json({ error: 'Not found' }, 404)
     return c.json(data)
 })

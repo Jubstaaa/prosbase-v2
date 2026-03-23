@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router-dom'
+import { createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -11,28 +11,48 @@ import { TeamsPage } from './pages/teams/teams.tsx'
 import { ChampionsPage } from './pages/champions/champions.tsx'
 import { ChampionDetailPage } from './pages/champions/champion-detail.tsx'
 import { LeaguesPage } from './pages/leagues/leagues.tsx'
+import { LeagueDetailPage } from './pages/leagues/league-detail.tsx'
+import { TeamDetailPage } from './pages/teams/team-detail.tsx'
 import { CreateProfilePage } from './pages/create-profile/create-profile.tsx'
 import { SearchPage } from './pages/search/search.tsx'
+import { NotFoundPage } from './pages/not-found/not-found.tsx'
+
+const router = createBrowserRouter([
+    {
+        element: <Layout />,
+        errorElement: (
+            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
+                <div className="text-6xl font-bold opacity-10">Error</div>
+                <p className="text-sm opacity-50">Something went wrong.</p>
+                <button
+                    onClick={() => window.location.reload()}
+                    className="px-4 py-2 bg-pb-graymid rounded-lg text-sm font-bold hover:bg-pb-grayhover transition-colors"
+                >
+                    Try Again
+                </button>
+            </div>
+        ),
+        children: [
+            { index: true, element: <LeaderboardPage /> },
+            { path: 'player/:slug', element: <PlayerPage /> },
+            { path: 'probuilds', element: <ProbuildsPage /> },
+            { path: 'pros', element: <ProsPage /> },
+            { path: 'teams', element: <TeamsPage /> },
+            { path: 'teams/:slug', element: <TeamDetailPage /> },
+            { path: 'champions', element: <ChampionsPage /> },
+            { path: 'champions/:slug', element: <ChampionDetailPage /> },
+            { path: 'leagues', element: <LeaguesPage /> },
+            { path: 'leagues/:slug', element: <LeagueDetailPage /> },
+            { path: 'streams', element: <StreamsPage /> },
+            { path: 'live', element: <LiveGamePage /> },
+            { path: 'ghosts', element: <GhostsPage /> },
+            { path: 'create-profile', element: <CreateProfilePage /> },
+            { path: 'search', element: <SearchPage /> },
+            { path: '*', element: <NotFoundPage /> },
+        ],
+    },
+])
 
 export function App() {
-    return (
-        <Routes>
-            <Route element={<Layout />}>
-                <Route index element={<LeaderboardPage />} />
-                <Route path="player/:slug" element={<PlayerPage />} />
-                <Route path="probuilds" element={<ProbuildsPage />} />
-                <Route path="pros" element={<ProsPage />} />
-                <Route path="teams" element={<TeamsPage />} />
-                <Route path="champions" element={<ChampionsPage />} />
-                <Route path="champions/:slug" element={<ChampionDetailPage />} />
-                <Route path="leagues" element={<LeaguesPage />} />
-                <Route path="streams" element={<StreamsPage />} />
-                <Route path="live" element={<LiveGamePage />} />
-                <Route path="ghosts" element={<GhostsPage />} />
-                <Route path="create-profile" element={<CreateProfilePage />} />
-                <Route path="search" element={<SearchPage />} />
-            </Route>
-        </Routes>
-    )
+    return <RouterProvider router={router} />
 }
-

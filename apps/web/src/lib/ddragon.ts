@@ -22,16 +22,20 @@ let versionPromise: Promise<string> | null = null
 
 export async function getLatestVersion(): Promise<string> {
     if (!versionPromise) {
-        versionPromise = fetch('https://ddragon.leagueoflegends.com/api/versions.json')
+        versionPromise = fetch(dd.data.versions())
             .then((res) => res.json())
-            .then((versions: string[]) => versions[0]!)
+            .then((versions: string[]) => {
+                const latest = versions[0]!
+                dd.configure({ version: latest })
+                return latest
+            })
     }
     return versionPromise
 }
 
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
-    const version = await getLatestVersion()
-    const res = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`)
+    await getLatestVersion()
+    const res = await fetch(dd.data.champions())
     const data = await res.json()
     return data.data
 }
@@ -39,39 +43,37 @@ export async function fetchChampions(): Promise<Record<string, DdragonChampion>>
 let runesData: any[] | null = null
 export async function fetchRunes(): Promise<any[]> {
     if (!runesData) {
-        const version = await getLatestVersion()
-        const res = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/runesReforged.json`)
+        await getLatestVersion()
+        const res = await fetch(dd.data.runes())
         runesData = await res.json()
     }
     return runesData || []
 }
 
-export function getChampionIcon(id: string, version: string): string {
-    return `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${id}.png`
+export function getChampionIcon(full: string): string {
+    return dd.images.champion(full)
 }
 
 export function getChampionSplash(id: string): string {
-    return `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${id}_0.jpg`
+    return dd.images.splash(id, 0)
 }
 
 export function getChampionLoading(id: string): string {
-    return `https://ddragon.leagueoflegends.com/cdn/img/champion/loading/${id}_0.jpg`
+    return dd.images.loading(id, 0)
 }
 
 export function getRuneIcon(path: string): string {
-    return `https://ddragon.leagueoflegends.com/cdn/img/${path}`
+    return dd.images.rune(path)
 }
 
 export function getPerkIcon(perkId: number, runes: any[]): string {
     for (const style of runes) {
-        // Check slots for primary/secondary perks
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                if (perk.id === perkId) return getRuneIcon(perk.icon)
+                if (perk.id === perkId) return dd.images.rune(perk.icon)
             }
         }
-        // Check styles themselves
-        if (style.id === perkId) return getRuneIcon(style.icon)
+        if (style.id === perkId) return dd.images.rune(style.icon)
     }
     return ''
 }
@@ -95,7 +97,82 @@ const SUMMONER_SPELL_MAP: Record<number, string> = {
     55: 'Summoner_UltBookSmitePlaceholder.png',
 }
 
-export function summonerSpellIcon(spellId: number, version: string): string {
+export function summonerSpellIcon(spellId: number): string {
     const name = SUMMONER_SPELL_MAP[spellId] ?? 'SummonerFlash.png'
-    return `https://ddragon.leagueoflegends.com/cdn/${version}/img/spell/${name}`
+    return dd.images.summoner(name)
+}
+
+export function itemIcon(itemId: number): string {
+    return dd.images.item(`${itemId}.png`)
+}
+
+export function spellIcon(spellImageFull: string): string {
+    return dd.images.spell(spellImageFull)
+}
+
+export function passiveIcon(passiveImageFull: string): string {
+    return dd.images.passive(passiveImageFull)
+}
+
+const STAT_SHARD_MAP: Record<number, string> = {
+    5001: 'HealthPlus',
+    5002: 'Armor',
+    5003: 'MagicRes',
+    5005: 'AttackSpeed',
+    5007: 'CDRScaling',
+    5008: 'AdaptiveForce',
+}
+
+const STAT_SHARD_COLORS: Record<number, string> = {
+    5001: '#20985D',
+    5002: '#20985D',
+    5003: '#20985D',
+    5005: '#8445FF',
+    5007: '#8445FF',
+    5008: '#8445FF',
+}
+
+export function statShardIcon(shardId: number): string {
+    const name = STAT_SHARD_MAP[shardId]
+    if (!name) return ''
+    return `https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/StatMods${name}Icon.png`
+}
+
+export function statShardColor(shardId: number): string {
+    return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
+}
+
+let championDetailCache = new Map<string, any>()
+
+export async function fetchChampionDetail(championId: string): Promise<any> {
+    if (championDetailCache.has(championId)) return championDetailCache.get(championId)
+    const version = await getLatestVersion()
+    // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
+    const res = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`)
+    const data = await res.json()
+    const champ = Object.values(data.data)[0] as any
+    championDetailCache.set(championId, champ)
+    return champ
+}
+
+export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000) {
+    if (!items.length) return []
+    const sorted = [...items].sort((a, b) => a.timestamp - b.timestamp)
+    const groups: Array<Array<{ itemId: number; timestamp: number; minutes: string; seconds: string }>> = []
+    let current: typeof groups[0] = []
+
+    for (const item of sorted) {
+        const mins = Math.floor(item.timestamp / 60000)
+        const secs = Math.floor((item.timestamp % 60000) / 1000)
+        const entry = { ...item, minutes: String(mins), seconds: String(secs).padStart(2, '0') }
+
+        if (current.length === 0 || item.timestamp - current[0].timestamp <= thresholdMs) {
+            current.push(entry)
+        } else {
+            groups.push(current)
+            current = [entry]
+        }
+    }
+    if (current.length > 0) groups.push(current)
+    return groups
 }

@@ -1,15 +1,11 @@
 import { useState, useEffect } from 'react'
-import { useLocation, Outlet } from 'react-router-dom'
+import { useLocation, Outlet, ScrollRestoration } from 'react-router-dom'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
 import { MenuItem } from './menu-item.tsx'
 
-interface LayoutProps {
-    children?: React.ReactNode
-}
-
-export function Layout({ children }: LayoutProps) {
+export function Layout() {
     const { pathname } = useLocation()
     const [isMenuOpen, setIsMenuOpen] = useState(false)
 
@@ -19,26 +15,19 @@ export function Layout({ children }: LayoutProps) {
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
-            {/* Left Sidebar - Desktop Only */}
+            <ScrollRestoration />
             <Sidebar />
 
-            {/* Main Content Area */}
-            <div className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5">
-                <div className="container w-full mx-auto flex flex-col gap-8 py-8 px-4 lg:px-0">
-                    {/* Mobile Menu / Top Navbar */}
+            <div id="scroll-container" className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5">
+                <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
                     <Navbar onOpenMenu={() => setIsMenuOpen(true)} />
-                    
-                    {/* Content */}
-                    <div className="flex-1 pb-20">
-                        {children || <Outlet />}
+                    <div className="flex-1 pb-20 mt-6">
+                        <Outlet />
                     </div>
                 </div>
-
-                {/* Footer */}
                 <Footer />
             </div>
 
-            {/* Mobile Menu Overlay (Simulating old project's menu) */}
             {isMenuOpen && (
                 <div className="fixed inset-0 z-50 lg:hidden">
                     <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={() => setIsMenuOpen(false)} />

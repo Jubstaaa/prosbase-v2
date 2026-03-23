@@ -6,7 +6,6 @@ export const leagues = pgTable('leagues', {
     name: varchar('name', { length: 255 }).notNull().unique(),
     shortName: varchar('short_name', { length: 50 }),
     slug: varchar('slug', { length: 100 }).notNull(),
-    logo: varchar('logo', { length: 255 }),
     regionCode: varchar('region_code', { length: 10 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),

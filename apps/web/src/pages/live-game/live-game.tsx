@@ -1,11 +1,11 @@
 import { useState, useEffect, useMemo } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Button, Spinner, Form, TextField, Label, Input, FieldError, Autocomplete, ListBox } from '@heroui/react'
+import { Button, Form, TextField, Label, Input, FieldError, Autocomplete, ListBox } from '@heroui/react'
 import { find } from 'lodash-es'
 import { api } from '@/lib/api.ts'
 import { cn, roleLabel, getRankImage, winRate } from '@/lib/utils.ts'
-import { getRuneIcon, getChampionIcon, summonerSpellIcon, getLatestVersion, fetchRunes, getPerkIcon, fetchChampions } from '@/lib/ddragon.ts'
+import { getChampionIcon, summonerSpellIcon, fetchRunes, getPerkIcon, fetchChampions } from '@/lib/ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 
@@ -17,31 +17,23 @@ export function LiveGamePage() {
     const tagLine = searchParams.get('tag_line')
     const region = searchParams.get('region')
 
-    const { data: version } = useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
-
     const { data: runes } = useQuery({
-        queryKey: ['ddragon-runes', version],
+        queryKey: ['ddragon-runes'],
         queryFn: fetchRunes,
-        enabled: !!version,
         staleTime: Infinity,
     })
 
     const { data: champions } = useQuery({
-        queryKey: ['ddragon-champions', version],
+        queryKey: ['ddragon-champions'],
         queryFn: fetchChampions,
-        enabled: !!version,
         staleTime: Infinity,
     })
 
     if (!gameName || !tagLine || !region) {
-        return <LiveGameForm regions={SUMMONER_REGIONS} onSearch={(data) => setSearchParams(data)} />
+        return <LiveGameForm regions={[...SUMMONER_REGIONS]} onSearch={(data) => setSearchParams(data)} />
     }
 
-    return <LiveGameDetail gameName={gameName} tagLine={tagLine} region={region} version={version ?? '14.6.1'} runes={runes ?? []} champions={champions ?? {}} />
+    return <LiveGameDetail gameName={gameName} tagLine={tagLine} region={region} runes={runes ?? []} champions={champions ?? {}} />
 }
 
 function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: any) => void }) {
@@ -101,7 +93,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
     )
 }
 
-function LiveGameDetail({ gameName, tagLine, region, version, runes, champions }: { gameName: string, tagLine: string, region: string, version: string, runes: any[], champions: Record<string, any> }) {
+function LiveGameDetail({ gameName, tagLine, region, runes, champions }: { gameName: string, tagLine: string, region: string, runes: any[], champions: Record<string, any> }) {
     const { data: match, isLoading, isError } = useQuery({
         queryKey: ['live-game', gameName, tagLine, region],
         queryFn: () => (api as any).liveCheck(gameName, tagLine, region),
@@ -117,7 +109,7 @@ function LiveGameDetail({ gameName, tagLine, region, version, runes, champions }
         }
     }, [match?.gameLength])
 
-    if (isLoading) return <div className="flex flex-col items-center justify-center py-40 gap-6 text-foreground"><Spinner /><span className="text-xs font-black text-white/40 uppercase tracking-[0.4em] animate-pulse italic">Synchronizing Game Data...</span></div>
+    if (isLoading) return <div className="flex flex-col items-center justify-center py-40 gap-6 text-foreground"><div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /><span className="text-xs font-black text-white/40 uppercase tracking-[0.4em] animate-pulse italic">Synchronizing Game Data...</span></div>
     if (isError || !match) return <div className="text-center py-40 bg-pb-graymid rounded-[40px] border border-white/5 font-black uppercase italic text-white/10 tracking-tighter text-3xl shadow-2xl">Summoner is not currently in battle</div>
 
     const minutes = Math.floor(timer / 60)
@@ -147,14 +139,14 @@ function LiveGameDetail({ gameName, tagLine, region, version, runes, champions }
             </div>
 
             <div className="flex flex-col gap-10">
-                <TeamTable teamId={200} participants={match.participants.slice(0, 5)} banned={match.bannedChampions} version={version} runes={runes} getChampById={getChampById} />
-                <TeamTable teamId={100} participants={match.participants.slice(5, 10)} banned={match.bannedChampions} version={version} runes={runes} getChampById={getChampById} />
+                <TeamTable teamId={200} participants={match.participants.slice(0, 5)} banned={match.bannedChampions} runes={runes} getChampById={getChampById} />
+                <TeamTable teamId={100} participants={match.participants.slice(5, 10)} banned={match.bannedChampions} runes={runes} getChampById={getChampById} />
             </div>
         </div>
     )
 }
 
-function TeamTable({ teamId, participants, banned, version, runes, getChampById }: { teamId: number, participants: any[], banned: any[], version: string, runes: any[], getChampById: (key: number) => any }) {
+function TeamTable({ teamId, participants, banned, runes, getChampById }: { teamId: number, participants: any[], banned: any[], runes: any[], getChampById: (key: number) => any }) {
     const isBlue = teamId === 200
 
     return (
@@ -176,7 +168,7 @@ function TeamTable({ teamId, participants, banned, version, runes, getChampById 
                             const champ = getChampById(b.championId)
                             return (
                                 <div key={i} className="w-7 h-7 rounded-lg border border-white/5 overflow-hidden grayscale opacity-40 hover:opacity-100 transition-all cursor-help shadow-md">
-                                    {champ ? <img src={getChampionIcon(champ.id, version)} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-white/5" />}
+                                    {champ ? <img src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-white/5" />}
                                 </div>
                             )
                         })}
@@ -214,15 +206,15 @@ function TeamTable({ teamId, participants, banned, version, runes, getChampById 
                                         <div className="flex items-center gap-2">
                                             <div className="flex flex-col gap-1 shrink-0">
                                                 <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
-                                                    <img src={summonerSpellIcon(p.summoner1Id, version)} className="w-full h-full object-cover" alt="" />
+                                                    <img src={summonerSpellIcon(p.summoner1Id)} className="w-full h-full object-cover" alt="" />
                                                 </div>
                                                 <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
-                                                    <img src={summonerSpellIcon(p.summoner2Id, version)} className="w-full h-full object-cover" alt="" />
+                                                    <img src={summonerSpellIcon(p.summoner2Id)} className="w-full h-full object-cover" alt="" />
                                                 </div>
                                             </div>
                                             <div className="relative shrink-0">
                                                 <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/10 shadow-lg group-hover:scale-105 transition-transform">
-                                                    {champ ? <img src={getChampionIcon(champ.id, version)} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-white/5" />}
+                                                    {champ ? <img src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" /> : <div className="w-full h-full bg-white/5" />}
                                                 </div>
                                                 {p.player?.role && (
                                                     <div className="absolute -bottom-1 -right-1 bg-[#1a1a1a] border border-white/10 rounded-md w-6 h-6 flex items-center justify-center shadow-xl z-20">

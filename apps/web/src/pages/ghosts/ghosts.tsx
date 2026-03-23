@@ -1,22 +1,24 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Spinner, Button } from '@heroui/react'
-import { get, map } from 'lodash-es'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { cn, formatRank, winRate, getRankImage } from '@/lib/utils.ts'
-import { Loading } from '@/components/loading.tsx'
+import { getRankImage, formatRank } from '@/lib/utils.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { GhostIcon } from '@/components/ghost-icon.tsx'
+import { PageContent } from '@/components/page-content.tsx'
+import { VirtualGrid } from '@/components/virtual-grid.tsx'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 import { SUMMONER_REGIONS } from '@prosbase/types'
+
+const GRID_COLUMNS = { default: 1, md: 3 }
 
 export function GhostsPage() {
     const [search, setSearch] = useState('')
     const [region, setRegion] = useState('')
-    const [debouncedSearch] = useDebounce(search, 500)
-
-    const regions = SUMMONER_REGIONS
+    const [debouncedSearch] = useDebounce(search, 700)
 
     const filters = useMemo(() => {
         const f: Record<string, any> = {}
@@ -34,153 +36,172 @@ export function GhostsPage() {
         isError,
     } = useInfiniteQuery({
         queryKey: ['ghosts', filters],
-        queryFn: ({ pageParam = 1 }) => api.ghosts({ 
-            ...filters, 
-            page: String(pageParam), 
-            limit: '12' 
+        queryFn: ({ pageParam = 1 }) => api.ghosts({
+            ...filters,
+            page: String(pageParam),
+            limit: '9',
         }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
+            return meta?.hasNextPage ? meta.page + 1 : undefined
         },
     })
 
-    const items = useMemo(() => 
-        data?.pages.flatMap(page => page.data) ?? [], 
+    const items = useMemo(() =>
+        data?.pages.flatMap(page => page.data) ?? [],
     [data])
 
-    const meta = data?.pages[data.pages.length - 1]?.meta
+    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
+
+    if (isError) return <ErrorMessage />
+
+    const filterContent = (
+        <>
+            <input
+                type="text"
+                placeholder="Search Summoner"
+                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
+            <select
+                value={region}
+                onChange={(e) => setRegion(e.target.value)}
+                className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
+            >
+                <option value="">All Regions</option>
+                {SUMMONER_REGIONS.map((r: any) => (
+                    <option key={r.code} value={r.code}>{r.name}</option>
+                ))}
+            </select>
+        </>
+    )
 
     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between px-2">
-                <div className="flex flex-col gap-1 text-left">
-                    <h1 className="text-2xl font-black italic text-white uppercase tracking-tighter text-shadow-lg">Ghost Players</h1>
-                    <p className="text-[10px] font-bold text-pb-white/30 uppercase tracking-[0.2em] italic">Unidentified High ELO Summoners</p>
+        <PageContent
+            title="Ghost Players"
+            subtitle="Unregistered high-elo accounts detected in pro games"
+            filters={filterContent}
+        >
+            {isLoading && items.length === 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    {Array.from({ length: 9 }).map((_, i) => (
+                        <GhostSkeleton key={i} />
+                    ))}
                 </div>
-                {meta && (
-                    <span className="text-xs font-bold text-pb-white/40 uppercase tracking-widest leading-none">
-                        {meta.total} DISCOVERED
-                    </span>
-                )}
+            )}
+
+            {items.length > 0 && (
+                <VirtualGrid
+                    items={items}
+                    columns={GRID_COLUMNS}
+                    estimateRowSize={160}
+                    gap={12}
+                    renderItem={(item: any) => (
+                        <Ghost item={item} />
+                    )}
+                />
+            )}
+
+            {items.length === 0 && !isLoading && (
+                <EmptyState message="No ghost players found" icon="ghosts" />
+            )}
+
+            {isFetchingNextPage && (
+                <div className="flex justify-center py-4">
+                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+            )}
+            <div ref={ref} className="h-1" />
+        </PageContent>
+    )
+}
+
+function Ghost({ item }: { item: any }) {
+    const wins = parseInt(item.wins) || 0
+    const losses = parseInt(item.losses) || 0
+    const total = wins + losses
+
+    return (
+        <div className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden h-full">
+            <div className="absolute right-0 top-1 z-0 pointer-events-none">
+                <GhostIcon className="w-36 h-36 text-white/[0.03]" />
             </div>
 
-            {/* Filter Bar - Replicated from old project */}
-            <div className="flex flex-col items-start rounded-[24px] bg-pb-graymid overflow-hidden border border-white/[0.02] shadow-2xl">
-                <div className="w-full flex flex-wrap p-4 items-center gap-4 bg-white/[0.01]">
-                    {/* Region Select */}
-                    <select
-                        value={region}
-                        onChange={(e) => setRegion(e.target.value)}
-                        className="bg-pb-graydark border border-white/5 rounded-xl px-4 py-2.5 text-xs font-black text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer min-w-[140px] uppercase italic shadow-inner"
-                    >
-                        <option value="">All Regions</option>
-                        {map(regions, (r: any) => (
-                            <option key={r.code} value={r.code} className="bg-pb-graymid">{r.name}</option>
-                        ))}
-                    </select>
-
-                    <div className="bg-pb-graydark rounded-xl border border-white/5 flex items-center px-4 h-12 ml-auto group focus-within:border-brand-500/50 transition-all shadow-inner">
-                        <input 
-                            type="text" 
-                            placeholder="Search summoner..." 
-                            className="bg-transparent border-none outline-none text-xs font-black text-white placeholder-white/20 uppercase italic w-48"
-                            value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+            <div className="flex gap-3 pb-3 border-b border-white/5 z-10 items-center min-w-0">
+                <div className="flex gap-3 items-center min-w-0 flex-1">
+                    {item.rank ? (
+                        <img
+                            src={getRankImage(item.rank)}
+                            className="w-10 h-10 object-contain flex-shrink-0"
+                            alt={item.rank}
                         />
-                        <Icon type="search" className="w-4 h-4 text-white/20 group-focus-within:text-brand-500 transition-colors" />
+                    ) : (
+                        <div className="w-10 h-10 flex-shrink-0" />
+                    )}
+                    <div className="flex flex-col min-w-0">
+                        <span className="text-sm font-bold truncate">
+                            {item.gameName}#{item.tagLine}
+                        </span>
+                        <span className="text-[11px] text-white/40">
+                            {formatRank(item.rank)}
+                        </span>
                     </div>
                 </div>
+                <span className="text-[10px] font-bold text-brand-500 flex-shrink-0">
+                    {item.region?.code?.toUpperCase()}
+                </span>
             </div>
 
-            {isLoading && <Loading />}
-            {isError && <ErrorMessage />}
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {items.map((ghost: any) => (
-                    <GhostCard key={ghost.id} ghost={ghost} />
-                ))}
-
-                {items.length === 0 && !isLoading && (
-                    <div className="col-span-full bg-pb-graymid rounded-[32px] p-20 text-center border border-white/[0.02]">
-                        <span className="text-pb-white/10 font-bold uppercase italic tracking-[0.3em] text-xl leading-none">No ghost players discovered</span>
+            <div className="flex pt-3 items-center z-10 gap-3">
+                <div className="flex gap-0 flex-1 min-w-0">
+                    <div className="flex flex-col gap-1 flex-1 min-w-0">
+                        <span className="text-[10px] text-white/40 uppercase">ELO</span>
+                        <span className="text-xs font-bold tabular-nums">{item.leaguePoints} LP</span>
                     </div>
-                )}
-            </div>
-
-            <div className="flex flex-col items-center gap-6 mt-8 mb-20">
-                {(isFetchingNextPage) && (
-                    <div className="flex flex-col items-center gap-3">
-                        <Spinner color="primary" />
-                        <span className="text-[10px] font-black text-white/20 uppercase tracking-widest animate-pulse">Scanning High ELO...</span>
+                    <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
+                        <span className="text-[10px] text-white/40 uppercase">W/L</span>
+                        <span className="text-xs font-bold tabular-nums">{wins}/{losses}</span>
                     </div>
-                )}
-
-                {hasNextPage && !isFetchingNextPage && (
-                    <Button
-                        onPress={() => fetchNextPage()}
-                        className="bg-pb-graymid border border-white/5 text-white text-xs font-black uppercase italic tracking-[0.2em] px-12 h-12 rounded-xl hover:bg-brand-500 hover:border-brand-500 transition-all shadow-xl"
-                    >
-                        Load More
-                    </Button>
-                )}
+                    <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
+                        <span className="text-[10px] text-white/40 uppercase">WR</span>
+                        <span className="text-xs font-bold tabular-nums">
+                            {total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}
+                        </span>
+                    </div>
+                </div>
+                <Link
+                    to={`/create-profile?ghost_name=${encodeURIComponent(item.gameName + '#' + item.tagLine)}`}
+                    className="flex w-8 h-8 bg-brand-500 hover:bg-brand-600 rounded-lg justify-center items-center z-20 flex-shrink-0 transition-colors"
+                >
+                    <Icon type="plus" className="w-3 h-3 fill-white" />
+                </Link>
             </div>
         </div>
     )
 }
 
-function GhostCard({ ghost }: { ghost: any }) {
-    const wins = ghost.wins || 0
-    const losses = ghost.losses || 0
-    const wr = winRate(wins, losses)
-    const rankImage = getRankImage(ghost.rank)
-
+function GhostSkeleton() {
     return (
-        <div className="relative px-4 py-3 flex flex-col justify-center items-start bg-pb-graymid rounded-xl overflow-hidden border border-white/[0.02] group hover:border-brand-500/20 transition-all">
-            <div className="absolute right-0 top-[4px] z-10 pointer-events-none opacity-40">
-                <Icon type="ghost" width="159" height="159" className="w-40 h-40" />
-            </div>
-
-            <div className="flex gap-4 py-1 border-b border-pb-graylight z-20 justify-between w-full">
-                <div className="flex gap-4 justify-start items-center">
-                    <img src={rankImage} className="w-12 h-12 object-contain drop-shadow-lg" alt={ghost.rank} />
-                    <div className="flex flex-col justify-center items-start">
-                        <div className="text-pb-white text-sm font-bold tracking-tight italic">
-                            {ghost.gameName}<span className="text-white/30 ml-0.5 font-bold">#{ghost.tagLine}</span>
-                        </div>
-                        <div className="opacity-60 text-pb-white text-[11px] font-black uppercase italic tracking-widest">
-                            {formatRank(ghost.rank)}
-                        </div>
-                    </div>
-                </div>
-                <div className="bg-brand-500/10 h-fit px-2 py-0.5 rounded text-brand-500 text-[10px] font-black uppercase italic border border-brand-500/20 shadow-sm">
-                    {ghost.region?.code?.toUpperCase()}
+        <div className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden animate-pulse">
+            <div className="flex gap-3 pb-3 border-b border-white/5 items-center">
+                <div className="w-10 h-10 rounded bg-white/5" />
+                <div className="flex flex-col gap-1.5 flex-1">
+                    <div className="h-3 w-3/4 bg-white/5 rounded" />
+                    <div className="h-2 w-1/2 bg-white/5 rounded" />
                 </div>
             </div>
-
-            <div className="flex pl-1 pt-3 pb-1 justify-between w-full items-center z-20">
-                <div className="flex gap-4 w-full">
-                    <div className="flex flex-col gap-1 w-1/3 border-r border-pb-graylight p-0">
-                        <div className="opacity-30 text-pb-white text-[9px] font-black uppercase tracking-widest">ELO</div>
-                        <div className="text-pb-white text-xs font-black italic tracking-tighter">{ghost.leaguePoints} LP</div>
-                    </div>
-                    <div className="flex flex-col gap-1 w-1/3 border-r border-pb-graylight p-0">
-                        <div className="opacity-30 text-neutral-50 text-[9px] font-black uppercase tracking-widest">W/L</div>
-                        <div className="text-neutral-50 text-xs font-black italic tracking-tighter">{wins}/{losses}</div>
-                    </div>
-                    <div className="flex flex-col gap-1 w-1/3">
-                        <div className="opacity-30 text-neutral-50 text-[9px] font-black uppercase tracking-widest">WR</div>
-                        <div className={cn("text-xs font-black italic tracking-tighter", parseInt(wr) >= 50 ? "text-pb-green" : "text-pb-red")}>{wr}</div>
-                    </div>
+            <div className="flex pt-3 gap-3">
+                <div className="flex flex-1 gap-0">
+                    {Array.from({ length: 3 }).map((_, i) => (
+                        <div key={i} className="flex flex-col gap-1.5 flex-1">
+                            <div className="h-2 w-8 bg-white/5 rounded" />
+                            <div className="h-3 w-10 bg-white/5 rounded" />
+                        </div>
+                    ))}
                 </div>
-
-                <Link
-                    to={`/create-profile?ghost_name=${encodeURIComponent(ghost.gameName + "#" + ghost.tagLine)}`}
-                    className="flex px-3 w-14 h-7 bg-brand-500 hover:bg-brand-600 rounded-lg justify-center items-center z-20 transition-all shadow-lg hover:scale-105 active:scale-95"
-                >
-                    <Icon type="plus" width="10" height="10" className="w-2.5 h-2.5 fill-white" />
-                </Link>
+                <div className="w-8 h-8 bg-brand-500/50 rounded-lg" />
             </div>
         </div>
     )

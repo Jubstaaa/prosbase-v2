@@ -3,9 +3,9 @@ import {
     players, playerNationalities,
     teams, leagues, teamLeagues,
     summoners,
-    socialMediaLinks,
 } from '@prosbase/db'
 import { eq, and, count, sql } from 'drizzle-orm'
+import { getStreamByPlayerId } from './stream.service.ts'
 
 export async function getPlayerBySlug(slug: string) {
     const player = await db.query.players.findFirst({
@@ -13,7 +13,7 @@ export async function getPlayerBySlug(slug: string) {
         with: {
             team: true,
             nationalities: true,
-            socialMediaLinks: true,
+            socialLinks: true,
         },
     })
 
@@ -34,26 +34,30 @@ export async function getPlayerBySlug(slug: string) {
         .from(summoners)
         .where(eq(summoners.playerId, player.id))
 
-    const leagueData = player.teamId
-        ? await db
-            .select({
-                id: leagues.id,
-                name: leagues.name,
-                logo: leagues.logo,
-                slug: leagues.slug,
-            })
-            .from(teamLeagues)
-            .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
-            .where(eq(teamLeagues.teamId, player.teamId))
-        : []
+    const [leagueData, stream] = await Promise.all([
+        player.teamId
+            ? db
+                .select({
+                    id: leagues.id,
+                    name: leagues.name,
+                    slug: leagues.slug,
+                })
+                .from(teamLeagues)
+                .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
+                .where(eq(teamLeagues.teamId, player.teamId))
+            : [],
+        getStreamByPlayerId(player.id, player.slug),
+    ])
 
     return {
         ...player,
+        nationalities: (player.nationalities ?? []).map(n => ({ code: n.countryCode })),
         leagues: leagueData,
         summoners: summonerList.map(s => ({
             ...s,
             region: { code: s.region, name: s.region },
         })),
+        stream,
     }
 }
 
@@ -84,7 +88,12 @@ export async function getPlayers(filters: any) {
 
     const [{ total }] = await db.select({ total: count() }).from(players).where(where)
 
-    return { data, total: Number(total) }
+    const mapped = data.map(p => ({
+        ...p,
+        nationalities: (p.nationalities ?? []).map(n => ({ code: n.countryCode })),
+    }))
+
+    return { data: mapped, total: Number(total) }
 }
 
 export async function getPlayerRecords(slug: string) {

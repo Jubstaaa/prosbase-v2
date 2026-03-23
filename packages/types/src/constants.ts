@@ -45,3 +45,5 @@ export const ARAM_QUEUE_ID = 450
 export type SummonerRegionCode = typeof SUMMONER_REGIONS[number]['code']
 export type RankTier = typeof RANKS[number] | 'UNRANKED'
 export type SocialPlatform = typeof SOCIAL_PLATFORMS[number]
+export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
+export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'

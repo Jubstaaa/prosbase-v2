@@ -7,7 +7,11 @@ interface FlagProps {
 }
 
 export function Flag({ code, className }: FlagProps) {
-    if (!code) return null
+    if (!code) {
+        return (
+            <div className={cn("inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5", className)} />
+        )
+    }
 
     return (
         <div className={cn("inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5", className)}>

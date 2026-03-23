@@ -3,7 +3,7 @@ import { relations } from 'drizzle-orm'
 import { teamLeagues } from './leagues.ts'
 
 export const teams = pgTable('teams', {
-    id: serial('id').primaryKey(),
+    id: integer('id').primaryKey(),
     name: varchar('name', { length: 255 }).notNull(),
     shortName: varchar('short_name', { length: 50 }),
     slug: varchar('slug', { length: 100 }).notNull(),
@@ -17,6 +17,22 @@ export const teams = pgTable('teams', {
     index('teams_region_idx').on(table.regionCode),
 ])
 
+export const teamSocialLinks = pgTable('team_social_links', {
+    id: serial('id').primaryKey(),
+    teamId: integer('team_id').references(() => teams.id, { onDelete: 'cascade' }).notNull(),
+    platform: varchar('platform', { length: 50 }).notNull(),
+    link: varchar('link', { length: 512 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+    index('team_social_team_idx').on(table.teamId),
+    uniqueIndex('team_social_unique_idx').on(table.teamId, table.platform),
+])
+
 export const teamsRelations = relations(teams, ({ many }) => ({
     leagues: many(teamLeagues),
+    socialLinks: many(teamSocialLinks),
+}))
+
+export const teamSocialLinksRelations = relations(teamSocialLinks, ({ one }) => ({
+    team: one(teams, { fields: [teamSocialLinks.teamId], references: [teams.id] }),
 }))

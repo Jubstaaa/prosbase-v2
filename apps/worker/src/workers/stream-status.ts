@@ -1,39 +1,51 @@
 import { Worker } from 'bullmq'
-import { db, streams, socialMediaLinks } from '@prosbase/db'
-import { eq } from 'drizzle-orm'
+import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/db'
+import { eq, inArray } from 'drizzle-orm'
 import { redis } from '../redis.ts'
+import { dataRedis } from '../data-redis.ts'
 
 const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID!
 const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN!
+const REDIS_KEY = 'streams:live'
+const REDIS_TTL = 300
 
-async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }>> {
-    const result = new Map<string, { isLive: boolean; viewers: number }>()
-
-    if (usernames.length === 0) return result
+async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
+    if (usernames.length === 0) return new Map()
 
     const params = usernames.map((u) => `user_login=${u}`).join('&')
-    const response = await fetch(
-        `https://api.twitch.tv/helix/streams?${params}`,
-        {
-            headers: {
-                'Client-ID': TWITCH_CLIENT_ID,
-                Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
+
+    try {
+        const response = await fetch(
+            `https://api.twitch.tv/helix/streams?${params}`,
+            {
+                headers: {
+                    'Client-ID': TWITCH_CLIENT_ID,
+                    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
+                },
             },
-        },
-    )
+        )
 
-    if (!response.ok) return result
+        if (!response.ok) {
+            const body = await response.text().catch(() => '')
+            console.error(`[StreamStatus] Twitch API error ${response.status}: ${body.substring(0, 200)}`)
+            return null
+        }
 
-    const data = await response.json() as { data: Array<{ user_login: string; viewer_count: number }> }
+        const data = await response.json() as { data: Array<{ user_login: string; viewer_count: number }> }
+        const result = new Map<string, { isLive: boolean; viewers: number }>()
 
-    for (const stream of data.data) {
-        result.set(stream.user_login.toLowerCase(), {
-            isLive: true,
-            viewers: stream.viewer_count,
-        })
+        for (const stream of data.data) {
+            result.set(stream.user_login.toLowerCase(), {
+                isLive: true,
+                viewers: stream.viewer_count,
+            })
+        }
+
+        return result
+    } catch (err: any) {
+        console.error(`[StreamStatus] Twitch API fetch failed:`, err.message)
+        return null
     }
-
-    return result
 }
 
 export const streamStatusWorker = new Worker(
@@ -41,15 +53,24 @@ export const streamStatusWorker = new Worker(
     async () => {
         console.log('[StreamStatus] Checking stream statuses')
 
+        if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
+            console.error('[StreamStatus] Missing TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN')
+            return
+        }
+
         const twitchLinks = await db
             .select({
-                playerId: socialMediaLinks.playerId,
-                link: socialMediaLinks.link,
+                playerId: playerSocialLinks.playerId,
+                link: playerSocialLinks.link,
             })
-            .from(socialMediaLinks)
-            .where(eq(socialMediaLinks.platform, 'twitch'))
+            .from(playerSocialLinks)
+            .where(eq(playerSocialLinks.platform, 'TWITCH'))
 
-        if (twitchLinks.length === 0) return
+        if (twitchLinks.length === 0) {
+            console.log('[StreamStatus] No Twitch links found')
+            await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
+            return
+        }
 
         const usernameMap = new Map<string, number>()
         for (const link of twitchLinks) {
@@ -61,34 +82,77 @@ export const streamStatusWorker = new Worker(
 
         const BATCH_SIZE = 100
         const usernames = Array.from(usernameMap.keys())
+        const allStatuses = new Map<string, { playerId: number; isOnline: boolean; viewers: number }>()
 
         for (let i = 0; i < usernames.length; i += BATCH_SIZE) {
             const batch = usernames.slice(i, i + BATCH_SIZE)
             const liveStreams = await getTwitchStreams(batch)
 
+            if (liveStreams === null) {
+                console.error(`[StreamStatus] Skipping batch ${i}-${i + batch.length} due to API error`)
+                continue
+            }
+
             for (const username of batch) {
                 const playerId = usernameMap.get(username)!
                 const status = liveStreams.get(username)
-
-                await db
-                    .insert(streams)
-                    .values({
-                        playerId,
-                        isOnline: status?.isLive ?? false,
-                        username,
-                        viewerCount: status?.viewers ?? 0,
-                    })
-                    .onConflictDoUpdate({
-                        target: streams.playerId,
-                        set: {
-                            isOnline: status?.isLive ?? false,
-                            viewerCount: status?.viewers ?? 0,
-                        },
-                    })
+                allStatuses.set(username, {
+                    playerId,
+                    isOnline: status?.isLive ?? false,
+                    viewers: status?.viewers ?? 0,
+                })
             }
         }
 
-        console.log(`[StreamStatus] Checked ${usernames.length} streams`)
+        const playerIds = Array.from(allStatuses.values()).map((s) => s.playerId)
+        if (playerIds.length === 0) {
+            await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
+            return
+        }
+
+        const [playerRows, natRows] = await Promise.all([
+            db.select({
+                id: players.id,
+                rosterName: players.rosterName,
+                slug: players.slug,
+                photo: players.photo,
+                role: players.role,
+            }).from(players).where(inArray(players.id, playerIds)),
+            db.select({
+                playerId: playerNationalities.playerId,
+                code: playerNationalities.countryCode,
+            }).from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)),
+        ])
+
+        const playerMap = new Map(playerRows.map((p) => [p.id, p]))
+        const natMap = new Map<number, string[]>()
+        for (const n of natRows) {
+            const arr = natMap.get(n.playerId) ?? []
+            arr.push(n.code)
+            natMap.set(n.playerId, arr)
+        }
+
+        const streamData = Array.from(allStatuses.entries()).map(([username, status]) => {
+            const player = playerMap.get(status.playerId)
+            return {
+                username,
+                viewerCount: status.viewers,
+                player: player ? {
+                    rosterName: player.rosterName,
+                    slug: player.slug,
+                    photo: player.photo,
+                    role: player.role,
+                    nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
+                } : null,
+            }
+        }).filter((s) => s.player !== null && s.isOnline)
+
+        streamData.sort((a, b) => b.viewerCount - a.viewerCount)
+
+        await dataRedis.set(REDIS_KEY, JSON.stringify(streamData), 'EX', REDIS_TTL)
+
+        const liveCount = streamData.filter((s) => s.isOnline).length
+        console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
     },
     { connection: redis, concurrency: 1 },
 )

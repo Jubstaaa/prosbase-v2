@@ -1,10 +1,9 @@
 import { pgTable, serial, varchar, integer, date, timestamp, uniqueIndex, index, char } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { teams } from './teams.ts'
-import { socialMediaLinks } from './users.ts'
 
 export const players = pgTable('players', {
-    id: serial('id').primaryKey(),
+    id: integer('id').primaryKey(),
     realName: varchar('real_name', { length: 255 }),
     rosterName: varchar('roster_name', { length: 255 }),
     slug: varchar('slug', { length: 100 }).notNull(),
@@ -24,16 +23,31 @@ export const playerNationalities = pgTable('player_nationalities', {
     playerId: integer('player_id').references(() => players.id, { onDelete: 'cascade' }).notNull(),
     countryCode: char('country_code', { length: 2 }).notNull(),
 }, (table) => [
-    index('player_nationalities_player_idx').on(table.playerId),
+    uniqueIndex('player_nationalities_unique_idx').on(table.playerId, table.countryCode),
     index('player_nationalities_code_idx').on(table.countryCode),
+])
+
+export const playerSocialLinks = pgTable('player_social_links', {
+    id: serial('id').primaryKey(),
+    playerId: integer('player_id').references(() => players.id, { onDelete: 'cascade' }).notNull(),
+    platform: varchar('platform', { length: 50 }).notNull(),
+    link: varchar('link', { length: 512 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+    index('player_social_player_idx').on(table.playerId),
+    uniqueIndex('player_social_unique_idx').on(table.playerId, table.platform),
 ])
 
 export const playersRelations = relations(players, ({ one, many }) => ({
     team: one(teams, { fields: [players.teamId], references: [teams.id] }),
-    socialMediaLinks: many(socialMediaLinks),
+    socialLinks: many(playerSocialLinks),
     nationalities: many(playerNationalities),
 }))
 
 export const playerNationalitiesRelations = relations(playerNationalities, ({ one }) => ({
     player: one(players, { fields: [playerNationalities.playerId], references: [players.id] }),
+}))
+
+export const playerSocialLinksRelations = relations(playerSocialLinks, ({ one }) => ({
+    player: one(players, { fields: [playerSocialLinks.playerId], references: [players.id] }),
 }))

@@ -1,14 +1,13 @@
-import { useParams } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Spinner, Button } from '@heroui/react'
-import { map, get, sortBy } from 'lodash-es'
+import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
-import { cn, formatRank } from '@/lib/utils.ts'
+import { cn, getPlayerImage, getTeamLogo, formatRank, getRankImage } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon, SocialIcon } from '@/components/icons.tsx'
 
 export function PlayerPage() {
     const { slug } = useParams()
@@ -23,40 +22,14 @@ export function PlayerPage() {
 
     return (
         <div className="flex flex-col gap-6">
-            {/* Player Header - Replicating old project */}
             <PlayerHeader player={player} />
-
             <div className="grid grid-cols-12 gap-6">
-                {/* Left Side: Overview & Stats */}
-                <div className="col-span-12 lg:col-span-7 flex flex-col gap-6">
+                {player.summoners?.length > 0 && (
                     <PlayerOverview player={player} />
-                </div>
-
-                {/* Right Side: Summoners or other info */}
-                <div className="col-span-12 lg:col-span-5 flex flex-col gap-6">
-                    <div className="bg-pb-graymid rounded-[32px] p-6 border border-white/[0.02]">
-                        <h3 className="text-xs font-black text-white/30 uppercase tracking-[0.2em] mb-4 italic">Summoner Accounts</h3>
-                        <div className="flex flex-col gap-2">
-                            {map(player.summoners, (s: any) => (
-                                <div key={s.id} className="bg-[#212121] rounded-2xl p-4 flex items-center justify-between border border-white/5">
-                                    <div className="flex items-center gap-3">
-                                        <div className="w-10 h-10 rounded-full bg-pb-graydark flex items-center justify-center border border-white/5">
-                                            <span className="text-[10px] font-black text-brand-500 uppercase">{s.region?.code}</span>
-                                        </div>
-                                        <div className="flex flex-col">
-                                            <span className="text-sm font-black text-white uppercase tracking-tight">{s.gameName}</span>
-                                            <span className="text-[10px] font-bold text-white/30 uppercase">#{s.tagLine}</span>
-                                        </div>
-                                    </div>
-                                    <div className="flex flex-col items-end">
-                                        <span className="text-xs font-black text-[#65e2f3] italic uppercase tracking-tighter">{formatRank(s.rank)}</span>
-                                        <span className="text-[10px] font-bold text-white/50">{s.leaguePoints} LP</span>
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </div>
+                )}
+                {player.stream && (
+                    <PlayerStream stream={player.stream} username={player.stream.username} />
+                )}
             </div>
         </div>
     )
@@ -68,150 +41,204 @@ function PlayerHeader({ player }: { player: any }) {
     }
 
     return (
-        <div className="grid grid-cols-12 gap-6 items-center text-white w-full bg-pb-graymid rounded-[32px] overflow-hidden border border-white/[0.02]">
-            <div className="flex flex-col sm:flex-row col-span-12 lg:col-span-8 gap-6 p-4 lg:p-0 lg:pr-8">
-                {/* Photo with Gradient */}
-                <div className="relative w-full sm:w-[264px] h-56 shrink-0 bg-[#151515] lg:bg-transparent">
-                    {player.photo ? (
-                        <img
-                            className="z-10 w-full h-full object-contain"
-                            src={player.photo}
-                            alt={player.rosterName}
-                        />
-                    ) : (
-                        <div className="w-full h-full flex items-center justify-center opacity-10">
-                            <Icon type="ghost" className="w-32 h-32" />
-                        </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-pb-graymid via-transparent to-transparent pointer-events-none" />
+        <div className="grid grid-cols-12 gap-6 items-center text-white w-full bg-pb-graymid rounded-large overflow-hidden pr-0 lg:pr-8">
+            <div className="flex flex-col sm:flex-row col-span-12 lg:col-span-8 gap-3">
+                <div className="relative w-auto h-56 before:absolute before:w-full before:h-1/4 before:left-0 before:bottom-0 before:bg-gradient-to-t before:from-[#1D1D1D] before:to-transparent before:content-['']">
+                    <img
+                        className="z-10 w-full h-full object-contain"
+                        src={getPlayerImage(player.photo)}
+                        alt={`${player.rosterName} Profile Photo`}
+                    />
                 </div>
 
-                <div className="flex flex-col justify-center gap-4 items-start py-4 lg:py-8">
-                    <div className="flex gap-2 items-center text-[10px] font-black text-white/40 uppercase tracking-[0.2em] italic">
-                        <div className="w-4 h-4 rounded-sm bg-brand-500/20 flex items-center justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-brand-500" />
-                        </div>
+                <div className="flex flex-col justify-center gap-4 items-start">
+                    <div className="flex gap-1 items-center text-xs text-pb-white/80 font-semibold">
                         League of Legends
                     </div>
-                    
                     <div className="flex flex-col items-start gap-2">
-                        <div className="flex items-center gap-3">
-                            <Flag code={player.nationalities?.[0]?.code} className="w-8 h-5" />
-                            <h1 className="text-2xl lg:text-4xl font-black italic text-white uppercase tracking-tighter">
-                                {player.rosterName}
-                            </h1>
-                            <RoleIcon role={player.roleType} width={20} height={20} className="opacity-70" />
-                            <button 
+                        <div className="flex items-center justify-center gap-2 text-lg lg:text-2xl font-bold">
+                            {player.nationalities?.map((n: any) => (
+                                <Flag key={n.code} code={n.code} className="!w-8 !h-5" />
+                            ))}
+                            {player.rosterName}
+                            <RoleIcon role={player.role} width={18} height={18} />
+                            <button
                                 onClick={handleCopy}
-                                className="flex items-center bg-white/5 border border-white/5 h-8 px-3 rounded-xl gap-3 group transition-colors hover:border-brand-500/30 cursor-pointer"
+                                className="flex items-center bg-white/5 border border-white/5 h-7 w-7 rounded justify-center cursor-pointer hover:bg-white/10 transition-colors"
+                                title="Share Profile"
                             >
-                                <span className="text-[10px] font-black text-white/40 uppercase tracking-tight group-hover:text-brand-500 transition-colors">prosbase.com/{player.slug}</span>
-                                <Icon type="search" className="w-3 h-3 text-white/20 group-hover:text-brand-500" />
+                                <Icon type="search" className="w-3 h-3 opacity-50" />
                             </button>
                         </div>
-                        {player.realName && (
-                            <span className="text-sm font-bold text-white/40 uppercase tracking-widest ml-1">
-                                {player.realName}
-                            </span>
+                        <span className="text-sm opacity-80 font-semibold">
+                            {player.realName}
+                        </span>
+                        {player.team && (
+                            <div className="flex lg:hidden items-center gap-1">
+                                {player.team.logo && (
+                                    <img
+                                        src={getTeamLogo(player.team.logo)}
+                                        alt={`${player.team.name} Team Logo`}
+                                        className="w-[18px] h-[18px] object-contain"
+                                    />
+                                )}
+                                <span className="text-sm font-semibold opacity-80">
+                                    Playing for {player.team.name}
+                                </span>
+                            </div>
+                        )}
+
+                        {player.socialLinks?.length > 0 && (
+                            <div className="flex px-3 py-2 items-center gap-3 rounded-lg bg-pb-graylight">
+                                {player.socialLinks.map((link: any) => (
+                                    <SocialIcon
+                                        key={link.id}
+                                        platform={link.platform}
+                                        link={link.link}
+                                    />
+                                ))}
+                            </div>
                         )}
                     </div>
-
-                    {/* Team Info */}
-                    {player.team && (
-                        <div className="flex items-center gap-2 bg-white/5 px-3 py-1.5 rounded-xl border border-white/5">
-                            {player.team.logo && <img src={player.team.logo} className="w-5 h-5 object-contain" alt="" />}
-                            <span className="text-xs font-black text-white/80 uppercase tracking-tight italic">
-                                Playing for <span className="text-brand-500">{player.team.name}</span>
-                            </span>
-                        </div>
-                    )}
+                    <div className="flex flex-col items-start gap-1 text-xs opacity-80">
+                        {player.birthdate && (
+                            <p className="font-bold">
+                                {new Date(player.birthdate).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                                {' '}({Math.floor((Date.now() - new Date(player.birthdate).getTime()) / 31557600000)} Years)
+                            </p>
+                        )}
+                    </div>
                 </div>
             </div>
-
-            {/* League Info - Right Side Desktop */}
-            <div className="hidden lg:flex col-span-4 justify-end items-center gap-4 p-8 h-full bg-white/[0.01]">
-                {player.team?.leagues?.[0] && (
-                    <div className="flex flex-col items-center gap-3 bg-white/5 p-6 rounded-[24px] border border-white/5 aspect-square w-32 justify-center">
-                        {player.team.leagues[0].logo && (
-                            <img src={player.team.leagues[0].logo} className="w-12 h-12 object-contain" alt="" />
-                        )}
-                        <div className="text-center">
-                            <p className="text-[8px] font-black text-white/20 uppercase tracking-[0.2em]">League</p>
-                            <p className="text-[10px] font-black text-white uppercase truncate max-w-full">
-                                {player.team.leagues[0].name}
-                            </p>
-                        </div>
-                    </div>
-                )}
-                {player.team && (
-                    <div className="flex flex-col items-center gap-3 bg-white/5 p-6 rounded-[24px] border border-white/5 aspect-square w-32 justify-center">
+            {player.team ? (
+                <div className="hidden gap-6 sm:flex lg:col-span-4 justify-end py-8">
+                    {player.leagues?.[0] && (
+                        <Link
+                            to={`/leagues/${player.leagues[0].slug}`}
+                            className="flex px-8 py-5 flex-col items-center justify-between gap-4 rounded-2xl bg-pb-graylight aspect-square w-1/2"
+                        >
+                            <div className="w-16 h-16 flex items-center justify-center bg-white/5 rounded-2xl flex-shrink-0">
+                                <Icon type="leagues" className="w-8 h-8 text-white/40" />
+                            </div>
+                            <div className="flex flex-col items-center gap-0.5">
+                                <span className="text-[#b9b9b9] text-[11px] font-medium">
+                                    PLAYING IN
+                                </span>
+                                <span className="text-[13px] font-bold">
+                                    {player.leagues[0].name}
+                                </span>
+                            </div>
+                        </Link>
+                    )}
+                    <Link
+                        to={`/teams/${player.team.slug}`}
+                        className="flex px-8 py-5 flex-col items-center justify-between gap-4 rounded-2xl bg-pb-graylight aspect-square w-1/2"
+                    >
                         {player.team.logo && (
-                            <img src={player.team.logo} className="w-12 h-12 object-contain" alt="" />
+                            <img
+                                src={getTeamLogo(player.team.logo)}
+                                alt={`${player.team.name} Team Logo`}
+                                className="w-20 h-20 object-contain object-center"
+                            />
                         )}
-                        <div className="text-center">
-                            <p className="text-[8px] font-black text-white/20 uppercase tracking-[0.2em]">Team</p>
-                            <p className="text-[10px] font-black text-white uppercase truncate max-w-full">
+                        <div className="flex flex-col items-center gap-0.5">
+                            <span className="text-[#b9b9b9] text-[11px] font-medium">
+                                PLAYING IN
+                            </span>
+                            <span className="text-[13px] font-bold">
                                 {player.team.name}
-                            </p>
+                            </span>
                         </div>
-                    </div>
-                )}
-            </div>
+                    </Link>
+                </div>
+            ) : null}
         </div>
     )
 }
 
 function PlayerOverview({ player }: { player: any }) {
-    const topSummoner = sortBy(player.summoners, 'leaguePoints').reverse()[0]
+    const sorted = sortBy(player.summoners, 'leaguePoints').reverse()
+    if (sorted.length === 0) return null
 
     return (
-        <div className="bg-pb-graymid rounded-[32px] border border-white/[0.02] flex flex-col overflow-hidden">
-            <div className="p-6 border-b border-white/5 flex items-center justify-between bg-white/[0.01]">
-                <div className="flex items-center gap-4">
-                    <div className="w-16 h-16 rounded-2xl bg-pb-graydark border border-white/10 p-1">
-                        <div className="w-full h-full bg-[#1a1a1a] rounded-xl flex items-center justify-center overflow-hidden">
-                            <Icon type="leaderboard" className="w-8 h-8 text-brand-500 opacity-20" />
+        <div className="col-span-12 lg:col-span-7 flex flex-col gap-4">
+            {sorted.map((s: any) => {
+                const wins = s.wins ?? 0
+                const losses = s.losses ?? 0
+                const total = wins + losses
+                const wr = total > 0 ? ((wins / total) * 100).toFixed(1) : '0'
+
+                return (
+                    <div key={s.id} className="bg-pb-graymid rounded-xl overflow-hidden">
+                        <div className="flex items-center gap-4 p-4">
+                            <img
+                                src={getRankImage(s.rank)}
+                                className="w-16 h-16 object-contain flex-shrink-0"
+                                alt=""
+                            />
+                            <div className="flex flex-col gap-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                    <span className="font-bold text-sm truncate">
+                                        {s.gameName}#{s.tagLine}
+                                    </span>
+                                    <span className="text-[10px] font-bold text-brand-500 flex-shrink-0">
+                                        {s.region?.code}
+                                    </span>
+                                </div>
+                                <div className="flex items-center gap-2 text-xs">
+                                    <span className="font-bold text-[#65e2f3]">
+                                        {formatRank(s.rank)}
+                                    </span>
+                                    <span className="font-bold">{s.leaguePoints} LP</span>
+                                </div>
+                                <div className="flex items-center gap-3 text-[11px]">
+                                    <span className="opacity-60">{total} Games</span>
+                                    <span className="text-pb-green font-semibold">{wins}W</span>
+                                    <span className="text-pb-red font-semibold">{losses}L</span>
+                                    <span className="font-bold">{wr}% WR</span>
+                                </div>
+                            </div>
+                            <div className="ml-auto flex-shrink-0">
+                                <div className="w-20 h-2 bg-pb-graydark rounded-full overflow-hidden">
+                                    <div
+                                        className="h-full bg-[#A7F205] rounded-full"
+                                        style={{ width: `${wr}%` }}
+                                    />
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div className="flex flex-col">
-                        <h2 className="text-xl font-black italic text-white uppercase tracking-tighter">Season Stats</h2>
-                        <span className="text-[10px] font-bold text-white/30 uppercase tracking-widest">Year 2024 - Split 2</span>
-                    </div>
-                </div>
-                <Button isIconOnly className="bg-white/5 border border-white/10 h-10 w-10 min-w-0 rounded-xl">
-                    <Icon type="search" className="w-4 h-4 text-white/50" />
-                </Button>
-            </div>
+                )
+            })}
+        </div>
+    )
+}
 
-            <div className="p-8 grid grid-cols-1 md:grid-cols-3 gap-8">
-                <div className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black text-white/20 uppercase tracking-[0.3em]">Current Rank</span>
-                    <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-black italic text-[#65e2f3] uppercase tracking-tighter">
-                            {formatRank(topSummoner?.rank).split(' ')[0]}
-                        </span>
-                        <span className="text-sm font-black text-white/80 italic">{topSummoner?.leaguePoints} LP</span>
-                    </div>
+function PlayerStream({ stream, username }: { stream: any; username: string }) {
+    return (
+        <div className="col-span-12 lg:col-span-5 bg-pb-graymid rounded-large flex flex-col overflow-hidden">
+            <div className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-2">
+                    <div className="w-2.5 h-2.5 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
+                    <span className="font-bold text-sm">Live on Twitch</span>
+                    {stream.viewerCount > 0 && (
+                        <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>
+                    )}
                 </div>
-                <div className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black text-white/20 uppercase tracking-[0.3em]">Win Rate</span>
-                    <div className="flex items-baseline gap-2">
-                        <span className="text-2xl font-black italic text-pb-green uppercase tracking-tighter">
-                            58.4%
-                        </span>
-                        <span className="text-xs font-bold text-white/40">120-84</span>
-                    </div>
-                </div>
-                <div className="flex flex-col gap-1">
-                    <span className="text-[9px] font-black text-white/20 uppercase tracking-[0.3em]">Position</span>
-                    <div className="flex items-center gap-2 h-8">
-                        <RoleIcon role={player.roleType} width={24} height={24} className="text-white" />
-                        <span className="text-sm font-black text-white uppercase tracking-tight italic">
-                            {player.roleType}
-                        </span>
-                    </div>
-                </div>
+                <a
+                    href={`https://twitch.tv/${username}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs bg-pb-grayhover px-3 py-1.5 rounded-lg hover:bg-pb-graylight transition-colors font-semibold"
+                >
+                    Open Twitch
+                </a>
             </div>
+            <iframe
+                src={`https://player.twitch.tv/?channel=${username}&parent=${window.location.hostname}`}
+                className="w-full aspect-video"
+                allowFullScreen
+            />
         </div>
     )
 }

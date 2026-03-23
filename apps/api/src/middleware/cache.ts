@@ -1,9 +1,9 @@
 import type { Context, Next } from 'hono'
 import { redis } from '../redis.ts'
 
-export function cache(ttlSeconds: number) {
+export function cache(ttlSeconds: number, keyFn?: (c: Context) => string) {
     return async (c: Context, next: Next) => {
-        const key = `cache:${c.req.url}`
+        const key = keyFn ? keyFn(c) : `cache:${c.req.url}`
 
         const cached = await redis.get(key)
         if (cached) {

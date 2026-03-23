@@ -4,8 +4,7 @@ import { runSeedIfNeeded } from './scripts/seed-check.ts'
 
 import { leaderboardUpdateWorker } from './workers/leaderboard-update.ts'
 import { matchCollectionWorker } from './workers/match-collection.ts'
-import { matchInfoWorker } from './workers/match-info.ts'
-import { matchTimelineWorker } from './workers/match-timeline.ts'
+import { matchProcessWorker } from './workers/match-process.ts'
 import { ghostDiscoveryWorker } from './workers/ghost-discovery.ts'
 import { nameChangeWorker } from './workers/name-change.ts'
 import { seasonArchiveWorker } from './workers/season-archive.ts'
@@ -22,8 +21,7 @@ async function main() {
     const workers = [
         leaderboardUpdateWorker,
         matchCollectionWorker,
-        matchInfoWorker,
-        matchTimelineWorker,
+        matchProcessWorker,
         ghostDiscoveryWorker,
         nameChangeWorker,
         seasonArchiveWorker,

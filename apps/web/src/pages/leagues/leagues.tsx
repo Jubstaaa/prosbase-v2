@@ -1,58 +1,121 @@
-import { useQuery } from '@tanstack/react-query'
+import { useState, useMemo } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Card, Spinner } from '@heroui/react'
-import { map } from 'lodash-es'
+import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { Loading } from '@/components/loading.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { getTeamLogo } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
+import { EmptyState } from '@/components/empty-state.tsx'
+import { PageContent } from '@/components/page-content.tsx'
+import { VirtualList } from '@/components/virtual-list.tsx'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 
 export function LeaguesPage() {
-    const { data: leagues, isLoading, isError } = useQuery({
-        queryKey: ['leagues-all'],
-        queryFn: () => api.leagues(),
+    const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 700)
+
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isLoading,
+        isError,
+    } = useInfiniteQuery({
+        queryKey: ['leagues', debouncedSearch],
+        queryFn: ({ pageParam = 1 }) => api.leagues({
+            page: String(pageParam),
+            limit: '6',
+            ...(debouncedSearch ? { search: debouncedSearch } : {}),
+        }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const meta = lastPage.meta
+            return meta.hasNextPage ? meta.page + 1 : undefined
+        },
     })
 
+    const leagues = useMemo(() =>
+        data?.pages.flatMap(page => page.data) ?? [],
+    [data])
+
+    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
+
+    if (isError) return <ErrorMessage />
+
+    const filterContent = (
+        <input
+            type="text"
+            placeholder="Search League"
+            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+        />
+    )
+
     return (
-        <div className="flex flex-col gap-8">
-            <div className="flex items-center justify-between px-2">
-                <div className="flex flex-col gap-1">
-                    <h1 className="text-2xl font-black italic text-white uppercase tracking-tighter">Global Leagues</h1>
-                    <p className="text-[10px] font-bold text-pb-white/30 uppercase tracking-[0.2em] italic">Official League of Legends Pro Circuits</p>
-                </div>
-            </div>
-
-            {isLoading && <Loading />}
-            {isError && <ErrorMessage />}
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-                {map(leagues, (league: any) => (
-                    <Link key={league.id} to={`/leagues/${league.slug}`}>
-                        <Card className="bg-pb-graymid border border-white/[0.02] p-8 flex flex-col items-center justify-center gap-6 group hover:border-brand-500/50 transition-all rounded-[32px] shadow-2xl hover:scale-[1.05] relative overflow-hidden h-64">
-                            <div className="absolute -right-4 -bottom-4 opacity-5 group-hover:opacity-10 transition-opacity">
-                                <Icon type="leagues" className="w-48 h-48" />
-                            </div>
-                            <div className="w-24 h-24 relative z-10">
-                                {league.logo ? (
-                                    <img src={league.logo} className="w-full h-full object-contain drop-shadow-[0_0_15px_rgba(255,255,255,0.2)] group-hover:scale-110 transition-transform duration-500" alt={league.name} />
-                                ) : (
-                                    <Icon type="leagues" className="w-full h-full opacity-20" />
-                                )}
-                            </div>
-                            <div className="flex flex-col items-center gap-1 z-10 text-center">
-                                <span className="text-lg font-black text-white uppercase italic tracking-tighter group-hover:text-brand-500 transition-colors leading-none">{league.name}</span>
-                                <span className="text-[10px] font-bold text-white/30 uppercase tracking-[0.3em]">{league.region?.name || 'International'}</span>
-                            </div>
-                        </Card>
-                    </Link>
+        <PageContent
+            title="Leagues"
+            subtitle="Professional esports leagues and tournaments"
+            filters={filterContent}
+        >
+            {isLoading && leagues.length === 0 &&
+                Array.from({ length: 6 }).map((_, i) => (
+                    <div key={i} className="h-[72px] bg-pb-graymid rounded-2xl border border-white/5 animate-pulse" />
                 ))}
 
-                {(!leagues || leagues.length === 0) && !isLoading && (
-                    <div className="col-span-full py-20 text-center bg-pb-graymid rounded-[32px] border border-white/5 italic font-black uppercase text-white/10 text-2xl tracking-tighter">
-                        No leagues found
-                    </div>
-                )}
-            </div>
-        </div>
+            {leagues.length > 0 && (
+                <VirtualList
+                    items={leagues}
+                    estimateSize={84}
+                    renderItem={(league: any) => (
+                        <div className="pb-2.5">
+                            <Link
+                                to={`/leagues/${league.slug}`}
+                                className="flex p-4 items-center gap-4 rounded-2xl bg-pb-graymid border border-white/5 hover:border-white/10 transition-colors min-w-0"
+                            >
+                                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 bg-white/5 rounded-xl">
+                                    <Icon type="leagues" className="w-6 h-6 text-white/40" />
+                                </div>
+
+                                <h2 className="text-sm font-bold truncate flex-1 min-w-0">{league.name}</h2>
+
+                                <div className="flex items-center gap-4 flex-shrink-0">
+                                    <div className="flex flex-col items-center leading-tight">
+                                        <span className="text-sm font-bold tabular-nums">{league.teams?.length ?? 0}</span>
+                                        <span className="text-[10px] text-white/40">Teams</span>
+                                    </div>
+                                    <div className="hidden lg:flex items-center gap-1">
+                                        {league.teams?.slice(0, 6).map((team: any) => (
+                                            team.logo && (
+                                                <img
+                                                    key={team.id}
+                                                    src={getTeamLogo(team.logo)}
+                                                    className="w-5 h-5 object-contain flex-shrink-0"
+                                                    alt={team.name}
+                                                />
+                                            )
+                                        ))}
+                                    </div>
+                                    <Icon type="arrow-right" className="w-3.5 h-3.5 text-white/20" />
+                                </div>
+                            </Link>
+                        </div>
+                    )}
+                />
+            )}
+
+            {leagues.length === 0 && !isLoading && (
+                <EmptyState message="No leagues found" icon="leagues" />
+            )}
+
+            {isFetchingNextPage && (
+                <div className="flex justify-center py-4">
+                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+            )}
+            <div ref={ref} className="h-1" />
+        </PageContent>
     )
 }

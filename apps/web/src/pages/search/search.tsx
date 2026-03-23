@@ -1,7 +1,7 @@
 import { useState, useCallback } from 'react'
 import { useSearchParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { Input, Spinner, Avatar, Card } from '@heroui/react'
+import { Input, Avatar, Card } from '@heroui/react'
 import { get } from 'lodash-es'
 import { api } from '@/lib/api.ts'
 import { Icon } from '@/components/icons.tsx'
@@ -38,15 +38,17 @@ export function SearchPage() {
                 <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs italic">Find your favorite players and teams</p>
             </div>
 
-            <Input
-                placeholder="Type to search (e.g. Faker, T1...)"
-                value={inputValue}
-                onChange={(e) => handleSearch(e.target.value)}
-                className="h-16"
-                endContent={
-                    isLoading ? <Spinner /> : <Icon type="search" className="w-6 h-6 text-white/20" />
-                }
-            />
+            <div className="relative">
+                <Input
+                    placeholder="Type to search (e.g. Faker, T1...)"
+                    value={inputValue}
+                    onChange={(e) => handleSearch(e.target.value)}
+                    className="h-16"
+                />
+                <div className="absolute right-4 top-1/2 -translate-y-1/2">
+                    {isLoading ? <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" /> : <Icon type="search" className="w-6 h-6 text-white/20" />}
+                </div>
+            </div>
 
             <div className="flex flex-col gap-10 mt-4">
                 {query.length < 2 ? (
@@ -56,7 +58,7 @@ export function SearchPage() {
                     </div>
                 ) : isLoading ? (
                     <div className="py-20 flex flex-col items-center gap-4">
-                        <Spinner />
+                        <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                         <span className="font-bold uppercase italic text-xs tracking-widest text-white/40">Searching database...</span>
                     </div>
                 ) : (
@@ -99,7 +101,7 @@ export function SearchPage() {
                                                         <span className="text-[10px] font-black">{player.rosterName.substring(0, 2)}</span>
                                                     </Avatar>
                                                     <div className="absolute -bottom-1 -right-1 bg-pb-graymid border border-white/10 rounded-sm w-4 h-4 flex items-center justify-center text-[9px] font-black text-white">
-                                                        <RoleIcon role={player.roleType} width={10} height={10} />
+                                                        <RoleIcon role={player.role} width={10} height={10} />
                                                     </div>
                                                 </div>
                                                 <div className="flex flex-col">

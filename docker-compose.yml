@@ -8,8 +8,6 @@ services:
             POSTGRES_DB: prosbase
         volumes:
             - postgres_data:/var/lib/postgresql/data
-        ports:
-            - '5432:5432'
 
     mongo:
         image: mongo:8
@@ -19,16 +17,12 @@ services:
             MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
         volumes:
             - mongo_data:/data/db
-        ports:
-            - '27017:27017'
 
     redis:
         image: redis:7-alpine
         restart: unless-stopped
         volumes:
             - redis_data:/data
-        ports:
-            - '6379:6379'
 
     api:
         build:
@@ -45,8 +39,6 @@ services:
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
-        ports:
-            - '3001:3001'
 
     worker:
         build:
@@ -69,13 +61,28 @@ services:
         build:
             context: .
             dockerfile: apps/web/Dockerfile
+            args:
+                VITE_API_URL: /api
         restart: unless-stopped
         depends_on:
             - api
+
+    caddy:
+        image: caddy:2-alpine
+        restart: unless-stopped
+        depends_on:
+            - web
         ports:
             - '80:80'
+            - '443:443'
+        volumes:
+            - ./Caddyfile:/etc/caddy/Caddyfile
+            - caddy_data:/data
+            - caddy_config:/config
 
 volumes:
     postgres_data:
     mongo_data:
     redis_data:
+    caddy_data:
+    caddy_config:
