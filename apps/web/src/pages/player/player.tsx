@@ -7,7 +7,8 @@ import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { Icon, SocialIcon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons.tsx'
+import { SocialLinks } from '@/components/social-links.tsx'
 
 export function PlayerPage() {
     const { slug } = useParams()
@@ -88,17 +89,7 @@ function PlayerHeader({ player }: { player: any }) {
                             </div>
                         )}
 
-                        {player.socialLinks?.length > 0 && (
-                            <div className="flex px-3 py-2 items-center gap-3 rounded-lg bg-pb-graylight">
-                                {player.socialLinks.map((link: any) => (
-                                    <SocialIcon
-                                        key={link.id}
-                                        platform={link.platform}
-                                        link={link.link}
-                                    />
-                                ))}
-                            </div>
-                        )}
+                        <SocialLinks links={player.socialLinks} />
                     </div>
                     <div className="flex flex-col items-start gap-1 text-xs opacity-80">
                         {player.birthdate && (

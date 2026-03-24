@@ -7,6 +7,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { SocialLinks } from '@/components/social-links.tsx'
 
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 
@@ -69,21 +70,7 @@ export function TeamDetailPage() {
                                 )}
                             </div>
                         </div>
-                        {team.socialLinks?.length > 0 && (
-                            <div className="flex px-3 py-2 justify-center items-center gap-3 rounded-lg bg-pb-graylight">
-                                {team.socialLinks.map((link: any) => (
-                                    <a
-                                        key={link.id}
-                                        href={link.link}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="text-sm font-medium opacity-80 hover:opacity-100 transition-opacity"
-                                    >
-                                        {link.platform}
-                                    </a>
-                                ))}
-                            </div>
-                        )}
+                        <SocialLinks links={team.socialLinks} />
                     </div>
                 </div>
                 {team.leagues?.length > 0 && (

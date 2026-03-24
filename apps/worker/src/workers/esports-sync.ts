@@ -344,6 +344,10 @@ export const esportsSyncWorker = new Worker(
                     await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'WEBSITE', link: t.Website })
                         .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: t.Website } })
                 }
+                const overviewPage = t.OverviewPage || t.Name
+                const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(overviewPage)}`
+                await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
+                    .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
             } catch (err: any) {
                 console.error(`[Sync] Team error "${t.Name}":`, err.message?.substring(0, 100))
             }
