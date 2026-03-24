@@ -313,7 +313,7 @@ export const esportsSyncWorker = new Worker(
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,_pageName,Player,Name,Team,Role,Nationality,Birthplace,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+            '_pageID,_pageName,Player,Name,Team,Role,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
             'IsRetired="No" AND Team IS NOT NULL',
         )
 
@@ -347,8 +347,8 @@ export const esportsSyncWorker = new Worker(
                 })
 
                 let nationalities = Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])
-                if (nationalities.length === 0 && p.Birthplace) {
-                    nationalities = [p.Birthplace]
+                if (nationalities.length === 0 && p.Country) {
+                    nationalities = [p.Country]
                 }
                 for (const c of nationalities) {
                     const code = getCountryCode(String(c).trim())
