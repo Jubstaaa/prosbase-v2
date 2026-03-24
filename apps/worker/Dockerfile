@@ -1,7 +1,5 @@
-FROM oven/bun:1 AS base
+FROM oven/bun:1
 WORKDIR /app
-
-FROM base AS install
 COPY package.json bun.lock ./
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
@@ -12,11 +10,5 @@ COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
 RUN bun install
-
-FROM base AS build
-COPY --from=install /app/node_modules ./node_modules
 COPY . .
-
-FROM base
-COPY --from=build /app ./
 CMD ["bun", "run", "apps/worker/src/index.ts"]

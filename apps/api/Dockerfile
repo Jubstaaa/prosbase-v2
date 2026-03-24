@@ -1,7 +1,5 @@
-FROM oven/bun:1 AS base
+FROM oven/bun:1 AS build
 WORKDIR /app
-
-FROM base AS install
 COPY package.json bun.lock ./
 COPY apps/api/package.json ./apps/api/
 COPY apps/web/package.json ./apps/web/
@@ -12,14 +10,12 @@ COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
 RUN bun install
-
-FROM base AS build
-COPY --from=install /app/node_modules ./node_modules
 COPY . .
 RUN cd apps/api && bun build src/index.ts --outdir dist --target bun
 
-FROM base
+FROM oven/bun:1
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
-COPY --from=install /app/node_modules ./node_modules
 EXPOSE 3001
 CMD ["bun", "run", "dist/index.js"]
