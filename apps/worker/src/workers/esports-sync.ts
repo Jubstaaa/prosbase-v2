@@ -94,9 +94,10 @@ function wikiImageUrl(filename: string): string {
 async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
     const result = new Map<string, string>()
     const BATCH_SIZE = 50
+    const normalizeKey = (s: string) => s.trim().replace(/[_ ]/g, ' ')
     const normalizedToOriginal = new Map<string, string>()
     for (const f of filenames) {
-        normalizedToOriginal.set(f.trim().replace(/\s/g, ' '), f)
+        normalizedToOriginal.set(normalizeKey(f), f)
     }
 
     for (let i = 0; i < filenames.length; i += BATCH_SIZE) {
@@ -121,7 +122,7 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
                 const url = page?.imageinfo?.[0]?.url
                 const title = page?.title?.replace('File:', '')
                 if (url && title) {
-                    const original = normalizedToOriginal.get(title) || title
+                    const original = normalizedToOriginal.get(normalizeKey(title)) || title
                     result.set(original, url)
                 }
             }
