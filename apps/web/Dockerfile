@@ -11,7 +11,7 @@ COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY apps/api/package.json ./apps/api/
 COPY apps/worker/package.json ./apps/worker/
-RUN bun install --frozen-lockfile
+RUN bun install
 COPY . .
 RUN cd apps/web && bunx vite build
 
