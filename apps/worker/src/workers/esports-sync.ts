@@ -346,7 +346,7 @@ export const esportsSyncWorker = new Worker(
                     },
                 })
 
-                let nationalities = Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])
+                let nationalities = (Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])).filter((n: string) => n && String(n).trim() !== '')
                 if (nationalities.length === 0 && p.Country) {
                     nationalities = [p.Country]
                 }
