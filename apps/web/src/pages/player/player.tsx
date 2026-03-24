@@ -234,11 +234,18 @@ function PlayerStream({ stream, username }: { stream: any; username: string }) {
                     Open Twitch
                 </a>
             </div>
-            <iframe
-                src={`https://player.twitch.tv/?channel=${username}&parent=${window.location.hostname}`}
-                className="w-full aspect-video"
-                allowFullScreen
-            />
+            <a href={`https://twitch.tv/${username}`} target="_blank" rel="noopener noreferrer" className="relative block">
+                <img
+                    src={`https://static-cdn.jtvnw.net/previews-ttv/live_user_${username}-640x360.jpg`}
+                    className="w-full aspect-video object-cover"
+                    alt="Stream Preview"
+                />
+                <div className="absolute inset-0 flex items-center justify-center bg-black/30 hover:bg-black/10 transition-colors">
+                    <div className="w-12 h-12 rounded-full bg-[#9146FF] flex items-center justify-center">
+                        <svg viewBox="0 0 24 24" className="w-6 h-6 text-white fill-current ml-0.5"><polygon points="8,5 19,12 8,19" /></svg>
+                    </div>
+                </div>
+            </a>
         </div>
     )
 }

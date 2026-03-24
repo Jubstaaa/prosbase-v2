@@ -145,7 +145,7 @@ export const streamStatusWorker = new Worker(
                     nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
                 } : null,
             }
-        }).filter((s) => s.player !== null)
+        }).filter((s) => s.player !== null && s.viewerCount > 0)
 
         streamData.sort((a, b) => b.viewerCount - a.viewerCount)
 

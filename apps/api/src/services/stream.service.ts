@@ -25,7 +25,7 @@ export async function getStreams(filters: {
     let filtered = all
     if (filters.search) {
         const q = filters.search.toLowerCase()
-        filtered = all.filter((s) =>
+        filtered = filtered.filter((s) =>
             s.player.rosterName.toLowerCase().includes(q) ||
             s.username.toLowerCase().includes(q)
         )
