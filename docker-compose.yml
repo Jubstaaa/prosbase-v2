@@ -66,23 +66,10 @@ services:
         restart: unless-stopped
         depends_on:
             - api
-
-    caddy:
-        image: caddy:2-alpine
-        restart: unless-stopped
-        depends_on:
-            - web
         ports:
             - '80:80'
-            - '443:443'
-        volumes:
-            - ./Caddyfile:/etc/caddy/Caddyfile
-            - caddy_data:/data
-            - caddy_config:/config
 
 volumes:
     postgres_data:
     mongo_data:
     redis_data:
-    caddy_data:
-    caddy_config:
