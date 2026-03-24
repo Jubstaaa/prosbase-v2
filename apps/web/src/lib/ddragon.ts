@@ -19,6 +19,7 @@ export interface DdragonChampion {
 }
 
 let versionPromise: Promise<string> | null = null
+let currentVersion = '15.1.1'
 
 export async function getLatestVersion(): Promise<string> {
     if (!versionPromise) {
@@ -26,6 +27,7 @@ export async function getLatestVersion(): Promise<string> {
             .then((res) => res.json())
             .then((versions: string[]) => {
                 const latest = versions[0]!
+                currentVersion = latest
                 dd.configure({ version: latest })
                 return latest
             })
@@ -52,6 +54,10 @@ export async function fetchRunes(): Promise<any[]> {
 
 export function getChampionIcon(full: string): string {
     return dd.images.champion(full)
+}
+
+export function getProfileIconUrl(iconId: number): string {
+    return `https://ddragon.leagueoflegends.com/cdn/${currentVersion}/img/profileicon/${iconId}.png`
 }
 
 export function getChampionSplash(id: string): string {

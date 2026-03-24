@@ -72,7 +72,10 @@ function getCountryCode(country: string | null): string | null {
 function sleep(ms: number) { return new Promise((resolve) => setTimeout(resolve, ms)) }
 
 function slugify(name: string | number): string {
-    return String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    return String(name).toLowerCase()
+        .replace(/&/g, '-and-')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
 }
 
 function decodeHtmlEntities(str: string): string {
@@ -94,7 +97,7 @@ function wikiImageUrl(filename: string): string {
 async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
     const result = new Map<string, string>()
     const BATCH_SIZE = 50
-    const normalizeKey = (s: string) => s.trim().replace(/[_ ]/g, ' ')
+    const normalizeKey = (s: string) => s.trim().replace(/[_ ]/g, ' ').toLowerCase()
     const normalizedToOriginal = new Map<string, string>()
     for (const f of filenames) {
         normalizedToOriginal.set(normalizeKey(f), f)
@@ -320,7 +323,7 @@ export const esportsSyncWorker = new Worker(
                 if (!wikiId) continue
 
                 const logo = t.Image ? (teamImageUrls.get(t.Image) || wikiImageUrl(t.Image)) : null
-                const teamSlug = slugify(t.OverviewPage || t.Name)
+                const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === 'Yes'
                 await db.insert(teams).values({
                     id: wikiId,

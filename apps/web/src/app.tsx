@@ -16,6 +16,13 @@ import { TeamDetailPage } from './pages/teams/team-detail.tsx'
 import { CreateProfilePage } from './pages/create-profile/create-profile.tsx'
 import { SearchPage } from './pages/search/search.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
+import { DashboardLoginPage } from './pages/dashboard/login.tsx'
+import { DashboardGuard } from './pages/dashboard/guard.tsx'
+import { DashboardLayout } from './pages/dashboard/layout.tsx'
+import { DashboardOverviewPage } from './pages/dashboard/overview.tsx'
+import { DashboardSummonersPage } from './pages/dashboard/summoners.tsx'
+import { DashboardAssignPage } from './pages/dashboard/assign.tsx'
+import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
 
 const router = createBrowserRouter([
     {
@@ -49,6 +56,25 @@ const router = createBrowserRouter([
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },
             { path: '*', element: <NotFoundPage /> },
+        ],
+    },
+    {
+        path: 'dashboard/login',
+        element: <DashboardLoginPage />,
+    },
+    {
+        path: 'dashboard',
+        element: <DashboardGuard />,
+        children: [
+            {
+                element: <DashboardLayout />,
+                children: [
+                    { index: true, element: <DashboardOverviewPage /> },
+                    { path: 'summoners', element: <DashboardSummonersPage /> },
+                    { path: 'assign', element: <DashboardAssignPage /> },
+                    { path: 'pentakills', element: <DashboardPentakillsPage /> },
+                ],
+            },
         ],
     },
 ])

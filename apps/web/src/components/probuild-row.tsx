@@ -16,7 +16,9 @@ import {
 import { cn, timeAgo } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
+
+import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
 
 export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
     const [isExpanded, setIsExpanded] = useState(false)
@@ -94,7 +96,7 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
             </button>
 
             {isExpanded && (
-                <MatchDetail matchId={build.matchId} runes={runes} ownerTeamId={build.teamId} ownerChampionId={build.championId} listingPerks={build} />
+                <MatchDetail matchId={build.matchId} runes={runes} ownerMatchInfoId={build.matchInfoId} listingPerks={build} />
             )}
         </div>
     )
@@ -108,13 +110,56 @@ export function useRunes() {
     })
 }
 
-function MatchDetail({ matchId, runes, ownerTeamId, ownerChampionId, listingPerks }: { matchId: string; runes: any[]; ownerTeamId: number; ownerChampionId: number; listingPerks: any }) {
+function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { matchId: string; runes: any[]; ownerMatchInfoId: number; listingPerks: any }) {
     const [tab, setTab] = useState<'build' | 'summary'>('build')
 
     const { data, isLoading } = useQuery({
         queryKey: ['probuild-detail', matchId],
         queryFn: () => api.probuildDetail(matchId),
     })
+
+    const { data: champions } = useQuery({
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
+    const scoreboardTeams = useMemo<ScoreboardTeam[]>(() => {
+        if (!data?.teams) return []
+        return data.teams.map((team: any) => ({
+            teamId: team.teamId,
+            win: team.win,
+            objectives: team.objectives ? {
+                towerKills: team.objectives.towerKills,
+                dragonKills: team.objectives.dragonKills,
+                baronKills: team.objectives.baronKills,
+                inhibitorKills: team.objectives.inhibitorKills,
+            } : undefined,
+            bans: [team.objectives?.ban1, team.objectives?.ban2, team.objectives?.ban3, team.objectives?.ban4, team.objectives?.ban5]
+                .filter((id): id is number => id != null && id > 0)
+                .map((id) => ({ championId: id })),
+            players: (team.players ?? []).map((p: any) => {
+                const cs = (p.totalMinionsKilled ?? 0) + (p.totalAllyJungleMinionsKilled ?? 0) + (p.totalEnemyJungleMinionsKilled ?? 0)
+                const items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].filter((id: number) => id > 0)
+                return {
+                    championId: p.championId,
+                    champLevel: p.champLevel,
+                    spell1Id: p.summoner1Id,
+                    spell2Id: p.summoner2Id,
+                    mainRuneId: p.primaryPerk1,
+                    subStyleId: p.subStyle,
+                    gameName: p.gameName ?? 'Summoner',
+                    role: p.teamPosition,
+                    kda: { kills: p.kills, deaths: p.deaths, assists: p.assists },
+                    cs,
+                    damage: p.totalDamageDealtToChampions,
+                    visionScore: p.visionScore,
+                    items,
+                    wardItem: p.item6,
+                }
+            }),
+        }))
+    }, [data])
 
     if (isLoading) {
         return (
@@ -126,8 +171,7 @@ function MatchDetail({ matchId, runes, ownerTeamId, ownerChampionId, listingPerk
 
     if (!data?.teams) return null
 
-    const ownerTeam = data.teams.find((t: any) => t.teamId === ownerTeamId)
-    const ownerPlayer = ownerTeam?.players?.find((p: any) => p.championId === ownerChampionId)
+    const ownerPlayer = data.teams.flatMap((t: any) => t.players ?? []).find((p: any) => p.id === ownerMatchInfoId)
 
     return (
         <div className="border-t border-white/5">
@@ -158,85 +202,20 @@ function MatchDetail({ matchId, runes, ownerTeamId, ownerChampionId, listingPerk
                 <PlayerBuild player={ownerPlayer} runes={runes} listingPerks={listingPerks} />
             )}
 
-            {tab === 'summary' && data.teams.map((team: any) => (
-                <TeamSection
-                    key={team.teamId}
-                    team={team}
-                    runes={runes}
-                    isOwnerTeam={team.teamId === ownerTeamId}
-                />
-            ))}
-        </div>
-    )
-}
-
-function TeamSection({ team, runes, isOwnerTeam }: { team: any; runes: any[]; isOwnerTeam: boolean }) {
-    const obj = team.objectives
-
-    return (
-        <div className="border-b border-white/5 last:border-b-0">
-            <div className={cn(
-                'flex items-center justify-between px-4 py-2 text-xs',
-                team.win ? 'bg-pb-green/10' : 'bg-pb-red/10',
-            )}>
-                <div className="flex items-center gap-2">
-                    <span className={cn('font-bold', team.win ? 'text-pb-green' : 'text-pb-red')}>
-                        {team.win ? 'Victory' : 'Defeat'}
-                    </span>
-                    <span className="text-white/30">
-                        ({team.teamId === 100 ? 'Blue' : 'Red'} Side)
-                    </span>
+            {tab === 'summary' && (
+                <div className="p-3">
+                    <MatchScoreboard
+                        teams={scoreboardTeams}
+                        mode="completed"
+                        champions={champions ?? {}}
+                        runes={runes}
+                    />
                 </div>
-                {obj && (
-                    <div className="flex items-center gap-2.5 text-[10px] text-white/50">
-                        {obj.towerKills > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="tower" className="w-3 h-3" />
-                                {obj.towerKills}
-                            </span>
-                        )}
-                        {obj.dragonKills > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="dragon" className="w-3 h-3" />
-                                {obj.dragonKills}
-                            </span>
-                        )}
-                        {obj.baronKills > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="baron" className="w-3 h-3" />
-                                {obj.baronKills}
-                            </span>
-                        )}
-                        {obj.inhibitorKills > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="inhibitor" className="w-3 h-3" />
-                                {obj.inhibitorKills}
-                            </span>
-                        )}
-                    </div>
-                )}
-            </div>
-
-            <table className="w-full">
-                <thead>
-                    <tr className="text-[10px] uppercase text-white/30 font-semibold">
-                        <th className="text-left pl-4 py-1 w-[200px]">Player</th>
-                        <th className="text-center py-1 w-[80px]">KDA</th>
-                        <th className="text-center py-1 w-[50px]">CS</th>
-                        <th className="text-center py-1 w-[60px]">DMG</th>
-                        <th className="text-center py-1 w-[40px]">VS</th>
-                        <th className="text-left py-1">Build</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {(team.players ?? []).map((p: any, i: number) => (
-                        <MatchPlayerRow key={i} player={p} runes={runes} />
-                    ))}
-                </tbody>
-            </table>
+            )}
         </div>
     )
 }
+
 
 const SKILL_LABELS = ['Q', 'W', 'E', 'R']
 
@@ -494,7 +473,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
             )}
 
             <div className="grid grid-cols-3 gap-3 px-4 py-3 w-full">
-                {tree.slots.slice(1).flatMap((slot: any) => slot.runes).map((rune: any) => {
+                {tree.slots.slice(1).flatMap((slot: any) => slot.runes).filter((rune: any) => rune.id < 5000).map((rune: any) => {
                     const selected = selectedPerks.includes(rune.id)
                     return (
                         <div className="flex justify-center" key={rune.id}>
@@ -535,53 +514,3 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
     )
 }
 
-function MatchPlayerRow({ player: p, runes }: { player: any; runes: any[] }) {
-    const cs = (p.totalMinionsKilled ?? 0) + (p.totalAllyJungleMinionsKilled ?? 0) + (p.totalEnemyJungleMinionsKilled ?? 0)
-    const items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].filter((id: number) => id > 0)
-
-    return (
-        <tr className="border-t border-white/5 hover:bg-white/[0.02] transition-colors">
-            <td className="pl-4 py-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                    <ChampionIcon championId={p.championId} size="sm" />
-                    <div className="flex flex-col gap-0.5 flex-shrink-0">
-                        <img src={summonerSpellIcon(p.summoner1Id)} className="w-3.5 h-3.5 rounded flex-shrink-0" alt="" />
-                        <img src={summonerSpellIcon(p.summoner2Id)} className="w-3.5 h-3.5 rounded flex-shrink-0" alt="" />
-                    </div>
-                    {p.primaryPerk1 && (
-                        <img src={getPerkIcon(p.primaryPerk1, runes)} className="w-4 h-4 rounded-full flex-shrink-0" alt="" />
-                    )}
-                    <span className="text-xs font-semibold truncate min-w-0">
-                        {p.gameName ?? 'Summoner'}
-                    </span>
-                </div>
-            </td>
-            <td className="text-center">
-                <span className="text-xs font-bold tabular-nums">
-                    {p.kills}/{p.deaths}/{p.assists}
-                </span>
-            </td>
-            <td className="text-center">
-                <span className="text-xs tabular-nums text-white/70">{cs}</span>
-            </td>
-            <td className="text-center">
-                <span className="text-xs tabular-nums text-white/70">
-                    {((p.totalDamageDealtToChampions ?? 0) / 1000).toFixed(1)}k
-                </span>
-            </td>
-            <td className="text-center">
-                <span className="text-xs tabular-nums text-white/70">{p.visionScore ?? 0}</span>
-            </td>
-            <td className="py-1.5">
-                <div className="flex items-center gap-0.5">
-                    {items.map((id: number, idx: number) => (
-                        <img key={idx} src={itemIcon(id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
-                    ))}
-                    {p.item6 > 0 && (
-                        <img src={itemIcon(p.item6)} className="w-3.5 h-3.5 rounded opacity-50 flex-shrink-0" alt="" />
-                    )}
-                </div>
-            </td>
-        </tr>
-    )
-}

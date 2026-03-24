@@ -11,11 +11,16 @@ import { gameDataRoute } from './routes/game-data.ts'
 import { probuildsRoute } from './routes/probuilds.ts'
 import { liveGameRoute } from './routes/live-game.ts'
 import { ghostsRoute } from './routes/ghosts.ts'
+import { adminRoute } from './routes/admin.ts'
 
 const app = new Hono()
+const webOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3000'
 
 app.use('*', logger())
-app.use('*', cors())
+app.use('*', cors({
+    origin: webOrigin,
+    credentials: true,
+}))
 app.use('*', errorHandler)
 
 app.get('/', (c) => c.json({ name: 'Prosbase API', version: '2.0.0' }))
@@ -30,6 +35,7 @@ app.route('/api', gameDataRoute)
 app.route('/api/probuilds', probuildsRoute)
 app.route('/api/live', liveGameRoute)
 app.route('/api/ghosts', ghostsRoute)
+app.route('/api/admin', adminRoute)
 
 export default {
     port: process.env.PORT ?? 3001,

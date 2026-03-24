@@ -13,10 +13,12 @@ const queryClient = new QueryClient({
     },
 })
 
+document.documentElement.classList.add('dark')
+
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>
-            <main className="dark text-foreground bg-background min-h-screen font-sans">
+            <main className="text-foreground bg-background min-h-screen font-sans">
                 <App />
             </main>
         </QueryClientProvider>

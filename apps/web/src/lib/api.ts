@@ -1,5 +1,106 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
+interface AdminSummonersParams {
+    page?: number
+    limit?: number
+    search?: string
+    unassigned?: boolean
+}
+
+interface FetchSummonerData {
+    gameName: string
+    tagLine: string
+    region: string
+}
+
+export const adminApi = {
+    login: (password: string) =>
+        fetch(`${API_URL}/admin/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ password }),
+        }).then(res => res.json()),
+
+    logout: () =>
+        fetch(`${API_URL}/admin/logout`, {
+            method: 'POST',
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    me: () =>
+        fetch(`${API_URL}/admin/me`, {
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    fetchSummoner: (data: FetchSummonerData) =>
+        fetch(`${API_URL}/admin/summoners/fetch`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    createSummoner: (data: any) =>
+        fetch(`${API_URL}/admin/summoners`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    getSummoners: (params: AdminSummonersParams) => {
+        const queryParams = new URLSearchParams()
+
+        if (typeof params.page === 'number') {
+            queryParams.set('page', String(params.page))
+        }
+
+        if (typeof params.limit === 'number') {
+            queryParams.set('limit', String(params.limit))
+        }
+
+        if (typeof params.unassigned === 'boolean') {
+            queryParams.set('unassigned', String(params.unassigned))
+        }
+
+        if (params.search && params.search.trim().length > 0) {
+            queryParams.set('search', params.search.trim())
+        }
+
+        const q = queryParams.toString()
+        return fetch(`${API_URL}/admin/summoners?${q}`, {
+            credentials: 'include',
+        }).then(res => res.json())
+    },
+
+    assignPlayer: (summonerId: string, playerId: number | null) =>
+        fetch(`${API_URL}/admin/summoners/${summonerId}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ playerId }),
+        }).then(res => res.json()),
+
+    deleteSummoner: (summonerId: string) =>
+        fetch(`${API_URL}/admin/summoners/${summonerId}`, {
+            method: 'DELETE',
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    searchPlayers: (search: string) =>
+        fetch(`${API_URL}/admin/players?search=${encodeURIComponent(search)}&limit=20`, {
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    getPentakills: (params: { page?: number; limit?: number; search?: string }) => {
+        const q = new URLSearchParams(params as any).toString()
+        return fetch(`${API_URL}/admin/pentakills?${q}`, {
+            credentials: 'include',
+        }).then(res => res.json())
+    },
+}
+
 export const api = {
     // Pro Players
     players: (params: any) => {

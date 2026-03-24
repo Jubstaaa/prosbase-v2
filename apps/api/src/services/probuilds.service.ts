@@ -29,6 +29,7 @@ export async function getProbuilds(filters: any) {
             .select({
                 matchId: matchList.matchId,
                 matchListId: matchList.id,
+                matchInfoId: matchInfo.id,
                 gameDurationSeconds: matchList.gameDurationSeconds,
                 gameStartTime: matchList.gameStartTime,
                 gameVersion: matchList.gameVersion,
