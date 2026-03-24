@@ -6,6 +6,11 @@ COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
+COPY packages/db/package.json ./packages/db/
+COPY packages/match-db/package.json ./packages/match-db/
+COPY packages/riot-api/package.json ./packages/riot-api/
+COPY apps/api/package.json ./apps/api/
+COPY apps/worker/package.json ./apps/worker/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN cd apps/web && bunx vite build
