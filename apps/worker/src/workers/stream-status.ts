@@ -74,8 +74,8 @@ export const streamStatusWorker = new Worker(
 
         const usernameMap = new Map<string, number>()
         for (const link of twitchLinks) {
-            const username = link.link.replace(/https?:\/\/(www\.)?twitch\.tv\//i, '').replace(/\/$/, '').toLowerCase()
-            if (username) {
+            const username = link.link.replace(/https?:\/\/(www\.)?twitch\.tv\//i, '').replace(/\/$/, '').replace(/[^a-zA-Z0-9_]/g, '').toLowerCase()
+            if (username && username.length >= 2) {
                 usernameMap.set(username, link.playerId)
             }
         }
@@ -145,13 +145,13 @@ export const streamStatusWorker = new Worker(
                     nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
                 } : null,
             }
-        }).filter((s) => s.player !== null && s.isOnline)
+        }).filter((s) => s.player !== null)
 
         streamData.sort((a, b) => b.viewerCount - a.viewerCount)
 
         await dataRedis.set(REDIS_KEY, JSON.stringify(streamData), 'EX', REDIS_TTL)
 
-        const liveCount = streamData.filter((s) => s.isOnline).length
+        const liveCount = streamData.filter((s) => s.viewerCount > 0).length
         console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
     },
     { connection: redis, concurrency: 1 },
