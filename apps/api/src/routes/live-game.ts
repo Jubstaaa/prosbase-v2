@@ -12,7 +12,7 @@ liveGameRoute.get('/check', async (c) => {
         return c.json({ error: 'gameName and tagLine are required' }, 400)
     }
 
-    const game = await checkLiveGame(gameName, tagLine, region)
+    const game = await checkLiveGame(region, gameName, tagLine)
     return c.json(game)
 })
 
