@@ -1,6 +1,7 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
 import { eq, and, desc, sql, count as countFn, inArray, type SQL } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
+import { fixRole } from '../lib/utils.ts'
 
 export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
@@ -17,7 +18,8 @@ export async function getProbuilds(filters: any) {
     }
 
     if (filters.role) {
-        conditions.push(eq(sql`LOWER(${matchInfo.teamPosition})`, filters.role.toLowerCase()))
+        const mapped = fixRole(filters.role)
+        if (mapped) conditions.push(eq(matchInfo.teamPosition, mapped))
     }
 
     const where = conditions.length > 0 ? and(...conditions) : undefined
