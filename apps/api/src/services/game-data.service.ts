@@ -30,7 +30,8 @@ export async function getLeagues(filters: any) {
     }
     const where = conditions.length > 0 ? and(...conditions) : undefined
 
-    const leaguesList = await db.select().from(leagues).where(where).orderBy(asc(leagues.name)).limit(limit).offset(offset)
+    const levelOrder = sql`CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END`
+    const leaguesList = await db.select().from(leagues).where(where).orderBy(levelOrder, asc(leagues.name)).limit(limit).offset(offset)
 
     const leagueIds = leaguesList.map(l => l.id)
     const teamData = leagueIds.length > 0
@@ -78,7 +79,10 @@ export async function getTeams(filters: any) {
         .select()
         .from(teams)
         .where(where)
-        .orderBy(asc(teams.name))
+        .orderBy(
+            sql`(SELECT MIN(CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END) FROM ${teamLeagues} INNER JOIN ${leagues} ON ${teamLeagues.leagueId} = ${leagues.id} WHERE ${teamLeagues.teamId} = ${teams.id}) ASC NULLS LAST`,
+            asc(teams.name),
+        )
         .limit(limit)
         .offset(offset)
 

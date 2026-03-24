@@ -4,7 +4,7 @@ import {
     teams, leagues, teamLeagues,
     summoners,
 } from '@prosbase/db'
-import { eq, and, count, sql } from 'drizzle-orm'
+import { eq, and, count, sql, desc, inArray } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
 
 export async function getPlayerBySlug(slug: string) {
@@ -76,21 +76,64 @@ export async function getPlayers(filters: any) {
 
     const where = conditions.length > 0 ? and(...conditions) : undefined
 
-    const data = await db.query.players.findMany({
-        where,
-        limit,
-        offset,
-        with: {
-            team: true,
-            nationalities: true,
-        },
-    })
+    const maxLpSubquery = sql<number>`COALESCE((
+        SELECT MAX(
+            CASE "summoners"."rank"
+                WHEN 'CHALLENGER I' THEN 30000
+                WHEN 'GRANDMASTER I' THEN 20000
+                WHEN 'MASTER I' THEN 10000
+                ELSE 0
+            END + COALESCE("summoners"."league_points", 0)
+        )
+        FROM "summoners"
+        WHERE "summoners"."player_id" = ${players.id}
+    ), 0)`
+
+    const playerRows = await db
+        .select({
+            id: players.id,
+            rosterName: players.rosterName,
+            realName: players.realName,
+            slug: players.slug,
+            role: players.role,
+            photo: players.photo,
+            teamId: players.teamId,
+            isRetired: players.isRetired,
+            birthdate: players.birthdate,
+            createdAt: players.createdAt,
+            updatedAt: players.updatedAt,
+        })
+        .from(players)
+        .where(where)
+        .orderBy(desc(maxLpSubquery))
+        .limit(limit)
+        .offset(offset)
+
+    const playerIds = playerRows.map(p => p.id)
+
+    const [teamData, natData] = await Promise.all([
+        playerIds.length > 0
+            ? db.select().from(teams).where(inArray(teams.id, playerRows.map(p => p.teamId).filter(Boolean) as number[]))
+            : [],
+        playerIds.length > 0
+            ? db.select().from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds))
+            : [],
+    ])
+
+    const teamMap = new Map(teamData.map(t => [t.id, t]))
+    const natMap = new Map<number, { code: string }[]>()
+    for (const n of natData) {
+        const arr = natMap.get(n.playerId) ?? []
+        arr.push({ code: n.countryCode })
+        natMap.set(n.playerId, arr)
+    }
 
     const [{ total }] = await db.select({ total: count() }).from(players).where(where)
 
-    const mapped = data.map(p => ({
+    const mapped = playerRows.map(p => ({
         ...p,
-        nationalities: (p.nationalities ?? []).map(n => ({ code: n.countryCode })),
+        team: p.teamId ? teamMap.get(p.teamId) ?? null : null,
+        nationalities: natMap.get(p.id) ?? [],
     }))
 
     return { data: mapped, total: Number(total) }
