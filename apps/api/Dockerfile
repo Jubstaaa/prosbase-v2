@@ -11,7 +11,7 @@ COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
-RUN bun install --production
+RUN bun install
 
 FROM base AS build
 COPY --from=install /app/node_modules ./node_modules
