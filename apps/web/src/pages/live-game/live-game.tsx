@@ -96,7 +96,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
 function LiveGameDetail({ gameName, tagLine, region, runes, champions }: { gameName: string, tagLine: string, region: string, runes: any[], champions: Record<string, any> }) {
     const { data: match, isLoading, isError } = useQuery({
         queryKey: ['live-game', gameName, tagLine, region],
-        queryFn: () => (api as any).liveCheck(gameName, tagLine, region),
+        queryFn: () => api.liveGame(region, gameName, tagLine),
     })
 
     const [timer, setTime] = useState(0)
