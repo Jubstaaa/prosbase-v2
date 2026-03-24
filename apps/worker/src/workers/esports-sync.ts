@@ -233,8 +233,7 @@ export const esportsSyncWorker = new Worker(
         // 2. TEAMS
         const teamRows = await cargoExportAll(
             'Teams',
-            '_pageID,OverviewPage,Name,Short,Image,Region,Twitter,Website',
-            'IsDisbanded="No"',
+            '_pageID,OverviewPage,Name,Short,Image,Region,IsDisbanded,Twitter,Website',
         )
 
         const teamOverviewToId = new Map<string, number>()
@@ -245,14 +244,16 @@ export const esportsSyncWorker = new Worker(
 
                 const logo = t.Image ? wikiImageUrl(t.Image) : null
                 const teamSlug = slugify(t.OverviewPage || t.Name)
+                const disbanded = t.IsDisbanded === 'Yes'
                 await db.insert(teams).values({
                     id: wikiId,
                     name: t.Name, shortName: t.Short || null,
                     slug: teamSlug,
                     logo, regionCode: getRegionCode(t.Region),
+                    isDisbanded: disbanded,
                 }).onConflictDoUpdate({
                     target: teams.id,
-                    set: { name: t.Name, shortName: t.Short || null, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), updatedAt: new Date() },
+                    set: { name: t.Name, shortName: t.Short || null, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, updatedAt: new Date() },
                 })
 
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)
@@ -277,7 +278,7 @@ export const esportsSyncWorker = new Worker(
         const rosterRows = await cargoExportAll(
             'TournamentRosters,Tournaments',
             'TournamentRosters.Team=Team,Tournaments.League=League',
-            'Tournaments.DateStart >= "2024-01-01" AND Tournaments.IsQualifier = "0"',
+            undefined,
             'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
         )
 
@@ -313,8 +314,7 @@ export const esportsSyncWorker = new Worker(
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,_pageName,Player,Name,Team,Role,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
-            'IsRetired="No" AND Team IS NOT NULL',
+            '_pageID,_pageName,Player,Name,Team,Role,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
 
         let processed = 0
@@ -328,12 +328,14 @@ export const esportsSyncWorker = new Worker(
                 const playerSlug = slugify(p._pageName || p.Player)
                 const photo = playerPhotoMap.get(p._pageName || p.Player) || null
 
+                const retired = p.IsRetired === 'Yes'
                 await db.insert(players).values({
                     id: wikiId,
                     rosterName: p.Player, realName,
                     slug: playerSlug,
                     role: p.Role?.toUpperCase() || null, photo,
                     teamId,
+                    isRetired: retired,
                     birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
                 }).onConflictDoUpdate({
                     target: players.id,
@@ -341,6 +343,7 @@ export const esportsSyncWorker = new Worker(
                         rosterName: p.Player, realName,
                         slug: playerSlug,
                         role: p.Role?.toUpperCase() || null, photo, teamId,
+                        isRetired: retired,
                         birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
                         updatedAt: new Date(),
                     },

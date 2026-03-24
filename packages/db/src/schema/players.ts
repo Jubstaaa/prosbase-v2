@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, integer, date, timestamp, uniqueIndex, index, char } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, date, timestamp, uniqueIndex, index, char, boolean } from 'drizzle-orm/pg-core'
 import { relations } from 'drizzle-orm'
 import { teams } from './teams.ts'
 
@@ -11,6 +11,7 @@ export const players = pgTable('players', {
     role: varchar('role', { length: 25 }),
     teamId: integer('team_id').references(() => teams.id),
     photo: varchar('photo', { length: 512 }),
+    isRetired: boolean('is_retired').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
