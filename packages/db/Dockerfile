@@ -12,4 +12,5 @@ COPY packages/ui/package.json ./packages/ui/
 RUN bun install
 COPY packages/db ./packages/db
 COPY packages/types ./packages/types
-CMD ["bunx", "drizzle-kit", "push", "--config", "packages/db/drizzle.config.ts"]
+WORKDIR /app/packages/db
+CMD ["bunx", "drizzle-kit", "push"]
