@@ -24,15 +24,30 @@ services:
         volumes:
             - redis_data:/data
 
+    migrate:
+        build:
+            context: .
+            dockerfile: packages/db/Dockerfile
+        depends_on:
+            - postgres
+        environment:
+            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+        restart: 'no'
+
     api:
         build:
             context: .
             dockerfile: apps/api/Dockerfile
         restart: unless-stopped
         depends_on:
-            - postgres
-            - mongo
-            - redis
+            migrate:
+                condition: service_completed_successfully
+            postgres:
+                condition: service_started
+            mongo:
+                condition: service_started
+            redis:
+                condition: service_started
         environment:
             PORT: 3001
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
@@ -46,9 +61,14 @@ services:
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
         depends_on:
-            - postgres
-            - mongo
-            - redis
+            migrate:
+                condition: service_completed_successfully
+            postgres:
+                condition: service_started
+            mongo:
+                condition: service_started
+            redis:
+                condition: service_started
         environment:
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
