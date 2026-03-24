@@ -35,6 +35,28 @@ const COUNTRY_MAP: Record<string, string> = {
     'Pakistan': 'PK', 'Macau': 'MO', 'Mongolia': 'MN', 'Ukraine': 'UA',
     'Belarus': 'BY', 'Iceland': 'IS', 'Ireland': 'IE', 'Austria': 'AT',
     'Switzerland': 'CH', 'Luxembourg': 'LU',
+    'North Macedonia': 'MK', 'Macedonia': 'MK',
+    'Bosnia and Herzegovina': 'BA', 'Bosnia': 'BA',
+    'Montenegro': 'ME', 'Albania': 'AL', 'Kosovo': 'XK',
+    'Moldova': 'MD', 'Georgia': 'GE', 'Armenia': 'AM', 'Azerbaijan': 'AZ',
+    'Kazakhstan': 'KZ', 'Uzbekistan': 'UZ',
+    'Saudi Arabia': 'SA', 'United Arab Emirates': 'AE', 'UAE': 'AE',
+    'Qatar': 'QA', 'Kuwait': 'KW', 'Bahrain': 'BH', 'Oman': 'OM',
+    'Jordan': 'JO', 'Iraq': 'IQ', 'Iran': 'IR', 'Syria': 'SY',
+    'Tunisia': 'TN', 'Algeria': 'DZ', 'Libya': 'LY',
+    'South Africa': 'ZA', 'Nigeria': 'NG', 'Kenya': 'KE', 'Ghana': 'GH',
+    'Cambodia': 'KH', 'Myanmar': 'MM', 'Laos': 'LA',
+    'Sri Lanka': 'LK', 'Bangladesh': 'BD', 'Nepal': 'NP',
+    'Uruguay': 'UY', 'Paraguay': 'PY', 'Bolivia': 'BO',
+    'Ecuador': 'EC', 'Venezuela': 'VE', 'Costa Rica': 'CR',
+    'Panama': 'PA', 'Guatemala': 'GT', 'Honduras': 'HN',
+    'El Salvador': 'SV', 'Nicaragua': 'NI',
+    'Dominican Republic': 'DO', 'Puerto Rico': 'PR',
+    'Cuba': 'CU', 'Jamaica': 'JM', 'Trinidad and Tobago': 'TT',
+    'Cyprus': 'CY', 'Malta': 'MT',
+    'England': 'GB', 'Scotland': 'GB', 'Wales': 'GB', 'Northern Ireland': 'GB',
+    'Réunion': 'RE', 'Guadeloupe': 'GP', 'Martinique': 'MQ',
+    'French Guiana': 'GF', 'New Caledonia': 'NC',
 }
 
 function getRegionCode(lpRegion: string | null): string | null {
@@ -66,7 +88,49 @@ function decodeHtmlEntities(str: string): string {
 function wikiImageUrl(filename: string): string {
     const normalized = filename.trim().replace(/\s/g, '_')
     const hash = createHash('md5').update(normalized).digest('hex')
-    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}/revision/latest`
+    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}/revision/latest?cb=1`
+}
+
+async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
+    const result = new Map<string, string>()
+    const BATCH_SIZE = 50
+    const normalizedToOriginal = new Map<string, string>()
+    for (const f of filenames) {
+        normalizedToOriginal.set(f.trim().replace(/\s/g, ' '), f)
+    }
+
+    for (let i = 0; i < filenames.length; i += BATCH_SIZE) {
+        const batch = filenames.slice(i, i + BATCH_SIZE)
+        const titles = batch.map(f => `File:${f.trim().replace(/\s/g, '_')}`).join('|')
+        const params = new URLSearchParams({
+            action: 'query', titles, prop: 'imageinfo',
+            iiprop: 'url', format: 'json',
+        })
+
+        try {
+            await sleep(REQUEST_DELAY)
+            const res = await fetch(`${WIKI_BASE}/api.php?${params}`, {
+                headers: { 'User-Agent': USER_AGENT },
+            })
+            if (!res.ok) continue
+
+            const data = await res.json()
+            const pages = data?.query?.pages || {}
+
+            for (const page of Object.values(pages) as any[]) {
+                const url = page?.imageinfo?.[0]?.url
+                const title = page?.title?.replace('File:', '')
+                if (url && title) {
+                    const original = normalizedToOriginal.get(title) || title
+                    result.set(original, url)
+                }
+            }
+        } catch (err: any) {
+            console.error(`[ImageResolve] Batch error: ${err.message}`)
+        }
+    }
+
+    return result
 }
 
 function extractYearFromFilename(filename: string): number {
@@ -144,7 +208,7 @@ async function cargoExportAll(tables: string, fields: string, where?: string, jo
     return results
 }
 
-function buildPlayerPhotoMap(imageRows: any[]): Map<string, string> {
+async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string>> {
     const playerBest = new Map<string, { filename: string, year: number }>()
 
     for (const row of imageRows) {
@@ -160,9 +224,14 @@ function buildPlayerPhotoMap(imageRows: any[]): Map<string, string> {
         }
     }
 
+    const filenames = [...playerBest.values()].map(v => v.filename)
+    console.log(`[Sync] Resolving ${filenames.length} player image URLs...`)
+    const resolvedUrls = await resolveImageUrls(filenames)
+    console.log(`[Sync] Resolved ${resolvedUrls.size} player image URLs`)
+
     const result = new Map<string, string>()
     for (const [link, { filename }] of playerBest) {
-        result.set(link, wikiImageUrl(filename))
+        result.set(link, resolvedUrls.get(filename) || wikiImageUrl(filename))
     }
     return result
 }
@@ -236,13 +305,18 @@ export const esportsSyncWorker = new Worker(
             '_pageID,OverviewPage,Name,Short,Image,Region,IsDisbanded,Twitter,Website',
         )
 
+        const teamImageFilenames = teamRows.map((t: any) => t.Image).filter(Boolean)
+        console.log(`[Sync] Resolving ${teamImageFilenames.length} team image URLs...`)
+        const teamImageUrls = await resolveImageUrls(teamImageFilenames)
+        console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
+
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
                 const wikiId = Number(t._pageID)
                 if (!wikiId) continue
 
-                const logo = t.Image ? wikiImageUrl(t.Image) : null
+                const logo = t.Image ? (teamImageUrls.get(t.Image) || wikiImageUrl(t.Image)) : null
                 const teamSlug = slugify(t.OverviewPage || t.Name)
                 const disbanded = t.IsDisbanded === 'Yes'
                 await db.insert(teams).values({

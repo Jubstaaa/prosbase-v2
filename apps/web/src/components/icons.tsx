@@ -134,6 +134,12 @@ export function Icon({ type, ...props }: IconProps) {
                     <path fill="currentColor" d="M9.164 1.741a.658.658 0 0 0-.224-.177.627.627 0 0 0-.77.177C6.824 3.436 4.062 8.083 4.062 8.877c0 .794 2.983 4.366 4.226 5.47a.546.546 0 0 0 .378.153c.14 0 .274-.054.377-.153 1.243-1.104 4.227-4.657 4.227-5.47 0-.813-2.763-5.441-4.107-7.136ZM8.5 12.517 5.978 8.983a.231.231 0 0 1 0-.232l.737-1.549a.214.214 0 0 1 .073-.062.203.203 0 0 1 .258.062l1.473 1.52a.203.203 0 0 0 .148.067.194.194 0 0 0 .147-.067l1.492-1.568a.215.215 0 0 1 .074-.062.203.203 0 0 1 .257.062l.737 1.549a.23.23 0 0 1 0 .232l-2.542 3.582a.196.196 0 0 1-.332 0Z" />
                 </svg>
             )
+        case 'hamburger':
+            return (
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" {...props}>
+                    <path d="M4 6h16M4 12h16M4 18h16" />
+                </svg>
+            )
         case 'chevron-double-right':
             return (
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" {...props}>

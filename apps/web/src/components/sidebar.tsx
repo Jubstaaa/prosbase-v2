@@ -5,7 +5,7 @@ import { Logo } from './logo.tsx'
 import { MenuItem } from './menu-item.tsx'
 import { Icon } from './icons.tsx'
 
-const MENUS = [
+export const MENUS = [
     { text: "Leaderboards", to: "/", icon: "leaderboard" },
     { text: "Probuilds", to: "/probuilds", icon: "probuilds" },
     { text: "Champions", to: "/champions", icon: "champions" },
