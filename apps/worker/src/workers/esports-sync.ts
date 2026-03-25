@@ -386,7 +386,12 @@ export const esportsSyncWorker = new Worker(
         )
 
         console.log(`[Sync] rosterRows=${rosterRows.length}, teamMap=${teamOverviewToId.size}, leagueMap=${leagueNameToId.size}`)
-        if (rosterRows.length > 0) console.log(`[Sync] sample roster:`, JSON.stringify(rosterRows[0]))
+        console.log(`[Sync] sample rosters:`, JSON.stringify(rosterRows.slice(0, 5)))
+        console.log(`[Sync] sample leagueMap keys:`, JSON.stringify([...leagueNameToId.keys()].slice(0, 10)))
+        const missTeam = rosterRows.filter((r: any) => r.Team && !teamOverviewToId.get(r.Team)).slice(0, 3)
+        const missLeague = rosterRows.filter((r: any) => r.League && !leagueNameToId.get(r.League)).slice(0, 3)
+        console.log(`[Sync] missing team examples:`, JSON.stringify(missTeam))
+        console.log(`[Sync] missing league examples:`, JSON.stringify(missLeague))
 
         let linkedCount = 0
         const seenPairs = new Set<string>()
