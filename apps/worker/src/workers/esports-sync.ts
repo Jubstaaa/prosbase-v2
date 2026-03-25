@@ -385,14 +385,11 @@ export const esportsSyncWorker = new Worker(
             'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
         )
 
-        console.log(`[Sync] rosterRows=${rosterRows.length}, teamMap=${teamOverviewToId.size}, leagueMap=${leagueNameToId.size}`)
-        console.log(`[Sync] sample rosters:`, JSON.stringify(rosterRows.slice(0, 5)))
-        console.log(`[Sync] sample teamMap keys:`, JSON.stringify([...teamOverviewToId.keys()].slice(0, 10)))
-        console.log(`[Sync] sample leagueMap keys:`, JSON.stringify([...leagueNameToId.keys()].slice(0, 10)))
-        const hitTeam = rosterRows.filter((r: any) => r.Team && teamOverviewToId.get(r.Team)).slice(0, 3)
-        const hitLeague = rosterRows.filter((r: any) => r.League && leagueNameToId.get(r.League)).slice(0, 3)
-        console.log(`[Sync] HIT team examples:`, JSON.stringify(hitTeam))
-        console.log(`[Sync] HIT league examples:`, JSON.stringify(hitLeague))
+        const combinedHits = rosterRows.filter((r: any) => teamOverviewToId.get(r.Team) && leagueNameToId.get(r.League))
+        console.log(`[Sync] rosterRows=${rosterRows.length}, teamMap=${teamOverviewToId.size}, leagueMap=${leagueNameToId.size}, combinedHits=${combinedHits.length}`)
+        console.log(`[Sync] sample combined hits:`, JSON.stringify(combinedHits.slice(0, 3)))
+        const t1row = rosterRows.find((r: any) => r.Team === 'T1' || r.Team === 'Cloud9' || r.Team === 'Fnatic')
+        console.log(`[Sync] known team sample:`, JSON.stringify(t1row))
 
         let linkedCount = 0
         const seenPairs = new Set<string>()
