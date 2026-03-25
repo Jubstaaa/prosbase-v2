@@ -385,11 +385,6 @@ export const esportsSyncWorker = new Worker(
             'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
         )
 
-        const combinedHits = rosterRows.filter((r: any) => teamOverviewToId.get(r.Team) && leagueNameToId.get(r.League))
-        console.log(`[Sync] rosterRows=${rosterRows.length}, teamMap=${teamOverviewToId.size}, leagueMap=${leagueNameToId.size}, combinedHits=${combinedHits.length}`)
-        console.log(`[Sync] sample combined hits:`, JSON.stringify(combinedHits.slice(0, 3)))
-        const t1row = rosterRows.find((r: any) => r.Team === 'T1' || r.Team === 'Cloud9' || r.Team === 'Fnatic')
-        console.log(`[Sync] known team sample:`, JSON.stringify(t1row))
 
         let linkedCount = 0
         const seenPairs = new Set<string>()
@@ -406,9 +401,7 @@ export const esportsSyncWorker = new Worker(
             try {
                 await db.insert(teamLeagues).values({ teamId, leagueId }).onConflictDoNothing()
                 linkedCount++
-            } catch (err: any) {
-                if (linkedCount === 0) console.error(`[Sync] teamLeague insert error (teamId=${teamId}, leagueId=${leagueId}):`, err.message?.substring(0, 200))
-            }
+            } catch {}
         }
         console.log(`[Sync] ${linkedCount} team-league relationships synced`)
 
