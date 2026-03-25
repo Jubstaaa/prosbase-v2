@@ -385,6 +385,9 @@ export const esportsSyncWorker = new Worker(
             'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
         )
 
+        console.log(`[Sync] rosterRows=${rosterRows.length}, teamMap=${teamOverviewToId.size}, leagueMap=${leagueNameToId.size}`)
+        if (rosterRows.length > 0) console.log(`[Sync] sample roster:`, JSON.stringify(rosterRows[0]))
+
         let linkedCount = 0
         const seenPairs = new Set<string>()
         for (const r of rosterRows) {
