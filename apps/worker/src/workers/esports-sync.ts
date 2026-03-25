@@ -406,7 +406,9 @@ export const esportsSyncWorker = new Worker(
             try {
                 await db.insert(teamLeagues).values({ teamId, leagueId }).onConflictDoNothing()
                 linkedCount++
-            } catch {}
+            } catch (err: any) {
+                if (linkedCount === 0) console.error(`[Sync] teamLeague insert error (teamId=${teamId}, leagueId=${leagueId}):`, err.message?.substring(0, 200))
+            }
         }
         console.log(`[Sync] ${linkedCount} team-league relationships synced`)
 
