@@ -79,9 +79,11 @@ export async function getMatchIdsByPuuid(
     count = 5,
 ): Promise<string[]> {
     const api = getLolApi()
+    const sevenDaysAgo = Math.floor((Date.now() - 7 * 24 * 60 * 60 * 1000) / 1000)
     const { response } = await api.MatchV5.list(puuid, toRegionGroup(region), {
         queue: RANKED_SOLO_QUEUE_ID,
         count,
+        startTime: sevenDaysAgo,
     })
     return response
 }
