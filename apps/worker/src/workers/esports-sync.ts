@@ -233,7 +233,7 @@ async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string
 
     for (const row of imageRows) {
         const link = row.Link
-        const filename = row.FileName
+        const filename = row.FileName ? decodeHtmlEntities(row.FileName) : null
         if (!link || !filename) continue
 
         const year = extractYearFromFilename(filename)
@@ -327,7 +327,7 @@ export const esportsSyncWorker = new Worker(
             '_pageID,OverviewPage,Name,Short,Image,Region,IsDisbanded,Twitter,Website',
         )
 
-        const teamImageFilenames = teamRows.map((t: any) => t.Image).filter(Boolean)
+        const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean)
         console.log(`[Sync] Resolving ${teamImageFilenames.length} team image URLs...`)
         const teamImageUrls = await resolveImageUrls(teamImageFilenames)
         console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
@@ -338,7 +338,8 @@ export const esportsSyncWorker = new Worker(
                 const wikiId = Number(t._pageID)
                 if (!wikiId) continue
 
-                const logo = t.Image ? (teamImageUrls.get(t.Image) || wikiImageUrl(t.Image)) : null
+                const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
+                const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === 'Yes'
                 const teamName = decodeHtmlEntities(t.Name)
