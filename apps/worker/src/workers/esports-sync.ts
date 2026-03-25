@@ -78,7 +78,8 @@ function slugify(name: string | number): string {
         .replace(/^-+|-+$/g, '')
 }
 
-function decodeHtmlEntities(str: string): string {
+function decodeHtmlEntities(str: string | undefined | null): string {
+    if (!str) return str ?? ''
     return str
         .replace(/&amp;/g, '&')
         .replace(/&lt;/g, '<')
@@ -394,7 +395,7 @@ export const esportsSyncWorker = new Worker(
             'FileName,Link',
             'IsProfileImage=1',
         )
-        const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
+        const playerPhotoMap = await buildPlayerPhotoMap(playerImageRows)
         console.log(`[Sync] ${playerPhotoMap.size} player photo URLs generated`)
 
         // 5. PLAYERS (with all social media fields)
