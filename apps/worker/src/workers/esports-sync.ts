@@ -332,11 +332,6 @@ export const esportsSyncWorker = new Worker(
         const teamImageUrls = await resolveImageUrls(teamImageFilenames)
         console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
 
-        if (teamRows.length > 0) {
-            const sample = teamRows[0]
-            console.log('[Sync][DEBUG] Sample team raw fields:', JSON.stringify({ _pageName: sample._pageName, OverviewPage: sample.OverviewPage, IsDisbanded: sample.IsDisbanded, Name: sample.Name }))
-        }
-
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
@@ -347,8 +342,6 @@ export const esportsSyncWorker = new Worker(
                 const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === '1' || t.IsDisbanded === 'Yes'
-                const renamed = !!(t.OverviewPage && t._pageName &&
-                    slugify(decodeHtmlEntities(t.OverviewPage)) !== slugify(decodeHtmlEntities(t._pageName)))
                 const teamName = decodeHtmlEntities(t.Name)
                 const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
                 await db.insert(teams).values({
@@ -357,10 +350,9 @@ export const esportsSyncWorker = new Worker(
                     slug: teamSlug,
                     logo, regionCode: getRegionCode(t.Region),
                     isDisbanded: disbanded,
-                    isRenamed: renamed,
                 }).onConflictDoUpdate({
                     target: teams.id,
-                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, isRenamed: renamed, updatedAt: new Date() },
+                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, updatedAt: new Date() },
                 })
 
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)

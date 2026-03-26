@@ -46,7 +46,7 @@ export async function getLeagues(filters: any) {
             })
             .from(teamLeagues)
             .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
+            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false)))
         : []
 
     const teamMap = new Map<number, any[]>()
@@ -70,7 +70,7 @@ export async function getTeams(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions = [eq(teams.isDisbanded, false), eq(teams.isRenamed, false)]
+    const conditions = [eq(teams.isDisbanded, false)]
     if (filters.search) {
         conditions.push(sql`${teams.name} ILIKE ${'%' + filters.search + '%'}`)
     }
@@ -137,7 +137,7 @@ export async function getLeagueBySlug(slug: string) {
         })
         .from(teamLeagues)
         .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-        .where(and(eq(teamLeagues.leagueId, league[0].id), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
+        .where(and(eq(teamLeagues.leagueId, league[0].id), eq(teams.isDisbanded, false)))
         .orderBy(asc(teams.name))
 
     return {
@@ -150,7 +150,7 @@ export async function getTeamBySlug(slug: string) {
     const team = await db
         .select()
         .from(teams)
-        .where(and(eq(teams.slug, slug), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
+        .where(and(eq(teams.slug, slug), eq(teams.isDisbanded, false)))
         .limit(1)
 
     if (team.length === 0) return null

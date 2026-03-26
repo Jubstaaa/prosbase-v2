@@ -10,7 +10,6 @@ export const teams = pgTable('teams', {
     logo: varchar('logo', { length: 512 }),
     regionCode: varchar('region_code', { length: 10 }),
     isDisbanded: boolean('is_disbanded').default(false).notNull(),
-    isRenamed: boolean('is_renamed').default(false).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
