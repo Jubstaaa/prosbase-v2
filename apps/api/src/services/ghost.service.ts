@@ -35,7 +35,22 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
             })
             .from(summoners)
             .where(where)
-            .orderBy(desc(summoners.rank), desc(summoners.leaguePoints)) // Simple order for now
+            .orderBy(
+                desc(sql`CASE
+                    WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 9
+                    WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 8
+                    WHEN ${summoners.rank} LIKE 'MASTER%' THEN 7
+                    WHEN ${summoners.rank} LIKE 'DIAMOND%' THEN 6
+                    WHEN ${summoners.rank} LIKE 'EMERALD%' THEN 5
+                    WHEN ${summoners.rank} LIKE 'PLATINUM%' THEN 4
+                    WHEN ${summoners.rank} LIKE 'GOLD%' THEN 3
+                    WHEN ${summoners.rank} LIKE 'SILVER%' THEN 2
+                    WHEN ${summoners.rank} LIKE 'BRONZE%' THEN 1
+                    WHEN ${summoners.rank} LIKE 'IRON%' THEN 0
+                    ELSE -1
+                END`),
+                desc(summoners.leaguePoints),
+            )
             .limit(limit)
             .offset(offset),
         db
