@@ -34,14 +34,22 @@ function getApiKey(): string {
 
 export function getLolApi(): LolApi {
     if (!_lolApi) {
-        _lolApi = new LolApi({ key: getApiKey() })
+        _lolApi = new LolApi({
+            key: getApiKey(),
+            rateLimitRetry: true,
+            rateLimitRetryAttempts: 1,
+            axiosDefaultSettings: { timeout: 15000 },
+        })
     }
     return _lolApi
 }
 
 export function getRiotApi(): RiotApi {
     if (!_riotApi) {
-        _riotApi = new RiotApi({ key: getApiKey() })
+        _riotApi = new RiotApi({
+            key: getApiKey(),
+            axiosDefaultSettings: { timeout: 15000 },
+        })
     }
     return _riotApi
 }
