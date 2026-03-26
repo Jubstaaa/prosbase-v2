@@ -35,11 +35,19 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
             >
                 <div className={cn('w-1 self-stretch rounded-full flex-shrink-0', build.win ? 'bg-pb-green' : 'bg-pb-red')} />
 
-                <div className="relative flex-shrink-0">
-                    <ChampionIcon championId={build.championId} size="md" />
-                    <span className="absolute -bottom-0.5 -right-0.5 bg-pb-graydark border border-white/10 rounded text-[9px] font-bold w-4 h-4 flex items-center justify-center leading-none">
-                        {build.champLevel}
-                    </span>
+                <div className="flex items-center gap-1 flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover flex-shrink-0">
+                        {build.playerPhoto
+                            ? <img src={build.playerPhoto} className="w-full h-full object-cover" alt="" />
+                            : <div className="w-full h-full bg-white/5" />
+                        }
+                    </div>
+                    <div className="relative flex-shrink-0">
+                        <ChampionIcon championId={build.championId} size="md" />
+                        <span className="absolute -bottom-0.5 -right-0.5 bg-pb-graydark border border-white/10 rounded text-[9px] font-bold w-4 h-4 flex items-center justify-center leading-none">
+                            {build.champLevel}
+                        </span>
+                    </div>
                 </div>
 
                 <div className="flex flex-col gap-0.5 flex-shrink-0">
@@ -144,6 +152,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
             players: (team.players ?? []).map((p: any) => {
                 const cs = (p.totalMinionsKilled ?? 0) + (p.totalAllyJungleMinionsKilled ?? 0) + (p.totalEnemyJungleMinionsKilled ?? 0)
                 const items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].filter((id: number) => id > 0)
+                const isGhost = !p.gameName
                 return {
                     championId: p.championId,
                     champLevel: p.champLevel,
@@ -151,7 +160,8 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                     spell2Id: p.summoner2Id,
                     mainRuneId: p.primaryPerk1,
                     subStyleId: p.subStyle,
-                    gameName: p.gameName ?? 'Summoner',
+                    gameName: p.gameName ?? '',
+                    tagLine: p.tagLine,
                     role: p.teamPosition,
                     kda: { kills: p.kills, deaths: p.deaths, assists: p.assists },
                     cs,
@@ -160,6 +170,13 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                     items,
                     wardItem: p.item6,
                     roleBoundItem: p.roleBoundItem ?? undefined,
+                    isGhost,
+                    pro: p.rosterName ? {
+                        name: p.rosterName,
+                        slug: p.playerSlug ?? '',
+                        role: p.teamPosition ?? '',
+                        photo: p.playerPhoto,
+                    } : undefined,
                 }
             }),
         }))

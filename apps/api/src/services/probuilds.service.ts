@@ -143,8 +143,13 @@ export async function getProbuildDetail(matchId: string) {
                 runeDefense: matchInfo.runeDefense,
                 gameName: matchInfo.gameName,
                 tagLine: matchInfo.tagLine,
+                rosterName: players.rosterName,
+                playerSlug: players.slug,
+                playerPhoto: players.photo,
             })
             .from(matchInfo)
+            .leftJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+            .leftJoin(players, eq(summoners.playerId, players.id))
             .where(eq(matchInfo.matchListId, match.id)),
         db
             .select({

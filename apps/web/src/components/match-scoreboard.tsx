@@ -80,30 +80,22 @@ function TeamCard({ team, mode, runes, getChampById }: {
 
                 {mode === 'completed' && team.objectives && (
                     <div className="flex items-center gap-2.5 text-[10px] text-white/50">
-                        {(team.objectives.towerKills ?? 0) > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="tower" className="w-3 h-3" />
-                                {team.objectives.towerKills}
-                            </span>
-                        )}
-                        {(team.objectives.dragonKills ?? 0) > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="dragon" className="w-3 h-3" />
-                                {team.objectives.dragonKills}
-                            </span>
-                        )}
-                        {(team.objectives.baronKills ?? 0) > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="baron" className="w-3 h-3" />
-                                {team.objectives.baronKills}
-                            </span>
-                        )}
-                        {(team.objectives.inhibitorKills ?? 0) > 0 && (
-                            <span className="flex items-center gap-0.5">
-                                <Icon type="inhibitor" className="w-3 h-3" />
-                                {team.objectives.inhibitorKills}
-                            </span>
-                        )}
+                        <span className="flex items-center gap-0.5">
+                            <Icon type="tower" className="w-3 h-3" />
+                            {team.objectives.towerKills ?? 0}
+                        </span>
+                        <span className="flex items-center gap-0.5">
+                            <Icon type="dragon" className="w-3 h-3" />
+                            {team.objectives.dragonKills ?? 0}
+                        </span>
+                        <span className="flex items-center gap-0.5">
+                            <Icon type="baron" className="w-3 h-3" />
+                            {team.objectives.baronKills ?? 0}
+                        </span>
+                        <span className="flex items-center gap-0.5">
+                            <Icon type="inhibitor" className="w-3 h-3" />
+                            {team.objectives.inhibitorKills ?? 0}
+                        </span>
                     </div>
                 )}
             </div>
@@ -173,6 +165,12 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                                 <img src={summonerSpellIcon(p.spell2Id)} className="w-full h-full object-cover" alt="" />
                             </div>
                         </div>
+                        <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
+                            {p.pro?.photo
+                                ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
+                                : <div className="w-full h-full bg-white/5" />
+                            }
+                        </div>
                         <div className="relative shrink-0">
                             <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/10 shadow-lg group-hover:scale-105 transition-transform">
                                 {champ
@@ -199,17 +197,21 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                                 <Link to={`/player/${p.pro.slug}`} className="text-sm font-black text-brand-500 uppercase tracking-tight italic hover:underline truncate">
                                     {p.pro.name}
                                 </Link>
-                                <div className="flex items-center gap-1.5">
-                                    <span className="text-[10px] font-bold text-white uppercase truncate">{p.gameName}</span>
-                                    {p.pro.role && (
-                                        <span className="text-[9px] font-black text-white/20 uppercase tracking-widest">({p.pro.role})</span>
-                                    )}
-                                </div>
+                                {p.gameName && (
+                                    <span className="text-[10px] font-bold text-white/50 truncate">
+                                        {p.gameName}{p.tagLine ? `#${p.tagLine}` : ''}
+                                    </span>
+                                )}
                             </div>
                         ) : (
                             <div className="flex flex-col">
-                                <span className="text-sm font-black text-white uppercase tracking-tight italic truncate">{p.gameName}</span>
-                                {!p.isGhost && (
+                                <span className="text-sm font-black text-white uppercase tracking-tight italic truncate">
+                                    {p.isGhost ? '???' : p.gameName}
+                                </span>
+                                {p.gameName && p.tagLine && (
+                                    <span className="text-[10px] text-white/30 truncate">#{p.tagLine}</span>
+                                )}
+                                {!p.isGhost && p.gameName && (
                                     <Link
                                         to={`/create-profile?ghost_name=${encodeURIComponent(p.gameName)}`}
                                         className="text-[9px] font-black text-brand-500 uppercase tracking-widest hover:underline mt-0.5 whitespace-nowrap"
@@ -342,6 +344,12 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                     <img src={summonerSpellIcon(p.spell1Id)} className="w-4 h-4 rounded" alt="" />
                     <img src={summonerSpellIcon(p.spell2Id)} className="w-4 h-4 rounded" alt="" />
                 </div>
+                <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
+                    {p.pro?.photo
+                        ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
+                        : <div className="w-full h-full bg-white/5" />
+                    }
+                </div>
                 <div className="relative">
                     <div className="w-10 h-10 rounded-lg overflow-hidden border border-white/10">
                         {champ
@@ -366,7 +374,9 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                         {p.pro.name}
                     </Link>
                 ) : (
-                    <span className="text-xs font-bold text-white truncate">{p.gameName}</span>
+                    <span className="text-xs font-bold text-white truncate">
+                        {p.isGhost ? '???' : p.gameName}
+                    </span>
                 )}
 
                 {mode === 'completed' && p.kda && (

@@ -7,12 +7,14 @@ export interface ScoreboardPlayer {
     mainRuneId?: number
     subStyleId?: number
     gameName: string
+    tagLine?: string | null
     champLevel?: number
     role?: string
     pro?: {
         name: string
         slug: string
         role: string
+        photo?: string | null
     }
     rank?: {
         tier: string
