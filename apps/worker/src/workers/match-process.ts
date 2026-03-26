@@ -158,6 +158,7 @@ export const matchProcessWorker = new Worker(
                 .select({ id: matchInfo.id })
                 .from(matchInfo)
                 .where(eq(matchInfo.matchListId, matchListId))
+                .orderBy(matchInfo.id)
 
             const participantMap = new Map<number, number>()
             for (let i = 0; i < matchInfoRows.length; i++) {
@@ -210,5 +211,5 @@ export const matchProcessWorker = new Worker(
         const keys = await dataRedis.keys('probuilds:*')
         if (keys.length > 0) await dataRedis.del(...keys)
     },
-    { connection: redis, concurrency: 3 },
+    { connection: redis, concurrency: 3, lockDuration: 30000, stalledInterval: 15000 },
 )

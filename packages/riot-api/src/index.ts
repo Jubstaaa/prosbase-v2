@@ -3,6 +3,18 @@ import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } 
 import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchResponse, RiotMatchTimeline, RiotActiveGame } from '@prosbase/types'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
+const API_TIMEOUT = 15000
+
+function withTimeout<T>(promise: Promise<T>, ms = API_TIMEOUT): Promise<T> {
+    return new Promise((resolve, reject) => {
+        const timer = setTimeout(() => reject(new Error(`API timeout after ${ms}ms`)), ms)
+        promise.then(
+            (val) => { clearTimeout(timer); resolve(val) },
+            (err) => { clearTimeout(timer); reject(err) },
+        )
+    })
+}
+
 export async function getAccountByRiotId(
     gameName: string,
     tagLine: string,
@@ -80,11 +92,11 @@ export async function getMatchIdsByPuuid(
 ): Promise<string[]> {
     const api = getLolApi()
     const sevenDaysAgo = Math.floor((Date.now() - 7 * 24 * 60 * 60 * 1000) / 1000)
-    const { response } = await api.MatchV5.list(puuid, toRegionGroup(region), {
+    const { response } = await withTimeout(api.MatchV5.list(puuid, toRegionGroup(region), {
         queue: RANKED_SOLO_QUEUE_ID,
         count,
         startTime: sevenDaysAgo,
-    })
+    }))
     return response
 }
 
@@ -93,7 +105,7 @@ export async function getMatchById(
     region: string,
 ): Promise<RiotMatchResponse> {
     const api = getLolApi()
-    const { response } = await api.MatchV5.get(matchId, toRegionGroup(region))
+    const { response } = await withTimeout(api.MatchV5.get(matchId, toRegionGroup(region)))
     return response as unknown as RiotMatchResponse
 }
 
@@ -102,7 +114,7 @@ export async function getMatchTimeline(
     region: string,
 ): Promise<RiotMatchTimeline> {
     const api = getLolApi()
-    const { response } = await api.MatchV5.timeline(matchId, toRegionGroup(region))
+    const { response } = await withTimeout(api.MatchV5.timeline(matchId, toRegionGroup(region)))
     return response as unknown as RiotMatchTimeline
 }
 

@@ -473,7 +473,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
             )}
 
             <div className="grid grid-cols-3 gap-3 px-4 py-3 w-full">
-                {tree.slots.slice(1).flatMap((slot: any) => slot.runes).filter((rune: any) => rune.id < 5000).map((rune: any) => {
+                {tree.slots.slice(1).flatMap((slot: any) => slot.runes).filter((rune: any) => rune.id >= 8000).map((rune: any) => {
                     const selected = selectedPerks.includes(rune.id)
                     return (
                         <div className="flex justify-center" key={rune.id}>
