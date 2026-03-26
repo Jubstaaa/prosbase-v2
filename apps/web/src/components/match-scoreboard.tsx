@@ -5,6 +5,7 @@ import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon } from '@/lib
 import { cn, getRankImage, winRate } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { GhostIcon } from '@/components/ghost-icon.tsx'
 
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -168,7 +169,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                         <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
                             {p.pro?.photo
                                 ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
-                                : <div className="w-full h-full bg-white/5" />
+                                : <GhostIcon className="w-full h-full" />
                             }
                         </div>
                         <div className="relative shrink-0">
@@ -206,11 +207,8 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                         ) : (
                             <div className="flex flex-col">
                                 <span className="text-sm font-black text-white uppercase tracking-tight italic truncate">
-                                    {p.isGhost ? '???' : p.gameName}
+                                    {p.isGhost ? '???' : `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}`}
                                 </span>
-                                {p.gameName && p.tagLine && (
-                                    <span className="text-[10px] text-white/30 truncate">#{p.tagLine}</span>
-                                )}
                                 {!p.isGhost && p.gameName && (
                                     <Link
                                         to={`/create-profile?ghost_name=${encodeURIComponent(p.gameName)}`}
@@ -347,7 +345,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                 <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
                     {p.pro?.photo
                         ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
-                        : <div className="w-full h-full bg-white/5" />
+                        : <GhostIcon className="w-full h-full" />
                     }
                 </div>
                 <div className="relative">
