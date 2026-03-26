@@ -327,7 +327,7 @@ export const esportsSyncWorker = new Worker(
         // 2. TEAMS
         const teamRows = await cargoExportAll(
             'Teams',
-            '_pageID,OverviewPage,Name,Short,Image,Region,IsDisbanded,Twitter,Website',
+            '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,Twitter,Website',
         )
 
         const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean)
@@ -345,6 +345,9 @@ export const esportsSyncWorker = new Worker(
                 const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === 'Yes'
+                const overviewPage = decodeHtmlEntities(t.OverviewPage || t.Name)
+                const pageName = decodeHtmlEntities(t._pageName || '')
+                const renamed = !!(pageName && overviewPage && overviewPage !== pageName)
                 const teamName = decodeHtmlEntities(t.Name)
                 const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
                 await db.insert(teams).values({
@@ -353,9 +356,10 @@ export const esportsSyncWorker = new Worker(
                     slug: teamSlug,
                     logo, regionCode: getRegionCode(t.Region),
                     isDisbanded: disbanded,
+                    isRenamed: renamed,
                 }).onConflictDoUpdate({
                     target: teams.id,
-                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, updatedAt: new Date() },
+                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, isRenamed: renamed, updatedAt: new Date() },
                 })
 
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)
@@ -369,7 +373,6 @@ export const esportsSyncWorker = new Worker(
                     await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'WEBSITE', link: t.Website })
                         .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: t.Website } })
                 }
-                const overviewPage = decodeHtmlEntities(t.OverviewPage || t.Name)
                 const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(overviewPage)}`
                 await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
                     .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
