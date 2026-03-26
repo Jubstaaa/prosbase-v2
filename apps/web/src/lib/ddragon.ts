@@ -127,6 +127,9 @@ const STAT_SHARD_MAP: Record<number, string> = {
     5005: 'AttackSpeed',
     5007: 'CDRScaling',
     5008: 'AdaptiveForce',
+    5010: 'Tenacity',
+    5011: 'HealthScaling',
+    5013: 'Armor',
 }
 
 const STAT_SHARD_COLORS: Record<number, string> = {
@@ -136,6 +139,9 @@ const STAT_SHARD_COLORS: Record<number, string> = {
     5005: '#8445FF',
     5007: '#8445FF',
     5008: '#8445FF',
+    5010: '#8445FF',
+    5011: '#20985D',
+    5013: '#20985D',
 }
 
 export function statShardIcon(shardId: number): string {
