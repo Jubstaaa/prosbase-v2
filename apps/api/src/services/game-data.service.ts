@@ -24,11 +24,11 @@ export async function getLeagues(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions = []
+    const conditions = [eq(leagues.isActive, true)]
     if (filters.search) {
         conditions.push(sql`(${leagues.name} ILIKE ${'%' + filters.search + '%'} OR ${leagues.shortName} ILIKE ${'%' + filters.search + '%'})`)
     }
-    const where = conditions.length > 0 ? and(...conditions) : undefined
+    const where = and(...conditions)
 
     const levelOrder = sql`CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END`
     const leaguesList = await db.select().from(leagues).where(where).orderBy(levelOrder, asc(leagues.name)).limit(limit).offset(offset)
@@ -45,7 +45,7 @@ export async function getLeagues(filters: any) {
             })
             .from(teamLeagues)
             .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-            .where(inArray(teamLeagues.leagueId, leagueIds))
+            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false)))
         : []
 
     const teamMap = new Map<number, any[]>()
@@ -69,11 +69,11 @@ export async function getTeams(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions = []
+    const conditions = [eq(teams.isDisbanded, false)]
     if (filters.search) {
         conditions.push(sql`${teams.name} ILIKE ${'%' + filters.search + '%'}`)
     }
-    const where = conditions.length > 0 ? and(...conditions) : undefined
+    const where = and(...conditions)
 
     const teamsList = await db
         .select()

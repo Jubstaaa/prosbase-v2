@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, timestamp, uniqueIndex, integer } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, timestamp, uniqueIndex, integer, boolean } from 'drizzle-orm/pg-core'
 import { teams } from './teams.ts'
 
 export const leagues = pgTable('leagues', {
@@ -8,6 +8,7 @@ export const leagues = pgTable('leagues', {
     slug: varchar('slug', { length: 100 }).notNull(),
     regionCode: varchar('region_code', { length: 10 }),
     level: varchar('level', { length: 25 }),
+    isActive: boolean('is_active').default(true).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
