@@ -17,5 +17,7 @@ jobs:
           script: |
             cd /opt/prosbase
             git pull origin main
-            docker compose up -d --build --remove-orphans
+            docker compose build
+            docker compose run --rm api bun run db:push --force
+            docker compose up -d --remove-orphans
             docker image prune -f
