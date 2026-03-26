@@ -2,10 +2,9 @@ import { Link } from 'react-router-dom'
 import { find } from 'lodash-es'
 
 import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon } from '@/lib/ddragon.ts'
-import { cn, getRankImage, winRate } from '@/lib/utils.ts'
+import { cn, getRankImage, winRate, getPlayerImage } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { GhostIcon } from '@/components/ghost-icon.tsx'
 
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -167,10 +166,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                             </div>
                         </div>
                         <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
-                            {p.pro?.photo
-                                ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
-                                : <GhostIcon className="w-full h-full" />
-                            }
+                            <img src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
                         </div>
                         <div className="relative shrink-0">
                             <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/10 shadow-lg group-hover:scale-105 transition-transform">
@@ -343,10 +339,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                     <img src={summonerSpellIcon(p.spell2Id)} className="w-4 h-4 rounded" alt="" />
                 </div>
                 <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
-                    {p.pro?.photo
-                        ? <img src={p.pro.photo} className="w-full h-full object-cover" alt="" />
-                        : <GhostIcon className="w-full h-full" />
-                    }
+                    <img src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
                 </div>
                 <div className="relative">
                     <div className="w-10 h-10 rounded-lg overflow-hidden border border-white/10">
@@ -373,7 +366,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                     </Link>
                 ) : (
                     <span className="text-xs font-bold text-white truncate">
-                        {p.isGhost ? '???' : p.gameName}
+                        {p.isGhost ? '???' : `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}`}
                     </span>
                 )}
 

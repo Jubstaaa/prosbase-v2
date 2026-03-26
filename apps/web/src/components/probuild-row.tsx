@@ -13,10 +13,9 @@ import {
     statShardColor,
     groupItemsByTimestamp,
 } from '@/lib/ddragon.ts'
-import { cn, timeAgo } from '@/lib/utils.ts'
+import { cn, timeAgo, getPlayerImage } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { GhostIcon } from '@/components/ghost-icon.tsx'
 import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
 
 import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
@@ -38,10 +37,7 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
 
                 <div className="flex items-center gap-1 flex-shrink-0">
                     <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover flex-shrink-0">
-                        {build.playerPhoto
-                            ? <img src={build.playerPhoto} className="w-full h-full object-cover" alt="" />
-                            : <GhostIcon className="w-full h-full" />
-                        }
+                        <img src={getPlayerImage(build.playerPhoto ?? null)} className="w-full h-full object-cover object-top" alt="" />
                     </div>
                     <div className="relative flex-shrink-0">
                         <ChampionIcon championId={build.championId} size="md" />
