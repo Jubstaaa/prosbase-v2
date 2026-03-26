@@ -1,1 +1,0 @@
-import { db, players, teams } from './packages/db/src/index.ts'; import { count } from 'drizzle-orm'; async function check() { try { const p = await db.select({ c: count() }).from(players); const t = await db.select({ c: count() }).from(teams); console.log('DB_STATUS: Players=' + p[0].c + ' Teams=' + t[0].c); } catch(e) { console.error(e); } process.exit(0); } check();

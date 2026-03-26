@@ -1,1 +1,0 @@
-const { db, players, teams } = require('@prosbase/db'); async function check() { const pCount = await db.select({ count: require('drizzle-orm').count() }).from(players); const tCount = await db.select({ count: require('drizzle-orm').count() }).from(teams); console.log('Players:', pCount[0].count); console.log('Teams:', tCount[0].count); process.exit(0); } check();
