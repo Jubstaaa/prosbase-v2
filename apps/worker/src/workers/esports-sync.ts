@@ -341,7 +341,7 @@ export const esportsSyncWorker = new Worker(
                 const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
                 const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
-                const disbanded = t.IsDisbanded === 'Yes'
+                const disbanded = t.IsDisbanded === '1' || t.IsDisbanded === 'Yes'
                 const overviewPage = decodeHtmlEntities(t.OverviewPage || t.Name)
                 const pageName = decodeHtmlEntities(t._pageName || '')
                 const renamed = !!(pageName && overviewPage && overviewPage !== pageName)
@@ -435,7 +435,7 @@ export const esportsSyncWorker = new Worker(
                 const playerSlug = slugify(p._pageName || p.Player)
                 const photo = playerPhotoMap.get(p._pageName || p.Player) || null
 
-                const retired = p.IsRetired === 'Yes'
+                const retired = p.IsRetired === '1' || p.IsRetired === 'Yes'
                 await db.insert(players).values({
                     id: wikiId,
                     rosterName: p.Player, realName,
