@@ -332,6 +332,11 @@ export const esportsSyncWorker = new Worker(
         const teamImageUrls = await resolveImageUrls(teamImageFilenames)
         console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
 
+        if (teamRows.length > 0) {
+            const sample = teamRows[0]
+            console.log('[Sync][DEBUG] Sample team raw fields:', JSON.stringify({ _pageName: sample._pageName, OverviewPage: sample.OverviewPage, IsDisbanded: sample.IsDisbanded, Name: sample.Name }))
+        }
+
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
