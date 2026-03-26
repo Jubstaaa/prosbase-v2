@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq'
-import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities, summoners } from '@prosbase/db'
-import { eq, isNull, sql } from 'drizzle-orm'
+import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
+import { eq, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { createHash } from 'crypto'
 
@@ -495,22 +495,6 @@ export const esportsSyncWorker = new Worker(
             }
         }
         console.log(`[Sync] ${processed} players synced`)
-
-        // 6. RANDOM ASSIGN SUMMONERS TO PLAYERS
-        const allPlayerIds = await db.select({ id: players.id }).from(players)
-        const unassigned = await db.select({ id: summoners.id }).from(summoners).where(isNull(summoners.playerId))
-
-        if (allPlayerIds.length > 0 && unassigned.length > 0) {
-            const toAssign = Math.min(unassigned.length, allPlayerIds.length * 2)
-            let assigned = 0
-            for (let i = 0; i < toAssign; i++) {
-                const s = unassigned[i]
-                const p = allPlayerIds[Math.floor(Math.random() * allPlayerIds.length)]
-                await db.update(summoners).set({ playerId: p.id }).where(eq(summoners.id, s.id))
-                assigned++
-            }
-            console.log(`[Sync] Randomly assigned ${assigned} summoners to players`)
-        }
 
         console.log('[Sync] ESPORTS SYNC COMPLETED')
     },

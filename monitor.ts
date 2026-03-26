@@ -1,0 +1,1 @@
+const { db, players, teams } = require('./packages/db/src/index.ts'); async function watch() { const p = await db.select({ c: require('drizzle-orm').count() }).from(players); const t = await db.select({ c: require('drizzle-orm').count() }).from(teams); console.log('LIVE STATUS -> Players: ' + p[0].c + ' | Teams: ' + t[0].c); process.exit(0); } watch();
