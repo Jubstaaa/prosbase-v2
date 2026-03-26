@@ -342,9 +342,8 @@ export const esportsSyncWorker = new Worker(
                 const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === '1' || t.IsDisbanded === 'Yes'
-                const overviewPage = decodeHtmlEntities(t.OverviewPage || t.Name)
-                const pageName = decodeHtmlEntities(t._pageName || '')
-                const renamed = !!(pageName && overviewPage && overviewPage !== pageName)
+                const renamed = !!(t.OverviewPage && t._pageName &&
+                    slugify(decodeHtmlEntities(t.OverviewPage)) !== slugify(decodeHtmlEntities(t._pageName)))
                 const teamName = decodeHtmlEntities(t.Name)
                 const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
                 await db.insert(teams).values({
