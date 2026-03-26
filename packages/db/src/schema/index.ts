@@ -1,4 +1,3 @@
-export * from './users.ts'
 export * from './players.ts'
 export * from './teams.ts'
 export * from './leagues.ts'

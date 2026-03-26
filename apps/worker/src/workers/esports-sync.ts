@@ -297,8 +297,6 @@ export const esportsSyncWorker = new Worker(
             'IsOfficial="Yes"',
         )
 
-        await db.update(leagues).set({ isActive: false })
-
         const leagueNameToId = new Map<string, number>()
         for (const l of leagueRows) {
             try {
@@ -311,10 +309,9 @@ export const esportsSyncWorker = new Worker(
                     slug: slugify(short || name),
                     regionCode: getRegionCode(region),
                     level,
-                    isActive: true,
                 }).onConflictDoUpdate({
                     target: leagues.name,
-                    set: { shortName: short, slug: slugify(short || name), regionCode: getRegionCode(region), level, isActive: true, updatedAt: new Date() },
+                    set: { shortName: short, slug: slugify(short || name), regionCode: getRegionCode(region), level, updatedAt: new Date() },
                 }).returning({ id: leagues.id })
 
                 if (league) leagueNameToId.set(name, league.id)

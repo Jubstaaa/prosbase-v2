@@ -24,14 +24,15 @@ export async function getLeagues(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions = [eq(leagues.isActive, true)]
+    const conditions: any[] = []
     if (filters.search) {
         conditions.push(sql`(${leagues.name} ILIKE ${'%' + filters.search + '%'} OR ${leagues.shortName} ILIKE ${'%' + filters.search + '%'})`)
     }
-    const where = and(...conditions)
+    const where = conditions.length > 0 ? and(...conditions) : undefined
 
     const levelOrder = sql`CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END`
-    const leaguesList = await db.select().from(leagues).where(where).orderBy(levelOrder, asc(leagues.name)).limit(limit).offset(offset)
+    const teamCount = sql`(SELECT COUNT(*) FROM team_leagues WHERE team_leagues.league_id = ${leagues.id})`
+    const leaguesList = await db.select().from(leagues).where(where).orderBy(levelOrder, desc(teamCount)).limit(limit).offset(offset)
 
     const leagueIds = leaguesList.map(l => l.id)
     const teamData = leagueIds.length > 0
@@ -60,7 +61,7 @@ export async function getLeagues(filters: any) {
         teams: teamMap.get(l.id) ?? [],
     }))
 
-    const [{ total }] = await db.select({ total: count() }).from(leagues).where(where)
+    const [{ total }] = await db.select({ total: count() }).from(leagues).where(where ?? undefined)
 
     return { data, total: Number(total) }
 }
