@@ -80,6 +80,9 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
                     {itemIds.map((id: number, idx: number) => (
                         <img key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" alt="" />
                     ))}
+                    {build.roleBoundItem > 0 && (
+                        <img src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
+                    )}
                     {wardId > 0 && (
                         <img src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" alt="" />
                     )}
@@ -156,6 +159,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                     visionScore: p.visionScore,
                     items,
                     wardItem: p.item6,
+                    roleBoundItem: p.roleBoundItem ?? undefined,
                 }
             }),
         }))
@@ -385,11 +389,14 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             {completeItems.map((id: number, i: number) => (
                                 <div key={i} className="flex items-center gap-1">
                                     <img src={itemIcon(id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
-                                    {i < completeItems.length - 1 && (
+                                    {(i < completeItems.length - 1 || p.roleBoundItem > 0) && (
                                         <Icon type="chevron-double-right" className="w-4 h-4 text-white/30" />
                                     )}
                                 </div>
                             ))}
+                            {p.roleBoundItem > 0 && (
+                                <img src={itemIcon(p.roleBoundItem)} className="w-9 h-9 object-cover border border-[#333] rounded opacity-70" title="Role Bound" alt="" />
+                            )}
                         </div>
                     </div>
                 )}

@@ -113,6 +113,7 @@ export const matchProcessWorker = new Worker(
                     item4: p.item4,
                     item5: p.item5,
                     item6: p.item6,
+                    roleBoundItem: (p as any).roleBoundItem ?? null,
                     goldEarned: p.goldEarned,
                     goldPerMinute: durationMinutes > 0 ? Math.round((p.goldEarned / durationMinutes) * 100) / 100 : 0,
                     totalMinionsKilled: p.totalMinionsKilled,

@@ -31,6 +31,7 @@ export interface ScoreboardPlayer {
     visionScore?: number
     items?: number[]
     wardItem?: number
+    roleBoundItem?: number
     isGhost?: boolean
 }
 

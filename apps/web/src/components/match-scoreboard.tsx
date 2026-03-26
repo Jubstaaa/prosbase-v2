@@ -293,6 +293,9 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                             {p.items?.map((id, idx) => (
                                 <img key={idx} src={itemIcon(id)} className="w-[20px] h-[20px] rounded flex-shrink-0" alt="" />
                             ))}
+                            {p.roleBoundItem != null && p.roleBoundItem > 0 && (
+                                <img src={itemIcon(p.roleBoundItem)} className="w-[16px] h-[16px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
+                            )}
                             {p.wardItem && p.wardItem > 0 && (
                                 <img src={itemIcon(p.wardItem)} className="w-[16px] h-[16px] rounded opacity-50 flex-shrink-0" alt="" />
                             )}

@@ -25,6 +25,7 @@ export interface MatchInfo {
     item4: number | null
     item5: number | null
     item6: number | null
+    roleBoundItem: number | null
     teamPosition: string | null
     doubleKills: number | null
     pentaKills: number | null

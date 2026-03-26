@@ -35,6 +35,7 @@ export const matchInfo = pgTable('summoners_match_info', {
     item4: integer('item4'),
     item5: integer('item5'),
     item6: integer('item6'),
+    roleBoundItem: integer('role_bound_item'),
     teamPosition: varchar('team_position', { length: 20 }),
     doubleKills: integer('double_kills'),
     pentaKills: integer('penta_kills'),
