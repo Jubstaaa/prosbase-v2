@@ -5,6 +5,7 @@ import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { RatingCell } from '@/components/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
+import { DashboardSection } from '@/components/dashboard-ui.tsx'
 
 interface Summoner {
     id: string
@@ -119,35 +120,45 @@ export function DashboardAssignPage() {
 
     return (
         <PageContent title="Assign Players" subtitle="Match summoners with existing players">
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Input
-                        placeholder="Search summoner..."
-                        className="w-64"
-                        value={searchSummoner}
-                        onChange={(e) => {
-                            setSearchSummoner(e.target.value)
-                            setPage(1)
-                        }}
-                    />
+            <DashboardSection>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                        <Input
+                            placeholder="Search summoner..."
+                            className="md:w-72"
+                            classNames={{
+                                inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
+                                input: 'text-sm font-semibold text-white placeholder:text-white/30',
+                            }}
+                            value={searchSummoner}
+                            onChange={(e) => {
+                                setSearchSummoner(e.target.value)
+                                setPage(1)
+                            }}
+                        />
 
-                    <Checkbox
-                        isSelected={showUnassigned}
-                        onValueChange={(val) => {
-                            setShowUnassigned(val)
-                            setPage(1)
-                        }}
-                    >
-                        <span className="text-sm text-white/60">Unassigned only</span>
-                    </Checkbox>
+                        <Checkbox
+                            isSelected={showUnassigned}
+                            onValueChange={(val) => {
+                                setShowUnassigned(val)
+                                setPage(1)
+                            }}
+                            classNames={{
+                                base: 'inline-flex h-10 items-center rounded-xl border border-white/5 bg-pb-graydark px-3',
+                                label: 'text-sm font-semibold text-white/70',
+                            }}
+                        >
+                            Unassigned only
+                        </Checkbox>
+                    </div>
+                    {pagination && <span className="text-sm text-white/50">{pagination.total} summoners</span>}
                 </div>
-            </div>
 
-            {isLoading ? (
-                <div className="text-center py-12 text-white/50">Loading...</div>
-            ) : (
-                <>
-                    <div className="bg-pb-graymid rounded-2xl border border-white/5 overflow-hidden">
+                {isLoading ? (
+                    <div className="text-center py-12 text-white/50">Loading...</div>
+                ) : (
+                    <>
+                    <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         <table className="w-full">
                             <thead>
                                 <tr className="bg-pb-grayhover/60 text-left">
@@ -198,7 +209,7 @@ export function DashboardAssignPage() {
                                                 <Button
                                                     size="sm"
                                                     onClick={() => setSelectedSummoner(summoner)}
-                                                    className="bg-brand-500/20 text-brand-500"
+                                                    className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
                                                 >
                                                     {summoner.player ? 'Reassign' : 'Assign'}
                                                 </Button>
@@ -206,7 +217,7 @@ export function DashboardAssignPage() {
                                                     <Button
                                                         size="sm"
                                                         onClick={() => handleUnassign(summoner)}
-                                                        className="bg-red-500/20 text-red-400"
+                                                        className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
                                                     >
                                                         Unassign
                                                     </Button>
@@ -225,7 +236,7 @@ export function DashboardAssignPage() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 isDisabled={page === 1}
                                 variant="ghost"
-                                className="bg-pb-graymid"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
                                 Previous
                             </Button>
@@ -236,14 +247,15 @@ export function DashboardAssignPage() {
                                 onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
                                 isDisabled={page === pagination.totalPages}
                                 variant="ghost"
-                                className="bg-pb-graymid"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
                                 Next
                             </Button>
                         </div>
                     )}
                 </>
-            )}
+                )}
+            </DashboardSection>
 
             <Modal.Backdrop isOpen={!!selectedSummoner} onOpenChange={(open) => !open && closeModal()}>
                 <Modal.Container size="sm">
@@ -258,6 +270,10 @@ export function DashboardAssignPage() {
                             <Input
                                 placeholder="Search player..."
                                 autoFocus
+                                classNames={{
+                                    inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
+                                    input: 'text-sm font-semibold text-white placeholder:text-white/30',
+                                }}
                                 value={playerSearch}
                                 onChange={(e) => setPlayerSearch(e.target.value)}
                             />
@@ -270,17 +286,17 @@ export function DashboardAssignPage() {
                                         <button
                                             key={player.id}
                                             onClick={() => handleAssign(player)}
-                                            className="w-full flex items-center gap-3 p-3 hover:bg-pb-graydark rounded-lg transition-colors text-left"
+                                            className="flex w-full items-center gap-3 rounded-xl border border-white/5 bg-pb-graydark p-3 text-left transition-colors hover:border-brand-500/30 hover:bg-white/[0.03]"
                                         >
                                             <img referrerPolicy="no-referrer"
                                                 src={getPlayerImage(player.photo)}
                                                 alt=""
                                                 className="w-10 h-10 rounded-full object-cover"
                                             />
-                                            <div>
-                                                <div className="font-medium">{player.rosterName}</div>
+                                            <div className="min-w-0">
+                                                <div className="truncate font-medium">{player.rosterName}</div>
                                                 {player.team && (
-                                                    <div className="text-sm text-white/50">{player.team.name}</div>
+                                                    <div className="truncate text-sm text-white/50">{player.team.name}</div>
                                                 )}
                                             </div>
                                         </button>

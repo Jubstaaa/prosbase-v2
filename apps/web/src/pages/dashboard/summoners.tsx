@@ -4,6 +4,7 @@ import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import type { KeyboardEvent } from 'react'
+import { DashboardSection, dashboardInputClass, dashboardInsetCardClass, dashboardLabelClass, dashboardSelectClass } from '@/components/dashboard-ui.tsx'
 
 interface FetchedSummoner {
     puuid: string
@@ -90,16 +91,14 @@ export function DashboardSummonersPage() {
     return (
         <PageContent title="Summoners" subtitle="Fetch and store new summoners from Riot API">
             <div className="max-w-2xl space-y-6">
-                <div className="p-6 bg-pb-graymid rounded-xl border border-white/5 space-y-4">
-                    <h2 className="font-bold text-white/80">Fetch from Riot API</h2>
-
+                <DashboardSection title="Fetch From Riot API">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div className="md:col-span-2">
-                            <label className="block text-sm text-white/50 mb-1">Game Name</label>
+                            <label className={dashboardLabelClass}>Game Name</label>
                             <input
                                 type="text"
                                 placeholder="Hide on bush"
-                                className="w-full px-4 py-2.5 bg-pb-graydark rounded-lg border border-white/10 focus:border-brand-500/50 focus:outline-none"
+                                className={dashboardInputClass}
                                 value={gameName}
                                 onChange={(e) => setGameName(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -107,11 +106,11 @@ export function DashboardSummonersPage() {
                         </div>
 
                         <div>
-                            <label className="block text-sm text-white/50 mb-1">Tag</label>
+                            <label className={dashboardLabelClass}>Tag</label>
                             <input
                                 type="text"
                                 placeholder="KR1"
-                                className="w-full px-4 py-2.5 bg-pb-graydark rounded-lg border border-white/10 focus:border-brand-500/50 focus:outline-none"
+                                className={dashboardInputClass}
                                 value={tagLine}
                                 onChange={(e) => setTagLine(e.target.value)}
                                 onKeyDown={handleKeyDown}
@@ -119,9 +118,9 @@ export function DashboardSummonersPage() {
                         </div>
 
                         <div>
-                            <label className="block text-sm text-white/50 mb-1">Region</label>
+                            <label className={dashboardLabelClass}>Region</label>
                             <select
-                                className="w-full px-4 py-2.5 bg-pb-graydark rounded-lg border border-white/10 focus:border-brand-500/50 focus:outline-none"
+                                className={dashboardSelectClass}
                                 value={region}
                                 onChange={(e) => setRegion(e.target.value)}
                             >
@@ -135,11 +134,11 @@ export function DashboardSummonersPage() {
                     <Button
                         onClick={handleFetch}
                         isDisabled={isFetching || !gameName || !tagLine}
-                        className="bg-brand-500 text-white"
+                        className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                     >
                         {isFetching ? 'Fetching...' : 'Fetch from Riot'}
                     </Button>
-                </div>
+                </DashboardSection>
 
                 {error && (
                     <div className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg text-red-400">
@@ -154,9 +153,7 @@ export function DashboardSummonersPage() {
                 )}
 
                 {fetchedData && (
-                    <div className="p-6 bg-pb-graymid rounded-xl border border-white/5 space-y-4">
-                        <h2 className="font-bold text-white/80">Summoner Data</h2>
-
+                    <DashboardSection title="Summoner Data">
                         <div className="flex items-center gap-4">
                             <img referrerPolicy="no-referrer"
                                 src={getProfileIconUrl(fetchedData.profileIcon)}
@@ -175,19 +172,19 @@ export function DashboardSummonersPage() {
                         </div>
 
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                            <div className="p-3 bg-pb-graydark rounded-lg">
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
                                 <div className="text-white/50">Rank</div>
                                 <div className="font-bold">{fetchedData.rank ?? 'Unranked'}</div>
                             </div>
-                            <div className="p-3 bg-pb-graydark rounded-lg">
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
                                 <div className="text-white/50">LP</div>
                                 <div className="font-bold">{fetchedData.leaguePoints}</div>
                             </div>
-                            <div className="p-3 bg-pb-graydark rounded-lg">
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
                                 <div className="text-white/50">Wins</div>
                                 <div className="font-bold text-green-400">{fetchedData.wins}</div>
                             </div>
-                            <div className="p-3 bg-pb-graydark rounded-lg">
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
                                 <div className="text-white/50">Losses</div>
                                 <div className="font-bold text-red-400">{fetchedData.losses}</div>
                             </div>
@@ -197,19 +194,19 @@ export function DashboardSummonersPage() {
                             <Button
                                 onClick={handleSave}
                                 isDisabled={isSaving}
-                                className="bg-brand-500 text-white"
+                                className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                             >
                                 {isSaving ? 'Saving...' : 'Save to Database'}
                             </Button>
                             <Button
                                 onClick={() => setFetchedData(null)}
                                 variant="ghost"
-                                className="bg-pb-graydark text-white"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
                                 Cancel
                             </Button>
                         </div>
-                    </div>
+                    </DashboardSection>
                 )}
             </div>
         </PageContent>

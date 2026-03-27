@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { PageContent } from '@/components/page-content.tsx'
+import { dashboardCardClass, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
 
 const cards = [
     { to: '/dashboard/summoners', title: 'Summoners', desc: 'Add and sync summoners from Riot API' },
@@ -15,17 +16,20 @@ export function DashboardOverviewPage() {
             title="Dashboard"
             subtitle="Admin tools for summoner onboarding, matching, pentakill monitoring, and video management"
         >
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-5 gap-3">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
                 {cards.map(card => (
                     <Link
                         key={card.to}
                         to={card.to}
-                        className="p-6 bg-pb-graymid rounded-xl border border-white/5 hover:border-brand-500/50 transition-colors group"
+                        className={`${dashboardCardClass} group flex min-h-[180px] flex-col justify-between p-5 transition-colors hover:border-brand-500/40`}
                     >
-                        <h2 className="text-lg font-bold mb-2 group-hover:text-brand-500 transition-colors">
-                            {card.title}
-                        </h2>
-                        <p className="text-sm text-white/50">{card.desc}</p>
+                        <div className="space-y-2">
+                            <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">Dashboard</div>
+                            <h2 className="text-lg font-bold transition-colors group-hover:text-brand-500">
+                                {card.title}
+                            </h2>
+                        </div>
+                        <p className={dashboardHelperClass}>{card.desc}</p>
                     </Link>
                 ))}
             </div>

@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
 import { adminApi } from '@/lib/api.ts'
 import type { FormEvent } from 'react'
+import { DashboardSection, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
 export function DashboardLoginPage() {
     useEffect(() => {
@@ -58,12 +59,11 @@ export function DashboardLoginPage() {
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-pb-graydark">
-            <div className="w-full max-w-sm p-8 bg-pb-graymid rounded-2xl border border-white/5">
-                <h1 className="text-2xl font-bold text-center mb-8">Admin Login</h1>
+            <DashboardSection className="w-full max-w-sm p-8" title="Admin Login" description="Restricted access panel">
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
-                        <label htmlFor="password" className="block text-sm font-medium text-white/60 mb-2">
+                        <label htmlFor="password" className={dashboardLabelClass}>
                             Password
                         </label>
                         <Input
@@ -71,7 +71,10 @@ export function DashboardLoginPage() {
                             type="password"
                             autoFocus
                             autoComplete="current-password"
-                            className="bg-pb-graydark border border-white/10 rounded-lg"
+                            classNames={{
+                                inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
+                                input: 'text-sm font-semibold text-white placeholder:text-white/30',
+                            }}
                             placeholder="Enter admin password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -85,12 +88,12 @@ export function DashboardLoginPage() {
                     <Button
                         type="submit"
                         isDisabled={loginMutation.isPending || !password}
-                        className="w-full bg-brand-500 text-white"
+                        className="h-10 w-full rounded-xl bg-brand-500 text-sm font-bold text-white"
                     >
                         {loginMutation.isPending ? 'Logging in...' : 'Login'}
                     </Button>
                 </form>
-            </div>
+            </DashboardSection>
         </div>
     )
 }

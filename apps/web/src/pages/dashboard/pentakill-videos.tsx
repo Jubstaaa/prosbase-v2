@@ -6,6 +6,7 @@ import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
+import { DashboardSection, dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
 interface PentakillVideoRow {
     id: number
@@ -110,15 +111,11 @@ export function DashboardPentakillVideosPage() {
     return (
         <PageContent title="Pentakill Videos" subtitle="Manage manual YouTube highlight entries for player detail pages">
             <div className="grid grid-cols-1 xl:grid-cols-[380px_minmax(0,1fr)] gap-6 items-start">
-                <div className="bg-pb-graymid rounded-2xl border border-white/5 p-5 space-y-4">
-                    <div>
-                        <h2 className="text-lg font-bold">{form.id ? 'Edit Entry' : 'Add Entry'}</h2>
-                        <p className="text-sm text-white/50 mt-1">Select a player, champion, and YouTube URL.</p>
-                    </div>
+                <DashboardSection title={form.id ? 'Edit Entry' : 'Add Entry'} description="Select a player, champion, and YouTube URL.">
 
                     <div className="space-y-3">
                         <div className="space-y-2">
-                            <label className="text-xs font-bold uppercase text-white/45">Player</label>
+                            <label className={dashboardLabelClass}>Player</label>
                             <input
                                 type="text"
                                 value={form.playerLabel || playerSearch}
@@ -127,10 +124,10 @@ export function DashboardPentakillVideosPage() {
                                     setPlayerSearch(e.target.value)
                                 }}
                                 placeholder="Search player..."
-                                className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                                className={dashboardInputClass}
                             />
                             {playerSearch.trim().length >= 2 && !form.playerId && (
-                                <div className="max-h-56 overflow-auto rounded-xl border border-white/5 bg-pb-graydark">
+                                <div className="max-h-56 overflow-auto rounded-xl border border-white/5 bg-pb-graydark p-1">
                                     {playerResults.length > 0 ? playerResults.map((player: any) => (
                                         <button
                                             key={player.id}
@@ -143,10 +140,10 @@ export function DashboardPentakillVideosPage() {
                                                 }))
                                                 setPlayerSearch('')
                                             }}
-                                            className="w-full px-3 py-2 text-left hover:bg-white/5 transition-colors border-b border-white/5 last:border-0"
+                                            className="w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/5"
                                         >
                                             <div className="text-sm font-semibold">{player.rosterName}</div>
-                                            <div className="text-xs text-white/45">{player.slug}</div>
+                                            <div className={dashboardHelperClass}>{player.slug}</div>
                                         </button>
                                     )) : (
                                         <div className="px-3 py-3 text-sm text-white/45">No player found</div>
@@ -156,11 +153,11 @@ export function DashboardPentakillVideosPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-xs font-bold uppercase text-white/45">Champion</label>
+                            <label className={dashboardLabelClass}>Champion</label>
                             <select
                                 value={form.championId}
                                 onChange={(e) => setForm((prev) => ({ ...prev, championId: e.target.value }))}
-                                className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                                className={dashboardInputClass}
                             >
                                 <option value="">Select champion</option>
                                 {championOptions.map((champion) => (
@@ -172,20 +169,20 @@ export function DashboardPentakillVideosPage() {
                         </div>
 
                         <div className="space-y-2">
-                            <label className="text-xs font-bold uppercase text-white/45">YouTube URL</label>
+                            <label className={dashboardLabelClass}>YouTube URL</label>
                             <input
                                 type="text"
                                 value={form.url}
                                 onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))}
                                 placeholder="https://www.youtube.com/watch?v=..."
-                                className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                                className={dashboardInputClass}
                             />
                         </div>
                     </div>
 
                     <div className="flex gap-2">
                         <Button
-                            className="bg-brand-500 text-white"
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                             isDisabled={submitDisabled || createMutation.isPending || updateMutation.isPending}
                             onClick={() => {
                                 const payload = {
@@ -201,7 +198,7 @@ export function DashboardPentakillVideosPage() {
                         </Button>
                         <Button
                             variant="ghost"
-                            className="bg-pb-graydark"
+                            className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             isDisabled={!form.id && !form.playerId && !form.championId && !form.url}
                             onClick={() => {
                                 setForm({ id: null, playerId: null, playerLabel: '', championId: '', url: '' })
@@ -211,21 +208,21 @@ export function DashboardPentakillVideosPage() {
                             Reset
                         </Button>
                     </div>
-                </div>
+                </DashboardSection>
 
-                <div className="space-y-4">
-                    <div className="flex items-center justify-between gap-4">
+                <DashboardSection>
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                         <input
                             type="text"
                             placeholder="Search by player..."
-                            className="w-[280px] bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                            className={`${dashboardInputClass} md:w-[320px]`}
                             value={search}
                             onChange={(e) => {
                                 setSearch(e.target.value)
                                 setPage(1)
                             }}
                         />
-                        {pagination && <span className="text-white/50">{pagination.total} pentakill videos</span>}
+                        {pagination && <span className="text-sm text-white/50">{pagination.total} pentakill videos</span>}
                     </div>
 
                     {isLoading ? (
@@ -234,7 +231,7 @@ export function DashboardPentakillVideosPage() {
                         <div className="text-center py-12 text-white/50">No pentakill videos found</div>
                     ) : (
                         <>
-                            <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
+                            <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                                 <div className="hidden lg:flex items-center bg-pb-grayhover/60">
                                     <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
                                     <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
@@ -282,7 +279,7 @@ export function DashboardPentakillVideosPage() {
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
-                                                    className="bg-pb-graydark"
+                                                    className="h-9 rounded-xl bg-pb-graymid px-3 text-xs font-semibold text-white"
                                                     onClick={() => {
                                                         setForm({
                                                             id: row.id,
@@ -299,7 +296,7 @@ export function DashboardPentakillVideosPage() {
                                                 <Button
                                                     size="sm"
                                                     variant="ghost"
-                                                    className="bg-red-500/15 text-red-300"
+                                                    className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300"
                                                     isDisabled={deleteMutation.isPending}
                                                     onClick={() => deleteMutation.mutate(row.id)}
                                                 >
@@ -313,14 +310,14 @@ export function DashboardPentakillVideosPage() {
 
                             {pagination && pagination.totalPages > 1 && (
                                 <div className="flex items-center justify-center gap-2">
-                                    <Button onClick={() => setPage(p => Math.max(1, p - 1))} isDisabled={page === 1} variant="ghost" className="bg-pb-graymid">Previous</Button>
+                                    <Button onClick={() => setPage(p => Math.max(1, p - 1))} isDisabled={page === 1} variant="ghost" className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white">Previous</Button>
                                     <span className="text-white/60 px-4">Page {page} of {pagination.totalPages}</span>
-                                    <Button onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))} isDisabled={page === pagination.totalPages} variant="ghost" className="bg-pb-graymid">Next</Button>
+                                    <Button onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))} isDisabled={page === pagination.totalPages} variant="ghost" className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white">Next</Button>
                                 </div>
                             )}
                         </>
                     )}
-                </div>
+                </DashboardSection>
             </div>
         </PageContent>
     )

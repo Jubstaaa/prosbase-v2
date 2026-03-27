@@ -7,6 +7,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
+import { DashboardSection, dashboardInputClass } from '@/components/dashboard-ui.tsx'
 
 interface PentakillRow {
     summonerId: string
@@ -65,32 +66,33 @@ export function DashboardPentakillsPage() {
 
     return (
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">
-            <div className="flex items-center justify-between">
-                <input
-                    type="text"
-                    placeholder="Search by summoner..."
-                    className="w-[280px] bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                    value={search}
-                    onChange={(e) => {
-                        setSearch(e.target.value)
-                        setPage(1)
-                    }}
-                />
+            <DashboardSection>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <input
+                        type="text"
+                        placeholder="Search by summoner..."
+                        className={`${dashboardInputClass} md:w-[320px]`}
+                        value={search}
+                        onChange={(e) => {
+                            setSearch(e.target.value)
+                            setPage(1)
+                        }}
+                    />
 
-                {pagination && (
-                    <span className="text-white/50">
-                        {pagination.total} matches with pentakills
-                    </span>
-                )}
-            </div>
+                    {pagination && (
+                        <span className="text-sm text-white/50">
+                            {pagination.total} matches with pentakills
+                        </span>
+                    )}
+                </div>
 
-            {isLoading ? (
-                <div className="text-center py-12 text-white/50">Loading...</div>
-            ) : rows.length === 0 ? (
-                <div className="text-center py-12 text-white/50">No pentakill matches found</div>
-            ) : (
-                <>
-                    <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
+                {isLoading ? (
+                    <div className="text-center py-12 text-white/50">Loading...</div>
+                ) : rows.length === 0 ? (
+                    <div className="text-center py-12 text-white/50">No pentakill matches found</div>
+                ) : (
+                    <>
+                    <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         <div className="hidden lg:flex items-center bg-pb-grayhover/60">
                             <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
                             <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
@@ -170,7 +172,7 @@ export function DashboardPentakillsPage() {
                                 onClick={() => setPage(p => Math.max(1, p - 1))}
                                 isDisabled={page === 1}
                                 variant="ghost"
-                                className="bg-pb-graymid"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
                                 Previous
                             </Button>
@@ -181,14 +183,15 @@ export function DashboardPentakillsPage() {
                                 onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
                                 isDisabled={page === pagination.totalPages}
                                 variant="ghost"
-                                className="bg-pb-graymid"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
                                 Next
                             </Button>
                         </div>
                     )}
                 </>
-            )}
+                )}
+            </DashboardSection>
         </PageContent>
     )
 }
