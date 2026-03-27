@@ -213,6 +213,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
             losses: summoners.losses,
             peakedRank: summoners.peakedRank,
             peakedLp: summoners.peakedLp,
+            createdAt: summoners.createdAt,
             updatedAt: summoners.updatedAt,
         })
         .from(summoners)
@@ -234,6 +235,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
         losses: summoner.losses,
         peakedRank: summoner.peakedRank,
         peakedLp: summoner.peakedLp,
+        createdAt: summoner.createdAt,
         updatedAt: summoner.updatedAt,
     }))
 

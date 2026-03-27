@@ -342,6 +342,7 @@ function OverviewSummaryCard({
                     wins={wins}
                     losses={losses}
                     updatedAt={selectedAccount?.updatedAt ?? summary?.lastUpdated}
+                    createdAt={selectedAccount?.createdAt}
                     opggHref={selectedAccount ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}` : undefined}
                 />
                 <RankRow
@@ -368,6 +369,7 @@ function RankRow({
     wins,
     losses,
     updatedAt,
+    createdAt,
     opggHref,
     className,
 }: {
@@ -377,11 +379,13 @@ function RankRow({
     wins?: number
     losses?: number
     updatedAt?: string | null
+    createdAt?: string | null
     opggHref?: string
     className?: string
 }) {
     const totalGames = (wins ?? 0) + (losses ?? 0)
     const winRate = totalGames > 0 ? Math.floor(((wins ?? 0) / totalGames) * 100) : 0
+    const timestamp = updatedAt ?? createdAt ?? null
 
     return (
         <div className={cn('grid grid-cols-1 lg:grid-cols-2 justify-center items-center w-full p-4', className)}>
@@ -425,10 +429,10 @@ function RankRow({
                         </div>
                     </>
                 )}
-                {updatedAt && (
+                {timestamp && (
                     <div className="flex flex-col justify-center items-center gap-1 opacity-40 text-xs font-bold">
                         <span className="font-medium">Updated</span>
-                        <span>{timeAgo(updatedAt).toUpperCase()}</span>
+                        <span>{timeAgo(timestamp).toUpperCase()}</span>
                     </div>
                 )}
             </div>
