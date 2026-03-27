@@ -277,8 +277,25 @@ export const esportsSyncWorker = new Worker(
         // 2. TEAMS
         const teamRows = await cargoExportAll(
             'Teams',
-            '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Website',
+            '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Youtube,Facebook,Instagram,Bluesky,Discord,Subreddit,Website,KICK',
         )
+
+        const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean) as string[]
+        console.log(`[Sync] Resolving ${teamImageFilenames.length} team image URLs...`)
+        const teamImageUrls = await resolveImageUrls(teamImageFilenames)
+        console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
+
+        const TEAM_SOCIAL_FIELDS: { field: string, platform: string, prefix?: string }[] = [
+            { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
+            { field: 'Youtube', platform: 'YOUTUBE' },
+            { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
+            { field: 'Instagram', platform: 'INSTAGRAM', prefix: 'https://instagram.com/' },
+            { field: 'Bluesky', platform: 'BLUESKY', prefix: 'https://bsky.app/profile/' },
+            { field: 'Discord', platform: 'DISCORD' },
+            { field: 'Subreddit', platform: 'REDDIT', prefix: 'https://reddit.com/r/' },
+            { field: 'Website', platform: 'WEBSITE' },
+            { field: 'KICK', platform: 'KICK', prefix: 'https://kick.com/' },
+        ]
 
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
@@ -287,7 +304,7 @@ export const esportsSyncWorker = new Worker(
                 if (!wikiId) continue
 
                 const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
-                const logo = imageFile ? wikiImageUrl(imageFile) : null
+                const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = !!t.IsDisbanded
                 const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
@@ -309,14 +326,14 @@ export const esportsSyncWorker = new Worker(
 
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)
 
-                if (t.Twitter) {
-                    const link = t.Twitter.startsWith('http') ? t.Twitter : `https://x.com/${t.Twitter}`
-                    await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'TWITTER', link })
-                        .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
-                }
-                if (t.Website) {
-                    await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'WEBSITE', link: t.Website })
-                        .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: t.Website } })
+                for (const sf of TEAM_SOCIAL_FIELDS) {
+                    const val = t[sf.field]
+                    if (!val || val === '') continue
+                    const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                    try {
+                        await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: sf.platform, link })
+                            .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
+                    } catch {}
                 }
                 const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
                 await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
