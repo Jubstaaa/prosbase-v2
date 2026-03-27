@@ -81,6 +81,7 @@ export async function getTeams(filters: any) {
         .from(teams)
         .where(where)
         .orderBy(
+            desc(teams.hasOrganization),
             sql`(SELECT MIN(CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END) FROM ${teamLeagues} INNER JOIN ${leagues} ON ${teamLeagues.leagueId} = ${leagues.id} WHERE ${teamLeagues.teamId} = ${teams.id}) ASC NULLS LAST`,
             asc(teams.name),
         )

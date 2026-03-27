@@ -277,7 +277,7 @@ export const esportsSyncWorker = new Worker(
         // 2. TEAMS
         const teamRows = await cargoExportAll(
             'Teams',
-            '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,Twitter,Website',
+            '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Website',
         )
 
         const teamOverviewToId = new Map<string, number>()
@@ -291,6 +291,7 @@ export const esportsSyncWorker = new Worker(
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = !!t.IsDisbanded
                 const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
+                const hasOrganization = !!(t.OrganizationPage && t.OrganizationPage.trim() !== '')
                 const teamName = decodeHtmlEntities(t.Name)
                 const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
                 await db.insert(teams).values({
@@ -300,9 +301,10 @@ export const esportsSyncWorker = new Worker(
                     logo, regionCode: getRegionCode(t.Region),
                     isDisbanded: disbanded,
                     isRenamed: renamed,
+                    hasOrganization,
                 }).onConflictDoUpdate({
                     target: teams.id,
-                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, isRenamed: renamed, updatedAt: new Date() },
+                    set: { name: teamName, shortName: teamShortName, slug: teamSlug, logo, regionCode: getRegionCode(t.Region), isDisbanded: disbanded, isRenamed: renamed, hasOrganization, updatedAt: new Date() },
                 })
 
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)
