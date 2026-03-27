@@ -280,8 +280,6 @@ export const esportsSyncWorker = new Worker(
             '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,Twitter,Website',
         )
 
-        if (teamRows[0]) console.log('[Sync][DEBUG] IsDisbanded sample:', JSON.stringify(teamRows.slice(0, 5).map((t: any) => ({ name: t.Name, IsDisbanded: t.IsDisbanded }))))
-
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
@@ -291,7 +289,7 @@ export const esportsSyncWorker = new Worker(
                 const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
                 const logo = imageFile ? wikiImageUrl(imageFile) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
-                const disbanded = t.IsDisbanded === '1' || t.IsDisbanded === 'Yes'
+                const disbanded = !!t.IsDisbanded
                 const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
                 const teamName = decodeHtmlEntities(t.Name)
                 const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
