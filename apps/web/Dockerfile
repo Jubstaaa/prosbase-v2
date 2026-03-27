@@ -13,7 +13,7 @@ COPY apps/api/package.json ./apps/api/
 COPY apps/worker/package.json ./apps/worker/
 RUN bun install
 COPY . .
-RUN cd apps/web && bunx vite build
+RUN cd apps/web && bun run build
 
 FROM nginx:alpine
 COPY --from=build /app/apps/web/dist /usr/share/nginx/html
