@@ -381,7 +381,7 @@ export const esportsSyncWorker = new Worker(
                 const playerSlug = slugify(p._pageName || p.Player)
                 const photo = playerPhotoMap.get(p._pageName || p.Player) || null
 
-                const retired = p.IsRetired === '1' || p.IsRetired === 'Yes'
+                const retired = !!p.IsRetired
                 await db.insert(players).values({
                     id: wikiId,
                     rosterName: p.Player, realName,
