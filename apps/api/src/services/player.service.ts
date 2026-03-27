@@ -522,15 +522,24 @@ export async function getPlayerRecords(slug: string) {
             existing.seasonPeak = { rank: splitPeakRank, leaguePoints: splitPeakLp }
         }
 
-        existing.splits.push({
-            splitId: row.splitId,
-            splitName: row.splitName ?? `Split ${row.splitOrder}`,
-            splitOrder: row.splitOrder,
-            peak: {
+        const existingSplit = existing.splits.find(split => split.splitId === row.splitId)
+
+        if (!existingSplit) {
+            existing.splits.push({
+                splitId: row.splitId,
+                splitName: row.splitName ?? `Split ${row.splitOrder}`,
+                splitOrder: row.splitOrder,
+                peak: {
+                    rank: splitPeakRank,
+                    leaguePoints: splitPeakLp,
+                },
+            })
+        } else if (rankToScore(splitPeakRank, splitPeakLp) > rankToScore(existingSplit.peak.rank, existingSplit.peak.leaguePoints)) {
+            existingSplit.peak = {
                 rank: splitPeakRank,
                 leaguePoints: splitPeakLp,
-            },
-        })
+            }
+        }
 
         grouped.set(row.seasonId, existing)
     }
