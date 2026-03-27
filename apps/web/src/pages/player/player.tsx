@@ -43,16 +43,16 @@ export function PlayerPage() {
         enabled: !!slug,
     })
 
-    if (isLoading) return <Loading />
-    if (isError || !player) return <ErrorMessage />
-
-    const visibleTabs = TABS.filter((tab) => tab.id !== 'live-game' || !!liveGame)
-
     useEffect(() => {
         if (activeTab === 'live-game' && !liveGame) {
             setActiveTab('overview')
         }
     }, [activeTab, liveGame])
+
+    if (isLoading) return <Loading />
+    if (isError || !player) return <ErrorMessage />
+
+    const visibleTabs = TABS.filter((tab) => tab.id !== 'live-game' || !!liveGame)
 
     return (
         <div className="flex flex-col gap-6">
