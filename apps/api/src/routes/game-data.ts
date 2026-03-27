@@ -4,7 +4,7 @@ import {
     getRanks, getRegions, getCountries,
     getLeagues, getLeagueBySlug,
     getTeams, getTeamBySlug,
-    getSeasons, getPatches,
+    getSeasons, getPatches, getCountriesPaginated,
 } from '../services/game-data.service.ts'
 import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
@@ -19,6 +19,14 @@ gameDataRoute.get('/regions', cache(3600), async (c) => {
 })
 
 gameDataRoute.get('/countries', cache(3600), async (c) => {
+    const { page, limit, offset } = getPagination(c)
+    const search = c.req.query('search')
+
+    if (search) {
+        const { data, total } = await getCountriesPaginated({ search, limit, offset })
+        return c.json(paginatedResponse(data, total, page, limit))
+    }
+
     return c.json(await getCountries())
 })
 

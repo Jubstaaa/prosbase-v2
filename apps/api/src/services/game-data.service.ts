@@ -8,7 +8,7 @@ import {
     splits,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
-import { eq, and, asc, desc, inArray, sql, count } from 'drizzle-orm'
+import { eq, and, asc, desc, inArray, sql, count, ilike } from 'drizzle-orm'
 
 export async function getRanks() {
     return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
@@ -19,7 +19,21 @@ export async function getRegions() {
 }
 
 export async function getCountries() {
-    return []
+    const formatter = typeof Intl !== 'undefined'
+        ? new Intl.DisplayNames(['en'], { type: 'region' })
+        : null
+
+    const rows = await db
+        .selectDistinct({
+            code: playerNationalities.countryCode,
+        })
+        .from(playerNationalities)
+        .orderBy(asc(playerNationalities.countryCode))
+
+    return rows.map((row) => ({
+        code: row.code,
+        name: formatter?.of(row.code.toUpperCase()) ?? row.code.toUpperCase(),
+    }))
 }
 
 export async function getLeagues(filters: any) {
@@ -118,6 +132,37 @@ export async function getTeams(filters: any) {
     const [{ total }] = await db.select({ total: count() }).from(teams).where(where)
 
     return { data, total: Number(total) }
+}
+
+export async function getCountriesPaginated(filters: any) {
+    const limit = Number(filters.limit) || 50
+    const offset = Number(filters.offset) || 0
+    const formatter = typeof Intl !== 'undefined'
+        ? new Intl.DisplayNames(['en'], { type: 'region' })
+        : null
+
+    const rows = await db
+        .selectDistinct({
+            code: playerNationalities.countryCode,
+        })
+        .from(playerNationalities)
+        .orderBy(asc(playerNationalities.countryCode))
+
+    const mapped = rows
+        .map((row) => ({
+            code: row.code,
+            name: formatter?.of(row.code.toUpperCase()) ?? row.code.toUpperCase(),
+        }))
+        .filter((row) => {
+            if (!filters.search) return true
+            const q = String(filters.search).toLowerCase()
+            return row.code.toLowerCase().includes(q) || row.name.toLowerCase().includes(q)
+        })
+
+    return {
+        data: mapped.slice(offset, offset + limit),
+        total: mapped.length,
+    }
 }
 
 export async function getLeagueBySlug(slug: string) {

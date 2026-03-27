@@ -3,8 +3,9 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash-es'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
-import { fetchChampions } from '@/lib/ddragon.ts'
+import { dd, fetchChampions } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/utils.ts'
+import { AsyncSelect } from '@/components/async-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -99,16 +100,23 @@ export function ProbuildsPage() {
             </div>
 
             <div className="flex items-center gap-2.5">
-                <select
-                    value={filters.championId ?? ''}
-                    onChange={(e) => handleFilterChange('championId', e.target.value)}
-                    className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer min-w-[140px]"
-                >
-                    <option value="">All Champions</option>
-                    {champions.map((c) => (
-                        <option key={c.key} value={c.key}>{c.name}</option>
-                    ))}
-                </select>
+                <AsyncSelect
+                    queryKey="champion-filter"
+                    placeholder="All Champions"
+                    value={filters.championId ?? null}
+                    onChange={(value) => handleFilterChange('championId', value)}
+                    className="min-w-[220px]"
+                    loadOptions={async ({ search }) => {
+                        const q = search.trim().toLowerCase()
+                        return champions
+                            .filter((champion) => !q || champion.name.toLowerCase().includes(q))
+                            .map((champion) => ({
+                                value: champion.key,
+                                label: champion.name,
+                                imageUrl: dd.images.champion(champion.image.full),
+                            }))
+                    }}
+                />
 
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
                     {roles.map((role) => (

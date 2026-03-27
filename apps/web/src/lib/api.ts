@@ -1,5 +1,25 @@
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
+function toQueryString(params?: Record<string, any>) {
+    if (!params) return ''
+
+    const queryParams = new URLSearchParams()
+
+    for (const [key, value] of Object.entries(params)) {
+        if (value === undefined || value === null || value === '') continue
+
+        if (Array.isArray(value)) {
+            if (value.length === 0) continue
+            queryParams.set(key, value.join(','))
+            continue
+        }
+
+        queryParams.set(key, String(value))
+    }
+
+    return queryParams.toString()
+}
+
 interface AdminSummonersParams {
     page?: number
     limit?: number
@@ -184,7 +204,7 @@ export const adminApi = {
 export const api = {
     // Pro Players
     players: (params: any) => {
-        const q = new URLSearchParams(params).toString()
+        const q = toQueryString(params)
         return fetch(`${API_URL}/players?${q}`).then(res => res.json())
     },
     player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
@@ -194,13 +214,17 @@ export const api = {
 
     // Teams & Leagues
     leagues: (params?: any) => {
-        const q = params ? new URLSearchParams(params).toString() : ''
+        const q = toQueryString(params)
         return fetch(`${API_URL}/leagues${q ? `?${q}` : ''}`).then(res => res.json())
     },
     league: (slug: string) => fetch(`${API_URL}/leagues/${slug}`).then(res => res.json()),
     teams: (params?: any) => {
-        const q = params ? new URLSearchParams(params).toString() : ''
+        const q = toQueryString(params)
         return fetch(`${API_URL}/teams${q ? `?${q}` : ''}`).then(res => res.json())
+    },
+    countries: (params?: any) => {
+        const q = toQueryString(params)
+        return fetch(`${API_URL}/countries${q ? `?${q}` : ''}`).then(res => res.json())
     },
     team: (slug: string) => fetch(`${API_URL}/teams/${slug}`).then(res => res.json()),
 
@@ -212,7 +236,7 @@ export const api = {
 
     // Leaderboard & Search
     leaderboard: (params: any) => {
-        const q = new URLSearchParams(params).toString()
+        const q = toQueryString(params)
         return fetch(`${API_URL}/leaderboard?${q}`).then(res => res.json())
     },
     ghosts: (params: any) => {
@@ -227,7 +251,7 @@ export const api = {
 
     // Probuilds
     probuilds: (params: any) => {
-        const q = new URLSearchParams(params).toString()
+        const q = toQueryString(params)
         return fetch(`${API_URL}/probuilds?${q}`).then(res => res.json())
     },
     probuildDetail: (matchId: string) =>

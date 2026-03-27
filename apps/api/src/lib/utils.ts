@@ -3,6 +3,11 @@ export function parseArrayParam(value: string | undefined): number[] {
     return value.split(',').map(Number).filter(Boolean)
 }
 
+export function parseStringArrayParam(value: string | undefined): string[] {
+    if (!value) return []
+    return value.split(',').map((part) => part.trim()).filter(Boolean)
+}
+
 export function fixRole(role: string | undefined): string | undefined {
     if (!role) return undefined
     const map: Record<string, string> = {

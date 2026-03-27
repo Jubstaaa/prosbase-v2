@@ -18,12 +18,12 @@ export async function getLeaderboard(filters: any) {
         conditions.push(ilike(players.rosterName, `%${filters.search}%`))
     }
 
-    if (filters.region && filters.region !== '') {
-        conditions.push(eq(summoners.region, filters.region))
+    if (filters.regionCodes?.length) {
+        conditions.push(inArray(summoners.region, filters.regionCodes))
     }
 
-    if (filters.role) {
-        conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
+    if (filters.roles?.length) {
+        conditions.push(inArray(sql`LOWER(${players.role})`, filters.roles.map((role: string) => role.toLowerCase())))
     }
 
     if (filters.hasTeam === 'true') {
@@ -32,8 +32,16 @@ export async function getLeaderboard(filters: any) {
         conditions.push(isNull(players.teamId))
     }
 
-    if (filters.teamId) {
-        conditions.push(eq(players.teamId, filters.teamId))
+    if (filters.teamIds?.length) {
+        conditions.push(inArray(players.teamId, filters.teamIds))
+    }
+
+    if (filters.countryCodes?.length) {
+        conditions.push(inArray(players.id, db.select({ playerId: playerNationalities.playerId }).from(playerNationalities).where(inArray(playerNationalities.countryCode, filters.countryCodes))))
+    }
+
+    if (filters.leagueIds?.length) {
+        conditions.push(inArray(players.teamId, db.select({ teamId: teamLeagues.teamId }).from(teamLeagues).where(inArray(teamLeagues.leagueId, filters.leagueIds))))
     }
 
     const where = and(...conditions)

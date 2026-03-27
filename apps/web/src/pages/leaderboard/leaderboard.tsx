@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react'
+import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
@@ -13,6 +13,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 import { SUMMONER_REGIONS } from '@prosbase/types'
+import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -20,21 +21,23 @@ export function LeaderboardPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
     const [selectedRegions, setSelectedRegions] = useState<string[]>([])
-    const [role, setRole] = useState<string | null>(null)
-
-    const handleRegionToggle = useCallback((code: string) => {
-        setSelectedRegions(prev =>
-            prev.includes(code) ? prev.filter(r => r !== code) : [...prev, code]
-        )
-    }, [])
+    const [selectedRoles, setSelectedRoles] = useState<string[]>([])
+    const [selectedCountries, setSelectedCountries] = useState<string[]>([])
+    const [selectedLeagueIds, setSelectedLeagueIds] = useState<string[]>([])
+    const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
+    const [hasTeam, setHasTeam] = useState<string | null>(null)
 
     const filters = useMemo(() => {
         const f: Record<string, any> = {}
         if (debouncedSearch) f.search = debouncedSearch
-        if (selectedRegions.length > 0) f.region = selectedRegions[selectedRegions.length - 1]
-        if (role) f.role = role
+        if (selectedRegions.length > 0) f.region = selectedRegions
+        if (selectedRoles.length > 0) f.role = selectedRoles
+        if (selectedCountries.length > 0) f.country = selectedCountries
+        if (selectedLeagueIds.length > 0) f.league = selectedLeagueIds
+        if (selectedTeamIds.length > 0) f.team = selectedTeamIds
+        if (hasTeam) f.hasTeam = hasTeam
         return f
-    }, [debouncedSearch, selectedRegions, role])
+    }, [debouncedSearch, selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
 
     const {
         data,
@@ -65,34 +68,20 @@ export function LeaderboardPage() {
 
     if (isError) return <ErrorMessage />
 
-    const regionBar = (
-        <div className="w-full flex flex-col gap-2.5">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <button
-                    onClick={() => setSelectedRegions([])}
-                    className={cn(
-                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                        selectedRegions.length === 0 && 'text-brand-500 !opacity-100'
-                    )}
-                >
-                    <Icon type="leagues" className="h-5 w-5" />
-                    ALL
-                </button>
-                {SUMMONER_REGIONS.map((r: any) => (
-                    <button
-                        key={r.code}
-                        onClick={() => handleRegionToggle(r.code)}
-                        className={cn(
-                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                            selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100'
-                        )}
-                    >
-                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
-                        {r.code}
-                    </button>
-                ))}
-            </div>
-            <div className="flex items-center gap-2.5">
+    const regionOptions: AsyncSelectOption[] = SUMMONER_REGIONS.map((region: any) => ({
+        value: region.code,
+        label: region.code,
+        subtitle: region.name,
+    }))
+
+    const roleOptions: AsyncSelectOption[] = ROLES.map((role) => ({
+        value: role,
+        label: role.toUpperCase(),
+    }))
+
+    const filterBar = (
+        <div className="flex w-full flex-wrap items-start gap-3">
+            <div className="flex w-full items-center gap-2.5 lg:flex-[1_1_32%]">
                 <input
                     type="text"
                     placeholder="Search Player"
@@ -101,20 +90,138 @@ export function LeaderboardPage() {
                     onChange={(e) => setSearch(e.target.value)}
                 />
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
-                    {ROLES.map((r) => (
-                        <button
-                            key={r}
-                            onClick={() => setRole(role === r ? null : r)}
-                            className={cn(
-                                'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                                role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
-                            )}
-                        >
-                            <RoleIcon role={r} className="h-4 w-4" />
-                        </button>
-                    ))}
+                    <button
+                        onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
+                        className={cn(
+                            'px-4 h-10 text-sm font-semibold transition-all',
+                            hasTeam === 'true' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover'
+                        )}
+                    >
+                        Team
+                    </button>
+                    <button
+                        onClick={() => setHasTeam(hasTeam === 'false' ? null : 'false')}
+                        className={cn(
+                            'px-4 h-10 text-sm font-semibold transition-all',
+                            hasTeam === 'false' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover'
+                        )}
+                    >
+                        No Team
+                    </button>
                 </div>
             </div>
+
+            <AsyncSelect
+                queryKey="leaderboard-regions"
+                placeholder="Select region"
+                value={selectedRegions}
+                onChange={(value) => setSelectedRegions(Array.isArray(value) ? value : value ? [value] : [])}
+                multiple
+                className="w-full lg:flex-[1_1_32%]"
+                loadOptions={async ({ search }) => {
+                    const q = search.trim().toLowerCase()
+                    return regionOptions.filter((option) =>
+                        !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q)
+                    )
+                }}
+            />
+
+            <AsyncSelect
+                queryKey="leaderboard-countries"
+                placeholder="Select country"
+                value={selectedCountries}
+                onChange={(value) => setSelectedCountries(Array.isArray(value) ? value : value ? [value] : [])}
+                multiple
+                className="w-full lg:flex-[1_1_32%]"
+                loadOptions={async ({ search, page, limit }) => {
+                    const result = await api.countries({ search, page, limit })
+                    return result.data
+                        ? {
+                            ...result,
+                            data: result.data.map((country: any) => ({
+                                value: country.code,
+                                label: country.name,
+                            })),
+                        }
+                        : (result as any[]).map((country: any) => ({
+                            value: country.code,
+                            label: country.name,
+                        }))
+                }}
+                renderOption={(option, selected) => (
+                    <>
+                        <Flag code={option.value} className="!w-6 !h-4 rounded object-cover" />
+                        <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-semibold">{option.label}</div>
+                            <div className="truncate text-xs text-white/45">{option.value}</div>
+                        </div>
+                        {selected && <span className="text-xs font-bold text-brand-400">Selected</span>}
+                    </>
+                )}
+            />
+
+            <AsyncSelect
+                queryKey="leaderboard-leagues"
+                placeholder="Select league"
+                value={selectedLeagueIds}
+                onChange={(value) => setSelectedLeagueIds(Array.isArray(value) ? value : value ? [value] : [])}
+                multiple
+                className="w-full lg:flex-[1_1_32%]"
+                loadOptions={async ({ search, page, limit }) => {
+                    const result = await api.leagues({ search, page, limit })
+                    return {
+                        ...result,
+                        data: result.data.map((league: any) => ({
+                            value: String(league.id),
+                            label: league.shortName || league.name,
+                            subtitle: league.name,
+                        })),
+                    }
+                }}
+            />
+
+            <AsyncSelect
+                queryKey="leaderboard-teams"
+                placeholder="Select team"
+                value={selectedTeamIds}
+                onChange={(value) => setSelectedTeamIds(Array.isArray(value) ? value : value ? [value] : [])}
+                multiple
+                className="w-full lg:flex-[1_1_32%]"
+                loadOptions={async ({ search, page, limit }) => {
+                    const result = await api.teams({ search, page, limit })
+                    return {
+                        ...result,
+                        data: result.data.map((team: any) => ({
+                            value: String(team.id),
+                            label: team.name,
+                            subtitle: team.leagues?.[0]?.name ?? null,
+                            imageUrl: getTeamLogo(team.logo),
+                        })),
+                    }
+                }}
+            />
+
+            <AsyncSelect
+                queryKey="leaderboard-roles"
+                placeholder="Select role"
+                value={selectedRoles}
+                onChange={(value) => setSelectedRoles(Array.isArray(value) ? value : value ? [value] : [])}
+                multiple
+                className="w-full lg:flex-[1_1_32%]"
+                loadOptions={async ({ search }) => {
+                    const q = search.trim().toLowerCase()
+                    return roleOptions.filter((option) => !q || option.value.includes(q))
+                }}
+                renderOption={(option, selected) => (
+                    <>
+                        <RoleIcon role={option.value} className="h-4 w-4" />
+                        <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-semibold">{option.label}</div>
+                        </div>
+                        {selected && <span className="text-xs font-bold text-brand-400">Selected</span>}
+                    </>
+                )}
+            />
         </div>
     )
 
@@ -122,7 +229,7 @@ export function LeaderboardPage() {
         <PageContent
             title="Leaderboard"
             subtitle="Top ranked professional players across all regions"
-            filters={regionBar}
+            filters={filterBar}
         >
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                 <div className="hidden lg:flex items-center bg-pb-grayhover/60">

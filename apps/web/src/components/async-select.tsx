@@ -1,0 +1,235 @@
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { cn } from '@/lib/utils.ts'
+
+export interface AsyncSelectOption {
+    value: string
+    label: string
+    subtitle?: string | null
+    imageUrl?: string | null
+}
+
+interface AsyncSelectProps {
+    queryKey: string
+    placeholder: string
+    value: string | string[] | null | undefined
+    onChange: (value: string | string[] | null) => void
+    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<{
+        data: AsyncSelectOption[]
+        meta?: { hasNextPage?: boolean; page?: number }
+    } | AsyncSelectOption[]>
+    multiple?: boolean
+    limit?: number
+    className?: string
+    renderOption?: (option: AsyncSelectOption, selected: boolean) => React.ReactNode
+    renderValue?: (option: AsyncSelectOption) => React.ReactNode
+}
+
+export function AsyncSelect({
+    queryKey,
+    placeholder,
+    value,
+    onChange,
+    loadOptions,
+    multiple = false,
+    limit = 20,
+    className,
+    renderOption,
+    renderValue,
+}: AsyncSelectProps) {
+    const [open, setOpen] = useState(false)
+    const [search, setSearch] = useState('')
+    const rootRef = useRef<HTMLDivElement | null>(null)
+    const listRef = useRef<HTMLDivElement | null>(null)
+    const inputRef = useRef<HTMLInputElement | null>(null)
+
+    const selectedValues = useMemo(
+        () => Array.isArray(value) ? value : value ? [value] : [],
+        [value],
+    )
+
+    useEffect(() => {
+        function onPointerDown(event: MouseEvent) {
+            if (!rootRef.current?.contains(event.target as Node)) {
+                setOpen(false)
+            }
+        }
+
+        document.addEventListener('mousedown', onPointerDown)
+        return () => document.removeEventListener('mousedown', onPointerDown)
+    }, [])
+
+    useEffect(() => {
+        if (open) inputRef.current?.focus()
+    }, [open])
+
+    const query = useInfiniteQuery({
+        queryKey: [queryKey, search],
+        queryFn: async ({ pageParam = 1 }) => {
+            const result = await loadOptions({ search, page: Number(pageParam), limit })
+            if (Array.isArray(result)) {
+                return {
+                    data: result,
+                    meta: {
+                        hasNextPage: false,
+                        page: Number(pageParam),
+                    },
+                }
+            }
+            return result
+        },
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => lastPage.meta?.hasNextPage ? (lastPage.meta.page ?? 1) + 1 : undefined,
+        enabled: open,
+        staleTime: 60_000,
+    })
+
+    const options = useMemo(
+        () => query.data?.pages.flatMap((page) => page.data) ?? [],
+        [query.data],
+    )
+
+    const optionMap = useMemo(
+        () => new Map(options.map((option) => [option.value, option])),
+        [options],
+    )
+
+    const selectedOptions = selectedValues
+        .map((selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue })
+
+    useEffect(() => {
+        const node = listRef.current
+        if (!node) return
+
+        function onScroll() {
+            if (!query.hasNextPage || query.isFetchingNextPage) return
+            if (node.scrollTop + node.clientHeight >= node.scrollHeight - 120) {
+                query.fetchNextPage()
+            }
+        }
+
+        node.addEventListener('scroll', onScroll)
+        return () => node.removeEventListener('scroll', onScroll)
+    }, [query])
+
+    function toggleValue(nextValue: string) {
+        if (multiple) {
+            const next = selectedValues.includes(nextValue)
+                ? selectedValues.filter((value) => value !== nextValue)
+                : [...selectedValues, nextValue]
+            onChange(next.length > 0 ? next : null)
+            return
+        }
+
+        onChange(nextValue === selectedValues[0] ? null : nextValue)
+        setOpen(false)
+    }
+
+    function clearSelection(event: React.MouseEvent) {
+        event.stopPropagation()
+        onChange(null)
+        setSearch('')
+    }
+
+    return (
+        <div ref={rootRef} className={cn('relative w-full', className)}>
+            <button
+                type="button"
+                onClick={() => setOpen((prev) => !prev)}
+                className="w-full min-h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white transition-colors hover:border-white/10"
+            >
+                <div className="flex items-center gap-2">
+                    <div className="min-w-0 flex-1">
+                        {selectedOptions.length === 0 ? (
+                            <span className="text-white/50">{placeholder}</span>
+                        ) : multiple ? (
+                            <div className="flex items-center gap-1.5 overflow-hidden">
+                                {selectedOptions.slice(0, 2).map((option) => (
+                                    <span
+                                        key={option.value}
+                                        className="max-w-[120px] truncate rounded-md bg-white/7 px-2 py-1 text-xs font-semibold text-white"
+                                    >
+                                        {option.label}
+                                    </span>
+                                ))}
+                                {selectedOptions.length > 2 && (
+                                    <span className="text-xs font-semibold text-white/60">+{selectedOptions.length - 2}</span>
+                                )}
+                            </div>
+                        ) : (
+                            <div className="truncate">
+                                {renderValue ? renderValue(selectedOptions[0]) : selectedOptions[0].label}
+                            </div>
+                        )}
+                    </div>
+                    {selectedOptions.length > 0 && (
+                        <span onClick={clearSelection} className="cursor-pointer text-white/40 transition-colors hover:text-white">
+                            x
+                        </span>
+                    )}
+                    <span className={cn('text-white/40 transition-transform', open && 'rotate-180')}>v</span>
+                </div>
+            </button>
+
+            {open && (
+                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
+                    <div className="border-b border-white/5 p-2.5">
+                        <input
+                            ref={inputRef}
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                            placeholder={placeholder}
+                            className="h-10 w-full rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none focus:border-brand-500/50"
+                        />
+                    </div>
+
+                    <div ref={listRef} className="max-h-72 overflow-y-auto p-2">
+                        {options.map((option) => {
+                            const selected = selectedValues.includes(option.value)
+                            return (
+                                <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() => toggleValue(option.value)}
+                                    className={cn(
+                                        'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
+                                        selected ? 'bg-brand-500/20 text-white' : 'text-white/85 hover:bg-white/5',
+                                    )}
+                                >
+                                    {renderOption ? renderOption(option, selected) : (
+                                        <>
+                                            {option.imageUrl && (
+                                                <img
+                                                    referrerPolicy="no-referrer"
+                                                    src={option.imageUrl}
+                                                    alt={option.label}
+                                                    className="h-7 w-7 rounded-lg object-cover"
+                                                />
+                                            )}
+                                            <div className="min-w-0 flex-1">
+                                                <div className="truncate text-sm font-semibold">{option.label}</div>
+                                                {option.subtitle && <div className="truncate text-xs text-white/45">{option.subtitle}</div>}
+                                            </div>
+                                        </>
+                                    )}
+                                </button>
+                            )
+                        })}
+
+                        {query.isLoading && (
+                            <div className="px-3 py-6 text-center text-sm text-white/45">Loading...</div>
+                        )}
+
+                        {!query.isLoading && options.length === 0 && (
+                            <div className="px-3 py-6 text-center text-sm text-white/45">No results</div>
+                        )}
+
+                        {query.isFetchingNextPage && (
+                            <div className="px-3 py-4 text-center text-sm text-white/45">Loading more...</div>
+                        )}
+                    </div>
+                </div>
+            )}
+        </div>
+    )
+}
