@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import ReactGA from 'react-ga4'
 import { App } from './app.tsx'
 import './index.css'
 
@@ -13,7 +14,14 @@ const queryClient = new QueryClient({
     },
 })
 
+function setupGoogleAnalytics() {
+    const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID
+    if (!measurementId) return
+    ReactGA.initialize(measurementId)
+}
+
 document.documentElement.classList.add('dark')
+setupGoogleAnalytics()
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
+import ReactGA from 'react-ga4'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
@@ -8,11 +9,16 @@ import { MobileMenu } from './mobile-menu.tsx'
 
 export function Layout() {
     const menuState = useOverlayState()
-    const { pathname } = useLocation()
+    const { pathname, search } = useLocation()
 
     useEffect(() => {
         menuState.close()
     }, [pathname])
+
+    useEffect(() => {
+        if (!import.meta.env.VITE_GA_MEASUREMENT_ID) return
+        ReactGA.send({ hitType: 'pageview', page: `${pathname}${search}` })
+    }, [pathname, search])
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
