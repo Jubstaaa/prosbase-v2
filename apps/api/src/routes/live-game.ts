@@ -12,8 +12,16 @@ liveGameRoute.get('/check', async (c) => {
         return c.json({ error: 'gameName and tagLine are required' }, 400)
     }
 
-    const game = await checkLiveGame(region, gameName, tagLine)
-    return c.json(game)
+    try {
+        const game = await checkLiveGame(region, gameName, tagLine)
+        return c.json(game)
+    } catch (error) {
+        const message = error instanceof Error ? error.message : 'Unknown error'
+        if (message === 'Summoner not found') {
+            return c.json({ error: message }, 404)
+        }
+        return c.json({ error: 'Failed to check live game' }, 500)
+    }
 })
 
 liveGameRoute.get('/player/:slug', async (c) => {

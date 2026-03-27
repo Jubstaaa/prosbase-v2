@@ -28,6 +28,10 @@ export async function checkLiveGame(region: string, gameName: string, tagLine: s
             participants
         }
     } catch (err) {
+        const message = err instanceof Error ? err.message : String(err)
+        if (message.toLowerCase().includes('404')) {
+            throw new Error('Summoner not found')
+        }
         return null
     }
 }

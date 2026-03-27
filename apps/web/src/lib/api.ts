@@ -20,6 +20,17 @@ function toQueryString(params?: Record<string, any>) {
     return queryParams.toString()
 }
 
+async function fetchJson(url: string, init?: RequestInit) {
+    const res = await fetch(url, init)
+    const data = await res.json()
+
+    if (!res.ok) {
+        throw new Error(data?.error || `Request failed with status ${res.status}`)
+    }
+
+    return data
+}
+
 interface AdminSummonersParams {
     page?: number
     limit?: number
@@ -230,9 +241,9 @@ export const api = {
 
     // Live Game
     liveGame: (region: string, gameName: string, tagLine: string) =>
-        fetch(`${API_URL}/live/check?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&region=${region}`).then(res => res.json()),
+        fetchJson(`${API_URL}/live/check?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&region=${region}`),
     playerLiveGame: (slug: string) =>
-        fetch(`${API_URL}/live/player/${slug}`).then(res => res.json()),
+        fetchJson(`${API_URL}/live/player/${slug}`),
 
     // Leaderboard & Search
     leaderboard: (params: any) => {

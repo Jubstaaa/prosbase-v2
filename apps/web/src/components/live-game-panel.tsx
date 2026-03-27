@@ -32,7 +32,7 @@ export function LiveGamePanel({
         staleTime: Infinity,
     })
 
-    const { data: match, isLoading, isError } = useQuery({
+    const { data: match, isLoading, isError, error } = useQuery({
         queryKey: [...queryKey],
         queryFn,
     })
@@ -123,7 +123,7 @@ export function LiveGamePanel({
     if (isError || !match) {
         return (
             <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/40">
-                {emptyMessage}
+                {isError ? (error as Error)?.message || emptyMessage : emptyMessage}
             </div>
         )
     }
