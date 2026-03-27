@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
+import { Clipboard } from 'lucide-react'
 import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
 import { fetchChampions, getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
@@ -241,7 +242,7 @@ function PlayerHero({ player }: { player: any }) {
                                 className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
                                 title="Copy player link"
                             >
-                                <Icon type="arrow-right" className="w-4 h-4 rotate-[-45deg]" />
+                                <Clipboard className="w-4 h-4" />
                             </button>
                         </div>
 

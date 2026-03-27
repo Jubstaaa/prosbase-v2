@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { createPortal } from 'react-dom'
+import { Check, ChevronDown, X } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
 export interface AsyncSelectOption {
@@ -190,10 +191,10 @@ export function AsyncSelect({
                     </div>
                     {selectedOptions.length > 0 && (
                         <span onClick={clearSelection} className="cursor-pointer text-white/40 transition-colors hover:text-white">
-                            x
+                            <X className="h-4 w-4" />
                         </span>
                     )}
-                    <span className={cn('text-white/40 transition-transform', open && 'rotate-180')}>v</span>
+                    <ChevronDown className={cn('h-4 w-4 text-white/40 transition-transform', open && 'rotate-180')} />
                 </div>
             </button>
 
@@ -243,6 +244,7 @@ export function AsyncSelect({
                                                 <div className="truncate text-sm font-semibold">{option.label}</div>
                                                 {option.subtitle && <div className="truncate text-xs text-white/45">{option.subtitle}</div>}
                                             </div>
+                                            {selected && <Check className="h-4 w-4 text-brand-400" />}
                                         </>
                                     )}
                                 </button>
