@@ -42,6 +42,7 @@ export function AsyncSelect({
     const [open, setOpen] = useState(false)
     const [search, setSearch] = useState('')
     const rootRef = useRef<HTMLDivElement | null>(null)
+    const popoverRef = useRef<HTMLDivElement | null>(null)
     const listRef = useRef<HTMLDivElement | null>(null)
     const inputRef = useRef<HTMLInputElement | null>(null)
     const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number; width: number } | null>(null)
@@ -53,7 +54,11 @@ export function AsyncSelect({
 
     useEffect(() => {
         function onPointerDown(event: MouseEvent) {
-            if (!rootRef.current?.contains(event.target as Node)) {
+            const target = event.target as Node
+            const clickedTrigger = rootRef.current?.contains(target)
+            const clickedPopover = popoverRef.current?.contains(target)
+
+            if (!clickedTrigger && !clickedPopover) {
                 setOpen(false)
             }
         }
@@ -206,6 +211,7 @@ export function AsyncSelect({
 
             {open && popoverStyle && createPortal(
                 <div
+                    ref={popoverRef}
                     className="fixed z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
                     style={{
                         top: popoverStyle.top,
