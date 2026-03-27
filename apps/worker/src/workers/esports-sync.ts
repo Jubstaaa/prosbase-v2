@@ -233,6 +233,7 @@ const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }
     { field: 'Bluesky', platform: 'BLUESKY', prefix: 'https://bsky.app/profile/' },
     { field: 'KICK', platform: 'KICK', prefix: 'https://kick.com/' },
     { field: 'Threads', platform: 'THREADS', prefix: 'https://threads.net/@' },
+    { field: 'TikTok', platform: 'TIKTOK', prefix: 'https://tiktok.com/@' },
     { field: 'LinkedIn', platform: 'LINKEDIN' },
 ]
 
@@ -386,7 +387,7 @@ export const esportsSyncWorker = new Worker(
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,_pageName,Player,Name,Team,Role,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+            '_pageID,_pageName,Player,Name,Team,Role,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,TikTok,LinkedIn',
         )
 
         let processed = 0
