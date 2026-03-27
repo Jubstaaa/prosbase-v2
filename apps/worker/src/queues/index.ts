@@ -18,7 +18,7 @@ export async function setupSchedulers() {
     await matchCollectionQueue.upsertJobScheduler('match-collection-cron', { every: 10 * 60 * 1000 }, { name: 'match-collection' })
     await ghostDiscoveryQueue.upsertJobScheduler('ghost-discovery-cron', { every: 10 * 60 * 1000 }, { name: 'ghost-discovery' })
     await nameChangeQueue.upsertJobScheduler('name-change-cron', { every: 30 * 60 * 1000 }, { name: 'name-change' })
-    await summonerRefreshQueue.upsertJobScheduler('summoner-refresh-cron', { every: 15 * 1000 }, { name: 'summoner-refresh' })
+    await summonerRefreshQueue.upsertJobScheduler('summoner-refresh-cron', { every: 10 * 1000 }, { name: 'summoner-refresh' })
     await streamStatusQueue.upsertJobScheduler('stream-status-cron', { every: 2 * 60 * 1000 }, { name: 'stream-status' })
     await seasonArchiveQueue.upsertJobScheduler('season-archive-cron', { every: 6 * 60 * 60 * 1000 }, { name: 'season-archive' })
     await esportsSyncQueue.upsertJobScheduler('esports-sync-cron', { every: 24 * 60 * 60 * 1000 }, { name: 'esports-sync' })

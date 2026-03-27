@@ -4,7 +4,8 @@ import { asc, desc, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { getAccountByPuuid, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 
-const BATCH_SIZE = 25
+const BATCH_SIZE = 100
+const PARALLEL_SUMMONER_REQUESTS = 8
 
 const TIER_SCORES: Record<string, number> = {
     UNRANKED: 0,
@@ -76,69 +77,82 @@ export const summonerRefreshWorker = new Worker(
         let changedNames = 0
         let errors = 0
 
-        for (const summonerRow of batch) {
-            try {
-                const [account, riotSummoner, leagueEntries] = await Promise.all([
-                    getAccountByPuuid(summonerRow.id, summonerRow.region),
-                    getSummonerByPuuid(summonerRow.id, summonerRow.region),
-                    getLeagueEntriesByPuuid(summonerRow.id, summonerRow.region),
-                ])
+        const processSummoner = async (summonerRow: typeof batch[number]) => {
+            const [account, riotSummoner, leagueEntries] = await Promise.all([
+                getAccountByPuuid(summonerRow.id, summonerRow.region),
+                getSummonerByPuuid(summonerRow.id, summonerRow.region),
+                getLeagueEntriesByPuuid(summonerRow.id, summonerRow.region),
+            ])
 
-                const soloQueue = leagueEntries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
-                const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
-                const nextLp = soloQueue?.leaguePoints ?? 0
-                const nextWins = soloQueue?.wins ?? 0
-                const nextLosses = soloQueue?.losses ?? 0
-                const { peakedRank, peakedLp } = getHigherPeak(
-                    summonerRow.peakedRank,
-                    summonerRow.peakedLp,
-                    nextRank,
-                    nextLp,
-                )
+            const soloQueue = leagueEntries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
+            const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
+            const nextLp = soloQueue?.leaguePoints ?? 0
+            const nextWins = soloQueue?.wins ?? 0
+            const nextLosses = soloQueue?.losses ?? 0
+            const { peakedRank, peakedLp } = getHigherPeak(
+                summonerRow.peakedRank,
+                summonerRow.peakedLp,
+                nextRank,
+                nextLp,
+            )
 
-                const gameNameChanged = account.gameName !== summonerRow.gameName
-                const tagLineChanged = account.tagLine !== summonerRow.tagLine
+            const gameNameChanged = account.gameName !== summonerRow.gameName
+            const tagLineChanged = account.tagLine !== summonerRow.tagLine
 
-                await db.transaction(async (tx) => {
-                    if (gameNameChanged || tagLineChanged) {
-                        await tx.insert(summonerNameChangeLogs).values({
-                            summonerId: summonerRow.id,
-                            oldGameName: summonerRow.gameName,
-                            oldTagLine: summonerRow.tagLine,
-                            newGameName: account.gameName,
-                            newTagLine: account.tagLine,
-                        })
-                    }
-
-                    await tx
-                        .update(summoners)
-                        .set({
-                            gameName: account.gameName,
-                            tagLine: account.tagLine,
-                            profileIcon: riotSummoner.profileIconId,
-                            summonerLevel: riotSummoner.summonerLevel,
-                            rank: nextRank,
-                            leaguePoints: nextLp,
-                            wins: nextWins,
-                            losses: nextLosses,
-                            peakedRank,
-                            peakedLp,
-                            updatedAt: new Date(),
-                        })
-                        .where(sql`${summoners.id} = ${summonerRow.id}`)
-                })
-
-                success++
+            await db.transaction(async (tx) => {
                 if (gameNameChanged || tagLineChanged) {
-                    changedNames++
+                    await tx.insert(summonerNameChangeLogs).values({
+                        summonerId: summonerRow.id,
+                        oldGameName: summonerRow.gameName,
+                        oldTagLine: summonerRow.tagLine,
+                        newGameName: account.gameName,
+                        newTagLine: account.tagLine,
+                    })
                 }
-            } catch (error: any) {
+
+                await tx
+                    .update(summoners)
+                    .set({
+                        gameName: account.gameName,
+                        tagLine: account.tagLine,
+                        profileIcon: riotSummoner.profileIconId,
+                        summonerLevel: riotSummoner.summonerLevel,
+                        rank: nextRank,
+                        leaguePoints: nextLp,
+                        wins: nextWins,
+                        losses: nextLosses,
+                        peakedRank,
+                        peakedLp,
+                        updatedAt: new Date(),
+                    })
+                    .where(sql`${summoners.id} = ${summonerRow.id}`)
+            })
+
+            return { gameNameChanged, tagLineChanged }
+        }
+
+        for (let index = 0; index < batch.length; index += PARALLEL_SUMMONER_REQUESTS) {
+            const chunk = batch.slice(index, index + PARALLEL_SUMMONER_REQUESTS)
+            const results = await Promise.allSettled(chunk.map(processSummoner))
+
+            results.forEach((result, resultIndex) => {
+                const summonerRow = chunk[resultIndex]!
+
+                if (result.status === 'fulfilled') {
+                    success++
+                    if (result.value.gameNameChanged || result.value.tagLineChanged) {
+                        changedNames++
+                    }
+                    return
+                }
+
                 errors++
+                const error = result.reason as Error
                 console.error(`[SummonerRefresh] ${summonerRow.gameName}#${summonerRow.tagLine} (${summonerRow.region}) failed:`, error.message)
-            }
+            })
         }
 
         console.log(`[SummonerRefresh] Batch finished: ${success} updated, ${changedNames} name changes, ${errors} errors`)
     },
-    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
+    { connection: redis, concurrency: 2, lockDuration: 600000, lockRenewTime: 300000 },
 )
