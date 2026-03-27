@@ -58,6 +58,13 @@ function pickBestAccount<T extends {
     })[0] ?? null
 }
 
+function pickBetterPeak(
+    left: { rank: string | null; leaguePoints: number },
+    right: { rank: string | null; leaguePoints: number },
+) {
+    return rankToScore(right.rank, right.leaguePoints) > rankToScore(left.rank, left.leaguePoints) ? right : left
+}
+
 const LEADERBOARD_RANK_SCORE = sql<number>`CASE
     WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
     WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
@@ -284,6 +291,58 @@ export async function getPlayerOverviewBySlug(slug: string) {
         }]
     }))
 
+    const currentSplit = await db.query.splits.findFirst({
+        where: eq(splits.isCurrent, true),
+        with: {
+            season: true,
+        },
+    })
+
+    const archivedRows = await db
+        .select({
+            seasonId: seasons.id,
+            rank: summonerArchives.rank,
+            peakedLp: summonerArchives.peakedLp,
+        })
+        .from(summonerArchives)
+        .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
+        .innerJoin(splits, eq(summonerArchives.splitId, splits.id))
+        .innerJoin(seasons, eq(splits.seasonId, seasons.id))
+        .where(eq(summoners.playerId, player.id))
+
+    const archivedAllTimePeak = archivedRows.reduce<{ rank: string | null; leaguePoints: number }>(
+        (best, row) => pickBetterPeak(best, {
+            rank: row.rank ?? null,
+            leaguePoints: row.peakedLp ?? 0,
+        }),
+        { rank: null, leaguePoints: 0 },
+    )
+
+    const archivedCurrentSeasonPeak = currentSplit?.seasonId
+        ? archivedRows
+            .filter(row => row.seasonId === currentSplit.seasonId)
+            .reduce<{ rank: string | null; leaguePoints: number }>(
+                (best, row) => pickBetterPeak(best, {
+                    rank: row.rank ?? null,
+                    leaguePoints: row.peakedLp ?? 0,
+                }),
+                { rank: null, leaguePoints: 0 },
+            )
+        : { rank: null, leaguePoints: 0 }
+
+    const liveCurrentPeak = {
+        rank: currentBestAccount?.rank ?? null,
+        leaguePoints: currentBestAccount?.leaguePoints ?? 0,
+    }
+
+    const liveAllTimePeak = {
+        rank: peakBestAccount?.peakedRank ?? currentBestAccount?.rank ?? null,
+        leaguePoints: peakBestAccount?.peakedLp ?? currentBestAccount?.leaguePoints ?? 0,
+    }
+
+    const seasonPeak = pickBetterPeak(archivedCurrentSeasonPeak, liveCurrentPeak)
+    const allTimePeak = pickBetterPeak(archivedAllTimePeak, liveAllTimePeak)
+
     return {
         playerId: player.id,
         slug: player.slug,
@@ -297,14 +356,8 @@ export async function getPlayerOverviewBySlug(slug: string) {
                 rank: currentBestAccount?.rank ?? null,
                 leaguePoints: currentBestAccount?.leaguePoints ?? 0,
             },
-            seasonPeak: {
-                rank: peakBestAccount?.peakedRank ?? currentBestAccount?.rank ?? null,
-                leaguePoints: peakBestAccount?.peakedLp ?? currentBestAccount?.leaguePoints ?? 0,
-            },
-            allTimePeak: {
-                rank: peakBestAccount?.peakedRank ?? currentBestAccount?.rank ?? null,
-                leaguePoints: peakBestAccount?.peakedLp ?? currentBestAccount?.leaguePoints ?? 0,
-            },
+            seasonPeak,
+            allTimePeak,
             totalWins,
             totalLosses,
             totalGames,
