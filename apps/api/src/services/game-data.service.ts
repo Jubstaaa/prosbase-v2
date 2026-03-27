@@ -46,7 +46,7 @@ export async function getLeagues(filters: any) {
             })
             .from(teamLeagues)
             .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false)))
+            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
         : []
 
     const teamMap = new Map<number, any[]>()
@@ -70,7 +70,7 @@ export async function getTeams(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions = [eq(teams.isDisbanded, false)]
+    const conditions = [eq(teams.isDisbanded, false), eq(teams.isRenamed, false)]
     if (filters.search) {
         conditions.push(sql`${teams.name} ILIKE ${'%' + filters.search + '%'}`)
     }
