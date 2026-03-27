@@ -182,7 +182,7 @@ export function DashboardAssignPage() {
                                         <td className="px-4 py-2.5">
                                             {summoner.player ? (
                                                 <div className="flex items-center gap-2">
-                                                    <img
+                                                    <img referrerPolicy="no-referrer"
                                                         src={getPlayerImage(summoner.player.photo)}
                                                         alt={summoner.player.rosterName}
                                                         className="w-7 h-7 rounded-md object-cover"
@@ -272,7 +272,7 @@ export function DashboardAssignPage() {
                                             onClick={() => handleAssign(player)}
                                             className="w-full flex items-center gap-3 p-3 hover:bg-pb-graydark rounded-lg transition-colors text-left"
                                         >
-                                            <img
+                                            <img referrerPolicy="no-referrer"
                                                 src={getPlayerImage(player.photo)}
                                                 alt=""
                                                 className="w-10 h-10 rounded-full object-cover"

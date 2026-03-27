@@ -253,7 +253,7 @@ export function DashboardPentakillVideosPage() {
                                         >
                                             <div className="flex-1 min-w-0 py-3">
                                                 <Link to={`/player/${row.playerSlug}`} className="flex items-center gap-2.5 min-w-0 group">
-                                                    <img src={getPlayerImage(row.playerPhoto)} alt={row.playerRosterName} className="w-9 h-9 object-cover rounded-lg bg-[#151515] flex-shrink-0" />
+                                                    <img referrerPolicy="no-referrer" src={getPlayerImage(row.playerPhoto)} alt={row.playerRosterName} className="w-9 h-9 object-cover rounded-lg bg-[#151515] flex-shrink-0" />
                                                     <div className="min-w-0">
                                                         <div className="text-sm font-bold text-white group-hover:text-brand-500 truncate">{row.playerRosterName}</div>
                                                         <div className="text-xs text-white/45 truncate">{row.playerSlug}</div>
@@ -264,7 +264,7 @@ export function DashboardPentakillVideosPage() {
                                             <div className="w-[200px] shrink-0 py-3">
                                                 {champion ? (
                                                     <div className="flex items-center gap-2.5">
-                                                        <img src={getChampionIcon(champion.image.full)} alt={champion.name} className="w-8 h-8 rounded-lg object-cover" />
+                                                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} alt={champion.name} className="w-8 h-8 rounded-lg object-cover" />
                                                         <div className="text-sm font-bold truncate">{champion.name}</div>
                                                     </div>
                                                 ) : (

@@ -196,7 +196,7 @@ function PlayerColumn({ player }: { player: any }) {
         <Link to={`/player/${player.slug}`} className="flex items-center gap-2.5 min-w-0">
             <Flag code={flagCode} className="!w-6 !h-4 object-cover rounded flex-shrink-0" />
             <div className="w-9 h-9 relative flex-shrink-0">
-                <img
+                <img referrerPolicy="no-referrer"
                     className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
                     src={getPlayerImage(player.photo)}
                     alt={player.rosterName}
@@ -218,7 +218,7 @@ function RatingColumn({ summoner }: { summoner: any }) {
 
     return (
         <div className="flex items-center gap-2">
-            <img className="object-cover w-7 h-7 flex-shrink-0" src={getRankImage(summoner.rank)} alt="" />
+            <img referrerPolicy="no-referrer" className="object-cover w-7 h-7 flex-shrink-0" src={getRankImage(summoner.rank)} alt="" />
             <div className="flex items-center gap-1 text-[13px] font-bold whitespace-nowrap">
                 <span className="text-[#65e2f3]">{summoner.rank?.substring(0, 2)}</span>
                 <span className="tabular-nums">{summoner.leaguePoints} LP</span>
@@ -256,7 +256,7 @@ function TeamColumn({ team }: { team: any }) {
 
     return (
         <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
-            {team.logo && <img className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />}
+            {team.logo && <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />}
         </Link>
     )
 }

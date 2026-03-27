@@ -49,7 +49,7 @@ export function LeagueDetailPage() {
                         <div className="text-sm font-bold">{team.name}</div>
                         <div className="w-12 lg:w-36 h-12 lg:h-36">
                             {team.logo && (
-                                <img
+                                <img referrerPolicy="no-referrer"
                                     src={getTeamLogo(team.logo)}
                                     alt={`${team.name} Team Logo`}
                                     className="w-full h-full object-center object-contain"

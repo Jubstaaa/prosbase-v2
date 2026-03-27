@@ -112,7 +112,7 @@ function StreamCard({ stream }: { stream: any }) {
             <div className="flex h-12 px-3 justify-between items-center min-w-0">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
-                        <img
+                        <img referrerPolicy="no-referrer"
                             src={getPlayerImage(player?.photo)}
                             className="w-full h-full object-cover"
                             alt={player?.rosterName}
@@ -136,7 +136,7 @@ function StreamCard({ stream }: { stream: any }) {
                     </div>
                 </div>
             </div>
-            <img
+            <img referrerPolicy="no-referrer"
                 src={`https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`}
                 className="aspect-video object-cover w-full"
                 alt="Stream Preview"

@@ -61,7 +61,7 @@ export function ChampionsPage() {
                         <Link to={`/champions/${champ.id}`} className="group block">
                             <div className="bg-pb-graymid border border-white/5 p-1.5 flex flex-col items-center gap-1.5 rounded-xl hover:border-brand-500/30 transition-all hover:-translate-y-0.5">
                                 <div className="relative aspect-square w-full rounded-lg overflow-hidden">
-                                    <img
+                                    <img referrerPolicy="no-referrer"
                                         src={getChampionIcon(champ.image.full)}
                                         className="w-full h-full object-cover transition-all duration-300 grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110"
                                         alt={champ.name}

@@ -68,7 +68,7 @@ function TeamCard({ team, mode, runes, getChampById }: {
                                 return (
                                     <div key={i} className="w-6 h-6 lg:w-7 lg:h-7 rounded-md border border-white/5 overflow-hidden grayscale opacity-40 hover:opacity-100 transition-all cursor-help shadow-md">
                                         {champ
-                                            ? <img src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
+                                            ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
                                             : <div className="w-full h-full bg-white/5" />
                                         }
                                     </div>
@@ -159,19 +159,19 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                     <div className="flex items-center gap-2">
                         <div className="flex flex-col gap-1 shrink-0">
                             <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
-                                <img src={summonerSpellIcon(p.spell1Id)} className="w-full h-full object-cover" alt="" />
+                                <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.spell1Id)} className="w-full h-full object-cover" alt="" />
                             </div>
                             <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
-                                <img src={summonerSpellIcon(p.spell2Id)} className="w-full h-full object-cover" alt="" />
+                                <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.spell2Id)} className="w-full h-full object-cover" alt="" />
                             </div>
                         </div>
                         <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
-                            <img src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
+                            <img referrerPolicy="no-referrer" src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
                         </div>
                         <div className="relative shrink-0">
                             <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/10 shadow-lg group-hover:scale-105 transition-transform">
                                 {champ
-                                    ? <img src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
+                                    ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
                                     : <div className="w-full h-full bg-white/5" />
                                 }
                             </div>
@@ -225,7 +225,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                         {p.rank ? (
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 flex items-center justify-center shrink-0 p-1 bg-black/20 rounded-full border border-white/5 shadow-inner">
-                                    <img src={rankImage || ''} className="w-full h-full object-contain" alt="" />
+                                    <img referrerPolicy="no-referrer" src={rankImage || ''} className="w-full h-full object-contain" alt="" />
                                 </div>
                                 <div className="flex flex-col text-left">
                                     <span className="text-xs font-black text-[#65e2f3] italic uppercase tracking-tighter leading-none">
@@ -287,13 +287,13 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                     <td className="px-4 py-4">
                         <div className="flex items-center gap-0.5">
                             {p.items?.map((id, idx) => (
-                                <img key={idx} src={itemIcon(id)} className="w-[20px] h-[20px] rounded flex-shrink-0" alt="" />
+                                <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[20px] h-[20px] rounded flex-shrink-0" alt="" />
                             ))}
                             {p.roleBoundItem != null && p.roleBoundItem > 0 && (
-                                <img src={itemIcon(p.roleBoundItem)} className="w-[16px] h-[16px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
+                                <img referrerPolicy="no-referrer" src={itemIcon(p.roleBoundItem)} className="w-[16px] h-[16px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
                             )}
                             {p.wardItem && p.wardItem > 0 && (
-                                <img src={itemIcon(p.wardItem)} className="w-[16px] h-[16px] rounded opacity-50 flex-shrink-0" alt="" />
+                                <img referrerPolicy="no-referrer" src={itemIcon(p.wardItem)} className="w-[16px] h-[16px] rounded opacity-50 flex-shrink-0" alt="" />
                             )}
                         </div>
                     </td>
@@ -304,13 +304,13 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                 <div className="flex items-center gap-2">
                     <div className="w-8 h-8 rounded-full bg-black/30 border border-white/5 flex items-center justify-center p-1 shadow-inner overflow-hidden hover:scale-110 transition-transform cursor-help">
                         {mainRune
-                            ? <img src={mainRune} className="w-full h-full object-contain" alt="" />
+                            ? <img referrerPolicy="no-referrer" src={mainRune} className="w-full h-full object-contain" alt="" />
                             : <div className="w-4 h-4 bg-white/5 rounded-full" />
                         }
                     </div>
                     <div className="w-6 h-6 rounded-full bg-black/30 border border-white/5 flex items-center justify-center p-1 shadow-inner opacity-60 overflow-hidden hover:opacity-100 transition-opacity cursor-help">
                         {subStyle
-                            ? <img src={subStyle} className="w-full h-full object-contain" alt="" />
+                            ? <img referrerPolicy="no-referrer" src={subStyle} className="w-full h-full object-contain" alt="" />
                             : <div className="w-3 h-3 bg-white/5 rounded-full" />
                         }
                     </div>
@@ -335,16 +335,16 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
         <div className="flex items-center gap-2 px-3 py-2.5 hover:bg-white/[0.02] transition-all">
             <div className="flex items-center gap-1.5 shrink-0">
                 <div className="flex flex-col gap-0.5">
-                    <img src={summonerSpellIcon(p.spell1Id)} className="w-4 h-4 rounded" alt="" />
-                    <img src={summonerSpellIcon(p.spell2Id)} className="w-4 h-4 rounded" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.spell1Id)} className="w-4 h-4 rounded" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.spell2Id)} className="w-4 h-4 rounded" alt="" />
                 </div>
                 <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
-                    <img src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
+                    <img referrerPolicy="no-referrer" src={getPlayerImage(p.pro?.photo ?? null)} className="w-full h-full object-cover object-top" alt="" />
                 </div>
                 <div className="relative">
                     <div className="w-10 h-10 rounded-lg overflow-hidden border border-white/10">
                         {champ
-                            ? <img src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
+                            ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
                             : <div className="w-full h-full bg-white/5" />
                         }
                     </div>
@@ -355,7 +355,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                     )}
                 </div>
                 {mainRune && (
-                    <img src={mainRune} className="w-5 h-5 rounded-full shrink-0" alt="" />
+                    <img referrerPolicy="no-referrer" src={mainRune} className="w-5 h-5 rounded-full shrink-0" alt="" />
                 )}
             </div>
 
@@ -379,7 +379,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
 
                 {mode === 'live' && p.rank && (
                     <div className="flex items-center gap-1.5">
-                        <img src={rankImage || ''} className="w-4 h-4 object-contain" alt="" />
+                        <img referrerPolicy="no-referrer" src={rankImage || ''} className="w-4 h-4 object-contain" alt="" />
                         <span className="text-[10px] font-bold text-[#65e2f3] uppercase">
                             {p.rank.tier} {p.rank.division}
                         </span>
@@ -401,7 +401,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
             {mode === 'completed' && p.items && (
                 <div className="flex items-center gap-0.5 shrink-0">
                     {p.items.slice(0, 3).map((id, idx) => (
-                        <img key={idx} src={itemIcon(id)} className="w-[18px] h-[18px] rounded" alt="" />
+                        <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[18px] h-[18px] rounded" alt="" />
                     ))}
                     {p.items.length > 3 && (
                         <span className="text-[9px] text-white/30 font-bold">+{p.items.length - 3}</span>

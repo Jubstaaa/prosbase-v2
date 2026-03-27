@@ -110,7 +110,7 @@ export function DashboardPentakillsPage() {
                                     <div className="flex-1 min-w-0 py-2">
                                         {row.playerSlug ? (
                                             <Link to={`/player/${row.playerSlug}`} className="flex items-center gap-2.5 min-w-0 group">
-                                                <img
+                                                <img referrerPolicy="no-referrer"
                                                     src={getPlayerImage(row.playerPhoto)}
                                                     alt={row.playerRosterName ?? row.summonerGameName}
                                                     className="w-8 h-8 object-cover rounded-lg bg-[#151515] flex-shrink-0"
@@ -139,7 +139,7 @@ export function DashboardPentakillsPage() {
                                     <div className="w-[180px] shrink-0 py-2">
                                         {champion ? (
                                             <div className="flex items-center gap-2.5">
-                                                <img
+                                                <img referrerPolicy="no-referrer"
                                                     src={getChampionIcon(champion.image.full)}
                                                     alt={champion.name}
                                                     className="w-8 h-8 rounded-lg object-cover"

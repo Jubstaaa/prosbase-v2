@@ -12,7 +12,7 @@ export function RatingCell({ rank, leaguePoints }: RatingCellProps) {
     return (
         <div className="flex items-center gap-3">
             <div className="w-8 h-8 flex items-center justify-center shrink-0">
-                <img src={rankImage} alt={rank} className="w-full h-full object-contain" />
+                <img referrerPolicy="no-referrer" src={rankImage} alt={rank} className="w-full h-full object-contain" />
             </div>
             <div className="flex items-center gap-1 text-[13px] font-bold">
                 <span className="text-[#65e2f3]">{tier}</span>

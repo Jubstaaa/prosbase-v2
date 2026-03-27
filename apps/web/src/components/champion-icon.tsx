@@ -38,7 +38,7 @@ export function ChampionIcon({ championId, size = 'md', className }: ChampionIco
     }
 
     return (
-        <img
+        <img referrerPolicy="no-referrer"
             src={dd.images.champion(champ.image.full)}
             alt={champ.name}
             className={cn('rounded-lg object-cover', SIZE_MAP[size], className)}

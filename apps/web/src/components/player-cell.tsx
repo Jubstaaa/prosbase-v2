@@ -21,7 +21,7 @@ export function PlayerCell({ player }: PlayerCellProps) {
             <Link to={`/player/${player.slug}`} className="flex items-center gap-2 group">
                 <div className="relative shrink-0">
                     {player.photo ? (
-                        <img
+                        <img referrerPolicy="no-referrer"
                             src={getPlayerImage(player.photo)}
                             alt={player.rosterName}
                             className="w-10 h-10 rounded-lg object-cover bg-pb-graydark border border-white/5"

@@ -89,7 +89,7 @@ export function LeaguesPage() {
                                     <div className="hidden lg:flex items-center gap-1">
                                         {league.teams?.slice(0, 6).map((team: any) => (
                                             team.logo && (
-                                                <img
+                                                <img referrerPolicy="no-referrer"
                                                     key={team.id}
                                                     src={getTeamLogo(team.logo)}
                                                     className="w-5 h-5 object-contain flex-shrink-0"

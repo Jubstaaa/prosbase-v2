@@ -90,7 +90,7 @@ export function TeamsPage() {
                         >
                             <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
                                 {team.logo ? (
-                                    <img
+                                    <img referrerPolicy="no-referrer"
                                         src={getTeamLogo(team.logo)}
                                         className="w-14 h-14 object-contain group-hover:scale-110 transition-transform"
                                         alt={team.name}

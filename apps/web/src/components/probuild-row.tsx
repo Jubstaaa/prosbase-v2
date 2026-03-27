@@ -37,7 +37,7 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
 
                 <div className="flex items-center gap-1 flex-shrink-0">
                     <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover flex-shrink-0">
-                        <img src={getPlayerImage(build.playerPhoto ?? null)} className="w-full h-full object-cover object-top" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPlayerImage(build.playerPhoto ?? null)} className="w-full h-full object-cover object-top" alt="" />
                     </div>
                     <div className="relative flex-shrink-0">
                         <ChampionIcon championId={build.championId} size="md" />
@@ -48,16 +48,16 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
                 </div>
 
                 <div className="flex flex-col gap-0.5 flex-shrink-0">
-                    <img src={summonerSpellIcon(build.summoner1Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
-                    <img src={summonerSpellIcon(build.summoner2Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner1Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner2Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
                 </div>
 
                 <div className="hidden lg:flex flex-col gap-0.5 flex-shrink-0">
                     {build.primaryPerk1 && (
-                        <img src={getPerkIcon(build.primaryPerk1, runes)} className="w-[18px] h-[18px] rounded-full flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.primaryPerk1, runes)} className="w-[18px] h-[18px] rounded-full flex-shrink-0" alt="" />
                     )}
                     {build.subStyle && (
-                        <img src={getPerkIcon(build.subStyle, runes)} className="w-3.5 h-3.5 rounded-full mx-auto flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.subStyle, runes)} className="w-3.5 h-3.5 rounded-full mx-auto flex-shrink-0" alt="" />
                     )}
                 </div>
 
@@ -83,13 +83,13 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
 
                 <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
                     {itemIds.map((id: number, idx: number) => (
-                        <img key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" alt="" />
                     ))}
                     {build.roleBoundItem > 0 && (
-                        <img src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
+                        <img referrerPolicy="no-referrer" src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
                     )}
                     {wardId > 0 && (
-                        <img src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" alt="" />
                     )}
                 </div>
 
@@ -328,7 +328,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             {(champDetail?.spells ?? SKILL_LABELS).map((s: any, i: number) => (
                                 <div key={s?.id ?? i} className="h-[46px] flex flex-col items-center justify-center gap-0.5">
                                     {champDetail ? (
-                                        <img
+                                        <img referrerPolicy="no-referrer"
                                             src={spellIcon(s.image.full)}
                                             className="w-8 h-8 object-cover border border-[#333] rounded"
                                             alt={s.name}
@@ -370,8 +370,8 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             Spells
                         </div>
                         <div className="flex px-4 py-3 gap-1">
-                            <img src={summonerSpellIcon(player.summoner1Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
-                            <img src={summonerSpellIcon(player.summoner2Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
+                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(player.summoner1Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
+                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(player.summoner2Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
                         </div>
                     </div>
 
@@ -382,7 +382,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             </div>
                             <div className="flex px-4 py-3 gap-1">
                                 {itemGroups[0].map((item: any, i: number) => (
-                                    <img
+                                    <img referrerPolicy="no-referrer"
                                         key={i}
                                         src={itemIcon(item.itemId)}
                                         className="w-10 h-10 object-cover border border-[#333] rounded"
@@ -402,14 +402,14 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                         <div className="flex flex-wrap px-4 py-3 gap-1 items-center">
                             {completeItems.map((id: number, i: number) => (
                                 <div key={i} className="flex items-center gap-1">
-                                    <img src={itemIcon(id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
+                                    <img referrerPolicy="no-referrer" src={itemIcon(id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
                                     {(i < completeItems.length - 1 || p.roleBoundItem > 0) && (
                                         <Icon type="chevron-double-right" className="w-4 h-4 text-white/30" />
                                     )}
                                 </div>
                             ))}
                             {p.roleBoundItem > 0 && (
-                                <img src={itemIcon(p.roleBoundItem)} className="w-9 h-9 object-cover border border-[#333] rounded opacity-70" title="Role Bound" alt="" />
+                                <img referrerPolicy="no-referrer" src={itemIcon(p.roleBoundItem)} className="w-9 h-9 object-cover border border-[#333] rounded opacity-70" title="Role Bound" alt="" />
                             )}
                         </div>
                     </div>
@@ -426,7 +426,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                                     <div className="flex p-1 pb-2 flex-col items-center justify-center gap-2 rounded bg-pb-graylight text-xs font-bold leading-none">
                                         <div className="flex gap-1">
                                             {group.map((item: any, j: number) => (
-                                                <img
+                                                <img referrerPolicy="no-referrer"
                                                     key={j}
                                                     src={itemIcon(item.itemId)}
                                                     className="w-10 h-10 object-cover border border-[#333] rounded"
@@ -465,7 +465,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
     return (
         <div className="flex-1 flex flex-col justify-start items-start rounded-xl border border-white/5 overflow-hidden flex-shrink-0 min-w-0">
             <div className="w-full flex px-4 py-2.5 items-center gap-2 bg-[#202020]">
-                <img
+                <img referrerPolicy="no-referrer"
                     src={getPerkIcon(tree.id, [tree])}
                     className="w-6 h-6 object-contain rounded-full"
                     alt=""
@@ -479,7 +479,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
                         const selected = selectedPerks.includes(rune.id)
                         return (
                             <div className="p-1 flex-shrink-0" key={rune.id}>
-                                <img
+                                <img referrerPolicy="no-referrer"
                                     src={getPerkIcon(rune.id, [tree])}
                                     className={cn(
                                         'w-14 h-14 object-contain rounded-full',
@@ -498,7 +498,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
                     const selected = selectedPerks.includes(rune.id)
                     return (
                         <div className="flex justify-center" key={rune.id}>
-                            <img
+                            <img referrerPolicy="no-referrer"
                                 src={getPerkIcon(rune.id, [tree])}
                                 className={cn(
                                     'w-9 h-9 object-contain rounded-full transition-all',
@@ -520,7 +520,7 @@ function RuneTree({ tree, isPrimary, selectedPerks, statShards }: { tree: any; i
                     {statShards.map((shardId, i) => {
                         const icon = statShardIcon(shardId)
                         return icon ? (
-                            <img
+                            <img referrerPolicy="no-referrer"
                                 key={i}
                                 src={icon}
                                 className="w-6 h-6 object-contain rounded-full"

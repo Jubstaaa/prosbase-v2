@@ -39,7 +39,7 @@ export function TeamDetailPage() {
             <div className="grid grid-cols-12 gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
                 <div className="flex flex-col sm:flex-row col-span-12 lg:col-span-8 gap-8">
                     {team.logo ? (
-                        <img
+                        <img referrerPolicy="no-referrer"
                             className="z-10 h-auto w-32 object-contain"
                             src={getTeamLogo(team.logo)}
                             alt={`${team.name} Logo`}
@@ -98,7 +98,7 @@ export function TeamDetailPage() {
                                 <div className="flex items-center gap-4 px-6 py-3 border-b border-pb-grayhover hover:bg-pb-grayhover transition-colors">
                                     <RoleIcon role={player.role} width={18} height={18} className="opacity-60" />
                                     <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#1a1a1a] shrink-0">
-                                        <img src={getPlayerImage(player.photo)} className="w-full h-full object-cover" alt="" />
+                                        <img referrerPolicy="no-referrer" src={getPlayerImage(player.photo)} className="w-full h-full object-cover" alt="" />
                                     </div>
                                     <div className="flex flex-col flex-1">
                                         <span className="text-sm font-bold">{player.rosterName}</span>

@@ -160,7 +160,7 @@ function Ghost({ item }: { item: any }) {
             <div className="flex gap-3 pb-3 border-b border-white/5 z-10 items-center min-w-0">
                 <div className="flex gap-3 items-center min-w-0 flex-1">
                     {item.rank ? (
-                        <img
+                        <img referrerPolicy="no-referrer"
                             src={getRankImage(item.rank)}
                             className="w-10 h-10 object-contain flex-shrink-0"
                             alt={item.rank}

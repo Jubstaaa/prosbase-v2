@@ -109,7 +109,7 @@ export function SearchPage() {
                             >
                                 <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
                                     {team.logo ? (
-                                        <img
+                                        <img referrerPolicy="no-referrer"
                                             src={getTeamLogo(team.logo)}
                                             className="w-14 h-14 object-contain group-hover:scale-110 transition-transform"
                                             alt={team.name}
@@ -142,7 +142,7 @@ export function SearchPage() {
                                 to={`/player/${player.slug}`}
                                 className="flex bg-pb-graymid rounded-xl overflow-hidden border border-white/5 hover:border-white/10 transition-colors h-[88px]"
                             >
-                                <img
+                                <img referrerPolicy="no-referrer"
                                     src={getPlayerImage(player.photo)}
                                     className="object-cover object-top bg-[#151515] w-[88px] h-[88px] flex-shrink-0"
                                     alt={player.rosterName}
@@ -156,7 +156,7 @@ export function SearchPage() {
                                         {player.team ? (
                                             <>
                                                 {player.team.logo && (
-                                                    <img
+                                                    <img referrerPolicy="no-referrer"
                                                         src={getTeamLogo(player.team.logo)}
                                                         className="w-4 h-4 object-contain flex-shrink-0"
                                                         alt={player.team.name}

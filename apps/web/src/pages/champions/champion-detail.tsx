@@ -23,7 +23,7 @@ export function ChampionDetailPage() {
         <div className="flex flex-col gap-10">
             {/* Hero Section */}
             <div className="relative h-[400px] w-full rounded-[40px] overflow-hidden border border-white/[0.05] shadow-2xl bg-pb-graydark">
-                <img 
+                <img referrerPolicy="no-referrer" 
                     src={getChampionSplash(champion.id)} 
                     className="w-full h-full object-cover opacity-40 grayscale-[20%]" 
                     alt={champion.name} 
@@ -32,7 +32,7 @@ export function ChampionDetailPage() {
                 
                 <div className="absolute bottom-12 left-12 flex items-end gap-8">
                     <div className="w-32 h-32 rounded-3xl overflow-hidden border-4 border-brand-500 shadow-[0_0_30px_rgba(173,92,255,0.5)]">
-                        <img src={getChampionIcon(champion.image.full)} className="w-full h-full object-cover" alt="" />
+                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} className="w-full h-full object-cover" alt="" />
                     </div>
                     <div className="flex flex-col gap-2 mb-2">
                         <div className="flex items-center gap-3">

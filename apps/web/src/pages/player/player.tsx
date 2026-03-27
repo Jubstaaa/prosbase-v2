@@ -129,7 +129,7 @@ function PlayerHero({ player }: { player: any }) {
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(167,242,5,0.18),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.08),transparent_35%)]" />
             <div className="relative grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_280px] gap-6 p-6 lg:p-8">
                 <div className="rounded-[28px] overflow-hidden bg-pb-graydark border border-white/5 h-[260px] lg:h-[300px]">
-                    <img
+                    <img referrerPolicy="no-referrer"
                         src={getPlayerImage(player.photo)}
                         alt={player.rosterName}
                         className="w-full h-full object-cover object-top"
@@ -171,7 +171,7 @@ function PlayerHero({ player }: { player: any }) {
                                     className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 transition-colors"
                                 >
                                     {player.team.logo && (
-                                        <img
+                                        <img referrerPolicy="no-referrer"
                                             src={getTeamLogo(player.team.logo)}
                                             alt={player.team.name}
                                             className="w-5 h-5 object-contain"
@@ -289,7 +289,7 @@ function OverviewSummaryCard({
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
                     {selectedSummoner?.profileIcon ? (
-                        <img
+                        <img referrerPolicy="no-referrer"
                             src={getProfileIconUrl(selectedSummoner.profileIcon)}
                             alt={accountLabel ?? player.rosterName}
                             className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
@@ -340,7 +340,7 @@ function OverviewSummaryCard({
                                 )}
                             >
                                 {summoner.profileIcon ? (
-                                    <img
+                                    <img referrerPolicy="no-referrer"
                                         src={getProfileIconUrl(summoner.profileIcon)}
                                         alt={`${summoner.gameName}#${summoner.tagLine}`}
                                         className="w-4 h-4 rounded-full"
@@ -411,7 +411,7 @@ function RankRow({
     return (
         <div className={cn('grid grid-cols-1 lg:grid-cols-2 justify-center items-center w-full p-4', className)}>
             <div className="flex gap-6 items-center">
-                <img
+                <img referrerPolicy="no-referrer"
                     src={getRankImage(rank)}
                     alt={rank ?? 'Unranked'}
                     className="w-[88px] h-[88px] object-contain"
@@ -631,7 +631,7 @@ function PlayerPentakillsTab({ playerSlug }: { playerSlug: string }) {
                             <div className="flex items-center gap-2 min-w-0">
                                 {champion ? (
                                     <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0">
-                                        <img
+                                        <img referrerPolicy="no-referrer"
                                             src={getChampionIcon(champion.image.full)}
                                             alt={champion.name}
                                             className="flex object-cover w-full h-full"

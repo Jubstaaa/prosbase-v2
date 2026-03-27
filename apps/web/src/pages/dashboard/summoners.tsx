@@ -158,7 +158,7 @@ export function DashboardSummonersPage() {
                         <h2 className="font-bold text-white/80">Summoner Data</h2>
 
                         <div className="flex items-center gap-4">
-                            <img
+                            <img referrerPolicy="no-referrer"
                                 src={getProfileIconUrl(fetchedData.profileIcon)}
                                 alt="Profile Icon"
                                 className="w-16 h-16 rounded-lg"
