@@ -63,8 +63,17 @@ export function TeamsPage() {
             filters={filterContent}
         >
             {isLoading && teams.length === 0 && (
-                <div className="flex justify-center py-12">
-                    <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+                    {Array.from({ length: 12 }).map((_, i) => (
+                        <div
+                            key={i}
+                            className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4 animate-pulse"
+                        >
+                            <div className="w-14 h-14 rounded-xl bg-white/5" />
+                            <div className="h-4 w-20 rounded bg-white/5" />
+                            <div className="h-3 w-16 rounded bg-white/5 mt-auto" />
+                        </div>
+                    ))}
                 </div>
             )}
 

@@ -51,3 +51,13 @@ export async function checkPlayerLiveGame(playerId: number) {
 
     return null
 }
+
+export async function checkPlayerLiveGameBySlug(slug: string) {
+    const player = await db.query.players.findFirst({
+        where: eq(players.slug, slug),
+    })
+
+    if (!player) return null
+
+    return checkPlayerLiveGame(player.id)
+}

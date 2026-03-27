@@ -7,7 +7,7 @@ export const probuildsRoute = new Hono()
 
 probuildsRoute.get('/', cache(60, (c) => {
     const q = c.req.query()
-    return `probuilds:${q.championId || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.page || '1'}:${q.limit || '20'}`
+    return `probuilds:${q.championId || 'all'}:${q.playerSlug || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.page || '1'}:${q.limit || '20'}`
 }), async (c) => {
     const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
     const role = c.req.query('role') || undefined

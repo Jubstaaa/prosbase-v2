@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import { checkLiveGame, checkPlayerLiveGame } from '../services/live-game.service.ts'
+import { checkLiveGame, checkPlayerLiveGameBySlug } from '../services/live-game.service.ts'
 
 export const liveGameRoute = new Hono()
 
@@ -18,6 +18,6 @@ liveGameRoute.get('/check', async (c) => {
 
 liveGameRoute.get('/player/:slug', async (c) => {
     const slug = c.req.param('slug')
-    const game = await checkPlayerLiveGame(slug)
+    const game = await checkPlayerLiveGameBySlug(slug)
     return c.json(game)
 })

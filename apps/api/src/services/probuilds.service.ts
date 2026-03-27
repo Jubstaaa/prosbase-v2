@@ -22,6 +22,10 @@ export async function getProbuilds(filters: any) {
         if (mapped) conditions.push(eq(matchInfo.teamPosition, mapped))
     }
 
+    if (filters.playerSlug) {
+        conditions.push(eq(players.slug, filters.playerSlug))
+    }
+
     const where = conditions.length > 0 ? and(...conditions) : undefined
 
     const [rows, [{ total }]] = await Promise.all([
