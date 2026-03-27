@@ -450,15 +450,24 @@ export const esportsSyncWorker = new Worker(
                     },
                 })
 
-                let nationalities = (Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])).filter((n: string) => n && String(n).trim() !== '')
-                if (nationalities.length === 0 && p.Country) {
-                    nationalities = [p.Country]
-                }
-                for (const c of nationalities) {
-                    const code = getCountryCode(String(c).trim())
+                const nationalityValues = Array.isArray(p.Nationality)
+                    ? p.Nationality
+                    : (p.Nationality ? [p.Nationality] : [])
+                const countryCandidates = [...nationalityValues, p.Country]
+                    .filter((value: string) => value && String(value).trim() !== '')
+                    .map((value: string) => String(value).trim())
+
+                const uniqueCountryCodes = new Set<string>()
+
+                for (const country of countryCandidates) {
+                    const code = getCountryCode(country)
                     if (code) {
-                        await db.insert(playerNationalities).values({ playerId: wikiId, countryCode: code }).onConflictDoNothing()
+                        uniqueCountryCodes.add(code)
                     }
+                }
+
+                for (const countryCode of uniqueCountryCodes) {
+                    await db.insert(playerNationalities).values({ playerId: wikiId, countryCode }).onConflictDoNothing()
                 }
 
                 for (const sf of SOCIAL_FIELDS) {

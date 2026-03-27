@@ -1,3 +1,5 @@
+import { cn } from '@/lib/utils.ts'
+
 interface IconProps extends React.SVGProps<SVGSVGElement> {
     type: string
 }
