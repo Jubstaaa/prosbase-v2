@@ -280,6 +280,8 @@ export const esportsSyncWorker = new Worker(
             '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,Twitter,Website',
         )
 
+        if (teamRows[0]) console.log('[Sync][DEBUG] IsDisbanded sample:', JSON.stringify(teamRows.slice(0, 5).map((t: any) => ({ name: t.Name, IsDisbanded: t.IsDisbanded }))))
+
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
