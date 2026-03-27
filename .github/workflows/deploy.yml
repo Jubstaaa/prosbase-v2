@@ -28,7 +28,7 @@ jobs:
             git rev-parse HEAD
 
             docker compose build
-            docker container prune -f
+            docker compose rm -sf api worker migrate || true
             docker compose run --rm migrate
             docker compose up -d --remove-orphans
             docker image prune -f
