@@ -550,25 +550,32 @@ function extractYoutubeId(url: string) {
 
 function getYoutubeEmbedUrl(url: string) {
     try {
-        const parsed = new URL(url)
-        let videoId: string | null = null
+        const parsed = new URL(url);
+        let videoId: string | null = null;
 
+        // 1. Video ID'yi Bulma
         if (parsed.hostname.includes('youtu.be')) {
-            videoId = parsed.pathname.replace('/', '')
+            videoId = parsed.pathname.substring(1);
         } else if (parsed.pathname.startsWith('/shorts/')) {
-            videoId = parsed.pathname.split('/')[2] ?? null
+            videoId = parsed.pathname.split('/')[2];
         } else {
-            videoId = parsed.searchParams.get('v')
+            videoId = parsed.searchParams.get('v');
         }
 
-        if (!videoId) return null
+        if (!videoId) return null;
 
-        const start = parsed.searchParams.get('t')?.replace(/s$/i, '') ?? parsed.searchParams.get('start')
-        const startQuery = start ? `?start=${start}` : ''
+        // 2. Zaman Parametresini Bulma (t veya start)
+        // t=43s içindeki 's' harfini temizliyoruz
+        let start = parsed.searchParams.get('t') || parsed.searchParams.get('start');
+        if (start) {
+            start = start.replace(/[^0-9]/g, ''); // Sadece rakamları tut (43s -> 43)
+        }
 
-        return `https://www.youtube.com/embed/${videoId}${startQuery}`
+        const startQuery = start ? `?start=${start}` : '';
+
+        return `https://www.youtube.com/embed/${videoId}${startQuery}`;
     } catch {
-        return null
+        return null;
     }
 }
 
