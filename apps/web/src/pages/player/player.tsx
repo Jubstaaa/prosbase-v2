@@ -356,10 +356,10 @@ function OverviewSummaryCard({
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
     const currentRank = selectedAccount?.rank ?? summary?.currentRank?.rank ?? null
     const currentLp = selectedAccount?.leaguePoints ?? summary?.currentRank?.leaguePoints ?? 0
-    const seasonPeakRank = selectedAccount?.peakedRank ?? summary?.seasonPeak?.rank ?? null
-    const seasonPeakLp = selectedAccount?.peakedLp ?? summary?.seasonPeak?.leaguePoints ?? 0
-    const allTimePeakRank = selectedAccount?.peakedRank ?? summary?.allTimePeak?.rank ?? null
-    const allTimePeakLp = selectedAccount?.peakedLp ?? summary?.allTimePeak?.leaguePoints ?? 0
+    const seasonPeakRank = summary?.seasonPeak?.rank ?? null
+    const seasonPeakLp = summary?.seasonPeak?.leaguePoints ?? 0
+    const allTimePeakRank = summary?.allTimePeak?.rank ?? null
+    const allTimePeakLp = summary?.allTimePeak?.leaguePoints ?? 0
     const wins = selectedAccount?.wins ?? 0
     const losses = selectedAccount?.losses ?? 0
     const totalGames = wins + losses
