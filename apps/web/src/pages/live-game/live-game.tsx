@@ -59,15 +59,15 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                     <TextField isRequired name="game_name" className="flex flex-col gap-2">
                         <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Game Name</Label>
-                        <Input placeholder="Faker" className="bg-pb-graymid border border-white/5 h-14 rounded-2xl px-4 font-bold text-white outline-none focus:border-brand-500/50 transition-all shadow-xl" />
+                        <Input placeholder="Faker" className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all" />
                         <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
                     <TextField isRequired name="tag_line" className="flex flex-col gap-2">
                         <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
                         <div className="relative">
-                            <span className="absolute left-4 top-1/2 -translate-y-1/2 text-white/20 font-bold z-10">#</span>
-                            <Input placeholder="KR1" className="bg-pb-graymid border border-white/5 h-14 rounded-2xl pl-8 pr-4 font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all shadow-xl w-full" />
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20 text-sm font-bold z-10">#</span>
+                            <Input placeholder="KR1" className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full" />
                         </div>
                         <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
@@ -89,7 +89,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                         <input type="hidden" name="region" value={region ?? ''} />
                     </div>
                 </div>
-                <Button type="submit" className="w-full h-14 bg-brand-500 text-white font-black uppercase italic tracking-widest shadow-[0_0_30px_rgba(173,92,255,0.4)] rounded-2xl hover:scale-[1.02] active:scale-95 transition-all">Check Live Game</Button>
+                <Button type="submit" className="w-full h-10 bg-brand-500 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all">Check Live Game</Button>
             </Form>
         </div>
     )
