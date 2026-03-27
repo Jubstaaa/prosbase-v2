@@ -3,6 +3,7 @@ import {
     players, playerNationalities,
     teams, leagues, teamLeagues,
     summoners,
+    playerPentakillVideos,
 } from '@prosbase/db'
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
@@ -309,6 +310,34 @@ export async function getPlayerOverviewBySlug(slug: string) {
         },
         placementsByAccount,
         accounts,
+    }
+}
+
+export async function getPlayerPentakillsBySlug(slug: string) {
+    const player = await db.query.players.findFirst({
+        where: eq(players.slug, slug),
+        columns: {
+            id: true,
+        },
+    })
+
+    if (!player) return null
+
+    const rows = await db
+        .select({
+            id: playerPentakillVideos.id,
+            championId: playerPentakillVideos.championId,
+            url: playerPentakillVideos.url,
+            createdAt: playerPentakillVideos.createdAt,
+            updatedAt: playerPentakillVideos.updatedAt,
+        })
+        .from(playerPentakillVideos)
+        .where(eq(playerPentakillVideos.playerId, player.id))
+        .orderBy(desc(playerPentakillVideos.createdAt), desc(playerPentakillVideos.id))
+
+    return {
+        data: rows,
+        total: rows.length,
     }
 }
 

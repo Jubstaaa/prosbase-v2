@@ -99,6 +99,35 @@ export const adminApi = {
             credentials: 'include',
         }).then(res => res.json())
     },
+
+    getPentakillVideos: (params: { page?: number; limit?: number; search?: string }) => {
+        const q = new URLSearchParams(params as any).toString()
+        return fetch(`${API_URL}/admin/pentakill-videos?${q}`, {
+            credentials: 'include',
+        }).then(res => res.json())
+    },
+
+    createPentakillVideo: (data: { playerId: number; championId: number; url: string }) =>
+        fetch(`${API_URL}/admin/pentakill-videos`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    updatePentakillVideo: (id: number, data: { playerId: number; championId: number; url: string }) =>
+        fetch(`${API_URL}/admin/pentakill-videos/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    deletePentakillVideo: (id: number) =>
+        fetch(`${API_URL}/admin/pentakill-videos/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+        }).then(res => res.json()),
 }
 
 export const api = {
@@ -109,6 +138,7 @@ export const api = {
     },
     player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
     playerOverview: (slug: string) => fetch(`${API_URL}/players/${slug}/overview`).then(res => res.json()),
+    playerPentakills: (slug: string) => fetch(`${API_URL}/players/${slug}/pentakills`).then(res => res.json()),
 
     // Teams & Leagues
     leagues: (params?: any) => {

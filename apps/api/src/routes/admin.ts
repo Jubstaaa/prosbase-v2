@@ -3,7 +3,7 @@ import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, matchInfo } from '@prosbase/db/schema'
+import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, gte, ilike } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 
@@ -260,4 +260,113 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
         console.error('[Admin] Pentakills error:', error)
         return c.json({ error: 'Failed to fetch pentakills' }, 500)
     }
+})
+
+adminRoute.get('/pentakill-videos', adminAuth, async (c) => {
+    const page = parseInt(c.req.query('page') ?? '1')
+    const limit = parseInt(c.req.query('limit') ?? '50')
+    const offset = (page - 1) * limit
+    const search = c.req.query('search')
+
+    const whereClause = search
+        ? ilike(players.rosterName, `%${search}%`)
+        : undefined
+
+    try {
+        const [rows, [{ total }]] = await Promise.all([
+            db
+                .select({
+                    id: playerPentakillVideos.id,
+                    url: playerPentakillVideos.url,
+                    championId: playerPentakillVideos.championId,
+                    createdAt: playerPentakillVideos.createdAt,
+                    updatedAt: playerPentakillVideos.updatedAt,
+                    playerId: players.id,
+                    playerSlug: players.slug,
+                    playerRosterName: players.rosterName,
+                    playerPhoto: players.photo,
+                })
+                .from(playerPentakillVideos)
+                .innerJoin(players, eq(playerPentakillVideos.playerId, players.id))
+                .where(whereClause)
+                .orderBy(desc(playerPentakillVideos.createdAt), desc(playerPentakillVideos.id))
+                .limit(limit)
+                .offset(offset),
+            db
+                .select({ total: sql<number>`count(*)` })
+                .from(playerPentakillVideos)
+                .innerJoin(players, eq(playerPentakillVideos.playerId, players.id))
+                .where(whereClause),
+        ])
+
+        return c.json({
+            data: rows,
+            pagination: {
+                page,
+                limit,
+                total: Number(total),
+                totalPages: Math.ceil(Number(total) / limit),
+            },
+        })
+    } catch (error) {
+        console.error('[Admin] Pentakill videos error:', error)
+        return c.json({ error: 'Failed to fetch pentakill videos' }, 500)
+    }
+})
+
+adminRoute.post('/pentakill-videos', adminAuth, async (c) => {
+    const body = await c.req.json<{ playerId?: number; championId?: number; url?: string }>()
+
+    if (!body.playerId || !body.championId || !body.url?.trim()) {
+        return c.json({ error: 'playerId, championId and url are required' }, 400)
+    }
+
+    const [created] = await db.insert(playerPentakillVideos).values({
+        playerId: body.playerId,
+        championId: body.championId,
+        url: body.url.trim(),
+    }).returning()
+
+    return c.json(created, 201)
+})
+
+adminRoute.patch('/pentakill-videos/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const body = await c.req.json<{ playerId?: number; championId?: number; url?: string }>()
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    if (!body.playerId || !body.championId || !body.url?.trim()) {
+        return c.json({ error: 'playerId, championId and url are required' }, 400)
+    }
+
+    const [updated] = await db.update(playerPentakillVideos)
+        .set({
+            playerId: body.playerId,
+            championId: body.championId,
+            url: body.url.trim(),
+            updatedAt: new Date(),
+        })
+        .where(eq(playerPentakillVideos.id, id))
+        .returning()
+
+    if (!updated) {
+        return c.json({ error: 'Pentakill video not found' }, 404)
+    }
+
+    return c.json(updated)
+})
+
+adminRoute.delete('/pentakill-videos/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    await db.delete(playerPentakillVideos).where(eq(playerPentakillVideos.id, id))
+
+    return c.json({ success: true })
 })

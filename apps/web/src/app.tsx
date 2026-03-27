@@ -23,6 +23,7 @@ import { DashboardOverviewPage } from './pages/dashboard/overview.tsx'
 import { DashboardSummonersPage } from './pages/dashboard/summoners.tsx'
 import { DashboardAssignPage } from './pages/dashboard/assign.tsx'
 import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
+import { DashboardPentakillVideosPage } from './pages/dashboard/pentakill-videos.tsx'
 
 const router = createBrowserRouter([
     {
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
                     { path: 'summoners', element: <DashboardSummonersPage /> },
                     { path: 'assign', element: <DashboardAssignPage /> },
                     { path: 'pentakills', element: <DashboardPentakillsPage /> },
+                    { path: 'pentakill-videos', element: <DashboardPentakillVideosPage /> },
                 ],
             },
         ],

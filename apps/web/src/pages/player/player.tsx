@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { fetchChampions, getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo, timeAgo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -15,11 +15,12 @@ import { PlayerProbuilds } from '@/components/player-probuilds.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 
-type PlayerTab = 'overview' | 'probuilds' | 'live-game'
+type PlayerTab = 'overview' | 'probuilds' | 'pentakills' | 'live-game'
 
 const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
     { id: 'overview', label: 'Overview' },
     { id: 'probuilds', label: 'Probuilds', icon: 'probuilds' },
+    { id: 'pentakills', label: 'Pentakills' },
     { id: 'live-game', label: 'Live Game' },
 ]
 
@@ -100,6 +101,7 @@ export function PlayerPage() {
 
                     {activeTab === 'overview' && hasSummoners && <PlayerOverviewTab player={player} overview={overview} />}
                     {activeTab === 'probuilds' && hasSummoners && <PlayerProbuilds playerSlug={player.slug} />}
+                    {activeTab === 'pentakills' && hasSummoners && <PlayerPentakillsTab playerSlug={player.slug} />}
                     {activeTab === 'live-game' && liveGame && (
                         <LiveGamePanel
                             queryKey={['player-live-game', slug]}
@@ -527,6 +529,119 @@ function PlayerStreamCard({ stream }: { stream: any }) {
                 className="w-full aspect-video"
                 allowFullScreen
             />
+        </div>
+    )
+}
+
+function extractYoutubeId(url: string) {
+    try {
+        const parsed = new URL(url)
+        if (parsed.hostname.includes('youtu.be')) {
+            return parsed.pathname.replace('/', '')
+        }
+        if (parsed.pathname.startsWith('/shorts/')) {
+            return parsed.pathname.split('/')[2] ?? null
+        }
+        return parsed.searchParams.get('v')
+    } catch {
+        return null
+    }
+}
+
+function PlayerPentakillsTab({ playerSlug }: { playerSlug: string }) {
+    const { data: championData } = useQuery({
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
+    const { data, isLoading } = useQuery({
+        queryKey: ['player-pentakills', playerSlug],
+        queryFn: () => api.playerPentakills(playerSlug),
+        staleTime: 120_000,
+    })
+
+    const rows = data?.data ?? []
+
+    if (isLoading) {
+        return (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                {Array.from({ length: 4 }).map((_, idx) => (
+                    <div key={idx} className="rounded-[28px] border border-white/5 bg-pb-graymid p-5">
+                        <div className="aspect-video rounded-2xl bg-white/5 animate-pulse" />
+                        <div className="mt-4 h-4 w-40 rounded bg-white/5 animate-pulse" />
+                        <div className="mt-2 h-3 w-24 rounded bg-white/5 animate-pulse" />
+                    </div>
+                ))}
+            </div>
+        )
+    }
+
+    if (rows.length === 0) {
+        return (
+            <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
+                <h2 className="text-lg font-bold">Pentakills</h2>
+                <p className="mt-2 text-sm text-white/40">No pentakill videos available for this player yet.</p>
+            </div>
+        )
+    }
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {rows.map((row: any) => {
+                const champion = championData
+                    ? Object.values(championData).find((item) => Number(item.key) === row.championId)
+                    : null
+                const youtubeId = extractYoutubeId(row.url)
+                const thumbnail = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null
+
+                return (
+                    <a
+                        key={row.id}
+                        href={row.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="group rounded-[28px] border border-white/5 bg-pb-graymid p-5 transition-colors hover:border-brand-500/40"
+                    >
+                        <div className="relative aspect-video overflow-hidden rounded-2xl bg-pb-graydark border border-white/5">
+                            {thumbnail ? (
+                                <img
+                                    src={thumbnail}
+                                    alt={champion?.name ?? 'Pentakill video'}
+                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
+                                    Video
+                                </div>
+                            )}
+                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+                        </div>
+
+                        <div className="mt-4 flex items-center justify-between gap-4">
+                            <div className="min-w-0">
+                                <div className="text-sm font-bold text-white truncate">Pentakill Highlight</div>
+                                <div className="mt-1 flex items-center gap-2 text-xs text-white/50">
+                                    {champion ? (
+                                        <>
+                                            <img
+                                                src={getChampionIcon(champion.image.full)}
+                                                alt={champion.name}
+                                                className="w-5 h-5 rounded-md object-cover"
+                                            />
+                                            <span>{champion.name}</span>
+                                        </>
+                                    ) : (
+                                        <span>Champion #{row.championId}</span>
+                                    )}
+                                </div>
+                            </div>
+
+                            <span className="text-xs font-bold uppercase tracking-wide text-brand-500">Watch</span>
+                        </div>
+                    </a>
+                )
+            })}
         </div>
     )
 }

@@ -103,63 +103,63 @@ export function DashboardPentakillsPage() {
                             const champion = getChampion(row.championId)
 
                             return (
-                            <div
-                                key={`${row.summonerId}-${row.createdAt}-${idx}`}
-                                className={`flex items-center min-h-[52px] border-b border-white/5 last:border-0 px-4 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
-                            >
-                                <div className="flex-1 min-w-0 py-2">
-                                    {row.playerSlug ? (
-                                        <Link to={`/player/${row.playerSlug}`} className="flex items-center gap-2.5 min-w-0 group">
-                                            <img
-                                                src={getPlayerImage(row.playerPhoto)}
-                                                alt={row.playerRosterName ?? row.summonerGameName}
-                                                className="w-8 h-8 object-cover rounded-lg bg-[#151515] flex-shrink-0"
-                                            />
-                                            <div className="min-w-0">
-                                                <div className="text-sm font-bold text-white group-hover:text-brand-500 truncate">
-                                                    {row.playerRosterName ?? row.summonerGameName}
+                                <div
+                                    key={`${row.summonerId}-${row.createdAt}-${idx}`}
+                                    className={`flex items-center min-h-[52px] border-b border-white/5 last:border-0 px-4 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
+                                >
+                                    <div className="flex-1 min-w-0 py-2">
+                                        {row.playerSlug ? (
+                                            <Link to={`/player/${row.playerSlug}`} className="flex items-center gap-2.5 min-w-0 group">
+                                                <img
+                                                    src={getPlayerImage(row.playerPhoto)}
+                                                    alt={row.playerRosterName ?? row.summonerGameName}
+                                                    className="w-8 h-8 object-cover rounded-lg bg-[#151515] flex-shrink-0"
+                                                />
+                                                <div className="min-w-0">
+                                                    <div className="text-sm font-bold text-white group-hover:text-brand-500 truncate">
+                                                        {row.playerRosterName ?? row.summonerGameName}
+                                                    </div>
+                                                    <div className="text-xs text-white/50 truncate">
+                                                        {row.summonerGameName}
+                                                        <span className="text-white/40">#{row.summonerTagLine}</span>
+                                                    </div>
                                                 </div>
-                                                <div className="text-xs text-white/50 truncate">
+                                            </Link>
+                                        ) : (
+                                            <>
+                                                <div className="text-sm font-bold truncate">
                                                     {row.summonerGameName}
                                                     <span className="text-white/40">#{row.summonerTagLine}</span>
                                                 </div>
-                                            </div>
-                                        </Link>
-                                    ) : (
-                                        <>
-                                            <div className="text-sm font-bold truncate">
-                                                {row.summonerGameName}
-                                                <span className="text-white/40">#{row.summonerTagLine}</span>
-                                            </div>
-                                            <div className="text-xs text-white/50 truncate">No player assigned</div>
-                                        </>
-                                    )}
-                                </div>
+                                                <div className="text-xs text-white/50 truncate">No player assigned</div>
+                                            </>
+                                        )}
+                                    </div>
 
-                                <div className="w-[180px] shrink-0 py-2">
-                                    {champion ? (
-                                        <div className="flex items-center gap-2.5">
-                                            <img
-                                                src={getChampionIcon(champion.image.full)}
-                                                alt={champion.name}
-                                                className="w-8 h-8 rounded-lg object-cover"
-                                            />
-                                            <div className="text-sm font-bold truncate">{champion.name}</div>
-                                        </div>
-                                    ) : (
-                                        <div className="text-xs text-white/50">#{row.championId}</div>
-                                    )}
+                                    <div className="w-[180px] shrink-0 py-2">
+                                        {champion ? (
+                                            <div className="flex items-center gap-2.5">
+                                                <img
+                                                    src={getChampionIcon(champion.image.full)}
+                                                    alt={champion.name}
+                                                    className="w-8 h-8 rounded-lg object-cover"
+                                                />
+                                                <div className="text-sm font-bold truncate">{champion.name}</div>
+                                            </div>
+                                        ) : (
+                                            <div className="text-xs text-white/50">#{row.championId}</div>
+                                        )}
+                                    </div>
+                                    <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">{row.kills}/{row.deaths}/{row.assists}</div>
+                                    <div className="w-[100px] shrink-0">
+                                        <span className="inline-flex px-2 py-1 rounded bg-yellow-500/20 text-yellow-400 text-xs font-bold">
+                                            {row.pentaKills}x
+                                        </span>
+                                    </div>
+                                    <div className="w-[190px] shrink-0 text-xs text-white/50">
+                                        {formatDate(new Date(row.createdAt).getTime())}
+                                    </div>
                                 </div>
-                                <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">{row.kills}/{row.deaths}/{row.assists}</div>
-                                <div className="w-[100px] shrink-0">
-                                    <span className="inline-flex px-2 py-1 rounded bg-yellow-500/20 text-yellow-400 text-xs font-bold">
-                                        {row.pentaKills}x
-                                    </span>
-                                </div>
-                                <div className="w-[190px] shrink-0 text-xs text-white/50">
-                                    {formatDate(new Date(row.createdAt).getTime())}
-                                </div>
-                            </div>
                             )
                         })}
                     </div>

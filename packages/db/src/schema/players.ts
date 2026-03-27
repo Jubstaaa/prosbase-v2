@@ -39,10 +39,24 @@ export const playerSocialLinks = pgTable('player_social_links', {
     uniqueIndex('player_social_unique_idx').on(table.playerId, table.platform),
 ])
 
+export const playerPentakillVideos = pgTable('player_pentakill_videos', {
+    id: serial('id').primaryKey(),
+    playerId: integer('player_id').references(() => players.id, { onDelete: 'cascade' }).notNull(),
+    championId: integer('champion_id').notNull(),
+    url: varchar('url', { length: 512 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at'),
+}, (table) => [
+    index('player_pentakill_videos_player_idx').on(table.playerId),
+    index('player_pentakill_videos_champion_idx').on(table.championId),
+    uniqueIndex('player_pentakill_videos_unique_idx').on(table.playerId, table.championId, table.url),
+])
+
 export const playersRelations = relations(players, ({ one, many }) => ({
     team: one(teams, { fields: [players.teamId], references: [teams.id] }),
     socialLinks: many(playerSocialLinks),
     nationalities: many(playerNationalities),
+    pentakillVideos: many(playerPentakillVideos),
 }))
 
 export const playerNationalitiesRelations = relations(playerNationalities, ({ one }) => ({
@@ -51,4 +65,8 @@ export const playerNationalitiesRelations = relations(playerNationalities, ({ on
 
 export const playerSocialLinksRelations = relations(playerSocialLinks, ({ one }) => ({
     player: one(players, { fields: [playerSocialLinks.playerId], references: [players.id] }),
+}))
+
+export const playerPentakillVideosRelations = relations(playerPentakillVideos, ({ one }) => ({
+    player: one(players, { fields: [playerPentakillVideos.playerId], references: [players.id] }),
 }))

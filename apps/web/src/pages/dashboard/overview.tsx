@@ -5,15 +5,16 @@ const cards = [
     { to: '/dashboard/summoners', title: 'Summoners', desc: 'Add and sync summoners from Riot API' },
     { to: '/dashboard/assign', title: 'Assign Players', desc: 'Link summoners to pro players' },
     { to: '/dashboard/pentakills', title: 'Pentakills', desc: 'View matches with pentakills' },
+    { to: '/dashboard/pentakill-videos', title: 'Pentakill Videos', desc: 'Manage YouTube highlight entries for players' },
 ]
 
 export function DashboardOverviewPage() {
     return (
         <PageContent
             title="Dashboard"
-            subtitle="Admin tools for summoner onboarding, matching, and pentakill monitoring"
+            subtitle="Admin tools for summoner onboarding, matching, pentakill monitoring, and video management"
         >
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
                 {cards.map(card => (
                     <Link
                         key={card.to}
