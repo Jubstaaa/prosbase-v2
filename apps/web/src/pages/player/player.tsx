@@ -446,9 +446,28 @@ function InfoCard({ label, value }: { label: string; value: string }) {
 }
 
 function PlacementCard({ label, value }: { label: string; value?: number | null }) {
+    const normalizedLabel = label.toLowerCase()
+    const [rolePart, countryPart] = label.split('/')
+    const isCountry = /^[A-Z]{2,3}$/.test(label)
+    const isRole = ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(normalizedLabel)
+    const isRoleCountry = Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart?.toLowerCase())
+    const isRegion = ['EUW', 'EUNE', 'NA', 'KR', 'TR', 'BR', 'JP', 'LAS', 'LAN', 'OCE', 'RU', 'PH', 'SG', 'TH', 'TW', 'VN'].includes(label.toUpperCase())
+
     return (
         <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
             <div className="flex gap-1 items-center">
+                {isRoleCountry ? (
+                    <>
+                        <RoleIcon role={rolePart} className="w-4 h-4 text-white" />
+                        <Flag code={countryPart} className="!w-5 !h-3.5" />
+                    </>
+                ) : isRole ? (
+                    <RoleIcon role={label} className="w-4 h-4 text-white" />
+                ) : isCountry ? (
+                    <Flag code={label} className="!w-5 !h-3.5" />
+                ) : isRegion ? (
+                    <Icon type="leagues" className="w-4 h-4 text-white" />
+                ) : null}
                 <span>{label}</span>
                 <span className="font-medium">#{value ?? '-'}</span>
             </div>
