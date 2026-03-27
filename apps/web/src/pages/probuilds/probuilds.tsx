@@ -1,176 +1,18 @@
-import { useState, useCallback, useMemo } from 'react'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { sortBy } from 'lodash-es'
-import { SUMMONER_REGIONS } from '@prosbase/types'
-import { api } from '@/lib/api.ts'
-import { dd, fetchChampions } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/utils.ts'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { EmptyState } from '@/components/empty-state.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
-import { Icon } from '@/components/icons.tsx'
 import { PageContent } from '@/components/page-content.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
-import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { ProbuildsFeed } from '@/components/probuilds-feed.tsx'
 
 export function ProbuildsPage() {
-    const [filters, setFilters] = useState<Record<string, any>>({})
-
-    const { data: champData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
-
-    const { data: runes } = useRunes()
-
-    const champions = useMemo(
-        () => sortBy(Object.values(champData ?? {}), 'name'),
-        [champData],
-    )
-
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
-        queryKey: ['probuilds', filters],
-        queryFn: ({ pageParam = 1 }) => api.probuilds({
-            ...filters,
-            page: String(pageParam),
-            limit: '20',
-        }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
-        },
-    })
-
-    const items = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
-
-    const handleFilterChange = useCallback((key: string, value: any) => {
-        setFilters((prev) => {
-            const next = { ...prev }
-            if (value === undefined || value === '' || value === null) delete next[key]
-            else next[key] = value
-            return next
-        })
-    }, [])
-
-    const roles = ['top', 'jungle', 'mid', 'bot', 'support']
-
-    if (isError) return <ErrorMessage />
-
-    const filterContent = (
-        <div className="w-full flex flex-col gap-2.5">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <button
-                    onClick={() => handleFilterChange('region', null)}
-                    className={cn(
-                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                        !filters.region && 'text-brand-500 !opacity-100'
-                    )}
-                >
-                    <Icon type="leagues" className="h-5 w-5" />
-                    ALL
-                </button>
-                {[...SUMMONER_REGIONS].map((r) => (
-                    <button
-                        key={r.code}
-                        onClick={() => handleFilterChange('region', filters.region === r.code ? null : r.code)}
-                        className={cn(
-                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                            filters.region === r.code && 'text-brand-500 !opacity-100'
-                        )}
-                    >
-                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
-                        {r.code}
-                    </button>
-                ))}
-            </div>
-
-            <div className="flex items-center gap-2.5">
-                <AsyncSelect
-                    queryKey="champion-filter"
-                    placeholder="All Champions"
-                    value={filters.championId ?? null}
-                    onChange={(value) => handleFilterChange('championId', value)}
-                    className="min-w-[220px]"
-                    loadOptions={async ({ search }) => {
-                        const q = search.trim().toLowerCase()
-                        return champions
-                            .filter((champion) => !q || champion.name.toLowerCase().includes(q))
-                            .map((champion) => ({
-                                value: champion.key,
-                                label: champion.name,
-                                imageUrl: dd.images.champion(champion.image.full),
-                            }))
-                    }}
-                />
-
-                <div className="flex rounded-xl overflow-hidden border border-white/5">
-                    {roles.map((role) => (
-                        <button
-                            key={role}
-                            onClick={() => handleFilterChange('role', filters.role === role ? null : role)}
-                            className={cn(
-                                'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                                filters.role === role ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
-                            )}
-                        >
-                            <RoleIcon role={role} className="h-4 w-4" />
-                        </button>
-                    ))}
-                </div>
-            </div>
-        </div>
-    )
-
     return (
         <PageContent
             title="Probuilds"
             subtitle="Latest builds from professional players"
-            filters={filterContent}
         >
-            {isLoading && (
-                <div className="flex justify-center py-10">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-
-            {items.length > 0 && (
-                <VirtualList
-                    items={items}
-                    estimateSize={72}
-                    renderItem={(build: any) => (
-                        <div className="pb-2.5">
-                            <ProbuildRow build={build} runes={runes ?? []} />
-                        </div>
-                    )}
-                />
-            )}
-
-            {items.length === 0 && !isLoading && (
-                <EmptyState message="No builds found" icon="probuilds" />
-            )}
-
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-
-            <div ref={ref} className="h-1" />
+            <ProbuildsFeed
+                queryKey="probuilds-page"
+                emptyMessage="No builds found"
+                showChampionFilter
+                useVirtualList
+            />
         </PageContent>
     )
 }
