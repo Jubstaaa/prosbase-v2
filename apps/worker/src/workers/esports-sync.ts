@@ -256,7 +256,7 @@ export const esportsSyncWorker = new Worker(
                 const short = l['League Short'] || null
                 const region = l.Region || null
                 const level = l.Level || null
-                const isOfficial = l.IsOfficial === 'Yes' || l.IsOfficial === '1'
+                const isOfficial = !!l.IsOfficial
                 const [league] = await db.insert(leagues).values({
                     name, shortName: short,
                     slug: slugify(short || name),
