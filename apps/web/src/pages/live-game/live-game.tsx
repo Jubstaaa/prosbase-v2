@@ -22,7 +22,7 @@ export function LiveGamePage() {
             queryKey={['live-game', gameName, tagLine, region]}
             queryFn={() => api.liveGame(region, gameName, tagLine)}
             regionLabel={region}
-            emptyMessage="Summoner is not currently in battle"
+            emptyMessage="Summoner is not currently in a ranked solo game"
         />
     )
 }

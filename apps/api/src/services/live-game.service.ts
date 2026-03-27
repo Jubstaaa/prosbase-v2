@@ -1,6 +1,7 @@
 import { db, summoners, players } from '@prosbase/db'
 import { eq, and } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
+import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
 export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
     const summoner = await db.query.summoners.findFirst({
@@ -16,6 +17,7 @@ export async function checkLiveGame(region: string, gameName: string, tagLine: s
     try {
         const activeGame = await getActiveGame(summoner.id, summoner.region)
         if (!activeGame) return null
+        if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
 
         const participants = await Promise.all(activeGame.participants.map(async (p: any) => {
             const dbSummoner = await db.query.summoners.findFirst({
