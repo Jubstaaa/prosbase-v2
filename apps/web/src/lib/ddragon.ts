@@ -57,7 +57,7 @@ export function getChampionIcon(full: string): string {
 }
 
 export function getProfileIconUrl(iconId: number): string {
-    return `https://ddragon.leagueoflegends.com/cdn/${currentVersion}/img/profileicon/${iconId}.png`
+    return `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${iconId}.jpg`
 }
 
 export function getChampionSplash(id: string): string {
