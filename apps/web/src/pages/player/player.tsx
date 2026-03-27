@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
-import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
+import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo, timeAgo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
@@ -197,24 +197,14 @@ function PlayerHero({ player }: { player: any }) {
 
 function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
+    const selectedAccountId = overview?.summary?.selectedAccountId
+    const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId) ?? overview?.accounts?.[0]
 
     return (
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
             <div className="flex flex-col gap-6">
                 <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
-                    <div className="flex items-center justify-between gap-3 mb-5">
-                        <div>
-                            <h2 className="text-lg font-bold">Overview</h2>
-                            <p className="text-sm text-white/40">General profile details and connected team context</p>
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                        <StatCard label="Real Name" value={player.realName || '-'} />
-                        <StatCard label="Nationality" value={player.nationalities?.map((n: any) => n.code).join(', ') || '-'} />
-                        <StatCard label="Current Team" value={player.team?.name || 'Free Agent'} />
-                        <StatCard label="Current League" value={player.leagues?.[0]?.name || '-'} />
-                    </div>
+                    <OverviewSummaryCard player={player} overview={overview} selectedAccount={selectedAccount} />
                 </div>
 
                 <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
@@ -241,6 +231,85 @@ function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }
 
             <div className="flex flex-col gap-6">
                 <PlayerStreamCard stream={player.stream} />
+            </div>
+        </div>
+    )
+}
+
+function OverviewSummaryCard({ player, overview, selectedAccount }: { player: any; overview?: any; selectedAccount?: any }) {
+    const summary = overview?.summary
+    const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
+    const currentRank = summary?.currentRank?.rank ?? null
+    const currentLp = summary?.currentRank?.leaguePoints ?? 0
+    const seasonPeakRank = summary?.seasonPeak?.rank ?? null
+    const seasonPeakLp = summary?.seasonPeak?.leaguePoints ?? 0
+    const allTimePeakRank = summary?.allTimePeak?.rank ?? null
+    const allTimePeakLp = summary?.allTimePeak?.leaguePoints ?? 0
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                    {selectedAccount?.profileIcon ? (
+                        <img
+                            src={`https://cdn.prosbase.com/profileicon/${selectedAccount.profileIcon}.webp`}
+                            alt={accountLabel ?? player.rosterName}
+                            className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
+                        />
+                    ) : (
+                        <div className="w-16 h-16 rounded-xl bg-pb-graydark border border-white/5" />
+                    )}
+
+                    <div className="min-w-0">
+                        <div className="text-xl font-bold truncate">
+                            {player.rosterName}
+                            {player.realName ? ` (${player.realName})` : ''}
+                        </div>
+                        <div className="text-xs font-medium tracking-wide uppercase text-white/55">
+                            Ranked Overview
+                        </div>
+                        {accountLabel && (
+                            <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-white/70">
+                                <span>{accountLabel}</span>
+                                <span className="text-brand-500">{selectedAccount.region}</span>
+                            </div>
+                        )}
+                    </div>
+                </div>
+
+                <div className="flex flex-col items-start lg:items-end gap-2">
+                    <div className="flex items-center gap-3">
+                        <img
+                            src={getRankImage(currentRank)}
+                            alt={currentRank ?? 'Unranked'}
+                            className="w-10 h-10 object-contain"
+                        />
+                        <div className="flex flex-col">
+                            <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/35">Current Rank</span>
+                            <span className="text-sm font-bold text-[#65e2f3]">{formatRank(currentRank)}</span>
+                            <span className="text-xs font-semibold text-white/70">{currentLp} LP</span>
+                        </div>
+                    </div>
+                    {summary?.lastUpdated && (
+                        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/35">
+                            Updated {timeAgo(summary.lastUpdated)}
+                        </span>
+                    )}
+                </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
+                <StatCard label="Current Rank" value={`${formatRank(currentRank)} ${currentLp} LP`} />
+                <StatCard label="Season Peak" value={`${formatRank(seasonPeakRank)} ${seasonPeakLp} LP`} />
+                <StatCard label="All Time Peak" value={`${formatRank(allTimePeakRank)} ${allTimePeakLp} LP`} />
+                <StatCard label="Win Rate" value={summary ? `${summary.winRate}% • ${summary.totalWins}W ${summary.totalLosses}L` : '-'} />
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <InfoCard label="Nationality" value={player.nationalities?.map((n: any) => n.code).join(', ') || '-'} />
+                <InfoCard label="Current Team" value={player.team?.name || 'Free Agent'} />
+                <InfoCard label="Current League" value={player.leagues?.[0]?.name || '-'} />
+                <InfoCard label="Role" value={String(player.role ?? '-').toUpperCase()} />
             </div>
         </div>
     )

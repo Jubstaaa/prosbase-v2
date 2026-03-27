@@ -10,12 +10,13 @@ probuildsRoute.get('/', cache(60, (c) => {
     return `probuilds:${q.championId || 'all'}:${q.playerSlug || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.page || '1'}:${q.limit || '20'}`
 }), async (c) => {
     const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
+    const playerSlug = c.req.query('playerSlug') || undefined
     const role = c.req.query('role') || undefined
     const region = c.req.query('region') || undefined
     const page = Math.max(1, Number(c.req.query('page') || '1'))
     const limit = Math.min(200, Math.max(1, Number(c.req.query('limit') || '20')))
 
-    const { data, total } = await getProbuilds({ championId, role, region, page, limit })
+    const { data, total } = await getProbuilds({ championId, playerSlug, role, region, page, limit })
     return c.json(paginatedResponse(data, total, page, limit))
 })
 
