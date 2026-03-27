@@ -29,6 +29,6 @@ jobs:
 
             docker compose build
             docker container prune -f
-            docker compose run --rm api bun run db:push --force
+            docker compose run --rm migrate
             docker compose up -d --remove-orphans
             docker image prune -f
