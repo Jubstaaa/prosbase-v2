@@ -197,35 +197,30 @@ function PlayerHero({ player }: { player: any }) {
 
 function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
-    const selectedAccountId = overview?.summary?.selectedAccountId
-    const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId) ?? overview?.accounts?.[0]
+    const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
+    const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
+
+    useEffect(() => {
+        setSelectedAccountId(defaultAccountId)
+    }, [defaultAccountId])
+
+    const selectedSummoner = sortedAccounts.find((account: any) => account.id === selectedAccountId) ?? sortedAccounts[0] ?? null
+    const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId)
+        ?? overview?.accounts?.find((account: any) => account.id === selectedSummoner?.id)
+        ?? overview?.accounts?.[0]
 
     return (
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
             <div className="flex flex-col gap-6">
                 <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
-                    <OverviewSummaryCard player={player} overview={overview} selectedAccount={selectedAccount} />
-                </div>
-
-                <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
-                    <div className="mb-5">
-                        <h2 className="text-lg font-bold">Accounts</h2>
-                        <p className="text-sm text-white/40">Tracked ranked accounts connected to this player</p>
-                    </div>
-
-                    <div className="flex flex-col gap-3">
-                        {sortedAccounts.length > 0 ? (
-                            sortedAccounts.map((summoner: any) => (
-                                <SummonerCard
-                                    key={summoner.id}
-                                    summoner={summoner}
-                                    overviewAccount={overview?.accounts?.find((account: any) => account.id === summoner.id)}
-                                />
-                            ))
-                        ) : (
-                            <div className="text-sm text-white/40">No connected accounts yet.</div>
-                        )}
-                    </div>
+                    <OverviewSummaryCard
+                        player={player}
+                        overview={overview}
+                        sortedAccounts={sortedAccounts}
+                        selectedSummoner={selectedSummoner}
+                        selectedAccount={selectedAccount}
+                        onSelectAccount={setSelectedAccountId}
+                    />
                 </div>
             </div>
 
@@ -236,23 +231,45 @@ function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }
     )
 }
 
-function OverviewSummaryCard({ player, overview, selectedAccount }: { player: any; overview?: any; selectedAccount?: any }) {
+function OverviewSummaryCard({
+    player,
+    overview,
+    sortedAccounts,
+    selectedSummoner,
+    selectedAccount,
+    onSelectAccount,
+}: {
+    player: any
+    overview?: any
+    sortedAccounts: any[]
+    selectedSummoner?: any
+    selectedAccount?: any
+    onSelectAccount: (accountId: string) => void
+}) {
     const summary = overview?.summary
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
-    const currentRank = summary?.currentRank?.rank ?? null
-    const currentLp = summary?.currentRank?.leaguePoints ?? 0
-    const seasonPeakRank = summary?.seasonPeak?.rank ?? null
-    const seasonPeakLp = summary?.seasonPeak?.leaguePoints ?? 0
-    const allTimePeakRank = summary?.allTimePeak?.rank ?? null
-    const allTimePeakLp = summary?.allTimePeak?.leaguePoints ?? 0
+    const currentRank = selectedAccount?.rank ?? summary?.currentRank?.rank ?? null
+    const currentLp = selectedAccount?.leaguePoints ?? summary?.currentRank?.leaguePoints ?? 0
+    const seasonPeakRank = selectedAccount?.peakedRank ?? summary?.seasonPeak?.rank ?? null
+    const seasonPeakLp = selectedAccount?.peakedLp ?? summary?.seasonPeak?.leaguePoints ?? 0
+    const allTimePeakRank = selectedAccount?.peakedRank ?? summary?.allTimePeak?.rank ?? null
+    const allTimePeakLp = selectedAccount?.peakedLp ?? summary?.allTimePeak?.leaguePoints ?? 0
+    const wins = selectedAccount?.wins ?? 0
+    const losses = selectedAccount?.losses ?? 0
+    const totalGames = wins + losses
+    const winRate = totalGames > 0 ? Math.floor((wins / totalGames) * 100) : 0
+    const placements = selectedAccount ? overview?.placementsByAccount?.[selectedAccount.id] : null
+    const roleLabel = selectedAccount?.role ? String(selectedAccount.role).toLowerCase() : String(player.role ?? '-').toLowerCase()
+    const countryLabel = selectedAccount?.countryCode ?? player.nationalities?.[0]?.code ?? '-'
+    const regionLabel = placements?.region?.label ?? selectedAccount?.region ?? '-'
 
     return (
         <div className="flex flex-col gap-6">
-            <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                    {selectedAccount?.profileIcon ? (
+                    {selectedSummoner?.profileIcon ? (
                         <img
-                            src={`https://cdn.prosbase.com/profileicon/${selectedAccount.profileIcon}.webp`}
+                            src={`https://cdn.prosbase.com/profileicon/${selectedSummoner.profileIcon}.webp`}
                             alt={accountLabel ?? player.rosterName}
                             className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
                         />
@@ -266,50 +283,154 @@ function OverviewSummaryCard({ player, overview, selectedAccount }: { player: an
                             {player.realName ? ` (${player.realName})` : ''}
                         </div>
                         <div className="text-xs font-medium tracking-wide uppercase text-white/55">
-                            Ranked Overview
+                            Player Ranked Overview
                         </div>
-                        {accountLabel && (
-                            <div className="mt-2 flex items-center gap-2 text-[11px] font-semibold text-white/70">
-                                <span>{accountLabel}</span>
-                                <span className="text-brand-500">{selectedAccount.region}</span>
-                            </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-2 border-y border-white/5 w-full p-4">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
+                    <PlacementCard label={placements?.global?.label ?? 'GB'} value={placements?.global?.overall} />
+                    <PlacementCard label={roleLabel} value={placements?.global?.role} />
+                    <PlacementCard label={countryLabel} value={placements?.global?.country} />
+                    <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.global?.roleCountry} />
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
+                    <PlacementCard label={regionLabel} value={placements?.region?.overall} />
+                    <PlacementCard label={roleLabel} value={placements?.region?.role} />
+                    <PlacementCard label={countryLabel} value={placements?.region?.country} />
+                    <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.region?.roleCountry} />
+                </div>
+            </div>
+
+            <div className="py-3 border-y border-white/5 w-full">
+                <div className="flex flex-col items-start justify-center gap-4">
+                    <span className="font-bold">Accounts</span>
+                    <div className="flex items-center gap-3 overflow-auto w-full">
+                        {sortedAccounts.map((summoner: any) => (
+                            <button
+                                key={summoner.id}
+                                type="button"
+                                onClick={() => onSelectAccount(summoner.id)}
+                                className={cn(
+                                    'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 flex-shrink-0 border border-transparent',
+                                    summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
+                                )}
+                            >
+                                {summoner.profileIcon ? (
+                                    <img
+                                        src={`https://cdn.prosbase.com/profileicon/${summoner.profileIcon}.webp`}
+                                        alt={`${summoner.gameName}#${summoner.tagLine}`}
+                                        className="w-4 h-4 rounded-full"
+                                    />
+                                ) : (
+                                    <div className="w-4 h-4 rounded-full bg-white/10" />
+                                )}
+                                {summoner.gameName}#{summoner.tagLine}
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-col items-start border-t border-white/5 w-full">
+                <RankRow
+                    title="Current Rank"
+                    rank={currentRank}
+                    leaguePoints={currentLp}
+                    wins={wins}
+                    losses={losses}
+                    updatedAt={selectedAccount?.updatedAt ?? summary?.lastUpdated}
+                    opggHref={selectedAccount ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}` : undefined}
+                />
+                <RankRow
+                    title="Season Peak"
+                    rank={seasonPeakRank}
+                    leaguePoints={seasonPeakLp}
+                    className="border-t border-white/5"
+                />
+                <RankRow
+                    title="All Time Peak"
+                    rank={allTimePeakRank}
+                    leaguePoints={allTimePeakLp}
+                    className="border-t border-white/5"
+                />
+            </div>
+        </div>
+    )
+}
+
+function RankRow({
+    title,
+    rank,
+    leaguePoints,
+    wins,
+    losses,
+    updatedAt,
+    opggHref,
+    className,
+}: {
+    title: string
+    rank: string | null
+    leaguePoints: number
+    wins?: number
+    losses?: number
+    updatedAt?: string | null
+    opggHref?: string
+    className?: string
+}) {
+    const totalGames = (wins ?? 0) + (losses ?? 0)
+    const winRate = totalGames > 0 ? Math.floor(((wins ?? 0) / totalGames) * 100) : 0
+
+    return (
+        <div className={cn('grid grid-cols-1 lg:grid-cols-2 justify-center items-center w-full p-4', className)}>
+            <div className="flex gap-6 items-center">
+                <img
+                    src={getRankImage(rank)}
+                    alt={rank ?? 'Unranked'}
+                    className="w-[88px] h-[88px] object-contain"
+                />
+                <div className="flex flex-col justify-center items-start gap-1">
+                    <span className="flex items-center gap-2 text-xs font-medium text-brand-500 tracking-wide uppercase">
+                        {title}
+                        {opggHref && (
+                            <a
+                                className="bg-blue-500 px-2 py-1 leading-none text-pb-white"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href={opggHref}
+                            >
+                                OP.GG
+                            </a>
                         )}
+                    </span>
+                    <div className="flex flex-col item-start justify-center text-lg font-bold">
+                        {formatRank(rank)}
+                        <span className="text-[15px] leading-none">{leaguePoints} LP</span>
                     </div>
                 </div>
+            </div>
 
-                <div className="flex flex-col items-start lg:items-end gap-2">
-                    <div className="flex items-center gap-3">
-                        <img
-                            src={getRankImage(currentRank)}
-                            alt={currentRank ?? 'Unranked'}
-                            className="w-10 h-10 object-contain"
-                        />
-                        <div className="flex flex-col">
-                            <span className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/35">Current Rank</span>
-                            <span className="text-sm font-bold text-[#65e2f3]">{formatRank(currentRank)}</span>
-                            <span className="text-xs font-semibold text-white/70">{currentLp} LP</span>
+            <div className="flex items-center justify-around lg:justify-end gap-3">
+                {totalGames > 0 && (
+                    <>
+                        <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
+                            <span className="text-brand-500">W/L</span>
+                            <span className="opacity-80">{wins}/{losses}</span>
                         </div>
+                        <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
+                            <span className="text-brand-500">WR</span>
+                            <span className="opacity-80">{winRate}%</span>
+                        </div>
+                    </>
+                )}
+                {updatedAt && (
+                    <div className="flex flex-col justify-center items-center gap-1 opacity-40 text-xs font-bold">
+                        <span className="font-medium">Updated</span>
+                        <span>{timeAgo(updatedAt).toUpperCase()}</span>
                     </div>
-                    {summary?.lastUpdated && (
-                        <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-white/35">
-                            Updated {timeAgo(summary.lastUpdated)}
-                        </span>
-                    )}
-                </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
-                <StatCard label="Current Rank" value={`${formatRank(currentRank)} ${currentLp} LP`} />
-                <StatCard label="Season Peak" value={`${formatRank(seasonPeakRank)} ${seasonPeakLp} LP`} />
-                <StatCard label="All Time Peak" value={`${formatRank(allTimePeakRank)} ${allTimePeakLp} LP`} />
-                <StatCard label="Win Rate" value={summary ? `${summary.winRate}% • ${summary.totalWins}W ${summary.totalLosses}L` : '-'} />
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                <InfoCard label="Nationality" value={player.nationalities?.map((n: any) => n.code).join(', ') || '-'} />
-                <InfoCard label="Current Team" value={player.team?.name || 'Free Agent'} />
-                <InfoCard label="Current League" value={player.leagues?.[0]?.name || '-'} />
-                <InfoCard label="Role" value={String(player.role ?? '-').toUpperCase()} />
+                )}
             </div>
         </div>
     )
@@ -324,80 +445,12 @@ function InfoCard({ label, value }: { label: string; value: string }) {
     )
 }
 
-function StatCard({ label, value }: { label: string; value: string }) {
+function PlacementCard({ label, value }: { label: string; value?: number | null }) {
     return (
-        <div className="rounded-2xl border border-white/5 bg-pb-graydark px-4 py-4">
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/35">{label}</div>
-            <div className="mt-2 text-sm font-semibold text-white">{value}</div>
-        </div>
-    )
-}
-
-function SummonerCard({ summoner, overviewAccount }: { summoner: any; overviewAccount?: any }) {
-    const wins = summoner.wins ?? 0
-    const losses = summoner.losses ?? 0
-    const total = wins + losses
-    const winRate = total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0'
-    const role = overviewAccount?.role || 'bot'
-    const countryCode = overviewAccount?.countryCode || null
-
-    return (
-        <div className="rounded-2xl border border-white/5 bg-pb-graydark p-4">
-            <div className="flex items-center gap-4">
-                <img
-                    src={getRankImage(summoner.rank)}
-                    className="w-16 h-16 object-contain flex-shrink-0"
-                    alt={summoner.rank}
-                />
-                <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                        <span className="font-bold truncate">{summoner.gameName}#{summoner.tagLine}</span>
-                        <span className="text-[10px] font-bold text-brand-500">{summoner.region?.code}</span>
-                    </div>
-                    <div className="mt-1 flex items-center gap-2 text-sm flex-wrap">
-                        <span className="font-bold text-[#65e2f3]">{formatRank(summoner.rank)}</span>
-                        <span className="font-semibold">{summoner.leaguePoints} LP</span>
-                    </div>
-                    <div className="mt-2 flex items-center gap-3 text-[11px] text-white/55 flex-wrap">
-                        <span>{total} Games</span>
-                        <span className="text-pb-green font-semibold">{wins}W</span>
-                        <span className="text-pb-red font-semibold">{losses}L</span>
-                        <span className="font-bold text-white">{winRate}% WR</span>
-                    </div>
-                </div>
-                <div className="hidden sm:block w-24 h-2 bg-pb-graymid rounded-full overflow-hidden">
-                    <div className="h-full bg-[#A7F205]" style={{ width: `${winRate}%` }} />
-                </div>
-            </div>
-
-            <div className="flex flex-row lg:flex-col items-start border-y border-white/5 w-full py-4 mt-4 gap-2">
-                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
-                    <AccountMeta icon={<Icon type="leagues" className="w-4 h-4" />} text={summoner.region?.code ?? summoner.region} tagLine={summoner.tagLine} />
-                    <AccountMeta icon={<RoleIcon role={role} className="w-4 h-4" />} text={role} tagLine={summoner.tagLine} />
-                    <AccountMeta icon={countryCode ? <Flag code={countryCode} className="!w-5 !h-3.5 object-cover" /> : <Icon type="pros" className="w-4 h-4" />} text={countryCode ?? 'INT'} tagLine={summoner.tagLine} />
-                    <AccountMeta
-                        icon={
-                            <div className="flex items-center gap-1">
-                                <RoleIcon role={role} className="w-4 h-4" />
-                                {countryCode && <Flag code={countryCode} className="!w-5 !h-3.5 object-cover" />}
-                            </div>
-                        }
-                        text={countryCode ? `${role}/${countryCode}` : role}
-                        tagLine={summoner.tagLine}
-                    />
-                </div>
-            </div>
-        </div>
-    )
-}
-
-function AccountMeta({ icon, text, tagLine }: { icon: ReactNode; text: string; tagLine: string }) {
-    return (
-        <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0 pr-2">
-            <div className="flex-shrink-0">{icon}</div>
+        <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
             <div className="flex gap-1 items-center">
-                <span>{text}</span>
-                <span className="font-medium">#{tagLine}</span>
+                <span>{label}</span>
+                <span className="font-medium">#{value ?? '-'}</span>
             </div>
         </div>
     )

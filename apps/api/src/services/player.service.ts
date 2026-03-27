@@ -4,7 +4,7 @@ import {
     teams, leagues, teamLeagues,
     summoners,
 } from '@prosbase/db'
-import { eq, and, count, sql, desc, inArray } from 'drizzle-orm'
+import { eq, and, count, sql, desc, inArray, isNotNull, type SQL } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
 
 const TIER_SCORES: Record<string, number> = {
@@ -52,6 +52,88 @@ function pickBestAccount<T extends {
             : rankToScore(b.peakedRank, b.peakedLp ?? 0)
         return bScore - aScore
     })[0] ?? null
+}
+
+const LEADERBOARD_RANK_SCORE = sql<number>`CASE
+    WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
+    WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
+    WHEN ${summoners.rank} LIKE 'MASTER%' THEN 28
+    WHEN ${summoners.rank} LIKE 'DIAMOND I' THEN 27
+    WHEN ${summoners.rank} LIKE 'DIAMOND II' THEN 26
+    WHEN ${summoners.rank} LIKE 'DIAMOND III' THEN 25
+    WHEN ${summoners.rank} LIKE 'DIAMOND IV' THEN 24
+    WHEN ${summoners.rank} LIKE 'EMERALD I' THEN 23
+    WHEN ${summoners.rank} LIKE 'EMERALD II' THEN 22
+    WHEN ${summoners.rank} LIKE 'EMERALD III' THEN 21
+    WHEN ${summoners.rank} LIKE 'EMERALD IV' THEN 20
+    ELSE 0
+END`
+
+async function getPlacementRows(region?: string | null) {
+    const conditions: SQL[] = [isNotNull(summoners.playerId)]
+
+    if (region) {
+        conditions.push(eq(summoners.region, region))
+    }
+
+    const rows = await db
+        .selectDistinctOn([summoners.playerId], {
+            playerId: players.id,
+            role: players.role,
+            region: summoners.region,
+            rankScore: LEADERBOARD_RANK_SCORE,
+            leaguePoints: summoners.leaguePoints,
+        })
+        .from(summoners)
+        .innerJoin(players, eq(summoners.playerId, players.id))
+        .where(and(...conditions))
+        .orderBy(summoners.playerId, desc(LEADERBOARD_RANK_SCORE), desc(summoners.leaguePoints))
+
+    rows.sort((a, b) => {
+        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
+        return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
+    })
+
+    const playerIds = rows.map(row => row.playerId)
+    const nationalities = playerIds.length > 0
+        ? await db
+            .select({
+                playerId: playerNationalities.playerId,
+                code: playerNationalities.countryCode,
+            })
+            .from(playerNationalities)
+            .where(inArray(playerNationalities.playerId, playerIds))
+        : []
+
+    const nationalityMap = new Map<number, string[]>()
+    for (const nationality of nationalities) {
+        const codes = nationalityMap.get(nationality.playerId) ?? []
+        codes.push(nationality.code)
+        nationalityMap.set(nationality.playerId, codes)
+    }
+
+    return rows.map((row, index) => ({
+        placement: index + 1,
+        playerId: row.playerId,
+        role: row.role?.toLowerCase() ?? null,
+        region: row.region,
+        countryCodes: nationalityMap.get(row.playerId) ?? [],
+    }))
+}
+
+function findPlacement(
+    rows: Array<{ placement: number; playerId: number; role: string | null; countryCodes: string[] }>,
+    playerId: number,
+    filters: { role?: string | null; countryCode?: string | null } = {},
+) {
+    const match = rows.find((row) => {
+        if (row.playerId !== playerId) return false
+        if (filters.role && row.role !== filters.role.toLowerCase()) return false
+        if (filters.countryCode && !row.countryCodes.includes(filters.countryCode)) return false
+        return true
+    })
+
+    return match?.placement ?? null
 }
 
 export async function getPlayerBySlug(slug: string) {
@@ -165,6 +247,36 @@ export async function getPlayerOverviewBySlug(slug: string) {
         .map(account => account.updatedAt)
         .filter(Boolean)
         .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
+    const globalRows = await getPlacementRows()
+    const regionalRowsMap = new Map<string, Awaited<ReturnType<typeof getPlacementRows>>>()
+
+    for (const account of accounts) {
+        if (!account.region || regionalRowsMap.has(account.region)) continue
+        regionalRowsMap.set(account.region, await getPlacementRows(account.region))
+    }
+
+    const placementsByAccount = Object.fromEntries(accounts.map((account) => {
+        const regionRows = regionalRowsMap.get(account.region) ?? []
+        const role = player.role?.toLowerCase() ?? null
+        const countryCode = primaryCountryCode
+
+        return [account.id, {
+            global: {
+                label: 'GB',
+                overall: findPlacement(globalRows, player.id),
+                role: findPlacement(globalRows, player.id, { role }),
+                country: findPlacement(globalRows, player.id, { countryCode }),
+                roleCountry: findPlacement(globalRows, player.id, { role, countryCode }),
+            },
+            region: {
+                label: account.region,
+                overall: findPlacement(regionRows, player.id),
+                role: findPlacement(regionRows, player.id, { role }),
+                country: findPlacement(regionRows, player.id, { countryCode }),
+                roleCountry: findPlacement(regionRows, player.id, { role, countryCode }),
+            },
+        }]
+    }))
 
     return {
         playerId: player.id,
@@ -193,6 +305,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
             winRate: totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0,
             lastUpdated,
         },
+        placementsByAccount,
         accounts,
     }
 }
