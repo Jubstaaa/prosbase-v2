@@ -11,6 +11,7 @@ export function ChampionProbuilds({ championId }: ChampionProbuildsProps) {
             baseFilters={{ championId }}
             emptyMessage="No builds found for this champion"
             showChampionFilter={false}
+            filterVariant="card"
         />
     )
 }

@@ -11,6 +11,7 @@ export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
             baseFilters={{ playerSlug }}
             emptyMessage="No probuilds found for this player"
             showChampionFilter
+            filterVariant="card"
         />
     )
 }
