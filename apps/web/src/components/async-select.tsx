@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { createPortal } from 'react-dom'
-import { Check, ChevronDown, X } from 'lucide-react'
+import { Check, ChevronDown, LoaderCircle, X } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
 export interface AsyncSelectOption {
@@ -124,6 +124,8 @@ export function AsyncSelect({
     const selectedOptions = selectedValues
         .map((selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue })
 
+    const isLoadingOptions = query.isLoading || query.isFetchingNextPage
+
     useEffect(() => {
         const node = listRef.current
         if (!node) return
@@ -194,7 +196,11 @@ export function AsyncSelect({
                             <X className="h-4 w-4" />
                         </span>
                     )}
-                    <ChevronDown className={cn('h-4 w-4 text-white/40 transition-transform', open && 'rotate-180')} />
+                    {isLoadingOptions ? (
+                        <LoaderCircle className="h-4 w-4 animate-spin text-brand-500" />
+                    ) : (
+                        <ChevronDown className={cn('h-4 w-4 text-white/40 transition-transform', open && 'rotate-180')} />
+                    )}
                 </div>
             </button>
 
@@ -251,16 +257,8 @@ export function AsyncSelect({
                             )
                         })}
 
-                        {query.isLoading && (
-                            <div className="px-3 py-6 text-center text-sm text-white/45">Loading...</div>
-                        )}
-
                         {!query.isLoading && options.length === 0 && (
                             <div className="px-3 py-6 text-center text-sm text-white/45">No results</div>
-                        )}
-
-                        {query.isFetchingNextPage && (
-                            <div className="px-3 py-4 text-center text-sm text-white/45">Loading more...</div>
                         )}
                     </div>
                 </div>,
