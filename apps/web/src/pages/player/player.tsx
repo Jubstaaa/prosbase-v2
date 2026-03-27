@@ -8,6 +8,7 @@ import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { LivePulse } from '@/components/live-pulse.tsx'
 import { LiveGamePanel } from '@/components/live-game-panel.tsx'
 import { PlayerProbuilds } from '@/components/player-probuilds.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -69,10 +70,7 @@ export function PlayerPage() {
                         )}
                     >
                         {tab.id === 'live-game' ? (
-                            <span className="relative w-4 h-4 flex items-center justify-center" aria-hidden="true">
-                                <span className="w-2.5 h-2.5 bg-red-500 rounded-full z-10 relative" />
-                                <span className="absolute inset-0 rounded-full bg-red-500/40 animate-ping" />
-                            </span>
+                            <LivePulse />
                         ) : tab.icon ? (
                             <Icon type={tab.icon} className="w-4 h-4" />
                         ) : null}

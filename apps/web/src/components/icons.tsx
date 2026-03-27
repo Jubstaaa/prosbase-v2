@@ -1,5 +1,3 @@
-import { motion } from 'framer-motion'
-
 interface IconProps extends React.SVGProps<SVGSVGElement> {
     type: string
 }
@@ -257,29 +255,5 @@ export function SocialIcon({ platform, link, className }: SocialIconProps) {
         >
             {renderIcon({ width: 16, height: 16 })}
         </a>
-    )
-}
-
-function cn(...classes: (string | undefined | false)[]) {
-    return classes.filter(Boolean).join(' ')
-}
-
-export function PulseBadge() {
-    return (
-        <div className="relative w-4 h-4 flex items-center justify-center ml-1">
-            <div className="w-2 h-2 bg-red-500 rounded-full z-10 relative"></div>
-            <motion.div
-                className="absolute inset-0 w-4 h-4 rounded-full bg-red-500"
-                animate={{
-                    scale: [1, 2],
-                    opacity: [0.5, 0],
-                }}
-                transition={{
-                    duration: 2,
-                    repeat: Infinity,
-                    ease: "easeOut",
-                }}
-            />
-        </div>
     )
 }
