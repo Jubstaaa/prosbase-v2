@@ -548,6 +548,30 @@ function extractYoutubeId(url: string) {
     }
 }
 
+function getYoutubeEmbedUrl(url: string) {
+    try {
+        const parsed = new URL(url)
+        let videoId: string | null = null
+
+        if (parsed.hostname.includes('youtu.be')) {
+            videoId = parsed.pathname.replace('/', '')
+        } else if (parsed.pathname.startsWith('/shorts/')) {
+            videoId = parsed.pathname.split('/')[2] ?? null
+        } else {
+            videoId = parsed.searchParams.get('v')
+        }
+
+        if (!videoId) return null
+
+        const start = parsed.searchParams.get('t')?.replace(/s$/i, '') ?? parsed.searchParams.get('start')
+        const startQuery = start ? `?start=${start}` : ''
+
+        return `https://www.youtube.com/embed/${videoId}${startQuery}`
+    } catch {
+        return null
+    }
+}
+
 function PlayerPentakillsTab({ playerSlug }: { playerSlug: string }) {
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -592,54 +616,64 @@ function PlayerPentakillsTab({ playerSlug }: { playerSlug: string }) {
                 const champion = championData
                     ? Object.values(championData).find((item) => Number(item.key) === row.championId)
                     : null
-                const youtubeId = extractYoutubeId(row.url)
-                const thumbnail = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null
+                const embedUrl = getYoutubeEmbedUrl(row.url)
 
                 return (
-                    <a
+                    <div
                         key={row.id}
-                        href={row.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="group rounded-[28px] border border-white/5 bg-pb-graymid p-5 transition-colors hover:border-brand-500/40"
+                        className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5"
                     >
-                        <div className="relative aspect-video overflow-hidden rounded-2xl bg-pb-graydark border border-white/5">
-                            {thumbnail ? (
-                                <img
-                                    src={thumbnail}
-                                    alt={champion?.name ?? 'Pentakill video'}
-                                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
-                                />
-                            ) : (
-                                <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
-                                    Video
-                                </div>
-                            )}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-                        </div>
+                        <div className="flex h-14 pl-3 pr-4 justify-between items-center w-full">
+                            <div className="flex items-center gap-2 min-w-0">
+                                {champion ? (
+                                    <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0">
+                                        <img
+                                            src={getChampionIcon(champion.image.full)}
+                                            alt={champion.name}
+                                            className="flex object-cover w-full h-full"
+                                        />
+                                    </span>
+                                ) : (
+                                    <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0 text-[10px] font-bold text-white/60">
+                                        #{row.championId}
+                                    </span>
+                                )}
 
-                        <div className="mt-4 flex items-center justify-between gap-4">
-                            <div className="min-w-0">
-                                <div className="text-sm font-bold text-white truncate">Pentakill Highlight</div>
-                                <div className="mt-1 flex items-center gap-2 text-xs text-white/50">
-                                    {champion ? (
-                                        <>
-                                            <img
-                                                src={getChampionIcon(champion.image.full)}
-                                                alt={champion.name}
-                                                className="w-5 h-5 rounded-md object-cover"
-                                            />
-                                            <span>{champion.name}</span>
-                                        </>
-                                    ) : (
-                                        <span>Champion #{row.championId}</span>
-                                    )}
+                                <div className="flex flex-col items-start gap-0.5 min-w-0">
+                                    <div className="flex items-center gap-1 text-[13px] font-bold truncate">
+                                        {champion?.name ?? `Champion #${row.championId}`}
+                                    </div>
+                                    <div className="text-[11px] text-white/45 uppercase tracking-wide">
+                                        Pentakill Video
+                                    </div>
                                 </div>
                             </div>
 
-                            <span className="text-xs font-bold uppercase tracking-wide text-brand-500">Watch</span>
+                            <a
+                                href={row.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[11px] font-bold uppercase tracking-wide text-brand-500 hover:text-brand-400 flex-shrink-0"
+                            >
+                                YouTube
+                            </a>
                         </div>
-                    </a>
+
+                        <div className="w-full aspect-video bg-pb-graydark">
+                            {embedUrl ? (
+                                <iframe
+                                    className="w-full aspect-video"
+                                    src={embedUrl}
+                                    title={champion?.name ?? 'Pentakill video'}
+                                    allowFullScreen
+                                />
+                            ) : (
+                                <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
+                                    Video unavailable
+                                </div>
+                            )}
+                        </div>
+                    </div>
                 )
             })}
         </div>
