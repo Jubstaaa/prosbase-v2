@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { createPortal } from 'react-dom'
 import { cn } from '@/lib/utils.ts'
 
 export interface AsyncSelectOption {
@@ -42,6 +43,7 @@ export function AsyncSelect({
     const rootRef = useRef<HTMLDivElement | null>(null)
     const listRef = useRef<HTMLDivElement | null>(null)
     const inputRef = useRef<HTMLInputElement | null>(null)
+    const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number; width: number } | null>(null)
 
     const selectedValues = useMemo(
         () => Array.isArray(value) ? value : value ? [value] : [],
@@ -61,6 +63,30 @@ export function AsyncSelect({
 
     useEffect(() => {
         if (open) inputRef.current?.focus()
+    }, [open])
+
+    useLayoutEffect(() => {
+        if (!open) return
+
+        function updatePosition() {
+            const rect = rootRef.current?.getBoundingClientRect()
+            if (!rect) return
+
+            setPopoverStyle({
+                top: rect.bottom + 8,
+                left: rect.left,
+                width: rect.width,
+            })
+        }
+
+        updatePosition()
+        window.addEventListener('resize', updatePosition)
+        window.addEventListener('scroll', updatePosition, true)
+
+        return () => {
+            window.removeEventListener('resize', updatePosition)
+            window.removeEventListener('scroll', updatePosition, true)
+        }
     }, [open])
 
     const query = useInfiniteQuery({
@@ -171,8 +197,15 @@ export function AsyncSelect({
                 </div>
             </button>
 
-            {open && (
-                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
+            {open && popoverStyle && createPortal(
+                <div
+                    className="fixed z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
+                    style={{
+                        top: popoverStyle.top,
+                        left: popoverStyle.left,
+                        width: popoverStyle.width,
+                    }}
+                >
                     <div className="border-b border-white/5 p-2.5">
                         <input
                             ref={inputRef}
@@ -228,7 +261,8 @@ export function AsyncSelect({
                             <div className="px-3 py-4 text-center text-sm text-white/45">Loading more...</div>
                         )}
                     </div>
-                </div>
+                </div>,
+                document.body,
             )}
         </div>
     )
