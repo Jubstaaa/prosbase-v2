@@ -4,6 +4,9 @@ import {
     teams, leagues, teamLeagues,
     summoners,
     playerPentakillVideos,
+    seasons,
+    splits,
+    summonerArchives,
 } from '@prosbase/db'
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
@@ -424,5 +427,81 @@ export async function getPlayerRecords(slug: string) {
         where: eq(players.slug, slug),
     })
     if (!player) return null
-    return []
+
+    const archivedRows = await db
+        .select({
+            seasonId: seasons.id,
+            seasonName: seasons.name,
+            seasonOrder: seasons.order,
+            splitId: splits.id,
+            splitName: splits.name,
+            splitOrder: splits.order,
+            rank: summonerArchives.rank,
+            leaguePoints: summonerArchives.leaguePoints,
+            peakedRank: summonerArchives.peakedRank,
+            peakedLp: summonerArchives.peakedLp,
+            createdAt: summonerArchives.createdAt,
+        })
+        .from(summonerArchives)
+        .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
+        .innerJoin(splits, eq(summonerArchives.splitId, splits.id))
+        .innerJoin(seasons, eq(splits.seasonId, seasons.id))
+        .where(eq(summoners.playerId, player.id))
+
+    const grouped = new Map<number, {
+        seasonId: number
+        seasonName: string
+        seasonOrder: number
+        seasonPeak: { rank: string | null; leaguePoints: number }
+        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: { rank: string | null; leaguePoints: number } }>
+    }>()
+
+    for (const row of archivedRows) {
+        const splitPeakRank = row.peakedRank ?? row.rank ?? null
+        const splitPeakLp = row.peakedLp ?? row.leaguePoints ?? 0
+        const existing = grouped.get(row.seasonId) ?? {
+            seasonId: row.seasonId,
+            seasonName: row.seasonName,
+            seasonOrder: row.seasonOrder,
+            seasonPeak: { rank: splitPeakRank, leaguePoints: splitPeakLp },
+            splits: [],
+        }
+
+        if (rankToScore(splitPeakRank, splitPeakLp) > rankToScore(existing.seasonPeak.rank, existing.seasonPeak.leaguePoints)) {
+            existing.seasonPeak = { rank: splitPeakRank, leaguePoints: splitPeakLp }
+        }
+
+        existing.splits.push({
+            splitId: row.splitId,
+            splitName: row.splitName ?? `Split ${row.splitOrder}`,
+            splitOrder: row.splitOrder,
+            peak: {
+                rank: splitPeakRank,
+                leaguePoints: splitPeakLp,
+            },
+        })
+
+        grouped.set(row.seasonId, existing)
+    }
+
+    const seasonsList = [...grouped.values()]
+        .sort((a, b) => a.seasonOrder - b.seasonOrder)
+        .map((season) => ({
+            ...season,
+            splits: season.splits.sort((a, b) => a.splitOrder - b.splitOrder),
+        }))
+
+    const allTimePeak = seasonsList.reduce<{ rank: string | null; leaguePoints: number }>(
+        (best, season) => rankToScore(season.seasonPeak.rank, season.seasonPeak.leaguePoints) > rankToScore(best.rank, best.leaguePoints)
+            ? season.seasonPeak
+            : best,
+        { rank: null, leaguePoints: 0 },
+    )
+
+    return {
+        playerId: player.id,
+        playerSlug: player.slug,
+        seasons: seasonsList,
+        allTimePeak,
+    }
 }

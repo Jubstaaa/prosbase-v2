@@ -3,8 +3,8 @@ import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
-import { eq, isNull, like, desc, sql, and, gte, ilike } from 'drizzle-orm'
+import { summoners, players, matchInfo, playerPentakillVideos, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { eq, isNull, like, desc, sql, and, gte, ilike, asc, ne } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 
 export const adminRoute = new Hono()
@@ -369,4 +369,161 @@ adminRoute.delete('/pentakill-videos/:id', adminAuth, async (c) => {
     await db.delete(playerPentakillVideos).where(eq(playerPentakillVideos.id, id))
 
     return c.json({ success: true })
+})
+
+adminRoute.get('/seasons', adminAuth, async (c) => {
+    const seasonRows = await db.query.seasons.findMany({
+        with: {
+            splits: {
+                with: {
+                    regionWindows: true,
+                },
+                orderBy: [asc(splits.order)],
+            },
+        },
+        orderBy: [asc(seasons.order)],
+    })
+
+    return c.json(seasonRows)
+})
+
+adminRoute.post('/seasons', adminAuth, async (c) => {
+    const body = await c.req.json<{ name?: string; order?: number }>()
+
+    if (!body.name?.trim() || !body.order) {
+        return c.json({ error: 'name and order are required' }, 400)
+    }
+
+    const [created] = await db.insert(seasons).values({
+        name: body.name.trim(),
+        order: body.order,
+    }).returning()
+
+    return c.json(created, 201)
+})
+
+adminRoute.patch('/seasons/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const body = await c.req.json<{ name?: string; order?: number }>()
+
+    if (!id || !body.name?.trim() || !body.order) {
+        return c.json({ error: 'id, name and order are required' }, 400)
+    }
+
+    const [updated] = await db.update(seasons)
+        .set({
+            name: body.name.trim(),
+            order: body.order,
+            updatedAt: new Date(),
+        })
+        .where(eq(seasons.id, id))
+        .returning()
+
+    if (!updated) return c.json({ error: 'Season not found' }, 404)
+
+    return c.json(updated)
+})
+
+adminRoute.post('/splits', adminAuth, async (c) => {
+    const body = await c.req.json<{ seasonId?: number; name?: string | null; order?: number }>()
+
+    if (!body.seasonId || !body.order) {
+        return c.json({ error: 'seasonId and order are required' }, 400)
+    }
+
+    const [created] = await db.insert(splits).values({
+        seasonId: body.seasonId,
+        name: body.name?.trim() || null,
+        order: body.order,
+    }).returning()
+
+    return c.json(created, 201)
+})
+
+adminRoute.patch('/splits/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const body = await c.req.json<{ name?: string | null; order?: number }>()
+
+    if (!id || !body.order) {
+        return c.json({ error: 'id and order are required' }, 400)
+    }
+
+    const [updated] = await db.update(splits)
+        .set({
+            name: body.name?.trim() || null,
+            order: body.order,
+            updatedAt: new Date(),
+        })
+        .where(eq(splits.id, id))
+        .returning()
+
+    if (!updated) return c.json({ error: 'Split not found' }, 404)
+
+    return c.json(updated)
+})
+
+adminRoute.post('/splits/:id/current', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    await db.update(splits).set({ isCurrent: false, updatedAt: new Date() }).where(ne(splits.id, id))
+    const [updated] = await db.update(splits)
+        .set({ isCurrent: true, updatedAt: new Date() })
+        .where(eq(splits.id, id))
+        .returning()
+
+    if (!updated) return c.json({ error: 'Split not found' }, 404)
+
+    return c.json(updated)
+})
+
+adminRoute.post('/split-region-windows', adminAuth, async (c) => {
+    const body = await c.req.json<{ splitId?: number; regionCode?: string; endAt?: string | null }>()
+
+    if (!body.splitId || !body.regionCode?.trim()) {
+        return c.json({ error: 'splitId and regionCode are required' }, 400)
+    }
+
+    const regionCode = body.regionCode.trim().toUpperCase()
+    const endAt = body.endAt ? new Date(body.endAt) : null
+
+    const [created] = await db.insert(splitRegionWindows).values({
+        splitId: body.splitId,
+        regionCode,
+        endAt,
+    }).onConflictDoUpdate({
+        target: [splitRegionWindows.splitId, splitRegionWindows.regionCode],
+        set: {
+            endAt,
+            updatedAt: new Date(),
+        },
+    }).returning()
+
+    return c.json(created, 201)
+})
+
+adminRoute.patch('/split-region-windows/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const body = await c.req.json<{ endAt?: string | null; isArchived?: boolean }>()
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    const [updated] = await db.update(splitRegionWindows)
+        .set({
+            endAt: body.endAt ? new Date(body.endAt) : null,
+            isArchived: body.isArchived ?? false,
+            archivedAt: body.isArchived ? new Date() : null,
+            updatedAt: new Date(),
+        })
+        .where(eq(splitRegionWindows.id, id))
+        .returning()
+
+    if (!updated) return c.json({ error: 'Window not found' }, 404)
+
+    return c.json(updated)
 })

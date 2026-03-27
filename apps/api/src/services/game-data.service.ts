@@ -4,6 +4,8 @@ import {
     players, playerNationalities,
     teamSocialLinks,
     matchList,
+    seasons,
+    splits,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
 import { eq, and, asc, desc, inArray, sql, count } from 'drizzle-orm'
@@ -211,7 +213,17 @@ export async function getTeamBySlug(slug: string) {
 }
 
 export async function getSeasons() {
-    return [{ id: 1, name: 'Season 2025', splits: [{ id: 1, name: 'Split 1' }] }]
+    return db.query.seasons.findMany({
+        with: {
+            splits: {
+                with: {
+                    regionWindows: true,
+                },
+                orderBy: [asc(splits.order)],
+            },
+        },
+        orderBy: [asc(seasons.order)],
+    })
 }
 
 export async function getPatches() {

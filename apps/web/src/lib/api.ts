@@ -128,6 +128,57 @@ export const adminApi = {
             method: 'DELETE',
             credentials: 'include',
         }).then(res => res.json()),
+
+    getSeasons: () =>
+        fetch(`${API_URL}/admin/seasons`, {
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    createSeason: (data: { name: string; order: number }) =>
+        fetch(`${API_URL}/admin/seasons`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    updateSeason: (id: number, data: { name: string; order: number }) =>
+        fetch(`${API_URL}/admin/seasons/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    createSplit: (data: { seasonId: number; name?: string | null; order: number }) =>
+        fetch(`${API_URL}/admin/splits`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    updateSplit: (id: number, data: { name?: string | null; order: number }) =>
+        fetch(`${API_URL}/admin/splits/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
+
+    setCurrentSplit: (id: number) =>
+        fetch(`${API_URL}/admin/splits/${id}/current`, {
+            method: 'POST',
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    upsertSplitRegionWindow: (data: { splitId: number; regionCode: string; endAt?: string | null }) =>
+        fetch(`${API_URL}/admin/split-region-windows`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }).then(res => res.json()),
 }
 
 export const api = {
@@ -139,6 +190,7 @@ export const api = {
     player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
     playerOverview: (slug: string) => fetch(`${API_URL}/players/${slug}/overview`).then(res => res.json()),
     playerPentakills: (slug: string) => fetch(`${API_URL}/players/${slug}/pentakills`).then(res => res.json()),
+    playerRecords: (slug: string) => fetch(`${API_URL}/players/${slug}/records`).then(res => res.json()),
 
     // Teams & Leagues
     leagues: (params?: any) => {
