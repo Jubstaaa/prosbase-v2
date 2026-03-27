@@ -1,7 +1,6 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { cn, getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
@@ -13,13 +12,11 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/async-select.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
 export function LeaderboardPage() {
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
     const [selectedRegions, setSelectedRegions] = useState<string[]>([])
     const [selectedRoles, setSelectedRoles] = useState<string[]>([])
     const [selectedCountries, setSelectedCountries] = useState<string[]>([])
@@ -27,9 +24,20 @@ export function LeaderboardPage() {
     const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
     const [hasTeam, setHasTeam] = useState<string | null>(null)
 
+    const handleRegionToggle = useCallback((code: string) => {
+        setSelectedRegions(prev =>
+            prev.includes(code) ? prev.filter(r => r !== code) : [...prev, code]
+        )
+    }, [])
+
+    const handleRoleToggle = useCallback((role: string) => {
+        setSelectedRoles(prev =>
+            prev.includes(role) ? prev.filter(item => item !== role) : [...prev, role]
+        )
+    }, [])
+
     const filters = useMemo(() => {
         const f: Record<string, any> = {}
-        if (debouncedSearch) f.search = debouncedSearch
         if (selectedRegions.length > 0) f.region = selectedRegions
         if (selectedRoles.length > 0) f.role = selectedRoles
         if (selectedCountries.length > 0) f.country = selectedCountries
@@ -37,7 +45,7 @@ export function LeaderboardPage() {
         if (selectedTeamIds.length > 0) f.team = selectedTeamIds
         if (hasTeam) f.hasTeam = hasTeam
         return f
-    }, [debouncedSearch, selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
+    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
 
     const {
         data,
@@ -68,27 +76,50 @@ export function LeaderboardPage() {
 
     if (isError) return <ErrorMessage />
 
-    const regionOptions: AsyncSelectOption[] = SUMMONER_REGIONS.map((region: any) => ({
-        value: region.code,
-        label: region.code,
-        subtitle: region.name,
-    }))
-
-    const roleOptions: AsyncSelectOption[] = ROLES.map((role) => ({
-        value: role,
-        label: role.toUpperCase(),
-    }))
-
     const filterBar = (
         <div className="flex w-full flex-wrap items-start gap-3">
-            <div className="flex w-full items-center gap-2.5 lg:flex-[1_1_32%]">
-                <input
-                    type="text"
-                    placeholder="Search Player"
-                    className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
+            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
+                <button
+                    onClick={() => setSelectedRegions([])}
+                    className={cn(
+                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        selectedRegions.length === 0 && 'text-brand-500 !opacity-100'
+                    )}
+                >
+                    <Icon type="leagues" className="h-5 w-5" />
+                    ALL
+                </button>
+                {SUMMONER_REGIONS.map((r: any) => (
+                    <button
+                        key={r.code}
+                        onClick={() => handleRegionToggle(r.code)}
+                        className={cn(
+                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100'
+                        )}
+                    >
+                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
+                        {r.code}
+                    </button>
+                ))}
+            </div>
+
+            <div className="flex w-full items-center gap-2.5">
+                <div className="flex rounded-xl overflow-hidden border border-white/5">
+                    {ROLES.map((role) => (
+                        <button
+                            key={role}
+                            onClick={() => handleRoleToggle(role)}
+                            className={cn(
+                                'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
+                                selectedRoles.includes(role) ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
+                            )}
+                        >
+                            <RoleIcon role={role} className="h-4 w-4" />
+                        </button>
+                    ))}
+                </div>
+
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
                     <button
                         onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
@@ -110,21 +141,6 @@ export function LeaderboardPage() {
                     </button>
                 </div>
             </div>
-
-            <AsyncSelect
-                queryKey="leaderboard-regions"
-                placeholder="Select region"
-                value={selectedRegions}
-                onChange={(value) => setSelectedRegions(Array.isArray(value) ? value : value ? [value] : [])}
-                multiple
-                className="w-full lg:flex-[1_1_32%]"
-                loadOptions={async ({ search }) => {
-                    const q = search.trim().toLowerCase()
-                    return regionOptions.filter((option) =>
-                        !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q)
-                    )
-                }}
-            />
 
             <AsyncSelect
                 queryKey="leaderboard-countries"
@@ -199,28 +215,6 @@ export function LeaderboardPage() {
                         })),
                     }
                 }}
-            />
-
-            <AsyncSelect
-                queryKey="leaderboard-roles"
-                placeholder="Select role"
-                value={selectedRoles}
-                onChange={(value) => setSelectedRoles(Array.isArray(value) ? value : value ? [value] : [])}
-                multiple
-                className="w-full lg:flex-[1_1_32%]"
-                loadOptions={async ({ search }) => {
-                    const q = search.trim().toLowerCase()
-                    return roleOptions.filter((option) => !q || option.value.includes(q))
-                }}
-                renderOption={(option, selected) => (
-                    <>
-                        <RoleIcon role={option.value} className="h-4 w-4" />
-                        <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-semibold">{option.label}</div>
-                        </div>
-                        {selected && <span className="text-xs font-bold text-brand-400">Selected</span>}
-                    </>
-                )}
             />
         </div>
     )

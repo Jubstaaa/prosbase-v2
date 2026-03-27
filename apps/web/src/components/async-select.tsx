@@ -132,7 +132,7 @@ export function AsyncSelect({
     }
 
     return (
-        <div ref={rootRef} className={cn('relative w-full', className)}>
+        <div ref={rootRef} className={cn('relative w-full self-start', className)}>
             <button
                 type="button"
                 onClick={() => setOpen((prev) => !prev)}
@@ -172,7 +172,7 @@ export function AsyncSelect({
             </button>
 
             {open && (
-                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-50 overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
+                <div className="absolute left-0 right-0 top-[calc(100%+8px)] z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
                     <div className="border-b border-white/5 p-2.5">
                         <input
                             ref={inputRef}
