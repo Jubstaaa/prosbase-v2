@@ -353,13 +353,14 @@ function OverviewSummaryCard({
     onSelectAccount: (accountId: string) => void
 }) {
     const summary = overview?.summary
+    const accountPeakSummary = selectedAccount ? overview?.peakSummaryByAccount?.[selectedAccount.id] : null
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
     const currentRank = selectedAccount?.rank ?? summary?.currentRank?.rank ?? null
     const currentLp = selectedAccount?.leaguePoints ?? summary?.currentRank?.leaguePoints ?? 0
-    const seasonPeakRank = summary?.seasonPeak?.rank ?? null
-    const seasonPeakLp = summary?.seasonPeak?.leaguePoints ?? 0
-    const allTimePeakRank = summary?.allTimePeak?.rank ?? null
-    const allTimePeakLp = summary?.allTimePeak?.leaguePoints ?? 0
+    const seasonPeakRank = accountPeakSummary?.seasonPeak?.rank ?? summary?.seasonPeak?.rank ?? null
+    const seasonPeakLp = accountPeakSummary?.seasonPeak?.leaguePoints ?? summary?.seasonPeak?.leaguePoints ?? 0
+    const allTimePeakRank = accountPeakSummary?.allTimePeak?.rank ?? summary?.allTimePeak?.rank ?? null
+    const allTimePeakLp = accountPeakSummary?.allTimePeak?.leaguePoints ?? summary?.allTimePeak?.leaguePoints ?? 0
     const wins = selectedAccount?.wins ?? 0
     const losses = selectedAccount?.losses ?? 0
     const totalGames = wins + losses

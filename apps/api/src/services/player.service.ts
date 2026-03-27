@@ -300,6 +300,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
 
     const archivedRows = await db
         .select({
+            summonerId: summoners.id,
             seasonId: seasons.id,
             rank: summonerArchives.rank,
             peakedLp: summonerArchives.peakedLp,
@@ -309,6 +310,44 @@ export async function getPlayerOverviewBySlug(slug: string) {
         .innerJoin(splits, eq(summonerArchives.splitId, splits.id))
         .innerJoin(seasons, eq(splits.seasonId, seasons.id))
         .where(eq(summoners.playerId, player.id))
+
+    const peakSummaryByAccount = Object.fromEntries(accounts.map((account) => {
+        const accountArchivedRows = archivedRows.filter(row => row.summonerId === account.id)
+        const archivedAllTimePeak = accountArchivedRows.reduce<{ rank: string | null; leaguePoints: number }>(
+            (best, row) => pickBetterPeak(best, {
+                rank: row.rank ?? null,
+                leaguePoints: row.peakedLp ?? 0,
+            }),
+            { rank: null, leaguePoints: 0 },
+        )
+
+        const archivedCurrentSeasonPeak = currentSplit?.seasonId
+            ? accountArchivedRows
+                .filter(row => row.seasonId === currentSplit.seasonId)
+                .reduce<{ rank: string | null; leaguePoints: number }>(
+                    (best, row) => pickBetterPeak(best, {
+                        rank: row.rank ?? null,
+                        leaguePoints: row.peakedLp ?? 0,
+                    }),
+                    { rank: null, leaguePoints: 0 },
+                )
+            : { rank: null, leaguePoints: 0 }
+
+        const liveCurrentPeak = {
+            rank: account.rank ?? null,
+            leaguePoints: account.leaguePoints ?? 0,
+        }
+
+        const liveAllTimePeak = {
+            rank: account.peakedRank ?? account.rank ?? null,
+            leaguePoints: account.peakedLp ?? account.leaguePoints ?? 0,
+        }
+
+        return [account.id, {
+            seasonPeak: pickBetterPeak(archivedCurrentSeasonPeak, liveCurrentPeak),
+            allTimePeak: pickBetterPeak(archivedAllTimePeak, liveAllTimePeak),
+        }]
+    }))
 
     const archivedAllTimePeak = archivedRows.reduce<{ rank: string | null; leaguePoints: number }>(
         (best, row) => pickBetterPeak(best, {
@@ -364,6 +403,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
             winRate: totalGames > 0 ? Math.round((totalWins / totalGames) * 100) : 0,
             lastUpdated,
         },
+        peakSummaryByAccount,
         placementsByAccount,
         accounts,
     }
