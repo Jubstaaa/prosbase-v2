@@ -24,6 +24,24 @@ export const summoners = pgTable('summoners', {
     index('summoners_region_idx').on(table.region),
 ])
 
-export const summonersRelations = relations(summoners, ({ one }) => ({
+export const summonerNameChangeLogs = pgTable('summoner_name_change_logs', {
+    id: serial('id').primaryKey(),
+    summonerId: varchar('summoner_id', { length: 100 }).notNull().references(() => summoners.id, { onDelete: 'cascade' }),
+    oldGameName: varchar('old_game_name', { length: 255 }).notNull(),
+    oldTagLine: varchar('old_tag_line', { length: 20 }).notNull(),
+    newGameName: varchar('new_game_name', { length: 255 }).notNull(),
+    newTagLine: varchar('new_tag_line', { length: 20 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+    index('summoner_name_change_logs_summoner_idx').on(table.summonerId),
+    index('summoner_name_change_logs_created_idx').on(table.createdAt),
+])
+
+export const summonersRelations = relations(summoners, ({ one, many }) => ({
     player: one(players, { fields: [summoners.playerId], references: [players.id] }),
+    nameChangeLogs: many(summonerNameChangeLogs),
+}))
+
+export const summonerNameChangeLogsRelations = relations(summonerNameChangeLogs, ({ one }) => ({
+    summoner: one(summoners, { fields: [summonerNameChangeLogs.summonerId], references: [summoners.id] }),
 }))
