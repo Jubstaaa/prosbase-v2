@@ -61,6 +61,54 @@ export async function getPlayerBySlug(slug: string) {
     }
 }
 
+export async function getPlayerOverviewBySlug(slug: string) {
+    const player = await db.query.players.findFirst({
+        where: eq(players.slug, slug),
+        with: {
+            nationalities: true,
+        },
+    })
+
+    if (!player) return null
+
+    const summonerList = await db
+        .select({
+            id: summoners.id,
+            gameName: summoners.gameName,
+            tagLine: summoners.tagLine,
+            region: summoners.region,
+            rank: summoners.rank,
+            leaguePoints: summoners.leaguePoints,
+            wins: summoners.wins,
+            losses: summoners.losses,
+        })
+        .from(summoners)
+        .where(eq(summoners.playerId, player.id))
+
+    const primaryCountryCode = player.nationalities?.[0]?.countryCode ?? null
+
+    const accounts = summonerList.map((summoner) => ({
+        id: summoner.id,
+        gameName: summoner.gameName,
+        tagLine: summoner.tagLine,
+        region: summoner.region,
+        role: player.role?.toLowerCase() ?? null,
+        countryCode: primaryCountryCode,
+        rank: summoner.rank,
+        leaguePoints: summoner.leaguePoints,
+        wins: summoner.wins,
+        losses: summoner.losses,
+    }))
+
+    return {
+        playerId: player.id,
+        slug: player.slug,
+        role: player.role,
+        countryCode: primaryCountryCode,
+        accounts,
+    }
+}
+
 export async function getPlayers(filters: any) {
     const limit = Number(filters.limit) || 20
     const offset = Number(filters.offset) || 0

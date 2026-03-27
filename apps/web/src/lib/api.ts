@@ -108,6 +108,7 @@ export const api = {
         return fetch(`${API_URL}/players?${q}`).then(res => res.json())
     },
     player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
+    playerOverview: (slug: string) => fetch(`${API_URL}/players/${slug}/overview`).then(res => res.json()),
 
     // Teams & Leagues
     leagues: (params?: any) => {

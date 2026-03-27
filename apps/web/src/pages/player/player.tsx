@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash-es'
@@ -31,15 +31,35 @@ export function PlayerPage() {
         enabled: !!slug,
     })
 
+    const { data: overview } = useQuery({
+        queryKey: ['player-overview', slug],
+        queryFn: () => api.playerOverview(slug!),
+        enabled: !!slug,
+    })
+
+    const { data: liveGame } = useQuery({
+        queryKey: ['player-live-game', slug],
+        queryFn: () => api.playerLiveGame(slug!),
+        enabled: !!slug,
+    })
+
     if (isLoading) return <Loading />
     if (isError || !player) return <ErrorMessage />
+
+    const visibleTabs = TABS.filter((tab) => tab.id !== 'live-game' || !!liveGame)
+
+    useEffect(() => {
+        if (activeTab === 'live-game' && !liveGame) {
+            setActiveTab('overview')
+        }
+    }, [activeTab, liveGame])
 
     return (
         <div className="flex flex-col gap-6">
             <PlayerHero player={player} />
 
             <div className="w-full lg:w-fit flex flex-col lg:flex-row bg-pb-graymid rounded-xl p-1">
-                {TABS.map((tab) => (
+                {visibleTabs.map((tab) => (
                     <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id)}
@@ -61,11 +81,11 @@ export function PlayerPage() {
                 ))}
             </div>
 
-            {activeTab === 'overview' && <PlayerOverviewTab player={player} />}
+            {activeTab === 'overview' && <PlayerOverviewTab player={player} overview={overview} />}
             {activeTab === 'probuilds' && <PlayerProbuilds playerSlug={player.slug} />}
-            {activeTab === 'live-game' && (
+            {activeTab === 'live-game' && liveGame && (
                 <LiveGamePanel
-                    queryKey={['player-live-game', player.slug]}
+                    queryKey={['player-live-game', slug]}
                     queryFn={() => api.playerLiveGame(player.slug)}
                     emptyMessage="This player is not currently in a live game"
                 />
@@ -175,7 +195,7 @@ function PlayerHero({ player }: { player: any }) {
     )
 }
 
-function PlayerOverviewTab({ player }: { player: any }) {
+function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
 
     return (
@@ -205,7 +225,13 @@ function PlayerOverviewTab({ player }: { player: any }) {
 
                     <div className="flex flex-col gap-3">
                         {sortedAccounts.length > 0 ? (
-                            sortedAccounts.map((summoner: any) => <SummonerCard key={summoner.id} summoner={summoner} />)
+                            sortedAccounts.map((summoner: any) => (
+                                <SummonerCard
+                                    key={summoner.id}
+                                    summoner={summoner}
+                                    overviewAccount={overview?.accounts?.find((account: any) => account.id === summoner.id)}
+                                />
+                            ))
                         ) : (
                             <div className="text-sm text-white/40">No connected accounts yet.</div>
                         )}
@@ -238,11 +264,13 @@ function StatCard({ label, value }: { label: string; value: string }) {
     )
 }
 
-function SummonerCard({ summoner }: { summoner: any }) {
+function SummonerCard({ summoner, overviewAccount }: { summoner: any; overviewAccount?: any }) {
     const wins = summoner.wins ?? 0
     const losses = summoner.losses ?? 0
     const total = wins + losses
     const winRate = total > 0 ? ((wins / total) * 100).toFixed(1) : '0.0'
+    const role = overviewAccount?.role || 'bot'
+    const countryCode = overviewAccount?.countryCode || null
 
     return (
         <div className="rounded-2xl border border-white/5 bg-pb-graydark p-4">
@@ -271,6 +299,36 @@ function SummonerCard({ summoner }: { summoner: any }) {
                 <div className="hidden sm:block w-24 h-2 bg-pb-graymid rounded-full overflow-hidden">
                     <div className="h-full bg-[#A7F205]" style={{ width: `${winRate}%` }} />
                 </div>
+            </div>
+
+            <div className="flex flex-row lg:flex-col items-start border-y border-white/5 w-full py-4 mt-4 gap-2">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
+                    <AccountMeta icon={<Icon type="leagues" className="w-4 h-4" />} text={summoner.region?.code ?? summoner.region} tagLine={summoner.tagLine} />
+                    <AccountMeta icon={<RoleIcon role={role} className="w-4 h-4" />} text={role} tagLine={summoner.tagLine} />
+                    <AccountMeta icon={countryCode ? <Flag code={countryCode} className="!w-5 !h-3.5 object-cover" /> : <Icon type="pros" className="w-4 h-4" />} text={countryCode ?? 'INT'} tagLine={summoner.tagLine} />
+                    <AccountMeta
+                        icon={
+                            <div className="flex items-center gap-1">
+                                <RoleIcon role={role} className="w-4 h-4" />
+                                {countryCode && <Flag code={countryCode} className="!w-5 !h-3.5 object-cover" />}
+                            </div>
+                        }
+                        text={countryCode ? `${role}/${countryCode}` : role}
+                        tagLine={summoner.tagLine}
+                    />
+                </div>
+            </div>
+        </div>
+    )
+}
+
+function AccountMeta({ icon, text, tagLine }: { icon: ReactNode; text: string; tagLine: string }) {
+    return (
+        <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0 pr-2">
+            <div className="flex-shrink-0">{icon}</div>
+            <div className="flex gap-1 items-center">
+                <span>{text}</span>
+                <span className="font-medium">#{tagLine}</span>
             </div>
         </div>
     )

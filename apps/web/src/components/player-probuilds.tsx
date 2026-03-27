@@ -1,5 +1,7 @@
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
+import { fetchChampions } from '@/lib/ddragon.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
 
@@ -8,7 +10,24 @@ interface PlayerProbuildsProps {
 }
 
 export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
+    const [championId, setChampionId] = useState('')
     const { data: runes } = useRunes()
+    const { data: champions } = useQuery({
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
+    const championOptions = useMemo(() => {
+        if (!champions) return []
+
+        return Object.values(champions)
+            .sort((a: any, b: any) => a.name.localeCompare(b.name))
+            .map((champion: any) => ({
+                id: String(champion.key),
+                name: champion.name,
+            }))
+    }, [champions])
 
     const {
         data,
@@ -17,9 +36,10 @@ export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
         isFetchingNextPage,
         isLoading,
     } = useInfiniteQuery({
-        queryKey: ['player-probuilds', playerSlug],
+        queryKey: ['player-probuilds', playerSlug, championId],
         queryFn: ({ pageParam = 1 }) => api.probuilds({
             playerSlug,
+            ...(championId ? { championId } : {}),
             page: String(pageParam),
             limit: '20',
         }),
@@ -41,11 +61,26 @@ export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
     }
 
     if (items.length === 0) {
-        return <EmptyState message="No probuilds found for this player" icon="probuilds" />
+        return (
+            <div className="flex flex-col gap-4">
+                <ProbuildFilters
+                    championId={championId}
+                    onChampionChange={setChampionId}
+                    options={championOptions}
+                />
+                <EmptyState message="No probuilds found for this player" icon="probuilds" />
+            </div>
+        )
     }
 
     return (
         <div className="flex flex-col gap-2.5">
+            <ProbuildFilters
+                championId={championId}
+                onChampionChange={setChampionId}
+                options={championOptions}
+            />
+
             {items.map((build: any) => (
                 <ProbuildRow key={`${build.matchId}-${build.matchInfoId}`} build={build} runes={runes ?? []} />
             ))}
@@ -64,6 +99,31 @@ export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
                     Load More
                 </button>
             )}
+        </div>
+    )
+}
+
+function ProbuildFilters({
+    championId,
+    onChampionChange,
+    options,
+}: {
+    championId: string
+    onChampionChange: (value: string) => void
+    options: Array<{ id: string; name: string }>
+}) {
+    return (
+        <div className="flex items-center gap-3">
+            <select
+                value={championId}
+                onChange={(e) => onChampionChange(e.target.value)}
+                className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
+            >
+                <option value="">All Champions</option>
+                {options.map((option) => (
+                    <option key={option.id} value={option.id}>{option.name}</option>
+                ))}
+            </select>
         </div>
     )
 }

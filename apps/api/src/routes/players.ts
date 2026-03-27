@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
-import { getPlayers, getPlayerBySlug, getPlayerRecords } from '../services/player.service.ts'
+import { getPlayers, getPlayerBySlug, getPlayerOverviewBySlug, getPlayerRecords } from '../services/player.service.ts'
 import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
 const playersRoute = new Hono()
@@ -20,6 +20,14 @@ playersRoute.get('/:slug', cache(120), async (c) => {
     const slug = c.req.param('slug')
     if (!slug) return c.json({ error: 'Slug required' }, 400)
     const data = await getPlayerBySlug(slug)
+    if (!data) return c.json({ error: 'Player not found' }, 404)
+    return c.json(data)
+})
+
+playersRoute.get('/:slug/overview', cache(120), async (c) => {
+    const slug = c.req.param('slug')
+    if (!slug) return c.json({ error: 'Slug required' }, 400)
+    const data = await getPlayerOverviewBySlug(slug)
     if (!data) return c.json({ error: 'Player not found' }, 404)
     return c.json(data)
 })
