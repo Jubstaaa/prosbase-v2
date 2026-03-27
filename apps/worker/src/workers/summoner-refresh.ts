@@ -6,6 +6,25 @@ import { getAccountByPuuid, getLeagueEntriesByPuuid, getSummonerByPuuid } from '
 
 const BATCH_SIZE = 100
 const PARALLEL_SUMMONER_REQUESTS = 8
+const REGION_FALLBACKS: Record<string, string[]> = {
+    EUW: ['EUW', 'EUNE', 'TR', 'RU', 'ME'],
+    EUNE: ['EUNE', 'EUW', 'TR', 'RU', 'ME'],
+    TR: ['TR', 'EUW', 'EUNE', 'RU', 'ME'],
+    RU: ['RU', 'EUW', 'EUNE', 'TR', 'ME'],
+    ME: ['ME', 'TR', 'EUW', 'EUNE', 'RU'],
+    KR: ['KR', 'JP'],
+    JP: ['JP', 'KR'],
+    NA: ['NA', 'BR', 'LAN', 'LAS', 'OCE'],
+    BR: ['BR', 'NA', 'LAN', 'LAS', 'OCE'],
+    LAN: ['LAN', 'LAS', 'NA', 'BR', 'OCE'],
+    LAS: ['LAS', 'LAN', 'NA', 'BR', 'OCE'],
+    OCE: ['OCE', 'NA', 'BR', 'LAN', 'LAS'],
+    SG: ['SG', 'PH', 'TH', 'TW', 'VN'],
+    PH: ['PH', 'SG', 'TH', 'TW', 'VN'],
+    TH: ['TH', 'SG', 'PH', 'TW', 'VN'],
+    TW: ['TW', 'SG', 'PH', 'TH', 'VN'],
+    VN: ['VN', 'TW', 'SG', 'PH', 'TH'],
+}
 
 const TIER_SCORES: Record<string, number> = {
     UNRANKED: 0,
@@ -56,6 +75,44 @@ function getHigherPeak(
     }
 }
 
+function is404Error(error: unknown) {
+    if (!(error instanceof Error)) return false
+    return error.message.includes('404')
+}
+
+function getCandidateRegions(region: string) {
+    const normalized = region.toUpperCase()
+    return REGION_FALLBACKS[normalized] ?? [normalized]
+}
+
+async function resolveCurrentSummonerState(puuid: string, region: string) {
+    const account = await getAccountByPuuid(puuid, region)
+    const candidateRegions = getCandidateRegions(region)
+
+    let lastError: unknown = null
+
+    for (const candidateRegion of candidateRegions) {
+        try {
+            const [riotSummoner, leagueEntries] = await Promise.all([
+                getSummonerByPuuid(puuid, candidateRegion),
+                getLeagueEntriesByPuuid(puuid, candidateRegion),
+            ])
+
+            return {
+                account,
+                riotSummoner,
+                leagueEntries,
+                region: candidateRegion,
+            }
+        } catch (error) {
+            lastError = error
+            if (!is404Error(error)) throw error
+        }
+    }
+
+    throw lastError instanceof Error ? lastError : new Error('Unable to resolve summoner state')
+}
+
 export const summonerRefreshWorker = new Worker(
     'summoner-refresh',
     async () => {
@@ -78,11 +135,10 @@ export const summonerRefreshWorker = new Worker(
         let errors = 0
 
         const processSummoner = async (summonerRow: typeof batch[number]) => {
-            const [account, riotSummoner, leagueEntries] = await Promise.all([
-                getAccountByPuuid(summonerRow.id, summonerRow.region),
-                getSummonerByPuuid(summonerRow.id, summonerRow.region),
-                getLeagueEntriesByPuuid(summonerRow.id, summonerRow.region),
-            ])
+            const { account, riotSummoner, leagueEntries, region } = await resolveCurrentSummonerState(
+                summonerRow.id,
+                summonerRow.region,
+            )
 
             const soloQueue = leagueEntries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
             const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
@@ -117,6 +173,7 @@ export const summonerRefreshWorker = new Worker(
                         tagLine: account.tagLine,
                         profileIcon: riotSummoner.profileIconId,
                         summonerLevel: riotSummoner.summonerLevel,
+                        region,
                         rank: nextRank,
                         leaguePoints: nextLp,
                         wins: nextWins,
@@ -135,7 +192,7 @@ export const summonerRefreshWorker = new Worker(
             const chunk = batch.slice(index, index + PARALLEL_SUMMONER_REQUESTS)
             const results = await Promise.allSettled(chunk.map(processSummoner))
 
-            results.forEach((result, resultIndex) => {
+            for (const [resultIndex, result] of results.entries()) {
                 const summonerRow = chunk[resultIndex]!
 
                 if (result.status === 'fulfilled') {
@@ -143,13 +200,21 @@ export const summonerRefreshWorker = new Worker(
                     if (result.value.gameNameChanged || result.value.tagLineChanged) {
                         changedNames++
                     }
-                    return
+                    continue
                 }
 
                 errors++
                 const error = result.reason as Error
+
+                if (is404Error(error)) {
+                    await db
+                        .update(summoners)
+                        .set({ updatedAt: new Date() })
+                        .where(sql`${summoners.id} = ${summonerRow.id}`)
+                }
+
                 console.error(`[SummonerRefresh] ${summonerRow.gameName}#${summonerRow.tagLine} (${summonerRow.region}) failed:`, error.message)
-            })
+            }
         }
 
         console.log(`[SummonerRefresh] Batch finished: ${success} updated, ${changedNames} name changes, ${errors} errors`)

@@ -25,7 +25,7 @@ const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU
 export function DashboardSummonersPage() {
     const [gameName, setGameName] = useState('')
     const [tagLine, setTagLine] = useState('')
-    const [region, setRegion] = useState('EUW')
+    const [region, setRegion] = useState('')
 
     const [isFetching, setIsFetching] = useState(false)
     const [isSaving, setIsSaving] = useState(false)
@@ -34,7 +34,7 @@ export function DashboardSummonersPage() {
     const [success, setSuccess] = useState('')
 
     const handleFetch = useCallback(async () => {
-        if (!gameName || !tagLine) return
+        if (!gameName || !tagLine || !region) return
 
         setError('')
         setSuccess('')
@@ -123,8 +123,8 @@ export function DashboardSummonersPage() {
                             <AsyncSelect
                                 queryKey="dashboard-summoner-regions"
                                 placeholder="Select region"
-                                value={region}
-                                onChange={(value) => setRegion(typeof value === 'string' ? value : 'EUW')}
+                                value={region || null}
+                                onChange={(value) => setRegion(typeof value === 'string' ? value : '')}
                                 loadOptions={async ({ search }) => {
                                     const normalized = search.trim().toLowerCase()
                                     return REGIONS
@@ -137,7 +137,7 @@ export function DashboardSummonersPage() {
 
                     <Button
                         onClick={handleFetch}
-                        isDisabled={isFetching || !gameName || !tagLine}
+                        isDisabled={isFetching || !gameName || !tagLine || !region}
                         className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                     >
                         {isFetching ? 'Fetching...' : 'Fetch from Riot'}
