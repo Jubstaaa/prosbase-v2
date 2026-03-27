@@ -39,6 +39,7 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # generated seo artifacts
 apps/web/public/robots.txt
 apps/web/public/sitemap.xml
+apps/web/public/sitemaps
 
 # drizzle
 packages/db/drizzle

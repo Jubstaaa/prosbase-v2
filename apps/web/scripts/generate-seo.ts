@@ -1,13 +1,27 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { db, leagues, players, teams } from '../../../packages/db/src/index.ts'
-import { desc, isNotNull } from 'drizzle-orm'
+import postgres from 'postgres'
 
 const SITE_URL = (process.env.SITE_URL ?? 'https://prosbase.com').replace(/\/+$/, '')
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
-const SITEMAP_PATH = resolve(PUBLIC_DIR, 'sitemap.xml')
+const SITEMAP_INDEX_PATH = resolve(PUBLIC_DIR, 'sitemap.xml')
+const SITEMAPS_DIR = resolve(PUBLIC_DIR, 'sitemaps')
 const ROBOTS_PATH = resolve(PUBLIC_DIR, 'robots.txt')
 const DDRAGON_VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.json'
+const DATABASE_URL = process.env.DATABASE_URL
+const SITEMAP_CHUNK_SIZE = 10000
+
+type SlugRow = {
+    slug: string
+    updated_at: string | Date | null
+    created_at: string | Date | null
+}
+
+type SitemapFile = {
+    path: string
+    entries: string[]
+    lastmod: string
+}
 
 function xmlEscape(value: string) {
     return value
@@ -27,6 +41,35 @@ function createUrlEntry(path: string, lastmod: string, changefreq: string, prior
   </url>`
 }
 
+function createSitemapXml(entries: string[]) {
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
+</urlset>
+`
+}
+
+function createSitemapIndexXml(files: SitemapFile[]) {
+    const entries = files.map((file) => `  <sitemap>
+    <loc>${xmlEscape(`${SITE_URL}/${file.path}`)}</loc>
+    <lastmod>${file.lastmod}</lastmod>
+  </sitemap>`)
+
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${entries.join('\n')}
+</sitemapindex>
+`
+}
+
+function chunkEntries(entries: string[], chunkSize: number) {
+    const chunks: string[][] = []
+    for (let index = 0; index < entries.length; index += chunkSize) {
+        chunks.push(entries.slice(index, index + chunkSize))
+    }
+    return chunks
+}
+
 async function fetchChampionUrls(lastmod: string) {
     const versionsRes = await fetch(DDRAGON_VERSIONS_URL)
     const versions = await versionsRes.json() as string[]
@@ -42,7 +85,15 @@ async function fetchChampionUrls(lastmod: string) {
         createUrlEntry(`/champions/${id}`, lastmod, 'daily', '0.7'))
 }
 
-async function buildSitemapXml() {
+function createChunkedSitemaps(baseName: string, entries: string[], lastmod: string, chunkSize = SITEMAP_CHUNK_SIZE) {
+    return chunkEntries(entries, chunkSize).map((chunk, index) => ({
+        path: `sitemaps/${baseName}-${index}.xml`,
+        entries: chunk,
+        lastmod,
+    }))
+}
+
+async function buildSitemaps() {
     const fallbackDate = new Date().toISOString()
     const staticRoutes = [
         createUrlEntry('/', fallbackDate, 'daily', '1.0'),
@@ -63,44 +114,42 @@ async function buildSitemapXml() {
         return []
     })
 
+    const sitemapFiles: SitemapFile[] = [
+        { path: 'sitemaps/static.xml', entries: staticRoutes, lastmod: fallbackDate },
+    ]
+
+    if (championUrls.length > 0) {
+        sitemapFiles.push({ path: 'sitemaps/champions.xml', entries: championUrls, lastmod: fallbackDate })
+    }
+
     try {
-        const [playerRows, teamRows, leagueRows] = await Promise.all([
-            db.select({ slug: players.slug, updatedAt: players.updatedAt, createdAt: players.createdAt })
-                .from(players)
-                .where(isNotNull(players.slug))
-                .orderBy(desc(players.updatedAt), desc(players.createdAt)),
-            db.select({ slug: teams.slug, updatedAt: teams.updatedAt, createdAt: teams.createdAt })
-                .from(teams)
-                .where(isNotNull(teams.slug))
-                .orderBy(desc(teams.updatedAt), desc(teams.createdAt)),
-            db.select({ slug: leagues.slug, updatedAt: leagues.updatedAt, createdAt: leagues.createdAt })
-                .from(leagues)
-                .where(isNotNull(leagues.slug))
-                .orderBy(desc(leagues.updatedAt), desc(leagues.createdAt)),
-        ])
+        if (!DATABASE_URL) throw new Error('DATABASE_URL is not set')
 
-        const playerUrls = playerRows.map(({ slug, updatedAt, createdAt }) =>
-            createUrlEntry(`/player/${slug}`, (updatedAt ?? createdAt ?? new Date()).toISOString(), 'daily', '0.7'))
-        const teamUrls = teamRows.map(({ slug, updatedAt, createdAt }) =>
-            createUrlEntry(`/teams/${slug}`, (updatedAt ?? createdAt ?? new Date()).toISOString(), 'daily', '0.7'))
-        const leagueUrls = leagueRows.map(({ slug, updatedAt, createdAt }) =>
-            createUrlEntry(`/leagues/${slug}`, (updatedAt ?? createdAt ?? new Date()).toISOString(), 'daily', '0.6'))
+        const sql = postgres(DATABASE_URL)
+        const playerRows = await sql<SlugRow[]>`select slug, updated_at, created_at from players where slug is not null order by updated_at desc, created_at desc`
+        const teamRows = await sql<SlugRow[]>`select slug, updated_at, created_at from teams where slug is not null order by updated_at desc, created_at desc`
+        const leagueRows = await sql<SlugRow[]>`select slug, updated_at, created_at from leagues where slug is not null order by updated_at desc, created_at desc`
+        await sql.end()
 
-        return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticRoutes, ...championUrls, ...playerUrls, ...teamUrls, ...leagueUrls].join('\n')}
-</urlset>
-`
+        const toIso = (value: string | Date | null) => value ? new Date(value).toISOString() : fallbackDate
+        const playerUrls = playerRows.map(({ slug, updated_at, created_at }) =>
+            createUrlEntry(`/player/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.7'))
+        const teamUrls = teamRows.map(({ slug, updated_at, created_at }) =>
+            createUrlEntry(`/teams/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.7'))
+        const leagueUrls = leagueRows.map(({ slug, updated_at, created_at }) =>
+            createUrlEntry(`/leagues/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.6'))
+
+        sitemapFiles.push(...createChunkedSitemaps('players', playerUrls, fallbackDate))
+        sitemapFiles.push(...createChunkedSitemaps('teams', teamUrls, fallbackDate))
+        sitemapFiles.push(...createChunkedSitemaps('leagues', leagueUrls, fallbackDate))
+
+        return sitemapFiles
     } catch (error) {
         console.warn('DB unavailable during sitemap generation, falling back to static and champion routes only.')
         console.warn(error instanceof Error ? error.message : String(error))
     }
 
-    return `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[...staticRoutes, ...championUrls].join('\n')}
-</urlset>
-`
+    return sitemapFiles
 }
 
 function buildRobotsTxt() {
@@ -117,16 +166,23 @@ function buildRobotsTxt() {
 
 async function main() {
     mkdirSync(PUBLIC_DIR, { recursive: true })
+    rmSync(SITEMAPS_DIR, { recursive: true, force: true })
+    mkdirSync(SITEMAPS_DIR, { recursive: true })
 
-    const [sitemapXml, robotsTxt] = await Promise.all([
-        buildSitemapXml(),
+    const [sitemapFiles, robotsTxt] = await Promise.all([
+        buildSitemaps(),
         Promise.resolve(buildRobotsTxt()),
     ])
 
-    writeFileSync(SITEMAP_PATH, sitemapXml)
+    for (const file of sitemapFiles) {
+        writeFileSync(resolve(PUBLIC_DIR, file.path), createSitemapXml(file.entries))
+        console.log(`Generated ${resolve(PUBLIC_DIR, file.path)}`)
+    }
+
+    writeFileSync(SITEMAP_INDEX_PATH, createSitemapIndexXml(sitemapFiles))
     writeFileSync(ROBOTS_PATH, robotsTxt)
 
-    console.log(`Generated ${SITEMAP_PATH}`)
+    console.log(`Generated ${SITEMAP_INDEX_PATH}`)
     console.log(`Generated ${ROBOTS_PATH}`)
 }
 
