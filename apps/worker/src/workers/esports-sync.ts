@@ -327,11 +327,6 @@ export const esportsSyncWorker = new Worker(
             '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,Twitter,Website',
         )
 
-        const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean)
-        console.log(`[Sync] Resolving ${teamImageFilenames.length} team image URLs...`)
-        const teamImageUrls = await resolveImageUrls(teamImageFilenames)
-        console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
-
         const teamOverviewToId = new Map<string, number>()
         for (const t of teamRows) {
             try {
@@ -339,7 +334,7 @@ export const esportsSyncWorker = new Worker(
                 if (!wikiId) continue
 
                 const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
-                const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
+                const logo = imageFile ? wikiImageUrl(imageFile) : null
                 const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
                 const disbanded = t.IsDisbanded === '1' || t.IsDisbanded === 'Yes'
                 const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
