@@ -4,7 +4,8 @@
     "type": "module",
     "scripts": {
         "dev": "vite",
-        "build": "vite build",
+        "generate:seo": "bun run ./scripts/generate-seo.ts",
+        "build": "bun run generate:seo && vite build",
         "preview": "vite preview"
     },
     "dependencies": {
@@ -36,6 +37,8 @@
         "@types/lodash-es": "^4.17.12",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
+        "drizzle-orm": "^0.45.1",
+        "postgres": "^3.4.8",
         "typescript": "^5.9.3"
     }
 }

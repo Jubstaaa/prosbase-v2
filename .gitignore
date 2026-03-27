@@ -36,6 +36,10 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # turbo
 .turbo
 
+# generated seo artifacts
+apps/web/public/robots.txt
+apps/web/public/sitemap.xml
+
 # drizzle
 packages/db/drizzle
 
