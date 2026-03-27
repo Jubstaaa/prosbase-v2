@@ -437,8 +437,6 @@ export async function getPlayerRecords(slug: string) {
             splitName: splits.name,
             splitOrder: splits.order,
             rank: summonerArchives.rank,
-            leaguePoints: summonerArchives.leaguePoints,
-            peakedRank: summonerArchives.peakedRank,
             peakedLp: summonerArchives.peakedLp,
             createdAt: summonerArchives.createdAt,
         })
@@ -457,8 +455,8 @@ export async function getPlayerRecords(slug: string) {
     }>()
 
     for (const row of archivedRows) {
-        const splitPeakRank = row.peakedRank ?? row.rank ?? null
-        const splitPeakLp = row.peakedLp ?? row.leaguePoints ?? 0
+        const splitPeakRank = row.rank ?? null
+        const splitPeakLp = row.peakedLp ?? 0
         const existing = grouped.get(row.seasonId) ?? {
             seasonId: row.seasonId,
             seasonName: row.seasonName,

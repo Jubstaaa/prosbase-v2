@@ -49,13 +49,8 @@ export const seasonArchiveWorker = new Worker(
                 await db.insert(summonerArchives).values({
                     summonerId: summoner.id,
                     splitId: currentSplit.id,
-                    regionCode: window.regionCode,
                     rank: summoner.rank,
-                    leaguePoints: summoner.leaguePoints ?? 0,
                     peakedLp: summoner.peakedLp ?? 0,
-                    wins: summoner.wins ?? 0,
-                    losses: summoner.losses ?? 0,
-                    peakedRank: summoner.peakedRank,
                     createdAt: now,
                 }).onConflictDoNothing()
             }

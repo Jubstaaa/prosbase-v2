@@ -1,0 +1,12 @@
+ALTER TABLE "summoner_archives" DROP CONSTRAINT IF EXISTS "summoner_archives_unique_idx";
+DROP INDEX IF EXISTS "summoner_archives_unique_idx";
+DROP INDEX IF EXISTS "summoner_archives_peaked_rank_idx";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "region_code";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "league_points";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "wins";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "losses";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "peaked_rank";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "peaked_wins";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "peaked_losses";
+ALTER TABLE "summoner_archives" DROP COLUMN IF EXISTS "peaked_updated_at";
+CREATE UNIQUE INDEX IF NOT EXISTS "summoner_archives_unique_idx" ON "summoner_archives" ("summoner_id", "split_id");
