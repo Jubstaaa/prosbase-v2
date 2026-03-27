@@ -4,7 +4,8 @@ import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import type { KeyboardEvent } from 'react'
-import { DashboardSection, dashboardInputClass, dashboardInsetCardClass, dashboardLabelClass, dashboardSelectClass } from '@/components/dashboard-ui.tsx'
+import { DashboardSection, dashboardInputClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { AsyncSelect } from '@/components/async-select.tsx'
 
 interface FetchedSummoner {
     puuid: string
@@ -119,15 +120,18 @@ export function DashboardSummonersPage() {
 
                         <div>
                             <label className={dashboardLabelClass}>Region</label>
-                            <select
-                                className={dashboardSelectClass}
+                            <AsyncSelect
+                                queryKey="dashboard-summoner-regions"
+                                placeholder="Select region"
                                 value={region}
-                                onChange={(e) => setRegion(e.target.value)}
-                            >
-                                {REGIONS.map(r => (
-                                    <option key={r} value={r}>{r}</option>
-                                ))}
-                            </select>
+                                onChange={(value) => setRegion(typeof value === 'string' ? value : 'EUW')}
+                                loadOptions={async ({ search }) => {
+                                    const normalized = search.trim().toLowerCase()
+                                    return REGIONS
+                                        .filter((item) => !normalized || item.toLowerCase().includes(normalized))
+                                        .map((item) => ({ value: item, label: item }))
+                                }}
+                            />
                         </div>
                     </div>
 

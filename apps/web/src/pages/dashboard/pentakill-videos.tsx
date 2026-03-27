@@ -2,11 +2,14 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
+import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { DashboardSection, dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { AsyncSelect } from '@/components/async-select.tsx'
 
 interface PentakillVideoRow {
     id: number
@@ -42,7 +45,7 @@ export function DashboardPentakillVideosPage() {
     const queryClient = useQueryClient()
     const [page, setPage] = useState(1)
     const [search, setSearch] = useState('')
-    const [playerSearch, setPlayerSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState({
         id: null as number | null,
         playerId: null as number | null,
@@ -62,16 +65,14 @@ export function DashboardPentakillVideosPage() {
         return Object.values(championData).sort((a, b) => a.name.localeCompare(b.name))
     }, [championData])
 
-    const { data: playerResults = [] } = useQuery({
-        queryKey: ['dashboard-player-search', playerSearch],
-        queryFn: () => adminApi.searchPlayers(playerSearch),
-        enabled: playerSearch.trim().length >= 2,
-        staleTime: 30_000,
-    })
+    const selectedChampion = useMemo<DdragonChampion | null>(
+        () => championOptions.find((champion) => champion.key === form.championId) ?? null,
+        [championOptions, form.championId],
+    )
 
     const { data: result, isLoading } = useQuery({
-        queryKey: ['dashboard-pentakill-videos', page, search],
-        queryFn: () => adminApi.getPentakillVideos({ page, limit: 20, search }),
+        queryKey: ['dashboard-pentakill-videos', page, debouncedSearch],
+        queryFn: () => adminApi.getPentakillVideos({ page, limit: 20, search: debouncedSearch }),
         staleTime: 30_000,
     })
 
@@ -86,7 +87,6 @@ export function DashboardPentakillVideosPage() {
         mutationFn: adminApi.createPentakillVideo,
         onSuccess: async () => {
             setForm({ id: null, playerId: null, playerLabel: '', championId: '', url: '' })
-            setPlayerSearch('')
             await invalidateList()
         },
     })
@@ -96,7 +96,6 @@ export function DashboardPentakillVideosPage() {
             adminApi.updatePentakillVideo(id, data),
         onSuccess: async () => {
             setForm({ id: null, playerId: null, playerLabel: '', championId: '', url: '' })
-            setPlayerSearch('')
             await invalidateList()
         },
     })
@@ -116,56 +115,57 @@ export function DashboardPentakillVideosPage() {
                     <div className="space-y-3">
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Player</label>
-                            <input
-                                type="text"
-                                value={form.playerLabel || playerSearch}
-                                onChange={(e) => {
-                                    setForm((prev) => ({ ...prev, playerId: null, playerLabel: '' }))
-                                    setPlayerSearch(e.target.value)
-                                }}
+                            <AsyncSelect
+                                queryKey="dashboard-pentakill-video-players"
                                 placeholder="Search player..."
-                                className={dashboardInputClass}
+                                value={form.playerId ? String(form.playerId) : null}
+                                onChange={(value, option) => {
+                                    const nextValue = typeof value === 'string' ? value : null
+                                    if (!nextValue) {
+                                        setForm((prev) => ({ ...prev, playerId: null, playerLabel: '' }))
+                                        return
+                                    }
+                                    const nextOption = option && !Array.isArray(option) ? option : null
+                                    setForm((prev) => ({
+                                        ...prev,
+                                        playerId: Number(nextValue),
+                                        playerLabel: nextOption?.label ?? prev.playerLabel,
+                                    }))
+                                }}
+                                loadOptions={async ({ search }) => {
+                                    if (search.trim().length < 2) return { data: [] }
+                                    const players = await adminApi.searchPlayers(search.trim())
+                                    return {
+                                        data: players.map((player: any) => ({
+                                            value: String(player.id),
+                                            label: player.rosterName,
+                                            subtitle: player.slug,
+                                            imageUrl: getPlayerImage(player.photo),
+                                        })),
+                                    }
+                                }}
+                                renderValue={() => form.playerLabel || 'Selected player'}
                             />
-                            {playerSearch.trim().length >= 2 && !form.playerId && (
-                                <div className="max-h-56 overflow-auto rounded-xl border border-white/5 bg-pb-graydark p-1">
-                                    {playerResults.length > 0 ? playerResults.map((player: any) => (
-                                        <button
-                                            key={player.id}
-                                            type="button"
-                                            onClick={() => {
-                                                setForm((prev) => ({
-                                                    ...prev,
-                                                    playerId: player.id,
-                                                    playerLabel: player.rosterName,
-                                                }))
-                                                setPlayerSearch('')
-                                            }}
-                                            className="w-full rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/5"
-                                        >
-                                            <div className="text-sm font-semibold">{player.rosterName}</div>
-                                            <div className={dashboardHelperClass}>{player.slug}</div>
-                                        </button>
-                                    )) : (
-                                        <div className="px-3 py-3 text-sm text-white/45">No player found</div>
-                                    )}
-                                </div>
-                            )}
                         </div>
 
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Champion</label>
-                            <select
-                                value={form.championId}
-                                onChange={(e) => setForm((prev) => ({ ...prev, championId: e.target.value }))}
-                                className={dashboardInputClass}
-                            >
-                                <option value="">Select champion</option>
-                                {championOptions.map((champion) => (
-                                    <option key={champion.key} value={champion.key}>
-                                        {champion.name}
-                                    </option>
-                                ))}
-                            </select>
+                            <AsyncSelect
+                                queryKey="dashboard-pentakill-video-champions"
+                                placeholder="Select champion"
+                                value={form.championId || null}
+                                onChange={(value) => setForm((prev) => ({ ...prev, championId: typeof value === 'string' ? value : '' }))}
+                                loadOptions={async ({ search }) => ({
+                                    data: championOptions
+                                        .filter((champion) => !search.trim() || champion.name.toLowerCase().includes(search.trim().toLowerCase()))
+                                        .map((champion) => ({
+                                            value: champion.key,
+                                            label: champion.name,
+                                            imageUrl: getChampionIcon(champion.image.full),
+                                        })),
+                                })}
+                                renderValue={() => selectedChampion?.name ?? 'Selected champion'}
+                            />
                         </div>
 
                         <div className="space-y-2">
@@ -202,7 +202,6 @@ export function DashboardPentakillVideosPage() {
                             isDisabled={!form.id && !form.playerId && !form.championId && !form.url}
                             onClick={() => {
                                 setForm({ id: null, playerId: null, playerLabel: '', championId: '', url: '' })
-                                setPlayerSearch('')
                             }}
                         >
                             Reset
@@ -288,7 +287,6 @@ export function DashboardPentakillVideosPage() {
                                                             championId: String(row.championId),
                                                             url: row.url,
                                                         })
-                                                        setPlayerSearch('')
                                                     }}
                                                 >
                                                     Edit

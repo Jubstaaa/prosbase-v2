@@ -1,6 +1,8 @@
 import { useState, useCallback, useEffect, useMemo } from 'react'
 import { debounce } from 'lodash-es'
-import { Button, Checkbox, Input, Modal } from '@heroui/react'
+import { Button, Input, Modal } from '@heroui/react'
+import { useDebounce } from 'use-debounce'
+import { Check } from 'lucide-react'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { RatingCell } from '@/components/rating-cell.tsx'
@@ -39,6 +41,7 @@ export function DashboardAssignPage() {
     const [page, setPage] = useState(1)
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
+    const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
 
     const [selectedSummoner, setSelectedSummoner] = useState<Summoner | null>(null)
     const [playerSearch, setPlayerSearch] = useState('')
@@ -52,14 +55,14 @@ export function DashboardAssignPage() {
                 page,
                 limit: 20,
                 unassigned: showUnassigned,
-                search: searchSummoner || undefined,
+                search: debouncedSearchSummoner || undefined,
             })
             setSummoners(result.data)
             setPagination(result.pagination)
         } finally {
             setIsLoading(false)
         }
-    }, [page, showUnassigned, searchSummoner])
+    }, [page, showUnassigned, debouncedSearchSummoner])
 
     useEffect(() => {
         fetchSummoners()
@@ -88,6 +91,12 @@ export function DashboardAssignPage() {
     useEffect(() => {
         debouncedPlayerSearch(playerSearch)
     }, [playerSearch, debouncedPlayerSearch])
+
+    useEffect(() => {
+        return () => {
+            debouncedPlayerSearch.cancel()
+        }
+    }, [debouncedPlayerSearch])
 
     const handleAssign = useCallback(async (player: Player) => {
         if (!selectedSummoner) return
@@ -137,19 +146,29 @@ export function DashboardAssignPage() {
                             }}
                         />
 
-                        <Checkbox
-                            isSelected={showUnassigned}
-                            onValueChange={(val) => {
-                                setShowUnassigned(val)
+                        <button
+                            type="button"
+                            onClick={() => {
+                                setShowUnassigned((prev) => !prev)
                                 setPage(1)
                             }}
-                            classNames={{
-                                base: 'inline-flex h-10 items-center rounded-xl border border-white/5 bg-pb-graydark px-3',
-                                label: 'text-sm font-semibold text-white/70',
-                            }}
+                            className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
+                                showUnassigned
+                                    ? 'border-brand-500/30 bg-brand-500/15 text-brand-500'
+                                    : 'border-white/5 bg-pb-graydark text-white/70'
+                            }`}
                         >
+                            <span
+                                className={`flex h-4 w-4 items-center justify-center rounded border ${
+                                    showUnassigned
+                                        ? 'border-brand-500/40 bg-brand-500/20 text-brand-500'
+                                        : 'border-white/15 bg-transparent text-transparent'
+                                }`}
+                            >
+                                <Check className="h-3 w-3" />
+                            </span>
                             Unassigned only
-                        </Checkbox>
+                        </button>
                     </div>
                     {pagination && <span className="text-sm text-white/50">{pagination.total} summoners</span>}
                 </div>

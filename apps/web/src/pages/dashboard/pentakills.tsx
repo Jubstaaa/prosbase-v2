@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
+import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
@@ -34,6 +35,7 @@ interface Pagination {
 export function DashboardPentakillsPage() {
     const [page, setPage] = useState(1)
     const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 350)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -42,8 +44,8 @@ export function DashboardPentakillsPage() {
     })
 
     const { data: result, isLoading } = useQuery({
-        queryKey: ['dashboard-pentakills', page, search],
-        queryFn: () => adminApi.getPentakills({ page, limit: 20, search }),
+        queryKey: ['dashboard-pentakills', page, debouncedSearch],
+        queryFn: () => adminApi.getPentakills({ page, limit: 20, search: debouncedSearch }),
         staleTime: 30 * 1000,
     })
     const rows: PentakillRow[] = result?.data ?? []

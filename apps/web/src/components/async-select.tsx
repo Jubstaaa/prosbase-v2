@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { createPortal } from 'react-dom'
 import { Check, ChevronDown, LoaderCircle, X } from 'lucide-react'
+import { useDebounce } from 'use-debounce'
 import { cn } from '@/lib/utils.ts'
 
 export interface AsyncSelectOption {
@@ -15,7 +16,7 @@ interface AsyncSelectProps {
     queryKey: string
     placeholder: string
     value: string | string[] | null | undefined
-    onChange: (value: string | string[] | null) => void
+    onChange: (value: string | string[] | null, option?: AsyncSelectOption | AsyncSelectOption[] | null) => void
     loadOptions: (params: { search: string; page: number; limit: number }) => Promise<{
         data: AsyncSelectOption[]
         meta?: { hasNextPage?: boolean; page?: number }
@@ -41,6 +42,7 @@ export function AsyncSelect({
 }: AsyncSelectProps) {
     const [open, setOpen] = useState(false)
     const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 300)
     const rootRef = useRef<HTMLDivElement | null>(null)
     const popoverRef = useRef<HTMLDivElement | null>(null)
     const listRef = useRef<HTMLDivElement | null>(null)
@@ -96,9 +98,9 @@ export function AsyncSelect({
     }, [open])
 
     const query = useInfiniteQuery({
-        queryKey: [queryKey, search],
+        queryKey: [queryKey, debouncedSearch],
         queryFn: async ({ pageParam = 1 }) => {
-            const result = await loadOptions({ search, page: Number(pageParam), limit })
+            const result = await loadOptions({ search: debouncedSearch, page: Number(pageParam), limit })
             if (Array.isArray(result)) {
                 return {
                     data: result,
@@ -151,17 +153,20 @@ export function AsyncSelect({
             const next = selectedValues.includes(nextValue)
                 ? selectedValues.filter((value) => value !== nextValue)
                 : [...selectedValues, nextValue]
-            onChange(next.length > 0 ? next : null)
+            const nextOptions = next
+                .map((value) => optionMap.get(value) ?? { value, label: value })
+            onChange(next.length > 0 ? next : null, nextOptions.length > 0 ? nextOptions : null)
             return
         }
 
-        onChange(nextValue === selectedValues[0] ? null : nextValue)
+        const nextSelection = nextValue === selectedValues[0] ? null : nextValue
+        onChange(nextSelection, nextSelection ? (optionMap.get(nextSelection) ?? { value: nextSelection, label: nextSelection }) : null)
         setOpen(false)
     }
 
     function clearSelection(event: React.MouseEvent) {
         event.stopPropagation()
-        onChange(null)
+        onChange(null, null)
         setSearch('')
     }
 
