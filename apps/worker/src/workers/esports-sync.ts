@@ -110,48 +110,6 @@ function wikiImageUrl(filename: string): string {
     return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}/revision/latest?cb=1`
 }
 
-async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
-    const result = new Map<string, string>()
-    const BATCH_SIZE = 50
-    const normalizeKey = (s: string) => s.trim().replace(/[_ ]/g, ' ').toLowerCase()
-    const normalizedToOriginal = new Map<string, string>()
-    for (const f of filenames) {
-        normalizedToOriginal.set(normalizeKey(f), f)
-    }
-
-    for (let i = 0; i < filenames.length; i += BATCH_SIZE) {
-        const batch = filenames.slice(i, i + BATCH_SIZE)
-        const titles = batch.map(f => `File:${f.trim().replace(/\s/g, '_')}`).join('|')
-        const params = new URLSearchParams({
-            action: 'query', titles, prop: 'imageinfo',
-            iiprop: 'url', format: 'json',
-        })
-
-        try {
-            await sleep(REQUEST_DELAY)
-            const res = await fetch(`${WIKI_BASE}/api.php?${params}`, {
-                headers: { 'User-Agent': USER_AGENT },
-            })
-            if (!res.ok) continue
-
-            const data = await res.json()
-            const pages = data?.query?.pages || {}
-
-            for (const page of Object.values(pages) as any[]) {
-                const url = page?.imageinfo?.[0]?.url
-                const title = page?.title?.replace('File:', '')
-                if (url && title) {
-                    const original = normalizedToOriginal.get(normalizeKey(title)) || title
-                    result.set(original, url)
-                }
-            }
-        } catch (err: any) {
-            console.error(`[ImageResolve] Batch error: ${err.message}`)
-        }
-    }
-
-    return result
-}
 
 function extractYearFromFilename(filename: string): number {
     const match = filename.match(/(20\d{2})/)
@@ -244,14 +202,9 @@ async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string
         }
     }
 
-    const filenames = [...playerBest.values()].map(v => v.filename)
-    console.log(`[Sync] Resolving ${filenames.length} player image URLs...`)
-    const resolvedUrls = await resolveImageUrls(filenames)
-    console.log(`[Sync] Resolved ${resolvedUrls.size} player image URLs`)
-
     const result = new Map<string, string>()
     for (const [link, { filename }] of playerBest) {
-        result.set(link, resolvedUrls.get(filename) || wikiImageUrl(filename))
+        result.set(link, wikiImageUrl(filename))
     }
     return result
 }
