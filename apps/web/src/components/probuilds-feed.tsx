@@ -21,6 +21,7 @@ interface ProbuildsFeedProps {
     emptyMessage: string
     showChampionFilter?: boolean
     useVirtualList?: boolean
+    filterVariant?: 'inline' | 'card'
 }
 
 export function ProbuildsFeed({
@@ -29,6 +30,7 @@ export function ProbuildsFeed({
     emptyMessage,
     showChampionFilter = true,
     useVirtualList = false,
+    filterVariant = 'inline',
 }: ProbuildsFeedProps) {
     const [filters, setFilters] = useState<Record<string, any>>(baseFilters)
     const { data: runes } = useRunes()
@@ -169,7 +171,13 @@ export function ProbuildsFeed({
 
     return (
         <div className="flex flex-col gap-4">
-            {filterContent}
+            {filterVariant === 'card' ? (
+                <div className="flex flex-col items-start rounded-2xl bg-pb-graymid border border-white/5 overflow-hidden">
+                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">
+                        {filterContent}
+                    </div>
+                </div>
+            ) : filterContent}
 
             {items.length === 0 ? (
                 <EmptyState message={emptyMessage} icon="probuilds" />
@@ -188,12 +196,6 @@ export function ProbuildsFeed({
                     {items.map((build: any) => (
                         <ProbuildRow key={`${build.matchId}-${build.matchInfoId}`} build={build} runes={runes ?? []} />
                     ))}
-                </div>
-            )}
-
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                 </div>
             )}
 

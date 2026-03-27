@@ -12,6 +12,7 @@ export function ProbuildsPage() {
                 emptyMessage="No builds found"
                 showChampionFilter
                 useVirtualList
+                filterVariant="card"
             />
         </PageContent>
     )
