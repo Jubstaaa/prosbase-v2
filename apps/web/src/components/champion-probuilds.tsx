@@ -4,6 +4,7 @@ import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
 import { cn } from '@/lib/utils.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
 
@@ -52,8 +53,34 @@ export function ChampionProbuilds({ championId }: ChampionProbuildsProps) {
     const roles = ['top', 'jungle', 'mid', 'bot', 'support']
 
     return (
-        <div className="flex flex-col gap-6">
-            <div className="flex items-center gap-3 flex-wrap">
+        <div className="flex flex-col gap-4">
+            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
+                <button
+                    onClick={() => handleFilterChange('region', null)}
+                    className={cn(
+                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        !filters.region && 'text-brand-500 !opacity-100',
+                    )}
+                >
+                    <Icon type="leagues" className="h-5 w-5" />
+                    ALL
+                </button>
+                {SUMMONER_REGIONS.map((r: any) => (
+                    <button
+                        key={r.code}
+                        onClick={() => handleFilterChange('region', filters.region === r.code ? null : r.code)}
+                        className={cn(
+                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            filters.region === r.code && 'text-brand-500 !opacity-100',
+                        )}
+                    >
+                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
+                        {r.code}
+                    </button>
+                ))}
+            </div>
+
+            <div className="flex items-center gap-3">
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
                     {roles.map((role) => (
                         <button
@@ -61,18 +88,17 @@ export function ChampionProbuilds({ championId }: ChampionProbuildsProps) {
                             onClick={() => handleFilterChange('role', filters.role === role ? null : role)}
                             className={cn(
                                 'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                                filters.role === role ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
+                                filters.role === role ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
                             )}
                         >
                             <RoleIcon role={role} className="h-4 w-4" />
                         </button>
                     ))}
                 </div>
-
                 <select
                     value={filters.region ?? ''}
                     onChange={(e) => handleFilterChange('region', e.target.value)}
-                    className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer min-w-[120px] ml-auto"
+                    className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer ml-auto"
                 >
                     <option value="">All Regions</option>
                     {[...SUMMONER_REGIONS].map((r) => (
