@@ -24,11 +24,11 @@ export async function getLeagues(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions: any[] = []
+    const conditions: any[] = [eq(leagues.isOfficial, true)]
     if (filters.search) {
         conditions.push(sql`(${leagues.name} ILIKE ${'%' + filters.search + '%'} OR ${leagues.shortName} ILIKE ${'%' + filters.search + '%'})`)
     }
-    const where = conditions.length > 0 ? and(...conditions) : undefined
+    const where = and(...conditions)
 
     const levelOrder = sql`CASE ${leagues.level} WHEN 'Primary' THEN 1 WHEN 'Secondary' THEN 2 ELSE 3 END`
     const teamCount = sql`(SELECT COUNT(*) FROM team_leagues WHERE team_leagues.league_id = ${leagues.id})`
@@ -61,7 +61,7 @@ export async function getLeagues(filters: any) {
         teams: teamMap.get(l.id) ?? [],
     }))
 
-    const [{ total }] = await db.select({ total: count() }).from(leagues).where(where ?? undefined)
+    const [{ total }] = await db.select({ total: count() }).from(leagues).where(where)
 
     return { data, total: Number(total) }
 }

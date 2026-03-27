@@ -293,8 +293,7 @@ export const esportsSyncWorker = new Worker(
         // 1. LEAGUES
         const leagueRows = await cargoExportAll(
             'Leagues',
-            '_pageID,League,League_Short,Region,Level',
-            'IsOfficial="Yes"',
+            '_pageID,League,League_Short,Region,Level,IsOfficial',
         )
 
         const leagueNameToId = new Map<string, number>()
@@ -304,14 +303,15 @@ export const esportsSyncWorker = new Worker(
                 const short = l['League Short'] || null
                 const region = l.Region || null
                 const level = l.Level || null
+                const isOfficial = l.IsOfficial === 'Yes' || l.IsOfficial === '1'
                 const [league] = await db.insert(leagues).values({
                     name, shortName: short,
                     slug: slugify(short || name),
                     regionCode: getRegionCode(region),
-                    level,
+                    level, isOfficial,
                 }).onConflictDoUpdate({
                     target: leagues.name,
-                    set: { shortName: short, slug: slugify(short || name), regionCode: getRegionCode(region), level, updatedAt: new Date() },
+                    set: { shortName: short, slug: slugify(short || name), regionCode: getRegionCode(region), level, isOfficial, updatedAt: new Date() },
                 }).returning({ id: leagues.id })
 
                 if (league) leagueNameToId.set(name, league.id)
