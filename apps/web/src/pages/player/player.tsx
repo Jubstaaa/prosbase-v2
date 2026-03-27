@@ -289,13 +289,13 @@ function OverviewSummaryCard({
 
             <div className="flex flex-col gap-2 border-y border-white/5 w-full p-4">
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
-                    <PlacementCard label={placements?.global?.label ?? 'GB'} value={placements?.global?.overall} />
+                    <PlacementCard label={placements?.global?.label ?? 'GB'} value={placements?.global?.overall} showIcon={false} />
                     <PlacementCard label={roleLabel} value={placements?.global?.role} />
                     <PlacementCard label={countryLabel} value={placements?.global?.country} />
                     <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.global?.roleCountry} />
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
-                    <PlacementCard label={regionLabel} value={placements?.region?.overall} />
+                    <PlacementCard label={regionLabel} value={placements?.region?.overall} showIcon={false} />
                     <PlacementCard label={roleLabel} value={placements?.region?.role} />
                     <PlacementCard label={countryLabel} value={placements?.region?.country} />
                     <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.region?.roleCountry} />
@@ -447,7 +447,7 @@ function InfoCard({ label, value }: { label: string; value: string }) {
     )
 }
 
-function PlacementCard({ label, value }: { label: string; value?: number | null }) {
+function PlacementCard({ label, value, showIcon = true }: { label: string; value?: number | null; showIcon?: boolean }) {
     const normalizedLabel = label.toLowerCase()
     const [rolePart, countryPart] = label.split('/')
     const isCountry = /^[A-Z]{2,3}$/.test(label)
@@ -458,16 +458,16 @@ function PlacementCard({ label, value }: { label: string; value?: number | null 
     return (
         <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
             <div className="flex gap-1 items-center">
-                {isRoleCountry ? (
+                {showIcon && isRoleCountry ? (
                     <>
                         <RoleIcon role={rolePart} className="w-4 h-4 text-white" />
                         <Flag code={countryPart} className="!w-5 !h-3.5" />
                     </>
-                ) : isRole ? (
+                ) : showIcon && isRole ? (
                     <RoleIcon role={label} className="w-4 h-4 text-white" />
-                ) : isCountry ? (
+                ) : showIcon && isCountry ? (
                     <Flag code={label} className="!w-5 !h-3.5" />
-                ) : isRegion ? (
+                ) : showIcon && isRegion ? (
                     <Icon type="leagues" className="w-4 h-4 text-white" />
                 ) : null}
                 <span>{label}</span>
