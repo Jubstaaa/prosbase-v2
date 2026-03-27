@@ -8,6 +8,9 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@v1
         with:
@@ -15,8 +18,15 @@ jobs:
           username: root
           key: ${{ secrets.DO_SSH_KEY }}
           script: |
+            set -euo pipefail
             cd /opt/prosbase
-            git pull origin main
+
+            git fetch origin main
+            git reset --hard origin/main
+            git clean -fd -e .env -e .env.* -e .docker
+
+            git rev-parse HEAD
+
             docker compose build
             docker container prune -f
             docker compose run --rm api bun run db:push --force
