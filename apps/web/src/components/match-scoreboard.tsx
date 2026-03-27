@@ -237,7 +237,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                                 </div>
                             </div>
                         ) : (
-                            <GhostPlaceholder />
+                            <MissingRank />
                         )}
                     </td>
                     <td className="px-6 py-4">
@@ -254,7 +254,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                                 </span>
                             </div>
                         ) : (
-                            <div className="w-8 h-[1px] bg-white/10 ml-4" />
+                            <MissingRank />
                         )}
                     </td>
                 </>
@@ -392,6 +392,10 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                         </span>
                     </div>
                 )}
+
+                {mode === 'live' && !p.rank && (
+                    <span className="text-[10px] font-bold text-white/30">-</span>
+                )}
             </div>
 
             {mode === 'completed' && p.items && (
@@ -408,11 +412,8 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
     )
 }
 
-function GhostPlaceholder() {
+function MissingRank() {
     return (
-        <div className="flex items-center gap-2 text-white/10 italic">
-            <div className="w-4 h-[1px] bg-white/10" />
-            <span className="text-[9px] font-black uppercase tracking-widest">Protected</span>
-        </div>
+        <span className="text-xs font-bold text-white/30">-</span>
     )
 }

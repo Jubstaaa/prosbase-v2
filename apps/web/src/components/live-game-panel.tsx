@@ -64,7 +64,7 @@ export function LiveGamePanel({
                     normalizedName.startsWith('summoner') ||
                     normalizedName === ''
                 )
-                const stats = p.leagueStats
+                const stats = p.summoner?.playerId ? p.summoner : null
 
                 return {
                     championId: p.championId,
@@ -83,8 +83,8 @@ export function LiveGamePanel({
                         photo: p.player.photo,
                     } : undefined,
                     rank: stats ? {
-                        tier: stats.tier || 'UNRANKED',
-                        division: stats.rank,
+                        tier: stats.rank || 'UNRANKED',
+                        division: undefined,
                         lp: stats.leaguePoints || 0,
                         wins: stats.wins || 0,
                         losses: stats.losses || 0,
