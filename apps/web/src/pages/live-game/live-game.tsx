@@ -1,8 +1,9 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { Button, Form, TextField, Label, Input, FieldError, Autocomplete, ListBox } from '@heroui/react'
+import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react'
 
 import { api } from '@/lib/api.ts'
+import { AsyncSelect } from '@/components/async-select.tsx'
 import { LiveGamePanel } from '@/components/live-game-panel.tsx'
 
 import { SUMMONER_REGIONS } from '@prosbase/types'
@@ -28,6 +29,8 @@ export function LiveGamePage() {
 }
 
 function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: any) => void }) {
+    const [region, setRegion] = useState<string | null>(null)
+
     const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         const data = Object.fromEntries(new FormData(e.currentTarget))
@@ -35,6 +38,15 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
             onSearch(data)
         }
     }
+
+    const regionOptions = useMemo(
+        () => regions.map((entry) => ({
+            value: entry.code,
+            label: entry.code,
+            subtitle: entry.name,
+        })),
+        [regions],
+    )
 
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] w-full max-w-2xl mx-auto gap-8 text-foreground px-4">
@@ -60,23 +72,22 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                         <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
-                    <Autocomplete isRequired className="flex flex-col gap-2" name="region">
+                    <div className="flex flex-col gap-2">
                         <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Region</Label>
-                        <Autocomplete.Trigger className="bg-pb-graymid border border-white/5 rounded-2xl h-14 px-4 flex items-center justify-between text-white font-bold shadow-xl">
-                            <Autocomplete.Value className="text-white placeholder:text-white/20" />
-                            <Autocomplete.Indicator />
-                        </Autocomplete.Trigger>
-                        <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
-                        <Autocomplete.Popover className="bg-pb-graymid border border-white/5 rounded-2xl p-2 shadow-2xl">
-                            <Autocomplete.Filter>
-                                <ListBox className="flex flex-col gap-1">
-                                    {regions.map((r) => (
-                                        <ListBox.Item key={r.code} id={r.code} textValue={r.code} className="px-3 py-2 rounded-lg hover:bg-brand-500 cursor-pointer text-sm font-bold text-white transition-colors uppercase italic">{r.name}</ListBox.Item>
-                                    ))}
-                                </ListBox>
-                            </Autocomplete.Filter>
-                        </Autocomplete.Popover>
-                    </Autocomplete>
+                        <AsyncSelect
+                            queryKey="live-game-regions"
+                            placeholder="Select region"
+                            value={region}
+                            onChange={(value) => setRegion(Array.isArray(value) ? value[0] ?? null : value)}
+                            loadOptions={async ({ search }) => {
+                                const q = search.trim().toLowerCase()
+                                return regionOptions.filter((option) =>
+                                    !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q)
+                                )
+                            }}
+                        />
+                        <input type="hidden" name="region" value={region ?? ''} />
+                    </div>
                 </div>
                 <Button type="submit" className="w-full h-14 bg-brand-500 text-white font-black uppercase italic tracking-widest shadow-[0_0_30px_rgba(173,92,255,0.4)] rounded-2xl hover:scale-[1.02] active:scale-95 transition-all">Establish Connection</Button>
             </Form>
