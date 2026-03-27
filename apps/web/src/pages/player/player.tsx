@@ -33,16 +33,20 @@ export function PlayerPage() {
         enabled: !!slug,
     })
 
+    const hasSummoners = (player?.summoners?.length ?? 0) > 0
+    const hasStream = !!player?.stream
+    const hasDetailSections = hasSummoners || hasStream
+
     const { data: overview } = useQuery({
         queryKey: ['player-overview', slug],
         queryFn: () => api.playerOverview(slug!),
-        enabled: !!slug,
+        enabled: !!slug && hasSummoners,
     })
 
     const { data: liveGame } = useQuery({
         queryKey: ['player-live-game', slug],
         queryFn: () => api.playerLiveGame(slug!),
-        enabled: !!slug,
+        enabled: !!slug && hasSummoners,
     })
 
     useEffect(() => {
@@ -51,43 +55,59 @@ export function PlayerPage() {
         }
     }, [activeTab, liveGame])
 
+    useEffect(() => {
+        if (!hasSummoners && activeTab !== 'overview') {
+            setActiveTab('overview')
+        }
+    }, [activeTab, hasSummoners])
+
     if (isLoading) return <Loading />
     if (isError || !player) return <ErrorMessage />
 
-    const visibleTabs = TABS.filter((tab) => tab.id !== 'live-game' || !!liveGame)
+    const visibleTabs = TABS.filter((tab) => {
+        if (!hasSummoners) return false
+        if (tab.id === 'live-game') return !!liveGame
+        return true
+    })
 
     return (
         <div className="flex flex-col gap-6">
             <PlayerHero player={player} />
 
-            <div className="w-full lg:w-fit flex flex-col lg:flex-row bg-pb-graymid rounded-xl p-1">
-                {visibleTabs.map((tab) => (
-                    <button
-                        key={tab.id}
-                        onClick={() => setActiveTab(tab.id)}
-                        className={cn(
-                            'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
-                            activeTab === tab.id ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
-                        )}
-                    >
-                        {tab.id === 'live-game' ? (
-                            <LivePulse />
-                        ) : tab.icon ? (
-                            <Icon type={tab.icon} className="w-4 h-4" />
-                        ) : null}
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
+            {hasDetailSections && (
+                <>
+                    {visibleTabs.length > 0 && (
+                        <div className="w-full lg:w-fit flex flex-col lg:flex-row bg-pb-graymid rounded-xl p-1">
+                            {visibleTabs.map((tab) => (
+                                <button
+                                    key={tab.id}
+                                    onClick={() => setActiveTab(tab.id)}
+                                    className={cn(
+                                        'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
+                                        activeTab === tab.id ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
+                                    )}
+                                >
+                                    {tab.id === 'live-game' ? (
+                                        <LivePulse />
+                                    ) : tab.icon ? (
+                                        <Icon type={tab.icon} className="w-4 h-4" />
+                                    ) : null}
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
+                    )}
 
-            {activeTab === 'overview' && <PlayerOverviewTab player={player} overview={overview} />}
-            {activeTab === 'probuilds' && <PlayerProbuilds playerSlug={player.slug} />}
-            {activeTab === 'live-game' && liveGame && (
-                <LiveGamePanel
-                    queryKey={['player-live-game', slug]}
-                    queryFn={() => api.playerLiveGame(player.slug)}
-                    emptyMessage="This player is not currently in a live game"
-                />
+                    {activeTab === 'overview' && hasSummoners && <PlayerOverviewTab player={player} overview={overview} />}
+                    {activeTab === 'probuilds' && hasSummoners && <PlayerProbuilds playerSlug={player.slug} />}
+                    {activeTab === 'live-game' && liveGame && (
+                        <LiveGamePanel
+                            queryKey={['player-live-game', slug]}
+                            queryFn={() => api.playerLiveGame(player.slug)}
+                            emptyMessage="This player is not currently in a live game"
+                        />
+                    )}
+                </>
             )}
         </div>
     )
@@ -480,12 +500,7 @@ function PlacementCard({ label, value, showIcon = true }: { label: string; value
 
 function PlayerStreamCard({ stream }: { stream: any }) {
     if (!stream) {
-        return (
-            <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
-                <h2 className="text-lg font-bold">Stream</h2>
-                <p className="mt-2 text-sm text-white/40">No live stream connected for this player right now.</p>
-            </div>
-        )
+        return null
     }
 
     return (
