@@ -357,10 +357,10 @@ function OverviewSummaryCard({
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
     const currentRank = selectedAccount ? (selectedAccount.rank ?? null) : (summary?.currentRank?.rank ?? null)
     const currentLp = selectedAccount ? (selectedAccount.leaguePoints ?? 0) : (summary?.currentRank?.leaguePoints ?? 0)
-    const seasonPeakRank = accountPeakSummary?.seasonPeak?.rank ?? summary?.seasonPeak?.rank ?? null
-    const seasonPeakLp = accountPeakSummary?.seasonPeak?.leaguePoints ?? summary?.seasonPeak?.leaguePoints ?? 0
-    const allTimePeakRank = accountPeakSummary?.allTimePeak?.rank ?? summary?.allTimePeak?.rank ?? null
-    const allTimePeakLp = accountPeakSummary?.allTimePeak?.leaguePoints ?? summary?.allTimePeak?.leaguePoints ?? 0
+    const seasonPeakRank = selectedAccount ? (accountPeakSummary?.seasonPeak?.rank ?? null) : (summary?.seasonPeak?.rank ?? null)
+    const seasonPeakLp = selectedAccount ? (accountPeakSummary?.seasonPeak?.leaguePoints ?? 0) : (summary?.seasonPeak?.leaguePoints ?? 0)
+    const allTimePeakRank = selectedAccount ? (accountPeakSummary?.allTimePeak?.rank ?? null) : (summary?.allTimePeak?.rank ?? null)
+    const allTimePeakLp = selectedAccount ? (accountPeakSummary?.allTimePeak?.leaguePoints ?? 0) : (summary?.allTimePeak?.leaguePoints ?? 0)
     const wins = selectedAccount ? (selectedAccount.wins ?? 0) : 0
     const losses = selectedAccount ? (selectedAccount.losses ?? 0) : 0
     const totalGames = wins + losses
