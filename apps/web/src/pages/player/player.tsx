@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
+import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo, timeAgo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -267,7 +268,7 @@ function OverviewSummaryCard({
                 <div className="flex items-center gap-4 min-w-0">
                     {selectedSummoner?.profileIcon ? (
                         <img
-                            src={`https://cdn.prosbase.com/profileicon/${selectedSummoner.profileIcon}.webp`}
+                            src={getProfileIconUrl(selectedSummoner.profileIcon)}
                             alt={accountLabel ?? player.rosterName}
                             className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
                         />
@@ -318,7 +319,7 @@ function OverviewSummaryCard({
                             >
                                 {summoner.profileIcon ? (
                                     <img
-                                        src={`https://cdn.prosbase.com/profileicon/${summoner.profileIcon}.webp`}
+                                        src={getProfileIconUrl(summoner.profileIcon)}
                                         alt={`${summoner.gameName}#${summoner.tagLine}`}
                                         className="w-4 h-4 rounded-full"
                                     />
