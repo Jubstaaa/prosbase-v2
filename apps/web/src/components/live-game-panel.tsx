@@ -56,10 +56,13 @@ export function LiveGamePanel({
         const mapParticipants = (participants: any[]) =>
             participants.map((p: any) => {
                 const champ = getChampById(p.championId)
-                const summonerName = p.riotId || p.gameName || ''
-                const isGhost = champ && (
-                    summonerName.toLowerCase() === champ.name.toLowerCase() ||
-                    summonerName.toLowerCase().startsWith('summoner')
+                const gameName = p.riotIdGameName || p.gameName || p.summoner?.gameName || p.riotId || ''
+                const tagLine = p.riotIdTagline || p.tagLine || p.summoner?.tagLine || null
+                const normalizedName = gameName.toLowerCase()
+                const isGhost = !p.player && !!champ && (
+                    normalizedName === champ.name.toLowerCase() ||
+                    normalizedName.startsWith('summoner') ||
+                    normalizedName === ''
                 )
                 const stats = p.leagueStats
 
@@ -69,15 +72,17 @@ export function LiveGamePanel({
                     spell2Id: p.spell2Id ?? p.summoner2Id,
                     mainRuneId: p.perks?.perkIds?.[0] ?? p.runes?.perks?.[0],
                     subStyleId: p.perks?.perkSubStyle ?? p.runes?.subStyle,
-                    gameName: summonerName,
+                    gameName,
+                    tagLine,
                     role: p.player?.role,
                     isGhost,
                     pro: p.player ? {
-                        name: p.player.name,
+                        name: p.player.rosterName ?? p.player.name ?? gameName,
                         slug: p.player.slug,
                         role: p.player.role,
+                        photo: p.player.photo,
                     } : undefined,
-                    rank: !isGhost && stats ? {
+                    rank: stats ? {
                         tier: stats.tier || 'UNRANKED',
                         division: stats.rank,
                         lp: stats.leaguePoints || 0,

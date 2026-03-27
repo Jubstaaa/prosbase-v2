@@ -149,8 +149,8 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
     const champ = getChampById(p.championId)
     const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null
     const subStyle = p.subStyleId ? getPerkIcon(p.subStyleId, runes) : null
-    const rankImage = !p.isGhost && p.rank ? getRankImage(p.rank.tier) : null
-    const wr = !p.isGhost && p.rank ? winRate(p.rank.wins, p.rank.losses) : null
+    const rankImage = p.rank ? getRankImage(p.rank.tier) : null
+    const wr = p.rank ? winRate(p.rank.wins, p.rank.losses) : null
 
     return (
         <tr className="border-b border-white/[0.02] last:border-none hover:bg-white/[0.02] transition-all group">
@@ -222,7 +222,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
             {mode === 'live' && (
                 <>
                     <td className="px-6 py-4">
-                        {!p.isGhost && p.rank ? (
+                        {p.rank ? (
                             <div className="flex items-center gap-3">
                                 <div className="w-10 h-10 flex items-center justify-center shrink-0 p-1 bg-black/20 rounded-full border border-white/5 shadow-inner">
                                     <img src={rankImage || ''} className="w-full h-full object-contain" alt="" />
@@ -241,7 +241,7 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                         )}
                     </td>
                     <td className="px-6 py-4">
-                        {!p.isGhost && p.rank ? (
+                        {p.rank ? (
                             <div className="flex flex-col text-left">
                                 <span className={cn(
                                     'text-xs font-black italic uppercase',
@@ -328,8 +328,8 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
 }) {
     const champ = getChampById(p.championId)
     const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null
-    const rankImage = !p.isGhost && p.rank ? getRankImage(p.rank.tier) : null
-    const wr = !p.isGhost && p.rank ? winRate(p.rank.wins, p.rank.losses) : null
+    const rankImage = p.rank ? getRankImage(p.rank.tier) : null
+    const wr = p.rank ? winRate(p.rank.wins, p.rank.losses) : null
 
     return (
         <div className="flex items-center gap-2 px-3 py-2.5 hover:bg-white/[0.02] transition-all">
@@ -377,7 +377,7 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                     </span>
                 )}
 
-                {mode === 'live' && !p.isGhost && p.rank && (
+                {mode === 'live' && p.rank && (
                     <div className="flex items-center gap-1.5">
                         <img src={rankImage || ''} className="w-4 h-4 object-contain" alt="" />
                         <span className="text-[10px] font-bold text-[#65e2f3] uppercase">
