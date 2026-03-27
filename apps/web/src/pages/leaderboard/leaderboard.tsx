@@ -171,7 +171,7 @@ export function LeaderboardPage() {
                             <div className="truncate text-sm font-semibold">{option.label}</div>
                             <div className="truncate text-xs text-white/45">{option.value}</div>
                         </div>
-                        {selected && <span className="text-xs font-bold text-brand-400">Selected</span>}
+                        {selected && <span className="text-brand-400" aria-hidden="true">✓</span>}
                     </>
                 )}
             />

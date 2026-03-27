@@ -238,7 +238,7 @@ export function AsyncSelect({
                                     type="button"
                                     onClick={() => toggleValue(option.value)}
                                     className={cn(
-                                        'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
+                                        'mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors last:mb-0',
                                         selected ? 'bg-brand-500/20 text-white' : 'text-white/85 hover:bg-white/5',
                                     )}
                                 >
