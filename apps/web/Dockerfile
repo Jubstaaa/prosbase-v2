@@ -1,7 +1,9 @@
 FROM oven/bun:1 AS build
 WORKDIR /app
 ARG VITE_API_URL=/api
+ARG DATABASE_URL
 ENV VITE_API_URL=$VITE_API_URL
+ENV DATABASE_URL=$DATABASE_URL
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/types/package.json ./packages/types/

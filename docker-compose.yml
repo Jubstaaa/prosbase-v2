@@ -83,6 +83,7 @@ services:
             dockerfile: apps/web/Dockerfile
             args:
                 VITE_API_URL: /api
+                DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
         restart: unless-stopped
         depends_on:
             - api
