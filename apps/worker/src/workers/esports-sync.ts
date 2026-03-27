@@ -107,9 +107,37 @@ function decodeHtmlEntities(str: any): string {
 function wikiImageUrl(filename: string): string {
     const normalized = filename.trim().replace(/\s/g, '_')
     const hash = createHash('md5').update(normalized).digest('hex')
-    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}/revision/latest?cb=1`
+    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}`
 }
 
+async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
+    const result = new Map<string, string>()
+    const batchSize = 50
+    for (let i = 0; i < filenames.length; i += batchSize) {
+        const batch = filenames.slice(i, i + batchSize)
+        const params = new URLSearchParams({
+            action: 'query',
+            titles: batch.map(f => `File:${f}`).join('|'),
+            prop: 'imageinfo',
+            iiprop: 'url',
+            format: 'json',
+        })
+        try {
+            const res = await fetch(`${WIKI_BASE}/api.php?${params}`, { headers: { 'User-Agent': USER_AGENT } })
+            const data = await res.json() as any
+            for (const page of Object.values(data.query?.pages ?? {}) as any[]) {
+                const url = page.imageinfo?.[0]?.url
+                if (url) {
+                    const title = page.title.replace(/^File:/i, '').replace(/_/g, ' ')
+                    result.set(title, url)
+                    result.set(page.title.replace(/^File:/i, ''), url)
+                }
+            }
+        } catch {}
+        if (i + batchSize < filenames.length) await sleep(500)
+    }
+    return result
+}
 
 function extractYearFromFilename(filename: string): number {
     const match = filename.match(/(20\d{2})/)
