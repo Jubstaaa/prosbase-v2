@@ -74,8 +74,11 @@ export function TeamDetailPage() {
                                     <>
                                         <span className="opacity-40 shrink-0">&mdash;</span>
                                         <span className="font-normal shrink-0">Playing in </span>
-                                        <div className="w-full min-w-0 overflow-hidden" ref={badgeEmblaRef}>
-                                            <div className="flex gap-2">
+                                        <div
+                                            className="w-full min-w-0 overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
+                                            ref={badgeEmblaRef}
+                                        >
+                                            <div className="flex gap-2 select-none">
                                                 {team.leagues.map((league: any) => (
                                                     <Link
                                                         key={league.id}
@@ -96,8 +99,11 @@ export function TeamDetailPage() {
                 </div>
                 {team.leagues?.length > 0 && (
                     <div className="hidden sm:flex min-w-0 justify-start lg:justify-end">
-                        <div className="w-full max-w-[24rem] overflow-hidden" ref={cardEmblaRef}>
-                            <div className="flex gap-4">
+                        <div
+                            className="w-full max-w-[24rem] overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
+                            ref={cardEmblaRef}
+                        >
+                            <div className="flex gap-4 select-none">
                                 {team.leagues.map((league: any) => (
                                     <Link
                                         key={league.id}

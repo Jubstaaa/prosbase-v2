@@ -50,12 +50,6 @@ export function LeagueDetailPage() {
                         <span className="font-semibold">{teamCount}</span>
                         <span className="text-[13px] opacity-70">Teams</span>
                     </div>
-                    {topPlayers.length > 0 && (
-                        <div className="flex flex-col items-start justify-center gap-2">
-                            <span className="font-semibold">{topPlayers.length}</span>
-                            <span className="text-[13px] opacity-70">Top Players</span>
-                        </div>
-                    )}
                 </div>
             </div>
 
