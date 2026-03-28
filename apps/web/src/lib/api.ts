@@ -125,14 +125,14 @@ export const adminApi = {
         }).then(res => res.json()),
 
     getPentakills: (params: { page?: number; limit?: number; search?: string }) => {
-        const q = new URLSearchParams(params as any).toString()
+        const q = toQueryString(params)
         return fetch(`${API_URL}/admin/pentakills?${q}`, {
             credentials: 'include',
         }).then(res => res.json())
     },
 
     getPentakillVideos: (params: { page?: number; limit?: number; search?: string }) => {
-        const q = new URLSearchParams(params as any).toString()
+        const q = toQueryString(params)
         return fetch(`${API_URL}/admin/pentakill-videos?${q}`, {
             credentials: 'include',
         }).then(res => res.json())
