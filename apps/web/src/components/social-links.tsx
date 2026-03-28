@@ -14,13 +14,17 @@ export function SocialLinks({ links }: SocialLinksProps) {
     if (!links || links.length === 0) return null
 
     return (
-        <div className="flex px-3 py-2 items-center gap-3 rounded-lg bg-pb-graylight">
+        <div className="flex w-full items-center rounded-lg bg-pb-graylight px-3 py-2">
             {links.map((link, i) => (
-                <SocialIcon
+                <div
                     key={link.id ?? i}
-                    platform={link.platform}
-                    link={link.link}
-                />
+                    className="flex flex-1 items-center justify-center border-r border-white/5 last:border-r-0"
+                >
+                    <SocialIcon
+                        platform={link.platform}
+                        link={link.link}
+                    />
+                </div>
             ))}
         </div>
     )
