@@ -8,7 +8,10 @@ export function useVirtualList(count: number, estimateSize = 48) {
 
     const getScrollElement = useCallback(() => {
         if (!scrollElementRef.current) {
-            scrollElementRef.current = document.getElementById('scroll-container')
+            scrollElementRef.current =
+                document.getElementById('scroll-container')
+                ?? document.scrollingElement as HTMLElement | null
+                ?? document.documentElement
         }
         return scrollElementRef.current
     }, [])
