@@ -1,5 +1,5 @@
 import { useEffect, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useState } from 'react'
 import { Drawer } from '@heroui/react'
 import type { UseOverlayStateReturn } from '@heroui/react'
@@ -15,16 +15,32 @@ interface MobileMenuProps {
 
 export function MobileMenu({ state }: MobileMenuProps) {
     const navigate = useNavigate()
+    const location = useLocation()
+    const [searchParams] = useSearchParams()
     const [query, setQuery] = useState('')
     const [debouncedQuery] = useDebounce(query, 500)
 
     useEffect(() => {
-        if (debouncedQuery.trim()) {
-            navigate(`/search?q=${encodeURIComponent(debouncedQuery.trim())}`)
-            setQuery('')
-            state.close()
+        if (location.pathname !== '/search') return
+        setQuery(searchParams.get('q') || '')
+    }, [location.pathname, searchParams])
+
+    useEffect(() => {
+        const trimmedQuery = debouncedQuery.trim()
+
+        if (trimmedQuery.length >= 2) {
+            navigate(`/search?q=${encodeURIComponent(trimmedQuery)}`, { replace: true })
+            if (location.pathname !== '/search') {
+                setQuery('')
+                state.close()
+            }
+            return
         }
-    }, [debouncedQuery, navigate, state])
+
+        if (location.pathname === '/search' && searchParams.get('q')) {
+            navigate('/search', { replace: true })
+        }
+    }, [debouncedQuery, navigate, state, location.pathname, searchParams])
 
     const handleSearch = useCallback((e: React.FormEvent) => {
         e.preventDefault()

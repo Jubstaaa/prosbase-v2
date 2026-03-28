@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { useState, useEffect } from 'react'
 import { useDebounce } from 'use-debounce'
 import { Logo } from './logo.tsx'
@@ -19,14 +19,27 @@ export const MENUS = [
 
 export function Sidebar() {
     const navigate = useNavigate()
+    const location = useLocation()
+    const [searchParams] = useSearchParams()
     const [query, setQuery] = useState('')
     const [debouncedQuery] = useDebounce(query, 500)
 
     useEffect(() => {
-        if (debouncedQuery.trim()) {
-            navigate(`/search?q=${encodeURIComponent(debouncedQuery.trim())}`)
+        if (location.pathname !== '/search') return
+        setQuery(searchParams.get('q') || '')
+    }, [location.pathname, searchParams])
+
+    useEffect(() => {
+        const trimmedQuery = debouncedQuery.trim()
+        if (trimmedQuery.length >= 2) {
+            navigate(`/search?q=${encodeURIComponent(trimmedQuery)}`, { replace: true })
+            return
         }
-    }, [debouncedQuery, navigate])
+
+        if (location.pathname === '/search' && searchParams.get('q')) {
+            navigate('/search', { replace: true })
+        }
+    }, [debouncedQuery, navigate, location.pathname, searchParams])
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault()
