@@ -73,9 +73,10 @@ export function SearchPage() {
 
     const trimmedSearch = search.trim()
     const trimmedDebouncedSearch = debouncedSearch.trim()
+    const canShowResults = trimmedSearch.length >= 2
     const showPrompt = trimmedSearch.length < 2 && trimmedDebouncedSearch.length < 2
     const hasResults = teams.length > 0 || players.length > 0
-    const showEmpty = trimmedDebouncedSearch.length >= 2 && !isLoading && !hasResults
+    const showEmpty = canShowResults && trimmedDebouncedSearch.length >= 2 && !isLoading && !hasResults
 
     return (
         <PageContent
@@ -87,13 +88,13 @@ export function SearchPage() {
                 <EmptyState message="Type at least 2 characters to search" icon="search" />
             )}
 
-            {isLoading && !hasResults && (
+            {canShowResults && isLoading && !hasResults && (
                 <div className="flex justify-center py-12">
                     <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                 </div>
             )}
 
-            {teams.length > 0 && (
+            {canShowResults && teams.length > 0 && (
                 <SearchSection title="Teams" count={teams.length}>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                         {teams.map((team: any) => (
@@ -128,7 +129,7 @@ export function SearchPage() {
                 </SearchSection>
             )}
 
-            {players.length > 0 && (
+            {canShowResults && players.length > 0 && (
                 <SearchSection title="Players" count={players.length}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {players.map((player: any) => (
