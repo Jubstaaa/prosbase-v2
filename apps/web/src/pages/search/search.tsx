@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
@@ -28,6 +28,11 @@ export function SearchPage() {
     const query = searchParams.get('q') || ''
     const [search, setSearch] = useState(query)
     const [debouncedSearch] = useDebounce(search, 700)
+    const inputRef = useRef<HTMLInputElement | null>(null)
+
+    useEffect(() => {
+        inputRef.current?.focus()
+    }, [])
 
     useEffect(() => {
         if (search !== query) {
@@ -65,6 +70,7 @@ export function SearchPage() {
     const filterContent = (
         <div className="relative w-full">
             <input
+                ref={inputRef}
                 type="text"
                 placeholder="Search players or teams"
                 className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 pr-12 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
