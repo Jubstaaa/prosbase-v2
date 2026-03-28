@@ -23,7 +23,7 @@ export function DashboardLayout() {
     ]
 
     return (
-        <div className="min-h-screen bg-pb-graydark">
+        <div className="h-screen bg-pb-graydark overflow-hidden">
             <header className="border-b border-white/5 bg-pb-graymid/95 backdrop-blur">
                 <div className="container mx-auto flex items-center justify-between px-4 py-4">
                     <div className="flex items-center gap-6">
@@ -62,8 +62,13 @@ export function DashboardLayout() {
                     </div>
                 </div>
             </nav>
-            <main className="container mx-auto px-4 py-8">
-                <Outlet />
+            <main
+                id="scroll-container"
+                className="h-[calc(100vh-133px)] overflow-y-auto overflow-x-hidden"
+            >
+                <div className="container mx-auto px-4 py-8">
+                    <Outlet />
+                </div>
             </main>
         </div>
     )

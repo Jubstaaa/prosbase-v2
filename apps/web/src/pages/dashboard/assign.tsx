@@ -239,7 +239,7 @@ export function DashboardAssignPage() {
                             onClick={() => setIsAddModalOpen(true)}
                         >
                             <Plus className="h-4 w-4" />
-                            Summoner Ekle
+                            Add Summoner
                         </Button>
                     </div>
                     <span className="text-sm text-white/50">{total} summoners</span>
@@ -368,7 +368,7 @@ export function DashboardAssignPage() {
                 isOpen={isAddModalOpen}
                 onClose={resetAddModal}
                 size="md"
-                title="Summoner Ekle"
+                title="Add Summoner"
                 description="Fetch from Riot API and save the summoner to the database."
                 footer={(
                     fetchedData ? (

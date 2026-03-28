@@ -1,5 +1,6 @@
-import type { ReactNode } from 'react'
-import { Modal } from '@heroui/react'
+import { type ReactNode, useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
 export const dashboardCardClass = 'rounded-2xl border border-white/5 bg-pb-graymid'
@@ -49,21 +50,64 @@ export function DashboardModal({
     children,
     footer,
 }: DashboardModalProps) {
-    return (
-        <Modal.Backdrop isOpen={isOpen} onOpenChange={(open) => !open && onClose()}>
-            <Modal.Container size={size}>
-                <Modal.Dialog className="border border-white/10 bg-pb-graymid">
-                    <Modal.CloseTrigger />
-                    <Modal.Header>
-                        <div className="space-y-1">
-                            <Modal.Heading>{title}</Modal.Heading>
-                            {description && <p className={dashboardHelperClass}>{description}</p>}
-                        </div>
-                    </Modal.Header>
-                    <Modal.Body className="space-y-4">{children}</Modal.Body>
-                    {footer ? <Modal.Footer>{footer}</Modal.Footer> : null}
-                </Modal.Dialog>
-            </Modal.Container>
-        </Modal.Backdrop>
+    useEffect(() => {
+        if (!isOpen) return
+
+        function onKeyDown(event: KeyboardEvent) {
+            if (event.key === 'Escape') onClose()
+        }
+
+        document.addEventListener('keydown', onKeyDown)
+        return () => document.removeEventListener('keydown', onKeyDown)
+    }, [isOpen, onClose])
+
+    if (!isOpen) return null
+
+    const maxWidthClass = size === 'sm'
+        ? 'max-w-md'
+        : size === 'md'
+            ? 'max-w-xl'
+            : size === 'lg'
+                ? 'max-w-3xl'
+                : 'max-w-5xl'
+
+    return createPortal(
+        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/70 p-4">
+            <div
+                className={cn(
+                    'relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl',
+                    maxWidthClass,
+                )}
+                onMouseDown={(event) => event.stopPropagation()}
+                onClick={(event) => event.stopPropagation()}
+            >
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/45 transition-colors hover:bg-white/10 hover:text-white"
+                    aria-label="Close modal"
+                >
+                    <X className="h-4 w-4" />
+                </button>
+
+                <div className="border-b border-white/5 px-6 py-5 pr-16">
+                    <div className="space-y-1">
+                        <h2 className="text-lg font-bold text-white">{title}</h2>
+                        {description && <p className={dashboardHelperClass}>{description}</p>}
+                    </div>
+                </div>
+
+                <div className="flex-1 overflow-y-auto px-6 py-5">
+                    <div className="space-y-4">{children}</div>
+                </div>
+
+                {footer ? (
+                    <div className="border-t border-white/5 px-6 py-4">
+                        <div className="flex items-center justify-end gap-2">{footer}</div>
+                    </div>
+                ) : null}
+            </div>
+        </div>,
+        document.body,
     )
 }
