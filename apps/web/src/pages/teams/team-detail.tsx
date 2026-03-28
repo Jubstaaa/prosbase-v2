@@ -30,15 +30,15 @@ export function TeamDetailPage() {
         enabled: !!slug,
     })
 
-    if (isLoading) return <Loading />
-    if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
-
-    const sortedPlayers = sortByRole(team.players ?? [])
-    const leagueNames = useMemo(() => (team.leagues ?? []).map((league: any) => league.name), [team.leagues])
+    const sortedPlayers = sortByRole(team?.players ?? [])
+    const leagueNames = useMemo(() => (team?.leagues ?? []).map((league: any) => league.name), [team?.leagues])
     const visibleLeagueNames = showAllLeagues ? leagueNames : leagueNames.slice(0, 4)
     const hiddenLeagueCount = Math.max(0, leagueNames.length - visibleLeagueNames.length)
-    const featuredLeagues = showAllLeagues ? (team.leagues ?? []) : (team.leagues ?? []).slice(0, 3)
-    const hiddenLeagueCards = Math.max(0, (team.leagues?.length ?? 0) - featuredLeagues.length)
+    const featuredLeagues = showAllLeagues ? (team?.leagues ?? []) : (team?.leagues ?? []).slice(0, 3)
+    const hiddenLeagueCards = Math.max(0, (team?.leagues?.length ?? 0) - featuredLeagues.length)
+
+    if (isLoading) return <Loading />
+    if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
 
     return (
         <div className="flex flex-col gap-8">
