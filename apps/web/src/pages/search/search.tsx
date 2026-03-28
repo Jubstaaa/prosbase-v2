@@ -27,6 +27,7 @@ export function SearchPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
     const inputRef = useRef<HTMLInputElement | null>(null)
+    const [lastResponse, setLastResponse] = useState<any>(null)
 
     useEffect(() => {
         inputRef.current?.focus()
@@ -38,8 +39,15 @@ export function SearchPage() {
         enabled: debouncedSearch.trim().length >= 2,
     })
 
-    const players = useMemo(() => get(response, 'players', []) as any[], [response])
-    const teams = useMemo(() => get(response, 'teams', []) as any[], [response])
+    useEffect(() => {
+        if (response) {
+            setLastResponse(response)
+        }
+    }, [response])
+
+    const activeResponse = response ?? lastResponse
+    const players = useMemo(() => get(activeResponse, 'players', []) as any[], [activeResponse])
+    const teams = useMemo(() => get(activeResponse, 'teams', []) as any[], [activeResponse])
 
     if (isError) return <ErrorMessage />
 
@@ -66,7 +74,8 @@ export function SearchPage() {
     const trimmedSearch = search.trim()
     const trimmedDebouncedSearch = debouncedSearch.trim()
     const showPrompt = trimmedSearch.length < 2 && trimmedDebouncedSearch.length < 2
-    const showEmpty = trimmedDebouncedSearch.length >= 2 && !isLoading && teams.length === 0 && players.length === 0
+    const hasResults = teams.length > 0 || players.length > 0
+    const showEmpty = trimmedDebouncedSearch.length >= 2 && !isLoading && !hasResults
 
     return (
         <PageContent
@@ -78,13 +87,13 @@ export function SearchPage() {
                 <EmptyState message="Type at least 2 characters to search" icon="search" />
             )}
 
-            {isLoading && (
+            {isLoading && !hasResults && (
                 <div className="flex justify-center py-12">
                     <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                 </div>
             )}
 
-            {!isLoading && teams.length > 0 && (
+            {teams.length > 0 && (
                 <SearchSection title="Teams" count={teams.length}>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                         {teams.map((team: any) => (
@@ -119,7 +128,7 @@ export function SearchPage() {
                 </SearchSection>
             )}
 
-            {!isLoading && players.length > 0 && (
+            {players.length > 0 && (
                 <SearchSection title="Players" count={players.length}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                         {players.map((player: any) => (
