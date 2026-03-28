@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
@@ -22,7 +22,6 @@ function sortByRole(players: any[]) {
 
 export function TeamDetailPage() {
     const { slug } = useParams()
-    const [showAllLeagues, setShowAllLeagues] = useState(false)
 
     const { data: team, isLoading, isError } = useQuery({
         queryKey: ['team', slug],
@@ -31,11 +30,16 @@ export function TeamDetailPage() {
     })
 
     const sortedPlayers = sortByRole(team?.players ?? [])
-    const leagueNames = useMemo(() => (team?.leagues ?? []).map((league: any) => league.name), [team?.leagues])
-    const visibleLeagueNames = showAllLeagues ? leagueNames : leagueNames.slice(0, 4)
-    const hiddenLeagueCount = Math.max(0, leagueNames.length - visibleLeagueNames.length)
-    const featuredLeagues = showAllLeagues ? (team?.leagues ?? []) : (team?.leagues ?? []).slice(0, 3)
-    const hiddenLeagueCards = Math.max(0, (team?.leagues?.length ?? 0) - featuredLeagues.length)
+    const [badgeEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        dragFree: true,
+        containScroll: 'trimSnaps',
+    })
+    const [cardEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        dragFree: true,
+        containScroll: 'trimSnaps',
+    })
 
     if (isLoading) return <Loading />
     if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
@@ -70,33 +74,18 @@ export function TeamDetailPage() {
                                     <>
                                         <span className="opacity-40">&mdash;</span>
                                         <span className="font-normal">Playing in </span>
-                                        <div className="flex flex-wrap items-center gap-2">
-                                            {visibleLeagueNames.map((leagueName) => (
-                                                <span
-                                                    key={leagueName}
-                                                    className="rounded-full border border-white/8 bg-pb-graylight px-3 py-1 text-sm font-semibold text-white/75"
-                                                >
-                                                    {leagueName}
-                                                </span>
-                                            ))}
-                                            {hiddenLeagueCount > 0 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowAllLeagues(true)}
-                                                    className="rounded-full border border-brand-500/20 bg-brand-500/10 px-3 py-1 text-sm font-bold text-brand-500 transition-colors hover:bg-brand-500/15"
-                                                >
-                                                    +{hiddenLeagueCount} more
-                                                </button>
-                                            )}
-                                            {showAllLeagues && leagueNames.length > 4 && (
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setShowAllLeagues(false)}
-                                                    className="text-sm font-bold text-white/45 transition-colors hover:text-white/75"
-                                                >
-                                                    Show less
-                                                </button>
-                                            )}
+                                        <div className="min-w-0 max-w-full overflow-hidden" ref={badgeEmblaRef}>
+                                            <div className="flex gap-2">
+                                                {team.leagues.map((league: any) => (
+                                                    <Link
+                                                        key={league.id}
+                                                        to={`/leagues/${league.slug}`}
+                                                        className="max-w-[220px] shrink-0 truncate rounded-full border border-white/8 bg-pb-graylight px-3 py-1 text-sm font-semibold text-white/75 transition-colors hover:border-white/15 hover:text-white"
+                                                    >
+                                                        {league.name}
+                                                    </Link>
+                                                ))}
+                                            </div>
                                         </div>
                                     </>
                                 )}
@@ -106,25 +95,21 @@ export function TeamDetailPage() {
                     </div>
                 </div>
                 {team.leagues?.length > 0 && (
-                    <div className="hidden flex-wrap gap-4 sm:flex lg:col-span-4 lg:justify-end">
-                        {featuredLeagues.map((league: any) => (
-                            <Link
-                                key={league.id}
-                                to={`/leagues/${league.slug}`}
-                                className="flex h-28 w-28 items-center justify-center gap-4 rounded-2xl bg-pb-graylight p-6 xl:h-32 xl:w-32"
-                            >
-                                <Icon type="leagues" className="w-10 h-10 text-white/40" />
-                            </Link>
-                        ))}
-                        {hiddenLeagueCards > 0 && (
-                            <button
-                                type="button"
-                                onClick={() => setShowAllLeagues(true)}
-                                className="flex h-28 w-28 items-center justify-center rounded-2xl border border-white/8 bg-pb-graylight p-6 text-lg font-black text-white/55 xl:h-32 xl:w-32"
-                            >
-                                +{hiddenLeagueCards}
-                            </button>
-                        )}
+                    <div className="hidden sm:flex lg:col-span-4 lg:justify-end min-w-0">
+                        <div className="w-full max-w-[28rem] overflow-hidden" ref={cardEmblaRef}>
+                            <div className="flex gap-4">
+                                {team.leagues.map((league: any) => (
+                                    <Link
+                                        key={league.id}
+                                        to={`/leagues/${league.slug}`}
+                                        className="flex h-28 w-28 shrink-0 items-center justify-center gap-4 rounded-2xl bg-pb-graylight p-6 xl:h-32 xl:w-32"
+                                        title={league.name}
+                                    >
+                                        <Icon type="leagues" className="w-10 h-10 text-white/40" />
+                                    </Link>
+                                ))}
+                            </div>
+                        </div>
                     </div>
                 )}
             </div>

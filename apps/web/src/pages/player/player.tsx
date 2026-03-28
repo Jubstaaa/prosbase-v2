@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
+import useEmblaCarousel from 'embla-carousel-react'
 import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
 import { fetchChampions, getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
@@ -370,6 +371,11 @@ function OverviewSummaryCard({
     const roleLabel = selectedAccount?.role ? String(selectedAccount.role).toLowerCase() : String(player.role ?? '-').toLowerCase()
     const countryLabel = selectedAccount?.countryCode ?? player.nationalities?.[0]?.code ?? '-'
     const regionLabel = placements?.region?.label ?? selectedAccount?.region ?? '-'
+    const [accountsEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        dragFree: true,
+        containScroll: 'trimSnaps',
+    })
 
     return (
         <div className="flex flex-col gap-6">
@@ -415,29 +421,31 @@ function OverviewSummaryCard({
             <div className="py-3 border-y border-white/5 w-full">
                 <div className="flex flex-col items-start justify-center gap-4">
                     <span className="font-bold">Accounts</span>
-                    <div className="flex items-center gap-3 overflow-auto w-full">
-                        {sortedAccounts.map((summoner: any) => (
-                            <button
-                                key={summoner.id}
-                                type="button"
-                                onClick={() => onSelectAccount(summoner.id)}
-                                className={cn(
-                                    'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 flex-shrink-0 border border-transparent',
-                                    summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
-                                )}
-                            >
-                                {summoner.profileIcon ? (
-                                    <img referrerPolicy="no-referrer"
-                                        src={getProfileIconUrl(summoner.profileIcon)}
-                                        alt={`${summoner.gameName}#${summoner.tagLine}`}
-                                        className="w-4 h-4 rounded-full"
-                                    />
-                                ) : (
-                                    <div className="w-4 h-4 rounded-full bg-white/10" />
-                                )}
-                                {summoner.gameName}#{summoner.tagLine}
-                            </button>
-                        ))}
+                    <div className="w-full overflow-hidden" ref={accountsEmblaRef}>
+                        <div className="flex items-center gap-3">
+                            {sortedAccounts.map((summoner: any) => (
+                                <button
+                                    key={summoner.id}
+                                    type="button"
+                                    onClick={() => onSelectAccount(summoner.id)}
+                                    className={cn(
+                                        'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 shrink-0 border border-transparent',
+                                        summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
+                                    )}
+                                >
+                                    {summoner.profileIcon ? (
+                                        <img referrerPolicy="no-referrer"
+                                            src={getProfileIconUrl(summoner.profileIcon)}
+                                            alt={`${summoner.gameName}#${summoner.tagLine}`}
+                                            className="w-4 h-4 rounded-full"
+                                        />
+                                    ) : (
+                                        <div className="w-4 h-4 rounded-full bg-white/10" />
+                                    )}
+                                    {summoner.gameName}#{summoner.tagLine}
+                                </button>
+                            ))}
+                        </div>
                     </div>
                 </div>
             </div>
