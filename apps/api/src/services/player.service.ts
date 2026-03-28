@@ -338,9 +338,11 @@ export async function getPlayerOverviewBySlug(slug: string) {
             leaguePoints: account.leaguePoints ?? 0,
         }
 
+        // `peaked_*` on live summoners can drift or remain stale. Use current live rank
+        // as the only non-archived fallback and let archives stay authoritative for peaks.
         const liveAllTimePeak = {
-            rank: account.peakedRank ?? account.rank ?? null,
-            leaguePoints: account.peakedLp ?? account.leaguePoints ?? 0,
+            rank: account.rank ?? null,
+            leaguePoints: account.leaguePoints ?? 0,
         }
 
         return [account.id, {
@@ -374,9 +376,11 @@ export async function getPlayerOverviewBySlug(slug: string) {
         leaguePoints: currentBestAccount?.leaguePoints ?? 0,
     }
 
+    // Keep overview aligned with records: archives are authoritative for peak history,
+    // current live rank is only a fallback for non-archived recent progress.
     const liveAllTimePeak = {
-        rank: peakBestAccount?.peakedRank ?? currentBestAccount?.rank ?? null,
-        leaguePoints: peakBestAccount?.peakedLp ?? currentBestAccount?.leaguePoints ?? 0,
+        rank: currentBestAccount?.rank ?? null,
+        leaguePoints: currentBestAccount?.leaguePoints ?? 0,
     }
 
     const seasonPeak = pickBetterPeak(archivedCurrentSeasonPeak, liveCurrentPeak)
