@@ -47,8 +47,8 @@ export function TeamDetailPage() {
     return (
         <div className="flex flex-col gap-8">
             {/* Header - matching old project's team/Header.js */}
-            <div className="grid grid-cols-12 gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
-                <div className="flex flex-col sm:flex-row col-span-12 lg:col-span-8 gap-8">
+            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
+                <div className="flex min-w-0 flex-col sm:flex-row gap-8">
                     {team.logo ? (
                         <img referrerPolicy="no-referrer"
                             className="z-10 h-auto w-32 object-contain"
@@ -59,22 +59,22 @@ export function TeamDetailPage() {
                         <div className="w-32 h-32 bg-pb-graylight rounded-2xl" />
                     )}
 
-                    <div className="flex flex-col justify-between gap-4 items-start">
+                    <div className="flex min-w-0 flex-col justify-between gap-4 items-start">
                         <div className="flex flex-col items-start gap-2">
                             <div className="flex items-center justify-center gap-2 text-2xl font-bold">
                                 {team.name}
                             </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold">
-                                <div className="flex items-center gap-1">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold min-w-0">
+                                <div className="flex items-center gap-1 shrink-0">
                                     <span className="opacity-80">
                                         {team.shortName}
                                     </span>
                                 </div>
                                 {team.leagues?.length > 0 && (
                                     <>
-                                        <span className="opacity-40">&mdash;</span>
-                                        <span className="font-normal">Playing in </span>
-                                        <div className="min-w-0 max-w-full overflow-hidden" ref={badgeEmblaRef}>
+                                        <span className="opacity-40 shrink-0">&mdash;</span>
+                                        <span className="font-normal shrink-0">Playing in </span>
+                                        <div className="w-full min-w-0 overflow-hidden" ref={badgeEmblaRef}>
                                             <div className="flex gap-2">
                                                 {team.leagues.map((league: any) => (
                                                     <Link
@@ -95,17 +95,20 @@ export function TeamDetailPage() {
                     </div>
                 </div>
                 {team.leagues?.length > 0 && (
-                    <div className="hidden sm:flex lg:col-span-4 lg:justify-end min-w-0">
-                        <div className="w-full max-w-[28rem] overflow-hidden" ref={cardEmblaRef}>
+                    <div className="hidden sm:flex min-w-0 justify-start lg:justify-end">
+                        <div className="w-full max-w-[24rem] overflow-hidden" ref={cardEmblaRef}>
                             <div className="flex gap-4">
                                 {team.leagues.map((league: any) => (
                                     <Link
                                         key={league.id}
                                         to={`/leagues/${league.slug}`}
-                                        className="flex h-28 w-28 shrink-0 items-center justify-center gap-4 rounded-2xl bg-pb-graylight p-6 xl:h-32 xl:w-32"
+                                        className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-3 rounded-2xl bg-pb-graylight p-4 xl:h-32 xl:w-32"
                                         title={league.name}
                                     >
                                         <Icon type="leagues" className="w-10 h-10 text-white/40" />
+                                        <span className="max-w-full truncate text-center text-[11px] font-bold leading-tight text-white/70">
+                                            {league.shortName || league.name}
+                                        </span>
                                     </Link>
                                 ))}
                             </div>
