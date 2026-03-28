@@ -1,6 +1,5 @@
-import { useState, useCallback } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { Button } from '@heroui/react'
+import { useCallback, useMemo, useState } from 'react'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
@@ -8,7 +7,9 @@ import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
-import { DashboardSection, dashboardInputClass } from '@/components/dashboard-ui.tsx'
+import { DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
+import { VirtualList } from '@/components/virtual-list.tsx'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 
 interface PentakillRow {
     summonerId: string
@@ -25,15 +26,7 @@ interface PentakillRow {
     createdAt: string
 }
 
-interface Pagination {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-}
-
 export function DashboardPentakillsPage() {
-    const [page, setPage] = useState(1)
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
 
@@ -43,13 +36,34 @@ export function DashboardPentakillsPage() {
         staleTime: Infinity,
     })
 
-    const { data: result, isLoading } = useQuery({
-        queryKey: ['dashboard-pentakills', page, debouncedSearch],
-        queryFn: () => adminApi.getPentakills({ page, limit: 20, search: debouncedSearch }),
-        staleTime: 30 * 1000,
+    const {
+        data,
+        isLoading,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
+        queryKey: ['dashboard-pentakills', debouncedSearch],
+        queryFn: ({ pageParam = 1 }) => adminApi.getPentakills({
+            page: Number(pageParam),
+            limit: 20,
+            search: debouncedSearch || undefined,
+        }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const pagination = lastPage?.pagination
+            if (!pagination) return undefined
+            return pagination.page < pagination.totalPages ? pagination.page + 1 : undefined
+        },
+        staleTime: 30_000,
     })
-    const rows: PentakillRow[] = result?.data ?? []
-    const pagination: Pagination | null = result?.pagination ?? null
+
+    const rows: PentakillRow[] = useMemo(
+        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
+        [data],
+    )
+    const total = data?.pages[0]?.pagination?.total ?? 0
+    const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
 
     const formatDate = useCallback((timestamp: number) => {
         return new Date(timestamp).toLocaleDateString('en-US', {
@@ -63,7 +77,7 @@ export function DashboardPentakillsPage() {
 
     const getChampion = useCallback((championId: number): DdragonChampion | null => {
         if (!championData) return null
-        return Object.values(championData).find(c => Number(c.key) === championId) ?? null
+        return Object.values(championData).find((champion) => Number(champion.key) === championId) ?? null
     }, [championData])
 
     return (
@@ -75,123 +89,89 @@ export function DashboardPentakillsPage() {
                         placeholder="Search by summoner..."
                         className={`${dashboardInputClass} md:w-[320px]`}
                         value={search}
-                        onChange={(e) => {
-                            setSearch(e.target.value)
-                            setPage(1)
-                        }}
+                        onChange={(e) => setSearch(e.target.value)}
                     />
-
-                    {pagination && (
-                        <span className="text-sm text-white/50">
-                            {pagination.total} matches with pentakills
-                        </span>
-                    )}
+                    <span className={dashboardHelperClass}>{total} matches with pentakills</span>
                 </div>
 
                 {isLoading ? (
-                    <div className="text-center py-12 text-white/50">Loading...</div>
+                    <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : rows.length === 0 ? (
-                    <div className="text-center py-12 text-white/50">No pentakill matches found</div>
+                    <div className="py-12 text-center text-white/50">No pentakill matches found</div>
                 ) : (
                     <>
-                    <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
-                        <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                            <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
-                            <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
-                            <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">KDA</div>
-                            <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Penta</div>
-                            <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Date</div>
-                        </div>
+                        <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
+                            <div className="hidden lg:flex items-center bg-pb-grayhover/60">
+                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
+                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
+                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">KDA</div>
+                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Penta</div>
+                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Date</div>
+                            </div>
 
-                        {rows.map((row, idx) => {
-                            const champion = getChampion(row.championId)
+                            <VirtualList
+                                items={rows}
+                                estimateSize={56}
+                                className="min-h-[240px]"
+                                renderItem={(row, idx) => {
+                                    const champion = getChampion(row.championId)
 
-                            return (
-                                <div
-                                    key={`${row.summonerId}-${row.createdAt}-${idx}`}
-                                    className={`flex items-center min-h-[52px] border-b border-white/5 last:border-0 px-4 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
-                                >
-                                    <div className="flex-1 min-w-0 py-2">
-                                        {row.playerSlug ? (
-                                            <Link to={`/player/${row.playerSlug}`} className="flex items-center gap-2.5 min-w-0 group">
-                                                <img referrerPolicy="no-referrer"
-                                                    src={getPlayerImage(row.playerPhoto)}
-                                                    alt={row.playerRosterName ?? row.summonerGameName}
-                                                    className="w-8 h-8 object-cover rounded-lg bg-[#151515] flex-shrink-0"
-                                                />
-                                                <div className="min-w-0">
-                                                    <div className="text-sm font-bold text-white group-hover:text-brand-500 truncate">
-                                                        {row.playerRosterName ?? row.summonerGameName}
-                                                    </div>
-                                                    <div className="text-xs text-white/50 truncate">
-                                                        {row.summonerGameName}
-                                                        <span className="text-white/40">#{row.summonerTagLine}</span>
-                                                    </div>
-                                                </div>
-                                            </Link>
-                                        ) : (
-                                            <>
-                                                <div className="text-sm font-bold truncate">
-                                                    {row.summonerGameName}
-                                                    <span className="text-white/40">#{row.summonerTagLine}</span>
-                                                </div>
-                                                <div className="text-xs text-white/50 truncate">No player assigned</div>
-                                            </>
-                                        )}
-                                    </div>
-
-                                    <div className="w-[180px] shrink-0 py-2">
-                                        {champion ? (
-                                            <div className="flex items-center gap-2.5">
-                                                <img referrerPolicy="no-referrer"
-                                                    src={getChampionIcon(champion.image.full)}
-                                                    alt={champion.name}
-                                                    className="w-8 h-8 rounded-lg object-cover"
-                                                />
-                                                <div className="text-sm font-bold truncate">{champion.name}</div>
+                                    return (
+                                        <div
+                                            className={`flex items-center min-h-[56px] border-b border-white/5 px-4 last:border-0 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
+                                        >
+                                            <div className="flex-1 min-w-0 py-2">
+                                                {row.playerSlug ? (
+                                                    <Link to={`/player/${row.playerSlug}`} className="group flex min-w-0 items-center gap-2.5">
+                                                        <img referrerPolicy="no-referrer" src={getPlayerImage(row.playerPhoto)} alt={row.playerRosterName ?? row.summonerGameName} className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover" />
+                                                        <div className="min-w-0">
+                                                            <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">
+                                                                {row.playerRosterName ?? row.summonerGameName}
+                                                            </div>
+                                                            <div className="truncate text-xs text-white/50">
+                                                                {row.summonerGameName}
+                                                                <span className="text-white/40">#{row.summonerTagLine}</span>
+                                                            </div>
+                                                        </div>
+                                                    </Link>
+                                                ) : (
+                                                    <>
+                                                        <div className="truncate text-sm font-bold">
+                                                            {row.summonerGameName}
+                                                            <span className="text-white/40">#{row.summonerTagLine}</span>
+                                                        </div>
+                                                        <div className="truncate text-xs text-white/50">No player assigned</div>
+                                                    </>
+                                                )}
                                             </div>
-                                        ) : (
-                                            <div className="text-xs text-white/50">#{row.championId}</div>
-                                        )}
-                                    </div>
-                                    <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">{row.kills}/{row.deaths}/{row.assists}</div>
-                                    <div className="w-[100px] shrink-0">
-                                        <span className="inline-flex px-2 py-1 rounded bg-yellow-500/20 text-yellow-400 text-xs font-bold">
-                                            {row.pentaKills}x
-                                        </span>
-                                    </div>
-                                    <div className="w-[190px] shrink-0 text-xs text-white/50">
-                                        {formatDate(new Date(row.createdAt).getTime())}
-                                    </div>
-                                </div>
-                            )
-                        })}
-                    </div>
 
-                    {pagination && pagination.totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-2">
-                            <Button
-                                onClick={() => setPage(p => Math.max(1, p - 1))}
-                                isDisabled={page === 1}
-                                variant="ghost"
-                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            >
-                                Previous
-                            </Button>
-                            <span className="text-white/60 px-4">
-                                Page {page} of {pagination.totalPages}
-                            </span>
-                            <Button
-                                onClick={() => setPage(p => Math.min(pagination.totalPages, p + 1))}
-                                isDisabled={page === pagination.totalPages}
-                                variant="ghost"
-                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            >
-                                Next
-                            </Button>
+                                            <div className="w-[180px] shrink-0 py-2">
+                                                {champion ? (
+                                                    <div className="flex items-center gap-2.5">
+                                                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} alt={champion.name} className="h-8 w-8 rounded-lg object-cover" />
+                                                        <div className="truncate text-sm font-bold">{champion.name}</div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="text-xs text-white/50">#{row.championId}</div>
+                                                )}
+                                            </div>
+                                            <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">{row.kills}/{row.deaths}/{row.assists}</div>
+                                            <div className="w-[100px] shrink-0">
+                                                <span className="inline-flex rounded bg-yellow-500/20 px-2 py-1 text-xs font-bold text-yellow-400">
+                                                    {row.pentaKills}x
+                                                </span>
+                                            </div>
+                                            <div className="w-[190px] shrink-0 text-xs text-white/50">
+                                                {formatDate(new Date(row.createdAt).getTime())}
+                                            </div>
+                                        </div>
+                                    )
+                                }}
+                            />
                         </div>
-                    )}
-                </>
+
+                        <div ref={ref} className="h-1" />
+                    </>
                 )}
             </DashboardSection>
         </PageContent>
