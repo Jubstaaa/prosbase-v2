@@ -8,8 +8,8 @@ import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillRow {
     summonerId: string
@@ -108,7 +108,6 @@ export function DashboardPentakillsPage() {
                                 <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Penta</div>
                                 <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Date</div>
                             </div>
-
                             <VirtualList
                                 items={rows}
                                 estimateSize={56}
@@ -118,6 +117,7 @@ export function DashboardPentakillsPage() {
 
                                     return (
                                         <div
+                                            key={`${row.summonerId}-${row.createdAt}-${idx}`}
                                             className={`flex items-center min-h-[56px] border-b border-white/5 px-4 last:border-0 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
                                         >
                                             <div className="flex-1 min-w-0 py-2">

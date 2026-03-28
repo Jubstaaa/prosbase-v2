@@ -1,4 +1,4 @@
-import { createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -20,7 +20,6 @@ import { DashboardLoginPage } from './pages/dashboard/login.tsx'
 import { DashboardGuard } from './pages/dashboard/guard.tsx'
 import { DashboardLayout } from './pages/dashboard/layout.tsx'
 import { DashboardOverviewPage } from './pages/dashboard/overview.tsx'
-import { DashboardSummonersPage } from './pages/dashboard/summoners.tsx'
 import { DashboardAssignPage } from './pages/dashboard/assign.tsx'
 import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
 import { DashboardPentakillVideosPage } from './pages/dashboard/pentakill-videos.tsx'
@@ -72,7 +71,7 @@ const router = createBrowserRouter([
                 element: <DashboardLayout />,
                 children: [
                     { index: true, element: <DashboardOverviewPage /> },
-                    { path: 'summoners', element: <DashboardSummonersPage /> },
+                    { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
                     { path: 'assign', element: <DashboardAssignPage /> },
                     { path: 'seasons', element: <DashboardSeasonsPage /> },
                     { path: 'pentakills', element: <DashboardPentakillsPage /> },

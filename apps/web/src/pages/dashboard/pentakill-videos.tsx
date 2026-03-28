@@ -16,8 +16,8 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillVideoRow {
     id: number
@@ -173,7 +173,6 @@ export function DashboardPentakillVideosPage() {
                                 <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Video</div>
                                 <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Actions</div>
                             </div>
-
                             <VirtualList
                                 items={rows}
                                 estimateSize={64}
@@ -184,6 +183,7 @@ export function DashboardPentakillVideosPage() {
 
                                     return (
                                         <div
+                                            key={row.id}
                                             className={`flex items-center min-h-[64px] border-b border-white/5 last:border-0 px-4 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
                                         >
                                             <div className="flex-1 min-w-0 py-3">

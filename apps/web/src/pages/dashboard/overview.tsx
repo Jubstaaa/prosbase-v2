@@ -3,8 +3,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { dashboardCardClass, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
 
 const cards = [
-    { to: '/dashboard/summoners', title: 'Summoners', desc: 'Add and sync summoners from Riot API' },
-    { to: '/dashboard/assign', title: 'Assign Players', desc: 'Link summoners to pro players' },
+    { to: '/dashboard/assign', title: 'Summoners', desc: 'Add, assign, reassign, and manage summoners' },
     { to: '/dashboard/seasons', title: 'Seasons', desc: 'Manage seasons, splits, current split, and archive windows' },
     { to: '/dashboard/pentakills', title: 'Pentakills', desc: 'View matches with pentakills' },
     { to: '/dashboard/pentakill-videos', title: 'Pentakill Videos', desc: 'Manage YouTube highlight entries for players' },
@@ -16,7 +15,7 @@ export function DashboardOverviewPage() {
             title="Dashboard"
             subtitle="Admin tools for summoner onboarding, matching, pentakill monitoring, and video management"
         >
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
                 {cards.map(card => (
                     <Link
                         key={card.to}

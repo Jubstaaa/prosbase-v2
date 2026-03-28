@@ -218,6 +218,8 @@ export function AsyncSelect({
                 <div
                     ref={popoverRef}
                     className="fixed z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
+                    onMouseDown={(event) => event.stopPropagation()}
+                    onClick={(event) => event.stopPropagation()}
                     style={{
                         top: popoverStyle.top,
                         left: popoverStyle.left,

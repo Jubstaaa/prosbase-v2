@@ -1,14 +1,21 @@
-import { useState, useCallback, useEffect, useMemo } from 'react'
-import { debounce } from 'lodash-es'
-import { Button, Input } from '@heroui/react'
+import { useState, useCallback, useMemo } from 'react'
+import { Button } from '@heroui/react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
-import { Check } from 'lucide-react'
+import { Check, Plus } from 'lucide-react'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
+import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/components/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
-import { DashboardModal, DashboardSection } from '@/components/dashboard-ui.tsx'
+import {
+    DashboardModal,
+    DashboardSection,
+    dashboardInputClass,
+    dashboardInsetCardClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
+import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 
@@ -16,9 +23,13 @@ interface Summoner {
     id: string
     gameName: string
     tagLine: string
+    profileIcon?: number | null
+    summonerLevel?: number | null
     region: string
     rank: string | null
     leaguePoints: number
+    wins?: number | null
+    losses?: number | null
     player: { id: number; rosterName: string; photo: string } | null
 }
 
@@ -30,15 +41,38 @@ interface Player {
     team: { name: string; logo: string } | null
 }
 
+interface FetchedSummoner {
+    puuid: string
+    gameName: string
+    tagLine: string
+    profileIcon: number
+    summonerLevel: number
+    region: string
+    rank: string | null
+    leaguePoints: number
+    wins: number
+    losses: number
+}
+
+const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU', 'JP', 'PH', 'SG', 'TH', 'TW', 'VN']
+
 export function DashboardAssignPage() {
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
 
     const [selectedSummoner, setSelectedSummoner] = useState<Summoner | null>(null)
-    const [playerSearch, setPlayerSearch] = useState('')
-    const [playerResults, setPlayerResults] = useState<Player[]>([])
-    const [isSearchingPlayers, setIsSearchingPlayers] = useState(false)
+    const [selectedPlayerLabel, setSelectedPlayerLabel] = useState('')
+
+    const [isAddModalOpen, setIsAddModalOpen] = useState(false)
+    const [gameName, setGameName] = useState('')
+    const [tagLine, setTagLine] = useState('')
+    const [region, setRegion] = useState('')
+    const [isFetching, setIsFetching] = useState(false)
+    const [isSaving, setIsSaving] = useState(false)
+    const [fetchedData, setFetchedData] = useState<FetchedSummoner | null>(null)
+    const [error, setError] = useState('')
+    const [success, setSuccess] = useState('')
 
     const {
         data,
@@ -70,48 +104,31 @@ export function DashboardAssignPage() {
     const total = data?.pages[0]?.pagination?.total ?? 0
     const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
 
-    const debouncedPlayerSearch = useMemo(
-        () => debounce(async (search: string) => {
-            if (!search || search.length < 2) {
-                setPlayerResults([])
-                return
-            }
+    const closeAssignModal = useCallback(() => {
+        setSelectedSummoner(null)
+        setSelectedPlayerLabel('')
+    }, [])
 
-            setIsSearchingPlayers(true)
-            try {
-                const results = await adminApi.searchPlayers(search)
-                setPlayerResults(results)
-            } catch {
-                setPlayerResults([])
-            } finally {
-                setIsSearchingPlayers(false)
-            }
-        }, 300),
-        [],
-    )
+    const resetAddModal = useCallback(() => {
+        setIsAddModalOpen(false)
+        setGameName('')
+        setTagLine('')
+        setRegion('')
+        setFetchedData(null)
+        setError('')
+        setSuccess('')
+    }, [])
 
-    useEffect(() => {
-        debouncedPlayerSearch(playerSearch)
-    }, [playerSearch, debouncedPlayerSearch])
-
-    useEffect(() => {
-        return () => {
-            debouncedPlayerSearch.cancel()
-        }
-    }, [debouncedPlayerSearch])
-
-    const handleAssign = useCallback(async (player: Player) => {
+    const handleAssign = useCallback(async (playerId: number | null) => {
         if (!selectedSummoner) return
         try {
-            await adminApi.assignPlayer(selectedSummoner.id, player.id)
-            setSelectedSummoner(null)
-            setPlayerSearch('')
-            setPlayerResults([])
+            await adminApi.assignPlayer(selectedSummoner.id, playerId)
+            closeAssignModal()
             await refetch()
         } catch {
             // silently fail — admin UI
         }
-    }, [selectedSummoner, refetch])
+    }, [selectedSummoner, closeAssignModal, refetch])
 
     const handleUnassign = useCallback(async (summoner: Summoner) => {
         try {
@@ -122,24 +139,76 @@ export function DashboardAssignPage() {
         }
     }, [refetch])
 
-    const closeModal = useCallback(() => {
-        setSelectedSummoner(null)
-        setPlayerSearch('')
-        setPlayerResults([])
-    }, [])
+    const handleDelete = useCallback(async (summoner: Summoner) => {
+        const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
+        if (!ok) return
+
+        try {
+            await adminApi.deleteSummoner(summoner.id)
+            await refetch()
+        } catch {
+            // silently fail — admin UI
+        }
+    }, [refetch])
+
+    const handleFetch = useCallback(async () => {
+        if (!gameName || !tagLine || !region) return
+
+        setError('')
+        setSuccess('')
+        setFetchedData(null)
+        setIsFetching(true)
+
+        try {
+            const result = await adminApi.fetchSummoner({ gameName, tagLine, region })
+
+            if (result.error) {
+                setError(result.error)
+                return
+            }
+
+            setFetchedData(result)
+        } catch {
+            setError('Failed to fetch summoner')
+        } finally {
+            setIsFetching(false)
+        }
+    }, [gameName, tagLine, region])
+
+    const handleSave = useCallback(async () => {
+        if (!fetchedData) return
+
+        setError('')
+        setSuccess('')
+        setIsSaving(true)
+
+        try {
+            const result = await adminApi.createSummoner(fetchedData)
+
+            if (result.error) {
+                setError(result.error)
+                return
+            }
+
+            setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
+            await refetch()
+            resetAddModal()
+        } catch {
+            setError('Failed to save summoner')
+        } finally {
+            setIsSaving(false)
+        }
+    }, [fetchedData, refetch, resetAddModal])
 
     return (
-        <PageContent title="Assign Players" subtitle="Match summoners with existing players">
+        <PageContent title="Summoners" subtitle="Add, assign, reassign, and manage summoners from one place">
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <Input
+                        <input
+                            type="text"
                             placeholder="Search summoner..."
-                            className="md:w-72"
-                            classNames={{
-                                inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
-                                input: 'text-sm font-semibold text-white placeholder:text-white/30',
-                            }}
+                            className={`${dashboardInputClass} md:w-72`}
                             value={searchSummoner}
                             onChange={(e) => setSearchSummoner(e.target.value)}
                         />
@@ -164,6 +233,14 @@ export function DashboardAssignPage() {
                             </span>
                             Unassigned only
                         </button>
+
+                        <Button
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            onClick={() => setIsAddModalOpen(true)}
+                        >
+                            <Plus className="h-4 w-4" />
+                            Summoner Ekle
+                        </Button>
                     </div>
                     <span className="text-sm text-white/50">{total} summoners</span>
                 </div>
@@ -184,14 +261,14 @@ export function DashboardAssignPage() {
                                     </tr>
                                 </thead>
                             </table>
-
                             <VirtualList
                                 items={summoners}
                                 estimateSize={58}
                                 className="min-h-[240px]"
                                 renderItem={(summoner, index) => (
                                     <div
-                                        className={`grid min-h-[58px] grid-cols-[minmax(0,1.8fr)_100px_180px_minmax(0,1.2fr)_170px] items-center border-b border-white/5 px-4 last:border-0 ${index % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
+                                        key={summoner.id}
+                                        className={`grid min-h-[58px] grid-cols-[minmax(0,1.6fr)_100px_180px_minmax(0,1.1fr)_260px] items-center border-b border-white/5 px-4 last:border-0 ${index % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
                                     >
                                         <div className="min-w-0 py-2.5">
                                             <span className="text-sm font-bold">{summoner.gameName}</span>
@@ -218,7 +295,10 @@ export function DashboardAssignPage() {
                                         <div className="flex gap-2 px-4 py-2.5">
                                             <Button
                                                 size="sm"
-                                                onClick={() => setSelectedSummoner(summoner)}
+                                                onClick={() => {
+                                                    setSelectedSummoner(summoner)
+                                                    setSelectedPlayerLabel(summoner.player?.rosterName ?? '')
+                                                }}
                                                 className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
                                             >
                                                 {summoner.player ? 'Reassign' : 'Assign'}
@@ -232,6 +312,13 @@ export function DashboardAssignPage() {
                                                     Unassign
                                                 </Button>
                                             ) : null}
+                                            <Button
+                                                size="sm"
+                                                onClick={() => handleDelete(summoner)}
+                                                className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
+                                            >
+                                                Delete
+                                            </Button>
                                         </div>
                                     </div>
                                 )}
@@ -245,46 +332,167 @@ export function DashboardAssignPage() {
 
             <DashboardModal
                 isOpen={!!selectedSummoner}
-                onClose={closeModal}
+                onClose={closeAssignModal}
                 size="sm"
                 title={`Assign Player to ${selectedSummoner?.gameName ?? ''}${selectedSummoner ? `#${selectedSummoner.tagLine}` : ''}`}
+                description="Search and select a player."
             >
-                <Input
+                <AsyncSelect
+                    queryKey="dashboard-assign-player-select"
                     placeholder="Search player..."
-                    autoFocus
-                    classNames={{
-                        inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
-                        input: 'text-sm font-semibold text-white placeholder:text-white/30',
+                    value={selectedSummoner?.player ? String(selectedSummoner.player.id) : null}
+                    onChange={(value, option) => {
+                        const nextValue = typeof value === 'string' ? value : null
+                        if (!nextValue) return
+                        const nextOption = option && !Array.isArray(option) ? option : null
+                        setSelectedPlayerLabel(nextOption?.label ?? '')
+                        void handleAssign(Number(nextValue))
                     }}
-                    value={playerSearch}
-                    onChange={(e) => setPlayerSearch(e.target.value)}
+                    loadOptions={async ({ search }) => {
+                        if (search.trim().length < 2) return { data: [] }
+                        const players = await adminApi.searchPlayers(search.trim())
+                        return {
+                            data: players.map((player: Player) => ({
+                                value: String(player.id),
+                                label: player.rosterName,
+                                subtitle: player.team?.name ?? player.slug,
+                                imageUrl: getPlayerImage(player.photo),
+                            })),
+                        }
+                    }}
+                    renderValue={() => selectedPlayerLabel || 'Select player'}
                 />
+            </DashboardModal>
 
-                <div className="max-h-64 space-y-1 overflow-y-auto">
-                    {isSearchingPlayers ? (
-                        <div className="py-4 text-center text-white/50">Searching...</div>
-                    ) : playerResults.length > 0 ? (
-                        playerResults.map((player) => (
-                            <button
-                                key={player.id}
-                                onClick={() => handleAssign(player)}
-                                className="flex w-full items-center gap-3 rounded-xl border border-white/5 bg-pb-graydark p-3 text-left transition-colors hover:border-brand-500/30 hover:bg-white/[0.03]"
+            <DashboardModal
+                isOpen={isAddModalOpen}
+                onClose={resetAddModal}
+                size="md"
+                title="Summoner Ekle"
+                description="Fetch from Riot API and save the summoner to the database."
+                footer={(
+                    fetchedData ? (
+                        <>
+                            <Button
+                                onClick={resetAddModal}
+                                variant="ghost"
+                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                             >
-                                <img referrerPolicy="no-referrer" src={getPlayerImage(player.photo)} alt="" className="h-10 w-10 rounded-full object-cover" />
-                                <div className="min-w-0">
-                                    <div className="truncate font-medium">{player.rosterName}</div>
-                                    {player.team ? (
-                                        <div className="truncate text-sm text-white/50">{player.team.name}</div>
-                                    ) : null}
-                                </div>
-                            </button>
-                        ))
-                    ) : playerSearch.length >= 2 ? (
-                        <div className="py-4 text-center text-white/50">No players found</div>
+                                Cancel
+                            </Button>
+                            <Button
+                                onClick={handleSave}
+                                isDisabled={isSaving}
+                                className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            >
+                                {isSaving ? 'Saving...' : 'Save to Database'}
+                            </Button>
+                        </>
                     ) : (
-                        <div className="py-4 text-center text-white/50">Type to search players</div>
-                    )}
-                </div>
+                        <Button
+                            onClick={handleFetch}
+                            isDisabled={isFetching || !gameName || !tagLine || !region}
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                        >
+                            {isFetching ? 'Fetching...' : 'Fetch from Riot'}
+                        </Button>
+                    )
+                )}
+            >
+                {!fetchedData ? (
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                        <div className="md:col-span-2">
+                            <label className={dashboardLabelClass}>Game Name</label>
+                            <input
+                                type="text"
+                                placeholder="Hide on bush"
+                                className={dashboardInputClass}
+                                value={gameName}
+                                onChange={(e) => setGameName(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className={dashboardLabelClass}>Tag</label>
+                            <input
+                                type="text"
+                                placeholder="KR1"
+                                className={dashboardInputClass}
+                                value={tagLine}
+                                onChange={(e) => setTagLine(e.target.value)}
+                            />
+                        </div>
+
+                        <div>
+                            <label className={dashboardLabelClass}>Region</label>
+                            <AsyncSelect
+                                queryKey="dashboard-summoner-regions"
+                                placeholder="Select region"
+                                value={region || null}
+                                onChange={(value) => setRegion(typeof value === 'string' ? value : '')}
+                                loadOptions={async ({ search }) => {
+                                    const normalized = search.trim().toLowerCase()
+                                    return {
+                                        data: REGIONS
+                                            .filter((item) => !normalized || item.toLowerCase().includes(normalized))
+                                            .map((item) => ({ value: item, label: item })),
+                                    }
+                                }}
+                            />
+                        </div>
+                    </div>
+                ) : (
+                    <div className="space-y-4">
+                        <div className="flex items-center gap-4">
+                            <img
+                                referrerPolicy="no-referrer"
+                                src={getProfileIconUrl(fetchedData.profileIcon)}
+                                alt="Profile Icon"
+                                className="w-16 h-16 rounded-lg"
+                            />
+                            <div>
+                                <div className="text-lg font-bold">
+                                    {fetchedData.gameName}
+                                    <span className="text-white/40">#{fetchedData.tagLine}</span>
+                                </div>
+                                <div className="text-sm text-white/50">
+                                    {fetchedData.region} • Level {fetchedData.summonerLevel}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
+                                <div className="text-white/50">Rank</div>
+                                <div className="font-bold">{fetchedData.rank ?? 'Unranked'}</div>
+                            </div>
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
+                                <div className="text-white/50">LP</div>
+                                <div className="font-bold">{fetchedData.leaguePoints}</div>
+                            </div>
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
+                                <div className="text-white/50">Wins</div>
+                                <div className="font-bold text-green-400">{fetchedData.wins}</div>
+                            </div>
+                            <div className={`p-3 ${dashboardInsetCardClass}`}>
+                                <div className="text-white/50">Losses</div>
+                                <div className="font-bold text-red-400">{fetchedData.losses}</div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {error ? (
+                    <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">
+                        {error}
+                    </div>
+                ) : null}
+
+                {success ? (
+                    <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
+                        {success}
+                    </div>
+                ) : null}
             </DashboardModal>
         </PageContent>
     )
