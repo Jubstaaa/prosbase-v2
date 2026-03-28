@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react'
 
@@ -9,18 +10,29 @@ import { LiveGamePanel } from '@/components/live-game-panel.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
 export function LiveGamePage() {
+    const queryClient = useQueryClient()
     const [searchParams, setSearchParams] = useSearchParams()
     const gameName = searchParams.get('game_name')
     const tagLine = searchParams.get('tag_line')
     const region = searchParams.get('region')
 
     if (!gameName || !tagLine || !region) {
-        return <LiveGameForm regions={[...SUMMONER_REGIONS]} onSearch={(data) => setSearchParams(data)} />
+        return (
+            <LiveGameForm
+                regions={[...SUMMONER_REGIONS]}
+                onSearch={async (data) => {
+                    const queryKey = ['live-game', data.region, data.game_name, data.tag_line] as const
+                    const result = await api.liveGame(data.region, data.game_name, data.tag_line)
+                    queryClient.setQueryData(queryKey, result)
+                    setSearchParams(data)
+                }}
+            />
+        )
     }
 
     return (
         <LiveGamePanel
-            queryKey={['live-game', gameName, tagLine, region]}
+            queryKey={['live-game', region, gameName, tagLine]}
             queryFn={() => api.liveGame(region, gameName, tagLine)}
             regionLabel={region}
             emptyMessage="Summoner is not currently in a ranked solo game"
@@ -28,14 +40,24 @@ export function LiveGamePage() {
     )
 }
 
-function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: any) => void }) {
+function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: any) => Promise<void> }) {
     const [region, setRegion] = useState<string | null>(null)
+    const [submitError, setSubmitError] = useState('')
+    const [isSubmitting, setIsSubmitting] = useState(false)
 
-    const onSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
+        setSubmitError('')
         const data = Object.fromEntries(new FormData(e.currentTarget))
         if (data.game_name && data.tag_line && data.region) {
-            onSearch(data)
+            setIsSubmitting(true)
+            try {
+                await onSearch(data)
+            } catch (error) {
+                setSubmitError(error instanceof Error ? error.message : 'Summoner not found')
+            } finally {
+                setIsSubmitting(false)
+            }
         }
     }
 
@@ -89,7 +111,18 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                         <input type="hidden" name="region" value={region ?? ''} />
                     </div>
                 </div>
-                <Button type="submit" className="w-full h-10 bg-brand-500 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all">Check Live Game</Button>
+                {submitError ? (
+                    <div className="w-full rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
+                        {submitError}
+                    </div>
+                ) : null}
+                <Button
+                    type="submit"
+                    isDisabled={isSubmitting || !region}
+                    className="w-full h-10 bg-brand-500 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all"
+                >
+                    {isSubmitting ? 'Checking...' : 'Check Live Game'}
+                </Button>
             </Form>
         </div>
     )
