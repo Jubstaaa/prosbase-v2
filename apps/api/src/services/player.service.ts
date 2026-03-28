@@ -32,7 +32,9 @@ function rankToScore(rank: string | null | undefined, lp = 0) {
     const divisionScore = ['IV', 'III', 'II', 'I'].indexOf(division)
 
     if (tierScore >= TIER_SCORES.MASTER) {
-        return tierScore * 10000 + lp
+        // Apex tiers are one LP ladder in practice. A stale challenger tag with lower LP
+        // should not beat a much higher grandmaster/master LP when comparing peaks.
+        return TIER_SCORES.MASTER * 10000 + lp
     }
 
     return tierScore * 10000 + Math.max(divisionScore, 0) * 1000 + lp
