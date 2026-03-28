@@ -1,3 +1,4 @@
+import { useMemo, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
@@ -21,6 +22,7 @@ function sortByRole(players: any[]) {
 
 export function TeamDetailPage() {
     const { slug } = useParams()
+    const [showAllLeagues, setShowAllLeagues] = useState(false)
 
     const { data: team, isLoading, isError } = useQuery({
         queryKey: ['team', slug],
@@ -32,6 +34,11 @@ export function TeamDetailPage() {
     if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
 
     const sortedPlayers = sortByRole(team.players ?? [])
+    const leagueNames = useMemo(() => (team.leagues ?? []).map((league: any) => league.name), [team.leagues])
+    const visibleLeagueNames = showAllLeagues ? leagueNames : leagueNames.slice(0, 4)
+    const hiddenLeagueCount = Math.max(0, leagueNames.length - visibleLeagueNames.length)
+    const featuredLeagues = showAllLeagues ? (team.leagues ?? []) : (team.leagues ?? []).slice(0, 3)
+    const hiddenLeagueCards = Math.max(0, (team.leagues?.length ?? 0) - featuredLeagues.length)
 
     return (
         <div className="flex flex-col gap-8">
@@ -53,7 +60,7 @@ export function TeamDetailPage() {
                             <div className="flex items-center justify-center gap-2 text-2xl font-bold">
                                 {team.name}
                             </div>
-                            <div className="flex items-center gap-2 text-base font-semibold">
+                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold">
                                 <div className="flex items-center gap-1">
                                     <span className="opacity-80">
                                         {team.shortName}
@@ -63,9 +70,34 @@ export function TeamDetailPage() {
                                     <>
                                         <span className="opacity-40">&mdash;</span>
                                         <span className="font-normal">Playing in </span>
-                                        <span className="opacity-80">
-                                            {team.leagues.map((l: any) => l.name).join(' - ')}
-                                        </span>
+                                        <div className="flex flex-wrap items-center gap-2">
+                                            {visibleLeagueNames.map((leagueName) => (
+                                                <span
+                                                    key={leagueName}
+                                                    className="rounded-full border border-white/8 bg-pb-graylight px-3 py-1 text-sm font-semibold text-white/75"
+                                                >
+                                                    {leagueName}
+                                                </span>
+                                            ))}
+                                            {hiddenLeagueCount > 0 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAllLeagues(true)}
+                                                    className="rounded-full border border-brand-500/20 bg-brand-500/10 px-3 py-1 text-sm font-bold text-brand-500 transition-colors hover:bg-brand-500/15"
+                                                >
+                                                    +{hiddenLeagueCount} more
+                                                </button>
+                                            )}
+                                            {showAllLeagues && leagueNames.length > 4 && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setShowAllLeagues(false)}
+                                                    className="text-sm font-bold text-white/45 transition-colors hover:text-white/75"
+                                                >
+                                                    Show less
+                                                </button>
+                                            )}
+                                        </div>
                                     </>
                                 )}
                             </div>
@@ -74,16 +106,25 @@ export function TeamDetailPage() {
                     </div>
                 </div>
                 {team.leagues?.length > 0 && (
-                    <div className="hidden gap-8 sm:flex lg:col-span-4 justify-end">
-                        {team.leagues.map((league: any) => (
+                    <div className="hidden flex-wrap gap-4 sm:flex lg:col-span-4 lg:justify-end">
+                        {featuredLeagues.map((league: any) => (
                             <Link
                                 key={league.id}
                                 to={`/leagues/${league.slug}`}
-                                className="flex p-10 justify-center items-center gap-4 rounded-2xl bg-pb-graylight aspect-square w-40 h-40"
+                                className="flex h-28 w-28 items-center justify-center gap-4 rounded-2xl bg-pb-graylight p-6 xl:h-32 xl:w-32"
                             >
                                 <Icon type="leagues" className="w-10 h-10 text-white/40" />
                             </Link>
                         ))}
+                        {hiddenLeagueCards > 0 && (
+                            <button
+                                type="button"
+                                onClick={() => setShowAllLeagues(true)}
+                                className="flex h-28 w-28 items-center justify-center rounded-2xl border border-white/8 bg-pb-graylight p-6 text-lg font-black text-white/55 xl:h-32 xl:w-32"
+                            >
+                                +{hiddenLeagueCards}
+                            </button>
+                        )}
                     </div>
                 )}
             </div>

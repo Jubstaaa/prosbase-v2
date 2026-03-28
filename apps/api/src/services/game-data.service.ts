@@ -4,6 +4,7 @@ import {
     players, playerNationalities,
     teamSocialLinks,
     matchList,
+    summoners,
     seasons,
     splits,
 } from '@prosbase/db'
@@ -188,9 +189,99 @@ export async function getLeagueBySlug(slug: string) {
         .where(and(eq(teamLeagues.leagueId, league[0].id), eq(teams.isDisbanded, false)))
         .orderBy(asc(teams.name))
 
+    const rankScore = sql<number>`CASE
+        WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
+        WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
+        WHEN ${summoners.rank} LIKE 'MASTER%' THEN 28
+        WHEN ${summoners.rank} LIKE 'DIAMOND I' THEN 27
+        WHEN ${summoners.rank} LIKE 'DIAMOND II' THEN 26
+        WHEN ${summoners.rank} LIKE 'DIAMOND III' THEN 25
+        WHEN ${summoners.rank} LIKE 'DIAMOND IV' THEN 24
+        WHEN ${summoners.rank} LIKE 'EMERALD I' THEN 23
+        WHEN ${summoners.rank} LIKE 'EMERALD II' THEN 22
+        WHEN ${summoners.rank} LIKE 'EMERALD III' THEN 21
+        WHEN ${summoners.rank} LIKE 'EMERALD IV' THEN 20
+        ELSE 0
+    END`
+
+    const topPlayerRows = await db
+        .selectDistinctOn([players.id], {
+            playerId: players.id,
+            rosterName: players.rosterName,
+            slug: players.slug,
+            photo: players.photo,
+            role: players.role,
+            teamId: teams.id,
+            teamName: teams.name,
+            teamSlug: teams.slug,
+            teamLogo: teams.logo,
+            region: summoners.region,
+            rank: summoners.rank,
+            leaguePoints: summoners.leaguePoints,
+            wins: summoners.wins,
+            losses: summoners.losses,
+            rankScore,
+        })
+        .from(teamLeagues)
+        .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
+        .innerJoin(players, eq(players.teamId, teams.id))
+        .innerJoin(summoners, eq(summoners.playerId, players.id))
+        .where(and(
+            eq(teamLeagues.leagueId, league[0].id),
+            eq(teams.isDisbanded, false),
+        ))
+        .orderBy(players.id, desc(rankScore), desc(summoners.leaguePoints))
+
+    topPlayerRows.sort((a, b) => {
+        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
+        return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
+    })
+
+    const topThreeRows = topPlayerRows.slice(0, 3)
+    const topPlayerIds = topThreeRows.map((row) => row.playerId)
+    const topPlayerNationalities = topPlayerIds.length > 0
+        ? await db
+            .select({
+                playerId: playerNationalities.playerId,
+                code: playerNationalities.countryCode,
+            })
+            .from(playerNationalities)
+            .where(inArray(playerNationalities.playerId, topPlayerIds))
+        : []
+
+    const nationalityMap = new Map<number, Array<{ code: string }>>()
+    for (const nationality of topPlayerNationalities) {
+        const codes = nationalityMap.get(nationality.playerId) ?? []
+        codes.push({ code: nationality.code })
+        nationalityMap.set(nationality.playerId, codes)
+    }
+
     return {
         ...league[0],
         teams: leagueTeams,
+        topPlayers: topThreeRows.map((row) => ({
+            rank: row.rank,
+            leaguePoints: row.leaguePoints,
+            wins: row.wins,
+            losses: row.losses,
+            region: { code: row.region },
+            player: {
+                id: row.playerId,
+                rosterName: row.rosterName,
+                slug: row.slug,
+                photo: row.photo,
+                role: row.role,
+                nationalities: nationalityMap.get(row.playerId) ?? [],
+                team: row.teamId
+                    ? {
+                        id: row.teamId,
+                        name: row.teamName,
+                        slug: row.teamSlug,
+                        logo: row.teamLogo,
+                    }
+                    : null,
+            },
+        })),
     }
 }
 
