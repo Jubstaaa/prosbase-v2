@@ -23,23 +23,30 @@ export function Sidebar() {
     const [searchParams] = useSearchParams()
     const [query, setQuery] = useState('')
     const [debouncedQuery] = useDebounce(query, 500)
+    const searchQuery = location.pathname === '/search' ? (searchParams.get('q') || '') : ''
 
     useEffect(() => {
         if (location.pathname !== '/search') return
-        setQuery(searchParams.get('q') || '')
-    }, [location.pathname, searchParams])
+        if (query !== searchQuery) {
+            setQuery(searchQuery)
+        }
+    }, [location.pathname, query, searchQuery])
 
     useEffect(() => {
         const trimmedQuery = debouncedQuery.trim()
+        const currentQuery = searchQuery.trim()
+
+        if (trimmedQuery === currentQuery) return
+
         if (trimmedQuery.length >= 2) {
             navigate(`/search?q=${encodeURIComponent(trimmedQuery)}`, { replace: true })
             return
         }
 
-        if (location.pathname === '/search' && searchParams.get('q')) {
+        if (location.pathname === '/search' && currentQuery.length > 0) {
             navigate('/search', { replace: true })
         }
-    }, [debouncedQuery, navigate, location.pathname, searchParams])
+    }, [debouncedQuery, navigate, location.pathname, searchQuery])
 
     const handleSearch = (e: React.FormEvent) => {
         e.preventDefault()

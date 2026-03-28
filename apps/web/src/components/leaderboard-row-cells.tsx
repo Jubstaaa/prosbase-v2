@@ -1,0 +1,79 @@
+import { Link } from 'react-router-dom'
+import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
+import { Flag } from '@/components/flag.tsx'
+import { RoleIcon } from '@/components/role-icon.tsx'
+
+export function LeaderboardPlayerColumn({ player }: { player: any }) {
+    if (!player) return null
+
+    const flagCode = player.nationalities?.[0]?.code
+
+    return (
+        <Link to={`/player/${player.slug}`} className="flex items-center gap-2.5 min-w-0">
+            <Flag code={flagCode} className="!w-6 !h-4 object-cover rounded flex-shrink-0" />
+            <div className="w-9 h-9 relative flex-shrink-0">
+                <img
+                    referrerPolicy="no-referrer"
+                    className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
+                    src={getPlayerImage(player.photo)}
+                    alt={player.rosterName}
+                />
+                {player.role && (
+                    <RoleIcon
+                        role={player.role.toLowerCase()}
+                        className="absolute flex items-center justify-center w-3.5 h-3.5 -bottom-0.5 -right-0.5 bg-pb-graymid rounded-sm"
+                    />
+                )}
+            </div>
+            <span className="text-sm font-bold truncate">{player.rosterName}</span>
+        </Link>
+    )
+}
+
+export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
+    if (!summoner) return null
+
+    return (
+        <div className="flex items-center gap-2">
+            <img referrerPolicy="no-referrer" className="object-cover w-7 h-7 flex-shrink-0" src={getRankImage(summoner.rank)} alt="" />
+            <div className="flex items-center gap-1 text-[13px] font-bold whitespace-nowrap">
+                <span className="text-[#65e2f3]">{summoner.rank?.substring(0, 2)}</span>
+                <span className="tabular-nums">{summoner.leaguePoints} LP</span>
+            </div>
+        </div>
+    )
+}
+
+export function LeaderboardWRColumn({ summoner }: { summoner: any }) {
+    if (!summoner) return null
+
+    const wins = summoner.wins || 0
+    const losses = summoner.losses || 0
+    const total = wins + losses
+    const wr = total > 0 ? (wins / total) * 100 : 0
+
+    return (
+        <div className="flex items-center gap-3 w-full">
+            <div className="flex flex-col items-center gap-0.5 leading-none shrink-0">
+                <span className="text-xs font-bold tabular-nums">{total > 0 ? wr.toFixed(1) + '%' : '0%'}</span>
+                <span className="text-[10px] font-medium text-white/40 tabular-nums">{total} G</span>
+            </div>
+            <div className="hidden lg:flex flex-col gap-0.5 flex-1 min-w-0">
+                <div className="w-full h-3.5 bg-pb-graydark rounded-sm overflow-hidden">
+                    <div className="h-full bg-[#A7F205] rounded-sm transition-all" style={{ width: `${wr}%` }} />
+                </div>
+                <span className="text-[10px] font-medium text-white/40 tabular-nums">{wins}W {losses}L</span>
+            </div>
+        </div>
+    )
+}
+
+export function LeaderboardTeamColumn({ team }: { team: any }) {
+    if (!team) return null
+
+    return (
+        <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
+            {team.logo && <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />}
+        </Link>
+    )
+}

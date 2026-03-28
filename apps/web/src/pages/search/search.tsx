@@ -30,8 +30,10 @@ export function SearchPage() {
     const [debouncedSearch] = useDebounce(search, 700)
 
     useEffect(() => {
-        setSearch(query)
-    }, [query])
+        if (search !== query) {
+            setSearch(query)
+        }
+    }, [query, search])
 
     useEffect(() => {
         const trimmedSearch = debouncedSearch.trim()
@@ -40,12 +42,12 @@ export function SearchPage() {
         if (trimmedSearch === currentQuery) return
 
         if (trimmedSearch.length >= 2) {
-            setSearchParams({ q: trimmedSearch })
+            setSearchParams({ q: trimmedSearch }, { replace: true })
             return
         }
 
         if (currentQuery.length > 0) {
-            setSearchParams({})
+            setSearchParams({}, { replace: true })
         }
     }, [debouncedSearch, query, setSearchParams])
 

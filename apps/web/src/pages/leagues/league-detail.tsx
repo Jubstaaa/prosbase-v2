@@ -1,13 +1,16 @@
-import type { ReactNode } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
-import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
+import { getTeamLogo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { Flag } from '@/components/flag.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import {
+    LeaderboardPlayerColumn,
+    LeaderboardRatingColumn,
+    LeaderboardTeamColumn,
+    LeaderboardWRColumn,
+} from '@/components/leaderboard-row-cells.tsx'
 
 export function LeagueDetailPage() {
     const { slug } = useParams()
@@ -62,51 +65,74 @@ export function LeagueDetailPage() {
                         <span className="text-brand-500">Top</span> 3 Players in {league.name}
                     </h1>
                     <div className="flex flex-col relative gap-4 w-full">
-                        <div className="p-4 flex flex-col gap-3 overflow-x-auto w-full bg-pb-graymid rounded-[20px]">
-                            <div className="min-w-[920px]">
-                                <div className="grid grid-cols-[68px_minmax(260px,1fr)_96px_156px_160px_68px] gap-1">
-                                    <HeaderCell label="Rank" />
-                                    <HeaderCell label="Player" />
-                                    <HeaderCell label="Region" />
-                                    <HeaderCell label="Rating" />
-                                    <HeaderCell label="WR" />
-                                    <HeaderCell label="Team" />
-                                </div>
-                                <div className="mt-1 flex flex-col gap-1">
-                                    {topPlayers.map((row: any, index: number) => (
-                                        <div
-                                            key={row.player?.id ?? `${row.player?.slug}-${index}`}
-                                            className="grid grid-cols-[68px_minmax(260px,1fr)_96px_156px_160px_68px] gap-1"
-                                        >
-                                            <BodyCell>
-                                                <span className="flex items-center justify-center font-bold">{index + 1}</span>
-                                            </BodyCell>
-                                            <BodyCell>
-                                                <PlayerLeagueCell player={row.player} />
-                                            </BodyCell>
-                                            <BodyCell>
-                                                <div className="flex items-center gap-2 font-bold text-[13px]">
-                                                    <img
-                                                        referrerPolicy="no-referrer"
-                                                        className="w-7 h-7"
-                                                        src={`https://cdn.prosbase.com/regions/${row.region?.code}.webp`}
-                                                        alt={`${row.region?.code} region`}
-                                                    />
-                                                    <span>{row.region?.code}</span>
-                                                </div>
-                                            </BodyCell>
-                                            <BodyCell>
-                                                <RatingLeagueCell summoner={row} />
-                                            </BodyCell>
-                                            <BodyCell>
-                                                <WinRateLeagueCell summoner={row} />
-                                            </BodyCell>
-                                            <BodyCell>
-                                                <TeamLeagueCell team={row.player?.team} />
-                                            </BodyCell>
+                        <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
+                            <div className="hidden lg:flex items-center bg-pb-grayhover/60">
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Rank</div>
+                                <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Player</div>
+                                <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Region</div>
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Rating</div>
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">WR</div>
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Team</div>
+                            </div>
+                            <div className="flex flex-col">
+                                {topPlayers.map((row: any, index: number) => (
+                                    <div
+                                        key={row.player?.id ?? `${row.player?.slug}-${index}`}
+                                        className={[
+                                            'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
+                                            index % 2 !== 0 ? 'bg-white/[0.02]' : '',
+                                        ].filter(Boolean).join(' ')}
+                                    >
+                                        <div className="w-[60px] shrink-0 px-4">
+                                            <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">{index + 1}</span>
                                         </div>
-                                    ))}
-                                </div>
+                                        <div className="flex-1 min-w-0 px-4 py-1.5">
+                                            <LeaderboardPlayerColumn player={row.player} />
+                                        </div>
+                                        <div className="w-[80px] shrink-0 hidden lg:flex px-4">
+                                            <span className="text-xs font-bold text-white/60">{row.region?.code}</span>
+                                        </div>
+                                        <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                                            <LeaderboardRatingColumn summoner={row} />
+                                        </div>
+                                        <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                                            <LeaderboardWRColumn summoner={row} />
+                                        </div>
+                                        <div className="w-[60px] shrink-0 hidden lg:flex px-4">
+                                            <LeaderboardTeamColumn team={row.player?.team} />
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                            <div className="lg:hidden divide-y divide-white/5">
+                                {topPlayers.map((row: any, index: number) => (
+                                    <div key={`mobile-${row.player?.id ?? `${row.player?.slug}-${index}`}`} className="p-4 flex flex-col gap-3">
+                                        <div className="flex items-center gap-3">
+                                            <div className="w-7 text-sm font-bold text-white/70 tabular-nums">{index + 1}</div>
+                                            <div className="min-w-0 flex-1">
+                                                <LeaderboardPlayerColumn player={row.player} />
+                                            </div>
+                                        </div>
+                                        <div className="grid grid-cols-3 gap-3">
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Region</span>
+                                                <span className="text-xs font-bold text-white/70">{row.region?.code}</span>
+                                            </div>
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Rating</span>
+                                                <LeaderboardRatingColumn summoner={row} />
+                                            </div>
+                                            <div className="flex flex-col gap-1">
+                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Team</span>
+                                                <LeaderboardTeamColumn team={row.player?.team} />
+                                            </div>
+                                        </div>
+                                        <div className="flex flex-col gap-1">
+                                            <span className="text-[10px] font-extrabold uppercase text-white/40">WR</span>
+                                            <LeaderboardWRColumn summoner={row} />
+                                        </div>
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
@@ -143,110 +169,5 @@ export function LeagueDetailPage() {
                 ))}
             </div>
         </main>
-    )
-}
-
-function HeaderCell({ label }: { label: string }) {
-    return (
-        <div className="rounded-2xl bg-pb-grayhover px-4 h-11 flex items-center text-xs font-extrabold uppercase text-pb-white">
-            {label}
-        </div>
-    )
-}
-
-function BodyCell({ children }: { children: ReactNode }) {
-    return (
-        <div className="rounded-2xl bg-pb-graydark px-4 py-3 flex items-center min-h-[72px]">
-            {children}
-        </div>
-    )
-}
-
-function PlayerLeagueCell({ player }: { player: any }) {
-    if (!player) return null
-
-    const flagCode = player.nationalities?.[0]?.code
-
-    return (
-        <Link to={`/player/${player.slug}`} className="flex items-center gap-2 font-bold min-w-0">
-            <Flag code={flagCode} className="!w-6 !h-4 object-cover rounded flex-shrink-0" />
-            <div className="w-10 h-10 relative flex-shrink-0">
-                <img
-                    referrerPolicy="no-referrer"
-                    src={getPlayerImage(player.photo)}
-                    alt={player.rosterName}
-                    className="w-10 h-10 object-cover object-top rounded-lg bg-[#151515]"
-                />
-                {player.role && (
-                    <RoleIcon
-                        role={player.role}
-                        className="absolute flex items-center justify-center w-3.5 h-3.5 -bottom-0.5 -right-0.5 bg-pb-graymid rounded-sm"
-                    />
-                )}
-            </div>
-            <span className="truncate">{player.rosterName}</span>
-        </Link>
-    )
-}
-
-function RatingLeagueCell({ summoner }: { summoner: any }) {
-    if (!summoner?.rank) return <span className="text-sm font-bold text-white/45">Unranked</span>
-
-    return (
-        <div className="flex items-center gap-3">
-            <img
-                referrerPolicy="no-referrer"
-                className="object-cover w-8 h-8 flex-shrink-0"
-                src={getRankImage(summoner.rank)}
-                alt={summoner.rank}
-            />
-            <div className="flex items-center gap-1 text-[13px] font-bold whitespace-nowrap">
-                <span className="text-[#65e2f3]">{summoner.rank.substring(0, 2)}</span>
-                <span>{summoner.leaguePoints} LP</span>
-            </div>
-        </div>
-    )
-}
-
-function WinRateLeagueCell({ summoner }: { summoner: any }) {
-    const wins = summoner?.wins || 0
-    const losses = summoner?.losses || 0
-    const total = wins + losses
-    const wr = total > 0 ? (wins / total) * 100 : 0
-
-    return (
-        <div className="flex items-stretch gap-2 w-full">
-            <div className="flex flex-col items-center justify-between gap-1 font-bold leading-none w-1/2">
-                <span>{total > 0 ? `${wr.toFixed(2)}%` : '0%'}</span>
-                <span className="text-[10px] font-semibold opacity-70 leading-none">{total} GMS</span>
-            </div>
-            <div className="hidden lg:flex flex-col items-center justify-between gap-1 font-bold leading-none w-1/2">
-                <div className="flex flex-col gap-2 w-full">
-                    <div className="z-0 relative bg-default-300/50 overflow-hidden h-4 rounded-small">
-                        <div className="h-full rounded-small transition-transform duration-500 bg-[#A7F205]" style={{ width: `${wr}%` }} />
-                    </div>
-                </div>
-                <span className="text-[10px] font-semibold opacity-70 leading-none">{wins}W/{losses}L</span>
-            </div>
-        </div>
-    )
-}
-
-function TeamLeagueCell({ team }: { team: any }) {
-    if (!team) return <span className="text-xs font-bold text-white/35">-</span>
-
-    return (
-        <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
-            {team.logo ? (
-                <img
-                    referrerPolicy="no-referrer"
-                    className="object-contain w-9 h-9"
-                    src={getTeamLogo(team.logo)}
-                    alt={team.name}
-                />
-            ) : (
-                <Icon type="teams" className="w-6 h-6 text-white/35" />
-            )}
-        </Link>
     )
 }
