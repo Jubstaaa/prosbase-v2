@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { get } from 'lodash-es'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -24,9 +24,7 @@ function SearchSection({ title, count, children }: { title: string; count: numbe
 }
 
 export function SearchPage() {
-    const [searchParams, setSearchParams] = useSearchParams()
-    const query = searchParams.get('q') || ''
-    const [search, setSearch] = useState(query)
+    const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
     const inputRef = useRef<HTMLInputElement | null>(null)
 
@@ -34,32 +32,10 @@ export function SearchPage() {
         inputRef.current?.focus()
     }, [])
 
-    useEffect(() => {
-        if (search !== query) {
-            setSearch(query)
-        }
-    }, [query, search])
-
-    useEffect(() => {
-        const trimmedSearch = debouncedSearch.trim()
-        const currentQuery = query.trim()
-
-        if (trimmedSearch === currentQuery) return
-
-        if (trimmedSearch.length >= 2) {
-            setSearchParams({ q: trimmedSearch }, { replace: true })
-            return
-        }
-
-        if (currentQuery.length > 0) {
-            setSearchParams({}, { replace: true })
-        }
-    }, [debouncedSearch, query, setSearchParams])
-
     const { data: response, isLoading, isError } = useQuery({
-        queryKey: ['search', query],
-        queryFn: () => api.search(query),
-        enabled: query.trim().length >= 2,
+        queryKey: ['search', debouncedSearch.trim()],
+        queryFn: () => api.search(debouncedSearch.trim()),
+        enabled: debouncedSearch.trim().length >= 2,
     })
 
     const players = useMemo(() => get(response, 'players', []) as any[], [response])
@@ -87,8 +63,10 @@ export function SearchPage() {
         </div>
     )
 
-    const showPrompt = search.trim().length < 2 && query.trim().length < 2
-    const showEmpty = query.trim().length >= 2 && !isLoading && teams.length === 0 && players.length === 0
+    const trimmedSearch = search.trim()
+    const trimmedDebouncedSearch = debouncedSearch.trim()
+    const showPrompt = trimmedSearch.length < 2 && trimmedDebouncedSearch.length < 2
+    const showEmpty = trimmedDebouncedSearch.length >= 2 && !isLoading && teams.length === 0 && players.length === 0
 
     return (
         <PageContent
@@ -186,7 +164,7 @@ export function SearchPage() {
             )}
 
             {showEmpty && (
-                <EmptyState message={`No results found for "${query}"`} icon="search" />
+                <EmptyState message={`No results found for "${trimmedDebouncedSearch}"`} icon="search" />
             )}
         </PageContent>
     )
