@@ -217,7 +217,7 @@ export function AsyncSelect({
             {open && popoverStyle && createPortal(
                 <div
                     ref={popoverRef}
-                    className="fixed z-[120] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
+                    className="fixed z-[220] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => event.stopPropagation()}
                     style={{
