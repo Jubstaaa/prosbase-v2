@@ -283,9 +283,7 @@ const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }
     { field: 'LinkedIn', platform: 'LINKEDIN' },
 ]
 
-export const esportsSyncWorker = new Worker(
-    'esports-sync',
-    async () => {
+export async function runEsportsSync() {
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
         console.log('[Sync] STARTING FULL ESPORTS SYNC (CargoExport)')
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
@@ -530,6 +528,12 @@ export const esportsSyncWorker = new Worker(
         console.log(`[Sync] ${processed} players synced`)
 
         console.log('[Sync] ESPORTS SYNC COMPLETED')
+}
+
+export const esportsSyncWorker = new Worker(
+    'esports-sync',
+    async () => {
+        await runEsportsSync()
     },
     { connection: redis, concurrency: 1, lockDuration: 60 * 60 * 1000, lockRenewTime: 15 * 60 * 1000 },
 )
