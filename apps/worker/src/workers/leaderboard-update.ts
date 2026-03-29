@@ -3,7 +3,7 @@ import { db, summoners } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { dataRedis } from '../data-redis.ts'
-import { getChallengerLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
+import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
 export const leaderboardUpdateWorker = new Worker(
@@ -13,13 +13,21 @@ export const leaderboardUpdateWorker = new Worker(
 
         for (const region of SUMMONER_REGIONS) {
             try {
-                console.log(`[Leaderboard] Fetching Challenger for ${region.code}...`)
-                const challenger = await getChallengerLeague(region.code)
+                console.log(`[Leaderboard] Fetching Challenger + Grandmaster for ${region.code}...`)
+                const [challenger, grandmaster] = await Promise.all([
+                    getChallengerLeague(region.code),
+                    getGrandmasterLeague(region.code),
+                ])
+
+                const entries = [
+                    ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
+                    ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
+                ]
 
                 let success = 0
                 let errors = 0
 
-                for (const entry of challenger.entries) {
+                for (const entry of entries) {
                     if (!entry.puuid) continue
 
                     try {
@@ -37,12 +45,12 @@ export const leaderboardUpdateWorker = new Worker(
                                 profileIcon: summoner.profileIconId,
                                 summonerLevel: summoner.summonerLevel,
                                 region: region.code,
-                                rank: 'CHALLENGER I',
+                                rank: entry.rankLabel,
                                 leaguePoints: entry.leaguePoints,
                                 wins: entry.wins,
                                 losses: entry.losses,
                                 peakedLp: entry.leaguePoints,
-                                peakedRank: 'CHALLENGER I',
+                                peakedRank: entry.rankLabel,
                             })
                             .onConflictDoUpdate({
                                 target: summoners.id,
@@ -51,7 +59,7 @@ export const leaderboardUpdateWorker = new Worker(
                                     tagLine: account.tagLine,
                                     profileIcon: summoner.profileIconId,
                                     summonerLevel: summoner.summonerLevel,
-                                    rank: 'CHALLENGER I',
+                                    rank: entry.rankLabel,
                                     leaguePoints: entry.leaguePoints,
                                     wins: entry.wins,
                                     losses: entry.losses,
