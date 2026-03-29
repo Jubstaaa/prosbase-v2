@@ -22,7 +22,8 @@ export function VirtualList<T>({ items, estimateSize, renderItem, className }: V
             data={items}
             className={className}
             customScrollParent={scrollParent as HTMLElement | undefined}
-            overscan={estimateSize * 6}
+            overscan={{ main: estimateSize * 10, reverse: estimateSize * 18 }}
+            increaseViewportBy={{ top: estimateSize * 14, bottom: estimateSize * 8 }}
             totalCount={items.length}
             itemContent={(index, item) => renderItem(item, index)}
             defaultItemHeight={estimateSize}
