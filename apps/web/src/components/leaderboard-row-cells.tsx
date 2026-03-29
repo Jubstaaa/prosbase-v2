@@ -85,9 +85,10 @@ interface LeaderboardRowProps {
     index?: number
     showTeam?: boolean
     rankLabel?: string | number | null
+    showStats?: boolean
 }
 
-export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel }: LeaderboardRowProps) {
+export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel, showStats = true }: LeaderboardRowProps) {
     return (
         <div className={cn(
             'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
@@ -101,15 +102,19 @@ export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel }: L
             <div className="flex-1 min-w-0 px-4 py-1.5">
                 <LeaderboardPlayerColumn player={row.player} />
             </div>
-            <div className="w-[80px] shrink-0 hidden lg:flex px-4">
-                <span className="text-xs font-bold text-white/60">{row.region?.code ?? '-'}</span>
-            </div>
-            <div className="w-[150px] shrink-0 hidden lg:flex px-4">
-                <LeaderboardRatingColumn summoner={row} />
-            </div>
-            <div className="w-[150px] shrink-0 hidden lg:flex px-4">
-                <LeaderboardWRColumn summoner={row} />
-            </div>
+            {showStats && (
+                <>
+                    <div className="w-[80px] shrink-0 hidden lg:flex px-4">
+                        <span className="text-xs font-bold text-white/60">{row.region?.code ?? '-'}</span>
+                    </div>
+                    <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                        <LeaderboardRatingColumn summoner={row} />
+                    </div>
+                    <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                        <LeaderboardWRColumn summoner={row} />
+                    </div>
+                </>
+            )}
             {showTeam && (
                 <div className="w-[60px] shrink-0 hidden lg:flex px-4">
                     <LeaderboardTeamColumn team={row.player?.team} />
