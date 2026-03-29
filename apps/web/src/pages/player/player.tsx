@@ -308,6 +308,7 @@ function PlayerHero({ player }: { player: any }) {
 function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
     const hasAccounts = sortedAccounts.length > 0
+    const hasStreamCard = !!streamSource
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
 
@@ -321,7 +322,12 @@ function PlayerOverviewTab({ player, overview, streamSource }: { player: any; ov
         ?? overview?.accounts?.[0]
 
     return (
-        <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
+        <div className={cn(
+            'items-start gap-6',
+            hasAccounts && hasStreamCard
+                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]'
+                : 'flex flex-col',
+        )}>
             <div className="flex flex-col gap-6">
                 {hasAccounts && (
                     <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
@@ -337,9 +343,11 @@ function PlayerOverviewTab({ player, overview, streamSource }: { player: any; ov
                 )}
             </div>
 
-            <div className="flex flex-col gap-6">
-                <PlayerStreamCard source={streamSource} />
-            </div>
+            {hasStreamCard && (
+                <div className="flex flex-col gap-6">
+                    <PlayerStreamCard source={streamSource} />
+                </div>
+            )}
         </div>
     )
 }
