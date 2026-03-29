@@ -161,14 +161,6 @@ export function ProbuildsFeed({
         </div>
     )
 
-    if (isLoading) {
-        return (
-            <div className="flex justify-center py-10">
-                <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
-    }
-
     return (
         <div className="flex flex-col gap-4">
             {filterVariant === 'card' ? (
@@ -179,7 +171,11 @@ export function ProbuildsFeed({
                 </div>
             ) : filterContent}
 
-            {items.length === 0 ? (
+            {isLoading && items.length === 0 ? (
+                <div className="flex justify-center py-10">
+                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                </div>
+            ) : items.length === 0 ? (
                 <EmptyState message={emptyMessage} icon="probuilds" />
             ) : useVirtualList ? (
                 <VirtualList
