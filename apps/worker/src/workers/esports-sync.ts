@@ -93,6 +93,13 @@ function slugify(name: string | number): string {
         .replace(/^-+|-+$/g, '')
 }
 
+function normalizeWikiKey(value: string | null | undefined): string {
+    return decodeHtmlEntities(value ?? '')
+        .trim()
+        .replace(/_/g, ' ')
+        .replace(/\s+/g, ' ')
+}
+
 function decodeHtmlEntities(str: any): string {
     if (str == null) return ''
     return String(str)
@@ -218,7 +225,7 @@ async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string
     const playerBest = new Map<string, { filename: string, year: number }>()
 
     for (const row of imageRows) {
-        const link = row.Link
+        const link = normalizeWikiKey(row.Link)
         const filename = row.FileName ? decodeHtmlEntities(row.FileName) : null
         if (!link || !filename) continue
 
@@ -232,7 +239,9 @@ async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string
 
     const result = new Map<string, string>()
     for (const [link, { filename }] of playerBest) {
-        result.set(link, wikiImageUrl(filename))
+        const url = wikiImageUrl(filename)
+        result.set(link, url)
+        result.set(slugify(link), url)
     }
     return result
 }
@@ -415,7 +424,7 @@ export const esportsSyncWorker = new Worker(
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,_pageName,Player,Name,Team,Role,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,TikTok,LinkedIn',
+            '_pageID,_pageName,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,TikTok,LinkedIn',
         )
 
         let processed = 0
@@ -426,8 +435,16 @@ export const esportsSyncWorker = new Worker(
 
                 const teamId = teamOverviewToId.get(p.Team) || null
                 const realName = p.Name ? decodeHtmlEntities(p.Name) : null
-                const playerSlug = slugify(p._pageName || p.Player)
-                const photo = playerPhotoMap.get(p._pageName || p.Player) || null
+                const wikiPageName = normalizeWikiKey(p._pageName)
+                const rosterName = normalizeWikiKey(p.Player)
+                const playerSlug = slugify(wikiPageName || rosterName)
+                const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
+                const photo =
+                    playerPhotoMap.get(wikiPageName)
+                    || playerPhotoMap.get(rosterName)
+                    || playerPhotoMap.get(slugify(wikiPageName))
+                    || playerPhotoMap.get(slugify(rosterName))
+                    || (fallbackImageFile ? wikiImageUrl(fallbackImageFile) : null)
 
                 const retired = !!p.IsRetired
                 await db.insert(players).values({
@@ -481,7 +498,6 @@ export const esportsSyncWorker = new Worker(
                     } catch {}
                 }
 
-                const wikiPageName = p._pageName || p.Player
                 if (wikiPageName) {
                     const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(wikiPageName)}`
                     try {
