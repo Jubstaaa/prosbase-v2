@@ -3,6 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { adminApi } from '@/lib/api.ts'
 import { cn } from '@/lib/utils.ts'
+import { RouterScrollRestoration } from '@/components/router-scroll-restoration.tsx'
 
 export function DashboardLayout() {
     const navigate = useNavigate()
@@ -24,6 +25,7 @@ export function DashboardLayout() {
 
     return (
         <div className="h-screen bg-pb-graydark overflow-hidden">
+            <RouterScrollRestoration />
             <header className="border-b border-white/5 bg-pb-graymid/95 backdrop-blur">
                 <div className="container mx-auto flex items-center justify-between px-4 py-4">
                     <div className="flex items-center gap-6">

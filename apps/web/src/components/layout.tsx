@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
-import { Outlet, ScrollRestoration, useLocation } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
 import ReactGA from 'react-ga4'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
+import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
 
 export function Layout() {
     const menuState = useOverlayState()
@@ -22,7 +23,7 @@ export function Layout() {
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
-            <ScrollRestoration />
+            <RouterScrollRestoration />
             <Sidebar />
 
             <div id="scroll-container" className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5">
