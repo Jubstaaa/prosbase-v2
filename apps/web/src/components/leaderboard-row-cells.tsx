@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { cn } from '@/lib/utils.ts'
 import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -75,5 +76,44 @@ export function LeaderboardTeamColumn({ team }: { team: any }) {
         <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
             {team.logo && <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />}
         </Link>
+    )
+}
+
+interface LeaderboardRowProps {
+    row: any
+    index?: number
+    showTeam?: boolean
+    rankLabel?: string | number | null
+}
+
+export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel }: LeaderboardRowProps) {
+    return (
+        <div className={cn(
+            'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
+            index % 2 !== 0 && 'bg-white/[0.02]'
+        )}>
+            <div className="w-[60px] shrink-0 px-4">
+                <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">
+                    {rankLabel ?? index + 1}
+                </span>
+            </div>
+            <div className="flex-1 min-w-0 px-4 py-1.5">
+                <LeaderboardPlayerColumn player={row.player} />
+            </div>
+            <div className="w-[80px] shrink-0 hidden lg:flex px-4">
+                <span className="text-xs font-bold text-white/60">{row.region?.code ?? '-'}</span>
+            </div>
+            <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                <LeaderboardRatingColumn summoner={row} />
+            </div>
+            <div className="w-[150px] shrink-0 hidden lg:flex px-4">
+                <LeaderboardWRColumn summoner={row} />
+            </div>
+            {showTeam && (
+                <div className="w-[60px] shrink-0 hidden lg:flex px-4">
+                    <LeaderboardTeamColumn team={row.player?.team} />
+                </div>
+            )}
+        </div>
     )
 }

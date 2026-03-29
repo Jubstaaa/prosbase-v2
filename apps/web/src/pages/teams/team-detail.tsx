@@ -5,11 +5,9 @@ import { api } from '@/lib/api.ts'
 import { getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Flag } from '@/components/flag.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
-import { LeaderboardPlayerColumn } from '@/components/leaderboard-row-cells.tsx'
+import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 const CORE_ROLE_SET = new Set(ROLE_ORDER)
@@ -44,28 +42,22 @@ function TeamRosterSection({
             <h2 className="text-lg font-bold px-2">{title}</h2>
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                 {players.map((player: any, i: number) => (
-                    <div
+                    <LeaderboardRow
                         key={player.id}
-                        className={[
-                            'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
-                            i % 2 !== 0 ? 'bg-white/[0.02]' : '',
-                        ].join(' ')}
-                    >
-                        <div className="flex-1 min-w-0 px-4 py-1.5">
-                            <LeaderboardPlayerColumn player={player} />
-                        </div>
-                        <div className="w-[140px] shrink-0 hidden lg:flex items-center px-4">
-                            <div className="flex items-center gap-2 text-sm font-bold text-white/70">
-                                <RoleIcon role={player.role} width={16} height={16} className="opacity-60" />
-                                <span className="truncate">{player.role}</span>
-                            </div>
-                        </div>
-                        <div className="w-[96px] shrink-0 hidden lg:flex items-center justify-end gap-2 px-4">
-                            {player.nationalities?.slice(0, 2).map((code: string) => (
-                                <Flag key={code} code={code} className="w-5 h-3.5" />
-                            ))}
-                        </div>
-                    </div>
+                        index={i}
+                        showTeam={false}
+                        row={{
+                            rank: player.summoner?.rank ?? null,
+                            leaguePoints: player.summoner?.leaguePoints ?? 0,
+                            wins: player.summoner?.wins ?? 0,
+                            losses: player.summoner?.losses ?? 0,
+                            region: { code: player.summoner?.region ?? '-' },
+                            player: {
+                                ...player,
+                                nationalities: (player.nationalities ?? []).map((code: string) => ({ code })),
+                            },
+                        }}
+                    />
                 ))}
             </div>
         </div>

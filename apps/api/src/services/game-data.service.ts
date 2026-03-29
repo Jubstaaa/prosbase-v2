@@ -319,11 +319,40 @@ export async function getTeamBySlug(slug: string) {
         .where(eq(players.teamId, team[0].id))
 
     const playerIds = teamPlayers.map(p => p.id)
+    const rankScore = sql<number>`CASE
+        WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
+        WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
+        WHEN ${summoners.rank} LIKE 'MASTER%' THEN 28
+        WHEN ${summoners.rank} LIKE 'DIAMOND I' THEN 27
+        WHEN ${summoners.rank} LIKE 'DIAMOND II' THEN 26
+        WHEN ${summoners.rank} LIKE 'DIAMOND III' THEN 25
+        WHEN ${summoners.rank} LIKE 'DIAMOND IV' THEN 24
+        WHEN ${summoners.rank} LIKE 'EMERALD I' THEN 23
+        WHEN ${summoners.rank} LIKE 'EMERALD II' THEN 22
+        WHEN ${summoners.rank} LIKE 'EMERALD III' THEN 21
+        WHEN ${summoners.rank} LIKE 'EMERALD IV' THEN 20
+        ELSE 0
+    END`
     const nationalities = playerIds.length > 0
         ? await db
             .select()
             .from(playerNationalities)
             .where(inArray(playerNationalities.playerId, playerIds))
+        : []
+    const playerSummoners = playerIds.length > 0
+        ? await db
+            .select({
+                playerId: summoners.playerId,
+                rank: summoners.rank,
+                leaguePoints: summoners.leaguePoints,
+                wins: summoners.wins,
+                losses: summoners.losses,
+                region: summoners.region,
+                rankScore,
+            })
+            .from(summoners)
+            .where(inArray(summoners.playerId, playerIds))
+            .orderBy(summoners.playerId, desc(rankScore), desc(summoners.leaguePoints))
         : []
 
     const natMap = new Map<number, string[]>()
@@ -331,6 +360,24 @@ export async function getTeamBySlug(slug: string) {
         const arr = natMap.get(n.playerId) ?? []
         arr.push(n.countryCode)
         natMap.set(n.playerId, arr)
+    }
+
+    const bestSummonerMap = new Map<number, {
+        rank: string | null
+        leaguePoints: number | null
+        wins: number | null
+        losses: number | null
+        region: string | null
+    }>()
+    for (const row of playerSummoners) {
+        if (!row.playerId || bestSummonerMap.has(row.playerId)) continue
+        bestSummonerMap.set(row.playerId, {
+            rank: row.rank,
+            leaguePoints: row.leaguePoints,
+            wins: row.wins,
+            losses: row.losses,
+            region: row.region,
+        })
     }
 
     const teamLeagueData = await db
@@ -354,6 +401,7 @@ export async function getTeamBySlug(slug: string) {
         players: teamPlayers.map(p => ({
             ...p,
             nationalities: natMap.get(p.id) ?? [],
+            summoner: bestSummonerMap.get(p.id) ?? null,
         })),
         leagues: teamLeagueData,
         socialLinks,

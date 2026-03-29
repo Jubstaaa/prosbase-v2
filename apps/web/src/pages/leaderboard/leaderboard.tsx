@@ -10,10 +10,8 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Flag } from '@/components/flag.tsx'
 import {
-    LeaderboardPlayerColumn,
-    LeaderboardRatingColumn,
+    LeaderboardRow,
     LeaderboardTeamColumn,
-    LeaderboardWRColumn,
 } from '@/components/leaderboard-row-cells.tsx'
 import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 import { SUMMONER_REGIONS } from '@prosbase/types'
@@ -251,29 +249,7 @@ export function LeaderboardPage() {
                         items={items}
                         estimateSize={52}
                         renderItem={(row: any, i: number) => (
-                            <div className={cn(
-                                'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
-                                i % 2 !== 0 && 'bg-white/[0.02]'
-                            )}>
-                                <div className="w-[60px] shrink-0 px-4">
-                                    <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">{i + 1}</span>
-                                </div>
-                                <div className="flex-1 min-w-0 px-4 py-1.5">
-                                    <PlayerColumn player={row.player} />
-                                </div>
-                                <div className="w-[80px] shrink-0 hidden lg:flex px-4">
-                                    <span className="text-xs font-bold text-white/60">{row.region?.code}</span>
-                                </div>
-                                <div className="w-[150px] shrink-0 hidden lg:flex px-4">
-                                    <RatingColumn summoner={row} />
-                                </div>
-                                <div className="w-[150px] shrink-0 hidden lg:flex px-4">
-                                    <WRColumn summoner={row} />
-                                </div>
-                                <div className="w-[60px] shrink-0 hidden lg:flex px-4">
-                                    <TeamColumn team={row.player?.team} />
-                                </div>
-                            </div>
+                            <LeaderboardRow row={row} index={i} />
                         )}
                     />
                 )}
@@ -291,18 +267,6 @@ export function LeaderboardPage() {
             </div>
         </PageContent>
     )
-}
-
-function PlayerColumn({ player }: { player: any }) {
-    return <LeaderboardPlayerColumn player={player} />
-}
-
-function RatingColumn({ summoner }: { summoner: any }) {
-    return <LeaderboardRatingColumn summoner={summoner} />
-}
-
-function WRColumn({ summoner }: { summoner: any }) {
-    return <LeaderboardWRColumn summoner={summoner} />
 }
 
 function TeamColumn({ team }: { team: any }) {
