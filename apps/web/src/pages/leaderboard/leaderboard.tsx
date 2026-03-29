@@ -1,13 +1,14 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn, getTeamLogo } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
+import { Flag } from '@/components/flag.tsx'
 import {
     LeaderboardPlayerColumn,
     LeaderboardRatingColumn,
