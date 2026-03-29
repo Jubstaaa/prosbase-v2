@@ -10,7 +10,7 @@ import { nameChangeWorker } from './workers/name-change.ts'
 import { summonerRefreshWorker } from './workers/summoner-refresh.ts'
 import { seasonArchiveWorker } from './workers/season-archive.ts'
 import { streamStatusWorker } from './workers/stream-status.ts'
-import { esportsSyncWorker } from './workers/esports-sync.ts'
+import { startEsportsSyncLoop } from './workers/esports-sync.ts'
 
 async function main() {
     console.log('Prosbase Worker v2.0.0 - Starting...')
@@ -28,7 +28,6 @@ async function main() {
         summonerRefreshWorker,
         seasonArchiveWorker,
         streamStatusWorker,
-        esportsSyncWorker,
     ]
 
     for (const worker of workers) {
@@ -48,6 +47,8 @@ async function main() {
             console.log(`[${worker.name}] Job ${job.id} active`)
         })
     }
+
+    startEsportsSyncLoop()
 
     console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)
 

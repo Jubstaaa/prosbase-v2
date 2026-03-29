@@ -1,7 +1,5 @@
-import { Worker } from 'bullmq'
 import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
-import { redis } from '../redis.ts'
 import { createHash } from 'crypto'
 
 const WIKI_BASE = 'https://lol.fandom.com'
@@ -530,10 +528,27 @@ export async function runEsportsSync() {
         console.log('[Sync] ESPORTS SYNC COMPLETED')
 }
 
-export const esportsSyncWorker = new Worker(
-    'esports-sync',
-    async () => {
-        await runEsportsSync()
-    },
-    { connection: redis, concurrency: 1, lockDuration: 60 * 60 * 1000, lockRenewTime: 15 * 60 * 1000 },
-)
+let esportsSyncRunning = false
+
+export function startEsportsSyncLoop() {
+    const run = async (reason: string) => {
+        if (esportsSyncRunning) {
+            console.log(`[esports-sync-loop] Skip ${reason}, sync already running`)
+            return
+        }
+
+        esportsSyncRunning = true
+        console.log(`[esports-sync-loop] Triggered: ${reason}`)
+        try {
+            await runEsportsSync()
+        } catch (err: any) {
+            console.error('[esports-sync-loop] Sync failed')
+            console.error(err?.stack || err?.message || err)
+        } finally {
+            esportsSyncRunning = false
+        }
+    }
+
+    setTimeout(() => void run('startup'), 5000)
+    setInterval(() => void run('24h interval'), 24 * 60 * 60 * 1000)
+}
