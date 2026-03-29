@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { useVirtualList } from '@/hooks/use-virtual-list.ts'
+import { VirtuosoGrid } from 'react-virtuoso'
 import { useColumns } from '@/hooks/use-columns.ts'
 
 interface BreakpointColumns {
@@ -21,58 +21,46 @@ interface VirtualGridProps<T> {
     className?: string
 }
 
+function getScrollParent() {
+    if (typeof document === 'undefined') return null
+    return document.getElementById('scroll-container') ?? document.scrollingElement ?? document.documentElement
+}
+
 export function VirtualGrid<T>({ items, columns, estimateRowSize, gap = 12, renderItem, className }: VirtualGridProps<T>) {
     const columnCount = useColumns(columns)
-
-    const rows = useMemo(() => {
-        const result: T[][] = []
-        for (let i = 0; i < items.length; i += columnCount) {
-            result.push(items.slice(i, i + columnCount))
-        }
-        return result
-    }, [items, columnCount])
-
-    const { virtualizer, containerRef } = useVirtualList(rows.length, estimateRowSize)
-    const virtualItems = virtualizer.getVirtualItems()
+    const scrollParent = useMemo(() => getScrollParent(), [])
 
     return (
-        <div ref={containerRef} className={className}>
-            <div
-                style={{
-                    height: virtualizer.getTotalSize(),
-                    position: 'relative',
-                    width: '100%',
-                }}
-            >
-                {virtualItems.map((vItem) => (
+        <VirtuosoGrid
+            data={items}
+            className={className}
+            customScrollParent={scrollParent as HTMLElement | undefined}
+            overscan={estimateRowSize * 4}
+            totalCount={items.length}
+            listClassName="grid"
+            itemClassName="min-w-0"
+            components={{
+                List: ({ style, children, ...props }) => (
                     <div
-                        key={vItem.key}
-                        data-index={vItem.index}
-                        ref={virtualizer.measureElement}
+                        {...props}
                         style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            transform: `translateY(${vItem.start - virtualizer.options.scrollMargin}px)`,
+                            ...style,
+                            display: 'grid',
+                            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+                            gap,
                         }}
                     >
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-                                gap,
-                                paddingBottom: gap,
-                            }}
-                        >
-                            {rows[vItem.index].map((item, colIdx) => {
-                                const globalIdx = vItem.index * columnCount + colIdx
-                                return <div key={globalIdx}>{renderItem(item, globalIdx)}</div>
-                            })}
-                        </div>
+                        {children}
                     </div>
-                ))}
-            </div>
-        </div>
+                ),
+                Item: ({ children, ...props }) => (
+                    <div {...props}>
+                        {children}
+                    </div>
+                ),
+            }}
+            itemContent={(index, item) => renderItem(item, index)}
+            defaultItemHeight={estimateRowSize}
+        />
     )
 }

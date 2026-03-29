@@ -1,5 +1,6 @@
+import { useMemo } from 'react'
 import type { ReactNode } from 'react'
-import { useVirtualList } from '@/hooks/use-virtual-list.ts'
+import { Virtuoso } from 'react-virtuoso'
 
 interface VirtualListProps<T> {
     items: T[]
@@ -8,36 +9,23 @@ interface VirtualListProps<T> {
     className?: string
 }
 
+function getScrollParent() {
+    if (typeof document === 'undefined') return null
+    return document.getElementById('scroll-container') ?? document.scrollingElement ?? document.documentElement
+}
+
 export function VirtualList<T>({ items, estimateSize, renderItem, className }: VirtualListProps<T>) {
-    const { virtualizer, containerRef } = useVirtualList(items.length, estimateSize)
-    const virtualItems = virtualizer.getVirtualItems()
+    const scrollParent = useMemo(() => getScrollParent(), [])
 
     return (
-        <div ref={containerRef} className={className}>
-            <div
-                style={{
-                    height: virtualizer.getTotalSize(),
-                    position: 'relative',
-                    width: '100%',
-                }}
-            >
-                {virtualItems.map((vItem) => (
-                    <div
-                        key={vItem.key}
-                        data-index={vItem.index}
-                        ref={virtualizer.measureElement}
-                        style={{
-                            position: 'absolute',
-                            top: 0,
-                            left: 0,
-                            width: '100%',
-                            transform: `translateY(${vItem.start - virtualizer.options.scrollMargin}px)`,
-                        }}
-                    >
-                        {renderItem(items[vItem.index], vItem.index)}
-                    </div>
-                ))}
-            </div>
-        </div>
+        <Virtuoso
+            data={items}
+            className={className}
+            customScrollParent={scrollParent as HTMLElement | undefined}
+            overscan={estimateSize * 6}
+            totalCount={items.length}
+            itemContent={(index, item) => renderItem(item, index)}
+            defaultItemHeight={estimateSize}
+        />
     )
 }
