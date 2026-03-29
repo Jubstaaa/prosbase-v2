@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
@@ -18,17 +18,6 @@ export function TeamsPage() {
     const [search, setSearch] = useState('')
     const [league, setLeague] = useState<string | null>(null)
     const [debouncedSearch] = useDebounce(search, 700)
-
-    const { data: leagueOptions } = useQuery({
-        queryKey: ['team-filter-leagues'],
-        queryFn: async () => {
-            const result = await api.leagues({ limit: '100' })
-            return (result.data ?? []).map((item: any) => ({
-                value: item.slug,
-                label: item.shortName || item.name,
-            }))
-        },
-    })
 
     const {
         data,
@@ -71,9 +60,24 @@ export function TeamsPage() {
             />
             <div className="w-full sm:w-[240px]">
                 <AsyncSelect
+                    queryKey="teams-leagues"
                     value={league}
                     onChange={(value) => setLeague(typeof value === 'string' ? value : null)}
-                    loadOptions={async () => leagueOptions ?? []}
+                    loadOptions={async ({ search, page, limit }) => {
+                        const result = await api.leagues({
+                            page: String(page),
+                            limit: String(limit),
+                            ...(search ? { search } : {}),
+                        })
+
+                        return {
+                            data: (result.data ?? []).map((item: any) => ({
+                                value: item.slug,
+                                label: item.shortName || item.name,
+                            })),
+                            meta: result.meta,
+                        }
+                    }}
                     placeholder="League"
                 />
             </div>
