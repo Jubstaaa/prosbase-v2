@@ -38,7 +38,12 @@ gameDataRoute.get('/leagues', cache(3600), async (c) => {
 
 gameDataRoute.get('/teams', cache(300), async (c) => {
     const { page, limit, offset } = getPagination(c)
-    const { data, total } = await getTeams({ search: c.req.query('search'), limit, offset })
+    const { data, total } = await getTeams({
+        search: c.req.query('search'),
+        league: c.req.query('league'),
+        limit,
+        offset,
+    })
     return c.json(paginatedResponse(data, total, page, limit))
 })
 

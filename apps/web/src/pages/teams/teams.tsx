@@ -1,9 +1,10 @@
 import { useState, useMemo } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/utils.ts'
+import { AsyncSelect } from '@/components/async-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -15,7 +16,19 @@ const GRID_COLUMNS = { default: 2, sm: 3, md: 4, lg: 5, xl: 6 }
 
 export function TeamsPage() {
     const [search, setSearch] = useState('')
+    const [league, setLeague] = useState<string | null>(null)
     const [debouncedSearch] = useDebounce(search, 700)
+
+    const { data: leagueOptions } = useQuery({
+        queryKey: ['team-filter-leagues'],
+        queryFn: async () => {
+            const result = await api.leagues({ limit: '100' })
+            return (result.data ?? []).map((item: any) => ({
+                value: item.slug,
+                label: item.shortName || item.name,
+            }))
+        },
+    })
 
     const {
         data,
@@ -25,11 +38,12 @@ export function TeamsPage() {
         isLoading,
         isError,
     } = useInfiniteQuery({
-        queryKey: ['teams', debouncedSearch],
+        queryKey: ['teams', debouncedSearch, league],
         queryFn: ({ pageParam = 1 }) => api.teams({
             page: String(pageParam),
             limit: '50',
             ...(debouncedSearch ? { search: debouncedSearch } : {}),
+            ...(league ? { league } : {}),
         }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
@@ -47,13 +61,23 @@ export function TeamsPage() {
     if (isError) return <ErrorMessage />
 
     const filterContent = (
-        <input
-            type="text"
-            placeholder="Search Team"
-            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-        />
+        <>
+            <input
+                type="text"
+                placeholder="Search Team"
+                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+            />
+            <div className="w-full sm:w-[240px]">
+                <AsyncSelect
+                    value={league}
+                    onChange={(value) => setLeague(typeof value === 'string' ? value : null)}
+                    loadOptions={async () => leagueOptions ?? []}
+                    placeholder="League"
+                />
+            </div>
+        </>
     )
 
     return (

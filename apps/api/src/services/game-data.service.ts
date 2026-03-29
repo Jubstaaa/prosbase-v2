@@ -91,6 +91,18 @@ export async function getTeams(filters: any) {
     if (filters.search) {
         conditions.push(sql`${teams.name} ILIKE ${'%' + filters.search + '%'}`)
     }
+    if (filters.league) {
+        conditions.push(
+            inArray(
+                teams.id,
+                db
+                    .select({ teamId: teamLeagues.teamId })
+                    .from(teamLeagues)
+                    .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
+                    .where(eq(leagues.slug, String(filters.league))),
+            ),
+        )
+    }
     const where = and(...conditions)
 
     const teamsList = await db
