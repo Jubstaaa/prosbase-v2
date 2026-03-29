@@ -13,23 +13,6 @@ export const streamStatusQueue = new Queue('stream-status', { connection })
 export const seasonArchiveQueue = new Queue('season-archive', { connection })
 export const esportsSyncQueue = new Queue('esports-sync', { connection })
 
-async function replaceImmediateJob(queue: Queue, name: string, jobId: string, delay = 0) {
-    const existingJob = await queue.getJob(jobId)
-    if (existingJob) {
-        const state = await existingJob.getState()
-        if (state !== 'active') {
-            await existingJob.remove().catch(() => {})
-        }
-    }
-
-    return queue.add(name, {}, {
-        jobId,
-        removeOnComplete: true,
-        removeOnFail: 1000,
-        delay,
-    })
-}
-
 export async function setupSchedulers() {
     await leaderboardQueue.upsertJobScheduler('leaderboard-cron', { every: 5 * 60 * 1000 }, { name: 'leaderboard-update' })
     await matchCollectionQueue.upsertJobScheduler('match-collection-cron', { every: 10 * 60 * 1000 }, { name: 'match-collection' })
@@ -42,9 +25,24 @@ export async function setupSchedulers() {
 
     console.log('[Scheduler] Triggering immediate jobs...')
 
-    await replaceImmediateJob(esportsSyncQueue, 'esports-sync-immediate', 'esports-sync-immediate', 5000)
-    await replaceImmediateJob(leaderboardQueue, 'leaderboard-update-immediate', 'leaderboard-update-immediate')
-    await replaceImmediateJob(summonerRefreshQueue, 'summoner-refresh-immediate', 'summoner-refresh-immediate')
+    await esportsSyncQueue.add('esports-sync-immediate', {}, {
+        jobId: 'esports-sync-immediate',
+        removeOnComplete: true,
+        removeOnFail: 1000,
+        delay: 5000,
+    })
+
+    await leaderboardQueue.add('leaderboard-update-immediate', {}, {
+        jobId: 'leaderboard-update-immediate',
+        removeOnComplete: true,
+        removeOnFail: 1000,
+    })
+
+    await summonerRefreshQueue.add('summoner-refresh-immediate', {}, {
+        jobId: 'summoner-refresh-immediate',
+        removeOnComplete: true,
+        removeOnFail: 1000,
+    })
 
     console.log('[Scheduler] All job schedules registered and immediate jobs triggered')
 }
