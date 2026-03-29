@@ -33,7 +33,11 @@ async function main() {
 
     for (const worker of workers) {
         worker.on('failed', (job, err) => {
-            console.error(`[${worker.name}] Job ${job?.id} failed:`, err.message)
+            console.error(`[${worker.name}] Job ${job?.id} failed`)
+            console.error(err?.stack || err?.message || err)
+            if ((err as any)?.cause) {
+                console.error(`[${worker.name}] Cause:`, (err as any).cause)
+            }
         })
 
         worker.on('completed', (job) => {

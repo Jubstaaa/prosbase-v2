@@ -26,17 +26,20 @@ export async function setupSchedulers() {
     console.log('[Scheduler] Triggering immediate jobs...')
 
     await esportsSyncQueue.add('esports-sync-immediate', {}, {
+        jobId: 'esports-sync-immediate',
         removeOnComplete: true,
         removeOnFail: 1000,
         delay: 5000,
     })
 
     await leaderboardQueue.add('leaderboard-update-immediate', {}, {
+        jobId: 'leaderboard-update-immediate',
         removeOnComplete: true,
         removeOnFail: 1000,
     })
 
     await summonerRefreshQueue.add('summoner-refresh-immediate', {}, {
+        jobId: 'summoner-refresh-immediate',
         removeOnComplete: true,
         removeOnFail: 1000,
     })

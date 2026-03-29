@@ -377,7 +377,11 @@ export const esportsSyncWorker = new Worker(
                 await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
                     .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
             } catch (err: any) {
-                console.error(`[Sync] Team error "${t.Name}":`, err.message?.substring(0, 100))
+                console.error(`[Sync] Team error "${t.Name}"`)
+                console.error(err?.stack || err?.message || err)
+                if (err?.cause) {
+                    console.error('[Sync] Team error cause:', err.cause)
+                }
             }
         }
         console.log(`[Sync] ${teamOverviewToId.size} teams synced`)
@@ -507,12 +511,16 @@ export const esportsSyncWorker = new Worker(
                 }
                 processed++
             } catch (err: any) {
-                console.error(`[Sync] Player error "${p.Player}":`, err.message?.substring(0, 100))
+                console.error(`[Sync] Player error "${p.Player}"`)
+                console.error(err?.stack || err?.message || err)
+                if (err?.cause) {
+                    console.error('[Sync] Player error cause:', err.cause)
+                }
             }
         }
         console.log(`[Sync] ${processed} players synced`)
 
         console.log('[Sync] ESPORTS SYNC COMPLETED')
     },
-    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
+    { connection: redis, concurrency: 1, lockDuration: 60 * 60 * 1000, lockRenewTime: 15 * 60 * 1000 },
 )
