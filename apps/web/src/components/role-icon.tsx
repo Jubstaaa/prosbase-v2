@@ -54,5 +54,43 @@ export function RoleIcon({ role, className, width = 16, height = 16 }: RoleIconP
         )
     }
 
+    if (r === 'coach' || r === 'analyst') {
+        return (
+            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+                <path d="M4.5 2.5A1.5 1.5 0 0 0 3 4v8a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 13 12V4a1.5 1.5 0 0 0-1.5-1.5h-7Z" fill="currentColor" opacity="0.35"/>
+                <path d="M5 5.25C5 4.83579 5.33579 4.5 5.75 4.5h4.5c.4142 0 .75.33579.75.75S10.6642 6 10.25 6h-4.5A.75.75 0 0 1 5 5.25Zm0 2.75c0-.41421.33579-.75.75-.75h4.5c.4142 0 .75.33579.75.75S10.6642 8.75 10.25 8.75h-4.5A.75.75 0 0 1 5 8Zm0 2.75c0-.4142.33579-.75.75-.75h2.5c.41421 0 .75.3358.75.75s-.33579.75-.75.75h-2.5A.75.75 0 0 1 5 10.75Z" fill="currentColor"/>
+            </svg>
+        )
+    }
+
+    if (r === 'manager' || r === 'owner') {
+        return (
+            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 1.5 2.5 4.5V6c0 3.5406 2.29712 6.7479 5.5 7.75 3.2029-1.0021 5.5-4.2094 5.5-7.75V4.5L8 1.5Z" fill="currentColor" opacity="0.35"/>
+                <path d="M8 4.25 8.77254 5.81598 10.5 6.06722 9.25 7.28505 9.54508 9.00448 8 8.19298 6.45492 9.00448 6.75 7.28505 5.5 6.06722 7.22746 5.81598 8 4.25Z" fill="currentColor"/>
+            </svg>
+        )
+    }
+
+    if (r === 'streamer' || r === 'caster' || r === 'broadcast talent' || r === 'journalist') {
+        return (
+            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+                <path d="M3.5 4.25A1.75 1.75 0 0 0 1.75 6v4c0 .9665.7835 1.75 1.75 1.75h5A1.75 1.75 0 0 0 10.25 10V6A1.75 1.75 0 0 0 8.5 4.25h-5Z" fill="currentColor" opacity="0.35"/>
+                <path d="M10.5 7.16385c0-.61152.6597-.99627 1.1927-.69564l2.75 1.55078a.79724.79724 0 0 1 0 1.39002l-2.75 1.55079c-.533.3006-1.1927-.0842-1.1927-.6957V7.16385Z" fill="currentColor"/>
+                <path d="M5.25 6.5c0-.41421.33579-.75.75-.75h.0078c.41421 0 .75.33579.75.75v.0078a.75.75 0 0 1-.75.75H6A.75.75 0 0 1 5.25 6.5078V6.5ZM4.25 8.75c0-.4142.33579-.75.75-.75h2c.41421 0 .75.3358.75.75s-.33579.75-.75.75H5a.75.75 0 0 1-.75-.75Z" fill="currentColor"/>
+            </svg>
+        )
+    }
+
+    if (r === 'substitute' || r === 'sub') {
+        return (
+            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+                <path d="M8 2.25A3.25 3.25 0 1 0 8 8.75a3.25 3.25 0 0 0 0-6.5Z" fill="currentColor" opacity="0.35"/>
+                <path d="M3.25 13a4.75 4.75 0 1 1 9.5 0v.25h-9.5V13Z" fill="currentColor" opacity="0.35"/>
+                <path d="M11.75 4.5a.75.75 0 0 1 .75-.75h1v-1a.75.75 0 0 1 1.5 0v1h1a.75.75 0 0 1 0 1.5h-1v1a.75.75 0 0 1-1.5 0v-1h-1a.75.75 0 0 1-.75-.75Z" fill="currentColor"/>
+            </svg>
+        )
+    }
+
     return null
 }
