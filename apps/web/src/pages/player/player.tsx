@@ -307,6 +307,7 @@ function PlayerHero({ player }: { player: any }) {
 
 function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
+    const hasAccounts = sortedAccounts.length > 0
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
 
@@ -322,16 +323,18 @@ function PlayerOverviewTab({ player, overview, streamSource }: { player: any; ov
     return (
         <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px] gap-6 items-start">
             <div className="flex flex-col gap-6">
-                <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
-                    <OverviewSummaryCard
-                        player={player}
-                        overview={overview}
-                        sortedAccounts={sortedAccounts}
-                        selectedSummoner={selectedSummoner}
-                        selectedAccount={selectedAccount}
-                        onSelectAccount={setSelectedAccountId}
-                    />
-                </div>
+                {hasAccounts && (
+                    <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
+                        <OverviewSummaryCard
+                            player={player}
+                            overview={overview}
+                            sortedAccounts={sortedAccounts}
+                            selectedSummoner={selectedSummoner}
+                            selectedAccount={selectedAccount}
+                            onSelectAccount={setSelectedAccountId}
+                        />
+                    </div>
+                )}
             </div>
 
             <div className="flex flex-col gap-6">
@@ -611,7 +614,10 @@ function PlayerStreamCard({ source }: { source: any }) {
         <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-2">
-                    <div className="w-2.5 h-2.5 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
+                    <div className={cn(
+                        'w-2.5 h-2.5 rounded-full',
+                        stream ? 'bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]' : 'bg-white/25',
+                    )} />
                     <span className="font-bold text-sm">{stream ? 'Live on Twitch' : 'Twitch'}</span>
                     {stream?.viewerCount > 0 && (
                         <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>
@@ -627,11 +633,15 @@ function PlayerStreamCard({ source }: { source: any }) {
                 </a>
             </div>
             {canEmbedTwitch ? (
-                <iframe
-                    src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
-                    className="w-full aspect-video"
-                    allowFullScreen
-                />
+                stream ? (
+                    <iframe
+                        src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
+                        className="w-full aspect-video"
+                        allowFullScreen
+                    />
+                ) : (
+                    <div className="px-4 pb-4 text-sm text-white/60">Not live right now.</div>
+                )
             ) : (
                 <div className="px-4 pb-4 text-sm text-white/60">Twitch link available.</div>
             )}
