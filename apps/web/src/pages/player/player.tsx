@@ -75,7 +75,7 @@ export function PlayerPage() {
     if (isError || !player) return <ErrorMessage />
 
     const visibleTabs = TABS.filter((tab) => {
-        if (!hasSummoners) return false
+        if (!hasSummoners) return tab.id === 'overview' && hasStream
         if (tab.id === 'live-game') return !!liveGame
         return true
     })
@@ -108,7 +108,7 @@ export function PlayerPage() {
                         </div>
                     )}
 
-                    {activeTab === 'overview' && hasSummoners && <PlayerOverviewTab player={player} overview={overview} />}
+                    {activeTab === 'overview' && hasDetailSections && <PlayerOverviewTab player={player} overview={overview} />}
                     {activeTab === 'records' && hasSummoners && <PlayerRecordsTab records={records} />}
                     {activeTab === 'probuilds' && hasSummoners && <PlayerProbuilds playerSlug={player.slug} />}
                     {activeTab === 'pentakills' && hasSummoners && <PlayerPentakillsTab playerSlug={player.slug} />}
