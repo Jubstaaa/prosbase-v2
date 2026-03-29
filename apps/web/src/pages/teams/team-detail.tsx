@@ -35,13 +35,14 @@ function TeamRosterSection({
     title: string
     players: any[]
 }) {
-    if (players.length === 0) return null
+    const rankedPlayers = players.filter((player: any) => player.summoner)
+    if (rankedPlayers.length === 0) return null
 
     return (
         <div className="flex flex-col gap-4">
             <h2 className="text-lg font-bold px-2">{title}</h2>
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
-                {players.map((player: any, i: number) => (
+                {rankedPlayers.map((player: any, i: number) => (
                     <LeaderboardRow
                         key={player.id}
                         index={i}

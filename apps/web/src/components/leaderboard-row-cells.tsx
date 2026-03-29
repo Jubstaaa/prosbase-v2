@@ -33,12 +33,13 @@ export function LeaderboardPlayerColumn({ player }: { player: any }) {
 
 export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
     if (!summoner) return null
+    const rankLabel = summoner.rank ? String(summoner.rank).substring(0, 2).toUpperCase() : 'UN'
 
     return (
         <div className="flex items-center gap-2">
             <img referrerPolicy="no-referrer" className="object-cover w-7 h-7 flex-shrink-0" src={getRankImage(summoner.rank)} alt="" />
             <div className="flex items-center gap-1 text-[13px] font-bold whitespace-nowrap">
-                <span className="text-[#65e2f3]">{summoner.rank?.substring(0, 2)}</span>
+                <span className="text-[#65e2f3]">{rankLabel}</span>
                 <span className="tabular-nums">{summoner.leaguePoints} LP</span>
             </div>
         </div>
