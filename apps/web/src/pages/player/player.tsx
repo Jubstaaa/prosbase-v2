@@ -27,6 +27,19 @@ const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
     { id: 'live-game', label: 'Live Game' },
 ]
 
+function getStreamSource(player: any) {
+    if (player?.stream) {
+        return { type: 'live' as const, stream: player.stream }
+    }
+
+    const twitchLink = player?.socialLinks?.find((link: any) => link.platform === 'TWITCH' || link.link?.includes('twitch.tv/'))
+    if (twitchLink) {
+        return { type: 'social' as const, platform: 'TWITCH', link: twitchLink.link }
+    }
+
+    return null
+}
+
 export function PlayerPage() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<PlayerTab>('overview')
@@ -38,7 +51,8 @@ export function PlayerPage() {
     })
 
     const hasSummoners = (player?.summoners?.length ?? 0) > 0
-    const hasStream = !!player?.stream
+    const streamSource = getStreamSource(player)
+    const hasStream = !!streamSource
     const hasDetailSections = hasSummoners || hasStream
 
     const { data: overview } = useQuery({
@@ -108,7 +122,7 @@ export function PlayerPage() {
                         </div>
                     )}
 
-                    {activeTab === 'overview' && hasDetailSections && <PlayerOverviewTab player={player} overview={overview} />}
+                    {activeTab === 'overview' && hasDetailSections && <PlayerOverviewTab player={player} overview={overview} streamSource={streamSource} />}
                     {activeTab === 'records' && hasSummoners && <PlayerRecordsTab records={records} />}
                     {activeTab === 'probuilds' && hasSummoners && <PlayerProbuilds playerSlug={player.slug} />}
                     {activeTab === 'pentakills' && hasSummoners && <PlayerPentakillsTab playerSlug={player.slug} />}
@@ -291,7 +305,7 @@ function PlayerHero({ player }: { player: any }) {
     )
 }
 
-function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }) {
+function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
     const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
@@ -321,7 +335,7 @@ function PlayerOverviewTab({ player, overview }: { player: any; overview?: any }
             </div>
 
             <div className="flex flex-col gap-6">
-                <PlayerStreamCard stream={player.stream} />
+                <PlayerStreamCard source={streamSource} />
             </div>
         </div>
     )
@@ -583,23 +597,28 @@ function PlacementCard({ label, value, showIcon = true }: { label: string; value
     )
 }
 
-function PlayerStreamCard({ stream }: { stream: any }) {
-    if (!stream) {
+function PlayerStreamCard({ source }: { source: any }) {
+    if (!source) {
         return null
     }
+
+    const stream = source.type === 'live' ? source.stream : null
+    const twitchUsername = stream?.username ?? getTwitchUsername(source.link)
+    const twitchHref = twitchUsername ? `https://twitch.tv/${twitchUsername}` : source.link
+    const canEmbedTwitch = !!twitchUsername
 
     return (
         <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-2">
                     <div className="w-2.5 h-2.5 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
-                    <span className="font-bold text-sm">Live on Twitch</span>
-                    {stream.viewerCount > 0 && (
+                    <span className="font-bold text-sm">{stream ? 'Live on Twitch' : 'Twitch'}</span>
+                    {stream?.viewerCount > 0 && (
                         <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>
                     )}
                 </div>
                 <a
-                    href={`https://twitch.tv/${stream.username}`}
+                    href={twitchHref}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-xs bg-pb-grayhover px-3 py-1.5 rounded-lg hover:bg-pb-graylight transition-colors font-semibold"
@@ -607,13 +626,29 @@ function PlayerStreamCard({ stream }: { stream: any }) {
                     Open Twitch
                 </a>
             </div>
-            <iframe
-                src={`https://player.twitch.tv/?channel=${stream.username}&parent=${window.location.hostname}`}
-                className="w-full aspect-video"
-                allowFullScreen
-            />
+            {canEmbedTwitch ? (
+                <iframe
+                    src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
+                    className="w-full aspect-video"
+                    allowFullScreen
+                />
+            ) : (
+                <div className="px-4 pb-4 text-sm text-white/60">Twitch link available.</div>
+            )}
         </div>
     )
+}
+
+function getTwitchUsername(link?: string | null) {
+    if (!link) return null
+    try {
+        const url = new URL(link)
+        if (!url.hostname.includes('twitch.tv')) return null
+        const username = url.pathname.replace(/^\/+/, '').split('/')[0]
+        return username || null
+    } catch {
+        return null
+    }
 }
 
 function extractYoutubeId(url: string) {
