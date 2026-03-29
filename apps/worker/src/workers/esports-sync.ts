@@ -433,13 +433,13 @@ export async function runEsportsSync() {
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,_pageName,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,TikTok,LinkedIn',
+            'ID,_pageName,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
 
         let processed = 0
         for (const p of playerRows) {
             try {
-                const wikiId = Number(p._pageID)
+                const wikiId = Number(p.ID)
                 if (!wikiId) continue
 
                 const teamId = teamOverviewToId.get(p.Team) || null
