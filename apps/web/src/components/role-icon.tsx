@@ -56,7 +56,7 @@ export function RoleIcon({ role, className, width = 16, height = 16 }: RoleIconP
 
     if (r === 'coach' || r === 'analyst') {
         return (
-            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+            <svg width={width} height={height} viewBox="1 1 14 14" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
                 <path opacity="0.35" fillRule="evenodd" clipRule="evenodd" d="M5.53846 1.84619C4.85834 1.84619 4.30769 2.39684 4.30769 3.07696V3.38465H3.69231C2.6727 3.38465 1.84615 4.2112 1.84615 5.23081V12.3077C1.84615 13.3273 2.6727 14.1539 3.69231 14.1539H12.3077C13.3273 14.1539 14.1538 13.3273 14.1538 12.3077V5.23081C14.1538 4.2112 13.3273 3.38465 12.3077 3.38465H11.6923V3.07696C11.6923 2.39684 11.1417 1.84619 10.4615 1.84619H5.53846Z" fill="currentColor"/>
                 <path fillRule="evenodd" clipRule="evenodd" d="M5.84615 3.38462H10.1538V4.30769H5.84615V3.38462ZM4.61538 6.15385C4.61538 5.89817 4.8224 5.69116 5.07808 5.69116H10.9219C11.1776 5.69116 11.3846 5.89817 11.3846 6.15385C11.3846 6.40953 11.1776 6.61654 10.9219 6.61654H5.07808C4.8224 6.61654 4.61538 6.40953 4.61538 6.15385ZM5.07808 8.15308C4.8224 8.15308 4.61538 8.3601 4.61538 8.61577C4.61538 8.87145 4.8224 9.07846 5.07808 9.07846H10.9219C11.1776 9.07846 11.3846 8.87145 11.3846 8.61577C11.3846 8.3601 11.1776 8.15308 10.9219 8.15308H5.07808ZM4.61538 11.0771C4.61538 10.8214 4.8224 10.6144 5.07808 10.6144H8.76962C9.0253 10.6144 9.23231 10.8214 9.23231 11.0771C9.23231 11.3328 9.0253 11.5398 8.76962 11.5398H5.07808C4.8224 11.5398 4.61538 11.3328 4.61538 11.0771Z" fill="currentColor"/>
             </svg>
@@ -65,7 +65,7 @@ export function RoleIcon({ role, className, width = 16, height = 16 }: RoleIconP
 
     if (r === 'manager' || r === 'owner') {
         return (
-            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+            <svg width={width} height={height} viewBox="1 1 14 14" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
                 <path opacity="0.35" fillRule="evenodd" clipRule="evenodd" d="M5.84615 2.15381C5.16588 2.15381 4.61538 2.70431 4.61538 3.38458V4.00004H2.76923C1.91956 4.00004 1.23077 4.68883 1.23077 5.5385V11.6923C1.23077 12.542 1.91956 13.2308 2.76923 13.2308H13.2308C14.0805 13.2308 14.7692 12.542 14.7692 11.6923V5.5385C14.7692 4.68883 14.0805 4.00004 13.2308 4.00004H11.3846V3.38458C11.3846 2.70431 10.8341 2.15381 10.1538 2.15381H5.84615Z" fill="currentColor"/>
                 <path fillRule="evenodd" clipRule="evenodd" d="M5.84615 4.00002V3.69233C5.84615 3.35227 6.12148 3.07694 6.46154 3.07694H9.53846C9.87852 3.07694 10.1538 3.35227 10.1538 3.69233V4.00002H5.84615ZM1.23077 7.38452H6.92308V8.15375C6.92308 8.49381 7.1984 8.76914 7.53846 8.76914H8.46154C8.8016 8.76914 9.07692 8.49381 9.07692 8.15375V7.38452H14.7692V11.6922C14.7692 12.0319 14.4934 12.3076 14.1538 12.3076H1.84615C1.50651 12.3076 1.23077 12.0319 1.23077 11.6922V7.38452Z" fill="currentColor"/>
             </svg>
@@ -74,7 +74,7 @@ export function RoleIcon({ role, className, width = 16, height = 16 }: RoleIconP
 
     if (r === 'streamer' || r === 'caster' || r === 'broadcast talent' || r === 'journalist') {
         return (
-            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+            <svg width={width} height={height} viewBox="1 1 14 14" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
                 <path opacity="0.35" fillRule="evenodd" clipRule="evenodd" d="M4.61538 2.15381L3.07692 3.69227H2.46154C1.78296 3.69227 1.23077 4.24446 1.23077 4.92304V11.6923C1.23077 12.7107 2.05857 13.5384 3.07692 13.5384H12.9231C13.9414 13.5384 14.7692 12.7107 14.7692 11.6923V4.92304C14.7692 4.24446 14.217 3.69227 13.5385 3.69227H12.9231L11.3846 2.15381H4.61538Z" fill="currentColor"/>
                 <path fillRule="evenodd" clipRule="evenodd" d="M3.07692 5.23096H12.9231V10.7694H3.07692V5.23096ZM6.61538 6.96632C6.61538 6.53061 7.08646 6.25672 7.46631 6.47077L9.86555 7.82289C10.2518 8.04056 10.2518 8.59608 9.86555 8.81375L7.46631 10.1659C7.08646 10.3799 6.61538 10.106 6.61538 9.67032V6.96632ZM5.23077 14.4617C5.23077 14.1217 5.50609 13.8463 5.84615 13.8463H10.1538C10.4939 13.8463 10.7692 14.1217 10.7692 14.4617C10.7692 14.8018 10.4939 15.0771 10.1538 15.0771H5.84615C5.50609 15.0771 5.23077 14.8018 5.23077 14.4617Z" fill="currentColor"/>
             </svg>
@@ -83,7 +83,7 @@ export function RoleIcon({ role, className, width = 16, height = 16 }: RoleIconP
 
     if (r === 'substitute' || r === 'sub') {
         return (
-            <svg width={width} height={height} viewBox="0 0 16 16" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
+            <svg width={width} height={height} viewBox="1 1 14 14" fill="none" className={iconClassName} xmlns="http://www.w3.org/2000/svg">
                 <path opacity="0.35" fillRule="evenodd" clipRule="evenodd" d="M6.76923 2.15381C4.90122 2.15381 3.38461 3.67043 3.38461 5.53843C3.38461 6.64636 3.91814 7.62967 4.74257 8.24616C2.61317 8.83859 1.23077 10.4817 1.23077 12.462V13.2307H10.9231V12.462C10.9231 10.4817 9.54067 8.83859 7.41128 8.24616C8.2357 7.62967 8.76923 6.64636 8.76923 5.53843C8.76923 3.67043 7.25261 2.15381 6.76923 2.15381Z" fill="currentColor"/>
                 <path fillRule="evenodd" clipRule="evenodd" d="M11.6923 3.07689C11.6923 2.73683 11.9677 2.4615 12.3077 2.4615H13.2308V1.53843C13.2308 1.19837 13.5061 0.923035 13.8462 0.923035C14.1862 0.923035 14.4615 1.19837 14.4615 1.53843V2.4615H15.3846C15.7247 2.4615 16 2.73683 16 3.07689C16 3.41694 15.7247 3.69227 15.3846 3.69227H14.4615V4.61535C14.4615 4.9554 14.1862 5.23073 13.8462 5.23073C13.5061 5.23073 13.2308 4.9554 13.2308 4.61535V3.69227H12.3077C11.9677 3.69227 11.6923 3.41694 11.6923 3.07689Z" fill="currentColor"/>
             </svg>
