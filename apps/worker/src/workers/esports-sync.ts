@@ -176,7 +176,11 @@ async function cargoExport(tables: string, fields: string, where?: string, joinO
             }
 
             if (!res.ok) {
-                console.error(`[CargoExport] HTTP ${res.status}`)
+                const body = (await res.text()).slice(0, 500).replace(/\s+/g, ' ').trim()
+                console.error(`[CargoExport] HTTP ${res.status} for ${tables} (attempt ${attempt + 1}/5)`)
+                console.error(`[CargoExport] URL: ${url}`)
+                console.error(`[CargoExport] Content-Type: ${res.headers.get('content-type') || 'unknown'}`)
+                if (body) console.error(`[CargoExport] Body preview: ${body}`)
                 await sleep(10000)
                 continue
             }
@@ -187,12 +191,17 @@ async function cargoExport(tables: string, fields: string, where?: string, joinO
             try {
                 return JSON.parse(text)
             } catch {
-                console.error(`[CargoExport] Invalid JSON, length: ${text.length}`)
+                const preview = text.slice(0, 500).replace(/\s+/g, ' ').trim()
+                console.error(`[CargoExport] Invalid JSON for ${tables} (attempt ${attempt + 1}/5), length: ${text.length}`)
+                console.error(`[CargoExport] URL: ${url}`)
+                console.error(`[CargoExport] Content-Type: ${res.headers.get('content-type') || 'unknown'}`)
+                if (preview) console.error(`[CargoExport] Body preview: ${preview}`)
                 await sleep(5000)
                 continue
             }
         } catch (err: any) {
-            console.error(`[CargoExport] Fetch error: ${err.message}`)
+            console.error(`[CargoExport] Fetch error for ${tables} (attempt ${attempt + 1}/5): ${err.message}`)
+            console.error(`[CargoExport] URL: ${url}`)
             await sleep(Math.min(5000 * Math.pow(2, attempt), 60000))
         }
     }
