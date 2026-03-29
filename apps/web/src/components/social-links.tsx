@@ -14,7 +14,7 @@ export function SocialLinks({ links }: SocialLinksProps) {
     if (!links || links.length === 0) return null
 
     return (
-        <div className="inline-flex w-auto max-w-full items-center gap-2 rounded-xl bg-pb-graylight px-2 py-2">
+        <div className="w-fit inline-flex w-auto max-w-full items-center gap-2 rounded-xl bg-pb-graylight px-2 py-2">
             {links.map((link, i) => (
                 <div
                     key={link.id ?? i}
