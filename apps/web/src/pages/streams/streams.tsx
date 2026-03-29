@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
+import { Play } from 'lucide-react'
 import { api } from '@/lib/api.ts'
 import { cn, getPlayerImage } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
@@ -103,13 +104,13 @@ export function StreamsPage() {
 function StreamCard({ stream }: { stream: any }) {
     const player = stream.player
     const flagCode = player?.nationalities?.[0]?.code
+    const [isPlaying, setIsPlaying] = useState(false)
+    const previewUrl = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`
+    const embedUrl = `https://player.twitch.tv/?channel=${stream.username}&parent=${window.location.hostname}`
 
     return (
-        <Link
-            to={`/player/${player?.slug}`}
-            className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors"
-        >
-            <div className="flex h-12 px-3 justify-between items-center min-w-0">
+        <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">
+            <Link to={`/player/${player?.slug}`} className="flex h-12 px-3 justify-between items-center min-w-0">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
                         <img referrerPolicy="no-referrer"
@@ -135,12 +136,33 @@ function StreamCard({ stream }: { stream: any }) {
                         )}
                     </div>
                 </div>
-            </div>
-            <img referrerPolicy="no-referrer"
-                src={`https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`}
-                className="aspect-video object-cover w-full"
-                alt="Stream Preview"
-            />
-        </Link>
+            </Link>
+
+            {isPlaying ? (
+                <iframe
+                    src={embedUrl}
+                    className="aspect-video w-full"
+                    allowFullScreen
+                />
+            ) : (
+                <button
+                    type="button"
+                    onClick={() => setIsPlaying(true)}
+                    className="group relative block w-full text-left"
+                >
+                    <img referrerPolicy="no-referrer"
+                        src={previewUrl}
+                        className="aspect-video object-cover w-full"
+                        alt="Stream Preview"
+                    />
+                    <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
+                    <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                        <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white transition-transform group-hover:scale-105">
+                            <Play className="ml-1 h-6 w-6 fill-current" />
+                        </div>
+                    </div>
+                </button>
+            )}
+        </div>
     )
 }
