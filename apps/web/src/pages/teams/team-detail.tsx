@@ -11,6 +11,7 @@ import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
+const CORE_ROLE_SET = new Set(ROLE_ORDER)
 
 function sortByRole(players: any[]) {
     return [...players].sort((a, b) => {
@@ -30,6 +31,8 @@ export function TeamDetailPage() {
     })
 
     const sortedPlayers = sortByRole(team?.players ?? [])
+    const corePlayers = sortedPlayers.filter((player: any) => CORE_ROLE_SET.has(player.role?.toUpperCase?.() ?? ''))
+    const staffPlayers = sortedPlayers.filter((player: any) => !CORE_ROLE_SET.has(player.role?.toUpperCase?.() ?? ''))
     const [badgeEmblaRef] = useEmblaCarousel({
         align: 'start',
         dragFree: true,
@@ -123,12 +126,39 @@ export function TeamDetailPage() {
                 )}
             </div>
 
-            {/* Active Roster */}
-            {sortedPlayers.length > 0 && (
+            {/* Core Players */}
+            {corePlayers.length > 0 && (
                 <div className="flex flex-col gap-4">
-                    <h2 className="text-lg font-bold px-2">Active Roster & Rankings</h2>
+                    <h2 className="text-lg font-bold px-2">Players</h2>
                     <div className="bg-pb-graymid rounded-2xl overflow-hidden">
-                        {sortedPlayers.map((player: any) => (
+                        {corePlayers.map((player: any) => (
+                            <Link key={player.id} to={`/player/${player.slug}`}>
+                                <div className="flex items-center gap-4 px-6 py-3 border-b border-pb-grayhover hover:bg-pb-grayhover transition-colors">
+                                    <RoleIcon role={player.role} width={18} height={18} className="opacity-60" />
+                                    <div className="w-10 h-10 rounded-lg overflow-hidden bg-[#1a1a1a] shrink-0">
+                                        <img referrerPolicy="no-referrer" src={getPlayerImage(player.photo)} className="w-full h-full object-cover" alt="" />
+                                    </div>
+                                    <div className="flex flex-col flex-1">
+                                        <span className="text-sm font-bold">{player.rosterName}</span>
+                                        <span className="text-xs opacity-60">{player.realName}</span>
+                                    </div>
+                                    <div className="flex items-center gap-2">
+                                        {player.nationalities?.map((code: string) => (
+                                            <Flag key={code} code={code} className="w-5 h-3.5" />
+                                        ))}
+                                    </div>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                </div>
+            )}
+
+            {staffPlayers.length > 0 && (
+                <div className="flex flex-col gap-4">
+                    <h2 className="text-lg font-bold px-2">Staff & Other Roles</h2>
+                    <div className="bg-pb-graymid rounded-2xl overflow-hidden">
+                        {staffPlayers.map((player: any) => (
                             <Link key={player.id} to={`/player/${player.slug}`}>
                                 <div className="flex items-center gap-4 px-6 py-3 border-b border-pb-grayhover hover:bg-pb-grayhover transition-colors">
                                     <RoleIcon role={player.role} width={18} height={18} className="opacity-60" />
