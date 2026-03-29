@@ -43,6 +43,10 @@ async function main() {
         worker.on('completed', (job) => {
             console.log(`[${worker.name}] Job ${job.id} completed`)
         })
+
+        worker.on('active', (job) => {
+            console.log(`[${worker.name}] Job ${job.id} active`)
+        })
     }
 
     console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)

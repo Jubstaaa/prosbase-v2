@@ -25,8 +25,15 @@ export async function setupSchedulers() {
 
     console.log('[Scheduler] Triggering immediate jobs...')
 
+    const esportsQueuePrefix = 'bull:esports-sync'
+    await redis.lrem(`${esportsQueuePrefix}:active`, 0, 'esports-sync-immediate')
+    await redis.lrem(`${esportsQueuePrefix}:wait`, 0, 'esports-sync-immediate')
+    await redis.zrem(`${esportsQueuePrefix}:delayed`, 'esports-sync-immediate')
+    await redis.del(`${esportsQueuePrefix}:esports-sync-immediate:lock`)
+    await redis.del(`${esportsQueuePrefix}:esports-sync-immediate`)
+
     await esportsSyncQueue.add('esports-sync-immediate', {}, {
-        jobId: 'esports-sync-immediate',
+        jobId: `esports-sync-immediate-${Date.now()}`,
         removeOnComplete: true,
         removeOnFail: 1000,
         delay: 5000,
