@@ -279,7 +279,7 @@ function PlayerHero({ player }: { player: any }) {
                     <SocialLinks links={player.socialLinks} />
                 </div>
 
-                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 h-fit">
                     <InfoCard label="Team" value={player.team?.name ?? 'Free Agent'} />
                     <InfoCard
                         label="Birthday"
