@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 
 export const dd = createDdragon({ language: 'en_US' })
@@ -35,6 +36,14 @@ export async function getLatestVersion(): Promise<string> {
     return versionPromise
 }
 
+export function useDdragonVersion() {
+    return useQuery({
+        queryKey: ['ddragon-version'],
+        queryFn: getLatestVersion,
+        staleTime: Infinity,
+    })
+}
+
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
     await getLatestVersion()
     const res = await fetch(dd.data.champions())
@@ -56,8 +65,8 @@ export function getChampionIcon(full: string): string {
     return dd.images.champion(full)
 }
 
-export function getProfileIconUrl(iconId: number): string {
-    return `https://ddragon.leagueoflegends.com/cdn/${currentVersion}/img/profileicon/${iconId}.png`
+export function getProfileIconUrl(iconId: number, version = currentVersion): string {
+    return `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${iconId}.png`
 }
 
 export function getChampionSplash(id: string): string {
@@ -75,17 +84,21 @@ export function getRuneIcon(path: string): string {
 let perkIconCache: Map<number, string> | null = null
 
 function buildPerkCache(runes: any[]): Map<number, string> {
-    if (perkIconCache) return perkIconCache
-    perkIconCache = new Map()
+    if (runes.length === 0) return new Map()
+    if (perkIconCache?.size) return perkIconCache
+
+    const nextCache = new Map<number, string>()
     for (const style of runes) {
-        perkIconCache.set(style.id, dd.images.rune(style.icon))
+        nextCache.set(style.id, dd.images.rune(style.icon))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                perkIconCache.set(perk.id, dd.images.rune(perk.icon))
+                nextCache.set(perk.id, dd.images.rune(perk.icon))
             }
         }
     }
-    return perkIconCache
+
+    perkIconCache = nextCache
+    return nextCache
 }
 
 export function getPerkIcon(perkId: number, runes: any[]): string {
