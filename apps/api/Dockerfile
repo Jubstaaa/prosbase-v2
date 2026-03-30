@@ -15,7 +15,7 @@ RUN cd apps/api && bun build src/index.ts --outdir dist --target bun
 
 FROM oven/bun:1
 WORKDIR /app
-COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
 EXPOSE 3001
 CMD ["bun", "run", "dist/index.js"]
