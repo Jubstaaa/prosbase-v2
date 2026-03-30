@@ -2,7 +2,6 @@ import { Hono } from 'hono'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import sharp from 'sharp'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
 import { db } from '@prosbase/db'
@@ -29,6 +28,18 @@ const spacesClient = spacesBucket && spacesRegion && spacesEndpoint && spacesKey
         },
     })
     : null
+
+let sharpModulePromise: Promise<any> | null = null
+
+async function getSharpModule() {
+    if (!sharpModulePromise) {
+        sharpModulePromise = import('sharp')
+            .then((module) => module.default)
+            .catch(() => null)
+    }
+
+    return sharpModulePromise
+}
 
 function slugify(value: string) {
     return value
@@ -312,27 +323,33 @@ adminRoute.post('/player-images', adminAuth, async (c) => {
         : file.name || 'player'
     const sanitizedBaseName = slugify(fileNameBase) || 'player'
     const sourceBuffer = Buffer.from(await file.arrayBuffer())
-    const bodyBuffer = await sharp(sourceBuffer)
-        .rotate()
-        .resize({
-            width: 1200,
-            height: 1200,
-            fit: 'inside',
-            withoutEnlargement: true,
-        })
-        .webp({
-            quality: 82,
-            effort: 5,
-        })
-        .toBuffer()
-    const fileName = `players/${Date.now()}-${sanitizedBaseName}.webp`
+    const sharp = await getSharpModule()
+
+    const bodyBuffer = sharp
+        ? await sharp(sourceBuffer)
+            .rotate()
+            .resize({
+                width: 1200,
+                height: 1200,
+                fit: 'inside',
+                withoutEnlargement: true,
+            })
+            .webp({
+                quality: 82,
+                effort: 5,
+            })
+            .toBuffer()
+        : sourceBuffer
+    const outputExtension = sharp ? 'webp' : (extensionFromName.replace(/^\./, '') || 'bin')
+    const contentType = sharp ? 'image/webp' : (file.type || 'application/octet-stream')
+    const fileName = `players/${Date.now()}-${sanitizedBaseName}.${outputExtension}`
 
     await spacesClient.send(new PutObjectCommand({
         Bucket: spacesBucket,
         Key: fileName,
         Body: bodyBuffer,
         ACL: 'public-read',
-        ContentType: 'image/webp',
+        ContentType: contentType,
         CacheControl: 'public, max-age=31536000, immutable',
     }))
 
