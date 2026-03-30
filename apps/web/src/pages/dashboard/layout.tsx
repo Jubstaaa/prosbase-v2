@@ -18,6 +18,7 @@ export function DashboardLayout() {
     const navItems = [
         { to: '/dashboard', label: 'Overview', end: true },
         { to: '/dashboard/assign', label: 'Summoners' },
+        { to: '/dashboard/players', label: 'Players' },
         { to: '/dashboard/seasons', label: 'Seasons' },
         { to: '/dashboard/pentakills', label: 'Pentakills' },
         { to: '/dashboard/pentakill-videos', label: 'Pentakill Videos' },

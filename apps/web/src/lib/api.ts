@@ -44,6 +44,12 @@ interface FetchSummonerData {
     region: string
 }
 
+interface ManualPlayersParams {
+    page?: number
+    limit?: number
+    search?: string
+}
+
 export const adminApi = {
     login: (password: string) =>
         fetch(`${API_URL}/admin/login`, {
@@ -123,6 +129,59 @@ export const adminApi = {
         fetch(`${API_URL}/admin/players?search=${encodeURIComponent(search)}&limit=20`, {
             credentials: 'include',
         }).then(res => res.json()),
+
+    searchPlayersBySource: (search: string, source: 'manual' | 'fandom') =>
+        fetch(`${API_URL}/admin/players?search=${encodeURIComponent(search)}&limit=20&source=${source}`, {
+            credentials: 'include',
+        }).then(res => res.json()),
+
+    getManualPlayers: (params: ManualPlayersParams) => {
+        const q = toQueryString(params)
+        return fetch(`${API_URL}/admin/manual-players?${q}`, {
+            credentials: 'include',
+        }).then(res => res.json())
+    },
+
+    uploadPlayerImage: async (file: File) => {
+        const formData = new FormData()
+        formData.append('file', file)
+
+        return fetchJson(`${API_URL}/admin/player-images`, {
+            method: 'POST',
+            credentials: 'include',
+            body: formData,
+        })
+    },
+
+    createManualPlayer: (data: any) =>
+        fetchJson(`${API_URL}/admin/manual-players`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }),
+
+    updateManualPlayer: (id: number, data: any) =>
+        fetchJson(`${API_URL}/admin/manual-players/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify(data),
+        }),
+
+    deleteManualPlayer: (id: number) =>
+        fetchJson(`${API_URL}/admin/manual-players/${id}`, {
+            method: 'DELETE',
+            credentials: 'include',
+        }),
+
+    mergeManualPlayer: (id: number, targetPlayerId: number) =>
+        fetchJson(`${API_URL}/admin/manual-players/${id}/merge`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ targetPlayerId }),
+        }),
 
     getPentakills: (params: { page?: number; limit?: number; search?: string }) => {
         const q = toQueryString(params)

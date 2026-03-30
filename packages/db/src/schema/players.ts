@@ -4,6 +4,7 @@ import { teams } from './teams.ts'
 
 export const players = pgTable('players', {
     id: integer('id').primaryKey(),
+    source: varchar('source', { length: 20 }).default('fandom').notNull(),
     realName: varchar('real_name', { length: 255 }),
     rosterName: varchar('roster_name', { length: 255 }),
     slug: varchar('slug', { length: 100 }).notNull(),
@@ -16,6 +17,7 @@ export const players = pgTable('players', {
     updatedAt: timestamp('updated_at'),
 }, (table) => [
     uniqueIndex('players_slug_idx').on(table.slug),
+    index('players_source_idx').on(table.source),
     index('players_team_idx').on(table.teamId),
     index('players_roster_name_idx').on(table.rosterName),
 ])

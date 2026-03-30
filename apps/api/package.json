@@ -7,6 +7,7 @@
         "build": "bun build src/index.ts --outdir dist --target bun"
     },
     "dependencies": {
+        "@aws-sdk/client-s3": "^3.1019.0",
         "@prosbase/db": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",

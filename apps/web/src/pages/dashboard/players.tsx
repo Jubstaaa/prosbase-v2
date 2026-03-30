@@ -1,0 +1,548 @@
+import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
+import { Button } from '@heroui/react'
+import { useInfiniteQuery } from '@tanstack/react-query'
+import { useDebounce } from 'use-debounce'
+import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
+import { adminApi, api } from '@/lib/api.ts'
+import { PageContent } from '@/components/page-content.tsx'
+import { getPlayerImage } from '@/lib/utils.ts'
+import {
+    DashboardModal,
+    DashboardSection,
+    dashboardHelperClass,
+    dashboardInputClass,
+    dashboardInsetCardClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
+import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
+
+interface ManualPlayer {
+    id: number
+    source: 'manual'
+    rosterName: string
+    realName: string | null
+    slug: string
+    role: string | null
+    teamId: number | null
+    birthdate: string | null
+    photo: string | null
+    team: { id: number; name: string; logo: string | null } | null
+    nationalities: Array<{ countryCode: string }>
+    socialLinks: Array<{ id: number; platform: string; link: string }>
+    summoners: Array<{ id: string; gameName: string; tagLine: string; region: string }>
+}
+
+interface PlayerFormState {
+    rosterName: string
+    realName: string
+    role: string
+    birthdate: string
+    teamId: string | null
+    teamOption: AsyncSelectOption | null
+    photo: string
+    nationalities: string
+    summonerIds: string[]
+    summonerOptions: AsyncSelectOption[]
+    socialLinks: Array<{ platform: string; link: string }>
+}
+
+const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
+
+function createEmptyFormState(): PlayerFormState {
+    return {
+        rosterName: '',
+        realName: '',
+        role: '',
+        birthdate: '',
+        teamId: null,
+        teamOption: null,
+        photo: '',
+        nationalities: '',
+        summonerIds: [],
+        summonerOptions: [],
+        socialLinks: [{ platform: '', link: '' }],
+    }
+}
+
+function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
+    return {
+        rosterName: player.rosterName,
+        realName: player.realName ?? '',
+        role: player.role ?? '',
+        birthdate: player.birthdate ?? '',
+        teamId: player.team ? String(player.team.id) : null,
+        teamOption: player.team ? {
+            value: String(player.team.id),
+            label: player.team.name,
+            imageUrl: player.team.logo,
+        } : null,
+        photo: player.photo ?? '',
+        nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
+        summonerIds: player.summoners.map((entry) => entry.id),
+        summonerOptions: player.summoners.map((entry) => ({
+            value: entry.id,
+            label: `${entry.gameName}#${entry.tagLine}`,
+            subtitle: entry.region,
+        })),
+        socialLinks: player.socialLinks.length > 0
+            ? player.socialLinks.map((entry) => ({ platform: entry.platform, link: entry.link }))
+            : [{ platform: '', link: '' }],
+    }
+}
+
+export function DashboardPlayersPage() {
+    const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 350)
+    const [isEditorOpen, setIsEditorOpen] = useState(false)
+    const [isMergeOpen, setIsMergeOpen] = useState(false)
+    const [editingPlayer, setEditingPlayer] = useState<ManualPlayer | null>(null)
+    const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
+    const [isSubmitting, setIsSubmitting] = useState(false)
+    const [isUploading, setIsUploading] = useState(false)
+    const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
+    const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
+    const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+    const { data, isLoading, refetch } = useInfiniteQuery({
+        queryKey: ['dashboard-manual-players', debouncedSearch],
+        queryFn: ({ pageParam = 1 }) => adminApi.getManualPlayers({
+            page: Number(pageParam),
+            limit: 20,
+            search: debouncedSearch || undefined,
+        }),
+        initialPageParam: 1,
+    })
+
+    const players: ManualPlayer[] = useMemo(
+        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
+        [data],
+    )
+    const total = data?.pages[0]?.pagination?.total ?? 0
+
+    const resetForm = useCallback(() => {
+        setEditingPlayer(null)
+        setForm(createEmptyFormState())
+        setIsEditorOpen(false)
+    }, [])
+
+    const openCreateModal = useCallback(() => {
+        setEditingPlayer(null)
+        setForm(createEmptyFormState())
+        setIsEditorOpen(true)
+    }, [])
+
+    const openEditModal = useCallback((player: ManualPlayer) => {
+        setEditingPlayer(player)
+        setForm(mapPlayerToFormState(player))
+        setIsEditorOpen(true)
+    }, [])
+
+    const openMergeModal = useCallback((player: ManualPlayer) => {
+        setEditingPlayer(player)
+        setMergeTargetId(null)
+        setMergeTargetOption(null)
+        setIsMergeOpen(true)
+    }, [])
+
+    const setField = useCallback(<K extends keyof PlayerFormState>(key: K, value: PlayerFormState[K]) => {
+        setForm((prev) => ({ ...prev, [key]: value }))
+    }, [])
+
+    const savePlayer = useCallback(async () => {
+        if (!form.rosterName.trim()) return
+
+        setIsSubmitting(true)
+
+        try {
+            const payload = {
+                rosterName: form.rosterName.trim(),
+                realName: form.realName.trim() || null,
+                role: form.role.trim() || null,
+                birthdate: form.birthdate || null,
+                teamId: form.teamId ? Number(form.teamId) : null,
+                photo: form.photo.trim() || null,
+                nationalities: form.nationalities
+                    .split(',')
+                    .map((value) => value.trim().toUpperCase())
+                    .filter(Boolean),
+                summonerIds: form.summonerIds,
+                socialLinks: form.socialLinks
+                    .map((entry) => ({
+                        platform: entry.platform.trim().toUpperCase(),
+                        link: entry.link.trim(),
+                    }))
+                    .filter((entry) => entry.platform && entry.link),
+            }
+
+            if (editingPlayer) {
+                await adminApi.updateManualPlayer(editingPlayer.id, payload)
+            } else {
+                await adminApi.createManualPlayer(payload)
+            }
+
+            resetForm()
+            await refetch()
+        } finally {
+            setIsSubmitting(false)
+        }
+    }, [editingPlayer, form, refetch, resetForm])
+
+    const deletePlayer = useCallback(async (player: ManualPlayer) => {
+        const ok = window.confirm(`Delete manual player "${player.rosterName}"?`)
+        if (!ok) return
+
+        await adminApi.deleteManualPlayer(player.id)
+        await refetch()
+    }, [refetch])
+
+    const mergePlayer = useCallback(async () => {
+        if (!editingPlayer || !mergeTargetId) return
+
+        setIsSubmitting(true)
+        try {
+            await adminApi.mergeManualPlayer(editingPlayer.id, Number(mergeTargetId))
+            setIsMergeOpen(false)
+            setEditingPlayer(null)
+            setMergeTargetId(null)
+            setMergeTargetOption(null)
+            await refetch()
+        } finally {
+            setIsSubmitting(false)
+        }
+    }, [editingPlayer, mergeTargetId, refetch])
+
+    const handleUploadClick = useCallback(() => {
+        fileInputRef.current?.click()
+    }, [])
+
+    const handleFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.target.files?.[0]
+        if (!file) return
+
+        setIsUploading(true)
+        try {
+            const result = await adminApi.uploadPlayerImage(file)
+            setField('photo', result.url)
+        } finally {
+            event.target.value = ''
+            setIsUploading(false)
+        }
+    }, [setField])
+
+    return (
+        <PageContent title="Players" subtitle="Manage only manual players and merge them into fandom records when automation catches up">
+            <DashboardSection>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
+                        <input
+                            type="text"
+                            placeholder="Search manual player..."
+                            className={`${dashboardInputClass} md:w-80`}
+                            value={search}
+                            onChange={(event) => setSearch(event.target.value)}
+                        />
+                        <Button
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            onClick={openCreateModal}
+                        >
+                            <Plus className="h-4 w-4" />
+                            Add Player
+                        </Button>
+                    </div>
+                    <span className="text-sm text-white/50">{total} manual players</span>
+                </div>
+
+                {isLoading ? (
+                    <div className="py-12 text-center text-white/50">Loading...</div>
+                ) : (
+                    <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
+                        {players.map((player, index) => (
+                            <div
+                                key={player.id}
+                                className={`flex items-center gap-4 border-b border-white/5 px-4 py-3 last:border-b-0 ${index % 2 ? 'bg-white/[0.02]' : ''}`}
+                            >
+                                <img
+                                    referrerPolicy="no-referrer"
+                                    src={getPlayerImage(player.photo)}
+                                    alt={player.rosterName}
+                                    className="h-12 w-12 rounded-xl object-cover"
+                                />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex items-center gap-2">
+                                        <span className="truncate text-sm font-bold text-white">{player.rosterName}</span>
+                                        <span className="rounded-md bg-brand-500/15 px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-brand-500">
+                                            manual
+                                        </span>
+                                    </div>
+                                    <div className="truncate text-xs text-white/45">
+                                        {player.realName || 'No real name'} • {player.slug}
+                                        {player.team ? ` • ${player.team.name}` : ''}
+                                    </div>
+                                    <div className="truncate text-xs text-white/35">
+                                        {player.summoners.length} summoner{player.summoners.length === 1 ? '' : 's'}
+                                        {player.nationalities.length > 0 ? ` • ${player.nationalities.map((entry) => entry.countryCode).join(', ')}` : ''}
+                                    </div>
+                                </div>
+                                <div className="flex shrink-0 items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={() => openEditModal(player)}
+                                        className={`inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white ${dashboardInsetCardClass}`}
+                                    >
+                                        <Pencil className="h-4 w-4" />
+                                        Edit
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => openMergeModal(player)}
+                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15"
+                                    >
+                                        <GitMerge className="h-4 w-4" />
+                                        Merge
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={() => deletePlayer(player)}
+                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                    >
+                                        <Trash2 className="h-4 w-4" />
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                )}
+            </DashboardSection>
+
+            <DashboardModal
+                isOpen={isEditorOpen}
+                onClose={resetForm}
+                title={editingPlayer ? 'Edit Manual Player' : 'Add Manual Player'}
+                description="Only manual players live here. Fandom players stay out of this screen."
+                size="xl"
+                footer={(
+                    <>
+                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={resetForm}>
+                            Cancel
+                        </Button>
+                        <Button
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            onClick={savePlayer}
+                            isLoading={isSubmitting}
+                        >
+                            {editingPlayer ? 'Save Changes' : 'Create Player'}
+                        </Button>
+                    </>
+                )}
+            >
+                <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Roster Name</label>
+                        <input className={dashboardInputClass} value={form.rosterName} onChange={(e) => setField('rosterName', e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Real Name</label>
+                        <input className={dashboardInputClass} value={form.realName} onChange={(e) => setField('realName', e.target.value)} />
+                    </div>
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Role</label>
+                        <select className={dashboardInputClass} value={form.role} onChange={(e) => setField('role', e.target.value)}>
+                            <option value="">None</option>
+                            {ROLE_OPTIONS.map((role) => (
+                                <option key={role} value={role}>{role}</option>
+                            ))}
+                        </select>
+                    </div>
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Birthdate</label>
+                        <input type="date" className={dashboardInputClass} value={form.birthdate} onChange={(e) => setField('birthdate', e.target.value)} />
+                    </div>
+                </div>
+
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Team</label>
+                        <AsyncSelect
+                            queryKey="dashboard-manual-player-team"
+                            placeholder="Search team..."
+                            value={form.teamId}
+                            selectedOptions={form.teamOption ? [form.teamOption] : []}
+                            onChange={(value, option) => {
+                                setField('teamId', typeof value === 'string' ? value : null)
+                                setField('teamOption', !Array.isArray(option) ? option ?? null : null)
+                            }}
+                            loadOptions={async ({ search: term, page, limit }) => {
+                                const result = await api.teams({ search: term || undefined, page, limit })
+                                return {
+                                    data: (result?.data ?? []).map((team: any) => ({
+                                        value: String(team.id),
+                                        label: team.name,
+                                        imageUrl: team.logo,
+                                    })),
+                                    meta: {
+                                        page: result?.pagination?.page ?? page,
+                                        hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
+                                    },
+                                }
+                            }}
+                        />
+                    </div>
+                    <div className="space-y-2">
+                        <label className={dashboardLabelClass}>Photo</label>
+                        <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
+                            <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
+                            <div className="min-w-0 flex-1">
+                                <button
+                                    type="button"
+                                    onClick={handleUploadClick}
+                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                                >
+                                    <Upload className="h-4 w-4" />
+                                    {isUploading ? 'Uploading...' : 'Upload'}
+                                </button>
+                            </div>
+                            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                        </div>
+                    </div>
+                </div>
+
+                <div className="space-y-2">
+                    <label className={dashboardLabelClass}>Summoners</label>
+                    <AsyncSelect
+                        queryKey="dashboard-manual-player-summoners"
+                        placeholder="Search summoners..."
+                        value={form.summonerIds}
+                        multiple
+                        selectedOptions={form.summonerOptions}
+                        onChange={(value, option) => {
+                            setField('summonerIds', Array.isArray(value) ? value : [])
+                            setField('summonerOptions', Array.isArray(option) ? option : [])
+                        }}
+                        loadOptions={async ({ search: term, page, limit }) => {
+                            const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
+                            return {
+                                data: (result?.data ?? []).map((summoner: any) => ({
+                                    value: summoner.id,
+                                    label: `${summoner.gameName}#${summoner.tagLine}`,
+                                    subtitle: summoner.player ? `Assigned to ${summoner.player.rosterName}` : summoner.region,
+                                })),
+                                meta: {
+                                    page: result?.pagination?.page ?? page,
+                                    hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
+                                },
+                            }
+                        }}
+                    />
+                    <p className={dashboardHelperClass}>Selecting a summoner here reassigns it to this manual player.</p>
+                </div>
+
+                <div className="space-y-2">
+                    <label className={dashboardLabelClass}>Nationalities</label>
+                    <input
+                        className={dashboardInputClass}
+                        placeholder="TR, DE, KR"
+                        value={form.nationalities}
+                        onChange={(e) => setField('nationalities', e.target.value)}
+                    />
+                </div>
+
+                <div className="space-y-3">
+                    <div className="flex items-center justify-between">
+                        <label className={dashboardLabelClass}>Social Links</label>
+                        <button
+                            type="button"
+                            onClick={() => setField('socialLinks', [...form.socialLinks, { platform: '', link: '' }])}
+                            className="text-xs font-semibold text-brand-500"
+                        >
+                            Add Link
+                        </button>
+                    </div>
+                    <div className="space-y-2">
+                        {form.socialLinks.map((entry, index) => (
+                            <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
+                                <input
+                                    className={dashboardInputClass}
+                                    placeholder="TWITCH"
+                                    value={entry.platform}
+                                    onChange={(e) => {
+                                        const next = [...form.socialLinks]
+                                        next[index] = { ...entry, platform: e.target.value }
+                                        setField('socialLinks', next)
+                                    }}
+                                />
+                                <input
+                                    className={dashboardInputClass}
+                                    placeholder="https://..."
+                                    value={entry.link}
+                                    onChange={(e) => {
+                                        const next = [...form.socialLinks]
+                                        next[index] = { ...entry, link: e.target.value }
+                                        setField('socialLinks', next)
+                                    }}
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setField('socialLinks', form.socialLinks.filter((_, itemIndex) => itemIndex !== index))}
+                                    className="inline-flex h-10 items-center justify-center rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors hover:text-white"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </DashboardModal>
+
+            <DashboardModal
+                isOpen={isMergeOpen}
+                onClose={() => {
+                    setIsMergeOpen(false)
+                    setEditingPlayer(null)
+                    setMergeTargetId(null)
+                    setMergeTargetOption(null)
+                }}
+                title="Merge into Fandom Player"
+                description="Moves summoners to the fandom player, deletes the manual record, and gives the fandom player the manual slug."
+                size="md"
+                footer={(
+                    <>
+                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={() => setIsMergeOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button
+                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            onClick={mergePlayer}
+                            isLoading={isSubmitting}
+                        >
+                            Merge
+                        </Button>
+                    </>
+                )}
+            >
+                <div className="space-y-2">
+                    <label className={dashboardLabelClass}>Fandom Player</label>
+                    <AsyncSelect
+                        queryKey="dashboard-manual-player-merge-target"
+                        placeholder="Search fandom player..."
+                        value={mergeTargetId}
+                        selectedOptions={mergeTargetOption ? [mergeTargetOption] : []}
+                        onChange={(value, option) => {
+                            setMergeTargetId(typeof value === 'string' ? value : null)
+                            setMergeTargetOption(!Array.isArray(option) ? option ?? null : null)
+                        }}
+                        loadOptions={async ({ search: term }) => {
+                            const result = await adminApi.searchPlayersBySource(term, 'fandom')
+                            return (result ?? []).map((player: any) => ({
+                                value: String(player.id),
+                                label: player.rosterName,
+                                subtitle: player.team?.name ?? player.slug,
+                                imageUrl: player.photo,
+                            }))
+                        }}
+                    />
+                </div>
+            </DashboardModal>
+        </PageContent>
+    )
+}

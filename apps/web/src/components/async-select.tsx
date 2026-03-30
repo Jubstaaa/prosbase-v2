@@ -24,6 +24,7 @@ interface AsyncSelectProps {
     multiple?: boolean
     limit?: number
     className?: string
+    selectedOptions?: AsyncSelectOption[]
     renderOption?: (option: AsyncSelectOption, selected: boolean) => React.ReactNode
     renderValue?: (option: AsyncSelectOption) => React.ReactNode
 }
@@ -37,6 +38,7 @@ export function AsyncSelect({
     multiple = false,
     limit = 20,
     className,
+    selectedOptions: selectedOptionsProp = [],
     renderOption,
     renderValue,
 }: AsyncSelectProps) {
@@ -123,10 +125,10 @@ export function AsyncSelect({
         [query.data],
     )
 
-    const optionMap = useMemo(
-        () => new Map(options.map((option) => [option.value, option])),
-        [options],
-    )
+    const optionMap = useMemo(() => {
+        const entries = [...selectedOptionsProp, ...options].map((option) => [option.value, option] as const)
+        return new Map(entries)
+    }, [options, selectedOptionsProp])
 
     const selectedOptions = selectedValues
         .map((selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue })

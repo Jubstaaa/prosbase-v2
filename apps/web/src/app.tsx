@@ -21,6 +21,7 @@ import { DashboardGuard } from './pages/dashboard/guard.tsx'
 import { DashboardLayout } from './pages/dashboard/layout.tsx'
 import { DashboardOverviewPage } from './pages/dashboard/overview.tsx'
 import { DashboardAssignPage } from './pages/dashboard/assign.tsx'
+import { DashboardPlayersPage } from './pages/dashboard/players.tsx'
 import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
 import { DashboardPentakillVideosPage } from './pages/dashboard/pentakill-videos.tsx'
 import { DashboardSeasonsPage } from './pages/dashboard/seasons.tsx'
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
                     { index: true, element: <DashboardOverviewPage /> },
                     { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
                     { path: 'assign', element: <DashboardAssignPage /> },
+                    { path: 'players', element: <DashboardPlayersPage /> },
                     { path: 'seasons', element: <DashboardSeasonsPage /> },
                     { path: 'pentakills', element: <DashboardPentakillsPage /> },
                     { path: 'pentakill-videos', element: <DashboardPentakillVideosPage /> },

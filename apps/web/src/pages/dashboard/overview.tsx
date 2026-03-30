@@ -4,6 +4,7 @@ import { dashboardCardClass, dashboardHelperClass } from '@/components/dashboard
 
 const cards = [
     { to: '/dashboard/assign', title: 'Summoners', desc: 'Add, assign, reassign, and manage summoners' },
+    { to: '/dashboard/players', title: 'Players', desc: 'Create and manage manual players, then merge them into fandom records' },
     { to: '/dashboard/seasons', title: 'Seasons', desc: 'Manage seasons, splits, current split, and archive windows' },
     { to: '/dashboard/pentakills', title: 'Pentakills', desc: 'View matches with pentakills' },
     { to: '/dashboard/pentakill-videos', title: 'Pentakill Videos', desc: 'Manage YouTube highlight entries for players' },

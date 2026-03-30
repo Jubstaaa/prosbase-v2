@@ -491,6 +491,7 @@ export async function runEsportsSync() {
                 const retired = !!p.IsRetired
                 await db.insert(players).values({
                     id: wikiId,
+                    source: 'fandom',
                     rosterName, realName,
                     slug: playerSlug,
                     role: p.Role?.toUpperCase() || null, photo,
@@ -500,6 +501,7 @@ export async function runEsportsSync() {
                 }).onConflictDoUpdate({
                     target: players.id,
                     set: {
+                        source: 'fandom',
                         rosterName, realName,
                         slug: playerSlug,
                         role: p.Role?.toUpperCase() || null, photo, teamId,

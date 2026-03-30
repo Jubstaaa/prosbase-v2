@@ -1,13 +1,97 @@
 import { Hono } from 'hono'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
+import { extname } from 'node:path'
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
-import { eq, isNull, like, desc, sql, and, gte, ilike, asc, ne } from 'drizzle-orm'
+import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { eq, isNull, like, desc, sql, and, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 
 export const adminRoute = new Hono()
+const spacesBucket = process.env.DO_SPACES_BUCKET
+const spacesRegion = process.env.DO_SPACES_REGION
+const spacesEndpoint = process.env.DO_SPACES_ENDPOINT
+const spacesPublicUrl = process.env.DO_SPACES_PUBLIC_URL
+const spacesKey = process.env.DO_SPACES_KEY
+const spacesSecret = process.env.DO_SPACES_SECRET
+
+const spacesClient = spacesBucket && spacesRegion && spacesEndpoint && spacesKey && spacesSecret
+    ? new S3Client({
+        region: spacesRegion,
+        endpoint: spacesEndpoint,
+        forcePathStyle: false,
+        credentials: {
+            accessKeyId: spacesKey,
+            secretAccessKey: spacesSecret,
+        },
+    })
+    : null
+
+function slugify(value: string) {
+    return value
+        .toLowerCase()
+        .normalize('NFKD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .replace(/-{2,}/g, '-')
+}
+
+async function buildUniquePlayerSlug(baseName: string, excludePlayerId?: number) {
+    const baseSlug = slugify(baseName) || 'player'
+    const existing = await db.query.players.findMany({
+        where: like(players.slug, `${baseSlug}%`),
+        columns: { id: true, slug: true },
+    })
+
+    const taken = new Set(
+        existing
+            .filter((row) => row.id !== excludePlayerId)
+            .map((row) => row.slug),
+    )
+
+    if (!taken.has(baseSlug)) return baseSlug
+
+    let suffix = 1
+    while (taken.has(`${baseSlug}-${suffix}`)) {
+        suffix++
+    }
+
+    return `${baseSlug}-${suffix}`
+}
+
+async function syncPlayerRelations(
+    tx: any,
+    playerId: number,
+    data: { nationalities?: string[]; socialLinks?: Array<{ platform: string; link: string }> },
+) {
+    await tx.delete(playerNationalities).where(eq(playerNationalities.playerId, playerId))
+    await tx.delete(playerSocialLinks).where(eq(playerSocialLinks.playerId, playerId))
+
+    const nationalityValues = [...new Set((data.nationalities ?? [])
+        .map((value) => value.trim().toUpperCase())
+        .filter((value) => /^[A-Z]{2}$/.test(value)))]
+
+    if (nationalityValues.length > 0) {
+        await tx.insert(playerNationalities).values(
+            nationalityValues.map((countryCode) => ({ playerId, countryCode })),
+        )
+    }
+
+    const socialValues = (data.socialLinks ?? [])
+        .map((entry) => ({
+            playerId,
+            platform: entry.platform.trim().toUpperCase(),
+            link: entry.link.trim(),
+        }))
+        .filter((entry) => entry.platform && entry.link)
+
+    if (socialValues.length > 0) {
+        await tx.insert(playerSocialLinks).values(socialValues)
+    }
+}
 
 adminRoute.post('/login', async (c) => {
     const body = await c.req.json<{ password: string }>()
@@ -176,12 +260,19 @@ adminRoute.delete('/summoners/:id', adminAuth, async (c) => {
 adminRoute.get('/players', adminAuth, async (c) => {
     const search = c.req.query('search')
     const limit = parseInt(c.req.query('limit') ?? '50')
+    const source = c.req.query('source')
 
-    let whereClause = undefined
+    const conditions = []
 
     if (search) {
-        whereClause = like(players.rosterName, `%${search}%`)
+        conditions.push(ilike(players.rosterName, `%${search}%`))
     }
+
+    if (source === 'manual' || source === 'fandom') {
+        conditions.push(eq(players.source, source))
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined
 
     const data = await db.query.players.findMany({
         where: whereClause,
@@ -200,6 +291,305 @@ adminRoute.get('/players', adminAuth, async (c) => {
     })
 
     return c.json(data)
+})
+
+adminRoute.post('/player-images', adminAuth, async (c) => {
+    if (!spacesClient || !spacesBucket || !spacesPublicUrl) {
+        return c.json({ error: 'Object storage is not configured' }, 500)
+    }
+
+    const body = await c.req.parseBody()
+    const file = body.file
+
+    if (!(file instanceof File)) {
+        return c.json({ error: 'file is required' }, 400)
+    }
+
+    const extensionFromName = extname(file.name || '').toLowerCase()
+    const extension = extensionFromName || (file.type === 'image/png' ? '.png' : '.webp')
+    const fileName = `players/${Date.now()}-${crypto.randomUUID()}${extension}`
+    const bodyBuffer = Buffer.from(await file.arrayBuffer())
+
+    await spacesClient.send(new PutObjectCommand({
+        Bucket: spacesBucket,
+        Key: fileName,
+        Body: bodyBuffer,
+        ACL: 'public-read',
+        ContentType: file.type || 'application/octet-stream',
+        CacheControl: 'public, max-age=31536000, immutable',
+    }))
+
+    const url = `${spacesPublicUrl.replace(/\/$/, '')}/${fileName}`
+    return c.json({ url }, 201)
+})
+
+adminRoute.get('/manual-players', adminAuth, async (c) => {
+    const page = parseInt(c.req.query('page') ?? '1')
+    const limit = parseInt(c.req.query('limit') ?? '20')
+    const search = c.req.query('search')
+    const offset = (page - 1) * limit
+
+    const conditions = [eq(players.source, 'manual')]
+    if (search) {
+        conditions.push(ilike(players.rosterName, `%${search}%`))
+    }
+
+    const whereClause = and(...conditions)
+
+    const [data, countResult] = await Promise.all([
+        db.query.players.findMany({
+            where: whereClause,
+            with: {
+                team: {
+                    columns: { id: true, name: true, logo: true },
+                },
+                nationalities: true,
+                socialLinks: true,
+            },
+            limit,
+            offset,
+            orderBy: [desc(players.createdAt)],
+        }),
+        db.select({ count: sql<number>`count(*)` }).from(players).where(whereClause),
+    ])
+
+    const playerIds = data.map((player) => player.id)
+    const linkedSummoners = playerIds.length > 0
+        ? await db.query.summoners.findMany({
+            where: inArray(summoners.playerId, playerIds),
+            columns: {
+                id: true,
+                gameName: true,
+                tagLine: true,
+                region: true,
+                playerId: true,
+            },
+            orderBy: [asc(summoners.gameName), asc(summoners.tagLine)],
+        })
+        : []
+
+    return c.json({
+        data: data.map((player) => ({
+            ...player,
+            summoners: linkedSummoners.filter((summoner) => summoner.playerId === player.id),
+        })),
+        pagination: {
+            page,
+            limit,
+            total: Number(countResult[0]?.count ?? 0),
+            totalPages: Math.ceil(Number(countResult[0]?.count ?? 0) / limit),
+        },
+    })
+})
+
+adminRoute.post('/manual-players', adminAuth, async (c) => {
+    const body = await c.req.json<{
+        rosterName?: string
+        realName?: string | null
+        role?: string | null
+        teamId?: number | null
+        birthdate?: string | null
+        photo?: string | null
+        nationalities?: string[]
+        socialLinks?: Array<{ platform: string; link: string }>
+        summonerIds?: string[]
+    }>()
+
+    if (!body.rosterName?.trim()) {
+        return c.json({ error: 'rosterName is required' }, 400)
+    }
+
+    const created = await db.transaction(async (tx) => {
+        const nextManualId = await tx.execute(sql<{ nextId: number }>`
+            select coalesce(min(${players.id}), 0) - 1 as "nextId"
+            from ${players}
+            where ${players.id} < 0
+        `)
+        const id = Number(nextManualId.rows[0]?.nextId ?? -1)
+        const slug = await buildUniquePlayerSlug(body.rosterName.trim())
+
+        const [player] = await tx.insert(players).values({
+            id,
+            source: 'manual',
+            rosterName: body.rosterName.trim(),
+            realName: body.realName?.trim() || null,
+            slug,
+            role: body.role?.trim().toUpperCase() || null,
+            teamId: body.teamId ?? null,
+            birthdate: body.birthdate || null,
+            photo: body.photo?.trim() || null,
+            updatedAt: new Date(),
+        }).returning()
+
+        await syncPlayerRelations(tx, player.id, body)
+
+        const summonerIds = [...new Set((body.summonerIds ?? []).filter(Boolean))]
+        if (summonerIds.length > 0) {
+            await tx.update(summoners)
+                .set({ playerId: player.id, updatedAt: new Date() })
+                .where(inArray(summoners.id, summonerIds))
+        }
+
+        return player
+    })
+
+    return c.json(created, 201)
+})
+
+adminRoute.patch('/manual-players/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const body = await c.req.json<{
+        rosterName?: string
+        realName?: string | null
+        role?: string | null
+        teamId?: number | null
+        birthdate?: string | null
+        photo?: string | null
+        nationalities?: string[]
+        socialLinks?: Array<{ platform: string; link: string }>
+        summonerIds?: string[]
+    }>()
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    const existing = await db.query.players.findFirst({
+        where: and(eq(players.id, id), eq(players.source, 'manual')),
+        columns: { id: true },
+    })
+
+    if (!existing) {
+        return c.json({ error: 'Manual player not found' }, 404)
+    }
+
+    if (!body.rosterName?.trim()) {
+        return c.json({ error: 'rosterName is required' }, 400)
+    }
+
+    const updated = await db.transaction(async (tx) => {
+        const slug = await buildUniquePlayerSlug(body.rosterName!.trim(), id)
+
+        const [player] = await tx.update(players)
+            .set({
+                rosterName: body.rosterName!.trim(),
+                realName: body.realName?.trim() || null,
+                slug,
+                role: body.role?.trim().toUpperCase() || null,
+                teamId: body.teamId ?? null,
+                birthdate: body.birthdate || null,
+                photo: body.photo?.trim() || null,
+                updatedAt: new Date(),
+            })
+            .where(and(eq(players.id, id), eq(players.source, 'manual')))
+            .returning()
+
+        const currentlyAssigned = await tx.query.summoners.findMany({
+            where: eq(summoners.playerId, id),
+            columns: { id: true },
+        })
+
+        const nextSummonerIds = [...new Set((body.summonerIds ?? []).filter(Boolean))]
+        const currentSummonerIds = currentlyAssigned.map((summoner) => summoner.id)
+
+        if (currentSummonerIds.length > 0) {
+            await tx.update(summoners)
+                .set({ playerId: null, updatedAt: new Date() })
+                .where(inArray(summoners.id, currentSummonerIds))
+        }
+
+        if (nextSummonerIds.length > 0) {
+            await tx.update(summoners)
+                .set({ playerId: id, updatedAt: new Date() })
+                .where(inArray(summoners.id, nextSummonerIds))
+        }
+
+        await syncPlayerRelations(tx, id, body)
+
+        return player
+    })
+
+    return c.json(updated)
+})
+
+adminRoute.delete('/manual-players/:id', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+
+    if (!id) {
+        return c.json({ error: 'Invalid id' }, 400)
+    }
+
+    const existing = await db.query.players.findFirst({
+        where: and(eq(players.id, id), eq(players.source, 'manual')),
+        columns: { id: true },
+    })
+
+    if (!existing) {
+        return c.json({ error: 'Manual player not found' }, 404)
+    }
+
+    await db.transaction(async (tx) => {
+        await tx.update(summoners)
+            .set({ playerId: null, updatedAt: new Date() })
+            .where(eq(summoners.playerId, id))
+        await tx.delete(players).where(and(eq(players.id, id), eq(players.source, 'manual')))
+    })
+
+    return c.json({ success: true })
+})
+
+adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
+    const manualPlayerId = Number(c.req.param('id'))
+    const body = await c.req.json<{ targetPlayerId?: number }>()
+    const targetPlayerId = body.targetPlayerId
+
+    if (!manualPlayerId || !targetPlayerId) {
+        return c.json({ error: 'manual player id and targetPlayerId are required' }, 400)
+    }
+
+    const manualPlayer = await db.query.players.findFirst({
+        where: and(eq(players.id, manualPlayerId), eq(players.source, 'manual')),
+        columns: { id: true, slug: true, rosterName: true },
+    })
+
+    const targetPlayer = await db.query.players.findFirst({
+        where: and(eq(players.id, targetPlayerId), eq(players.source, 'fandom')),
+        columns: { id: true, slug: true, rosterName: true },
+    })
+
+    if (!manualPlayer) {
+        return c.json({ error: 'Manual player not found' }, 404)
+    }
+
+    if (!targetPlayer) {
+        return c.json({ error: 'Target fandom player not found' }, 404)
+    }
+
+    await db.transaction(async (tx) => {
+        await tx.update(summoners)
+            .set({ playerId: targetPlayer.id, updatedAt: new Date() })
+            .where(eq(summoners.playerId, manualPlayer.id))
+
+        await tx.update(playerPentakillVideos)
+            .set({ playerId: targetPlayer.id, updatedAt: new Date() })
+            .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
+
+        if (manualPlayer.slug !== targetPlayer.slug) {
+            await tx.update(players)
+                .set({ slug: `${targetPlayer.slug}-merge-${targetPlayer.id}`, updatedAt: new Date() })
+                .where(eq(players.id, targetPlayer.id))
+        }
+
+        await tx.delete(players).where(eq(players.id, manualPlayer.id))
+
+        if (manualPlayer.slug !== targetPlayer.slug) {
+            await tx.update(players)
+                .set({ slug: manualPlayer.slug, updatedAt: new Date() })
+                .where(eq(players.id, targetPlayer.id))
+        }
+    })
+
+    return c.json({ success: true })
 })
 
 adminRoute.get('/pentakills', adminAuth, async (c) => {
