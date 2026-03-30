@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react'
+import { useState, useMemo, memo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import {
@@ -20,7 +20,7 @@ import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
 
 import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
 
-export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
+export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
     const [isExpanded, setIsExpanded] = useState(false)
 
     const totalCS = (build.totalMinionsKilled ?? 0) + (build.totalAllyJungleMinionsKilled ?? 0) + (build.totalEnemyJungleMinionsKilled ?? 0)
@@ -37,7 +37,7 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
 
                 <div className="flex items-center gap-1 flex-shrink-0">
                     <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover flex-shrink-0">
-                        <img referrerPolicy="no-referrer" src={getPlayerImage(build.playerPhoto ?? null)} className="w-full h-full object-cover object-top" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPlayerImage(build.playerPhoto ?? null)} className="w-full h-full object-cover object-top" width={32} height={32} loading="lazy" alt="" />
                     </div>
                     <div className="relative flex-shrink-0">
                         <ChampionIcon championId={build.championId} size="md" />
@@ -48,16 +48,16 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
                 </div>
 
                 <div className="flex flex-col gap-0.5 flex-shrink-0">
-                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner1Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
-                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner2Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner1Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner2Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
                 </div>
 
                 <div className="hidden lg:flex flex-col gap-0.5 flex-shrink-0">
                     {build.primaryPerk1 && (
-                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.primaryPerk1, runes)} className="w-[18px] h-[18px] rounded-full flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.primaryPerk1, runes)} className="w-[18px] h-[18px] rounded-full flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
                     )}
                     {build.subStyle && (
-                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.subStyle, runes)} className="w-3.5 h-3.5 rounded-full mx-auto flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={getPerkIcon(build.subStyle, runes)} className="w-3.5 h-3.5 rounded-full mx-auto flex-shrink-0" width={14} height={14} loading="lazy" alt="" />
                     )}
                 </div>
 
@@ -83,13 +83,13 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
 
                 <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
                     {itemIds.map((id: number, idx: number) => (
-                        <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" width={22} height={22} loading="lazy" alt="" />
                     ))}
                     {build.roleBoundItem > 0 && (
-                        <img referrerPolicy="no-referrer" src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" title="Role Bound" alt="" />
+                        <img referrerPolicy="no-referrer" src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" width={18} height={18} loading="lazy" title="Role Bound" alt="" />
                     )}
                     {wardId > 0 && (
-                        <img referrerPolicy="no-referrer" src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" alt="" />
+                        <img referrerPolicy="no-referrer" src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
                     )}
                 </div>
 
@@ -108,7 +108,7 @@ export function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
             )}
         </div>
     )
-}
+})
 
 export function useRunes() {
     return useQuery({

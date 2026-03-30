@@ -1,9 +1,13 @@
 import { Hono } from 'hono'
+import { cache } from '../middleware/cache.ts'
 import { checkLiveGame, checkPlayerLiveGameBySlug } from '../services/live-game.service.ts'
 
 export const liveGameRoute = new Hono()
 
-liveGameRoute.get('/check', async (c) => {
+liveGameRoute.get('/check', cache(30, (c) => {
+    const q = c.req.query()
+    return `live:check:${q.region || 'euw1'}:${q.gameName}:${q.tagLine}`
+}), async (c) => {
     const gameName = c.req.query('gameName')
     const tagLine = c.req.query('tagLine')
     const region = c.req.query('region') ?? 'euw1'
@@ -24,8 +28,8 @@ liveGameRoute.get('/check', async (c) => {
     }
 })
 
-liveGameRoute.get('/player/:slug', async (c) => {
-    const slug = c.req.param('slug')
+liveGameRoute.get('/player/:slug', cache(30, (c) => `live:player:${c.req.param('slug')}`), async (c) => {
+    const slug = c.req.param('slug')!
     const game = await checkPlayerLiveGameBySlug(slug)
     return c.json(game)
 })

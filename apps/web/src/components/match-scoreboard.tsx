@@ -1,6 +1,4 @@
 import { Link } from 'react-router-dom'
-import { find } from 'lodash-es'
-
 import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn, getRankImage, winRate, getPlayerImage } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
@@ -9,7 +7,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
-    const getChampById = (key: number) => find(champions, (c) => Number(c.key) === key)
+    const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
 
     return (
         <div className="flex flex-col gap-6">

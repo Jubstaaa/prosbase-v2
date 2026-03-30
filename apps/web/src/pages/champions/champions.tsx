@@ -1,7 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { sortBy, filter } from 'lodash-es'
 import { useDebounce } from 'use-debounce'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
@@ -24,9 +23,9 @@ export function ChampionsPage() {
     const items = useMemo(() => {
         if (!champData) return []
         const list = Object.values(champData)
-        const sorted = sortBy(list, 'name')
+        const sorted = [...list].sort((a: any, b: any) => (a.name ?? '').localeCompare(b.name ?? ''))
         if (!debouncedSearch) return sorted
-        return filter(sorted, (c: any) =>
+        return sorted.filter((c: any) =>
             c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
             c.id.toLowerCase().includes(debouncedSearch.toLowerCase())
         )
