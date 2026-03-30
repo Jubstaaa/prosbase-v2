@@ -104,7 +104,7 @@ function buildUniquePlayerSlugMap(rows: any[]) {
     rows.forEach((row, index) => {
         const overviewName = normalizeWikiKey(row.OverviewPage)
         const playerFieldName = normalizeWikiKey(row.Player)
-        const baseSlug = slugify(overviewName || playerFieldName || row.ID)
+        const baseSlug = slugify(overviewName || playerFieldName || row._pageID)
         const indexes = rowsByBaseSlug.get(baseSlug) ?? []
         indexes.push(index)
         rowsByBaseSlug.set(baseSlug, indexes)
@@ -113,9 +113,9 @@ function buildUniquePlayerSlugMap(rows: any[]) {
     const slugById = new Map<number, string>()
 
     for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
-        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a].ID) - Number(rows[b].ID))
+        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a]._pageID) - Number(rows[b]._pageID))
         sortedIndexes.forEach((rowIndex, duplicateIndex) => {
-            const wikiId = Number(rows[rowIndex].ID)
+            const wikiId = Number(rows[rowIndex]._pageID)
             if (!wikiId) return
             slugById.set(wikiId, duplicateIndex === 0 ? baseSlug : `${baseSlug}-${duplicateIndex}`)
         })
@@ -530,7 +530,7 @@ export async function runPlayerSync() {
 
     const playerRows = await cargoExportAll(
         'Players',
-        'ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+        '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
     const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
@@ -542,7 +542,7 @@ export async function runPlayerSync() {
             console.log(`[Sync:Players] Progress ${index}/${playerRows.length}, ${processed} synced`)
         }
         try {
-            const wikiId = Number(p.ID)
+            const wikiId = Number(p._pageID)
             if (!wikiId) continue
 
             const teamId = teamNameToId.get(p.Team) || null
@@ -797,7 +797,7 @@ export async function runEsportsSync() {
         console.log('[Sync] Fetching players...')
         const playerRows = await cargoExportAll(
             'Players',
-            'ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+            '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
         const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
@@ -809,7 +809,7 @@ export async function runEsportsSync() {
                 console.log(`[Sync] Player progress: ${index}/${playerRows.length} rows, ${processed} synced`)
             }
             try {
-                const wikiId = Number(p.ID)
+                const wikiId = Number(p._pageID)
                 if (!wikiId) continue
 
                 const teamId = teamOverviewToId.get(p.Team) || null
