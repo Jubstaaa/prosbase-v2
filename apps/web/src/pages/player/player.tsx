@@ -43,7 +43,6 @@ function getStreamSource(player: any) {
 export function PlayerPage() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<PlayerTab>('overview')
-    const { data: ddragonVersion } = useDdragonVersion()
 
     const { data: player, isLoading, isError, error } = useQuery({
         queryKey: ['player', slug],
@@ -339,7 +338,6 @@ function PlayerOverviewTab({ player, overview, streamSource }: { player: any; ov
                             sortedAccounts={sortedAccounts}
                             selectedSummoner={selectedSummoner}
                             selectedAccount={selectedAccount}
-                            ddragonVersion={ddragonVersion}
                             onSelectAccount={setSelectedAccountId}
                         />
                     </div>
@@ -361,7 +359,6 @@ function OverviewSummaryCard({
     sortedAccounts,
     selectedSummoner,
     selectedAccount,
-    ddragonVersion,
     onSelectAccount,
 }: {
     player: any
@@ -369,9 +366,9 @@ function OverviewSummaryCard({
     sortedAccounts: any[]
     selectedSummoner?: any
     selectedAccount?: any
-    ddragonVersion?: string
     onSelectAccount: (accountId: string) => void
 }) {
+    const { data: ddragonVersion } = useDdragonVersion()
     const summary = overview?.summary
     const accountPeakSummary = selectedAccount ? overview?.peakSummaryByAccount?.[selectedAccount.id] : null
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
