@@ -5,8 +5,10 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs))
 }
 
+const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
+
 export function getPlayerImage(photo: string | null): string {
-    if (!photo) return '/images/ghost-player.webp'
+    if (!photo) return GHOST_PLAYER_IMAGE_URL
     return photo // Now comes as a full URL from DB
 }
 

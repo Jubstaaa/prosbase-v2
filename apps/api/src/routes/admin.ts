@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import sharp from 'sharp'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
 import { db } from '@prosbase/db'
@@ -306,16 +307,32 @@ adminRoute.post('/player-images', adminAuth, async (c) => {
     }
 
     const extensionFromName = extname(file.name || '').toLowerCase()
-    const extension = extensionFromName || (file.type === 'image/png' ? '.png' : '.webp')
-    const fileName = `players/${Date.now()}-${crypto.randomUUID()}${extension}`
-    const bodyBuffer = Buffer.from(await file.arrayBuffer())
+    const fileNameBase = extensionFromName
+        ? file.name.slice(0, -extensionFromName.length)
+        : file.name || 'player'
+    const sanitizedBaseName = slugify(fileNameBase) || 'player'
+    const sourceBuffer = Buffer.from(await file.arrayBuffer())
+    const bodyBuffer = await sharp(sourceBuffer)
+        .rotate()
+        .resize({
+            width: 1200,
+            height: 1200,
+            fit: 'inside',
+            withoutEnlargement: true,
+        })
+        .webp({
+            quality: 82,
+            effort: 5,
+        })
+        .toBuffer()
+    const fileName = `players/${Date.now()}-${sanitizedBaseName}.webp`
 
     await spacesClient.send(new PutObjectCommand({
         Bucket: spacesBucket,
         Key: fileName,
         Body: bodyBuffer,
         ACL: 'public-read',
-        ContentType: file.type || 'application/octet-stream',
+        ContentType: 'image/webp',
         CacheControl: 'public, max-age=31536000, immutable',
     }))
 
