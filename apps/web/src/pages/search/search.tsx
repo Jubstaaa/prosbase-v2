@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { get } from 'lodash-es'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -46,8 +45,8 @@ export function SearchPage() {
     }, [response])
 
     const activeResponse = response ?? lastResponse
-    const players = useMemo(() => get(activeResponse, 'players', []) as any[], [activeResponse])
-    const teams = useMemo(() => get(activeResponse, 'teams', []) as any[], [activeResponse])
+    const players = useMemo(() => (activeResponse as any)?.players ?? [] as any[], [activeResponse])
+    const teams = useMemo(() => (activeResponse as any)?.teams ?? [] as any[], [activeResponse])
 
     if (isError) return <ErrorMessage />
 

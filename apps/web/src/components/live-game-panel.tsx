@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { find } from 'lodash-es'
 import { fetchChampions, fetchRunes } from '@/lib/ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
@@ -51,7 +50,7 @@ export function LiveGamePanel({
     const teams = useMemo<ScoreboardTeam[]>(() => {
         if (!match?.participants) return []
 
-        const getChampById = (key: number) => find(champions, (c) => Number(c.key) === key)
+        const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
 
         const mapParticipants = (participants: any[]) =>
             participants.map((p: any) => {

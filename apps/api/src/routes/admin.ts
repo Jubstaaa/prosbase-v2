@@ -1,13 +1,33 @@
 import { Hono } from 'hono'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
+import type { Context } from 'hono'
 import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.ts'
 import { adminAuth } from '../middleware/auth.ts'
+import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
+
+function safeParseInt(value: string | undefined, fallback: number): number {
+    const parsed = parseInt(value ?? String(fallback))
+    return Number.isNaN(parsed) ? fallback : parsed
+}
+
+function safeNumber(value: string | undefined, fallback: number): number {
+    const parsed = Number(value)
+    return Number.isNaN(parsed) || parsed <= 0 ? fallback : parsed
+}
+
+async function parseJsonBody<T>(c: Context): Promise<T | null> {
+    try {
+        return await c.req.json<T>()
+    } catch {
+        return null
+    }
+}
 
 export const adminRoute = new Hono()
 const spacesBucket = process.env.DO_SPACES_BUCKET
@@ -106,7 +126,8 @@ async function syncPlayerRelations(
 }
 
 adminRoute.post('/login', async (c) => {
-    const body = await c.req.json<{ password: string }>()
+    const body = await parseJsonBody<{ password: string }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (body.password !== getAdminPassword()) {
         return c.json({ error: 'Invalid password' }, 401)
@@ -142,7 +163,8 @@ adminRoute.get('/me', async (c) => {
 })
 
 adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
-    const body = await c.req.json<{ gameName: string; tagLine: string; region: string }>()
+    const body = await parseJsonBody<{ gameName: string; tagLine: string; region: string }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
     const { gameName, tagLine, region } = body
 
     if (!gameName || !tagLine || !region) {
@@ -175,7 +197,8 @@ adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
 })
 
 adminRoute.post('/summoners', adminAuth, async (c) => {
-    const body = await c.req.json()
+    const body = await parseJsonBody<any>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     const existing = await db.query.summoners.findFirst({
         where: eq(summoners.id, body.puuid),
@@ -200,12 +223,13 @@ adminRoute.post('/summoners', adminAuth, async (c) => {
         peakedRank: body.rank,
     }).returning()
 
+    await Promise.all([invalidatePattern('cache:*leaderboard*'), invalidatePattern('cache:*players*'), invalidatePattern('live:*')])
     return c.json(newSummoner, 201)
 })
 
 adminRoute.get('/summoners', adminAuth, async (c) => {
-    const page = parseInt(c.req.query('page') ?? '1')
-    const limit = parseInt(c.req.query('limit') ?? '50')
+    const page = safeParseInt(c.req.query('page'), 1)
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
     const search = c.req.query('search')
     const unassigned = c.req.query('unassigned') === 'true'
 
@@ -246,8 +270,9 @@ adminRoute.get('/summoners', adminAuth, async (c) => {
 })
 
 adminRoute.patch('/summoners/:id', adminAuth, async (c) => {
-    const id = c.req.param('id')
-    const body = await c.req.json<{ playerId: number | null }>()
+    const id = c.req.param('id')!
+    const body = await parseJsonBody<{ playerId: number | null }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     const [updated] = await db.update(summoners)
         .set({ playerId: body.playerId, updatedAt: new Date() })
@@ -258,20 +283,22 @@ adminRoute.patch('/summoners/:id', adminAuth, async (c) => {
         return c.json({ error: 'Summoner not found' }, 404)
     }
 
+    await Promise.all([invalidatePattern('cache:*leaderboard*'), invalidatePattern('cache:*players*'), invalidatePattern('live:*')])
     return c.json(updated)
 })
 
 adminRoute.delete('/summoners/:id', adminAuth, async (c) => {
-    const id = c.req.param('id')
+    const id = c.req.param('id')!
 
     await db.delete(summoners).where(eq(summoners.id, id))
 
+    await Promise.all([invalidatePattern('cache:*leaderboard*'), invalidatePattern('cache:*players*'), invalidatePattern('live:*')])
     return c.json({ success: true })
 })
 
 adminRoute.get('/players', adminAuth, async (c) => {
     const search = c.req.query('search')
-    const limit = parseInt(c.req.query('limit') ?? '50')
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
     const source = c.req.query('source')
 
     const conditions = []
@@ -614,8 +641,8 @@ adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
 })
 
 adminRoute.get('/pentakills', adminAuth, async (c) => {
-    const page = parseInt(c.req.query('page') ?? '1')
-    const limit = parseInt(c.req.query('limit') ?? '50')
+    const page = safeParseInt(c.req.query('page'), 1)
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
     const offset = (page - 1) * limit
     const search = c.req.query('search')
 
@@ -674,8 +701,8 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
 })
 
 adminRoute.get('/pentakill-videos', adminAuth, async (c) => {
-    const page = parseInt(c.req.query('page') ?? '1')
-    const limit = parseInt(c.req.query('limit') ?? '50')
+    const page = safeParseInt(c.req.query('page'), 1)
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
     const offset = (page - 1) * limit
     const search = c.req.query('search')
 
@@ -726,7 +753,8 @@ adminRoute.get('/pentakill-videos', adminAuth, async (c) => {
 })
 
 adminRoute.post('/pentakill-videos', adminAuth, async (c) => {
-    const body = await c.req.json<{ playerId?: number; championId?: number; url?: string }>()
+    const body = await parseJsonBody<{ playerId?: number; championId?: number; url?: string }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!body.playerId || !body.championId || !body.url?.trim()) {
         return c.json({ error: 'playerId, championId and url are required' }, 400)
@@ -738,12 +766,14 @@ adminRoute.post('/pentakill-videos', adminAuth, async (c) => {
         url: body.url.trim(),
     }).returning()
 
+    await invalidatePattern('cache:*players*')
     return c.json(created, 201)
 })
 
 adminRoute.patch('/pentakill-videos/:id', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
-    const body = await c.req.json<{ playerId?: number; championId?: number; url?: string }>()
+    const id = safeNumber(c.req.param('id'), 0)
+    const body = await parseJsonBody<{ playerId?: number; championId?: number; url?: string }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!id) {
         return c.json({ error: 'Invalid id' }, 400)
@@ -767,11 +797,12 @@ adminRoute.patch('/pentakill-videos/:id', adminAuth, async (c) => {
         return c.json({ error: 'Pentakill video not found' }, 404)
     }
 
+    await invalidatePattern('cache:*players*')
     return c.json(updated)
 })
 
 adminRoute.delete('/pentakill-videos/:id', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
+    const id = safeNumber(c.req.param('id'), 0)
 
     if (!id) {
         return c.json({ error: 'Invalid id' }, 400)
@@ -779,6 +810,7 @@ adminRoute.delete('/pentakill-videos/:id', adminAuth, async (c) => {
 
     await db.delete(playerPentakillVideos).where(eq(playerPentakillVideos.id, id))
 
+    await invalidatePattern('cache:*players*')
     return c.json({ success: true })
 })
 
@@ -799,7 +831,8 @@ adminRoute.get('/seasons', adminAuth, async (c) => {
 })
 
 adminRoute.post('/seasons', adminAuth, async (c) => {
-    const body = await c.req.json<{ name?: string; order?: number }>()
+    const body = await parseJsonBody<{ name?: string; order?: number }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!body.name?.trim() || !body.order) {
         return c.json({ error: 'name and order are required' }, 400)
@@ -814,8 +847,9 @@ adminRoute.post('/seasons', adminAuth, async (c) => {
 })
 
 adminRoute.patch('/seasons/:id', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
-    const body = await c.req.json<{ name?: string; order?: number }>()
+    const id = safeNumber(c.req.param('id'), 0)
+    const body = await parseJsonBody<{ name?: string; order?: number }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!id || !body.name?.trim() || !body.order) {
         return c.json({ error: 'id, name and order are required' }, 400)
@@ -836,7 +870,8 @@ adminRoute.patch('/seasons/:id', adminAuth, async (c) => {
 })
 
 adminRoute.post('/splits', adminAuth, async (c) => {
-    const body = await c.req.json<{ seasonId?: number; name?: string | null; order?: number }>()
+    const body = await parseJsonBody<{ seasonId?: number; name?: string | null; order?: number }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!body.seasonId || !body.order) {
         return c.json({ error: 'seasonId and order are required' }, 400)
@@ -852,8 +887,9 @@ adminRoute.post('/splits', adminAuth, async (c) => {
 })
 
 adminRoute.patch('/splits/:id', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
-    const body = await c.req.json<{ name?: string | null; order?: number }>()
+    const id = safeNumber(c.req.param('id'), 0)
+    const body = await parseJsonBody<{ name?: string | null; order?: number }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!id || !body.order) {
         return c.json({ error: 'id and order are required' }, 400)
@@ -874,7 +910,7 @@ adminRoute.patch('/splits/:id', adminAuth, async (c) => {
 })
 
 adminRoute.post('/splits/:id/current', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
+    const id = safeNumber(c.req.param('id'), 0)
 
     if (!id) {
         return c.json({ error: 'Invalid id' }, 400)
@@ -892,7 +928,8 @@ adminRoute.post('/splits/:id/current', adminAuth, async (c) => {
 })
 
 adminRoute.post('/split-region-windows', adminAuth, async (c) => {
-    const body = await c.req.json<{ splitId?: number; regionCode?: string; endAt?: string | null }>()
+    const body = await parseJsonBody<{ splitId?: number; regionCode?: string; endAt?: string | null }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!body.splitId || !body.regionCode?.trim()) {
         return c.json({ error: 'splitId and regionCode are required' }, 400)
@@ -917,8 +954,9 @@ adminRoute.post('/split-region-windows', adminAuth, async (c) => {
 })
 
 adminRoute.patch('/split-region-windows/:id', adminAuth, async (c) => {
-    const id = Number(c.req.param('id'))
-    const body = await c.req.json<{ endAt?: string | null; isArchived?: boolean }>()
+    const id = safeNumber(c.req.param('id'), 0)
+    const body = await parseJsonBody<{ endAt?: string | null; isArchived?: boolean }>(c)
+    if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
     if (!id) {
         return c.json({ error: 'Invalid id' }, 400)

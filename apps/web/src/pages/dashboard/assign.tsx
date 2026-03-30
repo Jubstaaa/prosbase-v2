@@ -1,11 +1,11 @@
 import { useState, useCallback, useMemo } from 'react'
 import { Button } from '@heroui/react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Plus } from 'lucide-react'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/components/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import {
@@ -57,6 +57,11 @@ interface FetchedSummoner {
 const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU', 'JP', 'PH', 'SG', 'TH', 'TW', 'VN']
 
 export function DashboardAssignPage() {
+    const { data: ddragonVersion } = useQuery({
+        queryKey: ['ddragon-version'],
+        queryFn: getLatestVersion,
+        staleTime: Infinity,
+    })
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
@@ -446,7 +451,7 @@ export function DashboardAssignPage() {
                         <div className="flex items-center gap-4">
                             <img
                                 referrerPolicy="no-referrer"
-                                src={getProfileIconUrl(fetchedData.profileIcon)}
+                                src={getProfileIconUrl(fetchedData.profileIcon, ddragonVersion)}
                                 alt="Profile Icon"
                                 className="w-16 h-16 rounded-lg"
                             />

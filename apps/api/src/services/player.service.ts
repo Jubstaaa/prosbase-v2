@@ -165,22 +165,21 @@ export async function getPlayerBySlug(slug: string) {
 
     if (!player) return null
 
-    const summonerList = await db
-        .select({
-            id: summoners.id,
-            gameName: summoners.gameName,
-            tagLine: summoners.tagLine,
-            region: summoners.region,
-            rank: summoners.rank,
-            leaguePoints: summoners.leaguePoints,
-            wins: summoners.wins,
-            losses: summoners.losses,
-            profileIcon: summoners.profileIcon,
-        })
-        .from(summoners)
-        .where(eq(summoners.playerId, player.id))
-
-    const [leagueData, stream] = await Promise.all([
+    const [summonerList, leagueData, stream] = await Promise.all([
+        db
+            .select({
+                id: summoners.id,
+                gameName: summoners.gameName,
+                tagLine: summoners.tagLine,
+                region: summoners.region,
+                rank: summoners.rank,
+                leaguePoints: summoners.leaguePoints,
+                wins: summoners.wins,
+                losses: summoners.losses,
+                profileIcon: summoners.profileIcon,
+            })
+            .from(summoners)
+            .where(eq(summoners.playerId, player.id)),
         player.teamId
             ? db
                 .select({
@@ -191,7 +190,7 @@ export async function getPlayerBySlug(slug: string) {
                 .from(teamLeagues)
                 .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
                 .where(eq(teamLeagues.teamId, player.teamId))
-            : [],
+            : Promise.resolve([]),
         getStreamByPlayerId(player.id, player.slug),
     ])
 
@@ -266,13 +265,14 @@ export async function getPlayerOverviewBySlug(slug: string) {
         .map(account => account.updatedAt)
         .filter(Boolean)
         .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
-    const globalRows = await getPlacementRows()
-    const regionalRowsMap = new Map<string, Awaited<ReturnType<typeof getPlacementRows>>>()
-
-    for (const account of accounts) {
-        if (!account.region || regionalRowsMap.has(account.region)) continue
-        regionalRowsMap.set(account.region, await getPlacementRows(account.region))
-    }
+    const uniqueRegions = [...new Set(accounts.map(a => a.region).filter(Boolean))]
+    const [globalRows, ...regionalRows] = await Promise.all([
+        getPlacementRows(),
+        ...uniqueRegions.map(region => getPlacementRows(region)),
+    ])
+    const regionalRowsMap = new Map(
+        uniqueRegions.map((region, idx) => [region, regionalRows[idx]])
+    )
 
     const placementsByAccount = Object.fromEntries(accounts.map((account) => {
         const regionRows = regionalRowsMap.get(account.region) ?? []

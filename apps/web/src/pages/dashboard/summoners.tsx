@@ -1,8 +1,9 @@
 import { useState, useCallback } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import type { KeyboardEvent } from 'react'
 import { DashboardSection, dashboardInputClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
@@ -23,6 +24,11 @@ interface FetchedSummoner {
 const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU', 'JP', 'PH', 'SG', 'TH', 'TW', 'VN']
 
 export function DashboardSummonersPage() {
+    const { data: ddragonVersion } = useQuery({
+        queryKey: ['ddragon-version'],
+        queryFn: getLatestVersion,
+        staleTime: Infinity,
+    })
     const [gameName, setGameName] = useState('')
     const [tagLine, setTagLine] = useState('')
     const [region, setRegion] = useState('')
@@ -160,7 +166,7 @@ export function DashboardSummonersPage() {
                     <DashboardSection title="Summoner Data">
                         <div className="flex items-center gap-4">
                             <img referrerPolicy="no-referrer"
-                                src={getProfileIconUrl(fetchedData.profileIcon)}
+                                src={getProfileIconUrl(fetchedData.profileIcon, ddragonVersion)}
                                 alt="Profile Icon"
                                 className="w-16 h-16 rounded-lg"
                             />

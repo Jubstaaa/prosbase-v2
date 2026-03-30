@@ -3,9 +3,8 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
 import useEmblaCarousel from 'embla-carousel-react'
-import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
-import { fetchChampions, getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
+import { fetchChampions, getChampionIcon, getProfileIconUrl, useDdragonVersion } from '@/lib/ddragon.ts'
 import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo, timeAgo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -44,6 +43,7 @@ function getStreamSource(player: any) {
 export function PlayerPage() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<PlayerTab>('overview')
+    const { data: ddragonVersion } = useDdragonVersion()
 
     const { data: player, isLoading, isError, error } = useQuery({
         queryKey: ['player', slug],
@@ -59,19 +59,19 @@ export function PlayerPage() {
     const { data: overview } = useQuery({
         queryKey: ['player-overview', slug],
         queryFn: () => api.playerOverview(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     const { data: liveGame } = useQuery({
         queryKey: ['player-live-game', slug],
         queryFn: () => api.playerLiveGame(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     const { data: records } = useQuery({
         queryKey: ['player-records', slug],
         queryFn: () => api.playerRecords(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     useEffect(() => {
@@ -308,7 +308,7 @@ function PlayerHero({ player }: { player: any }) {
 }
 
 function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
-    const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
+    const sortedAccounts = useMemo(() => [...(player.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player.summoners])
     const hasAccounts = sortedAccounts.length > 0
     const hasStreamCard = !!streamSource
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
@@ -398,7 +398,7 @@ function OverviewSummaryCard({
                 <div className="flex items-center gap-4 min-w-0">
                     {selectedSummoner?.profileIcon ? (
                         <img referrerPolicy="no-referrer"
-                            src={getProfileIconUrl(selectedSummoner.profileIcon)}
+                            src={getProfileIconUrl(selectedSummoner.profileIcon, ddragonVersion)}
                             alt={accountLabel ?? player.rosterName}
                             className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
                         />
@@ -449,7 +449,7 @@ function OverviewSummaryCard({
                                 >
                                     {summoner.profileIcon ? (
                                         <img referrerPolicy="no-referrer"
-                                            src={getProfileIconUrl(summoner.profileIcon)}
+                                            src={getProfileIconUrl(summoner.profileIcon, ddragonVersion)}
                                             alt={`${summoner.gameName}#${summoner.tagLine}`}
                                             className="w-4 h-4 rounded-full"
                                         />
