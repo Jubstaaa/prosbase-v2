@@ -1,6 +1,6 @@
 import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '@heroui/react'
-import { useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
@@ -103,20 +103,33 @@ export function DashboardPlayersPage() {
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-    const { data, isLoading, refetch } = useQuery({
+    const {
+        data,
+        isLoading,
+        refetch,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+    } = useInfiniteQuery({
         queryKey: ['dashboard-manual-players', debouncedSearch],
-        queryFn: () => adminApi.getManualPlayers({
-            page: 1,
+        queryFn: ({ pageParam = 1 }) => adminApi.getManualPlayers({
+            page: Number(pageParam),
             limit: 20,
             search: debouncedSearch || undefined,
         }),
+        initialPageParam: 1,
+        getNextPageParam: (lastPage) => {
+            const pagination = lastPage?.pagination
+            if (!pagination) return undefined
+            return pagination.page < pagination.totalPages ? pagination.page + 1 : undefined
+        },
     })
 
     const players: ManualPlayer[] = useMemo(
-        () => data?.data ?? [],
+        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
         [data],
     )
-    const total = data?.pagination?.total ?? 0
+    const total = data?.pages[0]?.pagination?.total ?? 0
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -261,6 +274,10 @@ export function DashboardPlayersPage() {
                             <div
                                 key={player.id}
                                 className={`flex items-center gap-4 border-b border-white/5 px-4 py-3 last:border-b-0 ${index % 2 ? 'bg-white/[0.02]' : ''}`}
+                                onMouseEnter={() => {
+                                    if (!hasNextPage || isFetchingNextPage) return
+                                    if (index >= players.length - 6) fetchNextPage()
+                                }}
                             >
                                 <img
                                     referrerPolicy="no-referrer"
@@ -312,6 +329,7 @@ export function DashboardPlayersPage() {
                                 </div>
                             </div>
                         ))}
+                        {isFetchingNextPage && <div className="px-4 py-3 text-sm text-white/45">Loading more...</div>}
                     </div>
                 )}
             </DashboardSection>
