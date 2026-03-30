@@ -56,6 +56,12 @@ services:
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
+            DO_SPACES_BUCKET: ${DO_SPACES_BUCKET}
+            DO_SPACES_REGION: ${DO_SPACES_REGION}
+            DO_SPACES_ENDPOINT: ${DO_SPACES_ENDPOINT}
+            DO_SPACES_PUBLIC_URL: ${DO_SPACES_PUBLIC_URL}
+            DO_SPACES_KEY: ${DO_SPACES_KEY}
+            DO_SPACES_SECRET: ${DO_SPACES_SECRET}
 
     worker:
         build:
