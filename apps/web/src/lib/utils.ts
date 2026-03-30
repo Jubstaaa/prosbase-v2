@@ -5,10 +5,8 @@ export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs))
 }
 
-const STORAGE_URL = 'https://cdn.prosbase.com/'
-
 export function getPlayerImage(photo: string | null): string {
-    if (!photo) return `${STORAGE_URL}web/GhostPlayer.webp`
+    if (!photo) return '/images/ghost-player.webp'
     return photo // Now comes as a full URL from DB
 }
 
