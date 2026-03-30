@@ -7,7 +7,7 @@ export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
     const offset = (Number(filters.page || 1) - 1) * limit
 
-    const conditions: SQL[] = [eq(players.isRetired, false), isNull(players.deathdate)]
+    const conditions: SQL[] = [isNull(players.deathdate)]
 
     if (filters.championId) {
         conditions.push(eq(matchInfo.championId, Number(filters.championId)))
@@ -156,7 +156,7 @@ export async function getProbuildDetail(matchId: string) {
             .leftJoin(players, eq(summoners.playerId, players.id))
             .where(and(
                 eq(matchInfo.matchListId, match.id),
-                sql`(${players.id} IS NULL OR (${players.isRetired} = false AND ${players.deathdate} IS NULL))`,
+                sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`,
             )),
         db
             .select({

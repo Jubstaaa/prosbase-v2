@@ -51,7 +51,7 @@ export async function checkPlayerLiveGame(playerId: number) {
 
 export async function checkPlayerLiveGameBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), eq(players.isRetired, false), isNull(players.deathdate)),
+        where: and(eq(players.slug, slug), isNull(players.deathdate)),
     })
 
     if (!player) return null

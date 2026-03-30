@@ -7,7 +7,7 @@ export async function getPentakills(filters: {
     limit: number
     offset: number
 }) {
-    const conditions = [gte(matchInfo.pentaKills, 1), eq(players.isRetired, false), isNull(players.deathdate)]
+    const conditions = [gte(matchInfo.pentaKills, 1), isNull(players.deathdate)]
 
     if (filters.search) {
         conditions.push(ilike(summoners.gameName, `%${filters.search}%`))

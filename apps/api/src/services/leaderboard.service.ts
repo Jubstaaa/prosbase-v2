@@ -13,7 +13,6 @@ export async function getLeaderboard(filters: any) {
     const conditions: SQL[] = [
         isNotNull(summoners.playerId),
         isNull(players.deathdate),
-        eq(players.isRetired, false),
     ]
 
     if (filters.search) {

@@ -241,7 +241,6 @@ export async function getLeagueBySlug(slug: string) {
         .where(and(
             eq(teamLeagues.leagueId, league[0].id),
             eq(teams.isDisbanded, false),
-            eq(players.isRetired, false),
             isNull(players.deathdate),
         ))
         .orderBy(players.id, desc(rankScore), desc(summoners.leaguePoints))
@@ -320,7 +319,6 @@ export async function getTeamBySlug(slug: string) {
         .from(players)
         .where(and(
             eq(players.teamId, team[0].id),
-            eq(players.isRetired, false),
             isNull(players.deathdate),
         ))
 

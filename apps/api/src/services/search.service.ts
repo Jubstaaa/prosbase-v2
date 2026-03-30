@@ -9,7 +9,6 @@ export async function search(query: string, limit = 10) {
         db.query.players.findMany({
             where: and(
                 ilike(players.rosterName, pattern),
-                eq(players.isRetired, false),
                 isNull(players.deathdate),
             ),
             limit,

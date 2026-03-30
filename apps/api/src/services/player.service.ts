@@ -12,7 +12,7 @@ import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull } from 
 import { getStreamByPlayerId } from './stream.service.ts'
 
 function visiblePlayerCondition() {
-    return and(isNull(players.deathdate), eq(players.isRetired, false))
+    return isNull(players.deathdate)
 }
 
 const TIER_SCORES: Record<string, number> = {
@@ -87,7 +87,7 @@ const LEADERBOARD_RANK_SCORE = sql<number>`CASE
 END`
 
 async function getPlacementRows(region?: string | null) {
-    const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate), eq(players.isRetired, false)]
+    const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate)]
 
     if (region) {
         conditions.push(eq(summoners.region, region))
