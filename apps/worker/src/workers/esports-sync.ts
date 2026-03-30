@@ -98,6 +98,32 @@ function normalizeWikiKey(value: string | null | undefined): string {
         .replace(/\s+/g, ' ')
 }
 
+function buildUniquePlayerSlugMap(rows: any[]) {
+    const rowsByBaseSlug = new Map<string, number[]>()
+
+    rows.forEach((row, index) => {
+        const overviewName = normalizeWikiKey(row.OverviewPage)
+        const playerFieldName = normalizeWikiKey(row.Player)
+        const baseSlug = slugify(overviewName || playerFieldName || row.ID)
+        const indexes = rowsByBaseSlug.get(baseSlug) ?? []
+        indexes.push(index)
+        rowsByBaseSlug.set(baseSlug, indexes)
+    })
+
+    const slugById = new Map<number, string>()
+
+    for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
+        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a].ID) - Number(rows[b].ID))
+        sortedIndexes.forEach((rowIndex, duplicateIndex) => {
+            const wikiId = Number(rows[rowIndex].ID)
+            if (!wikiId) return
+            slugById.set(wikiId, duplicateIndex === 0 ? baseSlug : `${baseSlug}-${duplicateIndex}`)
+        })
+    }
+
+    return slugById
+}
+
 function decodeHtmlEntities(str: any): string {
     if (str == null) return ''
     return String(str)
@@ -433,8 +459,9 @@ export async function runEsportsSync() {
         // 5. PLAYERS (with all social media fields)
         const playerRows = await cargoExportAll(
             'Players',
-            'ID,_pageName,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+            'ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
+        const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
 
         let processed = 0
         for (const p of playerRows) {
@@ -445,20 +472,26 @@ export async function runEsportsSync() {
                 const teamId = teamOverviewToId.get(p.Team) || null
                 const realName = p.Name ? decodeHtmlEntities(p.Name) : null
                 const wikiPageName = normalizeWikiKey(p._pageName)
-                const rosterName = normalizeWikiKey(p.Player)
-                const playerSlug = slugify(wikiPageName || rosterName)
+                const overviewName = normalizeWikiKey(p.OverviewPage)
+                const playerFieldName = normalizeWikiKey(p.Player)
+                const rosterName = overviewName || playerFieldName
+                const playerSlug = playerSlugMap.get(wikiId) || slugify(overviewName || wikiPageName || playerFieldName || wikiId)
                 const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
                 const photo =
-                    playerPhotoMap.get(wikiPageName)
+                    playerPhotoMap.get(overviewName)
+                    || playerPhotoMap.get(wikiPageName)
+                    || playerPhotoMap.get(playerFieldName)
                     || playerPhotoMap.get(rosterName)
+                    || playerPhotoMap.get(slugify(overviewName))
                     || playerPhotoMap.get(slugify(wikiPageName))
+                    || playerPhotoMap.get(slugify(playerFieldName))
                     || playerPhotoMap.get(slugify(rosterName))
                     || (fallbackImageFile ? wikiImageUrl(fallbackImageFile) : null)
 
                 const retired = !!p.IsRetired
                 await db.insert(players).values({
                     id: wikiId,
-                    rosterName: p.Player, realName,
+                    rosterName, realName,
                     slug: playerSlug,
                     role: p.Role?.toUpperCase() || null, photo,
                     teamId,
@@ -467,7 +500,7 @@ export async function runEsportsSync() {
                 }).onConflictDoUpdate({
                     target: players.id,
                     set: {
-                        rosterName: p.Player, realName,
+                        rosterName, realName,
                         slug: playerSlug,
                         role: p.Role?.toUpperCase() || null, photo, teamId,
                         isRetired: retired,
