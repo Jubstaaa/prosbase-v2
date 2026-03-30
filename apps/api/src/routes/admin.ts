@@ -400,12 +400,11 @@ adminRoute.post('/manual-players', adminAuth, async (c) => {
     }
 
     const created = await db.transaction(async (tx) => {
-        const nextManualId = await tx.execute(sql<{ nextId: number }>`
-            select coalesce(min(${players.id}), 0) - 1 as "nextId"
-            from ${players}
-            where ${players.id} < 0
-        `)
-        const id = Number(nextManualId.rows[0]?.nextId ?? -1)
+        const nextManualId = await tx
+            .select({ nextId: sql<number>`coalesce(min(${players.id}), 0) - 1` })
+            .from(players)
+            .where(sql`${players.id} < 0`)
+        const id = Number(nextManualId[0]?.nextId ?? -1)
         const slug = await buildUniquePlayerSlug(body.rosterName.trim())
 
         const [player] = await tx.insert(players).values({

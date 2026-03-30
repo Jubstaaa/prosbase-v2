@@ -47,6 +47,7 @@ interface PlayerFormState {
 }
 
 const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
+const SOCIAL_PLATFORM_OPTIONS = ['TWITCH', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'DISCORD', 'LEAGUEPEDIA', 'REDDIT', 'BLUESKY', 'KICK', 'THREADS', 'LINKEDIN', 'WEIBO', 'WEBSITE']
 
 function createEmptyFormState(): PlayerFormState {
     return {
@@ -458,11 +459,33 @@ export function DashboardPlayersPage() {
 
                 <div className="space-y-2">
                     <label className={dashboardLabelClass}>Nationalities</label>
-                    <input
-                        className={dashboardInputClass}
-                        placeholder="TR, DE, KR"
-                        value={form.nationalities}
-                        onChange={(e) => setField('nationalities', e.target.value)}
+                    <AsyncSelect
+                        queryKey="dashboard-manual-player-nationalities"
+                        placeholder="Select nationalities"
+                        value={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean)}
+                        multiple
+                        selectedOptions={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean).map((code) => ({ value: code, label: code }))}
+                        onChange={(value) => {
+                            const next = Array.isArray(value) ? value : value ? [value] : []
+                            setField('nationalities', next.join(', '))
+                        }}
+                        loadOptions={async ({ search, page, limit }) => {
+                            const result = await api.countries({ search, page, limit })
+                            return result.data
+                                ? {
+                                    ...result,
+                                    data: result.data.map((country: any) => ({
+                                        value: country.code,
+                                        label: country.name,
+                                        subtitle: country.code,
+                                    })),
+                                }
+                                : (result as any[]).map((country: any) => ({
+                                    value: country.code,
+                                    label: country.name,
+                                    subtitle: country.code,
+                                }))
+                        }}
                     />
                 </div>
 
@@ -480,16 +503,20 @@ export function DashboardPlayersPage() {
                     <div className="space-y-2">
                         {form.socialLinks.map((entry, index) => (
                             <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
-                                <input
+                                <select
                                     className={dashboardInputClass}
-                                    placeholder="TWITCH"
                                     value={entry.platform}
                                     onChange={(e) => {
                                         const next = [...form.socialLinks]
                                         next[index] = { ...entry, platform: e.target.value }
                                         setField('socialLinks', next)
                                     }}
-                                />
+                                >
+                                    <option value="">Select platform</option>
+                                    {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
+                                        <option key={platform} value={platform}>{platform}</option>
+                                    ))}
+                                </select>
                                 <input
                                     className={dashboardInputClass}
                                     placeholder="https://..."
