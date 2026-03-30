@@ -15,6 +15,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
+import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
 
 interface ManualPlayer {
     id: number
@@ -131,6 +132,7 @@ export function DashboardPlayersPage() {
         [data],
     )
     const total = data?.pages[0]?.pagination?.total ?? 0
+    const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -275,10 +277,6 @@ export function DashboardPlayersPage() {
                             <div
                                 key={player.id}
                                 className={`flex items-center gap-4 border-b border-white/5 px-4 py-3 last:border-b-0 ${index % 2 ? 'bg-white/[0.02]' : ''}`}
-                                onMouseEnter={() => {
-                                    if (!hasNextPage || isFetchingNextPage) return
-                                    if (index >= players.length - 6) fetchNextPage()
-                                }}
                             >
                                 <img
                                     referrerPolicy="no-referrer"
@@ -330,6 +328,7 @@ export function DashboardPlayersPage() {
                                 </div>
                             </div>
                         ))}
+                        <div ref={ref} className="h-px w-full" />
                         {isFetchingNextPage && <div className="px-4 py-3 text-sm text-white/45">Loading more...</div>}
                     </div>
                 )}

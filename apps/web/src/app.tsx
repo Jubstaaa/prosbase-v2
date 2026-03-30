@@ -1,4 +1,4 @@
-import { Navigate, createBrowserRouter, RouterProvider } from 'react-router-dom'
+import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -25,6 +25,21 @@ import { DashboardPlayersPage } from './pages/dashboard/players.tsx'
 import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
 import { DashboardPentakillVideosPage } from './pages/dashboard/pentakill-videos.tsx'
 import { DashboardSeasonsPage } from './pages/dashboard/seasons.tsx'
+
+function LegacyPlayerSlugRedirect() {
+    const { slug } = useParams<{ slug: string }>()
+    const location = useLocation()
+
+    if (!slug) return <NotFoundPage />
+
+    return <Navigate to={`/player/${slug}${location.search}${location.hash}`} replace />
+}
+
+function LegacyLolPrefixRedirect() {
+    const location = useLocation()
+    const nextPath = location.pathname.replace(/^\/lol(?=\/|$)/, '') || '/'
+    return <Navigate to={`${nextPath}${location.search}${location.hash}`} replace />
+}
 
 const router = createBrowserRouter([
     {
@@ -57,6 +72,8 @@ const router = createBrowserRouter([
             { path: 'ghosts', element: <GhostsPage /> },
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },
+            { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
+            { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
             { path: '*', element: <NotFoundPage /> },
         ],
     },
