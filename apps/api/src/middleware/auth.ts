@@ -10,14 +10,22 @@ if (IS_PRODUCTION && !process.env.JWT_SECRET) {
     throw new Error('JWT_SECRET environment variable is required in production')
 }
 
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD ?? 'prosbase-admin-2024'
-const JWT_SECRET = process.env.JWT_SECRET ?? 'prosbase-jwt-secret-key'
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
+const JWT_SECRET = process.env.JWT_SECRET
 
 export function getAdminPassword(): string {
+    if (!ADMIN_PASSWORD) {
+        throw new Error('ADMIN_PASSWORD environment variable is required')
+    }
+
     return ADMIN_PASSWORD
 }
 
 export function getJwtSecret(): string {
+    if (!JWT_SECRET) {
+        throw new Error('JWT_SECRET environment variable is required')
+    }
+
     return JWT_SECRET
 }
 
