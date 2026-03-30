@@ -105,7 +105,7 @@ function buildUniquePlayerSlugMap(rows: any[]) {
         const legacyDisplayName = normalizeWikiKey(row.ID)
         const playerFieldName = normalizeWikiKey(row.Player)
         const overviewName = normalizeWikiKey(row.OverviewPage)
-        const baseSlug = slugify(playerFieldName || legacyDisplayName || overviewName || row._pageID)
+        const baseSlug = slugify(legacyDisplayName || playerFieldName || overviewName || row._pageID)
         const indexes = rowsByBaseSlug.get(baseSlug) ?? []
         indexes.push(index)
         rowsByBaseSlug.set(baseSlug, indexes)
@@ -552,8 +552,8 @@ export async function runPlayerSync() {
             const wikiPageName = normalizeWikiKey(p._pageName)
             const overviewName = normalizeWikiKey(p.OverviewPage)
             const playerFieldName = normalizeWikiKey(p.Player)
-            const rosterName = playerFieldName || legacyDisplayName || overviewName
-            const playerSlug = playerSlugMap.get(wikiId) || slugify(playerFieldName || legacyDisplayName || overviewName || wikiPageName || wikiId)
+            const rosterName = legacyDisplayName || playerFieldName || overviewName
+            const playerSlug = playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
             const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
             const photo =
                 playerPhotoMap.get(overviewName)
@@ -820,8 +820,8 @@ export async function runEsportsSync() {
                 const wikiPageName = normalizeWikiKey(p._pageName)
                 const overviewName = normalizeWikiKey(p.OverviewPage)
                 const playerFieldName = normalizeWikiKey(p.Player)
-                const rosterName = playerFieldName || legacyDisplayName || overviewName
-                const playerSlug = playerSlugMap.get(wikiId) || slugify(playerFieldName || legacyDisplayName || overviewName || wikiPageName || wikiId)
+                const rosterName = legacyDisplayName || playerFieldName || overviewName
+                const playerSlug = playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
                 const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
                 const photo =
                     playerPhotoMap.get(overviewName)
