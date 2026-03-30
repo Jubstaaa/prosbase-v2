@@ -1,5 +1,5 @@
 import { db, summoners, players } from '@prosbase/db'
-import { eq, and } from 'drizzle-orm'
+import { eq, inArray } from 'drizzle-orm'
 import { getActiveGame, getAccountByRiotId } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
@@ -10,18 +10,21 @@ export async function checkLiveGame(region: string, gameName: string, tagLine: s
         if (!activeGame) return null
         if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
 
-        const participants = await Promise.all(activeGame.participants.map(async (p: any) => {
-            const dbSummoner = await db.query.summoners.findFirst({
-                where: eq(summoners.id, p.puuid),
-                with: { player: true }
-            })
+        const puuids = activeGame.participants.map((p: any) => p.puuid)
+        const dbSummoners = await db.query.summoners.findMany({
+            where: inArray(summoners.id, puuids),
+            with: { player: true },
+        })
+        const summonerMap = new Map(dbSummoners.map(s => [s.id, s]))
 
+        const participants = activeGame.participants.map((p: any) => {
+            const dbSummoner = summonerMap.get(p.puuid)
             return {
                 ...p,
-                summoner: dbSummoner,
-                player: dbSummoner?.player
+                summoner: dbSummoner ?? null,
+                player: dbSummoner?.player ?? null,
             }
-        }))
+        })
 
         return {
             ...activeGame,
@@ -41,12 +44,11 @@ export async function checkPlayerLiveGame(playerId: number) {
         where: eq(summoners.playerId, playerId)
     })
 
-    for (const s of summonersList) {
-        const game = await checkLiveGame(s.region, s.gameName, s.tagLine)
-        if (game) return game
-    }
+    const results = await Promise.all(
+        summonersList.map(s => checkLiveGame(s.region, s.gameName, s.tagLine).catch(() => null))
+    )
 
-    return null
+    return results.find(game => game != null) ?? null
 }
 
 export async function checkPlayerLiveGameBySlug(slug: string) {

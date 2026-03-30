@@ -3,7 +3,6 @@ import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
 import useEmblaCarousel from 'embla-carousel-react'
-import { sortBy } from 'lodash-es'
 import { api } from '@/lib/api.ts'
 import { fetchChampions, getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { cn, formatRank, getPlayerImage, getRankImage, getTeamLogo, timeAgo } from '@/lib/utils.ts'
@@ -58,19 +57,19 @@ export function PlayerPage() {
     const { data: overview } = useQuery({
         queryKey: ['player-overview', slug],
         queryFn: () => api.playerOverview(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     const { data: liveGame } = useQuery({
         queryKey: ['player-live-game', slug],
         queryFn: () => api.playerLiveGame(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     const { data: records } = useQuery({
         queryKey: ['player-records', slug],
         queryFn: () => api.playerRecords(slug!),
-        enabled: !!slug && hasSummoners,
+        enabled: !!slug,
     })
 
     useEffect(() => {
@@ -306,7 +305,7 @@ function PlayerHero({ player }: { player: any }) {
 }
 
 function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
-    const sortedAccounts = useMemo(() => sortBy(player.summoners ?? [], 'leaguePoints').reverse(), [player.summoners])
+    const sortedAccounts = useMemo(() => [...(player.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player.summoners])
     const hasAccounts = sortedAccounts.length > 0
     const hasStreamCard = !!streamSource
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null

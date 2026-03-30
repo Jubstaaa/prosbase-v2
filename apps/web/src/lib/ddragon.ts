@@ -57,7 +57,7 @@ export function getChampionIcon(full: string): string {
 }
 
 export function getProfileIconUrl(iconId: number): string {
-    return `https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/v1/profile-icons/${iconId}.jpg`
+    return `https://ddragon.leagueoflegends.com/cdn/${currentVersion}/img/profileicon/${iconId}.png`
 }
 
 export function getChampionSplash(id: string): string {
@@ -72,16 +72,25 @@ export function getRuneIcon(path: string): string {
     return dd.images.rune(path)
 }
 
-export function getPerkIcon(perkId: number, runes: any[]): string {
+let perkIconCache: Map<number, string> | null = null
+
+function buildPerkCache(runes: any[]): Map<number, string> {
+    if (perkIconCache) return perkIconCache
+    perkIconCache = new Map()
     for (const style of runes) {
+        perkIconCache.set(style.id, dd.images.rune(style.icon))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                if (perk.id === perkId) return dd.images.rune(perk.icon)
+                perkIconCache.set(perk.id, dd.images.rune(perk.icon))
             }
         }
-        if (style.id === perkId) return dd.images.rune(style.icon)
     }
-    return ''
+    return perkIconCache
+}
+
+export function getPerkIcon(perkId: number, runes: any[]): string {
+    const cache = buildPerkCache(runes)
+    return cache.get(perkId) ?? ''
 }
 
 const SUMMONER_SPELL_MAP: Record<number, string> = {

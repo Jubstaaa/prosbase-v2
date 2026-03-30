@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { sortBy } from 'lodash-es'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
 import { dd, fetchChampions } from '@/lib/ddragon.ts'
@@ -43,7 +42,7 @@ export function ProbuildsFeed({
     })
 
     const champions = useMemo(
-        () => sortBy(Object.values(champData ?? {}), 'name'),
+        () => [...Object.values(champData ?? {})].sort((a: any, b: any) => (a.name ?? '').localeCompare(b.name ?? '')),
         [champData],
     )
 

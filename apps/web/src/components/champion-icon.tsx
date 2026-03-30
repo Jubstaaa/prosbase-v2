@@ -1,5 +1,5 @@
+import { memo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { find } from 'lodash-es'
 import { dd, fetchChampions, getLatestVersion } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/utils.ts'
 
@@ -15,7 +15,13 @@ const SIZE_MAP = {
     lg: 'w-12 h-12',
 }
 
-export function ChampionIcon({ championId, size = 'md', className }: ChampionIconProps) {
+const SIZE_PX = {
+    sm: 24,
+    md: 32,
+    lg: 48,
+}
+
+export const ChampionIcon = memo(function ChampionIcon({ championId, size = 'md', className }: ChampionIconProps) {
     const { data: champions } = useQuery({
         queryKey: ['ddragon-champions'],
         queryFn: fetchChampions,
@@ -32,7 +38,7 @@ export function ChampionIcon({ championId, size = 'md', className }: ChampionIco
         return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
     }
 
-    const champ = find(champions, (c) => parseInt(c.key) === championId)
+    const champ = Object.values(champions).find((c: any) => parseInt(c.key) === championId)
     if (!champ) {
         return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
     }
@@ -41,7 +47,10 @@ export function ChampionIcon({ championId, size = 'md', className }: ChampionIco
         <img referrerPolicy="no-referrer"
             src={dd.images.champion(champ.image.full)}
             alt={champ.name}
+            width={SIZE_PX[size]}
+            height={SIZE_PX[size]}
+            loading="lazy"
             className={cn('rounded-lg object-cover', SIZE_MAP[size], className)}
         />
     )
-}
+})
