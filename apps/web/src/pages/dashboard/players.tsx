@@ -367,12 +367,19 @@ export function DashboardPlayersPage() {
                     </div>
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Role</label>
-                        <select className={dashboardInputClass} value={form.role} onChange={(e) => setField('role', e.target.value)}>
-                            <option value="">None</option>
-                            {ROLE_OPTIONS.map((role) => (
-                                <option key={role} value={role}>{role}</option>
-                            ))}
-                        </select>
+                        <AsyncSelect
+                            queryKey="dashboard-manual-player-role"
+                            placeholder="Select role"
+                            value={form.role || null}
+                            selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
+                            onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
+                            loadOptions={async ({ search }) => {
+                                const filtered = ROLE_OPTIONS
+                                    .filter((role) => role.toLowerCase().includes(search.toLowerCase()))
+                                    .map((role) => ({ value: role, label: role }))
+                                return filtered
+                            }}
+                        />
                     </div>
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Birthdate</label>
@@ -413,14 +420,25 @@ export function DashboardPlayersPage() {
                         <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
                             <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
                             <div className="min-w-0 flex-1">
-                                <button
-                                    type="button"
-                                    onClick={handleUploadClick}
-                                    className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
-                                >
-                                    <Upload className="h-4 w-4" />
-                                    {isUploading ? 'Uploading...' : 'Upload'}
-                                </button>
+                                <div className="flex flex-wrap items-center gap-2">
+                                    <button
+                                        type="button"
+                                        onClick={handleUploadClick}
+                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                                    >
+                                        <Upload className="h-4 w-4" />
+                                        {isUploading ? 'Uploading...' : 'Upload'}
+                                    </button>
+                                    {form.photo && (
+                                        <button
+                                            type="button"
+                                            onClick={() => setField('photo', '')}
+                                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                        >
+                                            Remove
+                                        </button>
+                                    )}
+                                </div>
                             </div>
                             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
                         </div>
