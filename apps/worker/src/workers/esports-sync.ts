@@ -452,11 +452,16 @@ export async function runEsportsSync() {
             undefined,
             'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
         )
+        console.log(`[Sync] Processing ${rosterRows.length} team-league relationships...`)
 
 
         let linkedCount = 0
         const seenPairs = new Set<string>()
-        for (const r of rosterRows) {
+        for (let index = 0; index < rosterRows.length; index++) {
+            const r = rosterRows[index]
+            if (index > 0 && index % 5000 === 0) {
+                console.log(`[Sync] Team-league progress: ${index}/${rosterRows.length} rows, ${linkedCount} linked`)
+            }
             if (!r.Team || !r.League) continue
             const teamId = teamOverviewToId.get(r.Team)
             const leagueId = leagueNameToId.get(r.League)
@@ -480,18 +485,25 @@ export async function runEsportsSync() {
             'FileName,Link',
             'IsProfileImage=1',
         )
+        console.log(`[Sync] Processing ${playerImageRows.length} player image rows...`)
         const playerPhotoMap = await buildPlayerPhotoMap(playerImageRows)
         console.log(`[Sync] ${playerPhotoMap.size} player photo URLs generated`)
 
         // 5. PLAYERS (with all social media fields)
+        console.log('[Sync] Fetching players...')
         const playerRows = await cargoExportAll(
             'Players',
             'ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
+        console.log(`[Sync] Processing ${playerRows.length} players...`)
         const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
 
         let processed = 0
-        for (const p of playerRows) {
+        for (let index = 0; index < playerRows.length; index++) {
+            const p = playerRows[index]
+            if (index > 0 && index % 1000 === 0) {
+                console.log(`[Sync] Player progress: ${index}/${playerRows.length} rows, ${processed} synced`)
+            }
             try {
                 const wikiId = Number(p.ID)
                 if (!wikiId) continue
