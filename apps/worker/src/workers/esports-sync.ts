@@ -124,6 +124,32 @@ function buildUniquePlayerSlugMap(rows: any[]) {
     return slugById
 }
 
+function buildUniqueTeamSlugMap(rows: any[]) {
+    const rowsByBaseSlug = new Map<string, number[]>()
+
+    rows.forEach((row, index) => {
+        const overviewName = normalizeWikiKey(row.OverviewPage)
+        const teamName = normalizeWikiKey(row.Name)
+        const baseSlug = slugify(overviewName || teamName || row._pageID)
+        const indexes = rowsByBaseSlug.get(baseSlug) ?? []
+        indexes.push(index)
+        rowsByBaseSlug.set(baseSlug, indexes)
+    })
+
+    const slugById = new Map<number, string>()
+
+    for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
+        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a]._pageID) - Number(rows[b]._pageID))
+        sortedIndexes.forEach((rowIndex, duplicateIndex) => {
+            const wikiId = Number(rows[rowIndex]._pageID)
+            if (!wikiId) return
+            slugById.set(wikiId, duplicateIndex === 0 ? baseSlug : `${baseSlug}-${duplicateIndex}`)
+        })
+    }
+
+    return slugById
+}
+
 function decodeHtmlEntities(str: any): string {
     if (str == null) return ''
     return String(str)
@@ -353,6 +379,7 @@ export async function runEsportsSync() {
         console.log(`[Sync] Resolving ${teamImageFilenames.length} team image URLs...`)
         const teamImageUrls = await resolveImageUrls(teamImageFilenames)
         console.log(`[Sync] Resolved ${teamImageUrls.size} team image URLs`)
+        const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
 
         const TEAM_SOCIAL_FIELDS: { field: string, platform: string, prefix?: string }[] = [
             { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
@@ -374,7 +401,7 @@ export async function runEsportsSync() {
 
                 const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
                 const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
-                const teamSlug = slugify(decodeHtmlEntities(t.OverviewPage || t.Name))
+                const teamSlug = teamSlugMap.get(wikiId) || slugify(decodeHtmlEntities(t.OverviewPage || t.Name || wikiId))
                 const disbanded = !!t.IsDisbanded
                 const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
                 const hasOrganization = !!(t.OrganizationPage && t.OrganizationPage.trim() !== '')
