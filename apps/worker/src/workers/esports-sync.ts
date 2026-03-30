@@ -69,25 +69,12 @@ function getCountryCode(country: string | null): string | null {
 
 function sleep(ms: number) { return new Promise((resolve) => setTimeout(resolve, ms)) }
 
-const TRANSLITERATE_MAP: Record<string, string> = {
-    'à':'a','á':'a','â':'a','ã':'a','ä':'a','å':'a','æ':'ae',
-    'ç':'c','è':'e','é':'e','ê':'e','ë':'e','ì':'i','í':'i','î':'i','ï':'i',
-    'ð':'d','ñ':'n','ò':'o','ó':'o','ô':'o','õ':'o','ö':'o','ø':'o',
-    'ù':'u','ú':'u','û':'u','ü':'u','ý':'y','þ':'th','ß':'ss',
-    'ğ':'g','ı':'i','ş':'s','ž':'z','č':'c','š':'s','ć':'c','đ':'d',
-    'ł':'l','ń':'n','ź':'z','ż':'z','ą':'a','ę':'e','ó':'o','ś':'s',
-    'ě':'e','ř':'r','ů':'u','ď':'d','ť':'t','ň':'n',
-    'α':'a','β':'b','γ':'g','δ':'d','ε':'e','ζ':'z','η':'e','θ':'th',
-}
-
-function transliterate(str: string): string {
-    return str.replace(/[^\x00-\x7E]/g, c => TRANSLITERATE_MAP[c] || '')
-}
-
 function slugify(name: string | number): string {
-    return transliterate(String(name).toLowerCase())
+    return String(name)
+        .normalize('NFKC')
+        .toLowerCase()
         .replace(/&/g, '-and-')
-        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/[^\p{L}\p{N}]+/gu, '-')
         .replace(/^-+|-+$/g, '')
 }
 
