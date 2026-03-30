@@ -1,5 +1,5 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
-import { eq, and, desc, sql, count as countFn, inArray, type SQL } from 'drizzle-orm'
+import { eq, and, desc, sql, count as countFn, inArray, type SQL, isNull } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole } from '../lib/utils.ts'
 
@@ -7,7 +7,7 @@ export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
     const offset = (Number(filters.page || 1) - 1) * limit
 
-    const conditions: SQL[] = []
+    const conditions: SQL[] = [eq(players.isRetired, false), isNull(players.deathdate)]
 
     if (filters.championId) {
         conditions.push(eq(matchInfo.championId, Number(filters.championId)))
@@ -154,7 +154,10 @@ export async function getProbuildDetail(matchId: string) {
             .from(matchInfo)
             .leftJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .leftJoin(players, eq(summoners.playerId, players.id))
-            .where(eq(matchInfo.matchListId, match.id)),
+            .where(and(
+                eq(matchInfo.matchListId, match.id),
+                sql`(${players.id} IS NULL OR (${players.isRetired} = false AND ${players.deathdate} IS NULL))`,
+            )),
         db
             .select({
                 teamId: teamMatchInfo.teamId,

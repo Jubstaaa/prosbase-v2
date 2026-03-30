@@ -567,7 +567,7 @@ export function DashboardPlayersPage() {
                     setMergeTargetOption(null)
                 }}
                 title="Merge into Fandom Player"
-                description="Moves summoners to the fandom player, deletes the manual record, and gives the fandom player the manual slug."
+                description="Moves summoners to the fandom player and deletes the manual record. The fandom player keeps its own slug and fandom data."
                 size="md"
                 footer={(
                     <>
@@ -588,7 +588,7 @@ export function DashboardPlayersPage() {
                     <label className={dashboardLabelClass}>Fandom Player</label>
                     <AsyncSelect
                         queryKey="dashboard-manual-player-merge-target"
-                        placeholder="Search fandom player..."
+                        placeholder="Find fandom player..."
                         value={mergeTargetId}
                         selectedOptions={mergeTargetOption ? [mergeTargetOption] : []}
                         onChange={(value, option) => {

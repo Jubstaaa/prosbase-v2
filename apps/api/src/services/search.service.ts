@@ -1,6 +1,6 @@
 import { db } from '@prosbase/db'
 import { players, teams, playerNationalities } from '@prosbase/db'
-import { and, eq, ilike, or } from 'drizzle-orm'
+import { and, eq, ilike, or, isNull } from 'drizzle-orm'
 
 export async function search(query: string, limit = 10) {
     const pattern = `%${query}%`
@@ -10,6 +10,7 @@ export async function search(query: string, limit = 10) {
             where: and(
                 ilike(players.rosterName, pattern),
                 eq(players.isRetired, false),
+                isNull(players.deathdate),
             ),
             limit,
             with: {

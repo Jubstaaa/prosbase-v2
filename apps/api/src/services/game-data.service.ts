@@ -9,7 +9,7 @@ import {
     splits,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
-import { eq, and, asc, desc, inArray, sql, count, ilike } from 'drizzle-orm'
+import { eq, and, asc, desc, inArray, sql, count, ilike, isNull } from 'drizzle-orm'
 
 export async function getRanks() {
     return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
@@ -241,6 +241,8 @@ export async function getLeagueBySlug(slug: string) {
         .where(and(
             eq(teamLeagues.leagueId, league[0].id),
             eq(teams.isDisbanded, false),
+            eq(players.isRetired, false),
+            isNull(players.deathdate),
         ))
         .orderBy(players.id, desc(rankScore), desc(summoners.leaguePoints))
 
@@ -316,7 +318,11 @@ export async function getTeamBySlug(slug: string) {
             photo: players.photo,
         })
         .from(players)
-        .where(eq(players.teamId, team[0].id))
+        .where(and(
+            eq(players.teamId, team[0].id),
+            eq(players.isRetired, false),
+            isNull(players.deathdate),
+        ))
 
     const playerIds = teamPlayers.map(p => p.id)
     const rankScore = sql<number>`CASE

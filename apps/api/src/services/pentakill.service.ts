@@ -1,13 +1,13 @@
 import { db } from '@prosbase/db'
 import { matchInfo, matchList, summoners, players } from '@prosbase/db'
-import { eq, gte, desc, ilike, and, count as countFn } from 'drizzle-orm'
+import { eq, gte, desc, ilike, and, count as countFn, isNull } from 'drizzle-orm'
 
 export async function getPentakills(filters: {
     search?: string
     limit: number
     offset: number
 }) {
-    const conditions = [gte(matchInfo.pentaKills, 1)]
+    const conditions = [gte(matchInfo.pentaKills, 1), eq(players.isRetired, false), isNull(players.deathdate)]
 
     if (filters.search) {
         conditions.push(ilike(summoners.gameName, `%${filters.search}%`))

@@ -9,6 +9,7 @@ export const players = pgTable('players', {
     rosterName: varchar('roster_name', { length: 255 }),
     slug: varchar('slug', { length: 100 }).notNull(),
     birthdate: date('birthdate'),
+    deathdate: date('deathdate'),
     role: varchar('role', { length: 25 }),
     teamId: integer('team_id').references(() => teams.id),
     photo: varchar('photo', { length: 512 }),

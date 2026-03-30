@@ -8,8 +8,12 @@ import {
     splits,
     summonerArchives,
 } from '@prosbase/db'
-import { eq, and, count, sql, desc, inArray, isNotNull, type SQL } from 'drizzle-orm'
+import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
+
+function visiblePlayerCondition() {
+    return and(isNull(players.deathdate), eq(players.isRetired, false))
+}
 
 const TIER_SCORES: Record<string, number> = {
     UNRANKED: 0,
@@ -83,7 +87,7 @@ const LEADERBOARD_RANK_SCORE = sql<number>`CASE
 END`
 
 async function getPlacementRows(region?: string | null) {
-    const conditions: SQL[] = [isNotNull(summoners.playerId)]
+    const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate), eq(players.isRetired, false)]
 
     if (region) {
         conditions.push(eq(summoners.region, region))
@@ -151,7 +155,7 @@ function findPlacement(
 
 export async function getPlayerBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: eq(players.slug, slug),
+        where: and(eq(players.slug, slug), visiblePlayerCondition()),
         with: {
             team: true,
             nationalities: true,
@@ -205,7 +209,7 @@ export async function getPlayerBySlug(slug: string) {
 
 export async function getPlayerOverviewBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: eq(players.slug, slug),
+        where: and(eq(players.slug, slug), visiblePlayerCondition()),
         with: {
             nationalities: true,
         },
@@ -417,7 +421,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
 
 export async function getPlayerPentakillsBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: eq(players.slug, slug),
+        where: and(eq(players.slug, slug), visiblePlayerCondition()),
         columns: {
             id: true,
         },
@@ -447,7 +451,7 @@ export async function getPlayers(filters: any) {
     const limit = Number(filters.limit) || 20
     const offset = Number(filters.offset) || 0
 
-    const conditions = []
+    const conditions = [visiblePlayerCondition()]
 
     if (filters.role) {
         conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
@@ -523,7 +527,7 @@ export async function getPlayers(filters: any) {
 
 export async function getPlayerRecords(slug: string) {
     const player = await db.query.players.findFirst({
-        where: eq(players.slug, slug),
+        where: and(eq(players.slug, slug), visiblePlayerCondition()),
     })
     if (!player) return null
 

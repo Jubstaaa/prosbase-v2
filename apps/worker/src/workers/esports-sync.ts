@@ -531,7 +531,7 @@ export async function runPlayerSync() {
 
     const playerRows = await cargoExportAll(
         'Players',
-        '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+        '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
     const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
@@ -578,6 +578,7 @@ export async function runPlayerSync() {
                 teamId,
                 isRetired: retired,
                 birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
             }).onConflictDoUpdate({
                 target: players.id,
                 set: {
@@ -590,6 +591,7 @@ export async function runPlayerSync() {
                     teamId,
                     isRetired: retired,
                     birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                    deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
                     updatedAt: new Date(),
                 },
             })
@@ -799,7 +801,7 @@ export async function runEsportsSync() {
         console.log('[Sync] Fetching players...')
         const playerRows = await cargoExportAll(
             'Players',
-            '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+            '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
         const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
@@ -844,6 +846,7 @@ export async function runEsportsSync() {
                     teamId,
                     isRetired: retired,
                     birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                    deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
                 }).onConflictDoUpdate({
                     target: players.id,
                     set: {
@@ -853,6 +856,7 @@ export async function runEsportsSync() {
                         role: p.Role?.toUpperCase() || null, photo, teamId,
                         isRetired: retired,
                         birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                        deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
                         updatedAt: new Date(),
                     },
                 })
