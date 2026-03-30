@@ -16,6 +16,7 @@ import { LiveGamePanel } from '@/components/live-game-panel.tsx'
 import { PlayerProbuilds } from '@/components/player-probuilds.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
 type PlayerTab = 'overview' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -44,7 +45,7 @@ export function PlayerPage() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<PlayerTab>('overview')
 
-    const { data: player, isLoading, isError } = useQuery({
+    const { data: player, isLoading, isError, error } = useQuery({
         queryKey: ['player', slug],
         queryFn: () => api.player(slug!),
         enabled: !!slug,
@@ -86,6 +87,7 @@ export function PlayerPage() {
     }, [activeTab, hasSummoners])
 
     if (isLoading) return <Loading />
+    if ((error as { status?: number } | null)?.status === 404) return <NotFoundPage />
     if (isError || !player) return <ErrorMessage />
 
     const visibleTabs = TABS.filter((tab) => {

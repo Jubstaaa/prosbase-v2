@@ -1,6 +1,6 @@
 import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
 import { Button } from '@heroui/react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
@@ -103,21 +103,20 @@ export function DashboardPlayersPage() {
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
 
-    const { data, isLoading, refetch } = useInfiniteQuery({
+    const { data, isLoading, refetch } = useQuery({
         queryKey: ['dashboard-manual-players', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) => adminApi.getManualPlayers({
-            page: Number(pageParam),
+        queryFn: () => adminApi.getManualPlayers({
+            page: 1,
             limit: 20,
             search: debouncedSearch || undefined,
         }),
-        initialPageParam: 1,
     })
 
     const players: ManualPlayer[] = useMemo(
-        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
+        () => data?.data ?? [],
         [data],
     )
-    const total = data?.pages[0]?.pagination?.total ?? 0
+    const total = data?.pagination?.total ?? 0
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -254,6 +253,8 @@ export function DashboardPlayersPage() {
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
+                ) : players.length === 0 ? (
+                    <div className="py-12 text-center text-white/50">No manual players yet</div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (

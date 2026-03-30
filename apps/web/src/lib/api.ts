@@ -25,7 +25,9 @@ async function fetchJson(url: string, init?: RequestInit) {
     const data = await res.json()
 
     if (!res.ok) {
-        throw new Error(data?.error || `Request failed with status ${res.status}`)
+        const error = new Error(data?.error || `Request failed with status ${res.status}`) as Error & { status?: number }
+        error.status = res.status
+        throw error
     }
 
     return data
@@ -277,10 +279,10 @@ export const api = {
         const q = toQueryString(params)
         return fetch(`${API_URL}/players?${q}`).then(res => res.json())
     },
-    player: (slug: string) => fetch(`${API_URL}/players/${slug}`).then(res => res.json()),
-    playerOverview: (slug: string) => fetch(`${API_URL}/players/${slug}/overview`).then(res => res.json()),
-    playerPentakills: (slug: string) => fetch(`${API_URL}/players/${slug}/pentakills`).then(res => res.json()),
-    playerRecords: (slug: string) => fetch(`${API_URL}/players/${slug}/records`).then(res => res.json()),
+    player: (slug: string) => fetchJson(`${API_URL}/players/${slug}`),
+    playerOverview: (slug: string) => fetchJson(`${API_URL}/players/${slug}/overview`),
+    playerPentakills: (slug: string) => fetchJson(`${API_URL}/players/${slug}/pentakills`),
+    playerRecords: (slug: string) => fetchJson(`${API_URL}/players/${slug}/records`),
 
     // Teams & Leagues
     leagues: (params?: any) => {
