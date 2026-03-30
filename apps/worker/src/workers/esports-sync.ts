@@ -333,6 +333,310 @@ const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }
     { field: 'LinkedIn', platform: 'LINKEDIN' },
 ]
 
+const TEAM_SOCIAL_FIELDS: { field: string, platform: string, prefix?: string }[] = [
+    { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
+    { field: 'Youtube', platform: 'YOUTUBE' },
+    { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
+    { field: 'Instagram', platform: 'INSTAGRAM', prefix: 'https://instagram.com/' },
+    { field: 'Bluesky', platform: 'BLUESKY', prefix: 'https://bsky.app/profile/' },
+    { field: 'Discord', platform: 'DISCORD' },
+    { field: 'Subreddit', platform: 'REDDIT', prefix: 'https://reddit.com/r/' },
+    { field: 'Website', platform: 'WEBSITE' },
+    { field: 'KICK', platform: 'KICK', prefix: 'https://kick.com/' },
+]
+
+async function loadLeagueNameToIdMap() {
+    const rows = await db.select({ id: leagues.id, name: leagues.name }).from(leagues)
+    const map = new Map<string, number>()
+    for (const row of rows) map.set(row.name, row.id)
+    return map
+}
+
+async function loadTeamNameToIdMap() {
+    const rows = await db.select({ id: teams.id, name: teams.name }).from(teams)
+    const map = new Map<string, number>()
+    for (const row of rows) map.set(row.name, row.id)
+    return map
+}
+
+export async function runLeagueSync() {
+    console.log('[Sync:Leagues] START')
+    const leagueRows = await cargoExportAll(
+        'Leagues',
+        '_pageID,League,League_Short,Region,Level,IsOfficial',
+    )
+
+    let synced = 0
+    for (const l of leagueRows) {
+        try {
+            const name = l.League
+            const short = l['League Short'] || null
+            const region = l.Region || null
+            const level = l.Level || null
+            const isOfficial = !!l.IsOfficial
+            await db.insert(leagues).values({
+                name,
+                shortName: short,
+                slug: slugify(short || name),
+                regionCode: getRegionCode(region),
+                level,
+                isOfficial,
+            }).onConflictDoUpdate({
+                target: leagues.name,
+                set: {
+                    shortName: short,
+                    slug: slugify(short || name),
+                    regionCode: getRegionCode(region),
+                    level,
+                    isOfficial,
+                    updatedAt: new Date(),
+                },
+            })
+            synced++
+        } catch (err: any) {
+            console.error(`[Sync:Leagues] League error "${l.League}":`, err.message?.substring(0, 100))
+        }
+    }
+
+    console.log(`[Sync:Leagues] ${synced} leagues synced`)
+}
+
+export async function runTeamSync() {
+    console.log('[Sync:Teams] START')
+    const teamRows = await cargoExportAll(
+        'Teams',
+        '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Youtube,Facebook,Instagram,Bluesky,Discord,Subreddit,Website,KICK',
+    )
+
+    const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean) as string[]
+    console.log(`[Sync:Teams] Resolving ${teamImageFilenames.length} team image URLs...`)
+    const teamImageUrls = await resolveImageUrls(teamImageFilenames)
+    console.log(`[Sync:Teams] Resolved ${teamImageUrls.size} team image URLs`)
+    const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
+
+    let synced = 0
+    for (const t of teamRows) {
+        try {
+            const wikiId = Number(t._pageID)
+            if (!wikiId) continue
+
+            const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
+            const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
+            const teamSlug = teamSlugMap.get(wikiId) || slugify(decodeHtmlEntities(t.OverviewPage || t.Name || wikiId))
+            const disbanded = !!t.IsDisbanded
+            const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
+            const hasOrganization = !!(t.OrganizationPage && t.OrganizationPage.trim() !== '')
+            const teamName = decodeHtmlEntities(t.Name)
+            const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
+
+            await db.insert(teams).values({
+                id: wikiId,
+                name: teamName,
+                shortName: teamShortName,
+                slug: teamSlug,
+                logo,
+                regionCode: getRegionCode(t.Region),
+                isDisbanded: disbanded,
+                isRenamed: renamed,
+                hasOrganization,
+            }).onConflictDoUpdate({
+                target: teams.id,
+                set: {
+                    name: teamName,
+                    shortName: teamShortName,
+                    slug: teamSlug,
+                    logo,
+                    regionCode: getRegionCode(t.Region),
+                    isDisbanded: disbanded,
+                    isRenamed: renamed,
+                    hasOrganization,
+                    updatedAt: new Date(),
+                },
+            })
+
+            for (const sf of TEAM_SOCIAL_FIELDS) {
+                const val = t[sf.field]
+                if (!val || val === '') continue
+                const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                try {
+                    await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: sf.platform, link })
+                        .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
+                } catch {}
+            }
+
+            const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
+            await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
+                .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
+
+            synced++
+        } catch (err: any) {
+            console.error(`[Sync:Teams] Team error "${t.Name}"`)
+            console.error(err?.stack || err?.message || err)
+            if (err?.cause) console.error('[Sync:Teams] Team error cause:', err.cause)
+        }
+    }
+
+    console.log(`[Sync:Teams] ${synced} teams synced`)
+}
+
+export async function runTeamLeagueSync() {
+    console.log('[Sync:TeamLeagues] START')
+    const leagueNameToId = await loadLeagueNameToIdMap()
+    const teamNameToId = await loadTeamNameToIdMap()
+    const rosterRows = await cargoExportAll(
+        'TournamentRosters,Tournaments',
+        'TournamentRosters.Team=Team,Tournaments.League=League',
+        undefined,
+        'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
+    )
+
+    let linkedCount = 0
+    const seenPairs = new Set<string>()
+    for (let index = 0; index < rosterRows.length; index++) {
+        const r = rosterRows[index]
+        if (index > 0 && index % 5000 === 0) {
+            console.log(`[Sync:TeamLeagues] Progress ${index}/${rosterRows.length}, ${linkedCount} linked`)
+        }
+        if (!r.Team || !r.League) continue
+        const teamId = teamNameToId.get(r.Team)
+        const leagueId = leagueNameToId.get(r.League)
+        if (!teamId || !leagueId) continue
+
+        const key = `${teamId}-${leagueId}`
+        if (seenPairs.has(key)) continue
+        seenPairs.add(key)
+
+        try {
+            await db.insert(teamLeagues).values({ teamId, leagueId }).onConflictDoNothing()
+            linkedCount++
+        } catch {}
+    }
+
+    console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
+}
+
+export async function runPlayerSync() {
+    console.log('[Sync:Players] START')
+    const teamNameToId = await loadTeamNameToIdMap()
+
+    const playerImageRows = await cargoExportAll(
+        'PlayerImages',
+        'FileName,Link',
+        'IsProfileImage=1',
+    )
+    console.log(`[Sync:Players] Processing ${playerImageRows.length} player image rows...`)
+    const playerPhotoMap = await buildPlayerPhotoMap(playerImageRows)
+    console.log(`[Sync:Players] ${playerPhotoMap.size} player photo URLs generated`)
+
+    const playerRows = await cargoExportAll(
+        'Players',
+        'ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
+    )
+    console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
+    const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
+
+    let processed = 0
+    for (let index = 0; index < playerRows.length; index++) {
+        const p = playerRows[index]
+        if (index > 0 && index % 1000 === 0) {
+            console.log(`[Sync:Players] Progress ${index}/${playerRows.length}, ${processed} synced`)
+        }
+        try {
+            const wikiId = Number(p.ID)
+            if (!wikiId) continue
+
+            const teamId = teamNameToId.get(p.Team) || null
+            const realName = p.Name ? decodeHtmlEntities(p.Name) : null
+            const wikiPageName = normalizeWikiKey(p._pageName)
+            const overviewName = normalizeWikiKey(p.OverviewPage)
+            const playerFieldName = normalizeWikiKey(p.Player)
+            const rosterName = overviewName || playerFieldName
+            const playerSlug = playerSlugMap.get(wikiId) || slugify(overviewName || wikiPageName || playerFieldName || wikiId)
+            const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
+            const photo =
+                playerPhotoMap.get(overviewName)
+                || playerPhotoMap.get(wikiPageName)
+                || playerPhotoMap.get(playerFieldName)
+                || playerPhotoMap.get(rosterName)
+                || playerPhotoMap.get(slugify(overviewName))
+                || playerPhotoMap.get(slugify(wikiPageName))
+                || playerPhotoMap.get(slugify(playerFieldName))
+                || playerPhotoMap.get(slugify(rosterName))
+                || (fallbackImageFile ? wikiImageUrl(fallbackImageFile) : null)
+
+            const retired = !!p.IsRetired
+            await db.insert(players).values({
+                id: wikiId,
+                source: 'fandom',
+                rosterName,
+                realName,
+                slug: playerSlug,
+                role: p.Role?.toUpperCase() || null,
+                photo,
+                teamId,
+                isRetired: retired,
+                birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+            }).onConflictDoUpdate({
+                target: players.id,
+                set: {
+                    source: 'fandom',
+                    rosterName,
+                    realName,
+                    slug: playerSlug,
+                    role: p.Role?.toUpperCase() || null,
+                    photo,
+                    teamId,
+                    isRetired: retired,
+                    birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                    updatedAt: new Date(),
+                },
+            })
+
+            const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])
+            const countryCandidates = [...nationalityValues, p.Country]
+                .filter((value: string) => value && String(value).trim() !== '')
+                .map((value: string) => String(value).trim())
+
+            const uniqueCountryCodes = new Set<string>()
+            for (const country of countryCandidates) {
+                const code = getCountryCode(country)
+                if (code) uniqueCountryCodes.add(code)
+            }
+
+            for (const countryCode of uniqueCountryCodes) {
+                await db.insert(playerNationalities).values({ playerId: wikiId, countryCode }).onConflictDoNothing()
+            }
+
+            for (const sf of SOCIAL_FIELDS) {
+                const val = p[sf.field]
+                if (!val || val === '') continue
+                const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                const platform = sf.platform || detectStreamPlatform(link)
+                try {
+                    await db.insert(playerSocialLinks).values({ playerId: wikiId, platform, link })
+                        .onConflictDoUpdate({ target: [playerSocialLinks.playerId, playerSocialLinks.platform], set: { link } })
+                } catch {}
+            }
+
+            if (wikiPageName) {
+                const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(wikiPageName)}`
+                try {
+                    await db.insert(playerSocialLinks).values({ playerId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
+                        .onConflictDoUpdate({ target: [playerSocialLinks.playerId, playerSocialLinks.platform], set: { link: leaguepediaLink } })
+                } catch {}
+            }
+
+            processed++
+        } catch (err: any) {
+            console.error(`[Sync:Players] Player error "${p.Player}"`)
+            console.error(err?.stack || err?.message || err)
+            if (err?.cause) console.error('[Sync:Players] Player error cause:', err.cause)
+        }
+    }
+
+    console.log(`[Sync:Players] ${processed} players synced`)
+}
+
 export async function runEsportsSync() {
         console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
         console.log('[Sync] STARTING FULL ESPORTS SYNC (CargoExport)')
@@ -602,27 +906,44 @@ export async function runEsportsSync() {
         console.log('[Sync] ESPORTS SYNC COMPLETED')
 }
 
-let esportsSyncRunning = false
+const esportsSyncRunning = {
+    leagues: false,
+    teams: false,
+    teamLeagues: false,
+    players: false,
+}
 
-export function startEsportsSyncLoop() {
+function startNamedLoop(
+    name: keyof typeof esportsSyncRunning,
+    startupDelayMs: number,
+    intervalMs: number,
+    runner: () => Promise<void>,
+) {
     const run = async (reason: string) => {
-        if (esportsSyncRunning) {
-            console.log(`[esports-sync-loop] Skip ${reason}, sync already running`)
+        if (esportsSyncRunning[name]) {
+            console.log(`[esports-sync:${name}] Skip ${reason}, sync already running`)
             return
         }
 
-        esportsSyncRunning = true
-        console.log(`[esports-sync-loop] Triggered: ${reason}`)
+        esportsSyncRunning[name] = true
+        console.log(`[esports-sync:${name}] Triggered: ${reason}`)
         try {
-            await runEsportsSync()
+            await runner()
         } catch (err: any) {
-            console.error('[esports-sync-loop] Sync failed')
+            console.error(`[esports-sync:${name}] Sync failed`)
             console.error(err?.stack || err?.message || err)
         } finally {
-            esportsSyncRunning = false
+            esportsSyncRunning[name] = false
         }
     }
 
-    setTimeout(() => void run('startup'), 5000)
-    setInterval(() => void run('24h interval'), 24 * 60 * 60 * 1000)
+    setTimeout(() => void run('startup'), startupDelayMs)
+    setInterval(() => void run('24h interval'), intervalMs)
+}
+
+export function startEsportsSyncLoop() {
+    startNamedLoop('leagues', 5_000, 24 * 60 * 60 * 1000, runLeagueSync)
+    startNamedLoop('teams', 20_000, 24 * 60 * 60 * 1000, runTeamSync)
+    startNamedLoop('teamLeagues', 35_000, 24 * 60 * 60 * 1000, runTeamLeagueSync)
+    startNamedLoop('players', 50_000, 24 * 60 * 60 * 1000, runPlayerSync)
 }
