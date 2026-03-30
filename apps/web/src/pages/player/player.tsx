@@ -409,7 +409,6 @@ function OverviewSummaryCard({
                     <div className="min-w-0">
                         <div className="text-xl font-bold truncate">
                             {player.rosterName}
-                            {player.realName ? ` (${player.realName})` : ''}
                         </div>
                         <div className="text-xs font-medium tracking-wide uppercase text-white/55">
                             Player Ranked Overview
