@@ -139,14 +139,14 @@ function findPlacement(
     playerId: number,
     filters: { role?: string | null; countryCode?: string | null } = {},
 ) {
-    const match = rows.find((row) => {
-        if (row.playerId !== playerId) return false
+    const filteredRows = rows.filter((row) => {
         if (filters.role && row.role !== filters.role.toLowerCase()) return false
         if (filters.countryCode && !row.countryCodes.includes(filters.countryCode)) return false
         return true
     })
 
-    return match?.placement ?? null
+    const placement = filteredRows.findIndex((row) => row.playerId === playerId)
+    return placement === -1 ? null : placement + 1
 }
 
 export async function getPlayerBySlug(slug: string) {
