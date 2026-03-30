@@ -607,19 +607,7 @@ adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
             .set({ playerId: targetPlayer.id, updatedAt: new Date() })
             .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
 
-        if (manualPlayer.slug !== targetPlayer.slug) {
-            await tx.update(players)
-                .set({ slug: `${targetPlayer.slug}-merge-${targetPlayer.id}`, updatedAt: new Date() })
-                .where(eq(players.id, targetPlayer.id))
-        }
-
         await tx.delete(players).where(eq(players.id, manualPlayer.id))
-
-        if (manualPlayer.slug !== targetPlayer.slug) {
-            await tx.update(players)
-                .set({ slug: manualPlayer.slug, updatedAt: new Date() })
-                .where(eq(players.id, targetPlayer.id))
-        }
     })
 
     return c.json({ success: true })
