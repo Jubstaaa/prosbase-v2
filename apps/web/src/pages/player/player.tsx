@@ -339,6 +339,7 @@ function PlayerOverviewTab({ player, overview, streamSource }: { player: any; ov
                             sortedAccounts={sortedAccounts}
                             selectedSummoner={selectedSummoner}
                             selectedAccount={selectedAccount}
+                            ddragonVersion={ddragonVersion}
                             onSelectAccount={setSelectedAccountId}
                         />
                     </div>
@@ -360,6 +361,7 @@ function OverviewSummaryCard({
     sortedAccounts,
     selectedSummoner,
     selectedAccount,
+    ddragonVersion,
     onSelectAccount,
 }: {
     player: any
@@ -367,6 +369,7 @@ function OverviewSummaryCard({
     sortedAccounts: any[]
     selectedSummoner?: any
     selectedAccount?: any
+    ddragonVersion?: string
     onSelectAccount: (accountId: string) => void
 }) {
     const summary = overview?.summary
