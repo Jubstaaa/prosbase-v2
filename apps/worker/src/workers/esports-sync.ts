@@ -102,9 +102,9 @@ function buildUniquePlayerSlugMap(rows: any[]) {
     const rowsByBaseSlug = new Map<string, number[]>()
 
     rows.forEach((row, index) => {
-        const overviewName = normalizeWikiKey(row.OverviewPage)
         const playerFieldName = normalizeWikiKey(row.Player)
-        const baseSlug = slugify(overviewName || playerFieldName || row._pageID)
+        const overviewName = normalizeWikiKey(row.OverviewPage)
+        const baseSlug = slugify(playerFieldName || overviewName || row.ID || row._pageID)
         const indexes = rowsByBaseSlug.get(baseSlug) ?? []
         indexes.push(index)
         rowsByBaseSlug.set(baseSlug, indexes)
@@ -113,7 +113,12 @@ function buildUniquePlayerSlugMap(rows: any[]) {
     const slugById = new Map<number, string>()
 
     for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
-        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a]._pageID) - Number(rows[b]._pageID))
+        const sortedIndexes = [...indexes].sort((a, b) => {
+            const legacyA = Number(rows[a].ID)
+            const legacyB = Number(rows[b].ID)
+            if (Number.isFinite(legacyA) && Number.isFinite(legacyB) && legacyA !== legacyB) return legacyA - legacyB
+            return Number(rows[a]._pageID) - Number(rows[b]._pageID)
+        })
         sortedIndexes.forEach((rowIndex, duplicateIndex) => {
             const wikiId = Number(rows[rowIndex]._pageID)
             if (!wikiId) return
@@ -550,8 +555,8 @@ export async function runPlayerSync() {
             const wikiPageName = normalizeWikiKey(p._pageName)
             const overviewName = normalizeWikiKey(p.OverviewPage)
             const playerFieldName = normalizeWikiKey(p.Player)
-            const rosterName = overviewName || playerFieldName
-            const playerSlug = playerSlugMap.get(wikiId) || slugify(overviewName || wikiPageName || playerFieldName || wikiId)
+            const rosterName = playerFieldName || overviewName
+            const playerSlug = playerSlugMap.get(wikiId) || slugify(playerFieldName || overviewName || wikiPageName || p.ID || wikiId)
             const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
             const photo =
                 playerPhotoMap.get(overviewName)
@@ -817,8 +822,8 @@ export async function runEsportsSync() {
                 const wikiPageName = normalizeWikiKey(p._pageName)
                 const overviewName = normalizeWikiKey(p.OverviewPage)
                 const playerFieldName = normalizeWikiKey(p.Player)
-                const rosterName = overviewName || playerFieldName
-                const playerSlug = playerSlugMap.get(wikiId) || slugify(overviewName || wikiPageName || playerFieldName || wikiId)
+                const rosterName = playerFieldName || overviewName
+                const playerSlug = playerSlugMap.get(wikiId) || slugify(playerFieldName || overviewName || wikiPageName || p.ID || wikiId)
                 const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
                 const photo =
                     playerPhotoMap.get(overviewName)
