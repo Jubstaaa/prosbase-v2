@@ -133,23 +133,23 @@ fn launch_spectator(
     game_id: u64,
 ) -> Result<String, String> {
     let spectator_host = match platform_id.to_lowercase().as_str() {
-        "euw1" => "spectator-consumer.euw1.lol.pvp.net",
-        "eun1" => "spectator-consumer.eun1.lol.pvp.net",
-        "na1" => "spectator-consumer.na1.lol.pvp.net",
-        "kr" => "spectator-consumer.kr.lol.pvp.net",
-        "br1" => "spectator-consumer.br1.lol.pvp.net",
-        "la1" => "spectator-consumer.la1.lol.pvp.net",
-        "la2" => "spectator-consumer.la2.lol.pvp.net",
-        "oc1" => "spectator-consumer.oc1.lol.pvp.net",
-        "tr1" => "spectator-consumer.tr1.lol.pvp.net",
-        "ru" => "spectator-consumer.ru.lol.pvp.net",
-        "jp1" => "spectator-consumer.jp1.lol.pvp.net",
-        "ph2" => "spectator-consumer.ph2.lol.pvp.net",
-        "sg2" => "spectator-consumer.sg2.lol.pvp.net",
-        "th2" => "spectator-consumer.th2.lol.pvp.net",
-        "tw2" => "spectator-consumer.tw2.lol.pvp.net",
-        "vn2" => "spectator-consumer.vn2.lol.pvp.net",
-        _ => "spectator-consumer.euw1.lol.pvp.net",
+        "euw1" => "spectator.euw1.lol.pvp.net",
+        "eun1" => "spectator.eun1.lol.pvp.net",
+        "na1" => "spectator.na1.lol.pvp.net",
+        "kr" => "spectator.kr.lol.pvp.net",
+        "br1" => "spectator.br1.lol.pvp.net",
+        "la1" => "spectator.la1.lol.pvp.net",
+        "la2" => "spectator.la2.lol.pvp.net",
+        "oc1" => "spectator.oc1.lol.pvp.net",
+        "tr1" => "spectator.tr1.lol.pvp.net",
+        "ru" => "spectator.ru.lol.pvp.net",
+        "jp1" => "spectator.jp1.lol.pvp.net",
+        "ph2" => "spectator.ph2.lol.pvp.net",
+        "sg2" => "spectator.sg2.lol.pvp.net",
+        "th2" => "spectator.th2.lol.pvp.net",
+        "tw2" => "spectator.tw2.lol.pvp.net",
+        "vn2" => "spectator.vn2.lol.pvp.net",
+        _ => "spectator.euw1.lol.pvp.net",
     };
 
     let spectator_arg = format!(
@@ -157,19 +157,16 @@ fn launch_spectator(
         spectator_host, encryption_key, game_id, platform_id.to_uppercase()
     );
 
-    // macOS: run from Game directory, single string arg
+    // macOS: run from Game directory with riot_launched env, UseRads and GameBaseDir
     #[cfg(target_os = "macos")]
     {
-        let game_dir = std::path::Path::new(&lol_path)
-            .parent()
-            .and_then(|p| p.parent())
-            .and_then(|p| p.parent())
-            .and_then(|p| p.parent())
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game"));
+        let game_dir = std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game");
 
-        let result = Command::new(&lol_path)
+        let result = Command::new("./LeagueofLegends.app/Contents/MacOS/LeagueofLegends")
             .arg(&spectator_arg)
+            .arg("-UseRads")
+            .arg("-GameBaseDir=..")
+            .env("riot_launched", "true")
             .current_dir(&game_dir)
             .spawn();
 
