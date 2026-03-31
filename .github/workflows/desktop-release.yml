@@ -6,23 +6,9 @@ on:
             - 'desktop-v*'
 
 jobs:
-    build:
-        strategy:
-            fail-fast: false
-            matrix:
-                include:
-                    - platform: macos-latest
-                      target: aarch64-apple-darwin
-                      name: macOS (Apple Silicon)
-                    - platform: macos-latest
-                      target: x86_64-apple-darwin
-                      name: macOS (Intel)
-                    - platform: windows-latest
-                      target: x86_64-pc-windows-msvc
-                      name: Windows
-
-        runs-on: ${{ matrix.platform }}
-        name: Build ${{ matrix.name }}
+    build-windows:
+        runs-on: windows-latest
+        name: Build Windows
 
         steps:
             - uses: actions/checkout@v4
@@ -34,8 +20,6 @@ jobs:
 
             - name: Setup Rust
               uses: dtolnay/rust-toolchain@stable
-              with:
-                  targets: ${{ matrix.target }}
 
             - name: Rust cache
               uses: swatinem/rust-cache@v2
@@ -56,13 +40,10 @@ jobs:
                   releaseBody: |
                       ## PROSBASE Stream Manager ${{ github.ref_name }}
 
-                      ### Downloads
-                      - **macOS (Apple Silicon)**: `.dmg` file
-                      - **macOS (Intel)**: `.dmg` file
-                      - **Windows**: `.msi` installer
+                      ### Download
+                      - **Windows**: `.msi` installer + `.exe` setup
 
-                      ### What's new
-                      See [commits](https://github.com/${{ github.repository }}/commits/${{ github.ref_name }}) for changes.
+                      ### Changelog
+                      See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/apps/desktop/CHANGELOG.md) for details.
                   releaseDraft: false
                   prerelease: false
-                  args: --target ${{ matrix.target }}

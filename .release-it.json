@@ -1,0 +1,22 @@
+{
+    "git": {
+        "commitMessage": "chore: release desktop v${version}",
+        "tagName": "desktop-v${version}",
+        "tagAnnotation": "PROSBASE Stream Manager v${version}"
+    },
+    "github": {
+        "release": false
+    },
+    "npm": {
+        "publish": false
+    },
+    "hooks": {
+        "before:bump": "node scripts/bump-desktop-version.mjs ${version}"
+    },
+    "plugins": {
+        "@release-it/conventional-changelog": {
+            "preset": "conventionalcommits",
+            "infile": "apps/desktop/CHANGELOG.md"
+        }
+    }
+}
