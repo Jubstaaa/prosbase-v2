@@ -25,6 +25,7 @@ export function App() {
     const gameMonitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
     const currentGameOptionRef = useRef<PollOption | null>(null)
+    const activeGamesRef = useRef<any[]>([])
 
     const addLog = useCallback((msg: string) => {
         const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -80,12 +81,12 @@ export function App() {
             case 'poll-update':
                 setPoll(event.poll)
                 if (event.poll.status === 'active') {
-                    syncOverlay({ mode: 'poll', poll: event.poll })
+                    syncOverlay({ mode: 'poll', poll: event.poll, activeGames: activeGamesRef.current })
                 }
                 break
             case 'poll-ended':
                 setPoll(event.poll)
-                syncOverlay({ mode: 'poll', poll: event.poll })
+                syncOverlay({ mode: 'poll', poll: event.poll, activeGames: activeGamesRef.current })
                 break
             case 'log':
                 addLog(event.message)
@@ -215,6 +216,7 @@ export function App() {
             }
 
             addLog(`Found ${games.length} active pro game(s)`)
+            activeGamesRef.current = games
 
             const options: PollOption[] = games.slice(0, 6).map((game, i) => {
                 const playerNames = game.proPlayers.map((p: any) => p.rosterName)
