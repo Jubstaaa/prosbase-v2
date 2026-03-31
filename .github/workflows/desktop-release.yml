@@ -9,6 +9,8 @@ jobs:
     build-windows:
         runs-on: windows-latest
         name: Build Windows
+        permissions:
+            contents: write
 
         steps:
             - uses: actions/checkout@v4
@@ -30,21 +32,29 @@ jobs:
               run: bun install
 
             - name: Build Tauri app
-              uses: tauri-apps/tauri-action@v0
+              working-directory: apps/desktop
+              run: bun run tauri build
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  TAURI_SIGNING_PRIVATE_KEY: ""
+                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+
+            - name: List artifacts
+              run: |
+                  Get-ChildItem -Recurse apps/desktop/src-tauri/target/release/bundle/ -Include *.exe,*.msi | Select-Object FullName
+
+            - name: Create Release
+              uses: softprops/action-gh-release@v2
               with:
-                  projectPath: apps/desktop
-                  tauriScript: bun run tauri
-                  tagName: ${{ github.ref_name }}
-                  releaseName: 'PROSBASE Stream Manager ${{ github.ref_name }}'
-                  releaseBody: |
+                  name: 'PROSBASE Stream Manager ${{ github.ref_name }}'
+                  body: |
                       ## PROSBASE Stream Manager ${{ github.ref_name }}
 
                       ### Download
-                      - **Windows**: `.msi` installer + `.exe` setup
+                      - **Windows Installer (.exe)**: Recommended for most users
+                      - **Windows MSI (.msi)**: For system administrators
 
                       ### Changelog
-                      See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/apps/desktop/CHANGELOG.md) for details.
-                  releaseDraft: false
-                  prerelease: false
+                      See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/apps/desktop/CHANGELOG.md)
+                  files: |
+                      apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
+                      apps/desktop/src-tauri/target/release/bundle/msi/*.msi
