@@ -89,7 +89,7 @@ export function App() {
                 addLog(event.message)
                 break
         }
-    }, [addLog])
+    }, [addLog, syncOverlay])
 
     const stopGameMonitor = useCallback(() => {
         if (gameMonitorRef.current) {
