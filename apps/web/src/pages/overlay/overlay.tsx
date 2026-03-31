@@ -191,7 +191,7 @@ function PollOverlay({ poll }: { poll: PollData }) {
                     </div>
                 </div>
                 <div className="p-3 space-y-2">
-                    <p className="text-[10px] text-white/40 font-medium px-1 mb-1">Type <span className="text-brand-500 font-bold">!vote [number]</span> in chat</p>
+                    <p className="text-[10px] text-white/40 font-medium px-1 mb-1">Type <span className="text-brand-500 font-bold">!vote[number]</span> in chat (e.g. !vote1)</p>
                     {poll.options.map((option) => {
                         const pct = poll.totalVotes > 0 ? Math.round((option.votes / poll.totalVotes) * 100) : 0
                         const isWinner = isEnded && poll.winner === option.index

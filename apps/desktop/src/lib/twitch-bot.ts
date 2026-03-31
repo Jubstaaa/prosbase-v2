@@ -4,6 +4,7 @@ export interface PollOption {
     index: number
     label: string
     players: string[]
+    playerSlugs: string[]
     region: string
     gameName: string
     tagLine: string
@@ -105,11 +106,7 @@ export class TwitchStreamBot {
         }
 
         this.handler({ type: 'poll-update', poll: { ...this.poll } })
-
-        const optionList = this.poll.options
-            .map((o) => `${o.index}. ${o.label}`)
-            .join(' | ')
-        this.say(`[PROSBASE] Vote started! ${optionList} — Type !vote [number] to vote! (${duration}s)`)
+        this.handler({ type: 'log', message: `Poll started with ${options.length} options for ${duration}s` })
 
         this.pollTimer = setInterval(() => {
             if (this.poll.status !== 'active' || !this.poll.startedAt) return
@@ -123,8 +120,6 @@ export class TwitchStreamBot {
                 this.handler({ type: 'poll-update', poll: { ...this.poll } })
             }
         }, 1000)
-
-        this.handler({ type: 'log', message: `Poll started with ${options.length} options for ${duration}s` })
     }
 
     endPoll() {
@@ -138,11 +133,17 @@ export class TwitchStreamBot {
         this.poll.timeLeft = 0
         this.poll.winner = winner.index
 
-        const voteInfo = maxVotes === 0 ? 'no votes — random pick' : `${maxVotes} votes`
-        this.say(`[PROSBASE] Vote ended! Winner: #${winner.index} ${winner.label} (${voteInfo})`)
+        this.say(`Winner !: Match ${winner.index}`)
+
+        const links = winner.playerSlugs
+            .map((slug) => `https://prosbase.com/player/${slug}`)
+            .join(', ')
+        if (links) {
+            this.say(`Watch The Legends: ${links}`)
+        }
 
         this.handler({ type: 'poll-ended', poll: { ...this.poll } })
-        this.handler({ type: 'log', message: `Poll ended — winner: #${winner.index} (${voteInfo})` })
+        this.handler({ type: 'log', message: `Poll ended — winner: Match ${winner.index} (${maxVotes} votes)` })
     }
 
     resetPoll() {
@@ -158,7 +159,7 @@ export class TwitchStreamBot {
 
     private handleMessage(tags: tmi.ChatUserstate, message: string) {
         const trimmed = message.trim().toLowerCase()
-        const voteMatch = trimmed.match(/^!vote\s*(\d+)$/)
+        const voteMatch = trimmed.match(/^!vote(\d+)$/)
 
         if (!voteMatch || this.poll.status !== 'active') return
 

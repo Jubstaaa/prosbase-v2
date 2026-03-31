@@ -185,7 +185,7 @@ export function App() {
             startGameMonitor(option, cfg, authToken, bot)
 
             if (cfg.twitch_client_id && cfg.twitch_oauth) {
-                const title = `Watching: ${option.players.slice(0, 4).join(', ')}`
+                const title = `SoloQ: ${option.players.join(', ')}`
                 invoke('update_twitch_title', {
                     clientId: cfg.twitch_client_id,
                     oauthToken: cfg.twitch_oauth,
@@ -218,11 +218,13 @@ export function App() {
 
             const options: PollOption[] = games.slice(0, 6).map((game, i) => {
                 const playerNames = game.proPlayers.map((p: any) => p.rosterName)
+                const playerSlugs = game.proPlayers.map((p: any) => p.slug)
                 const firstPro = game.proPlayers[0]
                 return {
                     index: i + 1,
                     label: `${game.platformId.toUpperCase()} — ${playerNames.slice(0, 3).join(', ')}${playerNames.length > 3 ? ` +${playerNames.length - 3}` : ''}`,
                     players: playerNames,
+                    playerSlugs,
                     region: game.region,
                     gameName: firstPro.gameName,
                     tagLine: firstPro.tagLine,
