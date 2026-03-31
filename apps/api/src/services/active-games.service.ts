@@ -6,7 +6,6 @@ import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 const BATCH_SIZE = 10
 const BATCH_DELAY = 500
 const MAX_GAMES = 10
-const MAX_GAME_LENGTH = 720
 
 interface ActiveGameSummary {
     gameId: number
@@ -30,17 +29,12 @@ interface ActiveGameSummary {
     }>
 }
 
-export async function getActiveProGames(region?: string): Promise<ActiveGameSummary[]> {
-    const regionCode = region ? region.toUpperCase() : 'EUW'
-
+export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     const proSummoners = await db.query.summoners.findMany({
-        where: (s, { and, isNotNull, eq }) => and(
-            isNotNull(s.playerId),
-            eq(s.region, regionCode),
-        ),
+        where: (s, { isNotNull }) => isNotNull(s.playerId),
         with: { player: true },
         orderBy: (s, { desc }) => [desc(s.leaguePoints)],
-        limit: 100,
+        limit: 200,
     })
 
     if (proSummoners.length === 0) return []
@@ -75,7 +69,7 @@ export async function getActiveProGames(region?: string): Promise<ActiveGameSumm
                     const game = await getActiveGame(summoner.id, summoner.region)
                     if (!game) return null
                     if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
-                    if (game.gameLength <= 0 || game.gameLength >= 720) return null
+                    if (game.gameLength <= 0 || game.gameLength >= 900) return null
                     if (seenGameIds.has(game.gameId)) return null
 
                     seenGameIds.add(game.gameId)

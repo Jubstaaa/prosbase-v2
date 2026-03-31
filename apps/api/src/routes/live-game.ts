@@ -5,9 +5,8 @@ import { getActiveProGames } from '../services/active-games.service.ts'
 
 export const liveGameRoute = new Hono()
 
-liveGameRoute.get('/active', cache(30, (c) => `live:active-games:${c.req.query('region') || 'euw1'}`), async (c) => {
-    const region = c.req.query('region')
-    const games = await getActiveProGames(region)
+liveGameRoute.get('/active', cache(30, () => 'live:active-games'), async (c) => {
+    const games = await getActiveProGames()
     return c.json(games)
 })
 
