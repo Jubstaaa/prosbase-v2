@@ -35,6 +35,7 @@ jobs:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               with:
                   projectPath: apps/desktop
+                  tauriScript: bun run tauri
                   tagName: ${{ github.ref_name }}
                   releaseName: 'PROSBASE Stream Manager ${{ github.ref_name }}'
                   releaseBody: |
