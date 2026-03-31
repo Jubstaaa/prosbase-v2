@@ -75,7 +75,7 @@ export async function getActiveProGames(region?: string): Promise<ActiveGameSumm
                     const game = await getActiveGame(summoner.id, summoner.region)
                     if (!game) return null
                     if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
-                    if (game.gameLength <= 0) return null
+                    if (game.gameLength <= 0 || game.gameLength >= 720) return null
                     if (seenGameIds.has(game.gameId)) return null
 
                     seenGameIds.add(game.gameId)
