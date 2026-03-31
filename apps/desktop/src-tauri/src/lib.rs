@@ -30,19 +30,34 @@ const POLL_DURATION: u64 = 45;
 const SCAN_INTERVAL_MS: u64 = 60000;
 const GAME_CHECK_INTERVAL_MS: u64 = 30000;
 
-fn detect_lol_path() -> String {
-    let paths = [
-        "/Applications/League of Legends.app/Contents/LoL/Game/LeagueofLegends.app/Contents/MacOS/LeagueofLegends",
-        "/Applications/League of Legends.app/Contents/LoL/Game/LeagueOfLegends.app/Contents/MacOS/LeagueOfLegends",
-    ];
-
-    for path in paths {
-        if std::path::Path::new(path).exists() {
-            return path.to_string();
-        }
+fn detect_lol_game_dir() -> String {
+    #[cfg(target_os = "macos")]
+    {
+        return "/Applications/League of Legends.app/Contents/LoL/Game".to_string();
     }
 
-    paths[0].to_string()
+    #[cfg(target_os = "windows")]
+    {
+        let paths = [
+            "C:\\Riot Games\\League of Legends\\Game",
+            "D:\\Riot Games\\League of Legends\\Game",
+            "C:\\Program Files\\Riot Games\\League of Legends\\Game",
+            "C:\\Program Files (x86)\\Riot Games\\League of Legends\\Game",
+        ];
+
+        for path in paths {
+            if std::path::Path::new(path).exists() {
+                return path.to_string();
+            }
+        }
+
+        paths[0].to_string()
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        String::new()
+    }
 }
 
 fn config_path(app: &tauri::AppHandle) -> PathBuf {
@@ -227,16 +242,13 @@ fn launch_spectator(
         }
     }
 
-    // Windows: detect and run from Game directory
+    // Windows: run League of Legends.exe from Game directory
     #[cfg(target_os = "windows")]
     {
-        let lol = detect_lol_path();
-        let game_dir = std::path::Path::new(&lol)
-            .parent()
-            .map(|p| p.to_path_buf())
-            .unwrap_or_else(|| std::path::PathBuf::from("."));
+        let game_dir = detect_lol_game_dir();
+        let exe = format!("{}\\League of Legends.exe", game_dir);
 
-        let result = Command::new(&lol)
+        let result = Command::new(&exe)
             .arg(&spectator_arg)
             .current_dir(&game_dir)
             .spawn();
