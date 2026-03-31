@@ -134,7 +134,7 @@ export function App() {
         }, 30000)
 
         addLog('Game monitor started (checking every 30s)')
-    }, [stopGameMonitor, addLog])
+    }, [stopGameMonitor, addLog, syncOverlay])
 
     const spectateGame = useCallback(async (option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
@@ -199,7 +199,7 @@ export function App() {
             setStatus('Spectate failed')
             lastSpectatedRef.current = null
         }
-    }, [addLog, startGameMonitor])
+    }, [addLog, startGameMonitor, syncOverlay])
 
     const scanForGames = useCallback(async (cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         if (bot.getPoll().status === 'active') return
@@ -331,7 +331,7 @@ export function App() {
         syncOverlay({ mode: 'idle' })
         currentGameOptionRef.current = null
         addLog('Stream manager stopped')
-    }, [addLog, stopGameMonitor])
+    }, [addLog, stopGameMonitor, syncOverlay])
 
     useEffect(() => {
         return () => {
