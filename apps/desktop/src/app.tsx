@@ -149,7 +149,6 @@ export function App() {
 
             addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
             const result = await invoke<string>('launch_spectator', {
-                lolPath: cfg.lol_path,
                 platformId: game.platformId,
                 encryptionKey: game.observers.encryptionKey,
                 gameId: game.gameId,
@@ -161,8 +160,15 @@ export function App() {
 
             startGameMonitor(option, cfg, authToken, bot)
 
-            if (cfg.twitch_broadcaster_token) {
-                updateTwitchTitle(cfg, option.players).catch(() => {})
+            if (cfg.twitch_client_id && cfg.twitch_oauth) {
+                const title = `Watching: ${option.players.slice(0, 4).join(', ')}`
+                invoke('update_twitch_title', {
+                    clientId: cfg.twitch_client_id,
+                    oauthToken: cfg.twitch_oauth,
+                    channel: cfg.twitch_channel,
+                    title,
+                }).then(() => addLog(`Title updated: ${title}`))
+                    .catch((err: any) => addLog(`Title update failed: ${err}`))
             }
         } catch (err: any) {
             addLog(`Spectate failed: ${err.message || err}`)
@@ -202,7 +208,7 @@ export function App() {
 
             if (options.length < 2) {
                 setStatus(`Only ${options.length} game found`)
-                if (options.length === 1 && cfg.auto_spectate) {
+                if (options.length === 1 && true) {
                     addLog('Only 1 game — auto-spectating')
                     await spectateGame(options[0], cfg, authToken, bot)
                 }
@@ -210,7 +216,7 @@ export function App() {
             }
 
             addLog(`Starting poll with ${options.length} games`)
-            bot.startPoll(options, cfg.poll_duration || 45)
+            bot.startPoll(options, 45)
         } catch (err: any) {
             if (err.includes?.('401') || err.includes?.('Unauthorized')) {
                 addLog('ERROR: Auth token expired — please restart')
@@ -250,7 +256,7 @@ export function App() {
         scanForGames(config, token, bot)
         scanIntervalRef.current = setInterval(() => {
             const currentPoll = bot.getPoll()
-            if (currentPoll.status === 'ended' && currentPoll.winner && config.auto_spectate) {
+            if (currentPoll.status === 'ended' && currentPoll.winner && true) {
                 const winner = currentPoll.options.find((o) => o.index === currentPoll.winner)
                 if (winner) {
                     spectateGame(winner, config, token, bot).then(() => {
@@ -260,7 +266,7 @@ export function App() {
             } else if (currentPoll.status === 'idle' && !currentGameOptionRef.current) {
                 scanForGames(config, token, bot)
             }
-        }, config.scan_interval_ms || 60000)
+        }, 60000)
     }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog])
 
     const handleStop = useCallback(async () => {
@@ -347,17 +353,3 @@ export function App() {
     )
 }
 
-async function updateTwitchTitle(cfg: AppConfig, players: string[]) {
-    if (!cfg.twitch_broadcaster_token || !cfg.twitch_broadcaster_id || !cfg.twitch_client_id) return
-
-    const title = `Watching: ${players.slice(0, 4).join(', ')}`
-    await fetch(`https://api.twitch.tv/helix/channels?broadcaster_id=${cfg.twitch_broadcaster_id}`, {
-        method: 'PATCH',
-        headers: {
-            'Client-ID': cfg.twitch_client_id,
-            Authorization: `Bearer ${cfg.twitch_broadcaster_token}`,
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ title }),
-    })
-}

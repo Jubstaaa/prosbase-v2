@@ -18,38 +18,26 @@ export function Settings({ config, onSave }: SettingsProps) {
 
     return (
         <div className="max-w-xl mx-auto p-6 space-y-5">
-            <Section title="League of Legends">
-                <Field label="LoL Path" hint="macOS: /Applications/League of Legends.app/Contents/LoL/Game/LeagueofLegends.app/Contents/MacOS/LeagueofLegends">
-                    <input type="text" value={form.lol_path} onChange={(e) => set('lol_path', e.target.value)} className={inputClass} />
-                </Field>
-            </Section>
-
-            <Section title="Twitch">
-                <Field label="Channel">
-                    <input type="text" value={form.twitch_channel} onChange={(e) => set('twitch_channel', e.target.value)} className={inputClass} placeholder="jubstaaa" />
-                </Field>
-                <Field label="OAuth Token" hint="twitchtokengenerator.com'dan al (chat:read + chat:edit scope)">
-                    <input type="password" value={form.twitch_oauth} onChange={(e) => set('twitch_oauth', e.target.value)} className={inputClass} placeholder="oauth:..." />
-                </Field>
-                <Field label="Client ID">
-                    <input type="text" value={form.twitch_client_id} onChange={(e) => set('twitch_client_id', e.target.value)} className={inputClass} />
-                </Field>
-            </Section>
-
-            <Section title="Title Update" subtitle="opsiyonel — kanal basligini otomatik gunceller">
-                <Field label="Broadcaster OAuth" hint="channel:manage:broadcast scope lazim">
-                    <input type="password" value={form.twitch_broadcaster_token} onChange={(e) => set('twitch_broadcaster_token', e.target.value)} className={inputClass} />
-                </Field>
-                <Field label="Broadcaster ID">
-                    <input type="text" value={form.twitch_broadcaster_id} onChange={(e) => set('twitch_broadcaster_id', e.target.value)} className={inputClass} />
-                </Field>
-            </Section>
-
-            <Section title="Poll">
-                <Field label="Poll Duration (saniye)">
-                    <input type="number" value={form.poll_duration} onChange={(e) => set('poll_duration', parseInt(e.target.value, 10) || 45)} className={inputClass} />
-                </Field>
-            </Section>
+            <div className="bg-pb-graymid rounded-2xl border border-white/[0.04] overflow-hidden shadow-xl">
+                <div className="px-5 py-3 border-b border-white/[0.04]">
+                    <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">Twitch</span>
+                </div>
+                <div className="p-4 space-y-3">
+                    <label className="block">
+                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Channel</span>
+                        <input type="text" value={form.twitch_channel} onChange={(e) => set('twitch_channel', e.target.value)} className={inputClass} placeholder="jubstaaa" />
+                    </label>
+                    <label className="block">
+                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">OAuth Token</span>
+                        <input type="password" value={form.twitch_oauth} onChange={(e) => set('twitch_oauth', e.target.value)} className={inputClass} placeholder="oauth:..." />
+                        <span className="text-[9px] text-white/20 mt-1 block">twitchtokengenerator.com — chat:read + chat:edit + channel:manage:broadcast</span>
+                    </label>
+                    <label className="block">
+                        <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Client ID</span>
+                        <input type="text" value={form.twitch_client_id} onChange={(e) => set('twitch_client_id', e.target.value)} className={inputClass} />
+                    </label>
+                </div>
+            </div>
 
             <button
                 onClick={() => onSave(form)}
@@ -58,29 +46,5 @@ export function Settings({ config, onSave }: SettingsProps) {
                 Save Settings
             </button>
         </div>
-    )
-}
-
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: React.ReactNode }) {
-    return (
-        <div className="bg-pb-graymid rounded-2xl border border-white/[0.04] overflow-hidden shadow-xl">
-            <div className="px-5 py-3 border-b border-white/[0.04] flex items-center gap-2">
-                <span className="text-[10px] font-black text-white/40 uppercase tracking-[0.2em]">{title}</span>
-                {subtitle && <span className="text-[9px] text-white/20 font-medium">({subtitle})</span>}
-            </div>
-            <div className="p-4 space-y-3">
-                {children}
-            </div>
-        </div>
-    )
-}
-
-function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
-    return (
-        <label className="block">
-            <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">{label}</span>
-            {children}
-            {hint && <span className="text-[9px] text-white/20 mt-1 block leading-relaxed">{hint}</span>}
-        </label>
     )
 }

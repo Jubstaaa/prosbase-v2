@@ -7,32 +7,39 @@ use tauri::Manager;
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AppConfig {
     pub api_url: String,
-    pub lol_path: String,
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
-    pub twitch_broadcaster_token: String,
-    pub twitch_broadcaster_id: String,
-    pub auto_spectate: bool,
-    pub poll_duration: u64,
-    pub scan_interval_ms: u64,
 }
 
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
             api_url: "https://beta.prosbase.com".to_string(),
-            lol_path: "/Applications/League of Legends.app/Contents/LoL/Game/LeagueOfLegends.app/Contents/MacOS/LeagueOfLegends".to_string(),
-            twitch_channel: "jubstaaa".to_string(),
+            twitch_channel: String::new(),
             twitch_oauth: String::new(),
             twitch_client_id: String::new(),
-            twitch_broadcaster_token: String::new(),
-            twitch_broadcaster_id: String::new(),
-            auto_spectate: true,
-            poll_duration: 45,
-            scan_interval_ms: 60000,
         }
     }
+}
+
+const POLL_DURATION: u64 = 45;
+const SCAN_INTERVAL_MS: u64 = 60000;
+const GAME_CHECK_INTERVAL_MS: u64 = 30000;
+
+fn detect_lol_path() -> String {
+    let paths = [
+        "/Applications/League of Legends.app/Contents/LoL/Game/LeagueofLegends.app/Contents/MacOS/LeagueofLegends",
+        "/Applications/League of Legends.app/Contents/LoL/Game/LeagueOfLegends.app/Contents/MacOS/LeagueOfLegends",
+    ];
+
+    for path in paths {
+        if std::path::Path::new(path).exists() {
+            return path.to_string();
+        }
+    }
+
+    paths[0].to_string()
 }
 
 fn config_path(app: &tauri::AppHandle) -> PathBuf {
@@ -126,8 +133,49 @@ async fn fetch_live_game(
 }
 
 #[tauri::command]
+async fn update_twitch_title(
+    client_id: String,
+    oauth_token: String,
+    channel: String,
+    title: String,
+) -> Result<(), String> {
+    let client = reqwest::Client::new();
+
+    let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
+
+    let user_res = client
+        .get(format!("https://api.twitch.tv/helix/users?login={}", channel))
+        .header("Client-ID", &client_id)
+        .header("Authorization", format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    let user_data: serde_json::Value = user_res.json().await.map_err(|e| e.to_string())?;
+    let broadcaster_id = user_data["data"][0]["id"]
+        .as_str()
+        .ok_or("Could not get broadcaster ID")?
+        .to_string();
+
+    let res = client
+        .patch(format!("https://api.twitch.tv/helix/channels?broadcaster_id={}", broadcaster_id))
+        .header("Client-ID", &client_id)
+        .header("Authorization", format!("Bearer {}", token))
+        .json(&serde_json::json!({ "title": title }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !res.status().is_success() {
+        let body = res.text().await.unwrap_or_default();
+        return Err(format!("Title update failed: {}", body));
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
 fn launch_spectator(
-    lol_path: String,
     platform_id: String,
     encryption_key: String,
     game_id: u64,
@@ -176,15 +224,16 @@ fn launch_spectator(
         }
     }
 
-    // Windows: run from Game directory, single string arg
+    // Windows: detect and run from Game directory
     #[cfg(target_os = "windows")]
     {
-        let game_dir = std::path::Path::new(&lol_path)
+        let lol = detect_lol_path();
+        let game_dir = std::path::Path::new(&lol)
             .parent()
             .map(|p| p.to_path_buf())
             .unwrap_or_else(|| std::path::PathBuf::from("."));
 
-        let result = Command::new(&lol_path)
+        let result = Command::new(&lol)
             .arg(&spectator_arg)
             .current_dir(&game_dir)
             .spawn();
@@ -328,6 +377,7 @@ pub fn run() {
             check_game_status,
             fetch_live_game,
             launch_spectator,
+            update_twitch_title,
             kill_league,
         ])
         .run(tauri::generate_context!())
