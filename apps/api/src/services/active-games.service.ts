@@ -39,6 +39,8 @@ export async function getActiveProGames(region?: string): Promise<ActiveGameSumm
             eq(s.region, regionCode),
         ),
         with: { player: true },
+        orderBy: (s, { desc }) => [desc(s.leaguePoints)],
+        limit: 100,
     })
 
     if (proSummoners.length === 0) return []
