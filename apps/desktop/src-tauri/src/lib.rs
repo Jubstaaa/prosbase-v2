@@ -152,33 +152,48 @@ fn launch_spectator(
         _ => "spectator-consumer.euw1.lol.pvp.net",
     };
 
-    let spectator_url = format!(
+    let spectator_arg = format!(
         "spectator {}:8080 {} {} {}",
         spectator_host, encryption_key, game_id, platform_id.to_uppercase()
     );
 
-    // macOS: use open command with League app
+    // macOS: run from Game directory, single string arg
     #[cfg(target_os = "macos")]
     {
-        let result = Command::new("open")
-            .args(["-n", &lol_path, "--args", &spectator_url])
+        let game_dir = std::path::Path::new(&lol_path)
+            .parent()
+            .and_then(|p| p.parent())
+            .and_then(|p| p.parent())
+            .and_then(|p| p.parent())
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game"));
+
+        let result = Command::new(&lol_path)
+            .arg(&spectator_arg)
+            .current_dir(&game_dir)
             .spawn();
 
         match result {
-            Ok(_) => Ok(format!("Launched spectator: {}", spectator_url)),
+            Ok(_) => Ok(format!("Launched: {}", spectator_arg)),
             Err(e) => Err(format!("Failed to launch LoL: {}", e)),
         }
     }
 
-    // Windows: run LeagueOfLegends.exe directly
+    // Windows: run from Game directory, single string arg
     #[cfg(target_os = "windows")]
     {
+        let game_dir = std::path::Path::new(&lol_path)
+            .parent()
+            .map(|p| p.to_path_buf())
+            .unwrap_or_else(|| std::path::PathBuf::from("."));
+
         let result = Command::new(&lol_path)
-            .arg(&spectator_url)
+            .arg(&spectator_arg)
+            .current_dir(&game_dir)
             .spawn();
 
         match result {
-            Ok(_) => Ok(format!("Launched spectator: {}", spectator_url)),
+            Ok(_) => Ok(format!("Launched: {}", spectator_arg)),
             Err(e) => Err(format!("Failed to launch LoL: {}", e)),
         }
     }

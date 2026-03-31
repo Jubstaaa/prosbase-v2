@@ -79,8 +79,8 @@ export function App() {
                 tagLine: option.tagLine,
             })
 
-            if (!game?.game_id || !game?.observers?.encryption_key || !game?.platform_id) {
-                addLog('Game not found or ended')
+            if (!game?.gameId || !game?.observers?.encryptionKey || !game?.platformId) {
+                addLog(`Game not found or ended — got: ${JSON.stringify(game).slice(0, 200)}`)
                 setStatus('Game not found')
                 return
             }
@@ -89,12 +89,12 @@ export function App() {
             await invoke('kill_league').catch(() => {})
             await new Promise((r) => setTimeout(r, 2000))
 
-            addLog(`Launching spectator: ${game.platform_id} game ${game.game_id}`)
+            addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
             const result = await invoke<string>('launch_spectator', {
                 lolPath: cfg.lol_path,
-                platformId: game.platform_id,
-                encryptionKey: game.observers.encryption_key,
-                gameId: game.game_id,
+                platformId: game.platformId,
+                encryptionKey: game.observers.encryptionKey,
+                gameId: game.gameId,
             })
 
             setCurrentGame(option.label)
