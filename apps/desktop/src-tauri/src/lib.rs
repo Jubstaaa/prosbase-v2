@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
+use tauri::Manager;
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AppConfig {
@@ -366,33 +366,6 @@ async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_
 }
 
 #[tauri::command]
-async fn open_overlay_window(app: tauri::AppHandle) -> Result<(), String> {
-    if app.get_webview_window("overlay").is_some() {
-        return Ok(());
-    }
-
-    let url = WebviewUrl::App("overlay.html".into());
-
-    WebviewWindowBuilder::new(&app, "overlay", url)
-        .title("PROSBASE Overlay")
-        .fullscreen(true)
-        .decorations(false)
-        .always_on_top(true)
-        .build()
-        .map_err(|e| e.to_string())?;
-
-    Ok(())
-}
-
-#[tauri::command]
-async fn close_overlay_window(app: tauri::AppHandle) -> Result<(), String> {
-    if let Some(window) = app.get_webview_window("overlay") {
-        window.close().map_err(|e| e.to_string())?;
-    }
-    Ok(())
-}
-
-#[tauri::command]
 fn kill_league() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
@@ -424,8 +397,6 @@ pub fn run() {
             fetch_active_games,
             check_game_status,
             set_overlay_state,
-            open_overlay_window,
-            close_overlay_window,
             fetch_live_game,
             launch_spectator,
             update_twitch_title,

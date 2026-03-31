@@ -85,6 +85,10 @@ const router = createBrowserRouter([
         ],
     },
     {
+        path: 'stream-overlay',
+        element: <OverlayPage />,
+    },
+    {
         path: 'dashboard/login',
         element: <DashboardLoginPage />,
     },

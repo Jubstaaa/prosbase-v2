@@ -19,18 +19,35 @@ interface PollData {
     totalVotes: number
 }
 
+function getOverlayKey(): string | null {
+    return new URLSearchParams(window.location.search).get('key')
+}
+
 export function OverlayPage() {
+    const [authorized, setAuthorized] = useState(false)
     const [state, setState] = useState<OverlayState>({ mode: 'idle' })
     const [gameData, setGameData] = useState<any>(null)
     const [champions, setChampions] = useState<Record<string, any>>({})
     const [timer, setTimer] = useState(0)
 
     useEffect(() => {
-        getLatestVersion()
-        fetchChampions().then(setChampions)
+        const key = getOverlayKey()
+        if (!key) return
+
+        fetch(`${API_URL}/overlay/verify?key=${encodeURIComponent(key)}`)
+            .then((r) => r.ok ? r.json() : null)
+            .then((d) => { if (d?.valid) setAuthorized(true) })
+            .catch(() => {})
     }, [])
 
     useEffect(() => {
+        if (!authorized) return
+        getLatestVersion()
+        fetchChampions().then(setChampions)
+    }, [authorized])
+
+    useEffect(() => {
+        if (!authorized) return
         const poll = async () => {
             try {
                 const res = await fetch(`${API_URL}/overlay/state`)
@@ -40,7 +57,7 @@ export function OverlayPage() {
         poll()
         const interval = setInterval(poll, 2000)
         return () => clearInterval(interval)
-    }, [])
+    }, [authorized])
 
     const loadGame = useCallback(async (s: OverlayState) => {
         if (!s.gameName || !s.tagLine || !s.region) return
@@ -71,6 +88,8 @@ export function OverlayPage() {
         return () => clearInterval(interval)
     }, [gameData])
 
+    if (!authorized) return null
+
     if (state.mode === 'poll' && state.poll && state.poll.status !== 'idle') {
         return <PollOverlay poll={state.poll} />
     }
@@ -84,7 +103,7 @@ export function OverlayPage() {
     const platformId = (gameData.platformId || 'EUW').toUpperCase()
 
     return (
-        <div className="w-full min-h-screen flex flex-col justify-end p-4 bg-transparent">
+        <div className="w-full min-h-screen flex flex-col justify-end p-4">
             <div className="bg-[#121212]/90 backdrop-blur-sm rounded-2xl border border-[#212121] overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
                     <div className="flex items-center gap-3">
@@ -159,7 +178,7 @@ function PollOverlay({ poll }: { poll: PollData }) {
     const isEnded = poll.status === 'ended'
 
     return (
-        <div className="w-full min-h-screen flex flex-col justify-end p-4 bg-transparent">
+        <div className="w-full min-h-screen flex flex-col justify-end p-4">
             <div className="bg-[#121212]/90 backdrop-blur-sm rounded-2xl border border-[#212121] overflow-hidden max-w-md">
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
                     <div className="flex items-center gap-3">

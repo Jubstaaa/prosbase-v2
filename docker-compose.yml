@@ -65,6 +65,7 @@ services:
             ADMIN_PASSWORD: ${ADMIN_PASSWORD}
             JWT_SECRET: ${JWT_SECRET}
             CORS_ORIGIN: ${CORS_ORIGIN}
+            OVERLAY_KEY: ${OVERLAY_KEY}
 
     worker:
         build:
