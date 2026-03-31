@@ -44,4 +44,5 @@ app.route('/api/admin', adminRoute)
 export default {
     port: process.env.PORT ?? 3001,
     fetch: app.fetch,
+    idleTimeout: 30,
 }

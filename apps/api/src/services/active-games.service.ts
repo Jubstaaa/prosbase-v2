@@ -34,7 +34,7 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
         where: (s, { isNotNull }) => isNotNull(s.playerId),
         with: { player: true },
         orderBy: (s, { desc }) => [desc(s.leaguePoints)],
-        limit: 200,
+        limit: 50,
     })
 
     if (proSummoners.length === 0) return []
