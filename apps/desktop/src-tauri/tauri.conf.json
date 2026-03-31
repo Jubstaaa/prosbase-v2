@@ -1,5 +1,5 @@
 {
-    "productName": "PROSBASE Stream Manager",
+    "productName": "PROSBASE-Stream-Manager",
     "version": "0.1.0",
     "identifier": "com.prosbase.stream-manager",
     "build": {
