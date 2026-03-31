@@ -19,11 +19,12 @@ interface PollData {
     totalVotes: number
 }
 
-function getOverlayKey(): string | null {
-    return new URLSearchParams(window.location.search).get('key')
+function getOverlayKey(): string {
+    return new URLSearchParams(window.location.search).get('key') || ''
 }
 
 export function OverlayPage() {
+    const [key] = useState(getOverlayKey)
     const [authorized, setAuthorized] = useState(false)
     const [state, setState] = useState<OverlayState>({ mode: 'idle' })
     const [gameData, setGameData] = useState<any>(null)
@@ -31,14 +32,12 @@ export function OverlayPage() {
     const [timer, setTimer] = useState(0)
 
     useEffect(() => {
-        const key = getOverlayKey()
         if (!key) return
-
         fetch(`${API_URL}/overlay/verify?key=${encodeURIComponent(key)}`)
             .then((r) => r.ok ? r.json() : null)
             .then((d) => { if (d?.valid) setAuthorized(true) })
             .catch(() => {})
-    }, [])
+    }, [key])
 
     useEffect(() => {
         if (!authorized) return
@@ -50,14 +49,14 @@ export function OverlayPage() {
         if (!authorized) return
         const poll = async () => {
             try {
-                const res = await fetch(`${API_URL}/overlay/state`)
+                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`)
                 if (res.ok) setState(await res.json())
             } catch { /* */ }
         }
         poll()
         const interval = setInterval(poll, 2000)
         return () => clearInterval(interval)
-    }, [authorized])
+    }, [authorized, key])
 
     const loadGame = useCallback(async (s: OverlayState) => {
         if (!s.gameName || !s.tagLine || !s.region) return
