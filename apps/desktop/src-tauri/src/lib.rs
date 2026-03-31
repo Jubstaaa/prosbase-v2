@@ -282,7 +282,7 @@ async fn admin_login(api_url: String, password: String) -> Result<String, String
         .split("admin_token=")
         .nth(1)
         .and_then(|s| s.split(';').next())
-        .map(|s| s.to_string())
+        .map(|s| s.replace("%3D", "=").replace("%2B", "+").replace("%2F", "/"))
         .unwrap_or_default();
 
     if token.is_empty() {
