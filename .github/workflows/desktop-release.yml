@@ -33,14 +33,15 @@ jobs:
 
             - name: Build Tauri app
               working-directory: apps/desktop
-              run: bun run tauri build
-              env:
-                  TAURI_SIGNING_PRIVATE_KEY: ""
-                  TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+              run: bun run tauri build 2>&1
+              continue-on-error: false
 
-            - name: List artifacts
+            - name: Find artifacts
+              id: artifacts
               run: |
-                  Get-ChildItem -Recurse apps/desktop/src-tauri/target/release/bundle/ -Include *.exe,*.msi | Select-Object FullName
+                  echo "Looking for bundles..."
+                  dir apps\desktop\src-tauri\target\release\bundle /s /b 2>nul || echo "No bundle dir"
+              shell: cmd
 
             - name: Create Release
               uses: softprops/action-gh-release@v2
@@ -50,11 +51,8 @@ jobs:
                       ## PROSBASE Stream Manager ${{ github.ref_name }}
 
                       ### Download
-                      - **Windows Installer (.exe)**: Recommended for most users
-                      - **Windows MSI (.msi)**: For system administrators
-
-                      ### Changelog
-                      See [CHANGELOG](https://github.com/${{ github.repository }}/blob/main/apps/desktop/CHANGELOG.md)
+                      - **Windows Installer (.exe)**: Recommended
+                      - **Windows MSI (.msi)**: For administrators
                   files: |
                       apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
                       apps/desktop/src-tauri/target/release/bundle/msi/*.msi
