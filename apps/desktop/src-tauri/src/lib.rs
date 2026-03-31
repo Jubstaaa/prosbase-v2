@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
-use tauri::Manager;
+use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AppConfig {
@@ -330,6 +330,24 @@ async fn check_game_status(
 }
 
 #[tauri::command]
+async fn set_overlay_state(api_url: String, token: String, state: serde_json::Value) -> Result<(), String> {
+    let client = reqwest::Client::new();
+    let res = client
+        .post(format!("{}/api/overlay/state", api_url))
+        .header("Authorization", format!("Bearer {}", token))
+        .json(&state)
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !res.status().is_success() {
+        return Err(format!("Overlay state update failed: {}", res.status()));
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
 async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_json::Value>, String> {
     let client = reqwest::Client::new();
     let res = client
@@ -345,6 +363,33 @@ async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_
     }
 
     res.json().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn open_overlay_window(app: tauri::AppHandle) -> Result<(), String> {
+    if app.get_webview_window("overlay").is_some() {
+        return Ok(());
+    }
+
+    let url = WebviewUrl::App("overlay.html".into());
+
+    WebviewWindowBuilder::new(&app, "overlay", url)
+        .title("PROSBASE Overlay")
+        .fullscreen(true)
+        .decorations(false)
+        .always_on_top(true)
+        .build()
+        .map_err(|e| e.to_string())?;
+
+    Ok(())
+}
+
+#[tauri::command]
+async fn close_overlay_window(app: tauri::AppHandle) -> Result<(), String> {
+    if let Some(window) = app.get_webview_window("overlay") {
+        window.close().map_err(|e| e.to_string())?;
+    }
+    Ok(())
 }
 
 #[tauri::command]
@@ -378,6 +423,9 @@ pub fn run() {
             admin_login,
             fetch_active_games,
             check_game_status,
+            set_overlay_state,
+            open_overlay_window,
+            close_overlay_window,
             fetch_live_game,
             launch_spectator,
             update_twitch_title,

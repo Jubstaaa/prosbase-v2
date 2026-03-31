@@ -1,3 +1,5 @@
+import { invoke } from '@tauri-apps/api/core'
+
 import type { PollState } from '../lib/twitch-bot.ts'
 
 interface DashboardProps {
@@ -15,7 +17,7 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
         <div className="p-6 space-y-5">
             <div className="bg-pb-graymid rounded-2xl border border-white/[0.04] p-5 shadow-xl">
                 <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-4">
+                    <div className="flex items-center gap-3">
                         <button
                             onClick={running ? onStop : onStart}
                             className={`relative px-8 py-3 rounded-xl text-sm font-black uppercase tracking-wider transition-all duration-200 ${
@@ -25,6 +27,12 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                             }`}
                         >
                             {running ? 'Stop' : 'Start Streaming'}
+                        </button>
+                        <button
+                            onClick={() => invoke('open_overlay_window')}
+                            className="px-5 py-3 rounded-xl text-sm font-black uppercase tracking-wider bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.06] text-white/50 hover:text-white transition-all"
+                        >
+                            Overlay
                         </button>
                         <div className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-2">

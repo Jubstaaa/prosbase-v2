@@ -32,8 +32,9 @@ export function App() {
     }, [])
 
     const syncOverlay = useCallback((data: Record<string, any>) => {
-        try { localStorage.setItem('prosbase:overlay', JSON.stringify(data)) } catch { /* */ }
-    }, [])
+        if (!config || !token) return
+        invoke('set_overlay_state', { apiUrl: config.api_url, token, state: data }).catch(() => {})
+    }, [config, token])
 
     useEffect(() => {
         invoke<AppConfig>('get_config').then((cfg) => {
