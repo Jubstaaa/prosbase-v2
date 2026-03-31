@@ -130,27 +130,19 @@ export class TwitchStreamBot {
     endPoll() {
         this.stopPollTimer()
 
-        let maxVotes = 0
-        let winnerIndex = -1
-
-        for (const opt of this.poll.options) {
-            if (opt.votes > maxVotes) {
-                maxVotes = opt.votes
-                winnerIndex = opt.index
-            }
-        }
+        const maxVotes = Math.max(...this.poll.options.map((o) => o.votes))
+        const topOptions = this.poll.options.filter((o) => o.votes === maxVotes)
+        const winner = topOptions[Math.floor(Math.random() * topOptions.length)]
 
         this.poll.status = 'ended'
         this.poll.timeLeft = 0
-        this.poll.winner = winnerIndex > 0 ? winnerIndex : undefined
+        this.poll.winner = winner.index
 
-        const winner = this.poll.options.find((o) => o.index === winnerIndex)
-        if (winner) {
-            this.say(`[PROSBASE] Vote ended! Winner: #${winnerIndex} ${winner.label} (${maxVotes} votes)`)
-        }
+        const voteInfo = maxVotes === 0 ? 'no votes — random pick' : `${maxVotes} votes`
+        this.say(`[PROSBASE] Vote ended! Winner: #${winner.index} ${winner.label} (${voteInfo})`)
 
         this.handler({ type: 'poll-ended', poll: { ...this.poll } })
-        this.handler({ type: 'log', message: `Poll ended — winner: #${winnerIndex} with ${maxVotes} votes` })
+        this.handler({ type: 'log', message: `Poll ended — winner: #${winner.index} (${voteInfo})` })
     }
 
     resetPoll() {
