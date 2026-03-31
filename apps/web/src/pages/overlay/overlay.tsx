@@ -258,9 +258,10 @@ function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGam
     const maxVoteItem = poll.options.reduce((max, o) => o.votes > max.votes ? o : max, poll.options[0])
     const isEnded = poll.status === 'ended'
 
+    const visibleOptions = poll.options.slice(0, 4)
     const chunked: PollData['options'][] = []
-    for (let i = 0; i < poll.options.length; i += 2) {
-        chunked.push(poll.options.slice(i, i + 2))
+    for (let i = 0; i < visibleOptions.length; i += 2) {
+        chunked.push(visibleOptions.slice(i, i + 2))
     }
 
     return (
