@@ -1,56 +1,67 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { PlayerCard } from './player-card.tsx'
 import { PollOverlay } from './poll-overlay.tsx'
-import { fetchChampions, getLatestVersion, COLORS } from '@prosbase/ui'
+import { fetchChampions, getLatestVersion } from '@prosbase/ui'
 
-function getParams() {
-    const params = new URLSearchParams(window.location.search)
-    return {
-        mode: params.get('mode') || 'live',
-        region: params.get('region') || 'euw1',
-        gameName: params.get('gameName') || '',
-        tagLine: params.get('tagLine') || '',
-        apiUrl: params.get('apiUrl') || 'http://localhost:3001',
-    }
+interface OverlayState {
+    mode: 'idle' | 'poll' | 'spectating'
+    poll?: any
+    game?: any
+    gameName?: string
+    tagLine?: string
+    region?: string
+    apiUrl?: string
 }
 
 export function OverlayApp() {
-    const [params] = useState(getParams)
+    const [state, setState] = useState<OverlayState>({ mode: 'idle' })
     const [gameData, setGameData] = useState<any>(null)
     const [champions, setChampions] = useState<Record<string, any>>({})
     const [timer, setTimer] = useState(0)
-    const [loading, setLoading] = useState(true)
-    const [pollState, setPollState] = useState<any>(null)
 
-    const loadGame = useCallback(async () => {
+    useEffect(() => {
+        getLatestVersion()
+        fetchChampions().then(setChampions)
+    }, [])
+
+    useEffect(() => {
+        const read = () => {
+            try {
+                const raw = localStorage.getItem('prosbase:overlay')
+                if (raw) setState(JSON.parse(raw))
+            } catch { /* */ }
+        }
+
+        read()
+        const interval = setInterval(read, 1000)
+        return () => clearInterval(interval)
+    }, [])
+
+    const loadGame = useCallback(async (s: OverlayState) => {
+        if (!s.apiUrl || !s.gameName || !s.tagLine || !s.region) return
         try {
-            const [game, champs] = await Promise.all([
-                fetch(`${params.apiUrl}/api/live/check?region=${params.region}&gameName=${encodeURIComponent(params.gameName)}&tagLine=${encodeURIComponent(params.tagLine)}`)
-                    .then((r) => r.ok ? r.json() : null)
-                    .catch(() => null),
-                fetchChampions(),
-            ])
-            setChampions(champs)
+            const res = await fetch(
+                `${s.apiUrl}/api/live/check?region=${s.region}&gameName=${encodeURIComponent(s.gameName)}&tagLine=${encodeURIComponent(s.tagLine)}`,
+            )
+            if (!res.ok) return
+            const game = await res.json()
             if (game) {
                 setGameData(game)
                 setTimer(game.gameLength + 120)
             }
-        } catch {
-            /* */
-        } finally {
-            setLoading(false)
-        }
-    }, [params])
+        } catch { /* */ }
+    }, [])
 
     useEffect(() => {
-        getLatestVersion()
-        if (params.mode === 'live' && params.gameName && params.tagLine) {
-            loadGame()
-            const interval = setInterval(loadGame, 30000)
-            return () => clearInterval(interval)
+        if (state.mode !== 'spectating') {
+            setGameData(null)
+            return
         }
-        setLoading(false)
-    }, [params, loadGame])
+
+        loadGame(state)
+        const interval = setInterval(() => loadGame(state), 30000)
+        return () => clearInterval(interval)
+    }, [state.mode, state.gameName, state.tagLine, loadGame])
 
     useEffect(() => {
         if (!gameData) return
@@ -58,55 +69,19 @@ export function OverlayApp() {
         return () => clearInterval(interval)
     }, [gameData])
 
-    useEffect(() => {
-        const handler = (e: MessageEvent) => {
-            if (e.data?.type === 'prosbase:poll') {
-                setPollState(e.data.poll)
-            }
-            if (e.data?.type === 'prosbase:game') {
-                setGameData(e.data.game)
-                setChampions(e.data.champions || champions)
-                setTimer(e.data.game?.gameLength ? e.data.game.gameLength + 120 : 0)
-            }
-        }
-        window.addEventListener('message', handler)
-        return () => window.removeEventListener('message', handler)
-    }, [champions])
-
-    if (params.mode === 'poll' || pollState) {
-        return <PollOverlay poll={pollState} />
+    if (state.mode === 'poll' && state.poll) {
+        return <PollOverlay poll={state.poll} />
     }
 
-    if (loading) {
-        return (
-            <div className="flex items-center justify-center h-screen">
-                <div className="w-5 h-5 border-2 border-[#AD5CFF] border-t-transparent rounded-full animate-spin" />
-            </div>
-        )
+    if (state.mode === 'idle' || !gameData) {
+        return null
     }
 
-    if (!gameData) {
-        return (
-            <div className="flex items-center justify-center h-screen text-white/30 text-xs font-bold">
-                <div className="text-center space-y-2">
-                    <p className="font-bold text-white/60">PROSBASE Overlay</p>
-                    <p>?mode=live&region=euw1&gameName=NAME&tagLine=TAG</p>
-                </div>
-            </div>
-        )
-    }
-
-    const { blueTeam, redTeam } = (() => {
-        if (!gameData?.participants) return { blueTeam: [], redTeam: [] }
-        return {
-            blueTeam: gameData.participants.filter((p: any) => p.teamId === 100),
-            redTeam: gameData.participants.filter((p: any) => p.teamId === 200),
-        }
-    })()
-
+    const blueTeam = gameData.participants?.filter((p: any) => p.teamId === 100) || []
+    const redTeam = gameData.participants?.filter((p: any) => p.teamId === 200) || []
     const minutes = Math.floor(timer / 60)
     const seconds = timer % 60
-    const platformId = (gameData.platformId || params.region).toUpperCase()
+    const platformId = (gameData.platformId || 'EUW').toUpperCase()
 
     return (
         <div className="w-full min-h-screen flex flex-col justify-end p-4">

@@ -10,6 +10,8 @@ pub struct AppConfig {
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
+    #[serde(default)]
+    pub auth_token: String,
 }
 
 impl Default for AppConfig {
@@ -19,6 +21,7 @@ impl Default for AppConfig {
             twitch_channel: String::new(),
             twitch_oauth: String::new(),
             twitch_client_id: String::new(),
+            auth_token: String::new(),
         }
     }
 }

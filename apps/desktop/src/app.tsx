@@ -31,8 +31,15 @@ export function App() {
         setLogs((prev) => [`[${time}] ${msg}`, ...prev].slice(0, 200))
     }, [])
 
+    const syncOverlay = useCallback((data: Record<string, any>) => {
+        try { localStorage.setItem('prosbase:overlay', JSON.stringify(data)) } catch { /* */ }
+    }, [])
+
     useEffect(() => {
-        invoke<AppConfig>('get_config').then(setConfig)
+        invoke<AppConfig>('get_config').then((cfg) => {
+            setConfig(cfg)
+            if (cfg.auth_token) setToken(cfg.auth_token)
+        })
     }, [])
 
     const handleLogin = useCallback(async (password: string) => {
@@ -40,6 +47,9 @@ export function App() {
         try {
             const t = await invoke<string>('admin_login', { apiUrl: config.api_url, password })
             setToken(t)
+            const updatedConfig = { ...config, auth_token: t }
+            await invoke('save_config', { config: updatedConfig })
+            setConfig(updatedConfig)
             addLog('Authenticated')
         } catch (err: any) {
             throw new Error(err.message || err)
@@ -68,9 +78,11 @@ export function App() {
                 break
             case 'poll-update':
                 setPoll(event.poll)
+                syncOverlay({ mode: 'poll', poll: event.poll })
                 break
             case 'poll-ended':
                 setPoll(event.poll)
+                syncOverlay({ mode: 'poll', poll: event.poll })
                 break
             case 'log':
                 addLog(event.message)
@@ -105,6 +117,7 @@ export function App() {
                     setCurrentGame(null)
                     currentGameOptionRef.current = null
                     lastSpectatedRef.current = null
+                    syncOverlay({ mode: 'idle' })
 
                     await invoke('kill_league').catch(() => {})
                     await new Promise((r) => setTimeout(r, 3000))
@@ -157,6 +170,14 @@ export function App() {
             setCurrentGame(option.label)
             setStatus('Spectating')
             addLog(result)
+
+            syncOverlay({
+                mode: 'spectating',
+                gameName: option.gameName,
+                tagLine: option.tagLine,
+                region: option.region,
+                apiUrl: cfg.api_url,
+            })
 
             startGameMonitor(option, cfg, authToken, bot)
 
@@ -233,6 +254,11 @@ export function App() {
                     botRef.current = null
                 }
                 setToken(null)
+                if (config) {
+                    const cleared = { ...config, auth_token: '' }
+                    invoke('save_config', { config: cleared })
+                    setConfig(cleared)
+                }
                 return
             }
             addLog(`Scan failed: ${errStr}`)
@@ -297,6 +323,7 @@ export function App() {
         setCurrentGame(null)
         setPoll(null)
         lastSpectatedRef.current = null
+        syncOverlay({ mode: 'idle' })
         currentGameOptionRef.current = null
         addLog('Stream manager stopped')
     }, [addLog, stopGameMonitor])
