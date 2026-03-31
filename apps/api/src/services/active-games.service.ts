@@ -1,5 +1,5 @@
-import { db, summoners, playerNationalities } from '@prosbase/db'
-import { inArray } from 'drizzle-orm'
+import { db, summoners, players, playerNationalities } from '@prosbase/db'
+import { inArray, and, isNotNull, eq } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
@@ -32,14 +32,17 @@ interface ActiveGameSummary {
 export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     const proSummoners = await db.query.summoners.findMany({
         where: (s, { isNotNull }) => isNotNull(s.playerId),
-        with: { player: true },
+        with: {
+            player: true,
+        },
         orderBy: (s, { desc }) => [desc(s.leaguePoints)],
-        limit: 50,
     })
 
-    if (proSummoners.length === 0) return []
+    const teamSummoners = proSummoners.filter((s) => s.player?.teamId != null)
 
-    const playerIds = [...new Set(proSummoners.filter((s) => s.playerId).map((s) => s.playerId!))]
+    if (teamSummoners.length === 0) return []
+
+    const playerIds = [...new Set(teamSummoners.map((s) => s.playerId!))]
     const natRows = await db
         .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
         .from(playerNationalities)
@@ -56,8 +59,8 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     const seenGameIds = new Set<number>()
     const activeGames: ActiveGameSummary[] = []
 
-    for (let i = 0; i < proSummoners.length; i += BATCH_SIZE) {
-        const batch = proSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
+    for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
+        const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
 
         if (batch.length === 0) continue
 
@@ -79,9 +82,9 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
                     }
 
                     const gamePuuids = game.participants.map((p: any) => p.puuid)
-                    const gameSummoners = proSummoners.filter((s) => gamePuuids.includes(s.id))
+                    const allMatchedSummoners = proSummoners.filter((s) => gamePuuids.includes(s.id))
 
-                    const proPlayers = gameSummoners
+                    const proPlayers = allMatchedSummoners
                         .filter((s) => s.player)
                         .map((s) => {
                             const participant = game.participants.find((p: any) => p.puuid === s.id)
@@ -124,7 +127,7 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
         }
 
         if (activeGames.length >= MAX_GAMES) break
-        if (i + BATCH_SIZE < proSummoners.length) {
+        if (i + BATCH_SIZE < teamSummoners.length) {
             await new Promise((r) => setTimeout(r, BATCH_DELAY))
         }
     }
