@@ -1,13 +1,31 @@
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
+import { adminAuth } from '../middleware/auth.ts'
 import { checkLiveGame, checkPlayerLiveGameBySlug } from '../services/live-game.service.ts'
 import { getActiveProGames } from '../services/active-games.service.ts'
 
 export const liveGameRoute = new Hono()
 
-liveGameRoute.get('/active', cache(30, () => 'live:active-games'), async (c) => {
+liveGameRoute.get('/active', adminAuth, cache(30, () => 'live:active-games'), async (c) => {
     const games = await getActiveProGames()
     return c.json(games)
+})
+
+liveGameRoute.get('/status', adminAuth, async (c) => {
+    const gameName = c.req.query('gameName')
+    const tagLine = c.req.query('tagLine')
+    const region = c.req.query('region') ?? 'EUW'
+
+    if (!gameName || !tagLine) {
+        return c.json({ error: 'gameName and tagLine are required' }, 400)
+    }
+
+    try {
+        const game = await checkLiveGame(region, gameName, tagLine)
+        return c.json({ active: !!game, gameLength: game?.gameLength ?? null })
+    } catch {
+        return c.json({ active: false, gameLength: null })
+    }
 })
 
 liveGameRoute.get('/check', cache(30, (c) => {

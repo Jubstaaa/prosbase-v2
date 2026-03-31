@@ -67,6 +67,7 @@ export async function verifyToken(token: string): Promise<boolean> {
 
 export async function adminAuth(c: Context, next: Next) {
     const token = getCookie(c, 'admin_token')
+        || c.req.header('Authorization')?.replace('Bearer ', '')
 
     if (!token) {
         return c.json({ error: 'Unauthorized' }, 401)

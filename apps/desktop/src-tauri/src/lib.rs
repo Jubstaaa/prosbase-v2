@@ -201,6 +201,100 @@ fn launch_spectator(
     }
 }
 
+#[derive(Debug, Serialize, Deserialize)]
+pub struct LoginResponse {
+    pub success: Option<bool>,
+    pub error: Option<String>,
+}
+
+#[tauri::command]
+async fn admin_login(api_url: String, password: String) -> Result<String, String> {
+    let client = reqwest::Client::new();
+    let res = client
+        .post(format!("{}/api/admin/login", api_url))
+        .json(&serde_json::json!({ "password": password }))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !res.status().is_success() {
+        return Err("Invalid password".to_string());
+    }
+
+    let cookies = res
+        .headers()
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .collect::<Vec<_>>()
+        .join("; ");
+
+    let token = cookies
+        .split("admin_token=")
+        .nth(1)
+        .and_then(|s| s.split(';').next())
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+
+    if token.is_empty() {
+        return Err("Could not extract auth token".to_string());
+    }
+
+    Ok(token)
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct GameStatus {
+    pub active: bool,
+    #[serde(rename = "gameLength")]
+    pub game_length: Option<i64>,
+}
+
+#[tauri::command]
+async fn check_game_status(
+    api_url: String,
+    token: String,
+    region: String,
+    game_name: String,
+    tag_line: String,
+) -> Result<GameStatus, String> {
+    let client = reqwest::Client::new();
+    let url = format!(
+        "{}/api/live/status?region={}&gameName={}&tagLine={}",
+        api_url, region, game_name, tag_line
+    );
+    let res = client
+        .get(&url)
+        .header("Authorization", format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !res.status().is_success() {
+        return Ok(GameStatus { active: false, game_length: None });
+    }
+
+    res.json().await.map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_json::Value>, String> {
+    let client = reqwest::Client::new();
+    let res = client
+        .get(format!("{}/api/live/active", api_url))
+        .header("Authorization", format!("Bearer {}", token))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+
+    if !res.status().is_success() {
+        let status = res.status().as_u16();
+        return Err(format!("API error: {}", status));
+    }
+
+    res.json().await.map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn kill_league() -> Result<(), String> {
     #[cfg(target_os = "macos")]
@@ -229,7 +323,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             get_config,
             save_config,
-            fetch_poll_state,
+            admin_login,
+            fetch_active_games,
+            check_game_status,
             fetch_live_game,
             launch_spectator,
             kill_league,

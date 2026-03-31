@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { TwitchStreamBot } from './lib/twitch-bot.ts'
+import { Login } from './components/login.tsx'
 import { Settings } from './components/settings.tsx'
 import { Dashboard } from './components/dashboard.tsx'
 
@@ -11,6 +12,7 @@ type View = 'dashboard' | 'settings'
 
 export function App() {
     const [config, setConfig] = useState<AppConfig | null>(null)
+    const [token, setToken] = useState<string | null>(null)
     const [view, setView] = useState<View>('dashboard')
     const [running, setRunning] = useState(false)
     const [connected, setConnected] = useState(false)
@@ -20,7 +22,9 @@ export function App() {
     const [currentGame, setCurrentGame] = useState<string | null>(null)
     const botRef = useRef<TwitchStreamBot | null>(null)
     const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+    const gameMonitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
+    const currentGameOptionRef = useRef<PollOption | null>(null)
 
     const addLog = useCallback((msg: string) => {
         const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -30,6 +34,17 @@ export function App() {
     useEffect(() => {
         invoke<AppConfig>('get_config').then(setConfig)
     }, [])
+
+    const handleLogin = useCallback(async (password: string) => {
+        if (!config) return
+        try {
+            const t = await invoke<string>('admin_login', { apiUrl: config.api_url, password })
+            setToken(t)
+            addLog('Authenticated')
+        } catch (err: any) {
+            throw new Error(err.message || err)
+        }
+    }, [config, addLog])
 
     const handleSaveConfig = useCallback(async (newConfig: AppConfig) => {
         await invoke('save_config', { config: newConfig })
@@ -63,7 +78,49 @@ export function App() {
         }
     }, [addLog])
 
-    const spectateGame = useCallback(async (option: PollOption, cfg: AppConfig) => {
+    const stopGameMonitor = useCallback(() => {
+        if (gameMonitorRef.current) {
+            clearInterval(gameMonitorRef.current)
+            gameMonitorRef.current = null
+        }
+    }, [])
+
+    const startGameMonitor = useCallback((option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
+        stopGameMonitor()
+        currentGameOptionRef.current = option
+
+        gameMonitorRef.current = setInterval(async () => {
+            try {
+                const status = await invoke<{ active: boolean; game_length: number | null }>('check_game_status', {
+                    apiUrl: cfg.api_url,
+                    token: authToken,
+                    region: option.region,
+                    gameName: option.gameName,
+                    tagLine: option.tagLine,
+                })
+
+                if (!status.active) {
+                    addLog('Game ended — killing LoL and scanning for new games...')
+                    stopGameMonitor()
+                    setCurrentGame(null)
+                    currentGameOptionRef.current = null
+                    lastSpectatedRef.current = null
+
+                    await invoke('kill_league').catch(() => {})
+                    await new Promise((r) => setTimeout(r, 3000))
+
+                    bot.resetPoll()
+                    scanForGames(cfg, authToken, bot)
+                }
+            } catch {
+                // ignore check errors
+            }
+        }, 30000)
+
+        addLog('Game monitor started (checking every 30s)')
+    }, [stopGameMonitor, addLog])
+
+    const spectateGame = useCallback(async (option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
         if (lastSpectatedRef.current === gameKey) return
         lastSpectatedRef.current = gameKey
@@ -80,12 +137,13 @@ export function App() {
             })
 
             if (!game?.gameId || !game?.observers?.encryptionKey || !game?.platformId) {
-                addLog(`Game not found or ended — got: ${JSON.stringify(game).slice(0, 200)}`)
+                addLog('Game not found or ended')
                 setStatus('Game not found')
+                lastSpectatedRef.current = null
                 return
             }
 
-            addLog(`Killing existing LoL...`)
+            addLog('Killing existing LoL...')
             await invoke('kill_league').catch(() => {})
             await new Promise((r) => setTimeout(r, 2000))
 
@@ -101,27 +159,25 @@ export function App() {
             setStatus('Spectating')
             addLog(result)
 
+            startGameMonitor(option, cfg, authToken, bot)
+
             if (cfg.twitch_broadcaster_token) {
                 updateTwitchTitle(cfg, option.players).catch(() => {})
             }
         } catch (err: any) {
             addLog(`Spectate failed: ${err.message || err}`)
             setStatus('Spectate failed')
+            lastSpectatedRef.current = null
         }
-    }, [addLog])
+    }, [addLog, startGameMonitor])
 
-    const scanForGames = useCallback(async (cfg: AppConfig, bot: TwitchStreamBot) => {
+    const scanForGames = useCallback(async (cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         if (bot.getPoll().status === 'active') return
 
         setStatus('Scanning for pro games...')
 
         try {
-            const res = await fetch(`${cfg.api_url}/api/live/active`)
-            if (!res.ok) {
-                setStatus('API error')
-                return
-            }
-            const games: any[] = await res.json()
+            const games = await invoke<any[]>('fetch_active_games', { apiUrl: cfg.api_url, token: authToken })
 
             if (games.length === 0) {
                 setStatus('No active pro games found')
@@ -148,7 +204,7 @@ export function App() {
                 setStatus(`Only ${options.length} game found`)
                 if (options.length === 1 && cfg.auto_spectate) {
                     addLog('Only 1 game — auto-spectating')
-                    await spectateGame(options[0], cfg)
+                    await spectateGame(options[0], cfg, authToken, bot)
                 }
                 return
             }
@@ -156,12 +212,17 @@ export function App() {
             addLog(`Starting poll with ${options.length} games`)
             bot.startPoll(options, cfg.poll_duration || 45)
         } catch (err: any) {
+            if (err.includes?.('401') || err.includes?.('Unauthorized')) {
+                addLog('ERROR: Auth token expired — please restart')
+                setStatus('Auth expired')
+                return
+            }
             addLog(`Scan failed: ${err.message || err}`)
         }
     }, [addLog, spectateGame])
 
     const handleStart = useCallback(async () => {
-        if (!config) return
+        if (!config || !token) return
 
         if (!config.twitch_oauth) {
             addLog('ERROR: No Twitch OAuth token configured')
@@ -186,27 +247,26 @@ export function App() {
             return
         }
 
-        scanForGames(config, bot)
+        scanForGames(config, token, bot)
         scanIntervalRef.current = setInterval(() => {
             const currentPoll = bot.getPoll()
             if (currentPoll.status === 'ended' && currentPoll.winner && config.auto_spectate) {
                 const winner = currentPoll.options.find((o) => o.index === currentPoll.winner)
                 if (winner) {
-                    spectateGame(winner, config).then(() => {
-                        setTimeout(() => {
-                            bot.resetPoll()
-                        }, 10000)
+                    spectateGame(winner, config, token, bot).then(() => {
+                        setTimeout(() => bot.resetPoll(), 10000)
                     })
                 }
-            } else if (currentPoll.status === 'idle') {
-                scanForGames(config, bot)
+            } else if (currentPoll.status === 'idle' && !currentGameOptionRef.current) {
+                scanForGames(config, token, bot)
             }
         }, config.scan_interval_ms || 60000)
-    }, [config, handleBotEvent, scanForGames, spectateGame, addLog])
+    }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog])
 
     const handleStop = useCallback(async () => {
         setRunning(false)
         setConnected(false)
+        stopGameMonitor()
         if (scanIntervalRef.current) {
             clearInterval(scanIntervalRef.current)
             scanIntervalRef.current = null
@@ -219,26 +279,32 @@ export function App() {
         setCurrentGame(null)
         setPoll(null)
         lastSpectatedRef.current = null
+        currentGameOptionRef.current = null
         addLog('Stream manager stopped')
-    }, [addLog])
+    }, [addLog, stopGameMonitor])
 
     useEffect(() => {
         return () => {
             if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
+            if (gameMonitorRef.current) clearInterval(gameMonitorRef.current)
             botRef.current?.disconnect()
         }
     }, [])
 
     if (!config) {
         return (
-            <div className="flex items-center justify-center h-screen">
+            <div className="flex items-center justify-center h-screen bg-main">
                 <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
             </div>
         )
     }
 
+    if (!token) {
+        return <Login apiUrl={config.api_url} onLogin={handleLogin} />
+    }
+
     return (
-        <div className="min-h-screen flex flex-col">
+        <div className="min-h-screen flex flex-col bg-main">
             <header className="flex items-center justify-between px-6 py-3.5 border-b border-white/[0.04] bg-pb-graydark">
                 <div className="flex items-center gap-4">
                     <span className="text-lg font-black text-white tracking-wider">
