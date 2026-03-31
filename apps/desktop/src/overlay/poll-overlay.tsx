@@ -29,9 +29,9 @@ export function PollOverlay({ poll }: PollOverlayProps) {
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
                     <div className="flex items-center gap-3">
                         <span className="text-xs font-black text-white tracking-wider">
-                            PROS<span className="text-[#8236E1]">BASE</span>
+                            PROS<span className="text-[#AD5CFF]">BASE</span>
                         </span>
-                        <span className="text-[10px] font-bold text-[#8236E1] uppercase tracking-wider">
+                        <span className="text-[10px] font-bold text-[#AD5CFF] uppercase tracking-wider">
                             {isEnded ? 'Poll Results' : 'Vote Now!'}
                         </span>
                     </div>
@@ -44,7 +44,7 @@ export function PollOverlay({ poll }: PollOverlayProps) {
                 </div>
                 <div className="p-3 space-y-2">
                     <p className="text-[10px] text-white/40 font-medium px-1 mb-1">
-                        Type <span className="text-[#8236E1] font-bold">!vote [number]</span> in chat
+                        Type <span className="text-[#AD5CFF] font-bold">!vote [number]</span> in chat
                     </p>
                     {poll.options.map((option) => {
                         const pct = poll.totalVotes > 0 ? Math.round((option.votes / poll.totalVotes) * 100) : 0
@@ -54,16 +54,16 @@ export function PollOverlay({ poll }: PollOverlayProps) {
                             <div
                                 key={option.index}
                                 className={`relative rounded-xl overflow-hidden border ${
-                                    isWinner ? 'border-[#8236E1]/60 bg-[#8236E1]/10' : 'border-[#212121] bg-[#282828]/50'
+                                    isWinner ? 'border-[#AD5CFF]/60 bg-[#AD5CFF]/10' : 'border-[#212121] bg-[#282828]/50'
                                 }`}
                             >
                                 <div
-                                    className={`absolute inset-y-0 left-0 transition-all duration-500 ${isWinner ? 'bg-[#8236E1]/20' : 'bg-white/[0.03]'}`}
+                                    className={`absolute inset-y-0 left-0 transition-all duration-500 ${isWinner ? 'bg-[#AD5CFF]/20' : 'bg-white/[0.03]'}`}
                                     style={{ width: `${(option.votes / maxVotes) * 100}%` }}
                                 />
                                 <div className="relative flex items-center justify-between px-3 py-2.5">
                                     <div className="flex items-center gap-2.5">
-                                        <span className={`text-sm font-black ${isWinner ? 'text-[#8236E1]' : 'text-white/30'}`}>{option.index}</span>
+                                        <span className={`text-sm font-black ${isWinner ? 'text-[#AD5CFF]' : 'text-white/30'}`}>{option.index}</span>
                                         <div className="flex flex-col">
                                             <span className="text-xs font-bold text-white">{option.label}</span>
                                             {option.players.length > 0 && (
@@ -73,7 +73,7 @@ export function PollOverlay({ poll }: PollOverlayProps) {
                                     </div>
                                     <div className="flex items-center gap-2">
                                         <span className="text-xs font-bold text-white/60 tabular-nums">{option.votes}</span>
-                                        <span className={`text-[10px] font-bold tabular-nums ${isWinner ? 'text-[#8236E1]' : 'text-white/30'}`}>{pct}%</span>
+                                        <span className={`text-[10px] font-bold tabular-nums ${isWinner ? 'text-[#AD5CFF]' : 'text-white/30'}`}>{pct}%</span>
                                     </div>
                                 </div>
                             </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { PlayerCard } from './player-card.tsx'
 import { PollOverlay } from './poll-overlay.tsx'
-import { fetchChampions, getLatestVersion } from '../lib/ddragon.ts'
+import { fetchChampions, getLatestVersion, COLORS } from '@prosbase/ui'
 
 function getParams() {
     const params = new URLSearchParams(window.location.search)
@@ -80,7 +80,7 @@ export function OverlayApp() {
     if (loading) {
         return (
             <div className="flex items-center justify-center h-screen">
-                <div className="w-5 h-5 border-2 border-[#8236E1] border-t-transparent rounded-full animate-spin" />
+                <div className="w-5 h-5 border-2 border-[#AD5CFF] border-t-transparent rounded-full animate-spin" />
             </div>
         )
     }
@@ -114,9 +114,9 @@ export function OverlayApp() {
                 <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
                     <div className="flex items-center gap-3">
                         <span className="text-xs font-black text-white tracking-wider">
-                            PROS<span className="text-[#8236E1]">BASE</span>
+                            PROS<span className="text-[#AD5CFF]">BASE</span>
                         </span>
-                        <span className="bg-[#8236E1] text-[10px] font-bold px-2.5 py-0.5 rounded-md text-white uppercase">
+                        <span className="bg-[#AD5CFF] text-[10px] font-bold px-2.5 py-0.5 rounded-md text-white uppercase">
                             {platformId}
                         </span>
                         <span className="text-[10px] font-medium text-white/40 uppercase tracking-wider">

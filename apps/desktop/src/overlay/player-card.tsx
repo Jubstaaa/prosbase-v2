@@ -1,4 +1,4 @@
-import { getChampionImageUrl, getChampionName, getRankColor, formatRank } from '../lib/ddragon.ts'
+import { getChampionImageUrl, getChampionName, getRankColor, formatRank, TEAM_COLORS } from '@prosbase/ui'
 
 interface PlayerCardProps {
     participant: any
@@ -15,14 +15,16 @@ export function PlayerCard({ participant, champions, side }: PlayerCardProps) {
     const tier = summoner?.rank || 'UNRANKED'
     const lp = summoner?.leaguePoints || 0
     const rankColor = getRankColor(tier)
+    const teamColor = side === 'blue' ? TEAM_COLORS.blue : TEAM_COLORS.red
     const flagUrl = player?.nationalities?.[0]?.code
         ? `https://flagsapi.com/${player.nationalities[0].code.toUpperCase()}/flat/24.png`
         : null
 
     return (
-        <div className={`flex items-center gap-2.5 px-3 py-2 rounded-xl ${
-            side === 'blue' ? 'bg-[#1061FF]/10 border border-[#1061FF]/20' : 'bg-[#CD3E3E]/10 border border-[#CD3E3E]/20'
-        }`}>
+        <div
+            className="flex items-center gap-2.5 px-3 py-2 rounded-xl border"
+            style={{ backgroundColor: `${teamColor}10`, borderColor: `${teamColor}30` }}
+        >
             <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/5">
                 {champUrl && <img src={champUrl} alt={champName} className="w-full h-full object-cover" />}
             </div>

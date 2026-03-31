@@ -19,7 +19,7 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                     className={`px-6 py-2.5 rounded-xl text-sm font-bold transition-colors ${
                         running
                             ? 'bg-red-600 hover:bg-red-700 text-white'
-                            : 'bg-purple-600 hover:bg-purple-700 text-white'
+                            : 'bg-brand-500 hover:bg-brand-600 text-white'
                     }`}
                 >
                     {running ? 'Stop' : 'Start'}
@@ -31,8 +31,8 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
             </div>
 
             {currentGame && (
-                <div className="bg-purple-600/10 border border-purple-500/20 rounded-xl p-4">
-                    <div className="text-[10px] font-bold text-purple-400 uppercase tracking-widest mb-1">Now Spectating</div>
+                <div className="bg-brand-500/10 border border-brand-500/20 rounded-xl p-4">
+                    <div className="text-[10px] font-bold text-brand-500 uppercase tracking-widest mb-1">Now Spectating</div>
                     <div className="text-sm font-bold text-white">{currentGame}</div>
                 </div>
             )}
@@ -60,17 +60,17 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                                     key={opt.index}
                                     className={`relative rounded-lg overflow-hidden border ${
                                         isWinner
-                                            ? 'border-purple-500/40 bg-purple-500/10'
+                                            ? 'border-brand-500/40 bg-brand-500/10'
                                             : 'border-white/5 bg-white/[0.02]'
                                     }`}
                                 >
                                     <div
-                                        className={`absolute inset-y-0 left-0 ${isWinner ? 'bg-purple-500/15' : 'bg-white/[0.02]'}`}
+                                        className={`absolute inset-y-0 left-0 ${isWinner ? 'bg-brand-500/15' : 'bg-white/[0.02]'}`}
                                         style={{ width: `${pct}%` }}
                                     />
                                     <div className="relative flex items-center justify-between px-3 py-2">
                                         <div className="flex items-center gap-2">
-                                            <span className={`text-xs font-black ${isWinner ? 'text-purple-400' : 'text-white/20'}`}>
+                                            <span className={`text-xs font-black ${isWinner ? 'text-brand-500' : 'text-white/20'}`}>
                                                 {opt.index}
                                             </span>
                                             <span className="text-xs font-bold text-white">{opt.label}</span>
