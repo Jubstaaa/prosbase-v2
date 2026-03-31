@@ -218,14 +218,26 @@ export function App() {
             addLog(`Starting poll with ${options.length} games`)
             bot.startPoll(options, 45)
         } catch (err: any) {
-            if (err.includes?.('401') || err.includes?.('Unauthorized')) {
-                addLog('ERROR: Auth token expired — please restart')
-                setStatus('Auth expired')
+            const errStr = typeof err === 'string' ? err : err.message || ''
+            if (errStr.includes('401') || errStr.includes('Unauthorized')) {
+                addLog('Auth expired')
+                setRunning(false)
+                setConnected(false)
+                stopGameMonitor()
+                if (scanIntervalRef.current) {
+                    clearInterval(scanIntervalRef.current)
+                    scanIntervalRef.current = null
+                }
+                if (botRef.current) {
+                    botRef.current.disconnect()
+                    botRef.current = null
+                }
+                setToken(null)
                 return
             }
-            addLog(`Scan failed: ${err.message || err}`)
+            addLog(`Scan failed: ${errStr}`)
         }
-    }, [addLog, spectateGame])
+    }, [addLog, spectateGame, stopGameMonitor])
 
     const handleStart = useCallback(async () => {
         if (!config || !token) return
