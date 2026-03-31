@@ -129,8 +129,8 @@ async function scanSummoners(
 
 export async function getActiveProGames(region?: string): Promise<ActiveGameSummary[]> {
     const regionCodes = region
-        ? [region]
-        : ['euw1']
+        ? [region.toUpperCase()]
+        : ['EUW']
 
     const allSummoners: any[] = []
     for (const code of regionCodes) {
