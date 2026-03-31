@@ -349,7 +349,10 @@ async fn set_overlay_state(api_url: String, token: String, state: serde_json::Va
 
 #[tauri::command]
 async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_json::Value>, String> {
-    let client = reqwest::Client::new();
+    let client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(30))
+        .build()
+        .map_err(|e| e.to_string())?;
     let res = client
         .get(format!("{}/api/live/active", api_url))
         .header("Authorization", format!("Bearer {}", token))
