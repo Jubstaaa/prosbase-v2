@@ -1,5 +1,5 @@
-import { db, summoners, players, playerNationalities, teams, teamLeagues } from '@prosbase/db'
-import { isNotNull, inArray, eq } from 'drizzle-orm'
+import { db, summoners, playerNationalities } from '@prosbase/db'
+import { inArray } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
