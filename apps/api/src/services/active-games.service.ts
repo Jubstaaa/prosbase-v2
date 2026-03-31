@@ -1,10 +1,10 @@
 import { db, summoners, players, playerNationalities } from '@prosbase/db'
-import { inArray, and, isNotNull, eq } from 'drizzle-orm'
+import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
-const BATCH_SIZE = 10
-const BATCH_DELAY = 500
+const BATCH_SIZE = 20
+const BATCH_DELAY = 200
 const MAX_GAMES = 10
 
 interface ActiveGameSummary {
@@ -30,15 +30,29 @@ interface ActiveGameSummary {
 }
 
 export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
-    const proSummoners = await db.query.summoners.findMany({
-        where: (s, { isNotNull }) => isNotNull(s.playerId),
-        with: {
-            player: true,
-        },
-        orderBy: (s, { desc }) => [desc(s.leaguePoints)],
-    })
-
-    const teamSummoners = proSummoners.filter((s) => s.player?.teamId != null)
+    const teamSummoners = await db
+        .select({
+            id: summoners.id,
+            gameName: summoners.gameName,
+            tagLine: summoners.tagLine,
+            region: summoners.region,
+            rank: summoners.rank,
+            leaguePoints: summoners.leaguePoints,
+            playerId: summoners.playerId,
+            playerRosterName: players.rosterName,
+            playerSlug: players.slug,
+            playerRole: players.role,
+            playerPhoto: players.photo,
+            playerTeamId: players.teamId,
+        })
+        .from(summoners)
+        .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
+        .where(and(
+            isNotNull(summoners.playerId),
+            isNotNull(players.teamId),
+            sql`${summoners.rank} IN ('CHALLENGER I', 'GRANDMASTER I')`,
+        ))
+        .orderBy(desc(summoners.leaguePoints))
 
     if (teamSummoners.length === 0) return []
 
@@ -61,7 +75,6 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
         const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
-
         if (batch.length === 0) continue
 
         const results = await Promise.allSettled(
@@ -82,26 +95,21 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
                     }
 
                     const gamePuuids = game.participants.map((p: any) => p.puuid)
-                    const allMatchedSummoners = proSummoners.filter((s) => gamePuuids.includes(s.id))
+                    const matchedSummoners = teamSummoners.filter((s) => gamePuuids.includes(s.id))
 
-                    const proPlayers = allMatchedSummoners
-                        .filter((s) => s.player)
-                        .map((s) => {
-                            const participant = game.participants.find((p: any) => p.puuid === s.id)
-                            return {
-                                rosterName: s.player!.rosterName!,
-                                slug: s.player!.slug,
-                                role: s.player!.role,
-                                photo: s.player!.photo,
-                                nationalities: natMap.get(s.playerId!) ?? [],
-                                championId: participant?.championId ?? 0,
-                                teamId: participant?.teamId ?? 0,
-                                gameName: s.gameName,
-                                tagLine: s.tagLine,
-                                rank: s.rank,
-                                leaguePoints: s.leaguePoints,
-                            }
-                        })
+                    const proPlayers = matchedSummoners.map((s) => ({
+                        rosterName: s.playerRosterName!,
+                        slug: s.playerSlug,
+                        role: s.playerRole,
+                        photo: s.playerPhoto,
+                        nationalities: natMap.get(s.playerId!) ?? [],
+                        championId: game.participants.find((p: any) => p.puuid === s.id)?.championId ?? 0,
+                        teamId: game.participants.find((p: any) => p.puuid === s.id)?.teamId ?? 0,
+                        gameName: s.gameName,
+                        tagLine: s.tagLine,
+                        rank: s.rank,
+                        leaguePoints: s.leaguePoints,
+                    }))
 
                     if (proPlayers.length === 0) return null
 
@@ -133,6 +141,5 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     }
 
     activeGames.sort((a, b) => b.proPlayers.length - a.proPlayers.length)
-
     return activeGames
 }
