@@ -14,11 +14,15 @@ import { ghostsRoute } from './routes/ghosts.ts'
 import { adminRoute } from './routes/admin.ts'
 
 const app = new Hono()
-const webOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:3000'
+const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
+    .split(',')
+    .map((o) => o.trim())
+allowedOrigins.push('http://localhost:3003')
+allowedOrigins.push('tauri://localhost')
 
 app.use('*', logger())
 app.use('*', cors({
-    origin: webOrigin,
+    origin: allowedOrigins,
     credentials: true,
 }))
 app.use('*', errorHandler)

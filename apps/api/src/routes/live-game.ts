@@ -1,8 +1,14 @@
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
 import { checkLiveGame, checkPlayerLiveGameBySlug } from '../services/live-game.service.ts'
+import { getActiveProGames } from '../services/active-games.service.ts'
 
 export const liveGameRoute = new Hono()
+
+liveGameRoute.get('/active', cache(30, () => 'live:active-games'), async (c) => {
+    const games = await getActiveProGames()
+    return c.json(games)
+})
 
 liveGameRoute.get('/check', cache(30, (c) => {
     const q = c.req.query()

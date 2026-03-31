@@ -1,0 +1,227 @@
+use serde::{Deserialize, Serialize};
+use std::fs;
+use std::path::PathBuf;
+use std::process::Command;
+use tauri::Manager;
+
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct AppConfig {
+    pub api_url: String,
+    pub lol_path: String,
+    pub twitch_channel: String,
+    pub twitch_oauth: String,
+    pub twitch_client_id: String,
+    pub twitch_broadcaster_token: String,
+    pub twitch_broadcaster_id: String,
+    pub auto_spectate: bool,
+    pub poll_duration: u64,
+    pub scan_interval_ms: u64,
+}
+
+impl Default for AppConfig {
+    fn default() -> Self {
+        Self {
+            api_url: "https://beta.prosbase.com".to_string(),
+            lol_path: "/Applications/League of Legends.app/Contents/LoL/Game/LeagueOfLegends.app/Contents/MacOS/LeagueOfLegends".to_string(),
+            twitch_channel: "jubstaaa".to_string(),
+            twitch_oauth: String::new(),
+            twitch_client_id: String::new(),
+            twitch_broadcaster_token: String::new(),
+            twitch_broadcaster_id: String::new(),
+            auto_spectate: true,
+            poll_duration: 45,
+            scan_interval_ms: 60000,
+        }
+    }
+}
+
+fn config_path(app: &tauri::AppHandle) -> PathBuf {
+    let dir = app.path().app_data_dir().expect("no app data dir");
+    fs::create_dir_all(&dir).ok();
+    dir.join("config.json")
+}
+
+#[tauri::command]
+fn get_config(app: tauri::AppHandle) -> AppConfig {
+    let path = config_path(&app);
+    if path.exists() {
+        let data = fs::read_to_string(&path).unwrap_or_default();
+        serde_json::from_str(&data).unwrap_or_default()
+    } else {
+        AppConfig::default()
+    }
+}
+
+#[tauri::command]
+fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<(), String> {
+    let path = config_path(&app);
+    let data = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
+    fs::write(&path, data).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PollState {
+    pub status: String,
+    pub options: Vec<PollOption>,
+    pub winner: Option<i32>,
+    pub time_left: Option<i32>,
+    pub total_votes: i32,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct PollOption {
+    pub index: i32,
+    pub label: String,
+    pub players: Vec<String>,
+    pub region: Option<String>,
+    #[serde(rename = "gameName")]
+    pub game_name: Option<String>,
+    #[serde(rename = "tagLine")]
+    pub tag_line: Option<String>,
+    pub votes: i32,
+}
+
+#[tauri::command]
+async fn fetch_poll_state(api_url: String, channel: String) -> Result<PollState, String> {
+    let url = format!("{}/api/overlay/poll/{}", api_url, channel);
+    let res = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+    let poll: PollState = res.json().await.map_err(|e| e.to_string())?;
+    Ok(poll)
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct LiveGameData {
+    #[serde(rename = "gameId")]
+    pub game_id: Option<u64>,
+    #[serde(rename = "platformId")]
+    pub platform_id: Option<String>,
+    pub observers: Option<Observers>,
+    pub participants: Option<Vec<serde_json::Value>>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct Observers {
+    #[serde(rename = "encryptionKey")]
+    pub encryption_key: String,
+}
+
+#[tauri::command]
+async fn fetch_live_game(
+    api_url: String,
+    region: String,
+    game_name: String,
+    tag_line: String,
+) -> Result<Option<LiveGameData>, String> {
+    let url = format!(
+        "{}/api/live/check?region={}&gameName={}&tagLine={}",
+        api_url, region, game_name, tag_line
+    );
+    let res = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        return Ok(None);
+    }
+    let game: LiveGameData = res.json().await.map_err(|e| e.to_string())?;
+    Ok(Some(game))
+}
+
+#[tauri::command]
+fn launch_spectator(
+    lol_path: String,
+    platform_id: String,
+    encryption_key: String,
+    game_id: u64,
+) -> Result<String, String> {
+    let spectator_host = match platform_id.to_lowercase().as_str() {
+        "euw1" => "spectator-consumer.euw1.lol.pvp.net",
+        "eun1" => "spectator-consumer.eun1.lol.pvp.net",
+        "na1" => "spectator-consumer.na1.lol.pvp.net",
+        "kr" => "spectator-consumer.kr.lol.pvp.net",
+        "br1" => "spectator-consumer.br1.lol.pvp.net",
+        "la1" => "spectator-consumer.la1.lol.pvp.net",
+        "la2" => "spectator-consumer.la2.lol.pvp.net",
+        "oc1" => "spectator-consumer.oc1.lol.pvp.net",
+        "tr1" => "spectator-consumer.tr1.lol.pvp.net",
+        "ru" => "spectator-consumer.ru.lol.pvp.net",
+        "jp1" => "spectator-consumer.jp1.lol.pvp.net",
+        "ph2" => "spectator-consumer.ph2.lol.pvp.net",
+        "sg2" => "spectator-consumer.sg2.lol.pvp.net",
+        "th2" => "spectator-consumer.th2.lol.pvp.net",
+        "tw2" => "spectator-consumer.tw2.lol.pvp.net",
+        "vn2" => "spectator-consumer.vn2.lol.pvp.net",
+        _ => "spectator-consumer.euw1.lol.pvp.net",
+    };
+
+    let spectator_url = format!(
+        "spectator {}:8080 {} {} {}",
+        spectator_host, encryption_key, game_id, platform_id.to_uppercase()
+    );
+
+    // macOS: use open command with League app
+    #[cfg(target_os = "macos")]
+    {
+        let result = Command::new("open")
+            .args(["-n", &lol_path, "--args", &spectator_url])
+            .spawn();
+
+        match result {
+            Ok(_) => Ok(format!("Launched spectator: {}", spectator_url)),
+            Err(e) => Err(format!("Failed to launch LoL: {}", e)),
+        }
+    }
+
+    // Windows: run LeagueOfLegends.exe directly
+    #[cfg(target_os = "windows")]
+    {
+        let result = Command::new(&lol_path)
+            .arg(&spectator_url)
+            .spawn();
+
+        match result {
+            Ok(_) => Ok(format!("Launched spectator: {}", spectator_url)),
+            Err(e) => Err(format!("Failed to launch LoL: {}", e)),
+        }
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Err("Unsupported OS".to_string())
+    }
+}
+
+#[tauri::command]
+fn kill_league() -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        Command::new("pkill")
+            .args(["-f", "LeagueOfLegends"])
+            .output()
+            .ok();
+    }
+
+    #[cfg(target_os = "windows")]
+    {
+        Command::new("taskkill")
+            .args(["/F", "/IM", "League of Legends.exe"])
+            .output()
+            .ok();
+    }
+
+    Ok(())
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_shell::init())
+        .invoke_handler(tauri::generate_handler![
+            get_config,
+            save_config,
+            fetch_poll_state,
+            fetch_live_game,
+            launch_spectator,
+            kill_league,
+        ])
+        .run(tauri::generate_context!())
+        .expect("error while running tauri application");
+}

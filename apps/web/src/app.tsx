@@ -15,6 +15,9 @@ import { LeagueDetailPage } from './pages/leagues/league-detail.tsx'
 import { TeamDetailPage } from './pages/teams/team-detail.tsx'
 import { CreateProfilePage } from './pages/create-profile/create-profile.tsx'
 import { SearchPage } from './pages/search/search.tsx'
+import { PrivacyPolicyPage } from './pages/legal/privacy-policy.tsx'
+import { TermsOfServicePage } from './pages/legal/terms-of-service.tsx'
+import { CookiesPage } from './pages/legal/cookies.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
 import { DashboardLoginPage } from './pages/dashboard/login.tsx'
 import { DashboardGuard } from './pages/dashboard/guard.tsx'
@@ -72,6 +75,9 @@ const router = createBrowserRouter([
             { path: 'ghosts', element: <GhostsPage /> },
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },
+            { path: 'privacy-policy', element: <PrivacyPolicyPage /> },
+            { path: 'terms-of-service', element: <TermsOfServicePage /> },
+            { path: 'cookies', element: <CookiesPage /> },
             { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
             { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
             { path: '*', element: <NotFoundPage /> },
