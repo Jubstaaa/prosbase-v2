@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { fetchChampions, getLatestVersion, getChampionImageUrl, getChampionName, getRankColor, formatRank, TEAM_COLORS } from '@prosbase/ui'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { fetchChampions, getLatestVersion, getChampionImageUrl, getRankColor, formatRank, TEAM_COLORS, getPlayerImage } from '@prosbase/ui'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -29,7 +29,6 @@ export function OverlayPage() {
     const [state, setState] = useState<OverlayState>({ mode: 'idle' })
     const [gameData, setGameData] = useState<any>(null)
     const [champions, setChampions] = useState<Record<string, any>>({})
-    const [timer, setTimer] = useState(0)
 
     useEffect(() => {
         if (!key) return
@@ -64,10 +63,7 @@ export function OverlayPage() {
             const res = await fetch(`${API_URL}/live/check?region=${s.region}&gameName=${encodeURIComponent(s.gameName)}&tagLine=${encodeURIComponent(s.tagLine)}`)
             if (!res.ok) return
             const game = await res.json()
-            if (game) {
-                setGameData(game)
-                setTimer(game.gameLength + 120)
-            }
+            if (game) setGameData(game)
         } catch { /* */ }
     }, [])
 
@@ -77,136 +73,198 @@ export function OverlayPage() {
             return
         }
         loadGame(state)
-        const interval = setInterval(() => loadGame(state), 30000)
+        const interval = setInterval(() => loadGame(state), 15000)
         return () => clearInterval(interval)
     }, [state.mode, state.gameName, state.tagLine, loadGame])
 
-    useEffect(() => {
-        if (!gameData) return
-        const interval = setInterval(() => setTimer((t) => t + 1), 1000)
-        return () => clearInterval(interval)
-    }, [gameData])
-
     if (!authorized) return null
-
     if (state.mode === 'poll' && state.poll && state.poll.status !== 'idle') {
-        return <PollOverlay poll={state.poll} />
+        return <PollView poll={state.poll} champions={champions} />
     }
-
     if (state.mode === 'idle' || !gameData) return null
-
-    const blueTeam = gameData.participants?.filter((p: any) => p.teamId === 100) || []
-    const redTeam = gameData.participants?.filter((p: any) => p.teamId === 200) || []
-    const minutes = Math.floor(timer / 60)
-    const seconds = timer % 60
-    const platformId = (gameData.platformId || 'EUW').toUpperCase()
-
-    return (
-        <div className="w-full min-h-screen flex flex-col justify-end p-4">
-            <div className="bg-[#121212]/90 backdrop-blur-sm rounded-2xl border border-[#212121] overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
-                    <div className="flex items-center gap-3">
-                        <span className="text-xs font-black text-white tracking-wider">PROS<span className="text-brand-500">BASE</span></span>
-                        <span className="bg-brand-500 text-[10px] font-bold px-2.5 py-0.5 rounded-md text-white uppercase">{platformId}</span>
-                        <span className="text-[10px] font-medium text-white/40 uppercase tracking-wider">Ranked Solo/Duo</span>
-                    </div>
-                    <div className="flex items-center gap-2 bg-[#282828] px-3 py-1 rounded-lg">
-                        <div className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
-                        <span className="text-xs font-bold text-white tabular-nums">{minutes}:{seconds.toString().padStart(2, '0')}</span>
-                    </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3 p-3">
-                    <div className="space-y-1.5">
-                        <div className="text-[10px] font-bold uppercase tracking-widest px-1 mb-2" style={{ color: `${TEAM_COLORS.blue}CC` }}>Blue Side</div>
-                        {blueTeam.map((p: any, i: number) => (
-                            <PlayerCard key={p.puuid || i} participant={p} champions={champions} side="blue" />
-                        ))}
-                    </div>
-                    <div className="space-y-1.5">
-                        <div className="text-[10px] font-bold uppercase tracking-widest px-1 mb-2" style={{ color: `${TEAM_COLORS.red}CC` }}>Red Side</div>
-                        {redTeam.map((p: any, i: number) => (
-                            <PlayerCard key={p.puuid || i} participant={p} champions={champions} side="red" />
-                        ))}
-                    </div>
-                </div>
-            </div>
-        </div>
-    )
+    return <LiveGameView game={gameData} champions={champions} />
 }
 
-function PlayerCard({ participant, champions, side }: { participant: any; champions: Record<string, any>; side: 'blue' | 'red' }) {
-    const champUrl = getChampionImageUrl(participant.championId, champions)
-    const champName = getChampionName(participant.championId, champions)
-    const player = participant.player
-    const summoner = participant.summoner
-    const displayName = player?.rosterName || summoner?.gameName || participant.riotId?.split('#')[0] || 'Unknown'
-    const tier = summoner?.rank || 'UNRANKED'
-    const lp = summoner?.leaguePoints || 0
-    const rankColor = getRankColor(tier)
-    const teamColor = side === 'blue' ? TEAM_COLORS.blue : TEAM_COLORS.red
-    const flagUrl = player?.nationalities?.[0]?.code
-        ? `https://flagsapi.com/${player.nationalities[0].code.toUpperCase()}/flat/24.png`
+function PlayerRow({ player, champions }: { player: any; champions: Record<string, any> }) {
+    const champUrl = getChampionImageUrl(player.championId, champions)
+    const photo = getPlayerImage(player.photo)
+    const flagUrl = player.nationalities?.[0]
+        ? `https://flagsapi.com/${player.nationalities[0].toUpperCase()}/flat/64.png`
         : null
+    const rankTier = player.rank?.split(' ')[0]?.toLowerCase() || 'unranked'
+    const rankIcon = `https://cdn.prosbase.com/mini-ranks/${rankTier}.webp`
 
     return (
-        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl border" style={{ backgroundColor: `${teamColor}10`, borderColor: `${teamColor}30` }}>
-            <div className="relative w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-white/5">
-                {champUrl && <img src={champUrl} alt={champName} className="w-full h-full object-cover" />}
+        <div className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]">
+            <div className="flex gap-0.5 items-center shrink-0">
+                {champUrl && <img src={champUrl} alt="" className="w-9 h-9 rounded-md" />}
+                <img src={photo} alt="" className="w-9 h-9 rounded-md bg-[#0e0e0e] object-cover object-top" />
             </div>
-            <div className="flex flex-col min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                    {flagUrl && <img src={flagUrl} alt="" className="w-4 h-3 rounded-[2px]" />}
-                    <span className="text-[13px] font-bold text-white truncate">{displayName}</span>
+            <div className="w-full flex items-center justify-between">
+                <div className="flex flex-col justify-center items-start">
+                    <div className="flex gap-1 items-center">
+                        {flagUrl && <img src={flagUrl} className="w-4 h-2.5 rounded-[1px] object-cover" />}
+                        <span className="text-[#fafafa] text-xs font-bold">{player.rosterName}</span>
+                    </div>
+                    <span className="text-[#fafafa] text-xs font-semibold opacity-70">
+                        {player.gameName} <span className="font-normal">#{player.tagLine}</span>
+                    </span>
                 </div>
-                <div className="flex items-center gap-1.5 mt-0.5">
-                    <span className="text-[11px] font-semibold" style={{ color: rankColor }}>{formatRank(tier)}</span>
-                    {tier !== 'UNRANKED' && <span className="text-[10px] text-white/40 font-medium">{lp} LP</span>}
+                <div className="flex items-center gap-1 w-16">
+                    <img src={rankIcon} className="w-5 h-auto object-contain" />
+                    <span className="text-[11px] text-[#fafafa] font-semibold">{player.leaguePoints} LP</span>
                 </div>
             </div>
-            {player?.photo && (
-                <div className="w-8 h-8 rounded-full overflow-hidden shrink-0 border border-white/10">
-                    <img src={player.photo} alt="" className="w-full h-full object-cover" />
-                </div>
-            )}
         </div>
     )
 }
 
-function PollOverlay({ poll }: { poll: PollData }) {
-    const maxVotes = Math.max(...poll.options.map((o) => o.votes), 1)
+function LiveGameView({ game, champions }: { game: any; champions: Record<string, any> }) {
+    const { blueTeam, redTeam } = useMemo(() => {
+        if (!game?.participants) return { blueTeam: [], redTeam: [] }
+
+        const mapParticipant = (p: any) => ({
+            ...p,
+            championId: p.championId,
+            rosterName: p.player?.rosterName || p.summoner?.gameName || 'Unknown',
+            gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
+            tagLine: p.summoner?.tagLine || '',
+            photo: p.player?.photo || null,
+            nationalities: p.player?.nationalities?.map((n: any) => n.code || n) || [],
+            rank: p.summoner?.rank || 'UNRANKED',
+            leaguePoints: p.summoner?.leaguePoints || 0,
+        })
+
+        return {
+            blueTeam: game.participants.filter((p: any) => p.teamId === 100).map(mapParticipant),
+            redTeam: game.participants.filter((p: any) => p.teamId === 200).map(mapParticipant),
+        }
+    }, [game])
+
+    const platform = (game.platformId || 'EUW').replace(/\d+$/, '').toUpperCase()
+
+    return (
+        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa]" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1 }}>
+            <div className="flex w-full h-[246px] border-y-4 border-[#8236E1] rounded-t-lg">
+                <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
+                    <img src="https://cdn.prosbase.com/web/Logo_beta.svg" alt="" className="w-40 h-auto object-contain" />
+                </div>
+
+                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-auto" style={{ scrollbarWidth: 'none' }}>
+                    {blueTeam.filter((p: any) => p.player).length > 0
+                        ? blueTeam.filter((p: any) => p.player).map((p: any, i: number) => (
+                            <PlayerRow key={i} player={p} champions={champions} />
+                        ))
+                        : <div className="h-full flex items-center justify-center text-center">
+                            <div className="w-[164px] text-sm">There aren't any known players on the <br /><span className="text-[#1061FF] font-bold">BLUE Team.</span></div>
+                        </div>
+                    }
+                    <div className="w-full h-1 bg-[#1061FF] absolute top-full left-0" />
+                </div>
+
+                <div className="w-[695px] flex flex-col relative">
+                    <div className="h-[26px] flex justify-center items-center gap-1 text-xs bg-[#121212] border-b border-b-[#212121] text-[#fafafa]/80">
+                        Games are being played on <span className="text-[#A560FB] font-semibold">{platform}</span> server.
+                    </div>
+                    <div className="h-[224px] border-x-[11px] border-y-[16px] border-b-0 border-[#121212]" />
+                    <div className="w-1/2 h-1 bg-[#1061FF] absolute top-full left-0" />
+                    <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
+                </div>
+
+                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-l border-l-[#212121] overflow-auto" style={{ scrollbarWidth: 'none' }}>
+                    {redTeam.filter((p: any) => p.player).length > 0
+                        ? redTeam.filter((p: any) => p.player).map((p: any, i: number) => (
+                            <PlayerRow key={i} player={p} champions={champions} />
+                        ))
+                        : <div className="h-full flex items-center justify-center text-center">
+                            <div className="w-[164px] text-sm">There aren't any known players on the <br /><span className="text-[#CD3E3E] font-bold">RED Team.</span></div>
+                        </div>
+                    }
+                    <div className="w-full h-1 bg-[#CD3E3E] absolute top-full left-0" />
+                </div>
+
+                <div className="w-[233px] flex flex-col border-l border-l-[#212121]">
+                    <div className="w-full h-[17px] bg-[#121212] rounded-tr-lg" />
+                    <div className="h-[233px] border-x-[12px] border-y-[10px] border-[#121212]" />
+                </div>
+            </div>
+        </div>
+    )
+}
+
+function PollView({ poll, champions }: { poll: PollData; champions: Record<string, any> }) {
+    const maxVotes = Math.max(...poll.options.map((o) => o.votes), 0)
+    const maxVoteIndex = poll.options.reduce((max, o) => o.votes > max.votes ? o : max, poll.options[0])?.index
     const isEnded = poll.status === 'ended'
 
+    const chunked: PollData['options'][] = []
+    for (let i = 0; i < poll.options.length; i += 2) {
+        chunked.push(poll.options.slice(i, i + 2))
+    }
+
     return (
-        <div className="w-full min-h-screen flex flex-col justify-end p-4">
-            <div className="bg-[#121212]/90 backdrop-blur-sm rounded-2xl border border-[#212121] overflow-hidden max-w-md">
-                <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#212121]">
-                    <div className="flex items-center gap-3">
-                        <span className="text-xs font-black text-white tracking-wider">PROS<span className="text-brand-500">BASE</span></span>
-                        <span className="text-[10px] font-bold text-brand-500 uppercase tracking-wider">{isEnded ? 'Poll Results' : 'Vote Now!'}</span>
-                    </div>
-                    <div className="flex items-center gap-2">
-                        {!isEnded && poll.timeLeft != null && <span className="text-xs font-bold text-white/60 tabular-nums">{poll.timeLeft}s</span>}
-                        <span className="text-[10px] text-white/30 font-medium">{poll.totalVotes} votes</span>
-                    </div>
-                </div>
-                <div className="p-3 space-y-2">
-                    <p className="text-[10px] text-white/40 font-medium px-1 mb-1">Type <span className="text-brand-500 font-bold">!vote[number]</span> in chat (e.g. !vote1)</p>
-                    {poll.options.map((option) => {
-                        const pct = poll.totalVotes > 0 ? Math.round((option.votes / poll.totalVotes) * 100) : 0
-                        const isWinner = isEnded && poll.winner === option.index
-                        return (
-                            <div key={option.index} className={`relative rounded-xl overflow-hidden border ${isWinner ? 'border-brand-500/60 bg-brand-500/10' : 'border-[#212121] bg-[#282828]/50'}`}>
-                                <div className={`absolute inset-y-0 left-0 transition-all duration-500 ${isWinner ? 'bg-brand-500/20' : 'bg-white/[0.03]'}`} style={{ width: `${(option.votes / maxVotes) * 100}%` }} />
-                                <div className="relative flex items-center justify-between px-3 py-2.5">
-                                    <div className="flex items-center gap-2.5">
-                                        <span className={`text-sm font-black ${isWinner ? 'text-brand-500' : 'text-white/30'}`}>{option.index}</span>
-                                        <span className="text-xs font-bold text-white">{option.label}</span>
+        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa]" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1 }}>
+            <div className="grid min-h-[288px] border-t-4 border-[#8236E1] rounded-t-lg bg-[#121212] relative" style={{ gridTemplateColumns: '690px 690px', gap: '0 540px' }}>
+                {chunked.map((chunk, ci) => (
+                    <div key={ci} className="grid grid-cols-2 gap-2 p-3 pb-0 border-r border-r-[#212121]">
+                        {chunk.map((match) => (
+                            <div key={match.index} className="flex flex-col gap-2">
+                                <div className="flex flex-col items-center justify-center gap-0.5 h-10 rounded-xl bg-[#8236E1] text-xs font-bold">
+                                    <div className="flex gap-0.5 items-center">
+                                        Match {match.index}
+                                        <span>—</span>
+                                        <div className="flex max-h-4 px-1 py-0.5 items-center justify-center gap-0.5 rounded-md bg-[#282828] text-[11px] font-medium">
+                                            {match.players.length} Pro Players
+                                        </div>
                                     </div>
-                                    <span className={`text-[10px] font-bold tabular-nums ${isWinner ? 'text-brand-500' : 'text-white/30'}`}>{option.votes} ({pct}%)</span>
+                                </div>
+                                <div className="h-[216px] max-h-[216px] flex flex-col overflow-auto gap-1" style={{ scrollbarWidth: 'none' }}>
+                                    {match.players.map((name, pi) => (
+                                        <div key={pi} className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]">
+                                            <div className="w-full flex items-center justify-between px-2">
+                                                <span className="text-[#fafafa] text-xs font-bold">{name}</span>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             </div>
-                        )
-                    })}
+                        ))}
+                    </div>
+                ))}
+
+                <div className="max-w-[516px] absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-5">
+                    <div className="flex flex-col items-center gap-4">
+                        <img src="https://cdn.prosbase.com/web/Logo.svg" alt="" className="w-auto h-10 object-contain" />
+                        <div className="text-[13px] text-[#fafafa]/80">
+                            Games are being played on <span className="text-[#A560FB] font-semibold">EUW</span> server.
+                        </div>
+                    </div>
+                    <div className="flex flex-col items-center gap-4">
+                        <div className="flex flex-col items-center gap-2 text-center">
+                            <span className="text-xl font-semibold uppercase">
+                                {isEnded && poll.winner
+                                    ? `Match ${poll.winner} has been selected.`
+                                    : 'Voting has Started!'}
+                            </span>
+                            <span className="text-xs text-[#fafafa]/80">
+                                {isEnded && poll.winner
+                                    ? 'Please wait while the match is loading.'
+                                    : <>You can vote by writing the <span className="text-sm text-[#A560FB] font-bold">!vote[number]</span> of the match you would like to watch in the chat. <br /> Do not forget the exclamation mark before the number! :)</>}
+                            </span>
+                        </div>
+                        <div className="flex gap-3 flex-wrap">
+                            {poll.options.map((opt) => (
+                                <div key={opt.index} className="flex flex-col items-center gap-2 text-[13px] font-semibold tracking-tight">
+                                    Match {opt.index}
+                                    <div className={`flex items-center justify-center px-[18px] h-8 rounded-lg text-sm font-medium ${
+                                        maxVoteIndex === opt.index ? 'bg-[#8236E1]' : 'bg-[#282828]'
+                                    }`}>
+                                        {opt.votes}
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
