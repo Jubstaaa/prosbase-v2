@@ -79,7 +79,9 @@ export function App() {
                 break
             case 'poll-update':
                 setPoll(event.poll)
-                syncOverlay({ mode: 'poll', poll: event.poll })
+                if (event.poll.status === 'active') {
+                    syncOverlay({ mode: 'poll', poll: event.poll })
+                }
                 break
             case 'poll-ended':
                 setPoll(event.poll)
