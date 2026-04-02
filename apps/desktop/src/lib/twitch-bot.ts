@@ -135,13 +135,6 @@ export class TwitchStreamBot {
 
         this.say(`Winner !: Match ${winner.index}`)
 
-        const links = winner.playerSlugs
-            .map((slug) => `https://prosbase.com/player/${slug}`)
-            .join(', ')
-        if (links) {
-            this.say(`Watch The Legends: ${links}`)
-        }
-
         this.handler({ type: 'poll-ended', poll: { ...this.poll } })
         this.handler({ type: 'log', message: `Poll ended — winner: Match ${winner.index} (${maxVotes} votes)` })
     }

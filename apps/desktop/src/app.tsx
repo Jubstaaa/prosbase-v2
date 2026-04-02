@@ -178,7 +178,16 @@ export function App() {
                 gameId: game.gameId,
             })
 
-            setCurrentGame(option.label)
+            const allProPlayers = (game.participants || [])
+                .filter((p: any) => p.player)
+                .map((p: any) => ({
+                    name: p.player.rosterName || p.player.name,
+                    slug: p.player.slug,
+                }))
+            const allNames = allProPlayers.map((p: any) => p.name)
+            const allSlugs = allProPlayers.map((p: any) => p.slug)
+
+            setCurrentGame(allNames.length > 0 ? `${game.platformId} — ${allNames.join(', ')}` : option.label)
             setStatus('Spectating')
             addLog(result)
 
@@ -193,7 +202,7 @@ export function App() {
             startGameMonitor(option, cfg, authToken, bot)
 
             if (cfg.twitch_client_id && cfg.twitch_oauth) {
-                const title = `SoloQ: ${option.players.join(', ')}`
+                const title = `SoloQ: ${allNames.join(', ')}`
                 invoke('update_twitch_title', {
                     clientId: cfg.twitch_client_id,
                     oauthToken: cfg.twitch_oauth,
@@ -201,6 +210,11 @@ export function App() {
                     title,
                 }).then(() => addLog(`Title updated: ${title}`))
                     .catch((err: any) => addLog(`Title update failed: ${err}`))
+            }
+
+            if (allSlugs.length > 0 && botRef.current) {
+                const links = allSlugs.map((s: string) => `https://prosbase.com/player/${s}`).join(', ')
+                botRef.current.say(`Watch The Legends: ${links}`)
             }
         } catch (err: any) {
             addLog(`Spectate failed: ${err.message || err}`)
