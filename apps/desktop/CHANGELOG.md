@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.7](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.6...desktop-v0.1.7) (2026-04-02)
+
+### Bug Fixes
+
+* **desktop:** use full game data for chat messages and title, show all pro players ([6ad1cfa](https://github.com/Jubstaaa/prosbase-v2/commit/6ad1cfaaf2d537ee7f1882a1f79b1ca42c416d28))
+
 ## [0.1.6](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.5...desktop-v0.1.6) (2026-04-02)
 
 ### Bug Fixes
