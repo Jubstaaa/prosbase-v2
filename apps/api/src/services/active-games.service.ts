@@ -95,9 +95,41 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
                     }
 
                     const gamePuuids = game.participants.map((p: any) => p.puuid)
-                    const matchedSummoners = teamSummoners.filter((s) => gamePuuids.includes(s.id))
 
-                    const proPlayers = matchedSummoners.map((s) => ({
+                    const allGameSummoners = await db
+                        .select({
+                            id: summoners.id,
+                            gameName: summoners.gameName,
+                            tagLine: summoners.tagLine,
+                            region: summoners.region,
+                            rank: summoners.rank,
+                            leaguePoints: summoners.leaguePoints,
+                            playerId: summoners.playerId,
+                            playerRosterName: players.rosterName,
+                            playerSlug: players.slug,
+                            playerRole: players.role,
+                            playerPhoto: players.photo,
+                        })
+                        .from(summoners)
+                        .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
+                        .where(inArray(summoners.id, gamePuuids))
+
+                    const missingNatIds = allGameSummoners
+                        .filter((s) => s.playerId && !natMap.has(s.playerId))
+                        .map((s) => s.playerId!)
+                    if (missingNatIds.length > 0) {
+                        const extraNats = await db
+                            .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
+                            .from(playerNationalities)
+                            .where(inArray(playerNationalities.playerId, missingNatIds))
+                        for (const n of extraNats) {
+                            const arr = natMap.get(n.playerId) ?? []
+                            arr.push(n.code)
+                            natMap.set(n.playerId, arr)
+                        }
+                    }
+
+                    const proPlayers = allGameSummoners.map((s) => ({
                         rosterName: s.playerRosterName!,
                         slug: s.playerSlug,
                         role: s.playerRole,
