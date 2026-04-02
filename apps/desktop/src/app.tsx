@@ -124,8 +124,12 @@ export function App() {
                         apiUrl: cfg.api_url,
                     })
                 } else {
-                    addLog('Game ended — killing LoL and scanning for new games...')
+                    addLog('Game ended — waiting 3 minutes for spectator delay...')
                     stopGameMonitor()
+
+                    await new Promise((r) => setTimeout(r, 180000))
+
+                    addLog('Spectator delay over — killing LoL and scanning for new games...')
                     setCurrentGame(null)
                     currentGameOptionRef.current = null
                     lastSpectatedRef.current = null
