@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.5](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.4...desktop-v0.1.5) (2026-04-02)
+
+### Bug Fixes
+
+* **api:** increase overlay state TTL to 2 hours ([509a916](https://github.com/Jubstaaa/prosbase-v2/commit/509a916b9f1370ca73c391f2be8580615de823fd))
+* **desktop:** refresh overlay state on each game monitor tick to prevent Redis TTL expiry ([6ff2a71](https://github.com/Jubstaaa/prosbase-v2/commit/6ff2a711808d6d44a9ac32e443867db213074612))
+* **desktop:** wait 3 minutes after game ends for spectator delay before next poll ([8e2d57b](https://github.com/Jubstaaa/prosbase-v2/commit/8e2d57bcd5331e1294c7975efc6bb8b57d590d6a))
+* overlay border alignment for HUD/minimap, add LoL settings to README ([d53997a](https://github.com/Jubstaaa/prosbase-v2/commit/d53997af833c2fed1a15154fe034f41dbd7465e2))
+* overlay border inline styles, add Vanguard requirement to README ([167da42](https://github.com/Jubstaaa/prosbase-v2/commit/167da420ad3cef03631b29ecf1a7373dc0070691))
+
 ## [0.1.4](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.3...desktop-v0.1.4) (2026-04-02)
 
 ### Bug Fixes
