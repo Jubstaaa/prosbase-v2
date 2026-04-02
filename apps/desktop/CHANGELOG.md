@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.3...desktop-v0.1.4) (2026-04-02)
+
+### Bug Fixes
+
+* **ci:** add concurrency group to deploy workflow to prevent parallel deploys ([5e45cf7](https://github.com/Jubstaaa/prosbase-v2/commit/5e45cf794034e912807027c64e7d33e3aef71ba2))
+* **desktop:** direct exe launch on Windows with detailed error logging ([3466be6](https://github.com/Jubstaaa/prosbase-v2/commit/3466be63b428dc16c6136a2c0481d387641be374))
+* **overlay:** remove content-box sizing, use overflow-hidden on team containers ([dc44cdd](https://github.com/Jubstaaa/prosbase-v2/commit/dc44cddf4b0169b751422fb9e91d55a95c1ccea5))
+
 ## [0.1.3](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.2...desktop-v0.1.3) (2026-04-02)
 
 ### Bug Fixes
