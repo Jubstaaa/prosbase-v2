@@ -242,14 +242,14 @@ fn launch_spectator(
         }
     }
 
-    // Windows: run League of Legends.exe from Game directory
+    // Windows: run via cmd to avoid access denied
     #[cfg(target_os = "windows")]
     {
         let game_dir = detect_lol_game_dir();
         let exe = format!("{}\\League of Legends.exe", game_dir);
 
-        let result = Command::new(&exe)
-            .arg(&spectator_arg)
+        let result = Command::new("cmd")
+            .args(["/C", "start", "", &exe, &spectator_arg])
             .current_dir(&game_dir)
             .spawn();
 
@@ -392,8 +392,8 @@ fn kill_league() -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
-        Command::new("taskkill")
-            .args(["/F", "/IM", "League of Legends.exe"])
+        Command::new("cmd")
+            .args(["/C", "taskkill", "/F", "/IM", "League of Legends.exe"])
             .output()
             .ok();
     }
