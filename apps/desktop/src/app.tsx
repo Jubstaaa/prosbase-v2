@@ -115,7 +115,15 @@ export function App() {
                     tagLine: option.tagLine,
                 })
 
-                if (!status.active) {
+                if (status.active) {
+                    syncOverlay({
+                        mode: 'spectating',
+                        gameName: option.gameName,
+                        tagLine: option.tagLine,
+                        region: option.region,
+                        apiUrl: cfg.api_url,
+                    })
+                } else {
                     addLog('Game ended — killing LoL and scanning for new games...')
                     stopGameMonitor()
                     setCurrentGame(null)
