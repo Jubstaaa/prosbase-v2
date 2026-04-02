@@ -113,5 +113,7 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-    return <RouterProvider router={router} />
+  return <div className='bg-background'>
+    <RouterProvider router={router} />
+    </div>
 }
