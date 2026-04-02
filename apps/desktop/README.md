@@ -126,5 +126,6 @@ bun run release:desktop
 ## Requirements
 
 - League of Legends installed
+- **Vanguard must be completely closed** before launching the app (right-click Vanguard tray icon → Exit). LoL spectator mode will not work while Vanguard is running.
 - Windows 10+ or macOS 12+
 - Twitch account with OAuth token

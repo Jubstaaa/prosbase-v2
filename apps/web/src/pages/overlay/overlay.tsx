@@ -250,7 +250,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
                     <div className="h-[26px] flex justify-center items-center gap-1 text-xs bg-[#121212] border-b border-b-[#212121] text-[#fafafa]/80">
                         Games are being played on <span className="text-[#A560FB] font-semibold">{platform}</span> server.
                     </div>
-                    <div className="h-[224px] border-y-[16px] border-b-0 border-[#121212]" style={{ borderLeftWidth: '5px', borderRightWidth: '7px', borderColor: '#121212' }} />
+                    <div className="h-[224px]" style={{ borderTop: '16px solid #121212', borderBottom: '0', borderLeft: '5px solid #121212', borderRight: '7px solid #121212' }} />
                     <div className="w-1/2 h-1 bg-[#1061FF] absolute top-full left-0" />
                     <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
                 </div>
