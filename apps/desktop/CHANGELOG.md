@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.0...desktop-v0.1.1) (2026-04-02)
+
+### Bug Fixes
+
+* **desktop:** use cmd /c start on Windows to avoid access denied ([fc4ef02](https://github.com/Jubstaaa/prosbase-v2/commit/fc4ef026f1d45b8cb21f096a41d06b9279314c5c))
+
 ## 0.1.0 (2026-03-31)
 
 ### Features
