@@ -58,17 +58,17 @@ export function OverlayPage() {
 
     useEffect(() => {
         document.body.classList.add('overlay-mode')
-        const main = document.querySelector('main')
-        if (main) {
-            main.style.setProperty('background', 'transparent', 'important')
-            main.style.setProperty('min-height', '0')
-        }
+        const els = document.querySelectorAll<HTMLElement>('main, #root > div, main > div')
+        els.forEach((el) => {
+            el.style.setProperty('background', 'transparent', 'important')
+            el.style.setProperty('min-height', '0', 'important')
+        })
         return () => {
             document.body.classList.remove('overlay-mode')
-            if (main) {
-                main.style.removeProperty('background')
-                main.style.removeProperty('min-height')
-            }
+            els.forEach((el) => {
+                el.style.removeProperty('background')
+                el.style.removeProperty('min-height')
+            })
         }
     }, [])
 
