@@ -57,14 +57,8 @@ export function OverlayPage() {
     }, [key])
 
     useEffect(() => {
-        document.documentElement.style.setProperty('background', 'transparent', 'important')
-        document.body.style.setProperty('background', 'transparent', 'important')
-        document.body.classList.add('!bg-transparent')
-        return () => {
-            document.documentElement.style.removeProperty('background')
-            document.body.style.removeProperty('background')
-            document.body.classList.remove('!bg-transparent')
-        }
+        document.body.classList.add('overlay-mode')
+        return () => document.body.classList.remove('overlay-mode')
     }, [])
 
     useEffect(() => {
