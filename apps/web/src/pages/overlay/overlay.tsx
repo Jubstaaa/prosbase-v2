@@ -145,7 +145,7 @@ function PlayerRow({ player, champions }: { player: any; champions: Record<strin
     const rankIcon = `https://cdn.prosbase.com/mini-ranks/${rankTier}.webp`
 
     return (
-        <div className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]" style={{ boxSizing: 'content-box' }}>
+        <div className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]" >
             <div className="flex gap-0.5 items-center shrink-0">
                 {champUrl && <img src={champUrl} alt="" className="w-9 h-9 rounded-md" />}
                 <img src={photo} alt="" className="w-9 h-9 rounded-md bg-[#0e0e0e] object-cover object-top" />
@@ -239,7 +239,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
                 <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
                     <img src="https://cdn.prosbase.com/web/Logo_beta.svg" alt="" className="w-40 h-auto object-contain" />
                 </div>
-                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-auto" style={{ scrollbarWidth: 'none' }}>
+                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-hidden">
                     {blueTeam.filter((p: any) => p.isKnown).length > 0
                         ? blueTeam.filter((p: any) => p.isKnown).map((p: any, i: number) => <PlayerRow key={i} player={p} champions={champions} />)
                         : <div className="h-full flex items-center justify-center text-center"><div className="w-[164px] text-sm">There aren't any known players on the <br /><span className="text-[#1061FF] font-bold">BLUE Team.</span></div></div>
@@ -254,7 +254,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
                     <div className="w-1/2 h-1 bg-[#1061FF] absolute top-full left-0" />
                     <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
                 </div>
-                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-l border-l-[#212121] overflow-auto" style={{ scrollbarWidth: 'none' }}>
+                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-l border-l-[#212121] overflow-hidden">
                     {redTeam.filter((p: any) => p.isKnown).length > 0
                         ? redTeam.filter((p: any) => p.isKnown).map((p: any, i: number) => <PlayerRow key={i} player={p} champions={champions} />)
                         : <div className="h-full flex items-center justify-center text-center"><div className="w-[164px] text-sm">There aren't any known players on the <br /><span className="text-[#CD3E3E] font-bold">RED Team.</span></div></div>
