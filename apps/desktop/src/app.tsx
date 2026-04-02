@@ -129,14 +129,9 @@ export function App() {
 
                     await new Promise((r) => setTimeout(r, 180000))
 
-                    addLog('Spectator delay over — killing LoL and scanning for new games...')
-                    setCurrentGame(null)
+                    addLog('Spectator delay over — scanning for new games...')
                     currentGameOptionRef.current = null
                     lastSpectatedRef.current = null
-                    syncOverlay({ mode: 'idle' })
-
-                    await invoke('kill_league').catch(() => {})
-                    await new Promise((r) => setTimeout(r, 3000))
 
                     bot.resetPoll()
                     scanForGames(cfg, authToken, bot)
