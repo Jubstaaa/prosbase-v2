@@ -5,7 +5,7 @@ import { adminAuth } from '../middleware/auth.ts'
 import type { Context, Next } from 'hono'
 
 const STATE_KEY = 'overlay:state'
-const STATE_TTL = 300
+const STATE_TTL = 7200
 const OVERLAY_KEY = process.env.OVERLAY_KEY
 
 function overlayKeyAuth(c: Context, next: Next) {
