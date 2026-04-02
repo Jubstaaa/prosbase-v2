@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.2](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.1...desktop-v0.1.2) (2026-04-02)
+
+### Bug Fixes
+
+* title update channel name, Windows spectator, overlay transparency ([6a771ce](https://github.com/Jubstaaa/prosbase-v2/commit/6a771ce2c25f0f8de15474cfed0714178738b8a2))
+
 ## [0.1.1](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.0...desktop-v0.1.1) (2026-04-02)
 
 ### Bug Fixes
