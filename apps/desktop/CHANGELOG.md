@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.8](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.7...desktop-v0.1.8) (2026-04-02)
+
+### Features
+
+* add SITE_URL constant, use it for chat player links instead of hardcoded prosbase.com ([a312bb9](https://github.com/Jubstaaa/prosbase-v2/commit/a312bb9d1a13edf53731365bad91cc60af217260))
+
+### Bug Fixes
+
+* **api:** fetch ALL pro players in game from DB, not just scan list ([711e4a5](https://github.com/Jubstaaa/prosbase-v2/commit/711e4a5a0110296f08014a920a3db765104edee2))
+* **overlay:** exact border widths for HUD/minimap, replace absolute poll with flex 3-col layout ([dfda416](https://github.com/Jubstaaa/prosbase-v2/commit/dfda416b52209a070ad74d879251d5ebb53f87fb))
+
 ## [0.1.7](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.6...desktop-v0.1.7) (2026-04-02)
 
 ### Bug Fixes
