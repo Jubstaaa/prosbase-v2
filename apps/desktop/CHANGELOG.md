@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.6](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.5...desktop-v0.1.6) (2026-04-02)
+
+### Bug Fixes
+
+* **desktop:** keep old game running during poll, only kill LoL when new game starts ([5ca45bd](https://github.com/Jubstaaa/prosbase-v2/commit/5ca45bd3ef322cf65fa6c379ba6cbff3f76cfcb7))
+
 ## [0.1.5](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.4...desktop-v0.1.5) (2026-04-02)
 
 ### Bug Fixes
