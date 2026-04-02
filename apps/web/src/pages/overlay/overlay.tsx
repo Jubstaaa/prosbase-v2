@@ -57,6 +57,15 @@ export function OverlayPage() {
     }, [key])
 
     useEffect(() => {
+        document.documentElement.style.background = 'transparent'
+        document.body.style.background = 'transparent'
+        return () => {
+            document.documentElement.style.background = ''
+            document.body.style.background = ''
+        }
+    }, [])
+
+    useEffect(() => {
         if (!authorized) return
         getLatestVersion()
         fetchChampions().then(setChampions)
@@ -218,7 +227,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
     const platform = (game.platformId || 'EUW').replace(/\d+$/, '').toUpperCase()
 
     return (
-        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa]" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1 }}>
+        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa] overflow-hidden" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1, background: 'transparent' }}>
             <div className="flex w-full h-[246px] border-y-4 border-[#8236E1] rounded-t-lg">
                 <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
                     <img src="https://cdn.prosbase.com/web/Logo_beta.svg" alt="" className="w-40 h-auto object-contain" />
@@ -265,8 +274,8 @@ function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGam
     }
 
     return (
-        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa]" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1 }}>
-            <div className="grid min-h-[288px] border-t-4 border-[#8236E1] rounded-t-lg bg-[#121212] relative" style={{ gridTemplateColumns: '690px 690px', gap: '0 540px' }}>
+        <div className="w-full h-screen flex flex-col justify-end text-[#fafafa] overflow-hidden" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1, background: 'transparent' }}>
+            <div className="grid min-h-[288px] border-t-4 border-[#8236E1] rounded-t-lg bg-[#121212] relative overflow-hidden" style={{ gridTemplateColumns: '690px 690px', gap: '0 540px' }}>
                 {chunked.map((chunk, ci) => (
                     <div key={ci} className="grid grid-cols-2 gap-2 p-3 pb-0 border-r border-r-[#212121]">
                         {chunk.map((match) => {

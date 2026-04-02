@@ -161,18 +161,22 @@ async fn update_twitch_title(
 
     let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
 
+    let clean_channel = channel.trim_start_matches('#').to_lowercase();
+
     let user_res = client
-        .get(format!("https://api.twitch.tv/helix/users?login={}", channel))
+        .get(format!("https://api.twitch.tv/helix/users?login={}", clean_channel))
         .header("Client-ID", &client_id)
         .header("Authorization", format!("Bearer {}", token))
         .send()
         .await
         .map_err(|e| e.to_string())?;
 
-    let user_data: serde_json::Value = user_res.json().await.map_err(|e| e.to_string())?;
+    let user_body = user_res.text().await.map_err(|e| e.to_string())?;
+    let user_data: serde_json::Value = serde_json::from_str(&user_body)
+        .map_err(|e| format!("Failed to parse user response: {} body: {}", e, &user_body[..200.min(user_body.len())]))?;
     let broadcaster_id = user_data["data"][0]["id"]
         .as_str()
-        .ok_or("Could not get broadcaster ID")?
+        .ok_or(format!("Could not get broadcaster ID from: {}", &user_body[..200.min(user_body.len())]))?
         .to_string();
 
     let res = client
@@ -242,15 +246,19 @@ fn launch_spectator(
         }
     }
 
-    // Windows: run via cmd to avoid access denied
+    // Windows: write bat file and run it to avoid access denied
     #[cfg(target_os = "windows")]
     {
         let game_dir = detect_lol_game_dir();
-        let exe = format!("{}\\League of Legends.exe", game_dir);
+        let bat_content = format!(
+            "@echo off\r\ncd /d \"{}\"\r\n\"League of Legends.exe\" \"{}\"\r\n",
+            game_dir, spectator_arg
+        );
+        let bat_path = format!("{}\\prosbase_spectate.bat", game_dir);
+        let _ = std::fs::write(&bat_path, &bat_content);
 
         let result = Command::new("cmd")
-            .args(["/C", "start", "", &exe, &spectator_arg])
-            .current_dir(&game_dir)
+            .args(["/C", &bat_path])
             .spawn();
 
         match result {
