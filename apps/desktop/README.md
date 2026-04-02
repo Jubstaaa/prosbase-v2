@@ -61,7 +61,18 @@ The overlay shows:
 - **Poll mode**: Match options with player cards, vote counts
 - **Live mode**: Blue/Red team player cards with champion, rank, LP around the minimap area
 
-### 5. Start Streaming
+### 5. League of Legends Settings
+
+For the overlay to align correctly with the game HUD and minimap:
+
+| Setting | Value |
+|---------|-------|
+| **HUD Scale** | `75` |
+| **Minimap Scale** | `6` |
+
+Go to: Settings → Interface → adjust HUD Scale and Minimap Scale.
+
+### 6. Start Streaming
 
 1. Open the app, click **Start**
 2. App connects to Twitch, scans for games
