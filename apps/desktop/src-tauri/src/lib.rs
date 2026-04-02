@@ -246,19 +246,20 @@ fn launch_spectator(
         }
     }
 
-    // Windows: write bat file and run it to avoid access denied
+    // Windows: write bat to temp dir and run
     #[cfg(target_os = "windows")]
     {
         let game_dir = detect_lol_game_dir();
+        let temp = std::env::temp_dir();
+        let bat_path = temp.join("prosbase_spectate.bat");
         let bat_content = format!(
-            "@echo off\r\ncd /d \"{}\"\r\n\"League of Legends.exe\" \"{}\"\r\n",
+            "@echo off\r\ncd /d \"{}\"\r\nstart \"\" \"League of Legends.exe\" \"{}\"\r\n",
             game_dir, spectator_arg
         );
-        let bat_path = format!("{}\\prosbase_spectate.bat", game_dir);
-        let _ = std::fs::write(&bat_path, &bat_content);
+        std::fs::write(&bat_path, &bat_content).map_err(|e| format!("Failed to write bat: {}", e))?;
 
         let result = Command::new("cmd")
-            .args(["/C", &bat_path])
+            .args(["/C", &bat_path.to_string_lossy().to_string()])
             .spawn();
 
         match result {
