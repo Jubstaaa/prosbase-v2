@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.3](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.2...desktop-v0.1.3) (2026-04-02)
+
+### Bug Fixes
+
+* **desktop:** write spectate bat to temp dir, use start command for LoL on Windows ([18c5288](https://github.com/Jubstaaa/prosbase-v2/commit/18c5288eebc833239ffdb76c1ed2fed07555c64e))
+* **overlay:** also override main wrapper bg and min-height for transparency ([664108c](https://github.com/Jubstaaa/prosbase-v2/commit/664108cba68e8e4f57f57b1c3ac6c2bb72dfa375))
+* **overlay:** clear bg on all parent wrappers (main, root div, bg-background) ([ff7146e](https://github.com/Jubstaaa/prosbase-v2/commit/ff7146e83adc806382a67d3484364665d6301d10))
+* **overlay:** force transparent bg with !important to override Tailwind base ([e305de2](https://github.com/Jubstaaa/prosbase-v2/commit/e305de29071e0ab6b0e0b18832277c6daaa25b2f))
+* **overlay:** use CSS class overlay-mode for transparent bg instead of JS hacks ([12c8dcf](https://github.com/Jubstaaa/prosbase-v2/commit/12c8dcf6716b7dcde843b9b2577e675b42c09957))
+
 ## [0.1.2](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.1...desktop-v0.1.2) (2026-04-02)
 
 ### Bug Fixes
