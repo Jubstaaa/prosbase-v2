@@ -246,25 +246,20 @@ fn launch_spectator(
         }
     }
 
-    // Windows: write bat to temp dir and run
+    // Windows: launch directly, no bat file
     #[cfg(target_os = "windows")]
     {
         let game_dir = detect_lol_game_dir();
-        let temp = std::env::temp_dir();
-        let bat_path = temp.join("prosbase_spectate.bat");
-        let bat_content = format!(
-            "@echo off\r\ncd /d \"{}\"\r\nstart \"\" \"League of Legends.exe\" \"{}\"\r\n",
-            game_dir, spectator_arg
-        );
-        std::fs::write(&bat_path, &bat_content).map_err(|e| format!("Failed to write bat: {}", e))?;
+        let exe_path = format!("{}\\League of Legends.exe", game_dir);
 
-        let result = Command::new("cmd")
-            .args(["/C", &bat_path.to_string_lossy().to_string()])
+        let result = Command::new(&exe_path)
+            .arg(&spectator_arg)
+            .current_dir(&game_dir)
             .spawn();
 
         match result {
-            Ok(_) => Ok(format!("Launched: {}", spectator_arg)),
-            Err(e) => Err(format!("Failed to launch LoL: {}", e)),
+            Ok(_) => Ok(format!("Launched: exe={} dir={} arg={}", exe_path, game_dir, spectator_arg)),
+            Err(e) => Err(format!("Failed: exe={} dir={} err={}", exe_path, game_dir, e)),
         }
     }
 
