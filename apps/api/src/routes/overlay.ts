@@ -6,21 +6,20 @@ import type { Context, Next } from 'hono'
 
 const STATE_KEY = 'overlay:state'
 const STATE_TTL = 300
-const OVERLAY_KEY = process.env.OVERLAY_KEY || 'prosbase-overlay-2024'
+const OVERLAY_KEY = process.env.OVERLAY_KEY
 
 function overlayKeyAuth(c: Context, next: Next) {
+    if (!OVERLAY_KEY) return c.json({ error: 'Overlay not configured' }, 503)
     const key = c.req.query('key') || c.req.header('X-Overlay-Key')
-    if (key !== OVERLAY_KEY) {
-        return c.json({ error: 'Invalid overlay key' }, 401)
-    }
+    if (key !== OVERLAY_KEY) return c.json({ error: 'Invalid overlay key' }, 401)
     return next()
 }
 
 export const overlayRoute = new Hono()
 
 overlayRoute.get('/verify', (c) => {
-    const key = c.req.query('key')
-    return c.json({ valid: key === OVERLAY_KEY })
+    if (!OVERLAY_KEY) return c.json({ valid: false })
+    return c.json({ valid: c.req.query('key') === OVERLAY_KEY })
 })
 
 overlayRoute.get('/state', overlayKeyAuth, async (c) => {

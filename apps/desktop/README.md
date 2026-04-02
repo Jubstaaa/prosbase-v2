@@ -1,0 +1,119 @@
+# PROSBASE Stream Manager
+
+Automatically spectate pro League of Legends games on your stream. Twitch chat votes which game to watch.
+
+## How It Works
+
+1. App scans for active pro games (Challenger/Grandmaster players with teams)
+2. If 2+ games found, starts a Twitch chat poll (45s)
+3. Viewers vote with `!vote1`, `!vote2`, etc.
+4. Winner's game opens in LoL spectator mode
+5. When game ends, cycle repeats with new games
+6. OBS overlay shows live game data + poll UI
+
+## Setup
+
+### 1. Download
+
+Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
+- **Windows**: `.exe` installer or `.msi`
+
+### 2. Get Twitch Credentials
+
+**OAuth Token:**
+1. Go to [twitchtokengenerator.com](https://twitchtokengenerator.com)
+2. Select these scopes:
+   - `chat:read`
+   - `chat:edit`
+   - `channel:manage:broadcast` (for auto title update)
+3. Generate token, copy the **Access Token**
+
+**Client ID:**
+- Use the Client ID shown on twitchtokengenerator.com after generating
+- Or create your own app at [dev.twitch.tv/console](https://dev.twitch.tv/console)
+
+### 3. Configure the App
+
+1. Open PROSBASE Stream Manager
+2. Login with admin password
+3. Go to **Settings**
+4. Fill in:
+   - **Channel**: Your Twitch channel name
+   - **OAuth Token**: `oauth:your_token_here`
+   - **Client ID**: Your Twitch Client ID
+5. Save
+
+### 4. OBS Overlay
+
+Add a **Browser Source** in OBS with this URL:
+
+```
+https://beta.prosbase.com/stream-overlay?key=YOUR_OVERLAY_KEY
+```
+
+**Settings:**
+- Width: `1920`
+- Height: `1080`
+- Custom CSS: leave empty
+- Check "Shutdown source when not visible"
+
+The overlay shows:
+- **Poll mode**: Match options with player cards, vote counts
+- **Live mode**: Blue/Red team player cards with champion, rank, LP around the minimap area
+
+### 5. Start Streaming
+
+1. Open the app, click **Start**
+2. App connects to Twitch, scans for games
+3. Poll starts in chat, viewers vote
+4. LoL spectator opens automatically
+5. When game ends, new poll starts
+
+## Chat Commands
+
+| Command | Description |
+|---------|-------------|
+| `!vote1` | Vote for match 1 |
+| `!vote2` | Vote for match 2 |
+| `!voteN` | Vote for match N |
+
+No spaces between `!vote` and the number.
+
+## Auto Title Update
+
+When a game starts, the channel title updates to:
+```
+SoloQ: Player1, Player2, Player3
+```
+
+Requires `channel:manage:broadcast` scope in your OAuth token.
+
+## Chat Messages
+
+When poll ends:
+```
+Winner !: Match 1
+Watch The Legends: https://prosbase.com/player/faker, https://prosbase.com/player/caps
+```
+
+## Development
+
+```bash
+# Install dependencies
+bun install
+
+# Run desktop app (dev mode)
+bun run dev:desktop
+
+# Build for production
+cd apps/desktop && cargo tauri build
+
+# Release new version
+bun run release:desktop
+```
+
+## Requirements
+
+- League of Legends installed
+- Windows 10+ or macOS 12+
+- Twitch account with OAuth token
