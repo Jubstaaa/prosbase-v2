@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { SITE_URL } from '@prosbase/ui'
 import { TwitchStreamBot } from './lib/twitch-bot.ts'
 import { Login } from './components/login.tsx'
 import { Settings } from './components/settings.tsx'
@@ -213,7 +214,7 @@ export function App() {
             }
 
             if (allSlugs.length > 0 && botRef.current) {
-                const links = allSlugs.map((s: string) => `https://prosbase.com/player/${s}`).join(', ')
+                const links = allSlugs.map((s: string) => `${SITE_URL}/player/${s}`).join(', ')
                 botRef.current.say(`Watch The Legends: ${links}`)
             }
         } catch (err: any) {
