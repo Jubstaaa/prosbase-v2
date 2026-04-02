@@ -250,7 +250,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
                     <div className="h-[26px] flex justify-center items-center gap-1 text-xs bg-[#121212] border-b border-b-[#212121] text-[#fafafa]/80">
                         Games are being played on <span className="text-[#A560FB] font-semibold">{platform}</span> server.
                     </div>
-                    <div className="h-[224px]" style={{ borderTop: '16px solid #121212', borderBottom: '0', borderLeft: '5px solid #121212', borderRight: '7px solid #121212' }} />
+                    <div className="h-[224px]" style={{ borderTop: '16px solid #121212', borderBottom: '0', borderLeft: '25px solid #121212', borderRight: '17px solid #121212' }} />
                     <div className="w-1/2 h-1 bg-[#1061FF] absolute top-full left-0" />
                     <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
                 </div>
@@ -263,9 +263,41 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
                 </div>
                 <div className="w-[233px] flex flex-col border-l border-l-[#212121]">
                     <div className="w-full h-[17px] bg-[#121212] rounded-tr-lg" />
-                    <div className="h-[233px] border-x-[12px] border-y-[10px] border-[#121212]" />
+                    <div className="h-[233px]" style={{ borderLeft: '15px solid #121212', borderRight: '12px solid #121212', borderTop: '10px solid #121212', borderBottom: '10px solid #121212' }} />
                 </div>
             </div>
+        </div>
+    )
+}
+
+function MatchCard({ match, game, champions }: { match: PollData['options'][0]; game?: ActiveGame; champions: Record<string, any> }) {
+    return (
+        <div className="flex flex-col gap-2">
+            <div className="flex flex-col items-center justify-center gap-0.5 h-10 rounded-xl bg-[#8236E1] text-xs font-bold">
+                <div className="flex gap-0.5 items-center">
+                    Match {match.index}
+                    <span>—</span>
+                    <div className="flex max-h-4 px-1 py-0.5 items-center justify-center gap-0.5 rounded-md bg-[#282828] text-[11px] font-medium">
+                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path fillRule="evenodd" clipRule="evenodd" d="M10.5 6C10.5 8.48529 8.48529 10.5 6 10.5C3.51472 10.5 1.5 8.48529 1.5 6C1.5 3.51472 3.51472 1.5 6 1.5C8.48529 1.5 10.5 3.51472 10.5 6ZM9.21429 6C9.21429 7.77519 7.77519 9.21429 6 9.21429C4.2248 9.21429 2.78571 7.77519 2.78571 6C2.78571 4.2248 4.2248 2.78571 6 2.78571C7.77519 2.78571 9.21429 4.2248 9.21429 6ZM5.99984 3.42847H5.1427V5.14277V5.99989L5.71412 6.2856L5.99984 6.85702H8.57129V5.99991L6.51411 5.48563L5.99984 3.42847Z" fill="#FAFAFA" /></svg>
+                        {game ? `${Math.floor(game.gameLength / 60)} Mins` : '? Mins'}
+                    </div>
+                </div>
+                <span className="opacity-70 font-medium tracking-tight">
+                    {game ? `${game.proPlayers.length} Pro Players Found` : `${match.players.length} Pro Players Found`}
+                </span>
+            </div>
+            <AutoScrollList>
+                {game
+                    ? game.proPlayers.map((player, pi) => <PlayerRow key={pi} player={player} champions={champions} />)
+                    : match.players.map((name, pi) => (
+                        <div key={pi} className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]">
+                            <div className="w-full flex items-center px-2 py-1.5">
+                                <span className="text-[#fafafa] text-xs font-bold">{name}</span>
+                            </div>
+                        </div>
+                    ))
+                }
+            </AutoScrollList>
         </div>
     )
 }
@@ -273,54 +305,21 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
 function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGame[]; champions: Record<string, any> }) {
     const maxVoteItem = poll.options.reduce((max, o) => o.votes > max.votes ? o : max, poll.options[0])
     const isEnded = poll.status === 'ended'
-
     const visibleOptions = poll.options.slice(0, 4)
-    const chunked: PollData['options'][] = []
-    for (let i = 0; i < visibleOptions.length; i += 2) {
-        chunked.push(visibleOptions.slice(i, i + 2))
-    }
+
+    const leftOptions = visibleOptions.slice(0, 2)
+    const rightOptions = visibleOptions.slice(2, 4)
 
     return (
         <div className="w-full h-screen flex flex-col justify-end text-[#fafafa] overflow-hidden" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1, background: 'transparent' }}>
-            <div className="grid min-h-[288px] border-t-4 border-[#8236E1] rounded-t-lg bg-[#121212] relative overflow-hidden" style={{ gridTemplateColumns: '690px 690px', gap: '0 540px' }}>
-                {chunked.map((chunk, ci) => (
-                    <div key={ci} className="grid grid-cols-2 gap-2 p-3 pb-0 border-r border-r-[#212121]">
-                        {chunk.map((match) => {
-                            const game = games[match.index - 1]
-                            return (
-                                <div key={match.index} className="flex flex-col gap-2">
-                                    <div className="flex flex-col items-center justify-center gap-0.5 h-10 rounded-xl bg-[#8236E1] text-xs font-bold">
-                                        <div className="flex gap-0.5 items-center">
-                                            Match {match.index}
-                                            <span>—</span>
-                                            <div className="flex max-h-4 px-1 py-0.5 items-center justify-center gap-0.5 rounded-md bg-[#282828] text-[11px] font-medium">
-                                                <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path fillRule="evenodd" clipRule="evenodd" d="M10.5 6C10.5 8.48529 8.48529 10.5 6 10.5C3.51472 10.5 1.5 8.48529 1.5 6C1.5 3.51472 3.51472 1.5 6 1.5C8.48529 1.5 10.5 3.51472 10.5 6ZM9.21429 6C9.21429 7.77519 7.77519 9.21429 6 9.21429C4.2248 9.21429 2.78571 7.77519 2.78571 6C2.78571 4.2248 4.2248 2.78571 6 2.78571C7.77519 2.78571 9.21429 4.2248 9.21429 6ZM5.99984 3.42847H5.1427V5.14277V5.99989L5.71412 6.2856L5.99984 6.85702H8.57129V5.99991L6.51411 5.48563L5.99984 3.42847Z" fill="#FAFAFA" /></svg>
-                                                {game ? `${Math.floor(game.gameLength / 60)} Mins` : '? Mins'}
-                                            </div>
-                                        </div>
-                                        <span className="opacity-70 font-medium tracking-tight">
-                                            {game ? `${game.proPlayers.length} Pro Players Found` : `${match.players.length} Pro Players Found`}
-                                        </span>
-                                    </div>
-                                    <AutoScrollList>
-                                        {game
-                                            ? game.proPlayers.map((player, pi) => <PlayerRow key={pi} player={player} champions={champions} />)
-                                            : match.players.map((name, pi) => (
-                                                <div key={pi} className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]">
-                                                    <div className="w-full flex items-center px-2 py-1.5">
-                                                        <span className="text-[#fafafa] text-xs font-bold">{name}</span>
-                                                    </div>
-                                                </div>
-                                            ))
-                                        }
-                                    </AutoScrollList>
-                                </div>
-                            )
-                        })}
-                    </div>
-                ))}
+            <div className="flex min-h-[288px] border-t-4 border-[#8236E1] rounded-t-lg bg-[#121212] overflow-hidden">
+                <div className="w-[690px] shrink-0 grid grid-cols-2 gap-2 p-3 pb-0 border-r border-r-[#212121]">
+                    {leftOptions.map((match) => (
+                        <MatchCard key={match.index} match={match} game={games[match.index - 1]} champions={champions} />
+                    ))}
+                </div>
 
-                <div className="max-w-[516px] absolute left-1/2 -translate-x-1/2 top-1/2 -translate-y-1/2 flex flex-col items-center justify-center gap-5">
+                <div className="w-[540px] shrink-0 flex flex-col items-center justify-center gap-5 p-4">
                     <div className="flex flex-col items-center gap-4">
                         <img src="https://cdn.prosbase.com/web/Logo.svg" alt="" className="w-auto h-10 object-contain" />
                         <div className="text-[13px] text-[#fafafa]/80">
@@ -339,7 +338,7 @@ function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGam
                                 }
                             </span>
                         </div>
-                        <div className="flex gap-3 flex-wrap">
+                        <div className="flex gap-3 flex-wrap justify-center">
                             {poll.options.map((opt) => (
                                 <div key={opt.index} className="flex flex-col items-center gap-2 text-[13px] font-semibold tracking-tight">
                                     Match {opt.index}
@@ -351,6 +350,14 @@ function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGam
                         </div>
                     </div>
                 </div>
+
+                {rightOptions.length > 0 && (
+                    <div className="w-[690px] shrink-0 grid grid-cols-2 gap-2 p-3 pb-0 border-l border-l-[#212121]">
+                        {rightOptions.map((match) => (
+                            <MatchCard key={match.index} match={match} game={games[match.index - 1]} champions={champions} />
+                        ))}
+                    </div>
+                )}
             </div>
         </div>
     )
