@@ -14,6 +14,7 @@ export function cache(ttlSeconds: number, keyFn?: (c: Context) => string, edgeTt
         const cached = await redis.get(key)
         if (cached) {
             c.header('Cache-Control', cacheControl)
+            c.header('Vary', 'Accept-Encoding')
             return c.json(JSON.parse(cached))
         }
 
@@ -23,6 +24,9 @@ export function cache(ttlSeconds: number, keyFn?: (c: Context) => string, edgeTt
             const body = await c.res.clone().text()
             await redis.set(key, body, 'EX', ttlSeconds)
             c.header('Cache-Control', cacheControl)
+            // Drop `Vary: Origin` (set by CORS) so Cloudflare will edge-cache these
+            // public, origin-independent responses.
+            c.header('Vary', 'Accept-Encoding')
         }
     }
 }
