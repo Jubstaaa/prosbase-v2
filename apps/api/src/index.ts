@@ -22,6 +22,14 @@ allowedOrigins.push('http://localhost:3003')
 allowedOrigins.push('tauri://localhost')
 
 app.use('*', logger())
+// Registered before cors so it unwinds AFTER cors: for public-cacheable responses,
+// force Vary down to Accept-Encoding (cors adds Vary:Origin which blocks CF edge cache).
+app.use('*', async (c, next) => {
+    await next()
+    if (c.res.headers.get('Cache-Control')?.includes('public')) {
+        c.res.headers.set('Vary', 'Accept-Encoding')
+    }
+})
 app.use('*', cors({
     origin: allowedOrigins,
     credentials: true,
