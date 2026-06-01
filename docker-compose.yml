@@ -10,7 +10,7 @@ services:
             - effective_cache_size=192MB
             - -c
             - max_connections=50
-        mem_limit: 256m
+        mem_limit: 384m
         environment:
             POSTGRES_USER: prosbase
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
