@@ -82,6 +82,17 @@ export const leaderboardUpdateWorker = new Worker(
 
         const keys = await dataRedis.keys('leaderboard:*')
         if (keys.length > 0) await dataRedis.del(...keys)
+
+        await db.execute(sql`
+            UPDATE players p SET peak_lp = COALESCE((
+                SELECT MAX(CASE s.rank
+                    WHEN 'CHALLENGER I' THEN 30000
+                    WHEN 'GRANDMASTER I' THEN 20000
+                    WHEN 'MASTER I' THEN 10000
+                    ELSE 0 END + COALESCE(s.league_points, 0))
+                FROM summoners s WHERE s.player_id = p.id
+            ), 0)
+        `)
     },
     { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

@@ -14,6 +14,7 @@ export const players = pgTable('players', {
     teamId: integer('team_id').references(() => teams.id),
     photo: varchar('photo', { length: 512 }),
     isRetired: boolean('is_retired').default(false).notNull(),
+    peakLp: integer('peak_lp').default(0).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
@@ -21,6 +22,7 @@ export const players = pgTable('players', {
     index('players_source_idx').on(table.source),
     index('players_team_idx').on(table.teamId),
     index('players_roster_name_idx').on(table.rosterName),
+    index('players_peak_lp_idx').on(table.peakLp),
 ])
 
 export const playerNationalities = pgTable('player_nationalities', {

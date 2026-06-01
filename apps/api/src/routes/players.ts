@@ -6,14 +6,14 @@ import { getPagination, paginatedResponse } from '../lib/utils.ts'
 const playersRoute = new Hono()
 
 playersRoute.get('/', cache(120), async (c) => {
-    const { page, limit, offset } = getPagination(c)
-    const { data, total } = await getPlayers({
+    const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 27))
+    const result = await getPlayers({
         search: c.req.query('search'),
         role: c.req.query('role'),
+        cursor: c.req.query('cursor'),
         limit,
-        offset,
     })
-    return c.json(paginatedResponse(data, total, page, limit))
+    return c.json(result)
 })
 
 playersRoute.get('/:slug', cache(120), async (c) => {

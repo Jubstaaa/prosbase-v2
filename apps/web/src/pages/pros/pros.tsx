@@ -35,16 +35,13 @@ export function ProsPage() {
         isError,
     } = useInfiniteQuery({
         queryKey: ['pros', filters],
-        queryFn: ({ pageParam = 1 }) => api.players({
+        queryFn: ({ pageParam }) => api.players({
             ...filters,
-            page: String(pageParam),
+            cursor: pageParam,
             limit: '27',
         }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
-        },
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) => lastPage.meta?.nextCursor ?? undefined,
     })
 
     const players = useMemo(() =>

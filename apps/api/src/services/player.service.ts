@@ -8,8 +8,9 @@ import {
     splits,
     summonerArchives,
 } from '@prosbase/db'
-import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull } from 'drizzle-orm'
+import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
+import { encodeCursor, decodeCursor } from '../lib/utils.ts'
 
 function visiblePlayerCondition() {
     return isNull(players.deathdate)
@@ -449,7 +450,7 @@ export async function getPlayerPentakillsBySlug(slug: string) {
 
 export async function getPlayers(filters: any) {
     const limit = Number(filters.limit) || 20
-    const offset = Number(filters.offset) || 0
+    const cursor = decodeCursor(filters.cursor)
 
     const conditions = [visiblePlayerCondition()]
 
@@ -459,23 +460,17 @@ export async function getPlayers(filters: any) {
     if (filters.search) {
         conditions.push(sql`${players.rosterName} ILIKE ${'%' + filters.search + '%'}`)
     }
-
-    const where = conditions.length > 0 ? and(...conditions) : undefined
-
-    const maxLpSubquery = sql<number>`COALESCE((
-        SELECT MAX(
-            CASE "summoners"."rank"
-                WHEN 'CHALLENGER I' THEN 30000
-                WHEN 'GRANDMASTER I' THEN 20000
-                WHEN 'MASTER I' THEN 10000
-                ELSE 0
-            END + COALESCE("summoners"."league_points", 0)
+    if (cursor) {
+        const keyset = or(
+            lt(players.peakLp, cursor.value),
+            and(eq(players.peakLp, cursor.value), lt(players.id, cursor.id)),
         )
-        FROM "summoners"
-        WHERE "summoners"."player_id" = ${players.id}
-    ), 0)`
+        if (keyset) conditions.push(keyset)
+    }
 
-    const playerRows = await db
+    const where = and(...conditions)
+
+    const raw = await db
         .select({
             id: players.id,
             rosterName: players.rosterName,
@@ -488,12 +483,15 @@ export async function getPlayers(filters: any) {
             birthdate: players.birthdate,
             createdAt: players.createdAt,
             updatedAt: players.updatedAt,
+            peakLp: players.peakLp,
         })
         .from(players)
         .where(where)
-        .orderBy(desc(maxLpSubquery))
-        .limit(limit)
-        .offset(offset)
+        .orderBy(desc(players.peakLp), desc(players.id))
+        .limit(limit + 1)
+
+    const hasMore = raw.length > limit
+    const playerRows = hasMore ? raw.slice(0, limit) : raw
 
     const playerIds = playerRows.map(p => p.id)
 
@@ -514,15 +512,15 @@ export async function getPlayers(filters: any) {
         natMap.set(n.playerId, arr)
     }
 
-    const [{ total }] = await db.select({ total: count() }).from(players).where(where)
-
     const mapped = playerRows.map(p => ({
         ...p,
         team: p.teamId ? teamMap.get(p.teamId) ?? null : null,
         nationalities: natMap.get(p.id) ?? [],
     }))
 
-    return { data: mapped, total: Number(total) }
+    const last = playerRows[playerRows.length - 1]
+    const nextCursor = hasMore && last ? encodeCursor(last.peakLp, last.id) : null
+    return { data: mapped, meta: { limit, hasNextPage: hasMore, nextCursor } }
 }
 
 export async function getPlayerRecords(slug: string) {
