@@ -31,7 +31,13 @@ jobs:
 
             git rev-parse HEAD
 
-            docker compose build
+            docker compose stop || true
+
+            docker compose build migrate
+            docker compose build api
+            docker compose build worker
+            docker compose build web
+
             docker compose rm -sf api worker migrate || true
             docker compose run --rm migrate
             docker compose up -d --remove-orphans
