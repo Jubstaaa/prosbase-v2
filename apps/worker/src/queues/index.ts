@@ -3,14 +3,19 @@ import { redis } from '../redis.ts'
 
 const connection = redis
 
-export const leaderboardQueue = new Queue('leaderboard-update', { connection })
-export const matchCollectionQueue = new Queue('match-collection', { connection })
-export const matchProcessQueue = new Queue('match-process', { connection })
-export const ghostDiscoveryQueue = new Queue('ghost-discovery', { connection })
-export const nameChangeQueue = new Queue('name-change', { connection })
-export const summonerRefreshQueue = new Queue('summoner-refresh', { connection })
-export const streamStatusQueue = new Queue('stream-status', { connection })
-export const seasonArchiveQueue = new Queue('season-archive', { connection })
+const defaultJobOptions = {
+    removeOnComplete: { age: 3600, count: 50 },
+    removeOnFail: { age: 24 * 3600, count: 100 },
+}
+
+export const leaderboardQueue = new Queue('leaderboard-update', { connection, defaultJobOptions })
+export const matchCollectionQueue = new Queue('match-collection', { connection, defaultJobOptions })
+export const matchProcessQueue = new Queue('match-process', { connection, defaultJobOptions })
+export const ghostDiscoveryQueue = new Queue('ghost-discovery', { connection, defaultJobOptions })
+export const nameChangeQueue = new Queue('name-change', { connection, defaultJobOptions })
+export const summonerRefreshQueue = new Queue('summoner-refresh', { connection, defaultJobOptions })
+export const streamStatusQueue = new Queue('stream-status', { connection, defaultJobOptions })
+export const seasonArchiveQueue = new Queue('season-archive', { connection, defaultJobOptions })
 
 export async function setupSchedulers() {
     await leaderboardQueue.upsertJobScheduler('leaderboard-cron', { every: 5 * 60 * 1000 }, { name: 'leaderboard-update' })

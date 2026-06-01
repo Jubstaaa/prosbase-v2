@@ -19,4 +19,4 @@ COPY --from=build /app/node_modules/.bun /app/node_modules/.bun
 COPY --from=build /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
 EXPOSE 3001
-CMD ["bun", "run", "dist/index.js"]
+CMD ["bun", "--smol", "run", "dist/index.js"]

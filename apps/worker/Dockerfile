@@ -11,4 +11,4 @@ COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
 RUN bun install
 COPY . .
-CMD ["bun", "run", "apps/worker/src/index.ts"]
+CMD ["bun", "--smol", "run", "apps/worker/src/index.ts"]
