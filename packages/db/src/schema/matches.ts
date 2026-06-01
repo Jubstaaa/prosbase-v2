@@ -77,6 +77,7 @@ export const matchInfo = pgTable('summoners_match_info', {
     championId: integer('champion_id'),
     teamId: integer('team_id'),
     visionScore: integer('vision_score'),
+    gameStartTime: timestamp('game_start_time'),
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
@@ -88,6 +89,8 @@ export const matchInfo = pgTable('summoners_match_info', {
     index('match_info_summoner_idx').on(table.summonerId),
     index('match_info_champion_idx').on(table.championId),
     index('match_info_team_compound_idx').on(table.teamId, table.matchListId),
+    index('match_info_game_start_idx').on(table.gameStartTime),
+    index('match_info_champ_start_idx').on(table.championId, table.gameStartTime),
 ])
 
 export const teamMatchInfo = pgTable('teams_match_info', {

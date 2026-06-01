@@ -76,7 +76,7 @@ export async function getProbuilds(filters: any) {
             .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .innerJoin(players, eq(summoners.playerId, players.id))
             .where(where)
-            .orderBy(desc(matchList.gameStartTime))
+            .orderBy(desc(matchInfo.gameStartTime))
             .limit(limit)
             .offset(offset),
         db

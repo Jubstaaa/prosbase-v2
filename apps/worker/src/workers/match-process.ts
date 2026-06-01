@@ -147,6 +147,7 @@ export const matchProcessWorker = new Worker(
                     runeOffense: p.perks.statPerks.offense,
                     matchListId,
                     summonerId: summoner?.id ?? null,
+                    gameStartTime: new Date(data.info.gameStartTimestamp),
                 })
                 .onConflictDoNothing()
         }
