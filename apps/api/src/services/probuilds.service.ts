@@ -1,11 +1,11 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
-import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull } from 'drizzle-orm'
+import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { fixRole, paginateRows } from '../lib/utils.ts'
+import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
 
 export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
-    const offset = (Number(filters.page || 1) - 1) * limit
+    const cursor = decodeCursor(filters.cursor)
 
     const miConditions: SQL[] = []
     if (filters.patch) miConditions.push(eq(matchInfo.patch, filters.patch))
@@ -15,9 +15,17 @@ export async function getProbuilds(filters: any) {
         if (mapped) miConditions.push(eq(matchInfo.teamPosition, mapped))
     }
 
-    const listConditions: SQL[] = [isNull(players.deathdate), ...miConditions]
+    const listConditions: SQL[] = [isNull(players.deathdate), isNotNull(matchInfo.gameStartTime), ...miConditions]
     if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
     if (filters.playerSlug) listConditions.push(eq(players.slug, filters.playerSlug))
+    if (cursor) {
+        const cd = new Date(cursor.value)
+        const keyset = or(
+            lt(matchInfo.gameStartTime, cd),
+            and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)),
+        )
+        if (keyset) listConditions.push(keyset)
+    }
 
     const where = and(...listConditions)
 
@@ -68,11 +76,10 @@ export async function getProbuilds(filters: any) {
             .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .innerJoin(players, eq(summoners.playerId, players.id))
             .where(where)
-            .orderBy(desc(matchInfo.gameStartTime))
+            .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
             .limit(limit + 1)
-            .offset(offset)
 
-    return paginateRows(rows, limit, offset)
+    return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId))
 }
 
 export async function getCurrentPatch(): Promise<string | null> {

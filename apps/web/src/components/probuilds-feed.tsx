@@ -75,16 +75,13 @@ export function ProbuildsFeed({
         isLoading,
     } = useInfiniteQuery({
         queryKey: [queryKey, filters],
-        queryFn: ({ pageParam = 1 }) => api.probuilds({
+        queryFn: ({ pageParam }) => api.probuilds({
             ...filters,
-            page: String(pageParam),
+            cursor: pageParam,
             limit: '20',
         }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta?.hasNextPage ? meta.page + 1 : undefined
-        },
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) => lastPage.meta?.nextCursor ?? undefined,
     })
 
     const items = useMemo(
