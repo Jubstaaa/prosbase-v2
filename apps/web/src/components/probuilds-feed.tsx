@@ -19,7 +19,6 @@ interface ProbuildsFeedProps {
     queryKey: string
     emptyMessage: string
     showChampionFilter?: boolean
-    showPatchFilter?: boolean
     useVirtualList?: boolean
     filterVariant?: 'inline' | 'card'
 }
@@ -29,7 +28,6 @@ export function ProbuildsFeed({
     queryKey,
     emptyMessage,
     showChampionFilter = true,
-    showPatchFilter = false,
     useVirtualList = false,
     filterVariant = 'inline',
 }: ProbuildsFeedProps) {
@@ -40,14 +38,13 @@ export function ProbuildsFeed({
         queryKey: ['probuild-patches'],
         queryFn: api.probuildPatches,
         staleTime: 1000 * 60 * 60,
-        enabled: showPatchFilter,
     })
 
     useEffect(() => {
-        if (showPatchFilter && patches?.length && filters.patch === undefined && baseFilters.patch === undefined) {
+        if (patches?.length && filters.patch === undefined && baseFilters.patch === undefined) {
             setFilters((prev) => ({ ...prev, patch: patches[0] }))
         }
-    }, [showPatchFilter, patches, filters.patch, baseFilters.patch])
+    }, [patches, filters.patch, baseFilters.patch])
 
     const { data: champData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -80,7 +77,6 @@ export function ProbuildsFeed({
         queryKey: [queryKey, filters],
         queryFn: ({ pageParam = 1 }) => api.probuilds({
             ...filters,
-            ...(showPatchFilter ? {} : { patch: 'all' }),
             page: String(pageParam),
             limit: '20',
         }),
@@ -162,18 +158,19 @@ export function ProbuildsFeed({
                     ))}
                 </div>
 
-                {showPatchFilter && (
-                    <select
-                        value={filters.patch ?? patches?.[0] ?? ''}
-                        onChange={(e) => handleFilterChange('patch', e.target.value === 'all' ? 'all' : e.target.value)}
-                        className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
-                    >
-                        <option value="all">All Patches</option>
-                        {(patches ?? []).map((patch) => (
-                            <option key={patch} value={patch}>{patch}</option>
-                        ))}
-                    </select>
-                )}
+                <AsyncSelect
+                    queryKey={`${queryKey}-patch-filter`}
+                    placeholder="Patch"
+                    value={filters.patch ?? patches?.[0] ?? null}
+                    onChange={(value) => handleFilterChange('patch', value)}
+                    className="min-w-[110px] max-w-[140px]"
+                    loadOptions={async ({ search }) => {
+                        const q = search.trim().toLowerCase()
+                        return (patches ?? [])
+                            .filter((patch) => !q || patch.toLowerCase().includes(q))
+                            .map((patch) => ({ value: patch, label: patch }))
+                    }}
+                />
 
                 <select
                     value={filters.region ?? ''}

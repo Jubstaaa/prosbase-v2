@@ -11,7 +11,6 @@ export function ProbuildsPage() {
                 queryKey="probuilds-page"
                 emptyMessage="No builds found"
                 showChampionFilter
-                showPatchFilter
                 useVirtualList
                 filterVariant="card"
             />
