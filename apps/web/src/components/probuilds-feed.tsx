@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
@@ -19,6 +19,7 @@ interface ProbuildsFeedProps {
     queryKey: string
     emptyMessage: string
     showChampionFilter?: boolean
+    showPatchFilter?: boolean
     useVirtualList?: boolean
     filterVariant?: 'inline' | 'card'
 }
@@ -28,11 +29,25 @@ export function ProbuildsFeed({
     queryKey,
     emptyMessage,
     showChampionFilter = true,
+    showPatchFilter = false,
     useVirtualList = false,
     filterVariant = 'inline',
 }: ProbuildsFeedProps) {
     const [filters, setFilters] = useState<Record<string, any>>(baseFilters)
     const { data: runes } = useRunes()
+
+    const { data: patches } = useQuery({
+        queryKey: ['probuild-patches'],
+        queryFn: api.probuildPatches,
+        staleTime: 1000 * 60 * 60,
+        enabled: showPatchFilter,
+    })
+
+    useEffect(() => {
+        if (showPatchFilter && patches?.length && filters.patch === undefined && baseFilters.patch === undefined) {
+            setFilters((prev) => ({ ...prev, patch: patches[0] }))
+        }
+    }, [showPatchFilter, patches, filters.patch, baseFilters.patch])
 
     const { data: champData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -65,6 +80,7 @@ export function ProbuildsFeed({
         queryKey: [queryKey, filters],
         queryFn: ({ pageParam = 1 }) => api.probuilds({
             ...filters,
+            ...(showPatchFilter ? {} : { patch: 'all' }),
             page: String(pageParam),
             limit: '20',
         }),
@@ -145,6 +161,19 @@ export function ProbuildsFeed({
                         </button>
                     ))}
                 </div>
+
+                {showPatchFilter && (
+                    <select
+                        value={filters.patch ?? patches?.[0] ?? ''}
+                        onChange={(e) => handleFilterChange('patch', e.target.value === 'all' ? 'all' : e.target.value)}
+                        className="bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
+                    >
+                        <option value="all">All Patches</option>
+                        {(patches ?? []).map((patch) => (
+                            <option key={patch} value={patch}>{patch}</option>
+                        ))}
+                    </select>
+                )}
 
                 <select
                     value={filters.region ?? ''}

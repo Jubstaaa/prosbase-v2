@@ -328,4 +328,6 @@ export const api = {
     },
     probuildDetail: (matchId: string) =>
         fetch(`${API_URL}/probuilds/${matchId}`).then(res => res.json()),
+    probuildPatches: (): Promise<string[]> =>
+        fetch(`${API_URL}/probuilds/patches`).then(res => res.json()),
 }
