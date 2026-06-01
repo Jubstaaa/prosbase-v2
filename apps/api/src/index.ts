@@ -27,7 +27,8 @@ app.use('*', logger())
 app.use('*', async (c, next) => {
     await next()
     if (c.res.headers.get('Cache-Control')?.includes('public')) {
-        c.res.headers.set('Vary', 'Accept-Encoding')
+        c.res.headers.delete('Vary')
+        c.res.headers.append('Vary', 'Accept-Encoding')
     }
 })
 app.use('*', cors({
