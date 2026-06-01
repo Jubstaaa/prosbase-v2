@@ -1,12 +1,19 @@
 import type { Context, Next } from 'hono'
 import { redis } from '../redis.ts'
 
-export function cache(ttlSeconds: number, keyFn?: (c: Context) => string) {
+// ttlSeconds: origin redis TTL. edgeTtlSeconds: CDN/browser Cache-Control TTL
+// (defaults to ttlSeconds). Decoupled so immutable responses (match detail) can
+// be edge-cached for days while redis stays lean.
+export function cache(ttlSeconds: number, keyFn?: (c: Context) => string, edgeTtlSeconds?: number) {
+    const edgeTtl = edgeTtlSeconds ?? ttlSeconds
+    const cacheControl = `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60`
+
     return async (c: Context, next: Next) => {
         const key = keyFn ? keyFn(c) : `cache:${c.req.url}`
 
         const cached = await redis.get(key)
         if (cached) {
+            c.header('Cache-Control', cacheControl)
             return c.json(JSON.parse(cached))
         }
 
@@ -15,6 +22,7 @@ export function cache(ttlSeconds: number, keyFn?: (c: Context) => string) {
         if (c.res.status === 200) {
             const body = await c.res.clone().text()
             await redis.set(key, body, 'EX', ttlSeconds)
+            c.header('Cache-Control', cacheControl)
         }
     }
 }

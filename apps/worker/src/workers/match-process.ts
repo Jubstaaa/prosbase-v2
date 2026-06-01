@@ -211,8 +211,9 @@ export const matchProcessWorker = new Worker(
             // timeline fetch failed - info is still saved, timeline can be retried
         }
 
-        const keys = await dataRedis.keys('probuilds:*')
-        if (keys.length > 0) await dataRedis.del(...keys)
+        // No cache purge here: probuilds uses cursor pagination (dup-safe) and a short
+        // TTL, so new matches surface within the TTL without invalidating the cache on
+        // every match (which would defeat caching under load).
     },
     { connection: redis, concurrency: 3, lockDuration: 30000, stalledInterval: 15000 },
 )

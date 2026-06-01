@@ -26,7 +26,7 @@ probuildsRoute.get('/patches', cache(3600, () => 'probuilds:patches'), async (c)
     return c.json(await getPatches())
 })
 
-probuildsRoute.get('/:matchId', cache(3600, (c) => `match:${c.req.param('matchId')}`), async (c) => {
+probuildsRoute.get('/:matchId', cache(3600, (c) => `match:${c.req.param('matchId')}`, 604800), async (c) => {
     const matchId = c.req.param('matchId') as string
     const data = await getProbuildDetail(matchId)
     if (!data) return c.json({ error: 'Not found' }, 404)
