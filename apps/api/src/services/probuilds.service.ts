@@ -1,5 +1,5 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
-import { eq, and, desc, sql, count as countFn, inArray, type SQL, isNull } from 'drizzle-orm'
+import { eq, and, desc, sql, count as countFn, inArray, type SQL, isNull, isNotNull } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole } from '../lib/utils.ts'
 
@@ -7,29 +7,21 @@ export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
     const offset = (Number(filters.page || 1) - 1) * limit
 
-    const conditions: SQL[] = [isNull(players.deathdate)]
-
-    if (filters.championId) {
-        conditions.push(eq(matchInfo.championId, Number(filters.championId)))
-    }
-
-    if (filters.region) {
-        conditions.push(eq(summoners.region, filters.region.toUpperCase()))
-    }
-
+    const miConditions: SQL[] = []
+    if (filters.patch) miConditions.push(eq(matchInfo.patch, filters.patch))
+    if (filters.championId) miConditions.push(eq(matchInfo.championId, Number(filters.championId)))
     if (filters.role) {
         const mapped = fixRole(filters.role)
-        if (mapped) conditions.push(eq(matchInfo.teamPosition, mapped))
+        if (mapped) miConditions.push(eq(matchInfo.teamPosition, mapped))
     }
 
-    if (filters.playerSlug) {
-        conditions.push(eq(players.slug, filters.playerSlug))
-    }
+    const listConditions: SQL[] = [isNull(players.deathdate), ...miConditions]
+    if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
+    if (filters.playerSlug) listConditions.push(eq(players.slug, filters.playerSlug))
 
-    const where = conditions.length > 0 ? and(...conditions) : undefined
+    const where = and(...listConditions)
 
-    const [rows, [{ total }]] = await Promise.all([
-        db
+    const rows = await db
             .select({
                 matchId: matchList.matchId,
                 matchListId: matchList.id,
@@ -78,16 +70,52 @@ export async function getProbuilds(filters: any) {
             .where(where)
             .orderBy(desc(matchInfo.gameStartTime))
             .limit(limit)
-            .offset(offset),
-        db
+            .offset(offset)
+
+    const total = await countProbuilds(miConditions, filters)
+    return { data: rows, total }
+}
+
+async function countProbuilds(miConditions: SQL[], filters: any): Promise<number> {
+    if (!filters.region && !filters.playerSlug) {
+        const [r] = await db
             .select({ total: countFn() })
             .from(matchInfo)
-            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-            .innerJoin(players, eq(summoners.playerId, players.id))
-            .where(where),
-    ])
+            .where(miConditions.length ? and(...miConditions) : undefined)
+        return Number(r?.total ?? 0)
+    }
 
-    return { data: rows, total: Number(total) }
+    const conds: SQL[] = [isNull(players.deathdate), ...miConditions]
+    if (filters.region) conds.push(eq(summoners.region, filters.region.toUpperCase()))
+    if (filters.playerSlug) conds.push(eq(players.slug, filters.playerSlug))
+
+    const [r] = await db
+        .select({ total: countFn() })
+        .from(matchInfo)
+        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+        .innerJoin(players, eq(summoners.playerId, players.id))
+        .where(and(...conds))
+    return Number(r?.total ?? 0)
+}
+
+export async function getCurrentPatch(): Promise<string | null> {
+    const [row] = await db
+        .select({ patch: matchInfo.patch })
+        .from(matchInfo)
+        .where(and(isNotNull(matchInfo.patch), isNotNull(matchInfo.gameStartTime)))
+        .orderBy(desc(matchInfo.gameStartTime))
+        .limit(1)
+    return row?.patch ?? null
+}
+
+export async function getPatches(): Promise<string[]> {
+    const rows = await db
+        .select({ patch: matchInfo.patch })
+        .from(matchInfo)
+        .where(isNotNull(matchInfo.patch))
+        .groupBy(matchInfo.patch)
+        .orderBy(desc(sql`max(${matchInfo.gameStartTime})`))
+    return rows.map((r) => r.patch as string)
 }
 
 export async function getProbuildDetail(matchId: string) {

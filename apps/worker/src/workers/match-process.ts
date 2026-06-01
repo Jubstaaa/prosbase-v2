@@ -148,6 +148,7 @@ export const matchProcessWorker = new Worker(
                     matchListId,
                     summonerId: summoner?.id ?? null,
                     gameStartTime: new Date(data.info.gameStartTimestamp),
+                    patch: data.info.gameVersion ? data.info.gameVersion.split('.').slice(0, 2).join('.') : null,
                 })
                 .onConflictDoNothing()
         }
