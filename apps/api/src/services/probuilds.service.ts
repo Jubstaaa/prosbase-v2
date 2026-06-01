@@ -1,5 +1,5 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
-import { eq, and, desc, sql, count as countFn, inArray, type SQL, isNull, isNotNull } from 'drizzle-orm'
+import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole } from '../lib/utils.ts'
 
@@ -69,33 +69,13 @@ export async function getProbuilds(filters: any) {
             .innerJoin(players, eq(summoners.playerId, players.id))
             .where(where)
             .orderBy(desc(matchInfo.gameStartTime))
-            .limit(limit)
+            .limit(limit + 1)
             .offset(offset)
 
-    const total = await countProbuilds(miConditions, filters)
-    return { data: rows, total }
-}
-
-async function countProbuilds(miConditions: SQL[], filters: any): Promise<number> {
-    if (!filters.region && !filters.playerSlug) {
-        const [r] = await db
-            .select({ total: countFn() })
-            .from(matchInfo)
-            .where(miConditions.length ? and(...miConditions) : undefined)
-        return Number(r?.total ?? 0)
-    }
-
-    const conds: SQL[] = [isNull(players.deathdate), ...miConditions]
-    if (filters.region) conds.push(eq(summoners.region, filters.region.toUpperCase()))
-    if (filters.playerSlug) conds.push(eq(players.slug, filters.playerSlug))
-
-    const [r] = await db
-        .select({ total: countFn() })
-        .from(matchInfo)
-        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-        .innerJoin(players, eq(summoners.playerId, players.id))
-        .where(and(...conds))
-    return Number(r?.total ?? 0)
+    const hasMore = rows.length > limit
+    const data = hasMore ? rows.slice(0, limit) : rows
+    const total = offset + data.length + (hasMore ? 1 : 0)
+    return { data, total }
 }
 
 export async function getCurrentPatch(): Promise<string | null> {
