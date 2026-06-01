@@ -5,6 +5,21 @@ import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
 
 import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull, ilike } from 'drizzle-orm'
+import { redis } from '../redis.ts'
+import { createHash } from 'crypto'
+
+// Stable hash of the filter set (excludes pagination) — identifies a ranked snapshot.
+function leaderboardFilterHash(filters: any): string {
+    return createHash('sha1').update(JSON.stringify({
+        search: filters.search ?? '',
+        regionCodes: [...(filters.regionCodes ?? [])].sort(),
+        roles: [...(filters.roles ?? [])].sort(),
+        hasTeam: filters.hasTeam ?? '',
+        teamIds: [...(filters.teamIds ?? [])].sort(),
+        countryCodes: [...(filters.countryCodes ?? [])].sort(),
+        leagueIds: [...(filters.leagueIds ?? [])].sort(),
+    })).digest('hex').slice(0, 16)
+}
 
 export async function getLeaderboard(filters: any) {
     const limit = Number(filters.limit) || 50
@@ -62,36 +77,60 @@ export async function getLeaderboard(filters: any) {
         ELSE 0
     END`
 
-    const rows = await db
-        .selectDistinctOn([summoners.playerId], {
-            rank: summoners.rank,
-            leaguePoints: summoners.leaguePoints,
-            wins: summoners.wins,
-            losses: summoners.losses,
-            peakedLp: summoners.peakedLp,
-            peakedRank: summoners.peakedRank,
-            region: summoners.region,
-            playerId: players.id,
-            rosterName: players.rosterName,
-            playerSlug: players.slug,
-            playerPhoto: players.photo,
-            playerRole: players.role,
-            teamId: teams.id,
-            teamName: teams.name,
-            teamLogo: teams.logo,
-            teamSlug: teams.slug,
-            rankScore,
-        })
-        .from(summoners)
-        .innerJoin(players, eq(summoners.playerId, players.id))
-        .leftJoin(teams, eq(players.teamId, teams.id))
-        .where(where)
-        .orderBy(summoners.playerId, desc(rankScore), desc(summoners.leaguePoints))
+    // Versioned snapshot: all pages of one scroll session read the SAME ranked list
+    // (pinned by `version`) so a mid-scroll reorder can't duplicate/skip players.
+    const fh = leaderboardFilterHash(filters)
+    const reqVersion: string | undefined = filters.version
+    let rows: any[]
+    let version: string
 
-    rows.sort((a, b) => {
-        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
-        return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
-    })
+    const pinned = reqVersion ? await redis.get(`lbsnap:${fh}:${reqVersion}`) : null
+    if (pinned) {
+        rows = JSON.parse(pinned)
+        version = reqVersion!
+    } else {
+        const curVersion = await redis.get(`lbsnap:${fh}:cur`)
+        const curSnap = curVersion ? await redis.get(`lbsnap:${fh}:${curVersion}`) : null
+        if (curSnap && curVersion) {
+            rows = JSON.parse(curSnap)
+            version = curVersion
+        } else {
+            rows = await db
+                .selectDistinctOn([summoners.playerId], {
+                    rank: summoners.rank,
+                    leaguePoints: summoners.leaguePoints,
+                    wins: summoners.wins,
+                    losses: summoners.losses,
+                    peakedLp: summoners.peakedLp,
+                    peakedRank: summoners.peakedRank,
+                    region: summoners.region,
+                    playerId: players.id,
+                    rosterName: players.rosterName,
+                    playerSlug: players.slug,
+                    playerPhoto: players.photo,
+                    playerRole: players.role,
+                    teamId: teams.id,
+                    teamName: teams.name,
+                    teamLogo: teams.logo,
+                    teamSlug: teams.slug,
+                    rankScore,
+                })
+                .from(summoners)
+                .innerJoin(players, eq(summoners.playerId, players.id))
+                .leftJoin(teams, eq(players.teamId, teams.id))
+                .where(where)
+                .orderBy(summoners.playerId, desc(rankScore), desc(summoners.leaguePoints))
+
+            rows.sort((a, b) => {
+                if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
+                return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
+            })
+
+            version = String(Date.now())
+            await redis.set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
+            await redis.set(`lbsnap:${fh}:cur`, version, 'EX', 120)
+        }
+    }
 
     const total = rows.length
     const paged = rows.slice(offset, offset + limit)
@@ -162,5 +201,5 @@ export async function getLeaderboard(filters: any) {
         },
     }))
 
-    return { data, total }
+    return { data, total, version }
 }

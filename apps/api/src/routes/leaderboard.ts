@@ -7,11 +7,11 @@ const leaderboard = new Hono()
 
 leaderboard.get('/', cache(120, (c) => {
     const q = c.req.query()
-    return `leaderboard:${q.region || 'all'}:${q.role || 'all'}:${q.hasTeam || 'all'}:${q.search || ''}:${q.page || '1'}:${q.limit || '50'}:${q.country || 'all'}:${q.team || 'all'}:${q.league || 'all'}`
+    return `leaderboard:${q.region || 'all'}:${q.role || 'all'}:${q.hasTeam || 'all'}:${q.search || ''}:${q.page || '1'}:${q.limit || '50'}:${q.country || 'all'}:${q.team || 'all'}:${q.league || 'all'}:${q.version || 'cur'}`
 }), async (c) => {
     const { page, limit, offset } = getPagination(c)
 
-    const { data, total } = await getLeaderboard({
+    const { data, total, version } = await getLeaderboard({
         search: c.req.query('search'),
         regionCodes: parseStringArrayParam(c.req.query('region')),
         roles: parseStringArrayParam(c.req.query('role')),
@@ -19,11 +19,13 @@ leaderboard.get('/', cache(120, (c) => {
         leagueIds: parseArrayParam(c.req.query('league')),
         countryCodes: parseStringArrayParam(c.req.query('country')),
         teamIds: parseArrayParam(c.req.query('team')),
+        version: c.req.query('version'),
         limit,
         offset,
     })
 
-    return c.json(paginatedResponse(data, total, page, limit))
+    const res = paginatedResponse(data, total, page, limit)
+    return c.json({ ...res, meta: { ...res.meta, version } })
 })
 
 export { leaderboard }

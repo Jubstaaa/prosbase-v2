@@ -59,15 +59,16 @@ export function LeaderboardPage() {
         isError,
     } = useInfiniteQuery({
         queryKey: ['leaderboard', filters],
-        queryFn: ({ pageParam = 1 }) => api.leaderboard({
+        queryFn: ({ pageParam }) => api.leaderboard({
             ...filters,
-            page: String(pageParam),
+            page: String(pageParam.page),
+            version: pageParam.version,
             limit: '50',
         }),
-        initialPageParam: 1,
+        initialPageParam: { page: 1, version: undefined } as { page: number; version?: string },
         getNextPageParam: (lastPage) => {
             const meta = lastPage?.meta
-            return meta?.hasNextPage ? meta.page + 1 : undefined
+            return meta?.hasNextPage ? { page: meta.page + 1, version: meta.version } : undefined
         },
     })
 
