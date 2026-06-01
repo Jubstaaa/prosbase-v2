@@ -21,6 +21,7 @@ export const matchList = pgTable('summoners_match_list', {
     index('match_list_fetched_info_idx').on(table.isFetchedMatchInfo),
     index('match_list_fetched_timeline_idx').on(table.isFetchedMatchTimeline),
     index('match_list_duration_idx').on(table.gameDurationMinutes),
+    index('match_list_game_start_idx').on(table.gameStartTime),
 ])
 
 export const matchInfo = pgTable('summoners_match_info', {
