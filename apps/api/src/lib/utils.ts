@@ -41,3 +41,11 @@ export function paginatedResponse<T>(data: T[], total: number, page: number, lim
         },
     }
 }
+
+// Pagination without an exact COUNT: query limit+1 rows, infer next page from the
+// extra row. `total` is synthetic (enough to drive hasNextPage), not an exact count.
+export function paginateRows<T>(rows: T[], limit: number, offset: number) {
+    const hasMore = rows.length > limit
+    const data = hasMore ? rows.slice(0, limit) : rows
+    return { data, total: offset + data.length + (hasMore ? 1 : 0) }
+}

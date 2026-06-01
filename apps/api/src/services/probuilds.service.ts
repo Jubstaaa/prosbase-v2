@@ -1,7 +1,7 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
 import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { fixRole } from '../lib/utils.ts'
+import { fixRole, paginateRows } from '../lib/utils.ts'
 
 export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
@@ -72,10 +72,7 @@ export async function getProbuilds(filters: any) {
             .limit(limit + 1)
             .offset(offset)
 
-    const hasMore = rows.length > limit
-    const data = hasMore ? rows.slice(0, limit) : rows
-    const total = offset + data.length + (hasMore ? 1 : 0)
-    return { data, total }
+    return paginateRows(rows, limit, offset)
 }
 
 export async function getCurrentPatch(): Promise<string | null> {
