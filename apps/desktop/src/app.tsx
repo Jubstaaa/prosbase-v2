@@ -250,7 +250,7 @@ export function App() {
             addLog(`Found ${games.length} active pro game(s)`)
             activeGamesRef.current = games
 
-            const options: PollOption[] = games.slice(0, 6).map((game, i) => {
+            const options: PollOption[] = games.slice(0, 4).map((game, i) => {
                 const playerNames = game.proPlayers.map((p: any) => p.rosterName)
                 const playerSlugs = game.proPlayers.map((p: any) => p.slug)
                 const firstPro = game.proPlayers[0]

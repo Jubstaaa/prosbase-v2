@@ -26,38 +26,22 @@ impl Default for AppConfig {
     }
 }
 
-const POLL_DURATION: u64 = 45;
-const SCAN_INTERVAL_MS: u64 = 60000;
-const GAME_CHECK_INTERVAL_MS: u64 = 30000;
-
+#[cfg(target_os = "windows")]
 fn detect_lol_game_dir() -> String {
-    #[cfg(target_os = "macos")]
-    {
-        return "/Applications/League of Legends.app/Contents/LoL/Game".to_string();
-    }
+    let paths = [
+        "C:\\Riot Games\\League of Legends\\Game",
+        "D:\\Riot Games\\League of Legends\\Game",
+        "C:\\Program Files\\Riot Games\\League of Legends\\Game",
+        "C:\\Program Files (x86)\\Riot Games\\League of Legends\\Game",
+    ];
 
-    #[cfg(target_os = "windows")]
-    {
-        let paths = [
-            "C:\\Riot Games\\League of Legends\\Game",
-            "D:\\Riot Games\\League of Legends\\Game",
-            "C:\\Program Files\\Riot Games\\League of Legends\\Game",
-            "C:\\Program Files (x86)\\Riot Games\\League of Legends\\Game",
-        ];
-
-        for path in paths {
-            if std::path::Path::new(path).exists() {
-                return path.to_string();
-            }
+    for path in paths {
+        if std::path::Path::new(path).exists() {
+            return path.to_string();
         }
-
-        paths[0].to_string()
     }
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        String::new()
-    }
+    paths[0].to_string()
 }
 
 fn config_path(app: &tauri::AppHandle) -> PathBuf {
@@ -83,36 +67,6 @@ fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<(), String> {
     let data = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
     fs::write(&path, data).map_err(|e| e.to_string())?;
     Ok(())
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PollState {
-    pub status: String,
-    pub options: Vec<PollOption>,
-    pub winner: Option<i32>,
-    pub time_left: Option<i32>,
-    pub total_votes: i32,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct PollOption {
-    pub index: i32,
-    pub label: String,
-    pub players: Vec<String>,
-    pub region: Option<String>,
-    #[serde(rename = "gameName")]
-    pub game_name: Option<String>,
-    #[serde(rename = "tagLine")]
-    pub tag_line: Option<String>,
-    pub votes: i32,
-}
-
-#[tauri::command]
-async fn fetch_poll_state(api_url: String, channel: String) -> Result<PollState, String> {
-    let url = format!("{}/api/overlay/poll/{}", api_url, channel);
-    let res = reqwest::get(&url).await.map_err(|e| e.to_string())?;
-    let poll: PollState = res.json().await.map_err(|e| e.to_string())?;
-    Ok(poll)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -419,9 +373,13 @@ fn toggle_scoreboard() -> Result<(), String> {
         use windows::core::w;
         use windows::Win32::UI::Input::KeyboardAndMouse::{
             SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-            KEYEVENTF_KEYUP, VK_X,
+            KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, VIRTUAL_KEY,
         };
         use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow};
+
+        // Set-1 scan code for the "X" key. Games read raw/DirectInput and ignore
+        // virtual-key-only SendInput events, so we must send the hardware scan code.
+        const SCANCODE_X: u16 = 0x2D;
 
         unsafe {
             if let Ok(hwnd) = FindWindowW(w!("RiotWindowClass"), None) {
@@ -435,8 +393,8 @@ fn toggle_scoreboard() -> Result<(), String> {
                 r#type: INPUT_KEYBOARD,
                 Anonymous: INPUT_0 {
                     ki: KEYBDINPUT {
-                        wVk: VK_X,
-                        wScan: 0,
+                        wVk: VIRTUAL_KEY(0),
+                        wScan: SCANCODE_X,
                         dwFlags: flags,
                         time: 0,
                         dwExtraInfo: 0,
@@ -445,8 +403,8 @@ fn toggle_scoreboard() -> Result<(), String> {
             };
 
             let inputs = [
-                make_input(KEYBD_EVENT_FLAGS(0)),
-                make_input(KEYEVENTF_KEYUP),
+                make_input(KEYEVENTF_SCANCODE),
+                make_input(KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP),
             ];
 
             SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
