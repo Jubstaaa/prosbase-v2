@@ -2,6 +2,7 @@ import { Navigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 
 function getYoutubeEmbedUrl(url: string) {
     try {
@@ -33,7 +34,7 @@ function getYoutubeEmbedUrl(url: string) {
 
 export function PlayerPentakillsTab() {
     const { slug } = useParams()
-    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: player } = usePlayerQuery(slug)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],

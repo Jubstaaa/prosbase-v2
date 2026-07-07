@@ -1,11 +1,11 @@
 import { useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { LiveGamePanel } from '@/components/live-game-panel.tsx'
+import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 
 export function PlayerLiveRoute() {
     const { slug } = useParams()
-    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: player } = usePlayerQuery(slug)
     if (!player) return null
     return (
         <LiveGamePanel

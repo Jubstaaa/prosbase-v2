@@ -8,23 +8,12 @@ import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-
-export function getStreamSource(player: any) {
-    if (player?.stream) {
-        return { type: 'live' as const, stream: player.stream }
-    }
-
-    const twitchLink = player?.socialLinks?.find((link: any) => link.platform === 'TWITCH' || link.link?.includes('twitch.tv/'))
-    if (twitchLink) {
-        return { type: 'social' as const, platform: 'TWITCH', link: twitchLink.link }
-    }
-
-    return null
-}
+import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { getStreamSource } from '@/pages/player/player-utils.ts'
 
 export function PlayerOverviewTab() {
     const { slug } = useParams()
-    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: player } = usePlayerQuery(slug)
     const { data: overview } = useQuery({ queryKey: ['player-overview', slug], queryFn: () => api.playerOverview(slug!), enabled: !!slug })
 
     const sortedAccounts = useMemo(() => [...(player?.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player?.summoners])

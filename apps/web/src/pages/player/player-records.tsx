@@ -2,10 +2,11 @@ import { Navigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { formatRank, getRankImage } from '@/lib/utils.ts'
+import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 
 export function PlayerRecordsTab() {
     const { slug } = useParams()
-    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: player } = usePlayerQuery(slug)
     const { data: records } = useQuery({ queryKey: ['player-records', slug], queryFn: () => api.playerRecords(slug!), enabled: !!slug })
     const seasons = records?.seasons ?? []
 

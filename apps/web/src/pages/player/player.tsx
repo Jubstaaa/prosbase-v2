@@ -11,7 +11,8 @@ import { LivePulse } from '@/components/live-pulse.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
-import { getStreamSource } from '@/pages/player/player-overview.tsx'
+import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { getStreamSource } from '@/pages/player/player-utils.ts'
 
 type PlayerTab = 'overview' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -26,11 +27,7 @@ const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
 export function PlayerPage() {
     const { slug } = useParams()
 
-    const { data: player, isLoading, isError, error } = useQuery({
-        queryKey: ['player', slug],
-        queryFn: () => api.player(slug!),
-        enabled: !!slug,
-    })
+    const { data: player, isLoading, isError, error } = usePlayerQuery(slug)
 
     const hasSummoners = (player?.summoners?.length ?? 0) > 0
     const streamSource = getStreamSource(player)
