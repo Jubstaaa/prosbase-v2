@@ -4,17 +4,20 @@ import {
     defaultMeta,
     leagueMeta,
     playerMeta,
+    playerTabMeta,
     staticMeta,
     teamMeta,
+    type PlayerTab,
 } from '../lib/meta-templates.ts'
-import { getPlayerBySlug } from './player.service.ts'
+import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
 
 export interface MetaLoaders {
-    player(slug: string): Promise<{ rosterName: string | null; realName: string | null; teamName: string | null; role: string | null } | null>
+    player(slug: string): Promise<{ rosterName: string | null; realName: string | null; teamName: string | null; role: string | null; hasSummoners: boolean } | null>
     team(slug: string): Promise<{ name: string; shortName: string | null } | null>
     league(slug: string): Promise<{ name: string } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
+    playerHasPentakills(slug: string): Promise<boolean>
 }
 
 let championMapCache: { at: number; map: Record<string, { name: string; title: string | null }> } | null = null
@@ -46,6 +49,7 @@ export const defaultLoaders: MetaLoaders = {
             realName: p.realName ?? null,
             teamName: p.team?.name ?? null,
             role: p.role ?? null,
+            hasSummoners: (p.summoners?.length ?? 0) > 0,
         }
     },
     team: async (slug) => {
@@ -62,11 +66,7 @@ export const defaultLoaders: MetaLoaders = {
         const map = await loadChampionMap()
         return map[slug.toLowerCase()] ?? null
     },
-}
-
-function firstSegment(path: string): { head: string; slug: string | null } {
-    const parts = path.split('/').filter(Boolean)
-    return { head: `/${parts[0] ?? ''}`, slug: parts[1] ?? null }
+    playerHasPentakills: (slug) => playerHasPentakills(slug),
 }
 
 export async function resolveMeta(
@@ -78,12 +78,22 @@ export async function resolveMeta(
         const staticHit = staticMeta(siteUrl, path)
         if (staticHit) return staticHit
 
-        const { head, slug } = firstSegment(path)
+        const parts = path.split('/').filter(Boolean)
+        const head = `/${parts[0] ?? ''}`
+        const slug = parts[1] ?? null
+        const tab = parts[2] ?? null
 
         if (slug) {
             if (head === '/player') {
                 const p = await loaders.player(slug)
-                if (p) return playerMeta(siteUrl, path, p)
+                if (!p) return defaultMeta(siteUrl, path)
+                if (!tab) return playerMeta(siteUrl, path, p)
+                if (tab === 'probuilds' || tab === 'records' || tab === 'pentakills' || tab === 'live') {
+                    const name = p.rosterName || p.realName || 'Player'
+                    const hasPentakills = tab === 'pentakills' ? await loaders.playerHasPentakills(slug) : false
+                    return playerTabMeta(siteUrl, path, tab as PlayerTab, { name, hasSummoners: p.hasSummoners, hasPentakills })
+                }
+                return defaultMeta(siteUrl, path)
             } else if (head === '/teams') {
                 const t = await loaders.team(slug)
                 if (t) return teamMeta(siteUrl, path, t)

@@ -448,6 +448,20 @@ export async function getPlayerPentakillsBySlug(slug: string) {
     }
 }
 
+export async function playerHasPentakills(slug: string): Promise<boolean> {
+    const player = await db.query.players.findFirst({
+        where: and(eq(players.slug, slug), visiblePlayerCondition()),
+        columns: { id: true },
+    })
+    if (!player) return false
+    const rows = await db
+        .select({ id: playerPentakillVideos.id })
+        .from(playerPentakillVideos)
+        .where(eq(playerPentakillVideos.playerId, player.id))
+        .limit(1)
+    return rows.length > 0
+}
+
 export async function getPlayers(filters: any) {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)

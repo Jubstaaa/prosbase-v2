@@ -6,12 +6,13 @@ const SITE = 'https://prosbase.com'
 const loaders: MetaLoaders = {
     player: async (slug) =>
         slug === 'remix'
-            ? { rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID' }
+            ? { rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
             : null,
     team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1' } : null),
     league: async (slug) => (slug === 'lck' ? { name: 'LCK' } : null),
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
+    playerHasPentakills: async (slug) => slug === 'remix',
 }
 
 describe('resolveMeta', () => {
@@ -55,6 +56,38 @@ describe('resolveMeta', () => {
     test('unknown path -> noindex default', async () => {
         const meta = await resolveMeta(SITE, '/totally/unknown', loaders)
         expect(meta.noindex).toBe(true)
+    })
+
+    test('player probuilds tab', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/probuilds', loaders)
+        expect(meta.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('player pentakills tab indexable when player has pentakills', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/pentakills', loaders)
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('player live tab always noindex', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/live', loaders)
+        expect(meta.title).toBe('Remix Live Game | Prosbase')
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('unknown player tab -> default noindex', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/bogus', loaders)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('tab on unresolved player -> default noindex', async () => {
+        const meta = await resolveMeta(SITE, '/player/ghost/probuilds', loaders)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('bare player still works', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix', loaders)
+        expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
     })
 
     test('loader throwing falls back to default (never rejects)', async () => {
