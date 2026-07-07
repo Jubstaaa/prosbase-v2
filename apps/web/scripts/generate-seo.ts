@@ -98,6 +98,7 @@ async function buildSitemaps() {
     const staticRoutes = [
         createUrlEntry('/', fallbackDate, 'daily', '1.0'),
         createUrlEntry('/probuilds', fallbackDate, 'hourly', '0.9'),
+        createUrlEntry('/pentakills', fallbackDate, 'daily', '0.7'),
         createUrlEntry('/pros', fallbackDate, 'daily', '0.9'),
         createUrlEntry('/teams', fallbackDate, 'daily', '0.8'),
         createUrlEntry('/champions', fallbackDate, 'daily', '0.8'),

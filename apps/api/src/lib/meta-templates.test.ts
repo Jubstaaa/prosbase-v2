@@ -45,6 +45,14 @@ describe('staticMeta', () => {
     test('unknown static path returns null', () => {
         expect(staticMeta(SITE, '/player/remix')).toBeNull()
     })
+
+    test('pentakills static route', () => {
+        const meta = staticMeta(SITE, '/pentakills')
+        expect(meta).not.toBeNull()
+        expect(meta!.title).toContain('Pentakills')
+        expect(meta!.canonical).toBe('https://prosbase.com/pentakills')
+        expect(meta!.noindex).toBeUndefined()
+    })
 })
 
 describe('defaultMeta', () => {

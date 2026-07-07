@@ -8,6 +8,7 @@ import { PlayerPentakillsTab } from './pages/player/player-pentakills.tsx'
 import { PlayerProbuildsRoute } from './pages/player/player-probuilds-route.tsx'
 import { PlayerLiveRoute } from './pages/player/player-live-route.tsx'
 import { ProbuildsPage } from './pages/probuilds/probuilds.tsx'
+import { PentakillsPage } from './pages/pentakills/pentakills.tsx'
 import { StreamsPage } from './pages/streams/streams.tsx'
 import { LiveGamePage } from './pages/live-game/live-game.tsx'
 import { GhostsPage } from './pages/ghosts/ghosts.tsx'
@@ -79,6 +80,7 @@ const router = createBrowserRouter([
                 ],
             },
             { path: 'probuilds', element: <ProbuildsPage /> },
+            { path: 'pentakills', element: <PentakillsPage /> },
             { path: 'pros', element: <ProsPage /> },
             { path: 'teams', element: <TeamsPage /> },
             { path: 'teams/:slug', element: <TeamDetailPage /> },
