@@ -7,6 +7,8 @@ const loaders: MetaLoaders = {
     player: async (slug) =>
         slug === 'remix'
             ? { rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
+            : slug === 'nopenta'
+            ? { rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
             : null,
     team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1' } : null),
     league: async (slug) => (slug === 'lck' ? { name: 'LCK' } : null),
@@ -67,6 +69,11 @@ describe('resolveMeta', () => {
     test('player pentakills tab indexable when player has pentakills', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/pentakills', loaders)
         expect(meta.noindex).toBeUndefined()
+    })
+
+    test('pentakills tab noindex when player has none', async () => {
+        const meta = await resolveMeta(SITE, '/player/nopenta/pentakills', loaders)
+        expect(meta.noindex).toBe(true)
     })
 
     test('player live tab always noindex', async () => {

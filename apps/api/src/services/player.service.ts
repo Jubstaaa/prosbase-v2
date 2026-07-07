@@ -420,15 +420,17 @@ export async function getPlayerOverviewBySlug(slug: string) {
     }
 }
 
-export async function getPlayerPentakillsBySlug(slug: string) {
+async function findVisiblePlayerId(slug: string): Promise<number | null> {
     const player = await db.query.players.findFirst({
         where: and(eq(players.slug, slug), visiblePlayerCondition()),
-        columns: {
-            id: true,
-        },
+        columns: { id: true },
     })
+    return player?.id ?? null
+}
 
-    if (!player) return null
+export async function getPlayerPentakillsBySlug(slug: string) {
+    const playerId = await findVisiblePlayerId(slug)
+    if (playerId === null) return null
 
     const rows = await db
         .select({
@@ -439,7 +441,7 @@ export async function getPlayerPentakillsBySlug(slug: string) {
             updatedAt: playerPentakillVideos.updatedAt,
         })
         .from(playerPentakillVideos)
-        .where(eq(playerPentakillVideos.playerId, player.id))
+        .where(eq(playerPentakillVideos.playerId, playerId))
         .orderBy(desc(playerPentakillVideos.createdAt), desc(playerPentakillVideos.id))
 
     return {
@@ -449,15 +451,12 @@ export async function getPlayerPentakillsBySlug(slug: string) {
 }
 
 export async function playerHasPentakills(slug: string): Promise<boolean> {
-    const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), visiblePlayerCondition()),
-        columns: { id: true },
-    })
-    if (!player) return false
+    const playerId = await findVisiblePlayerId(slug)
+    if (playerId === null) return false
     const rows = await db
         .select({ id: playerPentakillVideos.id })
         .from(playerPentakillVideos)
-        .where(eq(playerPentakillVideos.playerId, player.id))
+        .where(eq(playerPentakillVideos.playerId, playerId))
         .limit(1)
     return rows.length > 0
 }
