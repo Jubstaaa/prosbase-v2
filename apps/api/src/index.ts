@@ -13,6 +13,7 @@ import { liveGameRoute } from './routes/live-game.ts'
 import { ghostsRoute } from './routes/ghosts.ts'
 import { adminRoute } from './routes/admin.ts'
 import { overlayRoute } from './routes/overlay.ts'
+import { metaRoute } from './routes/meta.ts'
 
 const app = new Hono()
 const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
@@ -51,6 +52,7 @@ app.route('/api/live', liveGameRoute)
 app.route('/api/ghosts', ghostsRoute)
 app.route('/api/admin', adminRoute)
 app.route('/api/overlay', overlayRoute)
+app.route('/api/meta', metaRoute)
 
 export default {
     port: process.env.PORT ?? 3001,
