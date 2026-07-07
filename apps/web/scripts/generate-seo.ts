@@ -126,14 +126,28 @@ async function buildSitemaps() {
         if (!DATABASE_URL) throw new Error('DATABASE_URL is not set')
 
         const sql = postgres(DATABASE_URL)
-        const playerRows = await sql<SlugRow[]>`select slug, updated_at, created_at from players where slug is not null order by updated_at desc, created_at desc`
+        const playerRows = await sql<(SlugRow & { id: number })[]>`select id, slug, updated_at, created_at from players where slug is not null order by updated_at desc, created_at desc`
+        const summonerIds = await sql<{ player_id: number }[]>`select distinct player_id from summoners where player_id is not null`
+        const pentakillIds = await sql<{ player_id: number }[]>`select distinct player_id from player_pentakill_videos`
+        const hasSummoners = new Set(summonerIds.map((r) => r.player_id))
+        const hasPentakills = new Set(pentakillIds.map((r) => r.player_id))
         const teamRows = await sql<SlugRow[]>`select slug, updated_at, created_at from teams where slug is not null order by updated_at desc, created_at desc`
         const leagueRows = await sql<SlugRow[]>`select slug, updated_at, created_at from leagues where slug is not null order by updated_at desc, created_at desc`
         await sql.end()
 
         const toIso = (value: string | Date | null) => value ? new Date(value).toISOString() : fallbackDate
-        const playerUrls = playerRows.map(({ slug, updated_at, created_at }) =>
-            createUrlEntry(`/player/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.7'))
+        const playerUrls = playerRows.flatMap(({ id, slug, updated_at, created_at }) => {
+            const lastmod = toIso(updated_at ?? created_at)
+            const urls = [createUrlEntry(`/player/${slug}`, lastmod, 'daily', '0.7')]
+            if (hasSummoners.has(id)) {
+                urls.push(createUrlEntry(`/player/${slug}/probuilds`, lastmod, 'daily', '0.6'))
+                urls.push(createUrlEntry(`/player/${slug}/records`, lastmod, 'weekly', '0.5'))
+            }
+            if (hasPentakills.has(id)) {
+                urls.push(createUrlEntry(`/player/${slug}/pentakills`, lastmod, 'weekly', '0.5'))
+            }
+            return urls
+        })
         const teamUrls = teamRows.map(({ slug, updated_at, created_at }) =>
             createUrlEntry(`/teams/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.7'))
         const leagueUrls = leagueRows.map(({ slug, updated_at, created_at }) =>
