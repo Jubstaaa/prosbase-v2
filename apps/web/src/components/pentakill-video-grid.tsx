@@ -62,7 +62,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
     if (rows.length === 0) {
         return (
             <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
-                <h2 className="text-lg font-bold">Pentakills</h2>
+                {!showPlayer && <h2 className="text-lg font-bold">Pentakills</h2>}
                 <p className="mt-2 text-sm text-white/40">{emptyMessage}</p>
             </div>
         )
@@ -140,6 +140,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     referrerPolicy="strict-origin-when-cross-origin"
                                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                                     allowFullScreen
+                                    loading="lazy"
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
