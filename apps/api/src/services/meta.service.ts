@@ -90,7 +90,7 @@ export async function resolveMeta(
                 if (!tab) return playerMeta(siteUrl, path, p)
                 if (tab === 'probuilds' || tab === 'records' || tab === 'pentakills' || tab === 'live') {
                     const name = p.rosterName || p.realName || 'Player'
-                    const hasPentakills = tab === 'pentakills' ? await loaders.playerHasPentakills(slug) : false
+                    const hasPentakills = tab === 'pentakills' ? (p.hasSummoners && await loaders.playerHasPentakills(slug)) : false
                     return playerTabMeta(siteUrl, path, tab as PlayerTab, { name, hasSummoners: p.hasSummoners, hasPentakills })
                 }
                 return defaultMeta(siteUrl, path)

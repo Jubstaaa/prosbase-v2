@@ -9,12 +9,14 @@ const loaders: MetaLoaders = {
             ? { rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
             : slug === 'nopenta'
             ? { rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
+            : slug === 'pentaonly'
+            ? { rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
             : null,
     team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1' } : null),
     league: async (slug) => (slug === 'lck' ? { name: 'LCK' } : null),
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
-    playerHasPentakills: async (slug) => slug === 'remix',
+    playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
 }
 
 describe('resolveMeta', () => {
@@ -73,6 +75,11 @@ describe('resolveMeta', () => {
 
     test('pentakills tab noindex when player has none', async () => {
         const meta = await resolveMeta(SITE, '/player/nopenta/pentakills', loaders)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('pentakills tab noindex when player has pentakills but no summoners', async () => {
+        const meta = await resolveMeta(SITE, '/player/pentaonly/pentakills', loaders)
         expect(meta.noindex).toBe(true)
     })
 

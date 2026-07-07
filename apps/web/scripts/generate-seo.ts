@@ -143,7 +143,7 @@ async function buildSitemaps() {
                 urls.push(createUrlEntry(`/player/${slug}/probuilds`, lastmod, 'daily', '0.6'))
                 urls.push(createUrlEntry(`/player/${slug}/records`, lastmod, 'weekly', '0.5'))
             }
-            if (hasPentakills.has(id)) {
+            if (hasSummoners.has(id) && hasPentakills.has(id)) {
                 urls.push(createUrlEntry(`/player/${slug}/pentakills`, lastmod, 'weekly', '0.5'))
             }
             return urls
