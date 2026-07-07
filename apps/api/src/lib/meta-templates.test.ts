@@ -1,0 +1,100 @@
+import { describe, expect, test } from 'bun:test'
+import {
+    canonicalUrl,
+    championMeta,
+    defaultMeta,
+    leagueMeta,
+    ogImageUrl,
+    playerMeta,
+    staticMeta,
+    teamMeta,
+} from './meta-templates.ts'
+
+const SITE = 'https://prosbase.com'
+
+describe('helpers', () => {
+    test('ogImageUrl builds absolute url', () => {
+        expect(ogImageUrl(SITE, 'player')).toBe('https://prosbase.com/og/player.png')
+    })
+
+    test('canonicalUrl joins site and path', () => {
+        expect(canonicalUrl(SITE, '/probuilds')).toBe('https://prosbase.com/probuilds')
+    })
+
+    test('canonicalUrl normalizes trailing site slash', () => {
+        expect(canonicalUrl('https://prosbase.com/', '/pros')).toBe('https://prosbase.com/pros')
+    })
+})
+
+describe('staticMeta', () => {
+    test('home route', () => {
+        const meta = staticMeta(SITE, '/')
+        expect(meta).not.toBeNull()
+        expect(meta!.title).toContain('Prosbase')
+        expect(meta!.canonical).toBe('https://prosbase.com/')
+        expect(meta!.ogImage).toBe('https://prosbase.com/og/default.png')
+        expect(meta!.noindex).toBeUndefined()
+    })
+
+    test('probuilds uses its own og image', () => {
+        const meta = staticMeta(SITE, '/probuilds')
+        expect(meta!.ogImage).toBe('https://prosbase.com/og/probuilds.png')
+    })
+
+    test('unknown static path returns null', () => {
+        expect(staticMeta(SITE, '/player/remix')).toBeNull()
+    })
+})
+
+describe('defaultMeta', () => {
+    test('is noindex', () => {
+        const meta = defaultMeta(SITE, '/nope')
+        expect(meta.noindex).toBe(true)
+        expect(meta.ogImage).toBe('https://prosbase.com/og/default.png')
+    })
+})
+
+describe('entity templates', () => {
+    test('playerMeta uses roster name and team', () => {
+        const meta = playerMeta(SITE, '/player/remix', {
+            rosterName: 'Remix',
+            realName: 'Someone',
+            teamName: 'Fnatic',
+            role: 'MID',
+        })
+        expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
+        expect(meta.description).toContain('Fnatic')
+        expect(meta.canonical).toBe('https://prosbase.com/player/remix')
+        expect(meta.ogImage).toBe('https://prosbase.com/og/player.png')
+        expect(meta.ogType).toBe('profile')
+    })
+
+    test('playerMeta without team omits team phrase', () => {
+        const meta = playerMeta(SITE, '/player/x', {
+            rosterName: 'X',
+            realName: null,
+            teamName: null,
+            role: null,
+        })
+        expect(meta.title).toBe('X — Pro Builds & Stats | Prosbase')
+        expect(meta.description).not.toContain('undefined')
+    })
+
+    test('teamMeta', () => {
+        const meta = teamMeta(SITE, '/teams/t1', { name: 'T1', shortName: 'T1' })
+        expect(meta.title).toBe('T1 — Roster & Pro Builds | Prosbase')
+        expect(meta.ogImage).toBe('https://prosbase.com/og/team.png')
+    })
+
+    test('leagueMeta', () => {
+        const meta = leagueMeta(SITE, '/leagues/lck', { name: 'LCK' })
+        expect(meta.title).toBe('LCK — Teams & Players | Prosbase')
+        expect(meta.ogImage).toBe('https://prosbase.com/og/league.png')
+    })
+
+    test('championMeta', () => {
+        const meta = championMeta(SITE, '/champions/Ahri', { name: 'Ahri', title: 'the Nine-Tailed Fox' })
+        expect(meta.title).toBe('Ahri Pro Builds — Items, Runes & Skill Order | Prosbase')
+        expect(meta.ogImage).toBe('https://prosbase.com/og/champion.png')
+    })
+})
