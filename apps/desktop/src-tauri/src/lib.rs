@@ -254,6 +254,11 @@ fn launch_spectator(
 
         let result = Command::new(&exe_path)
             .arg(&spectator_arg)
+            .arg("-UseRads")
+            .arg("-GameBaseDir=..")
+            .arg("-SkipBuild")
+            .arg("-EnableCrashpad=true")
+            .arg("-EnableLNP")
             .current_dir(&game_dir)
             .spawn();
 
