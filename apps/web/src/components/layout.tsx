@@ -7,6 +7,7 @@ import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
 import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
+import RouteMeta from './route-meta.tsx'
 
 export function Layout() {
     const menuState = useOverlayState()
@@ -23,6 +24,7 @@ export function Layout() {
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
+            <RouteMeta />
             <RouterScrollRestoration />
             <Sidebar />
 

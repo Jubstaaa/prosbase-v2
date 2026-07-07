@@ -330,4 +330,7 @@ export const api = {
         fetch(`${API_URL}/probuilds/${matchId}`).then(res => res.json()),
     probuildPatches: (): Promise<string[]> =>
         fetch(`${API_URL}/probuilds/patches`).then(res => res.json()),
+
+    getMeta: (path: string): Promise<import('@prosbase/types').RouteMeta> =>
+        fetchJson(`${API_URL}/meta?path=${encodeURIComponent(path)}`),
 }
