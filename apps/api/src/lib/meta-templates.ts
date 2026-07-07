@@ -174,3 +174,48 @@ export function championMeta(
         ogType: 'website',
     }
 }
+
+export type PlayerTab = 'probuilds' | 'pentakills' | 'records' | 'live'
+
+export function playerTabMeta(
+    siteUrl: string,
+    path: string,
+    tab: PlayerTab,
+    p: { name: string; hasSummoners: boolean; hasPentakills: boolean },
+): RouteMeta {
+    const base = {
+        canonical: canonicalUrl(siteUrl, path),
+        ogImage: ogImageUrl(siteUrl, 'player'),
+        ogType: 'profile' as const,
+    }
+    switch (tab) {
+        case 'probuilds':
+            return {
+                title: `${p.name} Probuilds — Items, Runes & Skill Order | ${BRAND}`,
+                description: `How ${p.name} builds: pro item paths, runes, summoner spells and skill order.`,
+                ...base,
+                noindex: p.hasSummoners ? undefined : true,
+            }
+        case 'records':
+            return {
+                title: `${p.name} Records & Peak Rank | ${BRAND}`,
+                description: `${p.name}'s peak rank, records and ranked stats on Prosbase.`,
+                ...base,
+                noindex: p.hasSummoners ? undefined : true,
+            }
+        case 'pentakills':
+            return {
+                title: `${p.name} Pentakills | ${BRAND}`,
+                description: `${p.name}'s pentakill highlights on Prosbase.`,
+                ...base,
+                noindex: p.hasPentakills ? undefined : true,
+            }
+        case 'live':
+            return {
+                title: `${p.name} Live Game | ${BRAND}`,
+                description: `Is ${p.name} in a live game right now? Live match details on Prosbase.`,
+                ...base,
+                noindex: true,
+            }
+    }
+}
