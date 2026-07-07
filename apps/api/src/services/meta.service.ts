@@ -50,12 +50,12 @@ export const defaultLoaders: MetaLoaders = {
     },
     team: async (slug) => {
         const t = await getTeamBySlug(slug)
-        if (!t) return null
+        if (!t || !t.name) return null
         return { name: t.name, shortName: t.shortName ?? null }
     },
     league: async (slug) => {
         const l = await getLeagueBySlug(slug)
-        if (!l) return null
+        if (!l || !l.name) return null
         return { name: l.name }
     },
     champion: async (slug) => {
