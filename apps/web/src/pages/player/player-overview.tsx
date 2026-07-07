@@ -1,0 +1,362 @@
+import { useEffect, useMemo, useState } from 'react'
+import useEmblaCarousel from 'embla-carousel-react'
+import { getProfileIconUrl, useDdragonVersion } from '@/lib/ddragon.ts'
+import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
+import { Flag } from '@/components/flag.tsx'
+import { Icon } from '@/components/icons.tsx'
+import { RoleIcon } from '@/components/role-icon.tsx'
+
+export function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
+    const sortedAccounts = useMemo(() => [...(player.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player.summoners])
+    const hasAccounts = sortedAccounts.length > 0
+    const hasStreamCard = !!streamSource
+    const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
+    const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
+
+    useEffect(() => {
+        setSelectedAccountId(defaultAccountId)
+    }, [defaultAccountId])
+
+    const selectedSummoner = sortedAccounts.find((account: any) => account.id === selectedAccountId) ?? sortedAccounts[0] ?? null
+    const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId)
+        ?? overview?.accounts?.find((account: any) => account.id === selectedSummoner?.id)
+        ?? overview?.accounts?.[0]
+
+    return (
+        <div className={cn(
+            'items-start gap-6',
+            hasAccounts && hasStreamCard
+                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]'
+                : 'flex flex-col',
+        )}>
+            <div className="flex flex-col gap-6">
+                {hasAccounts && (
+                    <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
+                        <OverviewSummaryCard
+                            player={player}
+                            overview={overview}
+                            sortedAccounts={sortedAccounts}
+                            selectedSummoner={selectedSummoner}
+                            selectedAccount={selectedAccount}
+                            onSelectAccount={setSelectedAccountId}
+                        />
+                    </div>
+                )}
+            </div>
+
+            {hasStreamCard && (
+                <div className="flex flex-col gap-6">
+                    <PlayerStreamCard source={streamSource} />
+                </div>
+            )}
+        </div>
+    )
+}
+
+function OverviewSummaryCard({
+    player,
+    overview,
+    sortedAccounts,
+    selectedSummoner,
+    selectedAccount,
+    onSelectAccount,
+}: {
+    player: any
+    overview?: any
+    sortedAccounts: any[]
+    selectedSummoner?: any
+    selectedAccount?: any
+    onSelectAccount: (accountId: string) => void
+}) {
+    const { data: ddragonVersion } = useDdragonVersion()
+    const summary = overview?.summary
+    const accountPeakSummary = selectedAccount ? overview?.peakSummaryByAccount?.[selectedAccount.id] : null
+    const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
+    const currentRank = selectedAccount ? (selectedAccount.rank ?? null) : (summary?.currentRank?.rank ?? null)
+    const currentLp = selectedAccount ? (selectedAccount.leaguePoints ?? 0) : (summary?.currentRank?.leaguePoints ?? 0)
+    const seasonPeakRank = selectedAccount ? (accountPeakSummary?.seasonPeak?.rank ?? null) : (summary?.seasonPeak?.rank ?? null)
+    const seasonPeakLp = selectedAccount ? (accountPeakSummary?.seasonPeak?.leaguePoints ?? 0) : (summary?.seasonPeak?.leaguePoints ?? 0)
+    const allTimePeakRank = selectedAccount ? (accountPeakSummary?.allTimePeak?.rank ?? null) : (summary?.allTimePeak?.rank ?? null)
+    const allTimePeakLp = selectedAccount ? (accountPeakSummary?.allTimePeak?.leaguePoints ?? 0) : (summary?.allTimePeak?.leaguePoints ?? 0)
+    const wins = selectedAccount ? (selectedAccount.wins ?? 0) : 0
+    const losses = selectedAccount ? (selectedAccount.losses ?? 0) : 0
+    const totalGames = wins + losses
+    const winRate = totalGames > 0 ? Math.floor((wins / totalGames) * 100) : 0
+    const placements = selectedAccount ? overview?.placementsByAccount?.[selectedAccount.id] : null
+    const roleLabel = selectedAccount?.role ? String(selectedAccount.role).toLowerCase() : String(player.role ?? '-').toLowerCase()
+    const countryLabel = selectedAccount?.countryCode ?? player.nationalities?.[0]?.code ?? '-'
+    const regionLabel = placements?.region?.label ?? selectedAccount?.region ?? '-'
+    const [accountsEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        dragFree: true,
+        containScroll: 'trimSnaps',
+    })
+
+    return (
+        <div className="flex flex-col gap-6">
+            <div className="flex items-start justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                    {selectedSummoner?.profileIcon ? (
+                        <img referrerPolicy="no-referrer"
+                            src={getProfileIconUrl(selectedSummoner.profileIcon, ddragonVersion)}
+                            alt={accountLabel ?? player.rosterName}
+                            className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
+                        />
+                    ) : (
+                        <div className="w-16 h-16 rounded-xl bg-pb-graydark border border-white/5" />
+                    )}
+
+                    <div className="min-w-0">
+                        <div className="text-xl font-bold truncate">
+                            {player.rosterName}
+                        </div>
+                        <div className="text-xs font-medium tracking-wide uppercase text-white/55">
+                            Player Ranked Overview
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-col gap-2 border-y border-white/5 w-full p-4">
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
+                    <PlacementCard label={placements?.global?.label ?? 'GB'} value={placements?.global?.overall} showIcon={false} />
+                    <PlacementCard label={roleLabel} value={placements?.global?.role} />
+                    <PlacementCard label={countryLabel} value={placements?.global?.country} />
+                    <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.global?.roleCountry} />
+                </div>
+                <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
+                    <PlacementCard label={regionLabel} value={placements?.region?.overall} showIcon={false} />
+                    <PlacementCard label={roleLabel} value={placements?.region?.role} />
+                    <PlacementCard label={countryLabel} value={placements?.region?.country} />
+                    <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.region?.roleCountry} />
+                </div>
+            </div>
+
+            <div className="py-3 border-y border-white/5 w-full">
+                <div className="flex flex-col items-start justify-center gap-4">
+                    <span className="font-bold">Accounts</span>
+                    <div className="w-full overflow-hidden" ref={accountsEmblaRef}>
+                        <div className="flex items-center gap-3">
+                            {sortedAccounts.map((summoner: any) => (
+                                <button
+                                    key={summoner.id}
+                                    type="button"
+                                    onClick={() => onSelectAccount(summoner.id)}
+                                    className={cn(
+                                        'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 shrink-0 border border-transparent',
+                                        summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
+                                    )}
+                                >
+                                    {summoner.profileIcon ? (
+                                        <img referrerPolicy="no-referrer"
+                                            src={getProfileIconUrl(summoner.profileIcon, ddragonVersion)}
+                                            alt={`${summoner.gameName}#${summoner.tagLine}`}
+                                            className="w-4 h-4 rounded-full"
+                                        />
+                                    ) : (
+                                        <div className="w-4 h-4 rounded-full bg-white/10" />
+                                    )}
+                                    {summoner.gameName}#{summoner.tagLine}
+                                </button>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex flex-col items-start border-t border-white/5 w-full">
+                <RankRow
+                    title="Current Rank"
+                    rank={currentRank}
+                    leaguePoints={currentLp}
+                    wins={wins}
+                    losses={losses}
+                    updatedAt={selectedAccount?.updatedAt ?? summary?.lastUpdated}
+                    createdAt={selectedAccount?.createdAt}
+                    opggHref={selectedAccount ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}` : undefined}
+                />
+                <RankRow
+                    title="Season Peak"
+                    rank={seasonPeakRank}
+                    leaguePoints={seasonPeakLp}
+                    className="border-t border-white/5"
+                />
+                <RankRow
+                    title="All Time Peak"
+                    rank={allTimePeakRank}
+                    leaguePoints={allTimePeakLp}
+                    className="border-t border-white/5"
+                />
+            </div>
+        </div>
+    )
+}
+
+function RankRow({
+    title,
+    rank,
+    leaguePoints,
+    wins,
+    losses,
+    updatedAt,
+    createdAt,
+    opggHref,
+    className,
+}: {
+    title: string
+    rank: string | null
+    leaguePoints: number
+    wins?: number
+    losses?: number
+    updatedAt?: string | null
+    createdAt?: string | null
+    opggHref?: string
+    className?: string
+}) {
+    const totalGames = (wins ?? 0) + (losses ?? 0)
+    const winRate = totalGames > 0 ? Math.floor(((wins ?? 0) / totalGames) * 100) : 0
+    const timestamp = updatedAt ?? createdAt ?? null
+
+    return (
+        <div className={cn('grid grid-cols-1 lg:grid-cols-2 justify-center items-center w-full p-4', className)}>
+            <div className="flex gap-6 items-center">
+                <img referrerPolicy="no-referrer"
+                    src={getRankImage(rank)}
+                    alt={rank ?? 'Unranked'}
+                    className="w-[88px] h-[88px] object-contain"
+                />
+                <div className="flex flex-col justify-center items-start gap-1">
+                    <span className="flex items-center gap-2 text-xs font-medium text-brand-500 tracking-wide uppercase">
+                        {title}
+                        {opggHref && (
+                            <a
+                                className="bg-blue-500 px-2 py-1 leading-none text-pb-white"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                href={opggHref}
+                            >
+                                OP.GG
+                            </a>
+                        )}
+                    </span>
+                    <div className="flex flex-col item-start justify-center text-lg font-bold">
+                        {formatRank(rank)}
+                        <span className="text-[15px] leading-none">{leaguePoints} LP</span>
+                    </div>
+                </div>
+            </div>
+
+            <div className="flex items-center justify-around lg:justify-end gap-3">
+                {totalGames > 0 && (
+                    <>
+                        <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
+                            <span className="text-brand-500">W/L</span>
+                            <span className="opacity-80">{wins}/{losses}</span>
+                        </div>
+                        <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
+                            <span className="text-brand-500">WR</span>
+                            <span className="opacity-80">{winRate}%</span>
+                        </div>
+                    </>
+                )}
+                {timestamp && (
+                    <div className="flex flex-col justify-center items-center gap-1 opacity-40 text-xs font-bold">
+                        <span className="font-medium">Updated</span>
+                        <span>{timeAgo(timestamp).toUpperCase()}</span>
+                    </div>
+                )}
+            </div>
+        </div>
+    )
+}
+
+function PlacementCard({ label, value, showIcon = true }: { label: string; value?: number | null; showIcon?: boolean }) {
+    const normalizedLabel = label.toLowerCase()
+    const [rolePart, countryPart] = label.split('/')
+    const isCountry = /^[A-Z]{2,3}$/.test(label)
+    const isRole = ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(normalizedLabel)
+    const isRoleCountry = Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart?.toLowerCase())
+    const isRegion = ['EUW', 'EUNE', 'NA', 'KR', 'TR', 'BR', 'JP', 'LAS', 'LAN', 'OCE', 'RU', 'PH', 'SG', 'TH', 'TW', 'VN'].includes(label.toUpperCase())
+
+    return (
+        <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
+            <div className="flex gap-1 items-center">
+                {showIcon && isRoleCountry ? (
+                    <>
+                        <RoleIcon role={rolePart} className="w-4 h-4 text-white" />
+                        <Flag code={countryPart} className="!w-5 !h-3.5" />
+                    </>
+                ) : showIcon && isRole ? (
+                    <RoleIcon role={label} className="w-4 h-4 text-white" />
+                ) : showIcon && isCountry ? (
+                    <Flag code={label} className="!w-5 !h-3.5" />
+                ) : showIcon && isRegion ? (
+                    <Icon type="leagues" className="w-4 h-4 text-white" />
+                ) : null}
+                <span>{label}</span>
+                <span className="font-medium">#{value ?? '-'}</span>
+            </div>
+        </div>
+    )
+}
+
+function PlayerStreamCard({ source }: { source: any }) {
+    if (!source) {
+        return null
+    }
+
+    const stream = source.type === 'live' ? source.stream : null
+    const twitchUsername = stream?.username ?? getTwitchUsername(source.link)
+    const twitchHref = twitchUsername ? `https://twitch.tv/${twitchUsername}` : source.link
+    const canEmbedTwitch = !!twitchUsername
+
+    return (
+        <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
+            <div className="flex items-center justify-between p-4">
+                <div className="flex items-center gap-2">
+                    <div className={cn(
+                        'w-2.5 h-2.5 rounded-full',
+                        stream ? 'bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]' : 'bg-white/25',
+                    )} />
+                    <span className="font-bold text-sm">{stream ? 'Live on Twitch' : 'Twitch'}</span>
+                    {stream?.viewerCount > 0 && (
+                        <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>
+                    )}
+                </div>
+                <a
+                    href={twitchHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-xs bg-pb-grayhover px-3 py-1.5 rounded-lg hover:bg-pb-graylight transition-colors font-semibold"
+                >
+                    Open Twitch
+                </a>
+            </div>
+            {canEmbedTwitch ? (
+                stream ? (
+                    <iframe
+                        src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
+                        className="w-full aspect-video"
+                        allowFullScreen
+                    />
+                ) : (
+                    <div className="px-4 pb-4 text-sm text-white/60">Not live right now.</div>
+                )
+            ) : (
+                <div className="px-4 pb-4 text-sm text-white/60">Twitch link available.</div>
+            )}
+        </div>
+    )
+}
+
+function getTwitchUsername(link?: string | null) {
+    if (!link) return null
+    try {
+        const url = new URL(link)
+        if (!url.hostname.includes('twitch.tv')) return null
+        const username = url.pathname.replace(/^\/+/, '').split('/')[0]
+        return username || null
+    } catch {
+        return null
+    }
+}
