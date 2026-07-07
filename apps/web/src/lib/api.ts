@@ -326,6 +326,10 @@ export const api = {
         const q = toQueryString(params)
         return fetch(`${API_URL}/probuilds?${q}`).then(res => res.json())
     },
+    pentakillVideos: (params: { player?: string; page?: number; limit?: number }) => {
+        const q = toQueryString(params)
+        return fetch(`${API_URL}/pentakills/videos?${q}`).then(res => res.json())
+    },
     probuildDetail: (matchId: string) =>
         fetch(`${API_URL}/probuilds/${matchId}`).then(res => res.json()),
     probuildPatches: (): Promise<string[]> =>

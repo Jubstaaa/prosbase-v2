@@ -6,6 +6,7 @@ import { Icon } from './icons.tsx'
 export const MENUS = [
     { text: 'Leaderboards', to: '/', icon: 'leaderboard' },
     { text: 'Probuilds', to: '/probuilds', icon: 'probuilds' },
+    { text: 'Pentakills', to: '/pentakills', icon: 'baron' },
     { text: 'Champions', to: '/champions', icon: 'champions' },
     { text: 'Streams', to: '/streams', icon: 'streams', badge: 'Live' },
     { text: 'Pros', to: '/pros', icon: 'pros' },
