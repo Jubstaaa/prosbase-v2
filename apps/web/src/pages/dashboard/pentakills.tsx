@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useCallback, useEffect, useState } from 'react'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
@@ -8,7 +8,7 @@ import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { Pagination } from '@/components/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillRow {
@@ -29,6 +29,7 @@ interface PentakillRow {
 export function DashboardPentakillsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
+    const [page, setPage] = useState(1)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -36,34 +37,24 @@ export function DashboardPentakillsPage() {
         staleTime: Infinity,
     })
 
-    const {
-        data,
-        isLoading,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-    } = useInfiniteQuery({
-        queryKey: ['dashboard-pentakills', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) => adminApi.getPentakills({
-            page: Number(pageParam),
+    const { data, isLoading } = useQuery({
+        queryKey: ['dashboard-pentakills', page, debouncedSearch],
+        queryFn: () => adminApi.getPentakills({
+            page,
             limit: 20,
             search: debouncedSearch || undefined,
         }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const pagination = lastPage?.pagination
-            if (!pagination) return undefined
-            return pagination.page < pagination.totalPages ? pagination.page + 1 : undefined
-        },
+        placeholderData: keepPreviousData,
         staleTime: 30_000,
     })
 
-    const rows: PentakillRow[] = useMemo(
-        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
-        [data],
-    )
-    const total = data?.pages[0]?.pagination?.total ?? 0
-    const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
+    const rows: PentakillRow[] = data?.data ?? []
+    const total = data?.pagination?.total ?? 0
+    const totalPages = data?.pagination?.totalPages ?? 1
+
+    useEffect(() => {
+        setPage(1)
+    }, [debouncedSearch])
 
     const formatDate = useCallback((timestamp: number) => {
         return new Date(timestamp).toLocaleDateString('en-US', {
@@ -170,7 +161,7 @@ export function DashboardPentakillsPage() {
                             />
                         </div>
 
-                        <div ref={ref} className="h-1" />
+                        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
                 )}
             </DashboardSection>
