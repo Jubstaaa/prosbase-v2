@@ -18,9 +18,13 @@ COPY apps/worker/package.json ./apps/worker/
 RUN bun install
 COPY . .
 RUN cd apps/web && bun run build
+RUN cd apps/web && bun build serve.ts --target bun --outfile server.js
 
-FROM nginx:alpine
-COPY --from=build /app/apps/web/dist /usr/share/nginx/html
-COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf
+FROM oven/bun:1-slim
+WORKDIR /app
+COPY --from=build /app/apps/web/dist ./dist
+COPY --from=build /app/apps/web/server.js ./server.js
+ENV PORT=80
+ENV API_ORIGIN=http://api:3001
 EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
+CMD ["bun", "server.js"]
