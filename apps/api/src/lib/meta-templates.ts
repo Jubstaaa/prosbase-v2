@@ -35,6 +35,11 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
         description: 'Real-time item builds, runes and skill orders from professional League of Legends players.',
         og: 'probuilds',
     },
+    '/pentakills': {
+        title: `Pentakills — LoL Pro Pentakill Videos | ${BRAND}`,
+        description: 'Watch pentakill highlight videos from professional League of Legends players.',
+        og: 'default',
+    },
     '/pros': {
         title: `Pro Players — LoL Pros & Stats | ${BRAND}`,
         description: 'Browse professional League of Legends players, their teams, ranks and builds.',
