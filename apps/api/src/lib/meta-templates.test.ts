@@ -6,6 +6,7 @@ import {
     leagueMeta,
     ogImageUrl,
     playerMeta,
+    playerTabMeta,
     staticMeta,
     teamMeta,
 } from './meta-templates.ts'
@@ -96,5 +97,45 @@ describe('entity templates', () => {
         const meta = championMeta(SITE, '/champions/Ahri', { name: 'Ahri', title: 'the Nine-Tailed Fox' })
         expect(meta.title).toBe('Ahri Pro Builds — Items, Runes & Skill Order | Prosbase')
         expect(meta.ogImage).toBe('https://prosbase.com/og/champion.png')
+    })
+})
+
+describe('playerTabMeta', () => {
+    const P = { name: 'Remix', hasSummoners: true, hasPentakills: true }
+
+    test('probuilds indexable with summoners', () => {
+        const m = playerTabMeta(SITE, '/player/remix/probuilds', 'probuilds', P)
+        expect(m.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
+        expect(m.canonical).toBe('https://prosbase.com/player/remix/probuilds')
+        expect(m.ogImage).toBe('https://prosbase.com/og/player.png')
+        expect(m.noindex).toBeUndefined()
+    })
+
+    test('probuilds noindex without summoners', () => {
+        const m = playerTabMeta(SITE, '/player/x/probuilds', 'probuilds', { name: 'X', hasSummoners: false, hasPentakills: false })
+        expect(m.noindex).toBe(true)
+    })
+
+    test('records indexable with summoners', () => {
+        const m = playerTabMeta(SITE, '/player/remix/records', 'records', P)
+        expect(m.title).toBe('Remix Records & Peak Rank | Prosbase')
+        expect(m.noindex).toBeUndefined()
+    })
+
+    test('pentakills indexable with pentakills', () => {
+        const m = playerTabMeta(SITE, '/player/remix/pentakills', 'pentakills', P)
+        expect(m.title).toBe('Remix Pentakills | Prosbase')
+        expect(m.noindex).toBeUndefined()
+    })
+
+    test('pentakills noindex when none', () => {
+        const m = playerTabMeta(SITE, '/player/remix/pentakills', 'pentakills', { name: 'Remix', hasSummoners: true, hasPentakills: false })
+        expect(m.noindex).toBe(true)
+    })
+
+    test('live always noindex', () => {
+        const m = playerTabMeta(SITE, '/player/remix/live', 'live', P)
+        expect(m.title).toBe('Remix Live Game | Prosbase')
+        expect(m.noindex).toBe(true)
     })
 })

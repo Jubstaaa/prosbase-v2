@@ -2,6 +2,11 @@ import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams }
 import { Layout } from './components/layout.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
+import { PlayerOverviewTab } from './pages/player/player-overview.tsx'
+import { PlayerRecordsTab } from './pages/player/player-records.tsx'
+import { PlayerPentakillsTab } from './pages/player/player-pentakills.tsx'
+import { PlayerProbuildsRoute } from './pages/player/player-probuilds-route.tsx'
+import { PlayerLiveRoute } from './pages/player/player-live-route.tsx'
 import { ProbuildsPage } from './pages/probuilds/probuilds.tsx'
 import { StreamsPage } from './pages/streams/streams.tsx'
 import { LiveGamePage } from './pages/live-game/live-game.tsx'
@@ -62,7 +67,17 @@ const router = createBrowserRouter([
         ),
         children: [
             { index: true, element: <LeaderboardPage /> },
-            { path: 'player/:slug', element: <PlayerPage /> },
+            {
+                path: 'player/:slug',
+                element: <PlayerPage />,
+                children: [
+                    { index: true, element: <PlayerOverviewTab /> },
+                    { path: 'records', element: <PlayerRecordsTab /> },
+                    { path: 'probuilds', element: <PlayerProbuildsRoute /> },
+                    { path: 'pentakills', element: <PlayerPentakillsTab /> },
+                    { path: 'live', element: <PlayerLiveRoute /> },
+                ],
+            },
             { path: 'probuilds', element: <ProbuildsPage /> },
             { path: 'pros', element: <ProsPage /> },
             { path: 'teams', element: <TeamsPage /> },
