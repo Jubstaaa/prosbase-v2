@@ -11,7 +11,7 @@ import { cn } from '@/lib/utils.ts'
 import { GhostIcon } from '@/components/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
 const GRID_COLUMNS = { default: 1, md: 3 }
@@ -52,8 +52,6 @@ export function GhostsPage() {
     const items = useMemo(() =>
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     if (isError) return <ErrorMessage />
 
@@ -136,12 +134,7 @@ export function GhostsPage() {
                 <EmptyState message="No ghost players found" icon="ghosts" />
             )}
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
     )
 }
