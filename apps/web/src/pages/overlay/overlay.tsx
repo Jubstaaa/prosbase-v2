@@ -50,7 +50,7 @@ export function OverlayPage() {
 
     useEffect(() => {
         if (!key) return
-        fetch(`${API_URL}/overlay/verify?key=${encodeURIComponent(key)}`)
+        fetch(`${API_URL}/overlay/verify?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
             .then((r) => r.ok ? r.json() : null)
             .then((d) => { if (d?.valid) setAuthorized(true) })
             .catch(() => {})
@@ -82,7 +82,7 @@ export function OverlayPage() {
         if (!authorized) return
         const poll = async () => {
             try {
-                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`)
+                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
                 if (res.ok) setState(await res.json())
             } catch { /* */ }
         }
@@ -118,7 +118,7 @@ export function OverlayPage() {
         }
         const load = async () => {
             try {
-                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`)
+                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
                 if (!res.ok) return
                 const s = await res.json()
                 if (s.activeGames) setActiveGames(s.activeGames)

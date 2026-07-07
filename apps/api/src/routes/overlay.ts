@@ -18,11 +18,13 @@ function overlayKeyAuth(c: Context, next: Next) {
 export const overlayRoute = new Hono()
 
 overlayRoute.get('/verify', (c) => {
+    c.header('Cache-Control', 'no-store')
     if (!OVERLAY_KEY) return c.json({ valid: false })
     return c.json({ valid: c.req.query('key') === OVERLAY_KEY })
 })
 
 overlayRoute.get('/state', overlayKeyAuth, async (c) => {
+    c.header('Cache-Control', 'no-store')
     const raw = await redis.get(STATE_KEY)
     if (!raw) return c.json({ mode: 'idle' })
     return c.json(JSON.parse(raw))
