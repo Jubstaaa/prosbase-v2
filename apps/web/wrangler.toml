@@ -1,7 +1,0 @@
-name = "prosbase-web-meta"
-main = "worker/index.ts"
-compatibility_date = "2024-11-01"
-
-[vars]
-META_API_BASE = "https://beta.prosbase.com/api"
-SITE_URL = "https://beta.prosbase.com"

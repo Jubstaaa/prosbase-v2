@@ -92,6 +92,7 @@ services:
             JWT_SECRET: ${JWT_SECRET}
             CORS_ORIGIN: ${CORS_ORIGIN}
             OVERLAY_KEY: ${OVERLAY_KEY}
+            SITE_URL: ${SITE_URL}
 
     worker:
         build:
