@@ -31,14 +31,16 @@ jobs:
 
             git rev-parse HEAD
 
-            docker compose stop || true
-
+            # Build new images while the current stack keeps serving — no downtime during the build.
+            # Sequential builds cap peak RAM; the box's swap absorbs build spikes.
             docker compose build migrate
             docker compose build api
             docker compose build worker
             docker compose build web
 
-            docker compose rm -sf api worker migrate || true
             docker compose run --rm migrate
+
+            # Recreate only changed services (api/web/worker); postgres/mongo/redis stay up.
+            # Downtime is now just the container swap, not the whole build.
             docker compose up -d --remove-orphans
             docker image prune -f
