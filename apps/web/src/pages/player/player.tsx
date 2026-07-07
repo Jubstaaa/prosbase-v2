@@ -1,5 +1,4 @@
-import { useEffect, useState, type ReactNode } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
 import { api } from '@/lib/api.ts'
@@ -9,14 +8,10 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import { LiveGamePanel } from '@/components/live-game-panel.tsx'
-import { PlayerProbuilds } from '@/components/player-probuilds.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
-import { PlayerOverviewTab } from '@/pages/player/player-overview.tsx'
-import { PlayerRecordsTab } from '@/pages/player/player-records.tsx'
-import { PlayerPentakillsTab } from '@/pages/player/player-pentakills.tsx'
+import { getStreamSource } from '@/pages/player/player-overview.tsx'
 
 type PlayerTab = 'overview' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -28,22 +23,8 @@ const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
     { id: 'live-game', label: 'Live Game' },
 ]
 
-function getStreamSource(player: any) {
-    if (player?.stream) {
-        return { type: 'live' as const, stream: player.stream }
-    }
-
-    const twitchLink = player?.socialLinks?.find((link: any) => link.platform === 'TWITCH' || link.link?.includes('twitch.tv/'))
-    if (twitchLink) {
-        return { type: 'social' as const, platform: 'TWITCH', link: twitchLink.link }
-    }
-
-    return null
-}
-
 export function PlayerPage() {
     const { slug } = useParams()
-    const [activeTab, setActiveTab] = useState<PlayerTab>('overview')
 
     const { data: player, isLoading, isError, error } = useQuery({
         queryKey: ['player', slug],
@@ -56,35 +37,11 @@ export function PlayerPage() {
     const hasStream = !!streamSource
     const hasDetailSections = hasSummoners || hasStream
 
-    const { data: overview } = useQuery({
-        queryKey: ['player-overview', slug],
-        queryFn: () => api.playerOverview(slug!),
-        enabled: !!slug,
-    })
-
     const { data: liveGame } = useQuery({
         queryKey: ['player-live-game', slug],
         queryFn: () => api.playerLiveGame(slug!),
         enabled: !!slug,
     })
-
-    const { data: records } = useQuery({
-        queryKey: ['player-records', slug],
-        queryFn: () => api.playerRecords(slug!),
-        enabled: !!slug,
-    })
-
-    useEffect(() => {
-        if (activeTab === 'live-game' && !liveGame) {
-            setActiveTab('overview')
-        }
-    }, [activeTab, liveGame])
-
-    useEffect(() => {
-        if (!hasSummoners && activeTab !== 'overview') {
-            setActiveTab('overview')
-        }
-    }, [activeTab, hasSummoners])
 
     if (isLoading) return <Loading />
     if ((error as { status?: number } | null)?.status === 404) return <NotFoundPage />
@@ -104,37 +61,27 @@ export function PlayerPage() {
                 <>
                     {visibleTabs.length > 0 && (
                         <div className="w-full lg:w-fit flex flex-col lg:flex-row bg-pb-graymid rounded-xl p-1">
-                            {visibleTabs.map((tab) => (
-                                <button
-                                    key={tab.id}
-                                    onClick={() => setActiveTab(tab.id)}
-                                    className={cn(
-                                        'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
-                                        activeTab === tab.id ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
-                                    )}
-                                >
-                                    {tab.id === 'live-game' ? (
-                                        <LivePulse />
-                                    ) : tab.icon ? (
-                                        <Icon type={tab.icon} className="w-4 h-4" />
-                                    ) : null}
-                                    {tab.label}
-                                </button>
-                            ))}
+                            {visibleTabs.map((tab) => {
+                                const to = tab.id === 'overview' ? `/player/${slug}` : `/player/${slug}/${tab.id === 'live-game' ? 'live' : tab.id}`
+                                return (
+                                    <NavLink
+                                        key={tab.id}
+                                        to={to}
+                                        end={tab.id === 'overview'}
+                                        className={({ isActive }) => cn(
+                                            'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
+                                            isActive ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
+                                        )}
+                                    >
+                                        {tab.id === 'live-game' ? <LivePulse /> : tab.icon ? <Icon type={tab.icon} className="w-4 h-4" /> : null}
+                                        {tab.label}
+                                    </NavLink>
+                                )
+                            })}
                         </div>
                     )}
 
-                    {activeTab === 'overview' && hasDetailSections && <PlayerOverviewTab player={player} overview={overview} streamSource={streamSource} />}
-                    {activeTab === 'records' && hasSummoners && <PlayerRecordsTab records={records} />}
-                    {activeTab === 'probuilds' && hasSummoners && <PlayerProbuilds playerSlug={player.slug} />}
-                    {activeTab === 'pentakills' && hasSummoners && <PlayerPentakillsTab playerSlug={player.slug} />}
-                    {activeTab === 'live-game' && liveGame && (
-                        <LiveGamePanel
-                            queryKey={['player-live-game', slug]}
-                            queryFn={() => api.playerLiveGame(player.slug)}
-                            emptyMessage="This player is not currently in a live game"
-                        />
-                    )}
+                    <Outlet />
                 </>
             )}
         </div>

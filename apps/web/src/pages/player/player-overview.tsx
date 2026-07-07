@@ -1,14 +1,35 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
+import { api } from '@/lib/api.ts'
 import { getProfileIconUrl, useDdragonVersion } from '@/lib/ddragon.ts'
 import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 
-export function PlayerOverviewTab({ player, overview, streamSource }: { player: any; overview?: any; streamSource?: any }) {
-    const sortedAccounts = useMemo(() => [...(player.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player.summoners])
+export function getStreamSource(player: any) {
+    if (player?.stream) {
+        return { type: 'live' as const, stream: player.stream }
+    }
+
+    const twitchLink = player?.socialLinks?.find((link: any) => link.platform === 'TWITCH' || link.link?.includes('twitch.tv/'))
+    if (twitchLink) {
+        return { type: 'social' as const, platform: 'TWITCH', link: twitchLink.link }
+    }
+
+    return null
+}
+
+export function PlayerOverviewTab() {
+    const { slug } = useParams()
+    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: overview } = useQuery({ queryKey: ['player-overview', slug], queryFn: () => api.playerOverview(slug!), enabled: !!slug })
+
+    const sortedAccounts = useMemo(() => [...(player?.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player?.summoners])
     const hasAccounts = sortedAccounts.length > 0
+    const streamSource = getStreamSource(player)
     const hasStreamCard = !!streamSource
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
@@ -21,6 +42,8 @@ export function PlayerOverviewTab({ player, overview, streamSource }: { player: 
     const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId)
         ?? overview?.accounts?.find((account: any) => account.id === selectedSummoner?.id)
         ?? overview?.accounts?.[0]
+
+    if (!player) return null
 
     return (
         <div className={cn(

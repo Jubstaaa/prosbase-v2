@@ -1,7 +1,15 @@
+import { Navigate, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api.ts'
 import { formatRank, getRankImage } from '@/lib/utils.ts'
 
-export function PlayerRecordsTab({ records }: { records?: any }) {
+export function PlayerRecordsTab() {
+    const { slug } = useParams()
+    const { data: player } = useQuery({ queryKey: ['player', slug], queryFn: () => api.player(slug!), enabled: !!slug })
+    const { data: records } = useQuery({ queryKey: ['player-records', slug], queryFn: () => api.playerRecords(slug!), enabled: !!slug })
     const seasons = records?.seasons ?? []
+
+    if (player && (player.summoners?.length ?? 0) === 0) return <Navigate to={`/player/${slug}`} replace />
 
     if (!records) {
         return (
