@@ -410,6 +410,78 @@ fn kill_league() -> Result<(), String> {
     Ok(())
 }
 
+// Sends the "X" key to the League spectator client to cycle the scoreboard
+// between item view and gold view.
+#[tauri::command]
+fn toggle_scoreboard() -> Result<(), String> {
+    #[cfg(target_os = "windows")]
+    {
+        use windows::core::w;
+        use windows::Win32::UI::Input::KeyboardAndMouse::{
+            SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
+            KEYEVENTF_KEYUP, VK_X,
+        };
+        use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow};
+
+        unsafe {
+            if let Ok(hwnd) = FindWindowW(w!("RiotWindowClass"), None) {
+                if !hwnd.is_invalid() {
+                    let _ = SetForegroundWindow(hwnd);
+                    std::thread::sleep(std::time::Duration::from_millis(100));
+                }
+            }
+
+            let make_input = |flags: KEYBD_EVENT_FLAGS| INPUT {
+                r#type: INPUT_KEYBOARD,
+                Anonymous: INPUT_0 {
+                    ki: KEYBDINPUT {
+                        wVk: VK_X,
+                        wScan: 0,
+                        dwFlags: flags,
+                        time: 0,
+                        dwExtraInfo: 0,
+                    },
+                },
+            };
+
+            let inputs = [
+                make_input(KEYBD_EVENT_FLAGS(0)),
+                make_input(KEYEVENTF_KEYUP),
+            ];
+
+            SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
+        }
+
+        Ok(())
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        use core_graphics::event::{CGEvent, CGEventTapLocation};
+        use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
+
+        const KVK_ANSI_X: u16 = 0x07;
+
+        let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
+            .map_err(|_| "Failed to create event source".to_string())?;
+
+        let down = CGEvent::new_keyboard_event(source.clone(), KVK_ANSI_X, true)
+            .map_err(|_| "Failed to create key-down event".to_string())?;
+        let up = CGEvent::new_keyboard_event(source, KVK_ANSI_X, false)
+            .map_err(|_| "Failed to create key-up event".to_string())?;
+
+        down.post(CGEventTapLocation::HID);
+        up.post(CGEventTapLocation::HID);
+
+        Ok(())
+    }
+
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        Err("Unsupported OS".to_string())
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -425,6 +497,7 @@ pub fn run() {
             launch_spectator,
             update_twitch_title,
             kill_league,
+            toggle_scoreboard,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

@@ -24,6 +24,7 @@ export function App() {
     const botRef = useRef<TwitchStreamBot | null>(null)
     const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const gameMonitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
+    const scoreboardCycleRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
     const currentGameOptionRef = useRef<PollOption | null>(null)
     const activeGamesRef = useRef<any[]>([])
@@ -100,6 +101,10 @@ export function App() {
             clearInterval(gameMonitorRef.current)
             gameMonitorRef.current = null
         }
+        if (scoreboardCycleRef.current) {
+            clearInterval(scoreboardCycleRef.current)
+            scoreboardCycleRef.current = null
+        }
     }, [])
 
     const startGameMonitor = useCallback((option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
@@ -142,7 +147,12 @@ export function App() {
             }
         }, 30000)
 
+        scoreboardCycleRef.current = setInterval(() => {
+            invoke('toggle_scoreboard').catch(() => {})
+        }, 15000)
+
         addLog('Game monitor started (checking every 30s)')
+        addLog('Scoreboard auto-toggle started (X every 15s)')
     }, [stopGameMonitor, addLog, syncOverlay])
 
     const spectateGame = useCallback(async (option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
@@ -361,6 +371,7 @@ export function App() {
         return () => {
             if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
             if (gameMonitorRef.current) clearInterval(gameMonitorRef.current)
+            if (scoreboardCycleRef.current) clearInterval(scoreboardCycleRef.current)
             botRef.current?.disconnect()
         }
     }, [])
