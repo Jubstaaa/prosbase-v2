@@ -88,17 +88,19 @@ function TeamSide({ team, champions, isBlue, hasStats }: { team: ScoreboardTeam;
                                 </div>
                             )
                         })}
+                    </div>
+                    <div className={cn('flex items-center gap-1', isBlue ? 'flex-row' : 'flex-row-reverse')}>
                         {hasStats && (
                             <div className="flex gap-0.5 items-center">
                                 <Icon type="gold" className={cn('w-4 h-4', color)} />
                                 {formatNumber(teamGold)}
                             </div>
                         )}
+                        <div className={cn(
+                            'hidden lg:block w-12 h-4 flex-shrink-0',
+                            isBlue ? 'bg-pb-blue rounded-l' : 'bg-pb-red rounded-r',
+                        )} />
                     </div>
-                    <div className={cn(
-                        'hidden lg:block w-12 h-4 flex-shrink-0',
-                        isBlue ? 'bg-pb-blue rounded-l' : 'bg-pb-red rounded-r',
-                    )} />
                 </div>
             </div>
         </div>
