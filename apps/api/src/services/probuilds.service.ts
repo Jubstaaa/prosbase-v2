@@ -168,6 +168,8 @@ export async function getProbuildDetail(matchId: string) {
                 towerKills: teamMatchInfo.towerKills,
                 dragonKills: teamMatchInfo.dragonKills,
                 inhibitorKills: teamMatchInfo.inhibitorKills,
+                riftHeraldKills: teamMatchInfo.riftHeraldKills,
+                voidMonsterKills: teamMatchInfo.voidMonsterKills,
                 ban1: teamMatchInfo.ban1,
                 ban2: teamMatchInfo.ban2,
                 ban3: teamMatchInfo.ban3,
