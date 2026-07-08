@@ -188,9 +188,12 @@ export function AsyncSelect({
                                 {selectedOptions.slice(0, 2).map((option) => (
                                     <span
                                         key={option.value}
-                                        className="max-w-[120px] truncate rounded-md bg-white/7 px-2 py-1 text-xs font-semibold text-white"
+                                        className="flex items-center gap-1 max-w-[120px] rounded-md bg-white/7 px-2 py-1 text-xs font-semibold text-white"
                                     >
-                                        {option.label}
+                                        {option.imageUrl && (
+                                            <img referrerPolicy="no-referrer" src={option.imageUrl} alt="" className="w-4 h-4 rounded-sm object-cover flex-shrink-0" />
+                                        )}
+                                        <span className="truncate">{option.label}</span>
                                     </span>
                                 ))}
                                 {selectedOptions.length > 2 && (
@@ -199,7 +202,14 @@ export function AsyncSelect({
                             </div>
                         ) : (
                             <div className="truncate">
-                                {renderValue ? renderValue(selectedOptions[0]) : selectedOptions[0].label}
+                                {renderValue ? renderValue(selectedOptions[0]) : (
+                                    <span className="flex items-center gap-1.5">
+                                        {selectedOptions[0].imageUrl && (
+                                            <img referrerPolicy="no-referrer" src={selectedOptions[0].imageUrl} alt="" className="w-4 h-4 rounded-sm object-cover flex-shrink-0" />
+                                        )}
+                                        <span className="truncate">{selectedOptions[0].label}</span>
+                                    </span>
+                                )}
                             </div>
                         )}
                     </div>
