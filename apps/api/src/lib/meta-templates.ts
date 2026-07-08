@@ -180,7 +180,7 @@ export function championMeta(
     }
 }
 
-export type PlayerTab = 'probuilds' | 'pentakills' | 'records' | 'live'
+export type PlayerTab = 'stats' | 'probuilds' | 'pentakills' | 'records' | 'live'
 
 export function playerTabMeta(
     siteUrl: string,
@@ -194,6 +194,13 @@ export function playerTabMeta(
         ogType: 'profile' as const,
     }
     switch (tab) {
+        case 'stats':
+            return {
+                title: `${p.name} Stats — Champion Stats by Tournament | ${BRAND}`,
+                description: `${p.name}'s esports statistics: per-champion KDA, CS, damage, gold and kill participation by tournament.`,
+                ...base,
+                noindex: undefined,
+            }
         case 'probuilds':
             return {
                 title: `${p.name} Probuilds — Items, Runes & Skill Order | ${BRAND}`,
