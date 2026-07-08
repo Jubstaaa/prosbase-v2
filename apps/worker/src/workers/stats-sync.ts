@@ -5,7 +5,6 @@ const WIKI_BASE = 'https://lol.fandom.com'
 const USER_AGENT = 'prosbase/1.0 (esports stats sync)'
 const PAGE_LIMIT = 1000
 const REQUEST_DELAY = 1500
-const INITIAL_SINCE = '2024-01-01 00:00:00'
 const OVERLAP_MS = 3 * 24 * 60 * 60 * 1000
 
 const FIELDS = [
@@ -52,12 +51,12 @@ async function cargoPage(where: string, offset: number): Promise<any[]> {
         tables: 'ScoreboardPlayers=SP,ScoreboardGames=SG,Players=P',
         join_on: 'SP.GameId=SG.GameId,SP.Link=P.OverviewPage',
         fields: FIELDS,
-        where,
         order_by: 'SG.DateTime_UTC',
         format: 'json',
         limit: String(PAGE_LIMIT),
         offset: String(offset),
     })
+    if (where) params.set('where', where)
     const url = `${WIKI_BASE}/wiki/Special:CargoExport?${params}`
 
     for (let attempt = 0; attempt < 5; attempt++) {
@@ -86,17 +85,26 @@ async function cargoPage(where: string, offset: number): Promise<any[]> {
     return []
 }
 
-async function resolveSince(): Promise<string> {
-    const [row] = await db.select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` }).from(scoreboardPlayers)
-    if (!row?.max) return INITIAL_SINCE
+async function resolveSince(): Promise<string | null> {
+    const [row] = await db
+        .select({
+            min: sql<string | null>`min(${scoreboardPlayers.playedAt})`,
+            max: sql<string | null>`max(${scoreboardPlayers.playedAt})`,
+        })
+        .from(scoreboardPlayers)
+    if (!row?.max) return null
+    // Full history not yet backfilled (earliest esports data is ~2013) -> pull everything once.
+    if (!row.min || new Date(row.min) > new Date('2014-01-01')) return null
     const since = new Date(new Date(row.max).getTime() - OVERLAP_MS)
     return since.toISOString().slice(0, 19).replace('T', ' ')
 }
 
-export async function runStatsSync() {
-    const since = await resolveSince()
-    const where = `SG.DateTime_UTC >= '${since}'`
-    console.log(`[stats-sync] Fetching scoreboard rows since ${since}...`)
+export async function runStatsSync(sinceOverride?: string, untilOverride?: string) {
+    const since = sinceOverride ?? await resolveSince()
+    let where = ''
+    if (since) where = `SG.DateTime_UTC >= '${since}'`
+    if (untilOverride) where += (where ? ' AND ' : '') + `SG.DateTime_UTC < '${untilOverride}'`
+    console.log(`[stats-sync] Fetching scoreboard rows ${where || '(all history)'}...`)
 
     let offset = 0
     let total = 0
