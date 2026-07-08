@@ -3,6 +3,8 @@ import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
 
+const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
+
 export async function getProbuilds(filters: any) {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)
@@ -18,7 +20,13 @@ export async function getProbuilds(filters: any) {
     const listConditions: SQL[] = [isNull(players.deathdate), isNotNull(matchInfo.gameStartTime), ...miConditions]
     if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
     if (filters.playerSlug) listConditions.push(eq(players.slug, filters.playerSlug))
-    if (filters.rank) listConditions.push(sql`${summoners.rank} ILIKE ${filters.rank.toUpperCase() + '%'}`)
+    if (filters.rank) {
+        const idx = TIER_ORDER.indexOf(filters.rank.toUpperCase())
+        if (idx >= 0) {
+            const allowed = TIER_ORDER.slice(idx)
+            listConditions.push(inArray(sql`upper(split_part(${summoners.rank}, ' ', 1))`, allowed))
+        }
+    }
     if (cursor) {
         const cd = new Date(cursor.value)
         const keyset = or(
