@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
+import { getPlayerImage } from '@/lib/utils.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
@@ -50,7 +51,7 @@ export function PentakillsPage() {
                     return list.map((p: any) => ({
                         value: p.slug,
                         label: p.rosterName,
-                        imageUrl: p.photo,
+                        imageUrl: getPlayerImage(p.photo),
                     }))
                 }}
             />
