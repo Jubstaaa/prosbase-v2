@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { fetchChampions, getChampionIcon, classIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
@@ -69,6 +69,12 @@ export function ChampionsPage() {
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-50 group-hover:opacity-0 transition-opacity" />
                                 </div>
                                 <span className="text-[10px] font-black uppercase tracking-tight text-center truncate w-full px-0.5 leading-tight">{champ.name}</span>
+                                {champ.tags?.[0] && (
+                                    <div className="flex items-center gap-1 text-white/60">
+                                        <img referrerPolicy="no-referrer" src={classIcon(champ.tags[0])} className="w-3.5 h-3.5" alt="" loading="lazy" />
+                                        <span className="text-[9px] font-medium">{champ.tags[0]}</span>
+                                    </div>
+                                )}
                             </div>
                         </Link>
                     )}
