@@ -18,6 +18,7 @@ export async function getProbuilds(filters: any) {
     const listConditions: SQL[] = [isNull(players.deathdate), isNotNull(matchInfo.gameStartTime), ...miConditions]
     if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
     if (filters.playerSlug) listConditions.push(eq(players.slug, filters.playerSlug))
+    if (filters.rank) listConditions.push(sql`${summoners.rank} ILIKE ${filters.rank.toUpperCase() + '%'}`)
     if (cursor) {
         const cd = new Date(cursor.value)
         const keyset = or(

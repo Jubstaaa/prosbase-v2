@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
 import { dd, fetchChampions } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn, getPlayerImage } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -13,6 +13,8 @@ import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
+
+const RANKS = ['CHALLENGER', 'GRANDMASTER', 'MASTER', 'DIAMOND', 'EMERALD', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'IRON']
 
 interface ProbuildsFeedProps {
     baseFilters?: Record<string, any>
@@ -118,6 +120,24 @@ export function ProbuildsFeed({
             </div>
 
             <div className="flex items-center gap-2.5">
+                <AsyncSelect
+                    queryKey={`${queryKey}-player-filter`}
+                    placeholder="Select Player"
+                    value={filters.playerSlug ?? null}
+                    onChange={(value) => handleFilterChange('playerSlug', value)}
+                    startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
+                    className="min-w-[200px]"
+                    loadOptions={async ({ search, limit }) => {
+                        const result = await api.players({ search, limit })
+                        const list = (result as any)?.data ?? result ?? []
+                        return (list as any[]).map((player) => ({
+                            value: player.slug,
+                            label: player.rosterName,
+                            imageUrl: getPlayerImage(player.photo),
+                        }))
+                    }}
+                />
+
                 {showChampionFilter && (
                     <AsyncSelect
                         queryKey={`${queryKey}-champion-filter`}
@@ -166,6 +186,21 @@ export function ProbuildsFeed({
                         return (patches ?? [])
                             .filter((patch) => !q || patch.toLowerCase().includes(q))
                             .map((patch) => ({ value: patch, label: patch }))
+                    }}
+                />
+
+                <AsyncSelect
+                    queryKey={`${queryKey}-rank-filter`}
+                    placeholder="Select rank"
+                    value={filters.rank ?? null}
+                    onChange={(value) => handleFilterChange('rank', value)}
+                    startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
+                    className="min-w-[150px] max-w-[180px]"
+                    loadOptions={async ({ search }) => {
+                        const q = search.trim().toLowerCase()
+                        return RANKS
+                            .filter((rank) => !q || rank.toLowerCase().includes(q))
+                            .map((rank) => ({ value: rank, label: rank.charAt(0) + rank.slice(1).toLowerCase() }))
                     }}
                 />
 
