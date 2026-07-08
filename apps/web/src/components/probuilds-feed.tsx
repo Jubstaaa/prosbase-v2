@@ -10,7 +10,7 @@ import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -88,8 +88,6 @@ export function ProbuildsFeed({
         () => data?.pages.flatMap(page => page.data) ?? [],
         [data],
     )
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
@@ -217,7 +215,7 @@ export function ProbuildsFeed({
                 </div>
             )}
 
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </div>
     )
 }
