@@ -8,7 +8,7 @@ import { adminAuth } from '../middleware/auth.ts'
 import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
-import { eq, isNull, like, desc, sql, and, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
+import { eq, isNull, like, desc, sql, and, or, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 
 function safeParseInt(value: string | undefined, fallback: number): number {
@@ -27,6 +27,26 @@ async function parseJsonBody<T>(c: Context): Promise<T | null> {
     } catch {
         return null
     }
+}
+
+// Splits a search term into name + optional "#tag" (e.g. "Faker#KR1").
+function parseSearchTerm(search: string) {
+    const term = search.trim()
+    const hashIndex = term.indexOf('#')
+    if (hashIndex === -1) return { namePart: term, tagPart: '' }
+    return { namePart: term.slice(0, hashIndex).trim(), tagPart: term.slice(hashIndex + 1).trim() }
+}
+
+// Matches a player by roster name OR by any of their summoners' gameName (+ optional #tag).
+function playerSearchCondition(search: string) {
+    const { namePart, tagPart } = parseSearchTerm(search)
+    const like = `%${namePart}%`
+    const summonerConds = [ilike(summoners.gameName, like)]
+    if (tagPart) summonerConds.push(ilike(summoners.tagLine, `%${tagPart}%`))
+    return or(
+        ilike(players.rosterName, like),
+        inArray(players.id, db.select({ pid: summoners.playerId }).from(summoners).where(and(...summonerConds))),
+    )
 }
 
 export const adminRoute = new Hono()
@@ -255,7 +275,15 @@ adminRoute.get('/summoners', adminAuth, async (c) => {
     }
 
     if (search && search !== 'undefined' && search !== 'null') {
-        conditions.push(like(summoners.gameName, `%${search}%`))
+        const { namePart, tagPart } = parseSearchTerm(search)
+        const summonerConds = [ilike(summoners.gameName, `%${namePart}%`)]
+        if (tagPart) summonerConds.push(ilike(summoners.tagLine, `%${tagPart}%`))
+        const byRoster = inArray(
+            summoners.playerId,
+            db.select({ id: players.id }).from(players).where(ilike(players.rosterName, `%${namePart}%`)),
+        )
+        const cond = or(and(...summonerConds), byRoster)
+        if (cond) conditions.push(cond)
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined
@@ -317,7 +345,8 @@ adminRoute.get('/players', adminAuth, async (c) => {
     const conditions = []
 
     if (search) {
-        conditions.push(ilike(players.rosterName, `%${search}%`))
+        const cond = playerSearchCondition(search)
+        if (cond) conditions.push(cond)
     }
 
     if (source === 'manual' || source === 'fandom') {
