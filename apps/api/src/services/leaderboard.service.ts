@@ -153,6 +153,7 @@ export async function getLeaderboard(filters: any) {
                 .select({
                     teamId: teamLeagues.teamId,
                     leagueName: leagues.name,
+                    leagueShortName: leagues.shortName,
                     leagueSlug: leagues.slug,
                 })
                 .from(teamLeagues)
@@ -168,10 +169,10 @@ export async function getLeaderboard(filters: any) {
         natMap.set(n.playerId, arr)
     }
 
-    const leagueMap = new Map<number, Array<{ name: string | null; slug: string }>>()
+    const leagueMap = new Map<number, Array<{ name: string | null; shortName: string | null; slug: string }>>()
     for (const l of leaguesData) {
         const arr = leagueMap.get(l.teamId) ?? []
-        arr.push({ name: l.leagueName, slug: l.leagueSlug ?? '' })
+        arr.push({ name: l.leagueName, shortName: l.leagueShortName, slug: l.leagueSlug ?? '' })
         leagueMap.set(l.teamId, arr)
     }
 

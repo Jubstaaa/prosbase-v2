@@ -80,15 +80,26 @@ export function LeaderboardTeamColumn({ team }: { team: any }) {
     )
 }
 
+export function LeaderboardLeagueColumn({ league }: { league: any }) {
+    if (!league) return null
+
+    return (
+        <Link to={`/leagues/${league.slug}`} title={league.name} className="text-xs font-bold text-white/60 truncate hover:text-white transition-colors">
+            {league.shortName || league.name}
+        </Link>
+    )
+}
+
 interface LeaderboardRowProps {
     row: any
     index?: number
     showTeam?: boolean
+    showLeague?: boolean
     rankLabel?: string | number | null
     showStats?: boolean
 }
 
-export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel, showStats = true }: LeaderboardRowProps) {
+export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = false, rankLabel, showStats = true }: LeaderboardRowProps) {
     return (
         <div className={cn(
             'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
@@ -118,6 +129,11 @@ export function LeaderboardRow({ row, index = 0, showTeam = true, rankLabel, sho
             {showTeam && (
                 <div className="w-[60px] shrink-0 hidden lg:flex px-4">
                     <LeaderboardTeamColumn team={row.player?.team} />
+                </div>
+            )}
+            {showLeague && (
+                <div className="w-[110px] shrink-0 hidden lg:flex px-4 min-w-0">
+                    <LeaderboardLeagueColumn league={row.player?.team?.leagues?.[0]} />
                 </div>
             )}
         </div>

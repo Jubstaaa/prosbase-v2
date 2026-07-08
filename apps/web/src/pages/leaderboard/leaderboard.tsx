@@ -237,6 +237,7 @@ export function LeaderboardPage() {
                     <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Rating</div>
                     <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">WR</div>
                     <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Team</div>
+                    <div className="w-[110px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">League</div>
                 </div>
 
                 {isLoading && items.length === 0 && (
@@ -250,7 +251,7 @@ export function LeaderboardPage() {
                         items={items}
                         estimateSize={52}
                         renderItem={(row: any, i: number) => (
-                            <LeaderboardRow row={row} index={i} />
+                            <LeaderboardRow row={row} index={i} showLeague />
                         )}
                     />
                 )}
