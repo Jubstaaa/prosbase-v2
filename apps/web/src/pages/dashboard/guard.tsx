@@ -6,6 +6,8 @@ export function DashboardGuard() {
     const { data, isLoading } = useQuery({
         queryKey: ['admin-auth-me'],
         queryFn: adminApi.me,
+        staleTime: 0,
+        retry: false,
     })
 
     if (isLoading) {
