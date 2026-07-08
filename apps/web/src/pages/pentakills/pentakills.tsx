@@ -5,6 +5,7 @@ import { getPlayerImage } from '@/lib/utils.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { Icon } from '@/components/icons.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 
@@ -45,6 +46,7 @@ export function PentakillsPage() {
                 placeholder="Filter by player..."
                 value={player}
                 onChange={(value) => setPlayer(typeof value === 'string' ? value : null)}
+                startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
                 loadOptions={async ({ search, limit }) => {
                     const result = await api.players({ search, limit })
                     const list = result?.data ?? result ?? []

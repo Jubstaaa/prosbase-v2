@@ -5,6 +5,7 @@ import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react
 
 import { api } from '@/lib/api.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/components/live-game-panel.tsx'
 
 import { SUMMONER_REGIONS } from '@prosbase/types'
@@ -101,6 +102,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                             placeholder="Select region"
                             value={region}
                             onChange={(value) => setRegion(Array.isArray(value) ? value[0] ?? null : value)}
+                            startIcon={<Icon type="region" className="w-[18px] h-[18px]" />}
                             loadOptions={async ({ search }) => {
                                 const q = search.trim().toLowerCase()
                                 return regionOptions.filter((option) =>

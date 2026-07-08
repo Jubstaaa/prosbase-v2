@@ -150,6 +150,7 @@ export function LeaderboardPage() {
                 value={selectedCountries}
                 onChange={(value) => setSelectedCountries(Array.isArray(value) ? value : value ? [value] : [])}
                 multiple
+                startIcon={<Icon type="world" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
                     const result = await api.countries({ search, page, limit })
@@ -186,6 +187,7 @@ export function LeaderboardPage() {
                 value={selectedLeagueIds}
                 onChange={(value) => setSelectedLeagueIds(Array.isArray(value) ? value : value ? [value] : [])}
                 multiple
+                startIcon={<Icon type="leagues" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
                     const result = await api.leagues({ search, page, limit })
@@ -206,6 +208,7 @@ export function LeaderboardPage() {
                 value={selectedTeamIds}
                 onChange={(value) => setSelectedTeamIds(Array.isArray(value) ? value : value ? [value] : [])}
                 multiple
+                startIcon={<Icon type="teams" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
                     const result = await api.teams({ search, page, limit })

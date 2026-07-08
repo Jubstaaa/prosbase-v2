@@ -61,6 +61,7 @@ export function TeamsPage() {
                     queryKey="teams-leagues"
                     value={league}
                     onChange={(value) => setLeague(typeof value === 'string' ? value : null)}
+                    startIcon={<Icon type="leagues" className="w-[18px] h-[18px]" />}
                     loadOptions={async ({ search, page, limit }) => {
                         const result = await api.leagues({
                             page: String(page),
