@@ -31,6 +31,9 @@ export interface ScoreboardPlayer {
     cs?: number
     damage?: number
     visionScore?: number
+    wardsPlaced?: number
+    wardsKilled?: number
+    goldEarned?: number
     items?: number[]
     wardItem?: number
     roleBoundItem?: number
@@ -40,12 +43,15 @@ export interface ScoreboardPlayer {
 export interface ScoreboardTeam {
     teamId: number
     win?: boolean
+    durationSeconds?: number
     bans?: { championId: number }[]
     objectives?: {
         towerKills?: number
         dragonKills?: number
         baronKills?: number
         inhibitorKills?: number
+        riftHeraldKills?: number
+        voidMonsterKills?: number
     }
     players: ScoreboardPlayer[]
 }

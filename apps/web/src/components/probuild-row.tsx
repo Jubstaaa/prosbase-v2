@@ -142,6 +142,8 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                 dragonKills: team.objectives.dragonKills,
                 baronKills: team.objectives.baronKills,
                 inhibitorKills: team.objectives.inhibitorKills,
+                riftHeraldKills: team.objectives.riftHeraldKills,
+                voidMonsterKills: team.objectives.voidMonsterKills,
             } : undefined,
             bans: [team.objectives?.ban1, team.objectives?.ban2, team.objectives?.ban3, team.objectives?.ban4, team.objectives?.ban5]
                 .filter((id): id is number => id != null && id > 0)
@@ -164,6 +166,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                     cs,
                     damage: p.totalDamageDealtToChampions,
                     visionScore: p.visionScore,
+                    goldEarned: p.goldEarned,
                     items,
                     wardItem: p.item6,
                     roleBoundItem: p.roleBoundItem ?? undefined,

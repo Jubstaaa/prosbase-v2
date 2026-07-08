@@ -1,13 +1,20 @@
+import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
 import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon } from '@/lib/ddragon.ts'
-import { cn, getRankImage, winRate, getPlayerImage } from '@/lib/utils.ts'
+import { cn, getRankImage, winRate, getPlayerImage, formatNumber, kdaRatio, csPerMin } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 
+import { MatchTeamSummary } from './match-team-summary.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
     const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
+
+    const maxDamage = useMemo(() => {
+        const damages = teams.flatMap((t) => t.players.map((p) => p.damage ?? 0))
+        return damages.length > 0 ? Math.max(...damages) : 0
+    }, [teams])
 
     return (
         <div className="flex flex-col gap-6">
@@ -16,8 +23,11 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
                 <TeamCard
                     key={team.teamId}
                     team={team}
+                    opponent={teams.find((t) => t.teamId !== team.teamId)}
                     mode={mode}
                     runes={runes}
+                    champions={champions}
+                    maxDamage={maxDamage}
                     getChampById={getChampById}
                 />
             ))}
@@ -25,78 +35,18 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
     )
 }
 
-function TeamCard({ team, mode, runes, getChampById }: {
+function TeamCard({ team, opponent, mode, runes, champions, maxDamage, getChampById }: {
     team: ScoreboardTeam
+    opponent?: ScoreboardTeam
     mode: 'live' | 'completed'
     runes: any[]
+    champions: Record<string, any>
+    maxDamage: number
     getChampById: (key: number) => any
 }) {
-    const isBlue = team.teamId === 100 || team.teamId === 200
-    const isBlueTeam = team.teamId === 200
-
     return (
         <div className="bg-pb-graymid rounded-[32px] overflow-hidden border border-white/[0.02] shadow-2xl">
-            <div className={cn(
-                'h-14 px-4 lg:px-8 flex items-center justify-between',
-                isBlueTeam ? 'bg-pb-blue/5 border-b border-pb-blue/10' : 'bg-pb-red/5 border-b border-pb-red/10',
-            )}>
-                <div className="flex items-center gap-4 lg:gap-6">
-                    <div className="flex items-center gap-2">
-                        <div className={cn(
-                            'px-3 lg:px-4 py-1 rounded-lg text-[11px] font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
-                            isBlueTeam ? 'bg-pb-blue' : 'bg-pb-red',
-                        )}>
-                            {isBlueTeam ? 'Blue' : 'Red'}
-                        </div>
-                        {mode === 'completed' && team.win !== undefined && (
-                            <span className={cn(
-                                'text-[10px] font-black uppercase tracking-widest italic',
-                                team.win ? 'text-pb-green' : 'text-pb-red',
-                            )}>
-                                {team.win ? 'Victory' : 'Defeat'}
-                            </span>
-                        )}
-                    </div>
-
-                    {team.bans && team.bans.length > 0 && (
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-black text-white/20 uppercase tracking-widest mr-1 italic hidden lg:inline">Bans:</span>
-                            {team.bans.filter((b) => b.championId > 0).map((b, i) => {
-                                const champ = getChampById(b.championId)
-                                return (
-                                    <div key={i} className="w-6 h-6 lg:w-7 lg:h-7 rounded-md border border-white/5 overflow-hidden grayscale opacity-40 hover:opacity-100 transition-all cursor-help shadow-md">
-                                        {champ
-                                            ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
-                                            : <div className="w-full h-full bg-white/5" />
-                                        }
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    )}
-                </div>
-
-                {mode === 'completed' && team.objectives && (
-                    <div className="flex items-center gap-2.5 text-[10px] text-white/50">
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="tower" className="w-3 h-3" />
-                            {team.objectives.towerKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="dragon" className="w-3 h-3" />
-                            {team.objectives.dragonKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="baron" className="w-3 h-3" />
-                            {team.objectives.baronKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="inhibitor" className="w-3 h-3" />
-                            {team.objectives.inhibitorKills ?? 0}
-                        </span>
-                    </div>
-                )}
-            </div>
+            <MatchTeamSummary team={team} opponent={opponent} champions={champions} />
 
             <div className="hidden lg:block">
                 <table className="w-full text-left">
@@ -111,10 +61,30 @@ function TeamCard({ team, mode, runes, getChampById }: {
                             )}
                             {mode === 'completed' && (
                                 <>
-                                    <th className="px-4 py-3 text-center">KDA</th>
-                                    <th className="px-4 py-3 text-center">CS</th>
-                                    <th className="px-4 py-3 text-center">DMG</th>
-                                    <th className="px-4 py-3 text-center">VS</th>
+                                    <th className="px-4 py-3 text-center">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Icon type="score" className="w-3 h-3" />
+                                            KDA
+                                        </span>
+                                    </th>
+                                    <th className="px-4 py-3 text-center">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Icon type="minion" className="w-3 h-3" />
+                                            CS
+                                        </span>
+                                    </th>
+                                    <th className="px-4 py-3 text-center">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Icon type="kill-participation" className="w-3 h-3" />
+                                            DMG
+                                        </span>
+                                    </th>
+                                    <th className="px-4 py-3 text-center">
+                                        <span className="inline-flex items-center gap-1">
+                                            <Icon type="vision" className="w-3 h-3" />
+                                            VS
+                                        </span>
+                                    </th>
                                     <th className="px-4 py-3">Build</th>
                                 </>
                             )}
@@ -123,7 +93,15 @@ function TeamCard({ team, mode, runes, getChampById }: {
                     </thead>
                     <tbody>
                         {team.players.map((p, i) => (
-                            <PlayerRow key={i} player={p} mode={mode} runes={runes} getChampById={getChampById} />
+                            <PlayerRow
+                                key={i}
+                                player={p}
+                                mode={mode}
+                                runes={runes}
+                                maxDamage={maxDamage}
+                                durationSeconds={team.durationSeconds}
+                                getChampById={getChampById}
+                            />
                         ))}
                     </tbody>
                 </table>
@@ -131,17 +109,26 @@ function TeamCard({ team, mode, runes, getChampById }: {
 
             <div className="lg:hidden flex flex-col divide-y divide-white/[0.03]">
                 {team.players.map((p, i) => (
-                    <MobilePlayerRow key={i} player={p} mode={mode} runes={runes} getChampById={getChampById} />
+                    <MobilePlayerRow
+                        key={i}
+                        player={p}
+                        mode={mode}
+                        runes={runes}
+                        maxDamage={maxDamage}
+                        getChampById={getChampById}
+                    />
                 ))}
             </div>
         </div>
     )
 }
 
-function PlayerRow({ player: p, mode, runes, getChampById }: {
+function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getChampById }: {
     player: ScoreboardPlayer
     mode: 'live' | 'completed'
     runes: any[]
+    maxDamage: number
+    durationSeconds?: number
     getChampById: (key: number) => any
 }) {
     const champ = getChampById(p.championId)
@@ -262,25 +249,42 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
                 <>
                     <td className="px-4 py-4 text-center">
                         {p.kda && (
-                            <span className="text-xs font-bold tabular-nums">
-                                {p.kda.kills}
-                                <span className="text-white/25">/</span>
-                                <span className="text-pb-red">{p.kda.deaths}</span>
-                                <span className="text-white/25">/</span>
-                                {p.kda.assists}
-                            </span>
+                            <div className="flex flex-col items-center gap-0.5">
+                                <span className="text-xs font-bold tabular-nums">
+                                    {p.kda.kills}
+                                    <span className="text-white/25">/</span>
+                                    <span className="text-pb-red">{p.kda.deaths}</span>
+                                    <span className="text-white/25">/</span>
+                                    {p.kda.assists}
+                                </span>
+                                <span className="text-[10px] font-medium text-white/35 tabular-nums">
+                                    {formatKdaRatio(p.kda.kills, p.kda.deaths, p.kda.assists)}
+                                </span>
+                            </div>
                         )}
                     </td>
                     <td className="px-4 py-4 text-center">
-                        <span className="text-xs tabular-nums text-white/70">{p.cs ?? 0}</span>
+                        <div className="flex flex-col items-center gap-0.5">
+                            <span className="text-xs tabular-nums text-white/70">{p.cs ?? 0}</span>
+                            {durationSeconds !== undefined && (
+                                <span className="text-[10px] font-medium text-white/35 tabular-nums">
+                                    {csPerMin(p.cs ?? 0, durationSeconds)}/m
+                                </span>
+                            )}
+                        </div>
                     </td>
                     <td className="px-4 py-4 text-center">
-                        <span className="text-xs tabular-nums text-white/70">
-                            {((p.damage ?? 0) / 1000).toFixed(1)}k
-                        </span>
+                        <DamageBar damage={p.damage ?? 0} maxDamage={maxDamage} />
                     </td>
                     <td className="px-4 py-4 text-center">
-                        <span className="text-xs tabular-nums text-white/70">{p.visionScore ?? 0}</span>
+                        <div className="flex flex-col items-center gap-0.5">
+                            <span className="text-xs tabular-nums text-white/70">{p.visionScore ?? 0}</span>
+                            {(p.wardsPlaced !== undefined || p.wardsKilled !== undefined) && (
+                                <span className="text-[10px] font-medium text-white/35 tabular-nums">
+                                    {p.wardsPlaced ?? 0}/{p.wardsKilled ?? 0}
+                                </span>
+                            )}
+                        </div>
                     </td>
                     <td className="px-4 py-4">
                         <div className="flex items-center gap-0.5">
@@ -318,10 +322,11 @@ function PlayerRow({ player: p, mode, runes, getChampById }: {
     )
 }
 
-function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
+function MobilePlayerRow({ player: p, mode, runes, maxDamage, getChampById }: {
     player: ScoreboardPlayer
     mode: 'live' | 'completed'
     runes: any[]
+    maxDamage: number
     getChampById: (key: number) => any
 }) {
     const champ = getChampById(p.championId)
@@ -369,10 +374,13 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
                 )}
 
                 {mode === 'completed' && p.kda && (
-                    <span className="text-[10px] font-bold tabular-nums text-white/60">
-                        {p.kda.kills}/{p.kda.deaths}/{p.kda.assists}
-                        {p.cs !== undefined && <span className="text-white/30 ml-1">{p.cs} CS</span>}
-                    </span>
+                    <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-bold tabular-nums text-white/60">
+                            {p.kda.kills}/{p.kda.deaths}/{p.kda.assists}
+                            {p.cs !== undefined && <span className="text-white/30 ml-1">{p.cs} CS</span>}
+                        </span>
+                        <DamageBar damage={p.damage ?? 0} maxDamage={maxDamage} className="w-10 h-3" />
+                    </div>
                 )}
 
                 {mode === 'live' && p.rank && (
@@ -408,6 +416,27 @@ function MobilePlayerRow({ player: p, mode, runes, getChampById }: {
             )}
         </div>
     )
+}
+
+function DamageBar({ damage, maxDamage, className }: { damage: number; maxDamage: number; className?: string }) {
+    const width = maxDamage > 0 ? Math.min(100, (damage / maxDamage) * 100) : 0
+
+    return (
+        <div className={cn('relative w-16 h-4 mx-auto rounded bg-[#cd3e3e]/20', className)}>
+            <div
+                className="absolute inset-y-0 left-0 rounded bg-[#cd3e3e]"
+                style={{ width: `${width}%` }}
+            />
+            <span className="relative z-10 flex items-center justify-center h-full text-[10px] font-bold tabular-nums text-white">
+                {formatNumber(damage)}
+            </span>
+        </div>
+    )
+}
+
+function formatKdaRatio(kills: number, deaths: number, assists: number) {
+    const ratio = kdaRatio(kills, deaths, assists)
+    return ratio === 'Perfect' ? ratio : `${ratio}:1`
 }
 
 function MissingRank() {
