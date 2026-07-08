@@ -14,7 +14,18 @@ import { LoadMore } from '@/components/load-more.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
-const RANKS = ['CHALLENGER', 'GRANDMASTER', 'MASTER', 'DIAMOND', 'EMERALD', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'IRON']
+const RANKS = [
+    { value: 'CHALLENGER', label: 'Challenger' },
+    { value: 'GRANDMASTER', label: 'Grandmaster+' },
+    { value: 'MASTER', label: 'Master+' },
+    { value: 'DIAMOND', label: 'Diamond+' },
+    { value: 'EMERALD', label: 'Emerald+' },
+    { value: 'PLATINUM', label: 'Platinum+' },
+    { value: 'GOLD', label: 'Gold+' },
+    { value: 'SILVER', label: 'Silver+' },
+    { value: 'BRONZE', label: 'Bronze+' },
+    { value: 'IRON', label: 'Iron+' },
+]
 
 interface ProbuildsFeedProps {
     baseFilters?: Record<string, any>
@@ -119,14 +130,14 @@ export function ProbuildsFeed({
                 ))}
             </div>
 
-            <div className="flex items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5">
                 <AsyncSelect
                     queryKey={`${queryKey}-player-filter`}
                     placeholder="Select Player"
                     value={filters.playerSlug ?? null}
                     onChange={(value) => handleFilterChange('playerSlug', value)}
                     startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
-                    className="min-w-[200px]"
+                    className="w-full lg:flex-[1_1_32%]"
                     loadOptions={async ({ search, limit }) => {
                         const result = await api.players({ search, limit })
                         const list = (result as any)?.data ?? result ?? []
@@ -145,7 +156,7 @@ export function ProbuildsFeed({
                         value={filters.championId ?? null}
                         onChange={(value) => handleFilterChange('championId', value)}
                         startIcon={<Icon type="champions" className="w-[18px] h-[18px]" />}
-                        className="min-w-[220px]"
+                        className="w-full lg:flex-[1_1_32%]"
                         loadOptions={async ({ search }) => {
                             const q = search.trim().toLowerCase()
                             return champions
@@ -180,7 +191,7 @@ export function ProbuildsFeed({
                     value={filters.patch ?? patches?.[0] ?? null}
                     onChange={(value) => handleFilterChange('patch', value)}
                     startIcon={<Icon type="patch" className="w-[18px] h-[18px]" />}
-                    className="min-w-[110px] max-w-[140px]"
+                    className="w-full lg:flex-[1_1_32%]"
                     loadOptions={async ({ search }) => {
                         const q = search.trim().toLowerCase()
                         return (patches ?? [])
@@ -195,12 +206,10 @@ export function ProbuildsFeed({
                     value={filters.rank ?? null}
                     onChange={(value) => handleFilterChange('rank', value)}
                     startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
-                    className="min-w-[150px] max-w-[180px]"
+                    className="w-full lg:flex-[1_1_32%]"
                     loadOptions={async ({ search }) => {
                         const q = search.trim().toLowerCase()
-                        return RANKS
-                            .filter((rank) => !q || rank.toLowerCase().includes(q))
-                            .map((rank) => ({ value: rank, label: rank.charAt(0) + rank.slice(1).toLowerCase() }))
+                        return RANKS.filter((rank) => !q || rank.label.toLowerCase().includes(q))
                     }}
                 />
 
