@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
 import { adminApi } from '@/lib/api.ts'
 import type { FormEvent } from 'react'
@@ -33,6 +33,7 @@ export function DashboardLoginPage() {
     }, [])
 
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
     const [password, setPassword] = useState('')
     const [error, setError] = useState('')
     const loginMutation = useMutation({
@@ -51,11 +52,12 @@ export function DashboardLoginPage() {
                 return
             }
 
+            queryClient.setQueryData(['admin-auth-me'], { authenticated: true })
             navigate('/dashboard')
         } catch {
             setError('Connection error')
         }
-    }, [loginMutation, navigate, password])
+    }, [loginMutation, navigate, password, queryClient])
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-pb-graydark">
