@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchChampions, getChampionIcon, getChampionSplash } from '@/lib/ddragon.ts'
+import { fetchChampions, getChampionIcon, getChampionSplash, classIcon, championSkillIcon, CHAMPION_SKILL_KEYS } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/components/champion-probuilds.tsx'
@@ -43,11 +43,23 @@ export function ChampionDetailPage() {
                         </div>
                         <div className="flex gap-4 mt-2">
                             {champion.tags.map((tag: string) => (
-                                <span key={tag} className="text-[10px] font-black text-white/40 uppercase tracking-[0.3em] italic">{tag}</span>
+                                <span key={tag} className="flex items-center gap-1.5 text-[10px] font-black text-white/40 uppercase tracking-[0.3em] italic">
+                                    <img referrerPolicy="no-referrer" src={classIcon(tag)} className="w-5 h-5" alt="" />
+                                    {tag}
+                                </span>
                             ))}
                         </div>
                     </div>
                 </div>
+            </div>
+
+            <div className="flex px-3 py-2 justify-center items-center gap-3 rounded-lg bg-pb-graymid w-fit">
+                {CHAMPION_SKILL_KEYS.map((key) => (
+                    <div key={key} className="relative">
+                        <img referrerPolicy="no-referrer" src={championSkillIcon(champion.id, key)} className="w-8 h-8 rounded" alt="" loading="lazy" />
+                        <div className="absolute bottom-0 right-0 flex justify-center items-center w-5 h-5 bg-pb-graydark opacity-70 text-sm leading-none rounded-tl">{key}</div>
+                    </div>
+                ))}
             </div>
 
             <ChampionProbuilds championId={champion.key} />
