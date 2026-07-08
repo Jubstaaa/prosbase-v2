@@ -197,11 +197,11 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
     return (
         <div className="border-t border-white/5">
             {ownerPlayer && (
-                <div className="flex gap-1 px-4 pt-3 pb-1">
+                <div className="flex gap-1.5 px-4 pt-3 pb-1">
                     <button
                         onClick={() => setTab('build')}
                         className={cn(
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors',
+                            'flex-1 h-10 flex items-center justify-center text-sm font-semibold rounded-xl transition-colors',
                             tab === 'build' ? 'bg-brand-500 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
                         )}
                     >
@@ -210,7 +210,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
                     <button
                         onClick={() => setTab('summary')}
                         className={cn(
-                            'px-3 py-1.5 text-xs font-semibold rounded-lg transition-colors',
+                            'flex-1 h-10 flex items-center justify-center text-sm font-semibold rounded-xl transition-colors',
                             tab === 'summary' ? 'bg-brand-500 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
                         )}
                     >
