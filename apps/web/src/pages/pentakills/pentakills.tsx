@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 
 export function PentakillsPage() {
     const [player, setPlayer] = useState<string | null>(null)
@@ -34,8 +34,6 @@ export function PentakillsPage() {
     const rows = useMemo(() =>
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     if (isError) return <ErrorMessage />
 
@@ -67,12 +65,7 @@ export function PentakillsPage() {
         >
             <PentakillVideoGrid rows={rows} isLoading={isLoading} showPlayer />
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
     )
 }

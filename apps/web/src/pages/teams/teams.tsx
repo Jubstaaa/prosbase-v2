@@ -10,7 +10,7 @@ import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 
 const GRID_COLUMNS = { default: 2, sm: 3, md: 4, lg: 5, xl: 6 }
 
@@ -44,8 +44,6 @@ export function TeamsPage() {
     const teams = useMemo(() =>
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     if (isError) return <ErrorMessage />
 
@@ -145,12 +143,7 @@ export function TeamsPage() {
                 <EmptyState message="No teams found" icon="teams" />
             )}
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
     )
 }

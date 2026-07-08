@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
@@ -47,8 +47,6 @@ export function ProsPage() {
     const players = useMemo(() =>
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     if (isError) return <ErrorMessage />
 
@@ -141,12 +139,7 @@ export function ProsPage() {
                 <EmptyState message="No players found" icon="pros" />
             )}
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
     )
 }

@@ -9,7 +9,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { LoadMore } from '@/components/load-more.tsx'
 
 export function LeaguesPage() {
     const [search, setSearch] = useState('')
@@ -39,8 +39,6 @@ export function LeaguesPage() {
     const leagues = useMemo(() =>
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
-
-    const { ref } = useInfiniteScroll(fetchNextPage, hasNextPage, isFetchingNextPage)
 
     if (isError) return <ErrorMessage />
 
@@ -110,12 +108,7 @@ export function LeaguesPage() {
                 <EmptyState message="No leagues found" icon="leagues" />
             )}
 
-            {isFetchingNextPage && (
-                <div className="flex justify-center py-4">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                </div>
-            )}
-            <div ref={ref} className="h-1" />
+            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
     )
 }

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useEffect, useMemo, useState } from 'react'
+import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
@@ -16,7 +16,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { Pagination } from '@/components/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillVideoRow {
@@ -56,6 +56,7 @@ export function DashboardPentakillVideosPage() {
     const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState(emptyForm)
     const [isModalOpen, setIsModalOpen] = useState(false)
+    const [page, setPage] = useState(1)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -73,34 +74,24 @@ export function DashboardPentakillVideosPage() {
         [championOptions, form.championId],
     )
 
-    const {
-        data,
-        isLoading,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-    } = useInfiniteQuery({
-        queryKey: ['dashboard-pentakill-videos', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) => adminApi.getPentakillVideos({
-            page: Number(pageParam),
+    const { data, isLoading } = useQuery({
+        queryKey: ['dashboard-pentakill-videos', page, debouncedSearch],
+        queryFn: () => adminApi.getPentakillVideos({
+            page,
             limit: 20,
             search: debouncedSearch || undefined,
         }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const pagination = lastPage?.pagination
-            if (!pagination) return undefined
-            return pagination.page < pagination.totalPages ? pagination.page + 1 : undefined
-        },
+        placeholderData: keepPreviousData,
         staleTime: 30_000,
     })
 
-    const rows: PentakillVideoRow[] = useMemo(
-        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
-        [data],
-    )
-    const total = data?.pages[0]?.pagination?.total ?? 0
-    const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
+    const rows: PentakillVideoRow[] = data?.data ?? []
+    const total = data?.pagination?.total ?? 0
+    const totalPages = data?.pagination?.totalPages ?? 1
+
+    useEffect(() => {
+        setPage(1)
+    }, [debouncedSearch])
 
     const invalidateList = async () => {
         await queryClient.invalidateQueries({ queryKey: ['dashboard-pentakill-videos'] })
@@ -246,7 +237,7 @@ export function DashboardPentakillVideosPage() {
                                 }}
                             />
                         </div>
-                        <div ref={ref} className="h-1" />
+                        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
                 )}
             </DashboardSection>

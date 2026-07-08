@@ -1,6 +1,6 @@
-import { type ChangeEvent, useCallback, useMemo, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from '@heroui/react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
@@ -15,7 +15,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
-import { useInfiniteScroll } from '@/hooks/use-infinite-scroll.ts'
+import { Pagination } from '@/components/pagination.tsx'
 
 interface ManualPlayer {
     id: number
@@ -104,35 +104,25 @@ export function DashboardPlayersPage() {
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
+    const [page, setPage] = useState(1)
 
-    const {
-        data,
-        isLoading,
-        refetch,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-    } = useInfiniteQuery({
-        queryKey: ['dashboard-manual-players', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) => adminApi.getManualPlayers({
-            page: Number(pageParam),
+    const { data, isLoading, refetch } = useQuery({
+        queryKey: ['dashboard-manual-players', page, debouncedSearch],
+        queryFn: () => adminApi.getManualPlayers({
+            page,
             limit: 20,
             search: debouncedSearch || undefined,
         }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const pagination = lastPage?.pagination
-            if (!pagination) return undefined
-            return pagination.page < pagination.totalPages ? pagination.page + 1 : undefined
-        },
+        placeholderData: keepPreviousData,
     })
 
-    const players: ManualPlayer[] = useMemo(
-        () => data?.pages.flatMap((page) => page.data ?? []) ?? [],
-        [data],
-    )
-    const total = data?.pages[0]?.pagination?.total ?? 0
-    const { ref } = useInfiniteScroll(() => fetchNextPage(), hasNextPage, isFetchingNextPage)
+    const players: ManualPlayer[] = data?.data ?? []
+    const total = data?.pagination?.total ?? 0
+    const totalPages = data?.pagination?.totalPages ?? 1
+
+    useEffect(() => {
+        setPage(1)
+    }, [debouncedSearch])
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -328,10 +318,10 @@ export function DashboardPlayersPage() {
                                 </div>
                             </div>
                         ))}
-                        <div ref={ref} className="h-px w-full" />
-                        {isFetchingNextPage && <div className="px-4 py-3 text-sm text-white/45">Loading more...</div>}
                     </div>
                 )}
+
+                <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             </DashboardSection>
 
             <DashboardModal
