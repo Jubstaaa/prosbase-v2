@@ -130,8 +130,10 @@ async function buildSitemaps() {
         const playerRows = await sql<(SlugRow & { id: number })[]>`select id, slug, updated_at, created_at from players where slug is not null order by updated_at desc, created_at desc`
         const summonerIds = await sql<{ player_id: number }[]>`select distinct player_id from summoners where player_id is not null`
         const pentakillIds = await sql<{ player_id: number }[]>`select distinct player_id from player_pentakill_videos`
+        const statsIds = await sql<{ player_id: number }[]>`select distinct player_id from scoreboard_players`
         const hasSummoners = new Set(summonerIds.map((r) => r.player_id))
         const hasPentakills = new Set(pentakillIds.map((r) => r.player_id))
+        const hasStats = new Set(statsIds.map((r) => r.player_id))
         const teamRows = await sql<SlugRow[]>`select slug, updated_at, created_at from teams where slug is not null order by updated_at desc, created_at desc`
         const leagueRows = await sql<SlugRow[]>`select slug, updated_at, created_at from leagues where slug is not null order by updated_at desc, created_at desc`
         await sql.end()
@@ -140,6 +142,9 @@ async function buildSitemaps() {
         const playerUrls = playerRows.flatMap(({ id, slug, updated_at, created_at }) => {
             const lastmod = toIso(updated_at ?? created_at)
             const urls = [createUrlEntry(`/player/${slug}`, lastmod, 'daily', '0.7')]
+            if (hasStats.has(id)) {
+                urls.push(createUrlEntry(`/player/${slug}/stats`, lastmod, 'daily', '0.6'))
+            }
             if (hasSummoners.has(id)) {
                 urls.push(createUrlEntry(`/player/${slug}/probuilds`, lastmod, 'daily', '0.6'))
                 urls.push(createUrlEntry(`/player/${slug}/records`, lastmod, 'weekly', '0.5'))
