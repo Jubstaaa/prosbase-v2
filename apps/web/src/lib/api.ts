@@ -284,6 +284,7 @@ export const api = {
     playerOverview: (slug: string) => fetchJson(`${API_URL}/players/${slug}/overview`),
     playerPentakills: (slug: string) => fetchJson(`${API_URL}/players/${slug}/pentakills`),
     playerRecords: (slug: string) => fetchJson(`${API_URL}/players/${slug}/records`),
+    playerStats: (slug: string) => fetchJson(`${API_URL}/players/${slug}/stats`),
 
     // Teams & Leagues
     leagues: (params?: any) => {

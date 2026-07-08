@@ -14,10 +14,11 @@ import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 
-type PlayerTab = 'overview' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
+type PlayerTab = 'overview' | 'stats' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
 const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
     { id: 'overview', label: 'Overview' },
+    { id: 'stats', label: 'Stats' },
     { id: 'records', label: 'Records' },
     { id: 'probuilds', label: 'Probuilds', icon: 'probuilds' },
     { id: 'pentakills', label: 'Pentakills' },
@@ -45,6 +46,7 @@ export function PlayerPage() {
     if (isError || !player) return <ErrorMessage />
 
     const visibleTabs = TABS.filter((tab) => {
+        if (tab.id === 'stats') return true
         if (!hasSummoners) return tab.id === 'overview' && hasStream
         return true
     })
