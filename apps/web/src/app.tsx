@@ -4,6 +4,7 @@ import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
 import { PlayerOverviewTab } from './pages/player/player-overview.tsx'
 import { PlayerRecordsTab } from './pages/player/player-records.tsx'
+import { PlayerStatsTab } from './pages/player/player-stats.tsx'
 import { PlayerPentakillsTab } from './pages/player/player-pentakills.tsx'
 import { PlayerProbuildsRoute } from './pages/player/player-probuilds-route.tsx'
 import { PlayerLiveRoute } from './pages/player/player-live-route.tsx'
@@ -73,6 +74,7 @@ const router = createBrowserRouter([
                 element: <PlayerPage />,
                 children: [
                     { index: true, element: <PlayerOverviewTab /> },
+                    { path: 'stats', element: <PlayerStatsTab /> },
                     { path: 'records', element: <PlayerRecordsTab /> },
                     { path: 'probuilds', element: <PlayerProbuildsRoute /> },
                     { path: 'pentakills', element: <PlayerPentakillsTab /> },

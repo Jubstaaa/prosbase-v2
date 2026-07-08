@@ -1,0 +1,193 @@
+import { useMemo } from 'react'
+import { useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '@/lib/api.ts'
+import { cn, formatNumber } from '@/lib/utils.ts'
+import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { EmptyState } from '@/components/empty-state.tsx'
+
+const COLUMNS = [
+    { key: 'g', label: 'G', w: 'w-10' },
+    { key: 'w', label: 'W', w: 'w-10' },
+    { key: 'l', label: 'L', w: 'w-10' },
+    { key: 'wr', label: 'WR', w: 'w-14' },
+    { key: 'k', label: 'K', w: 'w-12' },
+    { key: 'd', label: 'D', w: 'w-12' },
+    { key: 'a', label: 'A', w: 'w-12' },
+    { key: 'kda', label: 'KDA', w: 'w-14' },
+    { key: 'cs', label: 'CS', w: 'w-16' },
+    { key: 'csm', label: 'CS/M', w: 'w-14' },
+    { key: 'vs', label: 'VS', w: 'w-14' },
+    { key: 'vsm', label: 'VS/M', w: 'w-14' },
+    { key: 'gold', label: 'G', w: 'w-14' },
+    { key: 'goldm', label: 'G/M', w: 'w-14' },
+    { key: 'dmg', label: 'DMG', w: 'w-16' },
+    { key: 'dmgm', label: 'DMG/M', w: 'w-16' },
+    { key: 'kpar', label: 'KPAR', w: 'w-14' },
+    { key: 'ks', label: 'KS', w: 'w-14' },
+    { key: 'gs', label: 'GS', w: 'w-14' },
+]
+
+function dec(n: number, digits = 1) {
+    return (n ?? 0).toFixed(digits)
+}
+function pct(n: number) {
+    return `${((n ?? 0) * 100).toFixed(1).replace(/\.0$/, '')}%`
+}
+
+function averageCells(s: any) {
+    return {
+        g: String(s.games),
+        w: String(s.wins),
+        l: String(s.losses),
+        wr: pct(s.winRate),
+        k: dec(s.kills),
+        d: dec(s.deaths),
+        a: dec(s.assists),
+        kda: dec(s.kda, 2),
+        cs: dec(s.cs),
+        csm: dec(s.csPerMin, 2),
+        vs: dec(s.visionScore),
+        vsm: dec(s.visionPerMin, 2),
+        gold: formatNumber(Math.round(s.gold)),
+        goldm: String(Math.round(s.goldPerMin)),
+        dmg: formatNumber(Math.round(s.damage)),
+        dmgm: String(Math.round(s.damagePerMin)),
+        kpar: pct(s.killParticipation),
+        ks: pct(s.killShare),
+        gs: pct(s.goldShare),
+    }
+}
+
+function totalCells(s: any) {
+    return {
+        g: String(s.games),
+        w: String(s.wins),
+        l: String(s.losses),
+        wr: pct(s.winRate),
+        k: String(s.totalKills),
+        d: String(s.totalDeaths),
+        a: String(s.totalAssists),
+        kda: '-',
+        cs: String(s.totalCs),
+        csm: '-',
+        vs: String(s.totalVision),
+        vsm: '-',
+        gold: formatNumber(Math.round(s.totalGold)),
+        goldm: '-',
+        dmg: formatNumber(Math.round(s.totalDamage)),
+        dmgm: '-',
+        kpar: '-',
+        ks: '-',
+        gs: '-',
+    }
+}
+
+function StatRow({ label, cells, index, variant }: { label: React.ReactNode; cells: Record<string, string>; index?: number; variant?: 'champion' | 'overall' | 'total' }) {
+    return (
+        <div className={cn(
+            'flex items-center min-h-[44px] text-xs font-semibold',
+            variant === 'champion' && index != null && index % 2 !== 0 && 'bg-white/[0.02]',
+            variant !== 'champion' && 'bg-pb-grayhover/40 font-bold',
+        )}>
+            <div className="w-[160px] shrink-0 px-3 flex items-center gap-2">{label}</div>
+            {COLUMNS.map((col) => (
+                <div key={col.key} className={cn('shrink-0 px-1 text-center tabular-nums text-white/80', col.w)}>
+                    {cells[col.key]}
+                </div>
+            ))}
+        </div>
+    )
+}
+
+export function PlayerStatsTab() {
+    const { slug } = useParams()
+
+    const { data, isLoading } = useQuery({
+        queryKey: ['player-stats', slug],
+        queryFn: () => api.playerStats(slug!),
+        enabled: !!slug,
+    })
+
+    const { data: champData } = useQuery({
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
+    const champIcon = useMemo(() => {
+        const map = new Map<string, string>()
+        for (const champ of Object.values(champData ?? {}) as any[]) {
+            if (champ?.name && champ?.image?.full) map.set(String(champ.name).toLowerCase(), getChampionIcon(champ.image.full))
+        }
+        return map
+    }, [champData])
+
+    if (isLoading) {
+        return (
+            <div className="flex flex-col gap-4">
+                {Array.from({ length: 2 }).map((_, idx) => (
+                    <div key={idx} className="h-64 rounded-2xl bg-pb-graymid border border-white/5 animate-pulse" />
+                ))}
+            </div>
+        )
+    }
+
+    const tournaments = data?.tournaments ?? []
+
+    if (tournaments.length === 0) {
+        return <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
+    }
+
+    return (
+        <div className="flex flex-col gap-4">
+            {tournaments.map((t: any) => (
+                <div key={t.overviewPage} className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
+                    <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-white/5">
+                        <span className="text-sm font-bold truncate">{t.tournament || t.overviewPage}</span>
+                        <span className="text-xs font-semibold text-white/40 shrink-0">
+                            {t.overall.games} Games · {t.champions.length} Champions
+                        </span>
+                    </div>
+
+                    <div className="overflow-x-auto">
+                        <div className="min-w-[900px]">
+                            <div className="flex items-center h-10 bg-pb-grayhover/60 text-[11px] font-extrabold uppercase text-white/60">
+                                <div className="w-[160px] shrink-0 px-3 flex items-center">Champion</div>
+                                {COLUMNS.map((col) => (
+                                    <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>{col.label}</div>
+                                ))}
+                            </div>
+
+                            {t.champions.map((champ: any, index: number) => {
+                                const icon = champIcon.get(String(champ.champion).toLowerCase())
+                                return (
+                                    <StatRow
+                                        key={champ.champion}
+                                        index={index}
+                                        variant="champion"
+                                        cells={averageCells(champ)}
+                                        label={(
+                                            <>
+                                                <div className="w-6 h-6 rounded-md overflow-hidden bg-pb-graydark border border-white/10 shrink-0">
+                                                    {icon
+                                                        ? <img referrerPolicy="no-referrer" src={icon} alt={champ.champion} className="w-full h-full object-cover" />
+                                                        : <div className="w-full h-full bg-white/5" />
+                                                    }
+                                                </div>
+                                                <span className="truncate text-white/90">{champ.champion}</span>
+                                            </>
+                                        )}
+                                    />
+                                )
+                            })}
+
+                            <StatRow variant="overall" cells={averageCells(t.overall)} label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>} />
+                            <StatRow variant="total" cells={totalCells(t.overall)} label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>} />
+                        </div>
+                    </div>
+                </div>
+            ))}
+        </div>
+    )
+}

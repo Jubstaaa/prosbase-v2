@@ -11,6 +11,7 @@ import { summonerRefreshWorker } from './workers/summoner-refresh.ts'
 import { seasonArchiveWorker } from './workers/season-archive.ts'
 import { streamStatusWorker } from './workers/stream-status.ts'
 import { startEsportsSyncLoop } from './workers/esports-sync.ts'
+import { startStatsSyncLoop } from './workers/stats-sync.ts'
 
 async function main() {
     console.log('Prosbase Worker v2.0.0 - Starting...')
@@ -49,6 +50,7 @@ async function main() {
     }
 
     startEsportsSyncLoop()
+    startStatsSyncLoop()
 
     console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)
 
