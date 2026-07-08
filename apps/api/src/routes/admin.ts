@@ -135,10 +135,11 @@ adminRoute.post('/login', async (c) => {
 
     const token = await createToken()
 
+    const isProduction = process.env.NODE_ENV === 'production'
     setCookie(c, 'admin_token', token, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'Lax',
+        secure: isProduction,
+        sameSite: isProduction ? 'None' : 'Lax',
         maxAge: 7 * 24 * 60 * 60,
         path: '/',
     })
@@ -147,7 +148,12 @@ adminRoute.post('/login', async (c) => {
 })
 
 adminRoute.post('/logout', (c) => {
-    deleteCookie(c, 'admin_token', { path: '/' })
+    const isProduction = process.env.NODE_ENV === 'production'
+    deleteCookie(c, 'admin_token', {
+        path: '/',
+        secure: isProduction,
+        sameSite: isProduction ? 'None' : 'Lax',
+    })
     return c.json({ success: true })
 })
 
