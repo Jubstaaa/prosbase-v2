@@ -5,7 +5,7 @@ import { cn, getRankImage, winRate, getPlayerImage, formatNumber, kdaRatio, csPe
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 
-import { MatchTeamSummary } from './match-team-summary.tsx'
+import { MatchSummary } from './match-team-summary.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
@@ -19,14 +19,13 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
     return (
         <div className="flex flex-col gap-6">
             {header}
+            <MatchSummary teams={teams} champions={champions} />
             {teams.map((team) => (
                 <TeamCard
                     key={team.teamId}
                     team={team}
-                    opponent={teams.find((t) => t.teamId !== team.teamId)}
                     mode={mode}
                     runes={runes}
-                    champions={champions}
                     maxDamage={maxDamage}
                     getChampById={getChampById}
                 />
@@ -35,18 +34,36 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
     )
 }
 
-function TeamCard({ team, opponent, mode, runes, champions, maxDamage, getChampById }: {
+function TeamCard({ team, mode, runes, maxDamage, getChampById }: {
     team: ScoreboardTeam
-    opponent?: ScoreboardTeam
     mode: 'live' | 'completed'
     runes: any[]
-    champions: Record<string, any>
     maxDamage: number
     getChampById: (key: number) => any
 }) {
+    const isBlue = team.teamId === 100
+
     return (
         <div className="bg-pb-graymid rounded-[32px] overflow-hidden border border-white/[0.02] shadow-2xl">
-            <MatchTeamSummary team={team} opponent={opponent} champions={champions} />
+            <div className={cn(
+                'flex items-center gap-2 px-4 lg:px-8 py-3 border-b',
+                isBlue ? 'bg-pb-blue/5 border-pb-blue/10' : 'bg-pb-red/5 border-pb-red/10',
+            )}>
+                <div className={cn(
+                    'px-3 lg:px-4 py-1 rounded-lg text-[11px] font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
+                    isBlue ? 'bg-pb-blue' : 'bg-pb-red',
+                )}>
+                    {isBlue ? 'Blue Team' : 'Red Team'}
+                </div>
+                {team.win !== undefined && (
+                    <span className={cn(
+                        'text-[10px] font-black uppercase tracking-widest italic',
+                        team.win ? 'text-pb-green' : 'text-pb-red',
+                    )}>
+                        {team.win ? 'Victory' : 'Lose'}
+                    </span>
+                )}
+            </div>
 
             <div className="hidden lg:block">
                 <table className="w-full text-left">
