@@ -183,6 +183,7 @@ export function Icon({ type, ...props }: IconProps) {
                 </svg>
             )
         case 'region':
+        case 'all-roles':
             return (
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" {...props}>
                     <path fillRule="evenodd" clipRule="evenodd" d="M10.3076 6.26922H6.26915V10.3077H10.3076V6.26922ZM13.1922 4.53845V13.1923H4.54646L2.23877 15.5H15.4999V2.23999L13.1922 4.53845Z" />

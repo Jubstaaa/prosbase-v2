@@ -8,6 +8,7 @@ import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RegionIcon } from '@/components/region-icon.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 
@@ -137,7 +138,7 @@ function OverviewSummaryCard({
                     <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.global?.roleCountry} />
                 </div>
                 <div className="grid grid-cols-1 lg:grid-cols-4 gap-2 uppercase text-xs font-bold w-full">
-                    <PlacementCard label={regionLabel} value={placements?.region?.overall} icon="region" />
+                    <PlacementCard label={regionLabel} value={placements?.region?.overall} regionCode={regionLabel} />
                     <PlacementCard label={roleLabel} value={placements?.region?.role} />
                     <PlacementCard label={countryLabel} value={placements?.region?.country} />
                     <PlacementCard label={`${roleLabel}/${countryLabel}`} value={placements?.region?.roleCountry} />
@@ -282,7 +283,7 @@ function RankRow({
     )
 }
 
-function PlacementCard({ label, value, showIcon = true, icon }: { label: string; value?: number | null; showIcon?: boolean; icon?: string }) {
+function PlacementCard({ label, value, showIcon = true, icon, regionCode }: { label: string; value?: number | null; showIcon?: boolean; icon?: string; regionCode?: string }) {
     const normalizedLabel = label.toLowerCase()
     const [rolePart, countryPart] = label.split('/')
     const isCountry = /^[A-Z]{2,3}$/.test(label)
@@ -293,8 +294,10 @@ function PlacementCard({ label, value, showIcon = true, icon }: { label: string;
     return (
         <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
             <div className="flex gap-1 items-center">
-                {icon ? (
-                    <Icon type={icon} className="w-4 h-4 text-white" />
+                {regionCode ? (
+                    <RegionIcon region={regionCode} className="w-5 h-5" />
+                ) : icon ? (
+                    <Icon type={icon} className="w-5 h-5 text-white" />
                 ) : showIcon && isRoleCountry ? (
                     <>
                         <RoleIcon role={rolePart} className="w-4 h-4 text-white" />
@@ -303,9 +306,12 @@ function PlacementCard({ label, value, showIcon = true, icon }: { label: string;
                 ) : showIcon && isRole ? (
                     <RoleIcon role={label} className="w-4 h-4 text-white" />
                 ) : showIcon && isCountry ? (
-                    <Flag code={label} className="!w-5 !h-3.5" />
+                    <>
+                        <Icon type="all-roles" className="w-4 h-4 text-white" />
+                        <Flag code={label} className="!w-5 !h-3.5" />
+                    </>
                 ) : showIcon && isRegion ? (
-                    <Icon type="leagues" className="w-4 h-4 text-white" />
+                    <Icon type="all-roles" className="w-4 h-4 text-white" />
                 ) : null}
                 <span>{label}</span>
                 <span className="font-medium">#{value ?? '-'}</span>

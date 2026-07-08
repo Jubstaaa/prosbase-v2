@@ -24,7 +24,9 @@ export function MatchSummary({ teams, champions }: MatchSummaryProps) {
 
     if (!blue) return null
 
+    // Live games have no post-game aggregate (kda/objectives/gold) — hide the whole summary there.
     const hasStats = teams.some((t) => t.objectives || t.players.some((p) => p.kda || p.goldEarned))
+    if (!hasStats) return null
 
     return (
         <div className="w-full flex p-3 flex-col justify-center items-start gap-2 rounded-xl bg-[#232323] text-[10px] lg:text-[13px] font-bold leading-none">
