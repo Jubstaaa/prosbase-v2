@@ -124,6 +124,7 @@ export function ProbuildsFeed({
                         placeholder="All Champions"
                         value={filters.championId ?? null}
                         onChange={(value) => handleFilterChange('championId', value)}
+                        startIcon={<Icon type="champions" className="w-[18px] h-[18px]" />}
                         className="min-w-[220px]"
                         loadOptions={async ({ search }) => {
                             const q = search.trim().toLowerCase()
@@ -158,6 +159,7 @@ export function ProbuildsFeed({
                     placeholder="Patch"
                     value={filters.patch ?? patches?.[0] ?? null}
                     onChange={(value) => handleFilterChange('patch', value)}
+                    startIcon={<Icon type="patch" className="w-[18px] h-[18px]" />}
                     className="min-w-[110px] max-w-[140px]"
                     loadOptions={async ({ search }) => {
                         const q = search.trim().toLowerCase()

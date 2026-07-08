@@ -23,6 +23,7 @@ interface AsyncSelectProps {
     } | AsyncSelectOption[]>
     multiple?: boolean
     limit?: number
+    startIcon?: React.ReactNode
     className?: string
     selectedOptions?: AsyncSelectOption[]
     renderOption?: (option: AsyncSelectOption, selected: boolean) => React.ReactNode
@@ -37,6 +38,7 @@ export function AsyncSelect({
     loadOptions,
     multiple = false,
     limit = 20,
+    startIcon,
     className,
     selectedOptions: selectedOptionsProp = [],
     renderOption,
@@ -180,6 +182,9 @@ export function AsyncSelect({
                 className="w-full min-h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white transition-colors hover:border-white/10"
             >
                 <div className="flex items-center gap-2">
+                    {startIcon && (
+                        <span className="flex-shrink-0 text-white/60">{startIcon}</span>
+                    )}
                     <div className="min-w-0 flex-1">
                         {selectedOptions.length === 0 ? (
                             <span className="text-white/50">{placeholder}</span>
