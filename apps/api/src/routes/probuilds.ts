@@ -6,10 +6,11 @@ export const probuildsRoute = new Hono()
 
 probuildsRoute.get('/', cache(60, (c) => {
     const q = c.req.query()
-    return `probuilds:${q.patch || 'cur'}:${q.championId || 'all'}:${q.playerSlug || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.cursor || 'first'}:${q.limit || '20'}`
+    return `probuilds:${q.patch || 'cur'}:${q.championId || 'all'}:${q.playerSlug || 'all'}:${q.rank || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.cursor || 'first'}:${q.limit || '20'}`
 }), async (c) => {
     const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
     const playerSlug = c.req.query('playerSlug') || undefined
+    const rank = c.req.query('rank') || undefined
     const role = c.req.query('role') || undefined
     const region = c.req.query('region') || undefined
     const cursor = c.req.query('cursor') || undefined
@@ -18,7 +19,7 @@ probuildsRoute.get('/', cache(60, (c) => {
     const patchParam = c.req.query('patch')
     const patch = patchParam === 'all' ? undefined : (patchParam || (await getCurrentPatch()) || undefined)
 
-    const result = await getProbuilds({ championId, playerSlug, role, region, patch, cursor, limit })
+    const result = await getProbuilds({ championId, playerSlug, rank, role, region, patch, cursor, limit })
     return c.json(result)
 })
 
