@@ -68,8 +68,9 @@ export const adminApi = {
         }).then(res => res.json()),
 
     me: () =>
-        fetch(`${API_URL}/admin/me`, {
+        fetch(`${API_URL}/admin/me?_=${Date.now()}`, {
             credentials: 'include',
+            cache: 'no-store',
         }).then(res => res.json()),
 
     fetchSummoner: (data: FetchSummonerData) =>
