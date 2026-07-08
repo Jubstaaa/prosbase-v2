@@ -159,11 +159,13 @@ export function LeaderboardPage() {
                             data: result.data.map((country: any) => ({
                                 value: country.code,
                                 label: country.name,
+                                imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                             })),
                         }
                         : (result as any[]).map((country: any) => ({
                             value: country.code,
                             label: country.name,
+                            imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                         }))
                 }}
                 renderOption={(option, selected) => (

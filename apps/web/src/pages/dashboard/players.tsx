@@ -5,7 +5,7 @@ import { useDebounce } from 'use-debounce'
 import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
 import {
     DashboardModal,
     DashboardSection,
@@ -76,7 +76,7 @@ function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
         teamOption: player.team ? {
             value: String(player.team.id),
             label: player.team.name,
-            imageUrl: player.team.logo,
+            imageUrl: getTeamLogo(player.team.logo),
         } : null,
         photo: player.photo ?? '',
         nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
@@ -394,7 +394,7 @@ export function DashboardPlayersPage() {
                                     data: (result?.data ?? []).map((team: any) => ({
                                         value: String(team.id),
                                         label: team.name,
-                                        imageUrl: team.logo,
+                                        imageUrl: getTeamLogo(team.logo),
                                     })),
                                     meta: {
                                         page: result?.pagination?.page ?? page,
@@ -485,12 +485,14 @@ export function DashboardPlayersPage() {
                                         value: country.code,
                                         label: country.name,
                                         subtitle: country.code,
+                                        imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                                     })),
                                 }
                                 : (result as any[]).map((country: any) => ({
                                     value: country.code,
                                     label: country.name,
                                     subtitle: country.code,
+                                    imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                                 }))
                         }}
                     />
@@ -590,7 +592,7 @@ export function DashboardPlayersPage() {
                                 value: String(player.id),
                                 label: player.rosterName,
                                 subtitle: player.team?.name ?? player.slug,
-                                imageUrl: player.photo,
+                                imageUrl: getPlayerImage(player.photo),
                             }))
                         }}
                     />
