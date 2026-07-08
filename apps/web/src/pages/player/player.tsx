@@ -46,7 +46,6 @@ export function PlayerPage() {
 
     const visibleTabs = TABS.filter((tab) => {
         if (!hasSummoners) return tab.id === 'overview' && hasStream
-        if (tab.id === 'live-game') return !!liveGame
         return true
     })
 
@@ -59,6 +58,18 @@ export function PlayerPage() {
                     {visibleTabs.length > 0 && (
                         <div className="w-full lg:w-fit flex flex-col lg:flex-row bg-pb-graymid rounded-xl p-1">
                             {visibleTabs.map((tab) => {
+                                if (tab.id === 'live-game' && !liveGame) {
+                                    return (
+                                        <div
+                                            key={tab.id}
+                                            aria-disabled="true"
+                                            className="px-4 min-w-20 h-10 text-sm gap-2 rounded-lg flex items-center justify-center font-semibold text-white/25 cursor-not-allowed select-none"
+                                        >
+                                            <Icon type="streams" className="w-4 h-4" />
+                                            {tab.label}
+                                        </div>
+                                    )
+                                }
                                 const to = tab.id === 'overview' ? `/player/${slug}` : `/player/${slug}/${tab.id === 'live-game' ? 'live' : tab.id}`
                                 return (
                                     <NavLink
