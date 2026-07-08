@@ -30,6 +30,14 @@ async function parseJsonBody<T>(c: Context): Promise<T | null> {
 }
 
 export const adminRoute = new Hono()
+
+// Admin responses are per-user and auth-sensitive: never cache them (Cloudflare/proxies included).
+adminRoute.use('*', async (c, next) => {
+    await next()
+    c.header('Cache-Control', 'no-store, no-cache, must-revalidate, private')
+    c.header('Pragma', 'no-cache')
+})
+
 const spacesBucket = process.env.DO_SPACES_BUCKET
 const spacesRegion = process.env.DO_SPACES_REGION
 const spacesEndpoint = process.env.DO_SPACES_ENDPOINT
@@ -135,11 +143,10 @@ adminRoute.post('/login', async (c) => {
 
     const token = await createToken()
 
-    const isProduction = process.env.NODE_ENV === 'production'
     setCookie(c, 'admin_token', token, {
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'None' : 'Lax',
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'Lax',
         maxAge: 7 * 24 * 60 * 60,
         path: '/',
     })
