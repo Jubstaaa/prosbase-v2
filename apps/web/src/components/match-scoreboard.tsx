@@ -5,6 +5,7 @@ import { cn, getRankImage, winRate, getPlayerImage, formatNumber, kdaRatio, csPe
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 
+import { MatchTeamSummary } from './match-team-summary.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
@@ -22,8 +23,10 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
                 <TeamCard
                     key={team.teamId}
                     team={team}
+                    opponent={teams.find((t) => t.teamId !== team.teamId)}
                     mode={mode}
                     runes={runes}
+                    champions={champions}
                     maxDamage={maxDamage}
                     getChampById={getChampById}
                 />
@@ -32,79 +35,18 @@ export function MatchScoreboard({ teams, mode, champions, runes, header }: Match
     )
 }
 
-function TeamCard({ team, mode, runes, maxDamage, getChampById }: {
+function TeamCard({ team, opponent, mode, runes, champions, maxDamage, getChampById }: {
     team: ScoreboardTeam
+    opponent?: ScoreboardTeam
     mode: 'live' | 'completed'
     runes: any[]
+    champions: Record<string, any>
     maxDamage: number
     getChampById: (key: number) => any
 }) {
-    const isBlue = team.teamId === 100 || team.teamId === 200
-    const isBlueTeam = team.teamId === 200
-
     return (
         <div className="bg-pb-graymid rounded-[32px] overflow-hidden border border-white/[0.02] shadow-2xl">
-            <div className={cn(
-                'h-14 px-4 lg:px-8 flex items-center justify-between',
-                isBlueTeam ? 'bg-pb-blue/5 border-b border-pb-blue/10' : 'bg-pb-red/5 border-b border-pb-red/10',
-            )}>
-                <div className="flex items-center gap-4 lg:gap-6">
-                    <div className="flex items-center gap-2">
-                        <div className={cn(
-                            'px-3 lg:px-4 py-1 rounded-lg text-[11px] font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
-                            isBlueTeam ? 'bg-pb-blue' : 'bg-pb-red',
-                        )}>
-                            {isBlueTeam ? 'Blue' : 'Red'}
-                        </div>
-                        {mode === 'completed' && team.win !== undefined && (
-                            <span className={cn(
-                                'text-[10px] font-black uppercase tracking-widest italic',
-                                team.win ? 'text-pb-green' : 'text-pb-red',
-                            )}>
-                                {team.win ? 'Victory' : 'Defeat'}
-                            </span>
-                        )}
-                    </div>
-
-                    {team.bans && team.bans.length > 0 && (
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-[9px] font-black text-white/20 uppercase tracking-widest mr-1 italic hidden lg:inline">Bans:</span>
-                            {team.bans.filter((b) => b.championId > 0).map((b, i) => {
-                                const champ = getChampById(b.championId)
-                                return (
-                                    <div key={i} className="w-6 h-6 lg:w-7 lg:h-7 rounded-md border border-white/5 overflow-hidden grayscale opacity-40 hover:opacity-100 transition-all cursor-help shadow-md">
-                                        {champ
-                                            ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover" alt="" />
-                                            : <div className="w-full h-full bg-white/5" />
-                                        }
-                                    </div>
-                                )
-                            })}
-                        </div>
-                    )}
-                </div>
-
-                {mode === 'completed' && team.objectives && (
-                    <div className="flex items-center gap-2.5 text-[10px] text-white/50">
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="tower" className="w-3 h-3" />
-                            {team.objectives.towerKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="dragon" className="w-3 h-3" />
-                            {team.objectives.dragonKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="baron" className="w-3 h-3" />
-                            {team.objectives.baronKills ?? 0}
-                        </span>
-                        <span className="flex items-center gap-0.5">
-                            <Icon type="inhibitor" className="w-3 h-3" />
-                            {team.objectives.inhibitorKills ?? 0}
-                        </span>
-                    </div>
-                )}
-            </div>
+            <MatchTeamSummary team={team} opponent={opponent} champions={champions} />
 
             <div className="hidden lg:block">
                 <table className="w-full text-left">
