@@ -471,7 +471,19 @@ export async function getPlayers(filters: any) {
         conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
     }
     if (filters.search) {
-        conditions.push(sql`${players.rosterName} ILIKE ${'%' + filters.search + '%'}`)
+        const term = String(filters.search).trim()
+        const hashIndex = term.indexOf('#')
+        const namePart = hashIndex === -1 ? term : term.slice(0, hashIndex).trim()
+        const tagPart = hashIndex === -1 ? '' : term.slice(hashIndex + 1).trim()
+        const like = '%' + namePart + '%'
+        const summonerWhere = tagPart
+            ? sql`${summoners.gameName} ILIKE ${like} AND ${summoners.tagLine} ILIKE ${'%' + tagPart + '%'}`
+            : sql`${summoners.gameName} ILIKE ${like}`
+        const searchCond = or(
+            sql`${players.rosterName} ILIKE ${like}`,
+            inArray(players.id, db.select({ pid: summoners.playerId }).from(summoners).where(summonerWhere)),
+        )
+        if (searchCond) conditions.push(searchCond)
     }
     if (cursor) {
         const keyset = or(
