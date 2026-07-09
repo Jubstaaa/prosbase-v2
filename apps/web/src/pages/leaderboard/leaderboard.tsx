@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { cn, getTeamLogo } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -26,6 +27,8 @@ export function LeaderboardPage() {
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<string[]>([])
     const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
     const [hasTeam, setHasTeam] = useState<string | null>(null)
+    const [search, setSearch] = useState('')
+    const [debouncedSearch] = useDebounce(search, 700)
 
     const handleRegionToggle = useCallback((code: string) => {
         setSelectedRegions(prev =>
@@ -47,8 +50,9 @@ export function LeaderboardPage() {
         if (selectedLeagueIds.length > 0) f.league = selectedLeagueIds
         if (selectedTeamIds.length > 0) f.team = selectedTeamIds
         if (hasTeam) f.hasTeam = hasTeam
+        if (debouncedSearch) f.search = debouncedSearch
         return f
-    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
+    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, debouncedSearch])
 
     const {
         data,
@@ -142,6 +146,14 @@ export function LeaderboardPage() {
                         No Team
                     </button>
                 </div>
+
+                <input
+                    type="text"
+                    placeholder="Search player"
+                    className="flex-1 min-w-0 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                />
             </div>
 
             <AsyncSelect
