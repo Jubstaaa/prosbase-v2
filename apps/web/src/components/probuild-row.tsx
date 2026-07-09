@@ -95,8 +95,8 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
 
                 <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
                     <span className="hidden md:inline text-[10px] font-bold text-brand-500">{build.region}</span>
-                    {build.gameDurationSeconds != null && (
-                        <span className="text-[10px] text-white/30 tabular-nums">{formatDuration(build.gameDurationSeconds)}</span>
+                    {build.gameDurationMinutes != null && (
+                        <span className="text-[10px] text-white/30 tabular-nums">{formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}</span>
                     )}
                     <span className="text-[10px] text-white/30">{timeAgo(build.gameStartTime)}</span>
                     <Icon
@@ -137,9 +137,13 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
 
     const scoreboardTeams = useMemo<ScoreboardTeam[]>(() => {
         if (!data?.teams) return []
+        const durationSeconds = data.gameDurationMinutes != null
+            ? data.gameDurationMinutes * 60 + (data.gameDurationSeconds ?? 0)
+            : undefined
         return data.teams.map((team: any) => ({
             teamId: team.teamId,
             win: team.win,
+            durationSeconds,
             objectives: team.objectives ? {
                 towerKills: team.objectives.towerKills,
                 dragonKills: team.objectives.dragonKills,

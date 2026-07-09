@@ -43,6 +43,7 @@ export async function getProbuilds(filters: any) {
                 matchId: matchList.matchId,
                 matchListId: matchList.id,
                 matchInfoId: matchInfo.id,
+                gameDurationMinutes: matchList.gameDurationMinutes,
                 gameDurationSeconds: matchList.gameDurationSeconds,
                 gameStartTime: matchList.gameStartTime,
                 gameVersion: matchList.gameVersion,
@@ -230,6 +231,7 @@ export async function getProbuildDetail(matchId: string) {
 
     return {
         matchId: match.matchId,
+        gameDurationMinutes: match.gameDurationMinutes,
         gameDurationSeconds: match.gameDurationSeconds,
         gameVersion: match.gameVersion,
         teams: [
