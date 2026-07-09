@@ -1,5 +1,69 @@
 # Changelog
 
+## [0.1.11](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.10...desktop-v0.1.11) (2026-07-09)
+
+### Features
+
+* add /pentakills static meta and sitemap entry ([00760f6](https://github.com/Jubstaaa/prosbase-v2/commit/00760f6a5a09bb31e5f593a71a9a95a8b822f357))
+* **api:** add meta resolution service ([931aeb2](https://github.com/Jubstaaa/prosbase-v2/commit/931aeb299514f26c194d69f4855908a69011270f))
+* **api:** add per-tab player meta templates ([8482e01](https://github.com/Jubstaaa/prosbase-v2/commit/8482e01795e0f7a121842ad7ec980a5ff37df696))
+* **api:** add public pentakill videos endpoint with player filter ([8e9bcbf](https://github.com/Jubstaaa/prosbase-v2/commit/8e9bcbfa417da98496748e5b87a12732866abd8d))
+* **api:** add pure route-meta templates ([02d1495](https://github.com/Jubstaaa/prosbase-v2/commit/02d1495b197c6f9b1b86c132a6a7a5cc90186762))
+* **api:** expose GET /api/meta endpoint ([8bf58cb](https://github.com/Jubstaaa/prosbase-v2/commit/8bf58cbae44fb2cde5a1ace07b0283f6ec90447c))
+* **api:** resolve per-tab player meta with selective noindex ([e2811bb](https://github.com/Jubstaaa/prosbase-v2/commit/e2811bb8baa7a5db205a1cc94c26be52bb6650a2))
+* expose herald/void-grub objectives and player gold to scoreboard ([f40c02c](https://github.com/Jubstaaa/prosbase-v2/commit/f40c02c8be2e212a82d9acc39c48126a284c74fc))
+* **leaderboard:** add player search input ([dd7e0ee](https://github.com/Jubstaaa/prosbase-v2/commit/dd7e0ee8befb380d891b72f975ac6da9f7f57a0a))
+* **leaderboard:** replace player search with select that navigates to player page ([152eb05](https://github.com/Jubstaaa/prosbase-v2/commit/152eb05f5424c28858cb39f69491ba92075d44f1))
+* **leaderboard:** show region crest icons instead of region codes ([83a6d45](https://github.com/Jubstaaa/prosbase-v2/commit/83a6d4587dea301826f92f5d909676a941f6ea90))
+* **player-stats:** add career and per-year sub-tabs ([26b0399](https://github.com/Jubstaaa/prosbase-v2/commit/26b0399a75ad1bae82d81e9f80c717c89c0448d4))
+* **probuilds:** add player and rank filters ([133c550](https://github.com/Jubstaaa/prosbase-v2/commit/133c550e2dd7b851b268e38b3448e22162e2a102))
+* **probuilds:** show game duration in match row and summary ([ecf57a5](https://github.com/Jubstaaa/prosbase-v2/commit/ecf57a580baa4c98bae330e0085b601eea3e75ba))
+* **probuilds:** tier-threshold rank filter and wrapping filter bar ([862301e](https://github.com/Jubstaaa/prosbase-v2/commit/862301e44619daae26007d538a8229a5562d50bb))
+* **search:** match players by roster name or summoner gameName[#tag](https://github.com/Jubstaaa/prosbase-v2/issues/tag) ([b62fd09](https://github.com/Jubstaaa/prosbase-v2/commit/b62fd09a97926cde7d88a3a27784473f43b650ee))
+* **stats:** add player stats tab to sitemap and SSR meta ([aa3f06d](https://github.com/Jubstaaa/prosbase-v2/commit/aa3f06d0a47331ea3d734f04faf0905dff3765d5))
+* **stats:** sync Leaguepedia scoreboard stats and add player Stats tab ([075b4f0](https://github.com/Jubstaaa/prosbase-v2/commit/075b4f01c65c211ca02c355830d11dbdfa8cc7cf))
+* **types:** add RouteMeta interface ([2a0b3a5](https://github.com/Jubstaaa/prosbase-v2/commit/2a0b3a58760bd4324d236b35d4e03f879cc56b0e))
+* **web:** add Cloudflare Worker for edge meta injection ([d8deaee](https://github.com/Jubstaaa/prosbase-v2/commit/d8deaee6a729c9fcc628bc6039b71f0b778cde87))
+* **web:** add global Pentakills page with player filter and sidebar nav ([c574dca](https://github.com/Jubstaaa/prosbase-v2/commit/c574dca0ba889e57f55e9d21f661325426708164))
+* **web:** add league column to leaderboard ([35b2b41](https://github.com/Jubstaaa/prosbase-v2/commit/35b2b414442b47e41f7493b0b527f8fd7e3b051e))
+* **web:** add LoadMore and Pagination components ([69bb499](https://github.com/Jubstaaa/prosbase-v2/commit/69bb499d667d1c712327cbd416f693f7f9aa6904))
+* **web:** add option icons to all selects (flags, logos, champions, players) ([5ad8fd1](https://github.com/Jubstaaa/prosbase-v2/commit/5ad8fd12a1a7222ce54bf2a797bb7853799e9a6e))
+* **web:** add placeholder OpenGraph images ([480e4aa](https://github.com/Jubstaaa/prosbase-v2/commit/480e4aa79a8b89de04e48b46cede9d44bc64172f))
+* **web:** add start icons to select triggers across filters ([8af9223](https://github.com/Jubstaaa/prosbase-v2/commit/8af92236f9981abee6200785b6ca6729554cbc27))
+* **web:** add world/region icons to placement cards ([22ae802](https://github.com/Jubstaaa/prosbase-v2/commit/22ae802d345f9b0eab985e86b0903fac0118af61))
+* **web:** DMG bar and stat icons on probuild scoreboard rows ([8e15faa](https://github.com/Jubstaaa/prosbase-v2/commit/8e15faac5b2dde097495579ef97c4f743bfaafaa))
+* **web:** emit indexable player tab sub-routes in sitemap ([60e319c](https://github.com/Jubstaaa/prosbase-v2/commit/60e319c93eb9e9c3b20ad9172ef28331902fc16d))
+* **web:** Load More on probuilds feed; remove unused useInfiniteScroll hook ([63cee10](https://github.com/Jubstaaa/prosbase-v2/commit/63cee10cfd3307ebb8f4e883bb59f7be88b65d03))
+* **web:** make build/summary tabs full-width ([6a59158](https://github.com/Jubstaaa/prosbase-v2/commit/6a59158526e9f7a71c1dbebdbf85627fa4dc10c5))
+* **web:** numbered pagination for dashboard list pages ([9dea31a](https://github.com/Jubstaaa/prosbase-v2/commit/9dea31a802e1830520ab0c670c8d25ec91cfb0b5))
+* **web:** player tabs as nested routes with link tab bar ([6e9f7c5](https://github.com/Jubstaaa/prosbase-v2/commit/6e9f7c51f4b6bf88bfac6ef01dc9dc65f240a83d))
+* **web:** render option imageUrl icon in AsyncSelect trigger ([a0f0188](https://github.com/Jubstaaa/prosbase-v2/commit/a0f018823145f23e1b534860faad1bff9a48b1bd))
+* **web:** replace scroll-triggered loading with Load More on public pages ([36dcd46](https://github.com/Jubstaaa/prosbase-v2/commit/36dcd46fd02ce1ff59f246f875a95fccaea1e4ae))
+* **web:** shared team overview block on probuild scoreboard ([a8381ca](https://github.com/Jubstaaa/prosbase-v2/commit/a8381ca522125b3ec811016220039dbc27448513))
+* **web:** show champion class icon on list + class/abilities on detail ([8ff8b91](https://github.com/Jubstaaa/prosbase-v2/commit/8ff8b918a196c0667ffea7a0c8322b6df7088820))
+* **web:** show region crests in probuilds, ghosts and live-game filters ([5b3c9cc](https://github.com/Jubstaaa/prosbase-v2/commit/5b3c9cc2537bdefc966398510817052f54f486ac))
+* **web:** single combined match summary above scoreboard ([16e5f05](https://github.com/Jubstaaa/prosbase-v2/commit/16e5f055d3d77f1cdf46d8a503788c36455547fc))
+* **web:** update head meta on SPA navigation via /api/meta ([66a38ae](https://github.com/Jubstaaa/prosbase-v2/commit/66a38aec8a1f5574e0c575fe8f5a206d3a29c8dc))
+
+### Bug Fixes
+
+* **admin:** cache-bust admin me request to bypass stale CDN cache ([6a9fcef](https://github.com/Jubstaaa/prosbase-v2/commit/6a9fceffcd338b0aa90274799bf33f3ca15a73c7))
+* **admin:** send no-store on all admin responses to stop CDN caching auth state ([5a9be36](https://github.com/Jubstaaa/prosbase-v2/commit/5a9be3608ae84ade5ccfe82b884b547bd8e976b5))
+* **admin:** use SameSite=None Secure cookie in production for cross-site auth ([6ba1eb4](https://github.com/Jubstaaa/prosbase-v2/commit/6ba1eb4586cce69825e7565192984975d93e9948))
+* **api:** guard nullable team/league name in meta loaders ([cac9c94](https://github.com/Jubstaaa/prosbase-v2/commit/cac9c942e1129d43c9f261249cab3bee14c2b9de))
+* **dashboard:** update auth cache on login so guard redirects to dashboard ([c0b4eff](https://github.com/Jubstaaa/prosbase-v2/commit/c0b4effeb210ce5f76abad5841803389feecaba6))
+* index player pentakills only when summoners present too ([a714e6d](https://github.com/Jubstaaa/prosbase-v2/commit/a714e6d68b704007b8fd93b7cd13d8af54a56bea))
+* **probuilds:** correct game duration using minutes + seconds remainder ([f70dd13](https://github.com/Jubstaaa/prosbase-v2/commit/f70dd130912e2bdd642a049b4eda56981b424126))
+* **stats:** backfill full esports history (no start-date floor) ([1827b51](https://github.com/Jubstaaa/prosbase-v2/commit/1827b5188397798fec99cf30ac089620a7ad3b5b))
+* **web:** always show Live Game tab, disabled when player not in a live game ([199bb00](https://github.com/Jubstaaa/prosbase-v2/commit/199bb00d9686f53f58631efaa18ccff4ad581c1b))
+* **web:** place gold next to center bar in match summary ([5a66841](https://github.com/Jubstaaa/prosbase-v2/commit/5a668418c161bcab4de0e6c764ecf9f6595b51dc))
+* **web:** region crest + all-roles placement icons, hide summary in live game ([dd89578](https://github.com/Jubstaaa/prosbase-v2/commit/dd8957874ef68f397255d30aada52430c1399337))
+* **web:** use official Prosbase brand logo ([cce2f79](https://github.com/Jubstaaa/prosbase-v2/commit/cce2f79bb9a8ef6c8efdca713639efaabc238165))
+
+### Performance Improvements
+
+* **web:** lazy-load pentakill iframes; drop duplicate empty-state heading ([6d5f59d](https://github.com/Jubstaaa/prosbase-v2/commit/6d5f59d1615e2eac14ab7e7e4f17965887094f31))
+
 ## [0.1.8](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.7...desktop-v0.1.8) (2026-04-02)
 
 ### Features
