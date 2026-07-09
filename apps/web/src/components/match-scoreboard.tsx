@@ -269,9 +269,9 @@ function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getCham
                             <div className="flex flex-col items-center gap-0.5">
                                 <span className="text-xs font-bold tabular-nums">
                                     {p.kda.kills}
-                                    <span className="text-white/25">/</span>
+                                    <span className="text-pb-red/40">/</span>
                                     <span className="text-pb-red">{p.kda.deaths}</span>
-                                    <span className="text-white/25">/</span>
+                                    <span className="text-pb-red/40">/</span>
                                     {p.kda.assists}
                                 </span>
                                 <span className="text-[10px] font-medium text-white/35 tabular-nums">
@@ -291,7 +291,10 @@ function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getCham
                         </div>
                     </td>
                     <td className="px-4 py-4 text-center">
-                        <DamageBar damage={p.damage ?? 0} maxDamage={maxDamage} />
+                        <div className="flex flex-col items-center gap-0.5">
+                            <DamageBar damage={p.damage ?? 0} maxDamage={maxDamage} />
+                            <span className="text-[10px] font-medium text-white/35 tabular-nums">DMG</span>
+                        </div>
                     </td>
                     <td className="px-4 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
