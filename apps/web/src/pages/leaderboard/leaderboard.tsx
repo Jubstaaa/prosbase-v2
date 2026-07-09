@@ -1,8 +1,8 @@
 import { useState, useMemo, useCallback } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { cn, getTeamLogo } from '@/lib/utils.ts'
+import { cn, getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -27,8 +27,7 @@ export function LeaderboardPage() {
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<string[]>([])
     const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
     const [hasTeam, setHasTeam] = useState<string | null>(null)
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
+    const navigate = useNavigate()
 
     const handleRegionToggle = useCallback((code: string) => {
         setSelectedRegions(prev =>
@@ -50,9 +49,8 @@ export function LeaderboardPage() {
         if (selectedLeagueIds.length > 0) f.league = selectedLeagueIds
         if (selectedTeamIds.length > 0) f.team = selectedTeamIds
         if (hasTeam) f.hasTeam = hasTeam
-        if (debouncedSearch) f.search = debouncedSearch
         return f
-    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, debouncedSearch])
+    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
 
     const {
         data,
@@ -147,12 +145,27 @@ export function LeaderboardPage() {
                     </button>
                 </div>
 
-                <input
-                    type="text"
-                    placeholder="Search player"
-                    className="flex-1 min-w-0 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                <AsyncSelect
+                    queryKey="leaderboard-players"
+                    placeholder="Select player"
+                    value={null}
+                    onChange={(value) => {
+                        if (value && !Array.isArray(value)) navigate(`/player/${value}`)
+                    }}
+                    startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
+                    className="flex-1 min-w-0"
+                    loadOptions={async ({ search, limit }) => {
+                        const result = await api.players({ search, limit })
+                        return {
+                            data: (result?.data ?? []).map((player: any) => ({
+                                value: player.slug,
+                                label: player.rosterName,
+                                subtitle: player.team?.name ?? null,
+                                imageUrl: getPlayerImage(player.photo),
+                            })),
+                            meta: { hasNextPage: false },
+                        }
+                    }}
                 />
             </div>
 
