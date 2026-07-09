@@ -67,6 +67,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
             value: entry.code,
             label: entry.code,
             subtitle: entry.name,
+            imageUrl: `/regions/${String(entry.code).toUpperCase()}.svg`,
         })),
         [regions],
     )

@@ -7,6 +7,7 @@ import { getRankImage, formatRank } from '@/lib/utils.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { RegionIcon } from '@/components/region-icon.tsx'
 import { cn } from '@/lib/utils.ts'
 import { GhostIcon } from '@/components/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
@@ -77,7 +78,7 @@ export function GhostsPage() {
                             region === r.code && 'text-brand-500 !opacity-100',
                         )}
                     >
-                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
+                        <RegionIcon region={r.code} className="h-5 w-5" />
                         {r.code}
                     </button>
                 ))}
@@ -170,9 +171,9 @@ function Ghost({ item }: { item: any }) {
                         </span>
                     </div>
                 </div>
-                <span className="text-[10px] font-bold text-brand-500 flex-shrink-0">
-                    {item.region?.code?.toUpperCase()}
-                </span>
+                {item.region?.code && (
+                    <RegionIcon region={item.region.code} className="h-5 w-5 flex-shrink-0" />
+                )}
             </div>
 
             <div className="flex pt-3 items-center z-10 gap-3">

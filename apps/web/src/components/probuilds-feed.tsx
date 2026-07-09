@@ -8,6 +8,7 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RegionIcon } from '@/components/region-icon.tsx'
 import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
@@ -124,7 +125,7 @@ export function ProbuildsFeed({
                             filters.region === region.code && 'text-brand-500 !opacity-100',
                         )}
                     >
-                        <span className="text-sm font-bold leading-5">{region.code.substring(0, 2)}</span>
+                        <RegionIcon region={region.code} className="h-5 w-5" />
                         {region.code}
                     </button>
                 ))}
