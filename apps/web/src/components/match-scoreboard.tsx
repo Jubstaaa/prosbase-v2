@@ -269,9 +269,9 @@ function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getCham
                             <div className="flex flex-col items-center gap-0.5">
                                 <span className="text-xs font-bold tabular-nums">
                                     {p.kda.kills}
-                                    <span className="text-pb-red/40">/</span>
-                                    <span className="text-pb-red">{p.kda.deaths}</span>
-                                    <span className="text-pb-red/40">/</span>
+                                    <span className="text-pb-red">/</span>
+                                    {p.kda.deaths}
+                                    <span className="text-pb-red">/</span>
                                     {p.kda.assists}
                                 </span>
                                 <span className="text-[10px] font-medium text-white/35 tabular-nums">
@@ -283,11 +283,13 @@ function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getCham
                     <td className="px-4 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
                             <span className="text-xs tabular-nums text-white/70">{p.cs ?? 0}</span>
-                            {durationSeconds !== undefined && (
-                                <span className="text-[10px] font-medium text-white/35 tabular-nums">
-                                    {csPerMin(p.cs ?? 0, durationSeconds)}/m
-                                </span>
-                            )}
+                            {durationSeconds !== undefined
+                                ? (
+                                    <span className="text-[10px] font-medium text-white/35 tabular-nums">
+                                        {csPerMin(p.cs ?? 0, durationSeconds)}/m
+                                    </span>
+                                )
+                                : <span className="text-[10px] font-medium text-white/35 tabular-nums">CS</span>}
                         </div>
                     </td>
                     <td className="px-4 py-4 text-center">
@@ -299,11 +301,13 @@ function PlayerRow({ player: p, mode, runes, maxDamage, durationSeconds, getCham
                     <td className="px-4 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
                             <span className="text-xs tabular-nums text-white/70">{p.visionScore ?? 0}</span>
-                            {(p.wardsPlaced !== undefined || p.wardsKilled !== undefined) && (
-                                <span className="text-[10px] font-medium text-white/35 tabular-nums">
-                                    {p.wardsPlaced ?? 0}/{p.wardsKilled ?? 0}
-                                </span>
-                            )}
+                            {(p.wardsPlaced !== undefined || p.wardsKilled !== undefined)
+                                ? (
+                                    <span className="text-[10px] font-medium text-white/35 tabular-nums">
+                                        {p.wardsPlaced ?? 0}/{p.wardsKilled ?? 0}
+                                    </span>
+                                )
+                                : <span className="text-[10px] font-medium text-white/35 tabular-nums">VS</span>}
                         </div>
                     </td>
                     <td className="px-4 py-4">
