@@ -48,4 +48,4 @@ export const TEAM_COLORS = {
 
 export const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
-export const SITE_URL = 'https://beta.prosbase.com'
+export const SITE_URL = 'https://prosbase.com'

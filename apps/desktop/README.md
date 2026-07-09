@@ -48,7 +48,7 @@ Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
 Add a **Browser Source** in OBS with this URL:
 
 ```
-https://beta.prosbase.com/stream-overlay?key=YOUR_OVERLAY_KEY
+https://prosbase.com/stream-overlay?key=YOUR_OVERLAY_KEY
 ```
 
 **Settings:**

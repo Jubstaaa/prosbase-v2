@@ -17,7 +17,7 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            api_url: "https://beta.prosbase.com".to_string(),
+            api_url: "https://prosbase.com".to_string(),
             twitch_channel: String::new(),
             twitch_oauth: String::new(),
             twitch_client_id: String::new(),

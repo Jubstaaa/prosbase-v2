@@ -237,7 +237,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
         <div className="w-full h-screen flex flex-col justify-end text-[#fafafa] overflow-hidden" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1, background: 'transparent' }}>
             <div className="flex w-full h-[246px] border-y-4 border-[#8236E1] rounded-t-lg">
                 <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
-                    <img src="https://cdn.prosbase.com/web/Logo_beta.svg" alt="" className="w-40 h-auto object-contain" />
+                    <img src="https://cdn.prosbase.com/web/Logo.svg" alt="" className="w-40 h-auto object-contain" />
                 </div>
                 <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-hidden">
                     {blueTeam.filter((p: any) => p.isKnown).length > 0
