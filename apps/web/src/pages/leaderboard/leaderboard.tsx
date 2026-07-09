@@ -4,6 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { cn, getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RegionIcon } from '@/components/region-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -102,7 +103,7 @@ export function LeaderboardPage() {
                             selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100'
                         )}
                     >
-                        <span className="text-sm font-bold leading-5">{r.code.substring(0, 2)}</span>
+                        <RegionIcon region={r.code} className="h-5 w-5" />
                         {r.code}
                     </button>
                 ))}

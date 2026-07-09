@@ -3,6 +3,7 @@ import { cn } from '@/lib/utils.ts'
 import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RegionIcon } from '@/components/region-icon.tsx'
 
 export function LeaderboardPlayerColumn({ player }: { player: any }) {
     if (!player) return null
@@ -115,8 +116,10 @@ export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = f
             </div>
             {showStats && (
                 <>
-                    <div className="w-[80px] shrink-0 hidden lg:flex px-4">
-                        <span className="text-xs font-bold text-white/60">{row.region?.code ?? '-'}</span>
+                    <div className="w-[80px] shrink-0 hidden lg:flex px-4 items-center">
+                        {row.region?.code
+                            ? <RegionIcon region={row.region.code} className="h-6 w-6" />
+                            : <span className="text-xs font-bold text-white/60">-</span>}
                     </div>
                     <div className="w-[150px] shrink-0 hidden lg:flex px-4">
                         <LeaderboardRatingColumn summoner={row} />
