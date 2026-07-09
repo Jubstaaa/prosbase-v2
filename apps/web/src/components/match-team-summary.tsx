@@ -1,5 +1,5 @@
 import { getChampionIcon } from '@/lib/ddragon.ts'
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn, formatNumber, formatDuration } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 
 import type { ScoreboardTeam } from './match-scoreboard.types.ts'
@@ -28,8 +28,16 @@ export function MatchSummary({ teams, champions }: MatchSummaryProps) {
     const hasStats = teams.some((t) => t.objectives || t.players.some((p) => p.kda || p.goldEarned))
     if (!hasStats) return null
 
+    const durationSeconds = blue?.durationSeconds ?? red?.durationSeconds
+
     return (
         <div className="w-full flex p-3 flex-col justify-center items-start gap-2 rounded-xl bg-[#232323] text-[10px] lg:text-[13px] font-bold leading-none">
+            {durationSeconds != null && (
+                <div className="w-full flex justify-center items-center gap-1 text-white/45 tabular-nums">
+                    <Icon type="clock" className="w-3.5 h-3.5" />
+                    {formatDuration(durationSeconds)}
+                </div>
+            )}
             <div className="w-full grid grid-cols-2">
                 <TeamSide team={blue} champions={champions} isBlue hasStats={hasStats} />
                 {red && <TeamSide team={red} champions={champions} isBlue={false} hasStats={hasStats} />}
