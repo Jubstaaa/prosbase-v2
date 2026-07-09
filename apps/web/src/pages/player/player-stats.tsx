@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
@@ -100,8 +100,64 @@ function StatRow({ label, cells, index, variant }: { label: React.ReactNode; cel
     )
 }
 
+function StatTable({ title, champions, overall, champIcon }: {
+    title: string
+    champions: any[]
+    overall: any
+    champIcon: Map<string, string>
+}) {
+    return (
+        <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
+            <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-white/5">
+                <span className="text-sm font-bold truncate">{title}</span>
+                <span className="text-xs font-semibold text-white/40 shrink-0">
+                    {overall.games} Games · {champions.length} Champions
+                </span>
+            </div>
+
+            <div className="overflow-x-auto">
+                <div className="min-w-[900px]">
+                    <div className="flex items-center h-10 bg-pb-grayhover/60 text-[11px] font-extrabold uppercase text-white/60">
+                        <div className="w-[160px] shrink-0 px-3 flex items-center">Champion</div>
+                        {COLUMNS.map((col) => (
+                            <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>{col.label}</div>
+                        ))}
+                    </div>
+
+                    {champions.map((champ: any, index: number) => {
+                        const icon = champIcon.get(String(champ.champion).toLowerCase())
+                        return (
+                            <StatRow
+                                key={champ.champion}
+                                index={index}
+                                variant="champion"
+                                cells={averageCells(champ)}
+                                label={(
+                                    <>
+                                        <div className="w-6 h-6 rounded-md overflow-hidden bg-pb-graydark border border-white/10 shrink-0">
+                                            {icon
+                                                ? <img referrerPolicy="no-referrer" src={icon} alt={champ.champion} className="w-full h-full object-cover" />
+                                                : <div className="w-full h-full bg-white/5" />
+                                            }
+                                        </div>
+                                        <span className="truncate text-white/90">{champ.champion}</span>
+                                    </>
+                                )}
+                            />
+                        )
+                    })}
+
+                    <StatRow variant="overall" cells={averageCells(overall)} label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>} />
+                    <StatRow variant="total" cells={totalCells(overall)} label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>} />
+                </div>
+            </div>
+        </div>
+    )
+}
+
 export function PlayerStatsTab() {
     const { slug } = useParams()
+    const [activeTab, setActiveTab] = useState<string | null>(null)
 
     const { data, isLoading } = useQuery({
         queryKey: ['player-stats', slug],
@@ -134,60 +190,48 @@ export function PlayerStatsTab() {
     }
 
     const tournaments = data?.tournaments ?? []
+    const career = data?.career ?? null
 
     if (tournaments.length === 0) {
         return <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
     }
 
+    const years = (Array.from(new Set(tournaments.map((t: any) => t.year).filter((y: any) => y != null))) as number[]).sort((a, b) => a - b)
+    const currentTab = activeTab ?? (years.length ? String(years[years.length - 1]) : 'career')
+    const visibleTournaments = tournaments.filter((t: any) => String(t.year) === currentTab)
+
+    const tabs = ['career', ...years.map(String)]
+
     return (
         <div className="flex flex-col gap-4">
-            {tournaments.map((t: any) => (
-                <div key={t.overviewPage} className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
-                    <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-white/5">
-                        <span className="text-sm font-bold truncate">{t.tournament || t.overviewPage}</span>
-                        <span className="text-xs font-semibold text-white/40 shrink-0">
-                            {t.overall.games} Games · {t.champions.length} Champions
-                        </span>
-                    </div>
+            <div className="w-full lg:w-fit flex flex-wrap gap-1 bg-pb-graymid rounded-xl p-1">
+                {tabs.map((tab) => (
+                    <button
+                        key={tab}
+                        onClick={() => setActiveTab(tab)}
+                        className={cn(
+                            'px-3.5 h-8 text-xs font-bold rounded-lg transition-colors flex items-center justify-center text-white/70',
+                            currentTab === tab ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
+                        )}
+                    >
+                        {tab === 'career' ? 'Career' : tab}
+                    </button>
+                ))}
+            </div>
 
-                    <div className="overflow-x-auto">
-                        <div className="min-w-[900px]">
-                            <div className="flex items-center h-10 bg-pb-grayhover/60 text-[11px] font-extrabold uppercase text-white/60">
-                                <div className="w-[160px] shrink-0 px-3 flex items-center">Champion</div>
-                                {COLUMNS.map((col) => (
-                                    <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>{col.label}</div>
-                                ))}
-                            </div>
-
-                            {t.champions.map((champ: any, index: number) => {
-                                const icon = champIcon.get(String(champ.champion).toLowerCase())
-                                return (
-                                    <StatRow
-                                        key={champ.champion}
-                                        index={index}
-                                        variant="champion"
-                                        cells={averageCells(champ)}
-                                        label={(
-                                            <>
-                                                <div className="w-6 h-6 rounded-md overflow-hidden bg-pb-graydark border border-white/10 shrink-0">
-                                                    {icon
-                                                        ? <img referrerPolicy="no-referrer" src={icon} alt={champ.champion} className="w-full h-full object-cover" />
-                                                        : <div className="w-full h-full bg-white/5" />
-                                                    }
-                                                </div>
-                                                <span className="truncate text-white/90">{champ.champion}</span>
-                                            </>
-                                        )}
-                                    />
-                                )
-                            })}
-
-                            <StatRow variant="overall" cells={averageCells(t.overall)} label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>} />
-                            <StatRow variant="total" cells={totalCells(t.overall)} label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>} />
-                        </div>
-                    </div>
-                </div>
-            ))}
+            {currentTab === 'career'
+                ? (career && career.overall.games > 0
+                    ? <StatTable title="Career" champions={career.champions} overall={career.overall} champIcon={champIcon} />
+                    : <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />)
+                : visibleTournaments.map((t: any) => (
+                    <StatTable
+                        key={t.overviewPage}
+                        title={t.tournament || t.overviewPage}
+                        champions={t.champions}
+                        overall={t.overall}
+                        champIcon={champIcon}
+                    />
+                ))}
         </div>
     )
 }

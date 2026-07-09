@@ -521,7 +521,7 @@ export async function getPlayerStatsBySlug(slug: string) {
         .from(scoreboardPlayers)
         .where(eq(scoreboardPlayers.playerId, playerId))
 
-    if (rows.length === 0) return { playerId, slug, tournaments: [] }
+    if (rows.length === 0) return { playerId, slug, career: null, tournaments: [] }
 
     const tournamentMap = new Map<string, {
         overviewPage: string
@@ -530,6 +530,9 @@ export async function getPlayerStatsBySlug(slug: string) {
         overall: StatAgg
         champions: Map<string, StatAgg>
     }>()
+
+    const careerOverall = newAgg()
+    const careerChampions = new Map<string, StatAgg>()
 
     for (const row of rows) {
         const key = row.overviewPage
@@ -547,6 +550,14 @@ export async function getPlayerStatsBySlug(slug: string) {
             t.champions.set(row.champion, champAgg)
         }
         addToAgg(champAgg, row)
+
+        addToAgg(careerOverall, row)
+        let careerChampAgg = careerChampions.get(row.champion)
+        if (!careerChampAgg) {
+            careerChampAgg = newAgg()
+            careerChampions.set(row.champion, careerChampAgg)
+        }
+        addToAgg(careerChampAgg, row)
     }
 
     const tournaments = [...tournamentMap.values()]
@@ -554,13 +565,21 @@ export async function getPlayerStatsBySlug(slug: string) {
         .map((t) => ({
             overviewPage: t.overviewPage,
             tournament: t.tournament,
+            year: t.latest ? new Date(t.latest).getFullYear() : null,
             overall: finalizeAgg(t.overall),
             champions: [...t.champions.entries()]
                 .map(([champion, agg]) => ({ champion, ...finalizeAgg(agg) }))
                 .sort((a, b) => b.games - a.games || b.winRate - a.winRate),
         }))
 
-    return { playerId, slug, tournaments }
+    const career = {
+        overall: finalizeAgg(careerOverall),
+        champions: [...careerChampions.entries()]
+            .map(([champion, agg]) => ({ champion, ...finalizeAgg(agg) }))
+            .sort((a, b) => b.games - a.games || b.winRate - a.winRate),
+    }
+
+    return { playerId, slug, career, tournaments }
 }
 
 export async function getPlayerPentakillsBySlug(slug: string) {
