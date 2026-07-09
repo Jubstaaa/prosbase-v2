@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fetchChampions, getLatestVersion, getChampionImageUrl, getPlayerImage } from '@prosbase/ui'
+import { fetchChampions, getLatestVersion, getChampionImageUrl, getPlayerImage, CDN_URL } from '@prosbase/ui'
 
 const API_URL = import.meta.env.VITE_API_URL || '/api'
 
@@ -142,7 +142,7 @@ function PlayerRow({ player, champions }: { player: any; champions: Record<strin
         ? `https://flagsapi.com/${(typeof player.nationalities[0] === 'string' ? player.nationalities[0] : player.nationalities[0]?.code || '').toUpperCase()}/flat/64.png`
         : null
     const rankTier = player.rank?.split(' ')[0]?.toLowerCase() || 'unranked'
-    const rankIcon = `https://cdn.prosbase.com/mini-ranks/${rankTier}.webp`
+    const rankIcon = `${CDN_URL}/mini-ranks/${rankTier}.webp`
 
     return (
         <div className="w-full flex items-center gap-2 rounded-lg p-0.5 pr-2 bg-[#282828]" >
@@ -237,7 +237,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
         <div className="w-full h-screen flex flex-col justify-end text-[#fafafa] overflow-hidden" style={{ fontFamily: "'Public Sans', sans-serif", lineHeight: 1, background: 'transparent' }}>
             <div className="flex w-full h-[246px] border-y-4 border-[#8236E1] rounded-t-lg">
                 <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
-                    <img src="https://cdn.prosbase.com/web/Logo.svg" alt="" className="w-40 h-auto object-contain" />
+                    <img src={`${CDN_URL}/web/Logo.svg`} alt="" className="w-40 h-auto object-contain" />
                 </div>
                 <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-hidden">
                     {blueTeam.filter((p: any) => p.isKnown).length > 0
@@ -321,7 +321,7 @@ function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGam
 
                 <div className="w-[540px] shrink-0 flex flex-col items-center justify-center gap-5 p-4">
                     <div className="flex flex-col items-center gap-4">
-                        <img src="https://cdn.prosbase.com/web/Logo.svg" alt="" className="w-auto h-10 object-contain" />
+                        <img src={`${CDN_URL}/web/Logo.svg`} alt="" className="w-auto h-10 object-contain" />
                         <div className="text-[13px] text-[#fafafa]/80">
                             Games are being played on <span className="text-[#A560FB] font-semibold">EUW</span> server.
                         </div>

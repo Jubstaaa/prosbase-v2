@@ -46,6 +46,8 @@ export const TEAM_COLORS = {
     red: '#CD3E3E',
 } as const
 
+export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
+
 export const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
 export const SITE_URL = 'https://prosbase.com'

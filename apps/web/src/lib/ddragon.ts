@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
+import { CDN_URL } from '@prosbase/ui'
 
 export const dd = createDdragon({ language: 'en_US' })
 
@@ -143,13 +144,7 @@ export function passiveIcon(passiveImageFull: string): string {
 }
 
 export function classIcon(className: string): string {
-    return `https://cdn.prosbase.com/classes/${className.toLowerCase()}.webp`
-}
-
-export const CHAMPION_SKILL_KEYS = ['P', 'Q', 'W', 'E', 'R'] as const
-
-export function championSkillIcon(championId: string, key: string): string {
-    return `https://cdn.prosbase.com/champion-skills/${championId}${key}.webp`
+    return `${CDN_URL}/classes/${className.toLowerCase()}.webp`
 }
 
 const STAT_SHARD_MAP: Record<number, string> = {

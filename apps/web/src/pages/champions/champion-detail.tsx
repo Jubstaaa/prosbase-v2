@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchChampions, getChampionIcon, getChampionSplash, classIcon, championSkillIcon, CHAMPION_SKILL_KEYS } from '@/lib/ddragon.ts'
+import { fetchChampions, fetchChampionDetail, getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/components/champion-probuilds.tsx'
@@ -15,6 +15,23 @@ export function ChampionDetailPage() {
     })
 
     const champion = champions ? champions[slug!] : null
+
+    const { data: detail } = useQuery({
+        queryKey: ['ddragon-champion-detail', champion?.id],
+        queryFn: () => fetchChampionDetail(champion!.id),
+        enabled: !!champion,
+        staleTime: Infinity,
+    })
+
+    const skills = detail
+        ? [
+            { key: 'P', icon: passiveIcon(detail.passive.image.full) },
+            ...detail.spells.map((spell: any, index: number) => ({
+                key: ['Q', 'W', 'E', 'R'][index] ?? '',
+                icon: spellIcon(spell.image.full),
+            })),
+        ]
+        : []
 
     if (isLoading || !champions) return <Loading />
     if (!champion) return <ErrorMessage />
@@ -54,10 +71,10 @@ export function ChampionDetailPage() {
             </div>
 
             <div className="flex px-3 py-2 justify-center items-center gap-3 rounded-lg bg-pb-graymid w-fit">
-                {CHAMPION_SKILL_KEYS.map((key) => (
-                    <div key={key} className="relative">
-                        <img referrerPolicy="no-referrer" src={championSkillIcon(champion.id, key)} className="w-8 h-8 rounded" alt="" loading="lazy" />
-                        <div className="absolute bottom-0 right-0 flex justify-center items-center w-5 h-5 bg-pb-graydark opacity-70 text-sm leading-none rounded-tl">{key}</div>
+                {skills.map((skill) => (
+                    <div key={skill.key} className="relative">
+                        <img referrerPolicy="no-referrer" src={skill.icon} className="w-8 h-8 rounded" alt="" loading="lazy" />
+                        <div className="absolute bottom-0 right-0 flex justify-center items-center w-5 h-5 bg-pb-graydark opacity-70 text-sm leading-none rounded-tl">{skill.key}</div>
                     </div>
                 ))}
             </div>
