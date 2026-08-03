@@ -295,9 +295,12 @@ export const summonerRefreshWorker = new Worker(
         }
 
         if (staleIds.length > 0) {
+            // Stamping both columns is what keeps a vanished puuid from pinning the head of
+            // either queue: updated_at alone would leave identity_checked_at NULL, and the
+            // identity query would hand the same dead rows back every batch.
             await db
                 .update(summoners)
-                .set({ updatedAt: new Date() })
+                .set({ updatedAt: new Date(), identityCheckedAt: new Date() })
                 .where(inArray(summoners.id, staleIds))
         }
 
