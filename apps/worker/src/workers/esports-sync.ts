@@ -304,6 +304,17 @@ function detectStreamPlatform(url: string): string {
     return 'STREAM'
 }
 
+// Cargo returns fully numeric handles as JSON numbers rather than strings (e.g.
+// FiveToEight's Twitter is 5287052, InternetHulk's Reddit is 1813424), so calling
+// string methods on the raw value throws. Normalise before building the URL.
+export function buildSocialLink(raw: unknown, prefix?: string): string | null {
+    if (raw === undefined || raw === null) return null
+    const value = String(raw).trim()
+    if (value === '') return null
+    if (value.startsWith('http')) return value
+    return prefix ? `${prefix}${value}` : value
+}
+
 const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
@@ -443,9 +454,8 @@ export async function runTeamSync() {
             })
 
             for (const sf of TEAM_SOCIAL_FIELDS) {
-                const val = t[sf.field]
-                if (!val || val === '') continue
-                const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                const link = buildSocialLink(t[sf.field], sf.prefix)
+                if (!link) continue
                 try {
                     await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: sf.platform, link })
                         .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
@@ -599,9 +609,8 @@ export async function runPlayerSync() {
             }
 
             for (const sf of SOCIAL_FIELDS) {
-                const val = p[sf.field]
-                if (!val || val === '') continue
-                const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                const link = buildSocialLink(p[sf.field], sf.prefix)
+                if (!link) continue
                 const platform = sf.platform || detectStreamPlatform(link)
                 try {
                     await db.insert(playerSocialLinks).values({ playerId: wikiId, platform, link })
@@ -718,9 +727,8 @@ export async function runEsportsSync() {
                 teamOverviewToId.set(t.OverviewPage || t.Name, wikiId)
 
                 for (const sf of TEAM_SOCIAL_FIELDS) {
-                    const val = t[sf.field]
-                    if (!val || val === '') continue
-                    const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                    const link = buildSocialLink(t[sf.field], sf.prefix)
+                    if (!link) continue
                     try {
                         await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: sf.platform, link })
                             .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
@@ -869,9 +877,8 @@ export async function runEsportsSync() {
                 }
 
                 for (const sf of SOCIAL_FIELDS) {
-                    const val = p[sf.field]
-                    if (!val || val === '') continue
-                    const link = val.startsWith('http') ? val : (sf.prefix ? `${sf.prefix}${val}` : val)
+                    const link = buildSocialLink(p[sf.field], sf.prefix)
+                    if (!link) continue
                     const platform = sf.platform || detectStreamPlatform(link)
                     try {
                         await db.insert(playerSocialLinks).values({ playerId: wikiId, platform, link })
