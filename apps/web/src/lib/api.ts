@@ -1,4 +1,4 @@
-import type { SearchResults } from '@prosbase/types'
+import type { PopularChampion, SearchResults } from '@prosbase/types'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
@@ -325,6 +325,8 @@ export const api = {
     },
     search: (query: string): Promise<SearchResults> =>
         fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`).then(res => res.json()),
+    popularChampions: (limit: number): Promise<PopularChampion[]> =>
+        fetch(`${API_URL}/champion-stats/popular?limit=${limit}`).then(res => res.json()),
 
     // Probuilds
     probuilds: (params: any) => {

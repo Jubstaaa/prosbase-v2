@@ -7,6 +7,7 @@ import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
+import { fetchChampions } from '@/lib/ddragon.ts'
 import { getPlayerImage, kdaString, timeAgo } from '@/lib/utils.ts'
 import type { LayoutOutletContext } from '@/components/layout.types.ts'
 import { HomeHero } from './home-hero.tsx'
@@ -16,6 +17,7 @@ const TOP_PLAYERS = 5
 const LIVE_STREAMS = 6
 const LATEST_BUILDS = 5
 const PENTAKILLS = 4
+const POPULAR_CHAMPIONS = 8
 
 function SectionSkeleton({ rows }: { rows: number }) {
     return (
@@ -50,10 +52,36 @@ export function HomePage() {
         queryFn: () => api.pentakillVideos({ page: 1, limit: PENTAKILLS }),
     })
 
+    const { data: popular, isLoading: isLoadingPopular } = useQuery({
+        queryKey: ['home-popular-champions'],
+        queryFn: () => api.popularChampions(POPULAR_CHAMPIONS),
+    })
+
+    const { data: ddragonChampions } = useQuery({
+        queryKey: ['ddragon-champions'],
+        queryFn: fetchChampions,
+        staleTime: Infinity,
+    })
+
     const topPlayers = useMemo(() => leaderboard?.data ?? [], [leaderboard])
     const liveStreams = useMemo(() => streams?.data ?? [], [streams])
     const latestBuilds = useMemo(() => builds?.data ?? [], [builds])
     const pentakillRows = useMemo(() => pentakills?.data ?? [], [pentakills])
+
+    // The API returns numeric champion ids; ddragon keys them by name, so build a
+    // lookup to resolve each id to its display name and route slug.
+    const championsById = useMemo(() => {
+        const map = new Map<number, { id: string; name: string }>()
+        for (const champion of Object.values(ddragonChampions ?? {})) {
+            map.set(Number(champion.key), { id: champion.id, name: champion.name })
+        }
+        return map
+    }, [ddragonChampions])
+
+    const popularChampions = useMemo(
+        () => (popular ?? []).map(entry => ({ ...entry, champion: championsById.get(entry.championId) })),
+        [popular, championsById],
+    )
 
     return (
         <div className="flex flex-col gap-14">
@@ -134,6 +162,36 @@ export function HomePage() {
                             </Link>
                         ))}
                     </div>
+                )}
+            </HomeSection>
+
+            <HomeSection icon="champions" title="Most Played Champions" viewAllTo="/champions">
+                {isLoadingPopular && <SectionSkeleton rows={2} />}
+                {popularChampions.length > 0 && (
+                    <>
+                        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
+                            {popularChampions.map(entry => (
+                                <Link
+                                    key={entry.championId}
+                                    to={entry.champion ? `/champions/${entry.champion.id}` : '/champions'}
+                                    className="flex items-center gap-3 rounded-xl border border-white/5 bg-pb-graymid px-3 py-2.5 transition-colors hover:border-brand-500/30"
+                                >
+                                    <ChampionIcon championId={entry.championId} size="md" />
+                                    <div className="min-w-0 flex-1">
+                                        <p className="truncate text-[13px] font-bold">
+                                            {entry.champion?.name ?? `#${entry.championId}`}
+                                        </p>
+                                        <p className="text-[11px] text-white/40">
+                                            {entry.picks.toLocaleString('en-US')} games · {entry.share}%
+                                        </p>
+                                    </div>
+                                </Link>
+                            ))}
+                        </div>
+                        <p className="text-[11px] text-white/25">
+                            Pick counts from pro solo queue games over the last 3 days.
+                        </p>
+                    </>
                 )}
             </HomeSection>
 
