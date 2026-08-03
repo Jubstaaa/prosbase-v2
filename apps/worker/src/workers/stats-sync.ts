@@ -85,18 +85,28 @@ async function cargoPage(where: string, offset: number): Promise<any[]> {
     return []
 }
 
+function toCargoTimestamp(date: Date): string {
+    return date.toISOString().slice(0, 19).replace('T', ' ')
+}
+
+// An unbounded query over ScoreboardPlayers+ScoreboardGames+Players makes Cargo
+// answer 503 ("Backend fetch failed") after ~16s, so this must always produce a
+// bounded window once any row exists. It previously returned null whenever the
+// earliest stored row was after 2014 — meaning "history isn't backfilled, pull
+// everything" — which permanently wedged the sync: the unbounded pull could never
+// succeed, so no new rows ever landed either.
+export function computeSyncSince(newest: Date | string | null | undefined): string | null {
+    if (!newest) return null
+    const newestMs = new Date(newest).getTime()
+    if (!Number.isFinite(newestMs)) return null
+    return toCargoTimestamp(new Date(newestMs - OVERLAP_MS))
+}
+
 async function resolveSince(): Promise<string | null> {
     const [row] = await db
-        .select({
-            min: sql<string | null>`min(${scoreboardPlayers.playedAt})`,
-            max: sql<string | null>`max(${scoreboardPlayers.playedAt})`,
-        })
+        .select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` })
         .from(scoreboardPlayers)
-    if (!row?.max) return null
-    // Full history not yet backfilled (earliest esports data is ~2013) -> pull everything once.
-    if (!row.min || new Date(row.min) > new Date('2014-01-01')) return null
-    const since = new Date(new Date(row.max).getTime() - OVERLAP_MS)
-    return since.toISOString().slice(0, 19).replace('T', ' ')
+    return computeSyncSince(row?.max)
 }
 
 export async function runStatsSync(sinceOverride?: string, untilOverride?: string) {
