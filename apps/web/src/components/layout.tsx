@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
 import ReactGA from 'react-ga4'
+import { CommandPalette } from './command-palette.tsx'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
@@ -13,9 +14,30 @@ export function Layout() {
     const menuState = useOverlayState()
     const { pathname, search } = useLocation()
 
+    const [isSearchOpen, setIsSearchOpen] = useState(false)
+
+    const openSearch = useCallback(() => setIsSearchOpen(true), [])
+    const closeSearch = useCallback(() => setIsSearchOpen(false), [])
+
+    const handleOpenSearchFromMenu = useCallback(() => {
+        menuState.close()
+        setIsSearchOpen(true)
+    }, [menuState])
+
     useEffect(() => {
         menuState.close()
     }, [pathname])
+
+    useEffect(() => {
+        function handleShortcut(event: KeyboardEvent) {
+            if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
+            event.preventDefault()
+            setIsSearchOpen(current => !current)
+        }
+
+        window.addEventListener('keydown', handleShortcut)
+        return () => window.removeEventListener('keydown', handleShortcut)
+    }, [])
 
     useEffect(() => {
         if (!import.meta.env.VITE_GA_MEASUREMENT_ID) return
@@ -26,7 +48,7 @@ export function Layout() {
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
             <RouteMeta />
             <RouterScrollRestoration />
-            <Sidebar />
+            <Sidebar onOpenSearch={openSearch} />
 
             <div id="scroll-container" className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5">
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
@@ -38,7 +60,8 @@ export function Layout() {
                 <Footer />
             </div>
 
-            <MobileMenu state={menuState} />
+            <MobileMenu state={menuState} onOpenSearch={handleOpenSearchFromMenu} />
+            <CommandPalette isOpen={isSearchOpen} onClose={closeSearch} />
         </div>
     )
 }

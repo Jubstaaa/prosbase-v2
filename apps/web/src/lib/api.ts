@@ -1,3 +1,5 @@
+import type { SearchResults } from '@prosbase/types'
+
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 function toQueryString(params?: Record<string, any>) {
@@ -321,7 +323,8 @@ export const api = {
         const q = params ? new URLSearchParams(params).toString() : ''
         return fetch(`${API_URL}/streams${q ? `?${q}` : ''}`).then(res => res.json())
     },
-    search: (query: string) => fetch(`${API_URL}/search?q=${query}`).then(res => res.json()),
+    search: (query: string): Promise<SearchResults> =>
+        fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`).then(res => res.json()),
 
     // Probuilds
     probuilds: (params: any) => {

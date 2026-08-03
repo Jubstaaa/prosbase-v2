@@ -1,5 +1,3 @@
-import { useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { Drawer } from '@heroui/react'
 import type { UseOverlayStateReturn } from '@heroui/react'
 import { Logo } from './logo.tsx'
@@ -9,16 +7,10 @@ import { MENUS } from './sidebar.tsx'
 
 interface MobileMenuProps {
     state: UseOverlayStateReturn
+    onOpenSearch: () => void
 }
 
-export function MobileMenu({ state }: MobileMenuProps) {
-    const navigate = useNavigate()
-
-    const handleOpenSearch = useCallback(() => {
-        navigate('/search')
-        state.close()
-    }, [navigate, state])
-
+export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
     return (
         <Drawer state={state}>
             <Drawer.Backdrop variant="blur">
@@ -38,7 +30,7 @@ export function MobileMenu({ state }: MobileMenuProps) {
                         <Drawer.Footer>
                             <button
                                 type="button"
-                                onClick={handleOpenSearch}
+                                onClick={onOpenSearch}
                                 className="flex w-full bg-pb-graydark rounded-xl border border-white/5 p-4 items-center gap-3 text-left group hover:border-brand-500/30 transition-colors"
                             >
                                 <span className="text-sm text-white/30 flex-1">Search...</span>
