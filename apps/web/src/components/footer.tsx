@@ -32,6 +32,7 @@ export function Footer() {
                         Copyright © {yearRange} TOGSEL-FZCO. All rights reserved.
                     </div>
                     <div className="flex flex-row gap-10 underline underline-offset-4 decoration-white/10">
+                        <Link to="/about">About</Link>
                         <Link to="/terms-of-service">Terms of Service</Link>
                         <Link to="/privacy-policy">Privacy Policy</Link>
                         <Link to="/cookies">Cookies</Link>

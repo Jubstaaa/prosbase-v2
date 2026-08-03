@@ -227,7 +227,11 @@ app.get('*', async (c) => {
         return c.html(render(meta), 503)
     }
 
+    // Cloudflare ignores s-maxage for HTML unless a Cache Rule opts the document in,
+    // and it honours CDN-Cache-Control ahead of Cache-Control. Sending both means a
+    // Cache Rule flips edge caching on without another deploy.
     c.header('Cache-Control', 'public, max-age=0, s-maxage=300, stale-while-revalidate=60')
+    c.header('CDN-Cache-Control', 'public, s-maxage=300, stale-while-revalidate=60')
     return c.html(render(meta))
 })
 

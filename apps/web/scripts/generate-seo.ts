@@ -111,6 +111,7 @@ async function buildSitemaps() {
         createUrlEntry('/streams', fallbackDate, 'hourly', '0.8'),
         createUrlEntry('/live', fallbackDate, 'hourly', '0.8'),
         createUrlEntry('/ghosts', fallbackDate, 'hourly', '0.7'),
+        createUrlEntry('/about', fallbackDate, 'monthly', '0.5'),
         createUrlEntry('/privacy-policy', fallbackDate, 'yearly', '0.2'),
         createUrlEntry('/terms-of-service', fallbackDate, 'yearly', '0.2'),
         createUrlEntry('/cookies', fallbackDate, 'yearly', '0.2'),

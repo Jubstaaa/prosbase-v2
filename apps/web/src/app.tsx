@@ -39,6 +39,7 @@ const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').
 const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then(m => ({ default: m.DashboardPentakillsPage })))
 const DashboardPentakillVideosPage = lazy(() => import('./pages/dashboard/pentakill-videos.tsx').then(m => ({ default: m.DashboardPentakillVideosPage })))
 const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then(m => ({ default: m.DashboardSeasonsPage })))
+const AboutPage = lazy(() => import('./pages/about/about.tsx').then(m => ({ default: m.AboutPage })))
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then(m => ({ default: m.PrivacyPolicyPage })))
 const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then(m => ({ default: m.TermsOfServicePage })))
 const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then(m => ({ default: m.CookiesPage })))
@@ -106,6 +107,7 @@ const router = createBrowserRouter([
             { path: 'ghosts', element: <GhostsPage /> },
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },
+            { path: 'about', element: deferred(<AboutPage />) },
             { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
             { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
             { path: 'cookies', element: deferred(<CookiesPage />) },

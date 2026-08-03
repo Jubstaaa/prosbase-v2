@@ -171,6 +171,13 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
         intro: 'Link your solo queue account to a Prosbase profile.',
         noindex: true,
     },
+    '/about': {
+        title: `How Prosbase Works — Data Sources & Methodology | ${BRAND}`,
+        description: 'Where Prosbase data comes from, how solo queue accounts are matched to professional players, how often each source refreshes, and how to report incorrect data.',
+        og: 'default',
+        h1: 'How Prosbase Works',
+        intro: 'Where Prosbase data comes from, how professional players are matched to their solo queue accounts, how often each source refreshes, what each statistic measures, and how to report something that looks wrong.',
+    },
     '/privacy-policy': {
         title: `Privacy Policy | ${BRAND}`,
         description: `How ${LEGAL_ENTITY} collects, uses and protects your personal information on Prosbase.`,
