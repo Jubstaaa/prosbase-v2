@@ -1,9 +1,13 @@
 import { Worker } from 'bullmq'
 import { db, summoners, matchList, matchListSummoner } from '@prosbase/db'
-import { eq, isNotNull } from 'drizzle-orm'
+import { inArray, isNotNull } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { matchProcessQueue } from '../queues/index.ts'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
+
+const RIOT_PARALLEL = 10
+const INSERT_CHUNK = 500
+const LOOKUP_CHUNK = 1000
 
 export const matchCollectionWorker = new Worker(
     'match-collection',
@@ -11,44 +15,86 @@ export const matchCollectionWorker = new Worker(
         console.log('[MatchCollection] Starting collection cycle')
 
         const activeSummoners = await db.select().from(summoners).where(isNotNull(summoners.playerId))
-        let newMatches = 0
 
-        for (const s of activeSummoners) {
-            try {
-                const matchIds = await getMatchIdsByPuuid(s.id, s.region)
+        const pairs: Array<{ summonerId: string; matchId: string }> = []
+        let errors = 0
 
-                for (const mId of matchIds) {
-                    const region = mId.split('_')[0]
-                    const [inserted] = await db
-                        .insert(matchList)
-                        .values({ matchId: mId, region })
-                        .onConflictDoNothing()
-                        .returning({ id: matchList.id })
+        for (let index = 0; index < activeSummoners.length; index += RIOT_PARALLEL) {
+            const chunk = activeSummoners.slice(index, index + RIOT_PARALLEL)
+            const results = await Promise.allSettled(chunk.map(async (summonerRow) => ({
+                summonerId: summonerRow.id,
+                matchIds: await getMatchIdsByPuuid(summonerRow.id, summonerRow.region),
+            })))
 
-                    const actualMatchId = inserted?.id || (await db.query.matchList.findFirst({ where: eq(matchList.matchId, mId) }))?.id
-
-                    if (actualMatchId) {
-                        await db
-                            .insert(matchListSummoner)
-                            .values({ matchListId: actualMatchId, summonerId: s.id })
-                            .onConflictDoNothing()
-                    }
-
-                    if (inserted) {
-                        await matchProcessQueue.add(
-                            `process-${mId}`,
-                            { matchListId: inserted.id, matchId: mId },
-                            { removeOnComplete: true, removeOnFail: 1000, attempts: 3, backoff: { type: 'exponential', delay: 30000 } },
-                        )
-                        newMatches++
-                    }
+            for (const [resultIndex, result] of results.entries()) {
+                if (result.status !== 'fulfilled') {
+                    errors++
+                    console.error(`[MatchCollection] Error for ${chunk[resultIndex]!.gameName}:`, (result.reason as Error).message)
+                    continue
                 }
-            } catch (err: any) {
-                console.error(`[MatchCollection] Error for ${s.gameName}:`, err.message)
+
+                for (const matchId of result.value.matchIds) {
+                    pairs.push({ summonerId: result.value.summonerId, matchId })
+                }
             }
         }
 
-        console.log(`[MatchCollection] Found ${newMatches} new matches, queued for processing`)
+        const matchIds = [...new Set(pairs.map((pair) => pair.matchId))]
+
+        if (matchIds.length === 0) {
+            console.log(`[MatchCollection] No matches returned, ${errors} errors`)
+            return
+        }
+
+        const insertedIds = new Map<string, number>()
+
+        for (let index = 0; index < matchIds.length; index += INSERT_CHUNK) {
+            const chunk = matchIds.slice(index, index + INSERT_CHUNK)
+            const inserted = await db
+                .insert(matchList)
+                .values(chunk.map((matchId) => ({ matchId, region: matchId.split('_')[0] ?? 'UNKNOWN' })))
+                .onConflictDoNothing()
+                .returning({ id: matchList.id, matchId: matchList.matchId })
+
+            for (const row of inserted) insertedIds.set(row.matchId, row.id)
+        }
+
+        const idByMatchId = new Map(insertedIds)
+
+        for (let index = 0; index < matchIds.length; index += LOOKUP_CHUNK) {
+            const chunk = matchIds.slice(index, index + LOOKUP_CHUNK).filter((matchId) => !idByMatchId.has(matchId))
+            if (chunk.length === 0) continue
+
+            const rows = await db
+                .select({ id: matchList.id, matchId: matchList.matchId })
+                .from(matchList)
+                .where(inArray(matchList.matchId, chunk))
+
+            for (const row of rows) idByMatchId.set(row.matchId, row.id)
+        }
+
+        const links = [...new Map(pairs.map((pair) => [
+            `${pair.matchId}:${pair.summonerId}`,
+            { matchListId: idByMatchId.get(pair.matchId), summonerId: pair.summonerId },
+        ])).values()]
+            .filter((link): link is { matchListId: number; summonerId: string } => link.matchListId !== undefined)
+
+        for (let index = 0; index < links.length; index += INSERT_CHUNK) {
+            await db
+                .insert(matchListSummoner)
+                .values(links.slice(index, index + INSERT_CHUNK))
+                .onConflictDoNothing()
+        }
+
+        if (insertedIds.size > 0) {
+            await matchProcessQueue.addBulk([...insertedIds].map(([matchId, matchListId]) => ({
+                name: `process-${matchId}`,
+                data: { matchListId, matchId },
+                opts: { removeOnComplete: true, removeOnFail: 1000, attempts: 3, backoff: { type: 'exponential' as const, delay: 30000 } },
+            })))
+        }
+
+        console.log(`[MatchCollection] ${matchIds.length} matches seen, ${insertedIds.size} new queued, ${errors} errors`)
     },
-    { connection: redis, concurrency: 1 },
+    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )
