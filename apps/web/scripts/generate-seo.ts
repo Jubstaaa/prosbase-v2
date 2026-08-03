@@ -79,7 +79,11 @@ async function fetchChampionUrls(lastmod: string) {
 
     const champsRes = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`)
     const champsJson = await champsRes.json() as { data?: Record<string, { id: string }> }
-    const championIds = Object.values(champsJson.data ?? {}).map(champion => champion.id)
+    // ddragon cosmetic variants (Jade_Ahri, ...) reuse the base champion's name and
+    // would be indexed as duplicates of the real champion page. Real ids have no underscore.
+    const championIds = Object.values(champsJson.data ?? {})
+        .map(champion => champion.id)
+        .filter(id => !id.includes('_'))
 
     return championIds.map((id) =>
         createUrlEntry(`/champions/${id}`, lastmod, 'daily', '0.7'))

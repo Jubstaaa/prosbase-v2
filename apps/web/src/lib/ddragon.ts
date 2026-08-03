@@ -45,11 +45,18 @@ export function useDdragonVersion() {
     })
 }
 
+// ddragon ships cosmetic variants (Jade_Ahri, Jade_Lux, ...) that reuse the base
+// champion's display name. Listing them duplicates every affected champion and
+// links to duplicate detail pages. Real champion ids never contain an underscore.
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
     await getLatestVersion()
     const res = await fetch(dd.data.champions())
     const data = await res.json()
-    return data.data
+    const champions = (data.data ?? {}) as Record<string, DdragonChampion>
+
+    return Object.fromEntries(
+        Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')),
+    )
 }
 
 let runesData: any[] | null = null
