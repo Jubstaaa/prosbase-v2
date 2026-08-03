@@ -83,11 +83,13 @@ export function LeaderboardPage() {
 
     const filterBar = (
         <div className="flex w-full flex-wrap items-start gap-3">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
+            {/* Was hidden below lg, which removed region filtering entirely on phones.
+                Now scrolls horizontally instead of disappearing. */}
+            <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
                 <button
                     onClick={() => setSelectedRegions([])}
                     className={cn(
-                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        'flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         selectedRegions.length === 0 && 'text-brand-500 !opacity-100'
                     )}
                 >
@@ -99,7 +101,7 @@ export function LeaderboardPage() {
                         key={r.code}
                         onClick={() => handleRegionToggle(r.code)}
                         className={cn(
-                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            'flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100'
                         )}
                     >

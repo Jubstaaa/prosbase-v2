@@ -100,20 +100,59 @@ interface LeaderboardRowProps {
     showStats?: boolean
 }
 
+// Every stats column is lg-only, so on a phone the row collapsed to just rank and
+// name — no LP, win rate, region, team or league. This restores them as a compact
+// second line under the name, without touching the desktop column layout.
+function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
+    row: any
+    showStats: boolean
+    showTeam: boolean
+    showLeague: boolean
+}) {
+    const wins = row.wins || 0
+    const losses = row.losses || 0
+    const total = wins + losses
+    const league = row.player?.team?.leagues?.[0]
+
+    const parts: string[] = []
+    if (showStats && row.region?.code) parts.push(row.region.code)
+    if (showStats && total > 0) parts.push(`${((wins / total) * 100).toFixed(1)}% · ${total}G`)
+    if (showTeam && row.player?.team?.name) parts.push(row.player.team.shortName || row.player.team.name)
+    if (showLeague && league) parts.push(league.shortName || league.name)
+
+    if (parts.length === 0) return null
+
+    return (
+        <div className="flex lg:hidden items-center gap-1.5 pl-[60px] pr-4 pb-2 text-[11px] font-medium text-white/40">
+            <span className="truncate">{parts.join(' · ')}</span>
+        </div>
+    )
+}
+
 export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = false, rankLabel, showStats = true }: LeaderboardRowProps) {
     return (
         <div className={cn(
-            'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
+            'flex flex-col lg:flex-row lg:items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
             index % 2 !== 0 && 'bg-white/[0.02]'
         )}>
-            <div className="w-[60px] shrink-0 px-4">
-                <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">
-                    {rankLabel ?? index + 1}
-                </span>
+            <div className="flex items-center min-w-0 flex-1 py-1.5 lg:py-0">
+                <div className="w-[60px] shrink-0 px-4">
+                    <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">
+                        {rankLabel ?? index + 1}
+                    </span>
+                </div>
+                <div className="min-w-0 flex-1 px-4">
+                    <LeaderboardPlayerColumn player={row.player} />
+                </div>
+                {showStats && row.leaguePoints != null && (
+                    <div className="shrink-0 pr-4 text-[13px] font-bold tabular-nums lg:hidden">
+                        {row.leaguePoints} LP
+                    </div>
+                )}
             </div>
-            <div className="flex-1 min-w-0 px-4 py-1.5">
-                <LeaderboardPlayerColumn player={row.player} />
-            </div>
+
+            <LeaderboardMobileMeta row={row} showStats={showStats} showTeam={showTeam} showLeague={showLeague} />
+
             {showStats && (
                 <>
                     <div className="w-[80px] shrink-0 hidden lg:flex px-4 items-center">
