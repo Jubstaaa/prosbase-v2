@@ -1,21 +1,25 @@
 import type { RouteMeta } from '@prosbase/types'
 import {
     championMeta,
-    defaultMeta,
     leagueMeta,
+    notFoundMeta,
     playerMeta,
     playerTabMeta,
+    redirectMeta,
     staticMeta,
     teamMeta,
+    unavailableMeta,
     type PlayerTab,
 } from '../lib/meta-templates.ts'
 import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
 
+const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
+
 export interface MetaLoaders {
     player(slug: string): Promise<{ rosterName: string | null; realName: string | null; teamName: string | null; role: string | null; hasSummoners: boolean } | null>
-    team(slug: string): Promise<{ name: string; shortName: string | null } | null>
-    league(slug: string): Promise<{ name: string } | null>
+    team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
+    league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
     playerHasPentakills(slug: string): Promise<boolean>
 }
@@ -55,12 +59,26 @@ export const defaultLoaders: MetaLoaders = {
     team: async (slug) => {
         const t = await getTeamBySlug(slug)
         if (!t || !t.name) return null
-        return { name: t.name, shortName: t.shortName ?? null }
+        return {
+            name: t.name,
+            shortName: t.shortName ?? null,
+            regionCode: t.regionCode ?? null,
+            roster: (t.players ?? [])
+                .map(p => p.rosterName ?? p.realName)
+                .filter((name): name is string => Boolean(name))
+                .slice(0, 10),
+        }
     },
     league: async (slug) => {
         const l = await getLeagueBySlug(slug)
         if (!l || !l.name) return null
-        return { name: l.name }
+        return {
+            name: l.name,
+            teams: (l.teams ?? [])
+                .map(t => t.name)
+                .filter((name): name is string => Boolean(name))
+                .slice(0, 12),
+        }
     },
     champion: async (slug) => {
         const map = await loadChampionMap()
@@ -83,31 +101,49 @@ export async function resolveMeta(
         const slug = parts[1] ?? null
         const tab = parts[2] ?? null
 
-        if (slug) {
-            if (head === '/player') {
-                const p = await loaders.player(slug)
-                if (!p) return defaultMeta(siteUrl, path)
-                if (!tab) return playerMeta(siteUrl, path, p)
-                if (tab === 'stats' || tab === 'probuilds' || tab === 'records' || tab === 'pentakills' || tab === 'live') {
-                    const name = p.rosterName || p.realName || 'Player'
-                    const hasPentakills = tab === 'pentakills' ? (p.hasSummoners && await loaders.playerHasPentakills(slug)) : false
-                    return playerTabMeta(siteUrl, path, tab as PlayerTab, { name, hasSummoners: p.hasSummoners, hasPentakills })
-                }
-                return defaultMeta(siteUrl, path)
-            } else if (head === '/teams') {
-                const t = await loaders.team(slug)
-                if (t) return teamMeta(siteUrl, path, t)
-            } else if (head === '/leagues') {
-                const l = await loaders.league(slug)
-                if (l) return leagueMeta(siteUrl, path, l)
-            } else if (head === '/champions') {
-                const c = await loaders.champion(slug)
-                if (c) return championMeta(siteUrl, path, c)
-            }
+        if (parts.length === 1 && parts[0]) {
+            const legacy = await loaders.player(parts[0])
+            return legacy
+                ? redirectMeta(siteUrl, `/player/${parts[0]}`)
+                : notFoundMeta(siteUrl, path)
         }
 
-        return defaultMeta(siteUrl, path)
+        if (!slug || parts.length > 3) return notFoundMeta(siteUrl, path)
+
+        if (head === '/player') {
+            const p = await loaders.player(slug)
+            if (!p) return notFoundMeta(siteUrl, path)
+            if (!tab) return playerMeta(siteUrl, path, p)
+            if (!PLAYER_TABS.includes(tab as PlayerTab)) return notFoundMeta(siteUrl, path)
+
+            const name = p.rosterName || p.realName || 'Player'
+            const hasPentakills = tab === 'pentakills'
+                ? p.hasSummoners && await loaders.playerHasPentakills(slug)
+                : false
+            return playerTabMeta(siteUrl, path, tab as PlayerTab, {
+                name,
+                hasSummoners: p.hasSummoners,
+                hasPentakills,
+            })
+        }
+
+        if (tab) return notFoundMeta(siteUrl, path)
+
+        if (head === '/teams') {
+            const t = await loaders.team(slug)
+            return t ? teamMeta(siteUrl, path, t) : notFoundMeta(siteUrl, path)
+        }
+        if (head === '/leagues') {
+            const l = await loaders.league(slug)
+            return l ? leagueMeta(siteUrl, path, l) : notFoundMeta(siteUrl, path)
+        }
+        if (head === '/champions') {
+            const c = await loaders.champion(slug)
+            return c ? championMeta(siteUrl, path, c) : notFoundMeta(siteUrl, path)
+        }
+
+        return notFoundMeta(siteUrl, path)
     } catch {
-        return defaultMeta(siteUrl, path)
+        return unavailableMeta(siteUrl, path)
     }
 }

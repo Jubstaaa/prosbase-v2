@@ -1,3 +1,11 @@
+export type MetaStatus = 200 | 301 | 404 | 410 | 503
+
+export interface JsonLdNode {
+    '@context'?: string
+    '@type': string
+    [key: string]: unknown
+}
+
 export interface RouteMeta {
     title: string
     description: string
@@ -5,4 +13,9 @@ export interface RouteMeta {
     ogImage: string
     ogType: 'website' | 'profile' | 'article'
     noindex?: boolean
+    status?: MetaStatus
+    redirect?: string
+    h1?: string
+    intro?: string
+    jsonLd?: JsonLdNode[]
 }

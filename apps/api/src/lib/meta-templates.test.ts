@@ -2,13 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import {
     canonicalUrl,
     championMeta,
-    defaultMeta,
     leagueMeta,
+    notFoundMeta,
     ogImageUrl,
     playerMeta,
     playerTabMeta,
+    redirectMeta,
     staticMeta,
     teamMeta,
+    unavailableMeta,
 } from './meta-templates.ts'
 
 const SITE = 'https://prosbase.com'
@@ -55,11 +57,26 @@ describe('staticMeta', () => {
     })
 })
 
-describe('defaultMeta', () => {
-    test('is noindex', () => {
-        const meta = defaultMeta(SITE, '/nope')
+describe('status templates', () => {
+    test('notFoundMeta is a noindex 404 with crawlable copy', () => {
+        const meta = notFoundMeta(SITE, '/nope')
         expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
+        expect(meta.h1).toBe('Page Not Found')
         expect(meta.ogImage).toBe('https://prosbase.com/og/default.png')
+    })
+
+    test('unavailableMeta is a noindex 503', () => {
+        const meta = unavailableMeta(SITE, '/pros')
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(503)
+    })
+
+    test('redirectMeta carries the 301 target and canonicalizes to it', () => {
+        const meta = redirectMeta(SITE, '/player/remix')
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix')
+        expect(meta.canonical).toBe('https://prosbase.com/player/remix')
     })
 })
 
@@ -93,12 +110,25 @@ describe('entity templates', () => {
         const meta = teamMeta(SITE, '/teams/t1', { name: 'T1', shortName: 'T1' })
         expect(meta.title).toBe('T1 — Roster & Pro Builds | Prosbase')
         expect(meta.ogImage).toBe('https://prosbase.com/og/team.png')
+        expect(meta.intro).not.toContain('undefined')
+    })
+
+    test('teamMeta lists the roster in the crawlable intro', () => {
+        const meta = teamMeta(SITE, '/teams/t1', {
+            name: 'T1',
+            shortName: 'T1',
+            regionCode: 'KR',
+            roster: ['Faker', 'Keria'],
+        })
+        expect(meta.intro).toContain('Faker, Keria')
+        expect(meta.intro).toContain('(KR)')
     })
 
     test('leagueMeta', () => {
         const meta = leagueMeta(SITE, '/leagues/lck', { name: 'LCK' })
         expect(meta.title).toBe('LCK — Teams & Players | Prosbase')
         expect(meta.ogImage).toBe('https://prosbase.com/og/league.png')
+        expect(meta.intro).not.toContain('undefined')
     })
 
     test('championMeta', () => {

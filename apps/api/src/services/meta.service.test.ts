@@ -12,8 +12,9 @@ const loaders: MetaLoaders = {
             : slug === 'pentaonly'
             ? { rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
             : null,
-    team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1' } : null),
-    league: async (slug) => (slug === 'lck' ? { name: 'LCK' } : null),
+    team: async (slug) =>
+        slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null,
+    league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
     playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
@@ -24,48 +25,101 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/probuilds', loaders)
         expect(meta.title).toContain('Pro Builds')
         expect(meta.noindex).toBeUndefined()
+        expect(meta.status).toBeUndefined()
+    })
+
+    test('static route ships server-rendered content', async () => {
+        const meta = await resolveMeta(SITE, '/', loaders)
+        expect(meta.h1).toBeTruthy()
+        expect(meta.intro).toBeTruthy()
+        expect(meta.jsonLd?.some(node => node['@type'] === 'WebSite')).toBe(true)
     })
 
     test('player detail', async () => {
         const meta = await resolveMeta(SITE, '/player/remix', loaders)
         expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
+        expect(meta.h1).toBe('Remix — Pro Builds and Stats')
+        expect(meta.intro).toContain('Fnatic')
+        expect(meta.jsonLd?.[0]?.['@type']).toBe('Person')
     })
 
-    test('unresolved player slug -> default noindex', async () => {
+    test('unresolved player slug -> 404 noindex', async () => {
         const meta = await resolveMeta(SITE, '/player/ghost', loaders)
         expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
         expect(meta.canonical).toBe('https://prosbase.com/player/ghost')
     })
 
     test('team detail', async () => {
         const meta = await resolveMeta(SITE, '/teams/t1', loaders)
         expect(meta.title).toBe('T1 — Roster & Pro Builds | Prosbase')
+        expect(meta.intro).toContain('Faker')
+        expect(meta.jsonLd?.[0]?.['@type']).toBe('SportsTeam')
+    })
+
+    test('unresolved team -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/teams/nope', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.noindex).toBe(true)
     })
 
     test('league detail', async () => {
         const meta = await resolveMeta(SITE, '/leagues/lck', loaders)
         expect(meta.title).toBe('LCK — Teams & Players | Prosbase')
+        expect(meta.intro).toContain('T1')
     })
 
     test('champion detail', async () => {
         const meta = await resolveMeta(SITE, '/champions/Ahri', loaders)
         expect(meta.title).toContain('Ahri Pro Builds')
+        expect(meta.h1).toContain('Ahri Pro Builds')
     })
 
-    test('dashboard -> noindex', async () => {
+    test('extra segment on team route -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/teams/t1/roster', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('dashboard -> noindex 200', async () => {
         const meta = await resolveMeta(SITE, '/dashboard/players', loaders)
         expect(meta.noindex).toBe(true)
+        expect(meta.status).toBeUndefined()
     })
 
-    test('unknown path -> noindex default', async () => {
+    test('stream overlay -> noindex 200', async () => {
+        const meta = await resolveMeta(SITE, '/stream-overlay', loaders)
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBeUndefined()
+    })
+
+    test('unknown path -> 404 noindex', async () => {
         const meta = await resolveMeta(SITE, '/totally/unknown', loaders)
         expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
+    })
+
+    test('legacy bare player slug -> 301 to /player', async () => {
+        const meta = await resolveMeta(SITE, '/remix', loaders)
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix')
+    })
+
+    test('unknown bare slug -> 404, not a redirect', async () => {
+        const meta = await resolveMeta(SITE, '/not-a-player', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.redirect).toBeUndefined()
     })
 
     test('player probuilds tab', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/probuilds', loaders)
         expect(meta.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
         expect(meta.noindex).toBeUndefined()
+    })
+
+    test('player tab breadcrumb points at the player page', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/stats', loaders)
+        const crumb = meta.jsonLd?.find(node => node['@type'] === 'BreadcrumbList')
+        expect(JSON.stringify(crumb)).toContain('https://prosbase.com/player/remix')
     })
 
     test('player pentakills tab indexable when player has pentakills', async () => {
@@ -89,22 +143,18 @@ describe('resolveMeta', () => {
         expect(meta.noindex).toBe(true)
     })
 
-    test('unknown player tab -> default noindex', async () => {
+    test('unknown player tab -> 404', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/bogus', loaders)
+        expect(meta.status).toBe(404)
         expect(meta.noindex).toBe(true)
     })
 
-    test('tab on unresolved player -> default noindex', async () => {
+    test('tab on unresolved player -> 404', async () => {
         const meta = await resolveMeta(SITE, '/player/ghost/probuilds', loaders)
-        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
     })
 
-    test('bare player still works', async () => {
-        const meta = await resolveMeta(SITE, '/player/remix', loaders)
-        expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
-    })
-
-    test('loader throwing falls back to default (never rejects)', async () => {
+    test('loader throwing -> 503, never a 404 and never rejects', async () => {
         const throwing: MetaLoaders = {
             ...loaders,
             player: async () => {
@@ -112,6 +162,7 @@ describe('resolveMeta', () => {
             },
         }
         const meta = await resolveMeta(SITE, '/player/remix', throwing)
+        expect(meta.status).toBe(503)
         expect(meta.noindex).toBe(true)
     })
 })
