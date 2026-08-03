@@ -56,10 +56,12 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
             or(matches(players.rosterName, query), matches(players.realName, query)),
         ))
         .orderBy(
-            // Best score across both name fields, so a strong real-name hit is not
-            // buried by a weak roster-name score.
+            // Exact and prefix hits must outrank similarity across BOTH name fields.
+            // Scoring by similarity first lets a fuzzy hit ("tt1") beat a prefix hit
+            // ("T1SO") for the query "t1", which is never what the user meant.
+            sql`(lower(coalesce(${players.rosterName}, '')) = lower(${query}) or lower(coalesce(${players.realName}, '')) = lower(${query})) desc`,
+            sql`(coalesce(${players.rosterName}, '') ILIKE ${`${query}%`} or coalesce(${players.realName}, '') ILIKE ${`${query}%`}) desc`,
             sql`greatest(similarity(coalesce(${players.rosterName}, ''), ${query}), similarity(coalesce(${players.realName}, ''), ${query})) desc`,
-            ...relevance(sql`coalesce(${players.rosterName}, '')`, query),
         )
         .limit(RESULT_LIMIT)
 
