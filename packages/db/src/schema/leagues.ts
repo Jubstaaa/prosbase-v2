@@ -1,4 +1,5 @@
-import { pgTable, serial, varchar, timestamp, uniqueIndex, integer, boolean } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, timestamp, uniqueIndex, index, integer, boolean } from 'drizzle-orm/pg-core'
+import { sql } from 'drizzle-orm'
 import { teams } from './teams.ts'
 
 export const leagues = pgTable('leagues', {
@@ -13,6 +14,8 @@ export const leagues = pgTable('leagues', {
     updatedAt: timestamp('updated_at'),
 }, (table) => [
     uniqueIndex('leagues_name_idx').on(table.name),
+    index('leagues_name_trgm_idx').using('gin', sql`${table.name} gin_trgm_ops`),
+    index('leagues_short_name_trgm_idx').using('gin', sql`${table.shortName} gin_trgm_ops`),
 ])
 
 export const teamLeagues = pgTable('team_leagues', {
