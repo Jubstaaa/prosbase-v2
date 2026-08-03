@@ -6,7 +6,6 @@ import { leaderboardUpdateWorker } from './workers/leaderboard-update.ts'
 import { matchCollectionWorker } from './workers/match-collection.ts'
 import { matchProcessWorker } from './workers/match-process.ts'
 import { ghostDiscoveryWorker } from './workers/ghost-discovery.ts'
-import { nameChangeWorker } from './workers/name-change.ts'
 import { summonerRefreshWorker } from './workers/summoner-refresh.ts'
 import { seasonArchiveWorker } from './workers/season-archive.ts'
 import { streamStatusWorker } from './workers/stream-status.ts'
@@ -25,7 +24,6 @@ async function main() {
         matchCollectionWorker,
         matchProcessWorker,
         ghostDiscoveryWorker,
-        nameChangeWorker,
         summonerRefreshWorker,
         seasonArchiveWorker,
         streamStatusWorker,
