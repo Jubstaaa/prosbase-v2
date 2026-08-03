@@ -5,7 +5,8 @@ import { redis } from '../redis.ts'
 import { getAccountByPuuid, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import type { RiotLeagueEntry, RiotSummonerResponse } from '@prosbase/types'
 
-const BATCH_SIZE = 600
+const RANK_BATCH_SIZE = 600
+const IDENTITY_BATCH_SIZE = 60
 const RIOT_PARALLEL = 30
 const UPSERT_CHUNK = 200
 const IDENTITY_MIN_AGE_MS = 3 * 60 * 60 * 1000
@@ -130,14 +131,28 @@ async function resolveRegion(puuid: string, storedRegion: string) {
 export const summonerRefreshWorker = new Worker(
     'summoner-refresh',
     async () => {
-        const batch = await db
-            .select()
-            .from(summoners)
-            .orderBy(
-                sql`${summoners.updatedAt} ASC NULLS FIRST`,
-                desc(summoners.leaguePoints),
-            )
-            .limit(BATCH_SIZE)
+        // Two independent staleness goals need two independent queues. Ranking by
+        // updated_at alone starves the Challenger and Grandmaster rows, because the
+        // leaderboard sync touches their updated_at every 5 minutes and they never reach
+        // the head of this queue — so their identity would never be re-checked.
+        const [rankBatch, identityBatch] = await Promise.all([
+            db
+                .select()
+                .from(summoners)
+                .orderBy(
+                    sql`${summoners.updatedAt} ASC NULLS FIRST`,
+                    desc(summoners.leaguePoints),
+                )
+                .limit(RANK_BATCH_SIZE),
+            db
+                .select()
+                .from(summoners)
+                .where(sql`${summoners.identityCheckedAt} IS NULL OR ${summoners.identityCheckedAt} < now() - make_interval(secs => ${IDENTITY_MIN_AGE_MS / 1000})`)
+                .orderBy(sql`${summoners.identityCheckedAt} ASC NULLS FIRST`)
+                .limit(IDENTITY_BATCH_SIZE),
+        ])
+
+        const batch = [...new Map([...rankBatch, ...identityBatch].map((row) => [row.id, row])).values()]
 
         if (batch.length === 0) {
             console.log('[SummonerRefresh] No summoners found')
