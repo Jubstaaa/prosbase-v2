@@ -135,6 +135,7 @@ export const leaderboardUpdateWorker = new Worker(
                             losses: entry.losses,
                             peakedLp: entry.leaguePoints,
                             peakedRank: entry.rankLabel,
+                            identityCheckedAt: new Date(),
                         } satisfies SummonerRow
                     }))
 

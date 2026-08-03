@@ -8,6 +8,7 @@ import type { RiotLeagueEntry, RiotSummonerResponse } from '@prosbase/types'
 const BATCH_SIZE = 600
 const RIOT_PARALLEL = 30
 const UPSERT_CHUNK = 200
+const IDENTITY_MIN_AGE_MS = 3 * 60 * 60 * 1000
 const IDENTITY_MAX_AGE_MS = 6 * 60 * 60 * 1000
 
 const REGION_FALLBACKS: Record<string, string[]> = {
@@ -95,6 +96,19 @@ function findSoloQueue(entries: RiotLeagueEntry[]) {
     return entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
 }
 
+// Accounts that get checked in the same pass would otherwise come due together
+// forever, and account-v1 is the tightest bucket on the key (1000:60 per regional
+// group). A per-puuid offset gives every account its own phase inside the window,
+// so the sweep stays spread out instead of arriving as one wave.
+function identityMaxAge(puuid: string) {
+    let hash = 0
+    for (let index = 0; index < puuid.length; index++) {
+        hash = (hash * 31 + puuid.charCodeAt(index)) % 1000003
+    }
+
+    return IDENTITY_MIN_AGE_MS + (hash % (IDENTITY_MAX_AGE_MS - IDENTITY_MIN_AGE_MS))
+}
+
 // summoner-v4 is the only endpoint that 404s for a puuid that is not on the platform.
 // league-v4 answers 200 with an empty array instead, so it cannot detect a stale region.
 async function resolveRegion(puuid: string, storedRegion: string) {
@@ -141,7 +155,7 @@ export const summonerRefreshWorker = new Worker(
 
         const processSummoner = async (summonerRow: typeof batch[number]): Promise<Row> => {
             const needsIdentity = !summonerRow.identityCheckedAt
-                || Date.now() - summonerRow.identityCheckedAt.getTime() > IDENTITY_MAX_AGE_MS
+                || Date.now() - summonerRow.identityCheckedAt.getTime() > identityMaxAge(summonerRow.id)
 
             let region = summonerRow.region
             let entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
