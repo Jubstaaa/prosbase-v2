@@ -1,11 +1,15 @@
 import { Worker } from 'bullmq'
 import { db, summoners, summonerNameChangeLogs } from '@prosbase/db'
-import { asc, desc, sql } from 'drizzle-orm'
+import { desc, inArray, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { getAccountByPuuid, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
+import type { RiotLeagueEntry, RiotSummonerResponse } from '@prosbase/types'
 
-const BATCH_SIZE = 100
-const PARALLEL_SUMMONER_REQUESTS = 8
+const BATCH_SIZE = 600
+const RIOT_PARALLEL = 30
+const UPSERT_CHUNK = 200
+const IDENTITY_MAX_AGE_MS = 6 * 60 * 60 * 1000
+
 const REGION_FALLBACKS: Record<string, string[]> = {
     EUW: ['EUW', 'EUNE', 'TR', 'RU', 'ME'],
     EUNE: ['EUNE', 'EUW', 'TR', 'RU', 'ME'],
@@ -40,13 +44,15 @@ const TIER_SCORES: Record<string, number> = {
     CHALLENGER: 10,
 }
 
+const MASTER_SCORE = TIER_SCORES.MASTER ?? 8
+
 function rankToScore(rank: string | null | undefined, lp = 0) {
     if (!rank) return 0
     const [tier = 'UNRANKED', division = 'IV'] = rank.toUpperCase().split(' ')
     const tierScore = TIER_SCORES[tier] ?? 0
     const divisionScore = ['IV', 'III', 'II', 'I'].indexOf(division)
 
-    if (tierScore >= TIER_SCORES.MASTER) {
+    if (tierScore >= MASTER_SCORE) {
         return tierScore * 10000 + lp
     }
 
@@ -85,32 +91,26 @@ function getCandidateRegions(region: string) {
     return REGION_FALLBACKS[normalized] ?? [normalized]
 }
 
-async function resolveCurrentSummonerState(puuid: string, region: string) {
-    const account = await getAccountByPuuid(puuid, region)
-    const candidateRegions = getCandidateRegions(region)
+function findSoloQueue(entries: RiotLeagueEntry[]) {
+    return entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
+}
 
+// summoner-v4 is the only endpoint that 404s for a puuid that is not on the platform.
+// league-v4 answers 200 with an empty array instead, so it cannot detect a stale region.
+async function resolveRegion(puuid: string, storedRegion: string) {
     let lastError: unknown = null
 
-    for (const candidateRegion of candidateRegions) {
+    for (const candidateRegion of getCandidateRegions(storedRegion)) {
         try {
-            const [riotSummoner, leagueEntries] = await Promise.all([
-                getSummonerByPuuid(puuid, candidateRegion),
-                getLeagueEntriesByPuuid(puuid, candidateRegion),
-            ])
-
-            return {
-                account,
-                riotSummoner,
-                leagueEntries,
-                region: candidateRegion,
-            }
+            const riotSummoner = await getSummonerByPuuid(puuid, candidateRegion)
+            return { region: candidateRegion, riotSummoner }
         } catch (error) {
             lastError = error
             if (!is404Error(error)) throw error
         }
     }
 
-    throw lastError instanceof Error ? lastError : new Error('Unable to resolve summoner state')
+    throw lastError instanceof Error ? lastError : new Error('Unable to resolve summoner region')
 }
 
 export const summonerRefreshWorker = new Worker(
@@ -120,7 +120,7 @@ export const summonerRefreshWorker = new Worker(
             .select()
             .from(summoners)
             .orderBy(
-                asc(sql`COALESCE(${summoners.updatedAt}, ${summoners.createdAt})`),
+                sql`${summoners.updatedAt} ASC NULLS FIRST`,
                 desc(summoners.leaguePoints),
             )
             .limit(BATCH_SIZE)
@@ -130,34 +130,56 @@ export const summonerRefreshWorker = new Worker(
             return
         }
 
-        let success = 0
-        let changedNames = 0
+        type Row = typeof summoners.$inferInsert
+        type NameChange = typeof summonerNameChangeLogs.$inferInsert
+
+        const rows: Row[] = []
+        const nameChanges: NameChange[] = []
+        const staleIds: string[] = []
+        let identityChecks = 0
         let errors = 0
 
-        const processSummoner = async (summonerRow: typeof batch[number]) => {
-            const { account, riotSummoner, leagueEntries, region } = await resolveCurrentSummonerState(
-                summonerRow.id,
-                summonerRow.region,
-            )
+        const processSummoner = async (summonerRow: typeof batch[number]): Promise<Row> => {
+            const needsIdentity = !summonerRow.identityCheckedAt
+                || Date.now() - summonerRow.identityCheckedAt.getTime() > IDENTITY_MAX_AGE_MS
 
-            const soloQueue = leagueEntries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
-            const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
-            const nextLp = soloQueue?.leaguePoints ?? 0
-            const nextWins = soloQueue?.wins ?? 0
-            const nextLosses = soloQueue?.losses ?? 0
-            const { peakedRank, peakedLp } = getHigherPeak(
-                summonerRow.peakedRank,
-                summonerRow.peakedLp,
-                nextRank,
-                nextLp,
-            )
+            let region = summonerRow.region
+            let entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
+            let soloQueue = findSoloQueue(entries)
+            let riotSummoner: RiotSummonerResponse | null = null
 
-            const gameNameChanged = account.gameName !== summonerRow.gameName
-            const tagLineChanged = account.tagLine !== summonerRow.tagLine
+            // An empty result is ambiguous: genuinely unranked, or the stored region moved.
+            // Confirm with summoner-v4 before writing a null rank over real data.
+            if (!soloQueue) {
+                const resolved = await resolveRegion(summonerRow.id, region)
+                riotSummoner = resolved.riotSummoner
 
-            await db.transaction(async (tx) => {
-                if (gameNameChanged || tagLineChanged) {
-                    await tx.insert(summonerNameChangeLogs).values({
+                if (resolved.region !== region) {
+                    region = resolved.region
+                    entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
+                    soloQueue = findSoloQueue(entries)
+                }
+            }
+
+            let identity: { gameName: string; tagLine: string; profileIcon: number | null; summonerLevel: number | null } | null = null
+
+            if (needsIdentity) {
+                const [account, summoner] = await Promise.all([
+                    getAccountByPuuid(summonerRow.id, region),
+                    riotSummoner ? Promise.resolve(riotSummoner) : getSummonerByPuuid(summonerRow.id, region),
+                ])
+
+                identity = {
+                    gameName: account.gameName,
+                    tagLine: account.tagLine,
+                    profileIcon: summoner.profileIconId,
+                    summonerLevel: summoner.summonerLevel,
+                }
+
+                identityChecks++
+
+                if (account.gameName !== summonerRow.gameName || account.tagLine !== summonerRow.tagLine) {
+                    nameChanges.push({
                         summonerId: summonerRow.id,
                         oldGameName: summonerRow.gameName,
                         oldTagLine: summonerRow.tagLine,
@@ -165,59 +187,92 @@ export const summonerRefreshWorker = new Worker(
                         newTagLine: account.tagLine,
                     })
                 }
+            }
 
-                await tx
-                    .update(summoners)
-                    .set({
-                        gameName: account.gameName,
-                        tagLine: account.tagLine,
-                        profileIcon: riotSummoner.profileIconId,
-                        summonerLevel: riotSummoner.summonerLevel,
-                        region,
-                        rank: nextRank,
-                        leaguePoints: nextLp,
-                        wins: nextWins,
-                        losses: nextLosses,
-                        peakedRank,
-                        peakedLp,
-                        updatedAt: new Date(),
-                    })
-                    .where(sql`${summoners.id} = ${summonerRow.id}`)
-            })
+            const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
+            const nextLp = soloQueue?.leaguePoints ?? 0
+            const { peakedRank, peakedLp } = getHigherPeak(
+                summonerRow.peakedRank,
+                summonerRow.peakedLp,
+                nextRank,
+                nextLp,
+            )
 
-            return { gameNameChanged, tagLineChanged }
+            return {
+                id: summonerRow.id,
+                gameName: identity?.gameName ?? summonerRow.gameName,
+                tagLine: identity?.tagLine ?? summonerRow.tagLine,
+                profileIcon: identity ? identity.profileIcon : summonerRow.profileIcon,
+                summonerLevel: identity ? identity.summonerLevel : summonerRow.summonerLevel,
+                region,
+                rank: nextRank,
+                leaguePoints: nextLp,
+                wins: soloQueue?.wins ?? 0,
+                losses: soloQueue?.losses ?? 0,
+                peakedRank,
+                peakedLp,
+                identityCheckedAt: identity ? new Date() : summonerRow.identityCheckedAt,
+            }
         }
 
-        for (let index = 0; index < batch.length; index += PARALLEL_SUMMONER_REQUESTS) {
-            const chunk = batch.slice(index, index + PARALLEL_SUMMONER_REQUESTS)
+        for (let index = 0; index < batch.length; index += RIOT_PARALLEL) {
+            const chunk = batch.slice(index, index + RIOT_PARALLEL)
             const results = await Promise.allSettled(chunk.map(processSummoner))
 
             for (const [resultIndex, result] of results.entries()) {
                 const summonerRow = chunk[resultIndex]!
 
                 if (result.status === 'fulfilled') {
-                    success++
-                    if (result.value.gameNameChanged || result.value.tagLineChanged) {
-                        changedNames++
-                    }
+                    rows.push(result.value)
                     continue
                 }
 
                 errors++
                 const error = result.reason as Error
 
-                if (is404Error(error)) {
-                    await db
-                        .update(summoners)
-                        .set({ updatedAt: new Date() })
-                        .where(sql`${summoners.id} = ${summonerRow.id}`)
-                }
+                // Keep a vanished puuid from blocking the queue head forever.
+                if (is404Error(error)) staleIds.push(summonerRow.id)
 
                 console.error(`[SummonerRefresh] ${summonerRow.gameName}#${summonerRow.tagLine} (${summonerRow.region}) failed:`, error.message)
             }
         }
 
-        console.log(`[SummonerRefresh] Batch finished: ${success} updated, ${changedNames} name changes, ${errors} errors`)
+        for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
+            await db
+                .insert(summoners)
+                .values(rows.slice(index, index + UPSERT_CHUNK))
+                .onConflictDoUpdate({
+                    target: summoners.id,
+                    set: {
+                        gameName: sql`excluded.game_name`,
+                        tagLine: sql`excluded.tag_line`,
+                        profileIcon: sql`excluded.profile_icon`,
+                        summonerLevel: sql`excluded.summoner_level`,
+                        region: sql`excluded.region`,
+                        rank: sql`excluded.rank`,
+                        leaguePoints: sql`excluded.league_points`,
+                        wins: sql`excluded.wins`,
+                        losses: sql`excluded.losses`,
+                        peakedRank: sql`excluded.peaked_rank`,
+                        peakedLp: sql`excluded.peaked_lp`,
+                        identityCheckedAt: sql`excluded.identity_checked_at`,
+                        updatedAt: new Date(),
+                    },
+                })
+        }
+
+        if (nameChanges.length > 0) {
+            await db.insert(summonerNameChangeLogs).values(nameChanges)
+        }
+
+        if (staleIds.length > 0) {
+            await db
+                .update(summoners)
+                .set({ updatedAt: new Date() })
+                .where(inArray(summoners.id, staleIds))
+        }
+
+        console.log(`[SummonerRefresh] Batch finished: ${rows.length} updated, ${identityChecks} identity checks, ${nameChanges.length} name changes, ${errors} errors`)
     },
-    { connection: redis, concurrency: 2, lockDuration: 600000, lockRenewTime: 300000 },
+    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

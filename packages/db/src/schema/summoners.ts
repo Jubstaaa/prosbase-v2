@@ -18,10 +18,12 @@ export const summoners = pgTable('summoners', {
     peakedRank: varchar('peaked_rank', { length: 50 }),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
+    identityCheckedAt: timestamp('identity_checked_at'),
 }, (table) => [
     uniqueIndex('summoners_riot_id_idx').on(table.gameName, table.tagLine, table.region),
     index('summoners_player_idx').on(table.playerId),
     index('summoners_region_idx').on(table.region),
+    index('summoners_updated_at_idx').on(table.updatedAt),
 ])
 
 export const summonerNameChangeLogs = pgTable('summoner_name_change_logs', {
