@@ -1,5 +1,7 @@
+import { Suspense, lazy } from 'react'
 import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
+import { Loading } from './components/loading.tsx'
 import { HomePage } from './pages/home/home.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -23,20 +25,27 @@ import { LeagueDetailPage } from './pages/leagues/league-detail.tsx'
 import { TeamDetailPage } from './pages/teams/team-detail.tsx'
 import { CreateProfilePage } from './pages/create-profile/create-profile.tsx'
 import { SearchPage } from './pages/search/search.tsx'
-import { PrivacyPolicyPage } from './pages/legal/privacy-policy.tsx'
-import { TermsOfServicePage } from './pages/legal/terms-of-service.tsx'
-import { CookiesPage } from './pages/legal/cookies.tsx'
-import { OverlayPage } from './pages/overlay/overlay.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
-import { DashboardLoginPage } from './pages/dashboard/login.tsx'
-import { DashboardGuard } from './pages/dashboard/guard.tsx'
-import { DashboardLayout } from './pages/dashboard/layout.tsx'
-import { DashboardOverviewPage } from './pages/dashboard/overview.tsx'
-import { DashboardAssignPage } from './pages/dashboard/assign.tsx'
-import { DashboardPlayersPage } from './pages/dashboard/players.tsx'
-import { DashboardPentakillsPage } from './pages/dashboard/pentakills.tsx'
-import { DashboardPentakillVideosPage } from './pages/dashboard/pentakill-videos.tsx'
-import { DashboardSeasonsPage } from './pages/dashboard/seasons.tsx'
+
+// Admin, overlay and legal screens are not part of the visitor path; loading them
+// lazily keeps the admin UI out of the bundle every visitor downloads.
+const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then(m => ({ default: m.OverlayPage })))
+const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then(m => ({ default: m.DashboardLoginPage })))
+const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then(m => ({ default: m.DashboardGuard })))
+const DashboardLayout = lazy(() => import('./pages/dashboard/layout.tsx').then(m => ({ default: m.DashboardLayout })))
+const DashboardOverviewPage = lazy(() => import('./pages/dashboard/overview.tsx').then(m => ({ default: m.DashboardOverviewPage })))
+const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').then(m => ({ default: m.DashboardAssignPage })))
+const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then(m => ({ default: m.DashboardPlayersPage })))
+const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then(m => ({ default: m.DashboardPentakillsPage })))
+const DashboardPentakillVideosPage = lazy(() => import('./pages/dashboard/pentakill-videos.tsx').then(m => ({ default: m.DashboardPentakillVideosPage })))
+const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then(m => ({ default: m.DashboardSeasonsPage })))
+const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then(m => ({ default: m.PrivacyPolicyPage })))
+const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then(m => ({ default: m.TermsOfServicePage })))
+const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then(m => ({ default: m.CookiesPage })))
+
+function deferred(element: React.ReactNode) {
+    return <Suspense fallback={<Loading />}>{element}</Suspense>
+}
 
 function LegacyPlayerSlugRedirect() {
     const { slug } = useParams<{ slug: string }>()
@@ -97,9 +106,9 @@ const router = createBrowserRouter([
             { path: 'ghosts', element: <GhostsPage /> },
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },
-            { path: 'privacy-policy', element: <PrivacyPolicyPage /> },
-            { path: 'terms-of-service', element: <TermsOfServicePage /> },
-            { path: 'cookies', element: <CookiesPage /> },
+            { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
+            { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
+            { path: 'cookies', element: deferred(<CookiesPage />) },
             { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
             { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
             { path: '*', element: <NotFoundPage /> },
@@ -107,26 +116,26 @@ const router = createBrowserRouter([
     },
     {
         path: 'stream-overlay',
-        element: <OverlayPage />,
+        element: deferred(<OverlayPage />),
     },
     {
         path: 'dashboard/login',
-        element: <DashboardLoginPage />,
+        element: deferred(<DashboardLoginPage />),
     },
     {
         path: 'dashboard',
-        element: <DashboardGuard />,
+        element: deferred(<DashboardGuard />),
         children: [
             {
-                element: <DashboardLayout />,
+                element: deferred(<DashboardLayout />),
                 children: [
-                    { index: true, element: <DashboardOverviewPage /> },
+                    { index: true, element: deferred(<DashboardOverviewPage />) },
                     { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
-                    { path: 'assign', element: <DashboardAssignPage /> },
-                    { path: 'players', element: <DashboardPlayersPage /> },
-                    { path: 'seasons', element: <DashboardSeasonsPage /> },
-                    { path: 'pentakills', element: <DashboardPentakillsPage /> },
-                    { path: 'pentakill-videos', element: <DashboardPentakillVideosPage /> },
+                    { path: 'assign', element: deferred(<DashboardAssignPage />) },
+                    { path: 'players', element: deferred(<DashboardPlayersPage />) },
+                    { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
+                    { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
+                    { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
                 ],
             },
         ],
