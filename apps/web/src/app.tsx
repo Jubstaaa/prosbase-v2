@@ -1,5 +1,6 @@
 import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
+import { HomePage } from './pages/home/home.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
 import { PlayerOverviewTab } from './pages/player/player-overview.tsx'
@@ -68,7 +69,8 @@ const router = createBrowserRouter([
             </div>
         ),
         children: [
-            { index: true, element: <LeaderboardPage /> },
+            { index: true, element: <HomePage /> },
+            { path: 'leaderboards', element: <LeaderboardPage /> },
             {
                 path: 'player/:slug',
                 element: <PlayerPage />,

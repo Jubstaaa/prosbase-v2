@@ -101,6 +101,7 @@ async function buildSitemaps() {
     const fallbackDate = new Date().toISOString()
     const staticRoutes = [
         createUrlEntry('/', fallbackDate, 'daily', '1.0'),
+        createUrlEntry('/leaderboards', fallbackDate, 'hourly', '0.9'),
         createUrlEntry('/probuilds', fallbackDate, 'hourly', '0.9'),
         createUrlEntry('/pentakills', fallbackDate, 'daily', '0.7'),
         createUrlEntry('/pros', fallbackDate, 'daily', '0.9'),

@@ -28,6 +28,15 @@ describe('resolveMeta', () => {
         expect(meta.status).toBeUndefined()
     })
 
+    test('leaderboards is its own indexable route', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.noindex).toBeUndefined()
+        expect(meta.title).toContain('Leaderboards')
+        expect(meta.canonical).toBe('https://prosbase.com/leaderboards')
+        expect(meta.h1).toBeTruthy()
+    })
+
     test('static route ships server-rendered content', async () => {
         const meta = await resolveMeta(SITE, '/', loaders)
         expect(meta.h1).toBeTruthy()

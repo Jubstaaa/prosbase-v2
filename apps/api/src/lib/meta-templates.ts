@@ -80,8 +80,17 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
         title: `${BRAND} — LoL Pro Player Builds & Stats`,
         description: 'Live pro builds, leaderboards, pentakills and stats for League of Legends pro players.',
         og: 'default',
-        h1: 'League of Legends Pro Player Builds, Stats & Leaderboards',
-        intro: 'Prosbase tracks professional League of Legends players in solo queue. Follow live games, item builds, runes and skill orders, ranked leaderboards by region, team rosters and pentakill highlights — updated continuously from the Riot API.',
+        // Must match the visible h1 in home-hero.tsx, otherwise the pre-hydration
+        // shell and the rendered page disagree.
+        h1: 'Track League of Legends pro players, builds and live games',
+        intro: 'Prosbase tracks professional League of Legends players in solo queue. Ranked accounts, match history, item builds, runes, teams and streams from professional players across every major region — updated continuously.',
+    },
+    '/leaderboards': {
+        title: `Leaderboards — Top Ranked LoL Pros | ${BRAND}`,
+        description: 'Solo queue leaderboards for professional League of Legends players, filterable by region, role, country, league and team.',
+        og: 'default',
+        h1: 'LoL Pro Player Leaderboards',
+        intro: 'Top ranked professional League of Legends players across all regions, with LP, win rate, team and league. Filter by region, role, country, league or team.',
     },
     '/probuilds': {
         title: `Pro Builds — LoL Pro Player Builds | ${BRAND}`,

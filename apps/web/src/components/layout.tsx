@@ -9,6 +9,7 @@ import { Footer } from './footer.tsx'
 import { MobileMenu } from './mobile-menu.tsx'
 import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
 import RouteMeta from './route-meta.tsx'
+import type { LayoutOutletContext } from './layout.types.ts'
 
 export function Layout() {
     const menuState = useOverlayState()
@@ -54,7 +55,7 @@ export function Layout() {
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
                     <Navbar onOpenMenu={menuState.open} />
                     <div className="flex-1 pb-20 mt-6">
-                        <Outlet />
+                        <Outlet context={{ openSearch } satisfies LayoutOutletContext} />
                     </div>
                 </div>
                 <Footer />

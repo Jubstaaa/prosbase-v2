@@ -7,7 +7,8 @@ interface SidebarProps {
 }
 
 export const MENUS = [
-    { text: 'Leaderboards', to: '/', icon: 'leaderboard' },
+    { text: 'Home', to: '/', icon: 'world' },
+    { text: 'Leaderboards', to: '/leaderboards', icon: 'leaderboard' },
     { text: 'Probuilds', to: '/probuilds', icon: 'probuilds' },
     { text: 'Pentakills', to: '/pentakills', icon: 'baron' },
     { text: 'Champions', to: '/champions', icon: 'champions' },
