@@ -1,6 +1,11 @@
 import { Link } from 'react-router-dom'
 
+const FOUNDED_YEAR = 2024
+
 export function Footer() {
+    const currentYear = new Date().getFullYear()
+    const yearRange = currentYear > FOUNDED_YEAR ? `${FOUNDED_YEAR}–${currentYear}` : `${FOUNDED_YEAR}`
+
     return (
         <div className="w-full border-b border-t border-pb-grayhover bg-[#171717] text-xs text-pb-white p-4 md:px-8 md:py-12 sm:py-6 sm:px-8">
             <div className="flex flex-col gap-10 container w-full mx-auto">
@@ -24,7 +29,7 @@ export function Footer() {
                 <div className="h-[1px] bg-white/5" />
                 <div className="flex flex-col md:flex-row md:items-center items-start md:justify-between justify-start md:gap-0 gap-6 text-[10px] md:text-xs text-pb-white/40 font-medium">
                     <div>
-                        2024 Copyright © TOGSEL-FZCO . All rights reserved.
+                        Copyright © {yearRange} TOGSEL-FZCO. All rights reserved.
                     </div>
                     <div className="flex flex-row gap-10 underline underline-offset-4 decoration-white/10">
                         <Link to="/terms-of-service">Terms of Service</Link>

@@ -1,7 +1,11 @@
+import { LEGAL_LAST_UPDATED } from './legal.constants.ts'
+import { LastUpdated } from './last-updated.tsx'
+
 export function CookiesPage() {
     return (
         <div className="container mx-auto max-w-4xl px-4 py-12">
             <h1 className="text-4xl font-bold mb-8">Cookie Policy</h1>
+            <LastUpdated date={LEGAL_LAST_UPDATED.cookies} />
             <div className="space-y-8 text-sm leading-relaxed text-white/70">
                 <section>
                     <p>

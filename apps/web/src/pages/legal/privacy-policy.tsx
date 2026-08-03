@@ -1,7 +1,12 @@
+import { Link } from 'react-router-dom'
+import { LEGAL_LAST_UPDATED } from './legal.constants.ts'
+import { LastUpdated } from './last-updated.tsx'
+
 export function PrivacyPolicyPage() {
     return (
         <div className="container mx-auto max-w-4xl px-4 py-12">
             <h1 className="text-4xl font-bold mb-8">Privacy Policy</h1>
+            <LastUpdated date={LEGAL_LAST_UPDATED.privacyPolicy} />
             <div className="space-y-8 text-sm leading-relaxed text-white/70">
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">Privacy Notice</h2>
@@ -117,21 +122,8 @@ export function PrivacyPolicyPage() {
 
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">Cookies, Analytics, and Traffic Data</h2>
-                    <p className="mb-3">
-                        Cookies are small text files transferred from our websites or services and stored on your device. We use cookies to provide you with a personalized service and to help make our websites and services better for you.
-                    </p>
-                    <p className="mb-3">We use the following different types of cookies:</p>
-                    <ul className="list-disc list-inside space-y-1 ml-2">
-                        <li><span className="text-white font-medium">Strictly necessary cookies:</span> These are cookies needed for our websites or services to function properly.</li>
-                        <li><span className="text-white font-medium">Performance cookies and analytics technologies:</span> These cookies collect information about how visitors and users use our websites, applications, and services.</li>
-                        <li><span className="text-white font-medium">Targeting or advertising cookies:</span> These cookies are used to deliver adverts more relevant to you and your interests.</li>
-                    </ul>
-                </section>
-
-                <section>
-                    <h2 className="text-xl font-semibold mb-3 text-white">How to Disable Cookies</h2>
                     <p>
-                        You may be able to configure your browser or our website to restrict cookies or block all cookies. However, disabling cookies may affect your ability to use certain parts of our website or services.
+                        We use cookies and similar technologies to keep the website working, to understand how it is used, and to personalize your experience. Which cookies we set, what each one is for, and how to restrict or block them is set out in full in our <Link to="/cookies" className="text-brand-500 hover:underline">Cookie Policy</Link>.
                     </p>
                 </section>
 
