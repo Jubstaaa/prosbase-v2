@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import postgres from 'postgres'
 
-const SITE_URL = (process.env.SITE_URL ?? 'https://prosbase.com').replace(/\/+$/, '')
+const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
 const SITEMAP_INDEX_PATH = resolve(PUBLIC_DIR, 'sitemap.xml')
 const SITEMAPS_DIR = resolve(PUBLIC_DIR, 'sitemaps')
@@ -106,8 +106,9 @@ async function buildSitemaps() {
         createUrlEntry('/streams', fallbackDate, 'hourly', '0.8'),
         createUrlEntry('/live', fallbackDate, 'hourly', '0.8'),
         createUrlEntry('/ghosts', fallbackDate, 'hourly', '0.7'),
-        createUrlEntry('/create-profile', fallbackDate, 'weekly', '0.4'),
-        createUrlEntry('/search', fallbackDate, 'daily', '0.4'),
+        createUrlEntry('/privacy-policy', fallbackDate, 'yearly', '0.2'),
+        createUrlEntry('/terms-of-service', fallbackDate, 'yearly', '0.2'),
+        createUrlEntry('/cookies', fallbackDate, 'yearly', '0.2'),
     ]
     const championUrls = await fetchChampionUrls(fallbackDate).catch((error) => {
         console.warn('Champion sitemap generation failed, skipping champion detail routes.')
@@ -178,6 +179,7 @@ function buildRobotsTxt() {
         'Allow: /',
         'Disallow: /dashboard',
         'Disallow: /dashboard/',
+        'Disallow: /stream-overlay',
         '',
         `Sitemap: ${SITE_URL}/sitemap.xml`,
         '',
