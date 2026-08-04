@@ -172,15 +172,17 @@ function PlayerRow({ player, champions }: { player: any; champions: Record<strin
 function AutoScrollList({ children }: { children: React.ReactNode }) {
     const ref = useRef<HTMLDivElement>(null)
 
+    // Runs once on mount, never on data changes. Keying this on `children` restarted the
+    // animation on every render, and the overlay polls every 2s against a 5s scroll — so it
+    // reset before finishing and the players below the fold were never shown.
+    // The loop re-reads scrollHeight each frame instead, so a roster that grows or shrinks
+    // is picked up without interrupting the motion.
     useEffect(() => {
         const el = ref.current
         if (!el) return
-        if (el.scrollHeight <= el.clientHeight) return
 
-        let start = Date.now()
-        const from = 0
-        const to = el.scrollHeight - el.clientHeight
-        const duration = 5000
+        const SCROLL_MS = 5000
+        const HOLD_MS = 2000
 
         function easeInOutQuad(t: number, b: number, c: number, d: number) {
             t /= d / 2
@@ -190,19 +192,44 @@ function AutoScrollList({ children }: { children: React.ReactNode }) {
         }
 
         let raf: number
-        function scroll() {
-            const elapsed = Date.now() - start
-            if (elapsed < duration) {
-                el!.scrollTop = easeInOutQuad(elapsed, from, to, duration)
-                raf = requestAnimationFrame(scroll)
-            } else {
-                el!.scrollTop = to
+        let phaseStart = Date.now()
+        let phase: 'down' | 'holdBottom' | 'up' | 'holdTop' = 'down'
+
+        function tick() {
+            const max = el!.scrollHeight - el!.clientHeight
+            const elapsed = Date.now() - phaseStart
+
+            // Everything fits: park at the top and keep watching in case the list grows.
+            if (max <= 0) {
+                el!.scrollTop = 0
+                phase = 'down'
+                phaseStart = Date.now()
+                raf = requestAnimationFrame(tick)
+                return
             }
+
+            if (phase === 'down' || phase === 'up') {
+                const goingDown = phase === 'down'
+                const progress = Math.min(elapsed, SCROLL_MS)
+                el!.scrollTop = goingDown
+                    ? easeInOutQuad(progress, 0, max, SCROLL_MS)
+                    : easeInOutQuad(progress, max, -max, SCROLL_MS)
+
+                if (elapsed >= SCROLL_MS) {
+                    phase = goingDown ? 'holdBottom' : 'holdTop'
+                    phaseStart = Date.now()
+                }
+            } else if (elapsed >= HOLD_MS) {
+                phase = phase === 'holdBottom' ? 'up' : 'down'
+                phaseStart = Date.now()
+            }
+
+            raf = requestAnimationFrame(tick)
         }
 
-        raf = requestAnimationFrame(scroll)
+        raf = requestAnimationFrame(tick)
         return () => cancelAnimationFrame(raf)
-    }, [children])
+    }, [])
 
     return (
         <div ref={ref} className="h-[216px] max-h-[216px] flex flex-col overflow-auto gap-1" style={{ scrollbarWidth: 'none' }}>
