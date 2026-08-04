@@ -209,13 +209,14 @@ fn launch_spectator(
         let game_dir = detect_lol_game_dir();
         let exe_path = format!("{}\\League of Legends.exe", game_dir);
 
+        // Only the two flags macOS uses, where spectating works. -SkipBuild also suppressed
+        // the client's own version check, which is why a two-patch-old install showed a
+        // black screen instead of saying it needed an update.
         let result = Command::new(&exe_path)
             .arg(&spectator_arg)
             .arg("-UseRads")
             .arg("-GameBaseDir=..")
-            .arg("-SkipBuild")
-            .arg("-EnableCrashpad=true")
-            .arg("-EnableLNP")
+            .env("riot_launched", "true")
             .current_dir(&game_dir)
             .spawn();
 
