@@ -3,7 +3,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
 import { dd, fetchChampions } from '@/lib/ddragon.ts'
-import { cn, getPlayerImage } from '@/lib/utils.ts'
+import { cn, getPlayerImage, matchEndedAt } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -99,8 +99,17 @@ export function ProbuildsFeed({
         getNextPageParam: (lastPage) => lastPage.meta?.nextCursor ?? undefined,
     })
 
+    // Rows arrive ordered by kickoff, because that is the indexed column — ordering by end
+    // time in SQL measured 1.9s against 7.7ms. But the age shown on each row is measured
+    // from the final whistle, and games run 6 to 25 minutes, so kickoff order reads as
+    // shuffled ("10m ago" above "3m ago"). Sorting the loaded rows by end time here makes
+    // the list agree with its own labels.
     const items = useMemo(
-        () => data?.pages.flatMap(page => page.data) ?? [],
+        () => (data?.pages.flatMap(page => page.data) ?? [])
+            .slice()
+            .sort((a: any, b: any) =>
+                matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime()
+                - matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime()),
         [data],
     )
 

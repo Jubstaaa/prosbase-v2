@@ -66,7 +66,16 @@ export function HomePage() {
 
     const topPlayers = useMemo(() => leaderboard?.data ?? [], [leaderboard])
     const liveStreams = useMemo(() => streams?.data ?? [], [streams])
-    const latestBuilds = useMemo(() => builds?.data ?? [], [builds])
+    // Same reason as the probuilds feed: rows come back ordered by kickoff while each row
+    // is labelled by when the game ended, so they are re-sorted by end time to match.
+    const latestBuilds = useMemo(
+        () => (builds?.data ?? [])
+            .slice()
+            .sort((a: any, b: any) =>
+                matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime()
+                - matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime()),
+        [builds],
+    )
     const pentakillRows = useMemo(() => pentakills?.data ?? [], [pentakills])
 
     // The API returns numeric champion ids; ddragon keys them by name, so build a
