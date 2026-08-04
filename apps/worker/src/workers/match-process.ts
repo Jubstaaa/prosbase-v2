@@ -98,6 +98,7 @@ export const matchProcessWorker = new Worker(
                 .values({
                     gameName: p.riotIdGameName,
                     tagLine: p.riotIdTagline,
+                    puuid: p.puuid,
                     champLevel: p.champLevel,
                     championId: p.championId,
                     teamId: p.teamId,

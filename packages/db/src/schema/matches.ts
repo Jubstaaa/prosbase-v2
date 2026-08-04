@@ -28,6 +28,9 @@ export const matchInfo = pgTable('summoners_match_info', {
     id: serial('id').primaryKey(),
     gameName: varchar('game_name', { length: 50 }),
     tagLine: varchar('tag_line', { length: 50 }),
+    // Riot hands us the puuid for every participant. Storing it lets ghost discovery
+    // work off match data alone, with no extra API calls to resolve a name to an id.
+    puuid: varchar('puuid', { length: 100 }),
     champLevel: integer('champ_level'),
     item0: integer('item0'),
     item1: integer('item1'),
