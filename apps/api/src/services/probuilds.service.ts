@@ -105,20 +105,26 @@ export async function getProbuilds(filters: any) {
     return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId), freshness)
 }
 
-// Ordering by the indexed start time and adding the duration to that one row keeps this
-// to an index scan. Taking max() of the expression instead would scan the whole table,
-// and the difference only matters when an unusually long game overlaps a newer short one.
+// Ordering by the indexed start time and adding the duration in JS keeps this to an
+// index scan on one row. Two reasons not to compute it in SQL: max() of an expression
+// would scan the table, and a raw sql<Date> comes back as a string because drizzle only
+// converts values it can tie to a column.
 export async function getLatestMatchEnd(): Promise<Date | null> {
     const [row] = await db
         .select({
-            endedAt: sql<Date | null>`${matchList.gameStartTime} + make_interval(mins => coalesce(${matchList.gameDurationMinutes}, 0))`,
+            gameStartTime: matchList.gameStartTime,
+            durationMinutes: matchList.gameDurationMinutes,
+            durationSeconds: matchList.gameDurationSeconds,
         })
         .from(matchList)
         .where(and(eq(matchList.isFetchedMatchInfo, true), isNotNull(matchList.gameStartTime)))
         .orderBy(desc(matchList.gameStartTime))
         .limit(1)
 
-    return row?.endedAt ?? null
+    if (!row?.gameStartTime) return null
+
+    const durationMs = ((row.durationMinutes ?? 0) * 60 + (row.durationSeconds ?? 0)) * 1000
+    return new Date(row.gameStartTime.getTime() + durationMs)
 }
 
 export async function getCurrentPatch(): Promise<string | null> {

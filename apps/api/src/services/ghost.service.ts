@@ -75,10 +75,14 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
         },
     }))
 
+    // Selecting the column (rather than max()) is what returns a Date instead of a
+    // string, and it rides the summoners(updated_at) index.
     const [freshest] = await db
-        .select({ lastUpdated: sql<Date | null>`max(${summoners.updatedAt})` })
+        .select({ updatedAt: summoners.updatedAt })
         .from(summoners)
         .where(isNull(summoners.playerId))
+        .orderBy(desc(summoners.updatedAt))
+        .limit(1)
 
-    return { data, total: Number(total), lastUpdated: freshest?.lastUpdated ?? null }
+    return { data, total: Number(total), lastUpdated: freshest?.updatedAt ?? null }
 }

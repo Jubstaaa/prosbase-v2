@@ -206,13 +206,18 @@ export async function getLeaderboard(filters: any) {
 }
 
 // Deliberately unfiltered: the question a freshness label answers is "how current is
-// this data", not "how current is this slice of it". One indexed max() also stays cheap
-// enough to sit behind the route's existing cache.
+// this data", not "how current is this slice of it".
+//
+// Reading the column via ORDER BY rather than max() is what makes this return a Date:
+// drizzle only converts values it can tie to a column, so a raw max() comes back as a
+// string. It also lets the summoners(updated_at) index serve the whole thing.
 export async function getProAccountsLastUpdated(): Promise<Date | null> {
     const [row] = await db
-        .select({ lastUpdated: sql<Date | null>`max(${summoners.updatedAt})` })
+        .select({ updatedAt: summoners.updatedAt })
         .from(summoners)
         .where(isNotNull(summoners.playerId))
+        .orderBy(desc(summoners.updatedAt))
+        .limit(1)
 
-    return row?.lastUpdated ?? null
+    return row?.updatedAt ?? null
 }
