@@ -8,7 +8,7 @@ import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
 import { fetchChampions } from '@/lib/ddragon.ts'
-import { getPlayerImage, kdaString, timeAgo } from '@/lib/utils.ts'
+import { getPlayerImage, kdaString, matchEndedAt, timeAgo } from '@/lib/utils.ts'
 import type { LayoutOutletContext } from '@/components/layout.types.ts'
 import { HomeHero } from './home-hero.tsx'
 import { HomeSection } from './home-section.tsx'
@@ -146,7 +146,7 @@ export function HomePage() {
                                 <ChampionIcon championId={build.championId} size="md" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{build.rosterName}</p>
-                                    <p className="text-[11px] text-white/40">{timeAgo(build.gameStartTime)}</p>
+                                    <p className="text-[11px] text-white/40">{timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}</p>
                                 </div>
                                 {build.teamPosition && (
                                     <RoleIcon role={build.teamPosition} className="h-4 w-4 shrink-0 fill-white/40" />

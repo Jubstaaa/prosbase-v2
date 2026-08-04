@@ -39,6 +39,18 @@ export function timeAgo(date: string | Date): string {
     return new Date(date).toLocaleDateString()
 }
 
+// Matches are timestamped by kickoff, but a game runs 15-35 minutes, so measuring age
+// from the start makes freshly collected builds read as half an hour old. Measured
+// pipeline lag from final whistle to stored row is ~4 minutes.
+export function matchEndedAt(
+    gameStartTime: string | Date,
+    durationMinutes?: number | null,
+    durationSeconds?: number | null,
+): Date {
+    const started = new Date(gameStartTime).getTime()
+    return new Date(started + ((durationMinutes ?? 0) * 60 + (durationSeconds ?? 0)) * 1000)
+}
+
 export function formatDuration(seconds: number): string {
     const m = Math.floor(seconds / 60)
     const s = seconds % 60

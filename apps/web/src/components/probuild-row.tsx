@@ -13,7 +13,7 @@ import {
     statShardColor,
     groupItemsByTimestamp,
 } from '@/lib/ddragon.ts'
-import { cn, timeAgo, getPlayerImage, formatDuration } from '@/lib/utils.ts'
+import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
@@ -98,7 +98,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                     {build.gameDurationMinutes != null && (
                         <span className="text-[10px] text-white/30 tabular-nums">{formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}</span>
                     )}
-                    <span className="text-[10px] text-white/30">{timeAgo(build.gameStartTime)}</span>
+                    <span className="text-[10px] text-white/30">{timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}</span>
                     <Icon
                         type="arrow-bottom"
                         className={cn('w-3 h-3 text-white/30 transition-transform', isExpanded && 'rotate-180')}
