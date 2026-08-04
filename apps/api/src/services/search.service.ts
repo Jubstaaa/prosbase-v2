@@ -201,11 +201,20 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
             : null,
     })
 
-    // Current-name hits are the stronger signal, so they claim their slot first and a
-    // rename hit for the same account is dropped rather than shown twice.
+    // Three tiers, because a former-name hit means someone deliberately typed a name that
+    // is no longer in use — it must outrank fuzzy noise on current names. Merging current
+    // hits first regardless let 8 loose trigram matches bury the rename hit entirely.
+    const startsWithQuery = (row: { gameName: string }) =>
+        row.gameName.toLowerCase().startsWith(name.toLowerCase())
+
     const merged = new Map<string, SearchSummonerResult>()
-    for (const row of current) merged.set(row.id, toResult(row))
+    for (const row of current) {
+        if (startsWithQuery(row)) merged.set(row.id, toResult(row))
+    }
     for (const row of renamed) {
+        if (!merged.has(row.id)) merged.set(row.id, toResult(row))
+    }
+    for (const row of current) {
         if (!merged.has(row.id)) merged.set(row.id, toResult(row))
     }
 
