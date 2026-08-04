@@ -36,7 +36,7 @@ export function App() {
 
     const syncOverlay = useCallback((data: Record<string, any>) => {
         if (!config || !token) return
-        invoke('set_overlay_state', { apiUrl: config.api_url, token, state: data }).catch(() => {})
+        invoke('set_overlay_state', { token, state: data }).catch(() => {})
     }, [config, token])
 
     useEffect(() => {
@@ -49,7 +49,7 @@ export function App() {
     const handleLogin = useCallback(async (password: string) => {
         if (!config) return
         try {
-            const t = await invoke<string>('admin_login', { apiUrl: config.api_url, password })
+            const t = await invoke<string>('admin_login', { password })
             setToken(t)
             const updatedConfig = { ...config, auth_token: t }
             await invoke('save_config', { config: updatedConfig })
@@ -114,7 +114,6 @@ export function App() {
         gameMonitorRef.current = setInterval(async () => {
             try {
                 const status = await invoke<{ active: boolean; game_length: number | null }>('check_game_status', {
-                    apiUrl: cfg.api_url,
                     token: authToken,
                     region: option.region,
                     gameName: option.gameName,
@@ -127,7 +126,6 @@ export function App() {
                         gameName: option.gameName,
                         tagLine: option.tagLine,
                         region: option.region,
-                        apiUrl: cfg.api_url,
                     })
                 } else {
                     addLog('Game ended — waiting 3 minutes for spectator delay...')
@@ -165,7 +163,6 @@ export function App() {
 
         try {
             const game = await invoke<any>('fetch_live_game', {
-                apiUrl: cfg.api_url,
                 region: option.region,
                 gameName: option.gameName,
                 tagLine: option.tagLine,
@@ -207,7 +204,6 @@ export function App() {
                 gameName: option.gameName,
                 tagLine: option.tagLine,
                 region: option.region,
-                apiUrl: cfg.api_url,
             })
 
             startGameMonitor(option, cfg, authToken, bot)
@@ -240,7 +236,7 @@ export function App() {
         setStatus('Scanning for pro games...')
 
         try {
-            const games = await invoke<any[]>('fetch_active_games', { apiUrl: cfg.api_url, token: authToken })
+            const games = await invoke<any[]>('fetch_active_games', { token: authToken })
 
             if (games.length === 0) {
                 setStatus('No active pro games found')
@@ -385,7 +381,7 @@ export function App() {
     }
 
     if (!token) {
-        return <Login apiUrl={config.api_url} onLogin={handleLogin} />
+        return <Login onLogin={handleLogin} />
     }
 
     return (

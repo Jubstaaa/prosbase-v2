@@ -4,9 +4,13 @@ use std::path::PathBuf;
 use std::process::Command;
 use tauri::Manager;
 
+// Hardcoded on purpose. This used to live in config.json, and an old file left over
+// from the beta pointed the app at beta.prosbase.com, which now 301s to the apex — a
+// redirect that drops the auth header and the POST body, so nothing worked.
+const API_URL: &str = "https://prosbase.com";
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct AppConfig {
-    pub api_url: String,
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
@@ -17,7 +21,6 @@ pub struct AppConfig {
 impl Default for AppConfig {
     fn default() -> Self {
         Self {
-            api_url: "https://prosbase.com".to_string(),
             twitch_channel: String::new(),
             twitch_oauth: String::new(),
             twitch_client_id: String::new(),
@@ -87,14 +90,13 @@ pub struct Observers {
 
 #[tauri::command]
 async fn fetch_live_game(
-    api_url: String,
     region: String,
     game_name: String,
     tag_line: String,
 ) -> Result<Option<LiveGameData>, String> {
     let url = format!(
         "{}/api/live/check?region={}&gameName={}&tagLine={}",
-        api_url, region, game_name, tag_line
+        API_URL, region, game_name, tag_line
     );
     let res = reqwest::get(&url).await.map_err(|e| e.to_string())?;
     if !res.status().is_success() {
@@ -235,10 +237,10 @@ pub struct LoginResponse {
 }
 
 #[tauri::command]
-async fn admin_login(api_url: String, password: String) -> Result<String, String> {
+async fn admin_login(password: String) -> Result<String, String> {
     let client = reqwest::Client::new();
     let res = client
-        .post(format!("{}/api/admin/login", api_url))
+        .post(format!("{}/api/admin/login", API_URL))
         .json(&serde_json::json!({ "password": password }))
         .send()
         .await
@@ -279,7 +281,6 @@ pub struct GameStatus {
 
 #[tauri::command]
 async fn check_game_status(
-    api_url: String,
     token: String,
     region: String,
     game_name: String,
@@ -288,7 +289,7 @@ async fn check_game_status(
     let client = reqwest::Client::new();
     let url = format!(
         "{}/api/live/status?region={}&gameName={}&tagLine={}",
-        api_url, region, game_name, tag_line
+        API_URL, region, game_name, tag_line
     );
     let res = client
         .get(&url)
@@ -305,10 +306,10 @@ async fn check_game_status(
 }
 
 #[tauri::command]
-async fn set_overlay_state(api_url: String, token: String, state: serde_json::Value) -> Result<(), String> {
+async fn set_overlay_state(token: String, state: serde_json::Value) -> Result<(), String> {
     let client = reqwest::Client::new();
     let res = client
-        .post(format!("{}/api/overlay/state", api_url))
+        .post(format!("{}/api/overlay/state", API_URL))
         .header("Authorization", format!("Bearer {}", token))
         .json(&state)
         .send()
@@ -323,13 +324,13 @@ async fn set_overlay_state(api_url: String, token: String, state: serde_json::Va
 }
 
 #[tauri::command]
-async fn fetch_active_games(api_url: String, token: String) -> Result<Vec<serde_json::Value>, String> {
+async fn fetch_active_games(token: String) -> Result<Vec<serde_json::Value>, String> {
     let client = reqwest::Client::builder()
         .timeout(std::time::Duration::from_secs(30))
         .build()
         .map_err(|e| e.to_string())?;
     let res = client
-        .get(format!("{}/api/live/active", api_url))
+        .get(format!("{}/api/live/active", API_URL))
         .header("Authorization", format!("Bearer {}", token))
         .send()
         .await

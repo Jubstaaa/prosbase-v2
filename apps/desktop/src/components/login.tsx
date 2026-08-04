@@ -2,11 +2,10 @@ import { useCallback, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 
 interface LoginProps {
-    apiUrl: string
     onLogin: (password: string) => Promise<void>
 }
 
-export function Login({ apiUrl, onLogin }: LoginProps) {
+export function Login({ onLogin }: LoginProps) {
     const [password, setPassword] = useState('')
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
@@ -51,7 +50,7 @@ export function Login({ apiUrl, onLogin }: LoginProps) {
                     </div>
 
                     <div className="text-[9px] text-white/20 font-medium">
-                        Connecting to {apiUrl}
+                        Connecting to prosbase.com
                     </div>
 
                     {error && (

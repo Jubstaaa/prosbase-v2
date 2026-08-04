@@ -10,6 +10,11 @@ import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 // throttle was protecting nothing.
 const BATCH_SIZE = 100
 const MAX_GAMES = 10
+// Cloudflare abandons the origin at around 9s and answers 520, and its timeout is not
+// configurable on this plan. So the scan carries its own deadline well inside that: if
+// Riot or the database slows down, whatever games were found by then are returned instead
+// of the whole request failing. A short list beats a 520.
+const SCAN_DEADLINE_MS = 6000
 
 interface ActiveGameSummary {
     gameId: number
@@ -34,6 +39,24 @@ interface ActiveGameSummary {
 }
 
 export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
+    const found: ActiveGameSummary[] = []
+
+    // The scan keeps pushing into `found`, so when the deadline wins the race the partial
+    // list is already there to return. The scan itself cannot be cancelled — it finishes
+    // in the background and its extra work is wasted, which is acceptable for a case that
+    // only happens when something upstream is degraded.
+    const games = await Promise.race([
+        scanActiveGames(found),
+        new Promise<ActiveGameSummary[]>((resolve) => {
+            setTimeout(() => resolve(found), SCAN_DEADLINE_MS)
+        }),
+    ])
+
+    return [...games].sort((a, b) => b.proPlayers.length - a.proPlayers.length)
+}
+
+async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<ActiveGameSummary[]> {
+    const deadline = Date.now() + SCAN_DEADLINE_MS
     const teamSummoners = await db
         .select({
             id: summoners.id,
@@ -75,9 +98,10 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
 
     const scannedPuuids = new Set<string>()
     const seenGameIds = new Set<number>()
-    const activeGames: ActiveGameSummary[] = []
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
+        if (Date.now() >= deadline) break
+
         const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
         if (batch.length === 0) continue
 
@@ -173,6 +197,5 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
         if (activeGames.length >= MAX_GAMES) break
     }
 
-    activeGames.sort((a, b) => b.proPlayers.length - a.proPlayers.length)
     return activeGames
 }
