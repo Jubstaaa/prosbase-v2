@@ -5,7 +5,7 @@ export interface CommandPaletteProps {
     onClose: () => void
 }
 
-export type CommandPaletteGroup = 'players' | 'teams' | 'leagues' | 'champions'
+export type CommandPaletteGroup = 'players' | 'teams' | 'leagues' | 'champions' | 'summoners'
 
 export interface CommandPaletteItem {
     id: string
@@ -14,7 +14,7 @@ export interface CommandPaletteItem {
     label: string
     hint: string | null
     image: string | null
-    fallbackIcon: 'pros' | 'teams' | 'leagues' | 'champions'
+    fallbackIcon: 'pros' | 'teams' | 'leagues' | 'champions' | 'ghosts'
 }
 
 export interface CommandPaletteSection {

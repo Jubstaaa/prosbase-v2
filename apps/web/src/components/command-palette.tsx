@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { cn, getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
 import { Icon } from './icons.tsx'
 import type { CommandPaletteItem, CommandPaletteProps, CommandPaletteSection } from './command-palette.types.ts'
@@ -16,6 +16,7 @@ const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     teams: 'Teams',
     leagues: 'Leagues',
     champions: 'Champions',
+    summoners: 'Riot IDs',
 }
 
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
@@ -76,6 +77,25 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                     hint: league.shortName,
                     image: null,
                     fallbackIcon: 'leagues' as const,
+                })),
+            },
+            {
+                group: 'summoners',
+                title: GROUP_TITLES.summoners,
+                items: results.summoners.map(summoner => ({
+                    id: `summoner-${summoner.id}`,
+                    group: 'summoners' as const,
+                    // An account matched to a pro leads to that pro; an unclaimed one leads
+                    // to the form for reporting who it belongs to.
+                    to: summoner.player
+                        ? `/player/${summoner.player.slug}`
+                        : `/create-profile?ghost_name=${encodeURIComponent(`${summoner.gameName}#${summoner.tagLine}`)}`,
+                    label: `${summoner.gameName}#${summoner.tagLine}`,
+                    hint: summoner.previousName
+                        ? `formerly ${summoner.previousName} · ${summoner.region}`
+                        : summoner.player?.rosterName ?? [summoner.rank, summoner.region].filter(Boolean).join(' · '),
+                    image: summoner.profileIcon ? getProfileIconUrl(summoner.profileIcon) : null,
+                    fallbackIcon: 'ghosts' as const,
                 })),
             },
             {

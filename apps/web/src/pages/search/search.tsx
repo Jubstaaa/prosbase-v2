@@ -8,8 +8,8 @@ import { Icon } from '@/components/icons.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
-import { getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
+import { formatRank, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
 
 const MIN_QUERY_LENGTH = 2
 const DEBOUNCE_MS = 250
@@ -50,14 +50,16 @@ export function SearchPage() {
     const teams = results?.teams ?? []
     const leagues = results?.leagues ?? []
     const champions = results?.champions ?? []
-    const hasResults = players.length > 0 || teams.length > 0 || leagues.length > 0 || champions.length > 0
+    const summoners = results?.summoners ?? []
+    const hasResults = players.length > 0 || teams.length > 0 || leagues.length > 0
+        || champions.length > 0 || summoners.length > 0
 
     const filterContent = (
         <div className="relative w-full">
             <input
                 ref={inputRef}
                 type="text"
-                placeholder="Search players, teams, leagues or champions"
+                placeholder="Search players, teams, leagues, champions or a Riot ID"
                 className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 pr-12 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
                 value={search}
                 onChange={event => setSearch(event.target.value)}
@@ -75,7 +77,7 @@ export function SearchPage() {
     return (
         <PageContent
             title="Search"
-            subtitle="Find pro players, teams, leagues and champions"
+            subtitle="Find pro players, teams, leagues, champions or a Riot ID"
             filters={filterContent}
         >
             {!isSearchable && (
@@ -162,6 +164,47 @@ export function SearchPage() {
                                             <span className="text-xs text-white/25">Free Agent</span>
                                         )}
                                     </div>
+                                </div>
+                            </Link>
+                        ))}
+                    </div>
+                </SearchSection>
+            )}
+
+            {isSearchable && summoners.length > 0 && (
+                <SearchSection title="Riot IDs" count={summoners.length}>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {summoners.map(summoner => (
+                            <Link
+                                key={summoner.id}
+                                to={summoner.player
+                                    ? `/player/${summoner.player.slug}`
+                                    : `/create-profile?ghost_name=${encodeURIComponent(`${summoner.gameName}#${summoner.tagLine}`)}`}
+                                className="flex items-center gap-3 bg-pb-graymid border border-white/5 rounded-xl px-4 py-3 hover:border-brand-500/30 transition-colors"
+                            >
+                                {summoner.profileIcon ? (
+                                    <img
+                                        referrerPolicy="no-referrer"
+                                        src={getProfileIconUrl(summoner.profileIcon)}
+                                        className="w-8 h-8 shrink-0 rounded-lg object-cover"
+                                        alt={summoner.gameName}
+                                    />
+                                ) : (
+                                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/25">
+                                        <Icon type="ghosts" className="w-4 h-4" />
+                                    </span>
+                                )}
+                                <div className="min-w-0 flex-1">
+                                    <p className="text-[13px] font-bold truncate">
+                                        {summoner.gameName}
+                                        <span className="text-white/30">#{summoner.tagLine}</span>
+                                    </p>
+                                    <p className="text-[10px] text-white/30 truncate">
+                                        {summoner.previousName
+                                            ? `formerly ${summoner.previousName} · ${summoner.region}`
+                                            : [summoner.player?.rosterName, summoner.rank ? formatRank(summoner.rank) : null, summoner.region]
+                                                .filter(Boolean).join(' · ')}
+                                    </p>
                                 </div>
                             </Link>
                         ))}

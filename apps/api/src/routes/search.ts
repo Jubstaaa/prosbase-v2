@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
 import { MIN_QUERY_LENGTH, search } from '../services/search.service.ts'
 
-const EMPTY = { players: [], teams: [], leagues: [], champions: [] }
+const EMPTY = { players: [], teams: [], leagues: [], champions: [], summoners: [] }
 
 const searchRoute = new Hono()
 
