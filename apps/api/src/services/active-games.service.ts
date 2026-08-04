@@ -8,13 +8,13 @@ import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 // gives up on the origin and returns 520, which is what the desktop app reported.
 // spectator-v5 allows 3000:10 per platform and this scan was using 0.03% of it, so the
 // throttle was protecting nothing.
-const BATCH_SIZE = 100
+const BATCH_SIZE = 250
 const MAX_GAMES = 10
 // Cloudflare abandons the origin at around 9s and answers 520, and its timeout is not
 // configurable on this plan. So the scan carries its own deadline well inside that: if
 // Riot or the database slows down, whatever games were found by then are returned instead
 // of the whole request failing. A short list beats a 520.
-const SCAN_DEADLINE_MS = 6000
+const SCAN_DEADLINE_MS = 8000
 // Riot publishes the spectator stream on roughly a 3 minute delay, so a game younger than
 // that has no data to fetch yet — the client connects, finds nothing, and dies with
 // "Unable to download spectator data". Observed live: games of 15s and 149s were being

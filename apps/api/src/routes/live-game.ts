@@ -6,7 +6,9 @@ import { getActiveProGames } from '../services/active-games.service.ts'
 
 export const liveGameRoute = new Hono()
 
-liveGameRoute.get('/active', adminAuth, cache(30, () => 'live:active-games'), async (c) => {
+// An empty list here is almost always the scan hitting its deadline rather than a genuinely
+// quiet ladder, and caching it made one slow scan show "no active games" for 30 seconds.
+liveGameRoute.get('/active', adminAuth, cache(30, () => 'live:active-games', undefined, (body) => body.trim() !== '[]'), async (c) => {
     const games = await getActiveProGames()
     return c.json(games)
 })
