@@ -11,6 +11,13 @@ const DDRAGON_VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.j
 const DATABASE_URL = process.env.DATABASE_URL
 const SITEMAP_CHUNK_SIZE = 10000
 
+// Kept literal rather than imported: this script runs standalone at build time, before the
+// workspace packages are resolvable.
+const REGION_CODES = [
+    'euw', 'kr', 'na', 'eune', 'br', 'lan', 'las', 'oce', 'tr', 'ru', 'jp', 'ph', 'sg', 'th', 'tw', 'vn', 'me',
+]
+const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
+
 type SlugRow = {
     slug: string
     updated_at: string | Date | null
@@ -115,6 +122,10 @@ async function buildSitemaps() {
         createUrlEntry('/privacy-policy', fallbackDate, 'yearly', '0.2'),
         createUrlEntry('/terms-of-service', fallbackDate, 'yearly', '0.2'),
         createUrlEntry('/cookies', fallbackDate, 'yearly', '0.2'),
+        // Editorial landing pages: one per region and per role, each with its own
+        // server-rendered heading and intro from the API's meta templates.
+        ...REGION_CODES.map((code) => createUrlEntry(`/leaderboards/${code}`, fallbackDate, 'hourly', '0.7')),
+        ...ROLES.map((role) => createUrlEntry(`/pros/${role}`, fallbackDate, 'daily', '0.7')),
     ]
     const championUrls = await fetchChampionUrls(fallbackDate).catch((error) => {
         console.warn('Champion sitemap generation failed, skipping champion detail routes.')
@@ -143,6 +154,7 @@ async function buildSitemaps() {
         const hasStats = new Set(statsIds.map((r) => r.player_id))
         const teamRows = await sql<SlugRow[]>`select slug, updated_at, created_at from teams where slug is not null order by updated_at desc, created_at desc`
         const leagueRows = await sql<SlugRow[]>`select slug, updated_at, created_at from leagues where slug is not null order by updated_at desc, created_at desc`
+        const patchRows = await sql<{ patch: string; last_seen: Date | null }[]>`select patch, max(game_start_time) as last_seen from summoners_match_info where patch is not null group by patch order by max(game_start_time) desc`
         await sql.end()
 
         const toIso = (value: string | Date | null) => value ? new Date(value).toISOString() : fallbackDate
@@ -165,6 +177,13 @@ async function buildSitemaps() {
             createUrlEntry(`/teams/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.7'))
         const leagueUrls = leagueRows.map(({ slug, updated_at, created_at }) =>
             createUrlEntry(`/leagues/${slug}`, toIso(updated_at ?? created_at), 'daily', '0.6'))
+
+        const patchUrls = patchRows.map(({ patch, last_seen }) =>
+            createUrlEntry(`/probuilds/patch/${patch}`, toIso(last_seen), 'daily', '0.6'))
+
+        if (patchUrls.length > 0) {
+            sitemapFiles.push({ path: 'sitemaps/patches.xml', entries: patchUrls, lastmod: fallbackDate })
+        }
 
         sitemapFiles.push(...createChunkedSitemaps('players', playerUrls, fallbackDate))
         sitemapFiles.push(...createChunkedSitemaps('teams', teamUrls, fallbackDate))

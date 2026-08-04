@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { cn, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
@@ -10,12 +10,27 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
 
+// Must match the headings in the API's meta templates: the crawler sees the server-rendered
+// h1 and the reader sees this one, and a mismatch between them is a ranking liability.
+const ROLE_LABELS: Record<string, string> = {
+    top: 'Top Lane',
+    jungle: 'Jungle',
+    mid: 'Mid Lane',
+    bot: 'Bot Lane',
+    support: 'Support',
+}
+
 export function ProsPage() {
-    const [role, setRole] = useState<string | null>(null)
+    // /pros/:role is an indexable landing page, so the role lives in the URL rather than
+    // in local state — that keeps the address, the heading and the list in agreement.
+    const { role: roleParam } = useParams()
+    const navigate = useNavigate()
+    const role = roleParam ? roleParam.toLowerCase() : null
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
@@ -48,6 +63,9 @@ export function ProsPage() {
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
 
+    // The API answers 404 for an unknown role, so the page must agree rather than render an
+    // empty list under a heading for a role that does not exist.
+    if (role && !ROLES.includes(role)) return <NotFoundPage />
     if (isError) return <ErrorMessage />
 
     const filterContent = (
@@ -63,7 +81,7 @@ export function ProsPage() {
                 {ROLES.map((r) => (
                     <button
                         key={r}
-                        onClick={() => setRole(role === r ? null : r)}
+                        onClick={() => navigate(role === r ? '/pros' : `/pros/${r}`)}
                         className={cn(
                             'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
                             role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
@@ -78,8 +96,10 @@ export function ProsPage() {
 
     return (
         <PageContent
-            title="Pros"
-            subtitle="Professional League of Legends players"
+            title={role ? `Professional ${ROLE_LABELS[role]} Players` : 'Pros'}
+            subtitle={role
+                ? `Professional League of Legends players who play ${ROLE_LABELS[role]?.toLowerCase()}`
+                : 'Professional League of Legends players'}
             filters={filterContent}
         >
             {isLoading && players.length === 0 && (

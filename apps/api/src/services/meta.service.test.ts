@@ -18,6 +18,7 @@ const loaders: MetaLoaders = {
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
     playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
+    patches: async () => ['16.15', '16.14'],
 }
 
 describe('resolveMeta', () => {
@@ -173,5 +174,41 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/player/remix', throwing)
         expect(meta.status).toBe(503)
         expect(meta.noindex).toBe(true)
+    })
+
+    test('role landing page', async () => {
+        const meta = await resolveMeta(SITE, '/pros/mid', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.h1).toBe('Professional Mid Lane Players')
+        expect(meta.canonical).toBe(`${SITE}/pros/mid`)
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('unknown role -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/pros/carry', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('region leaderboard', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards/euw', loaders)
+        expect(meta.h1).toBe('Europe West Pro Player Leaderboard')
+        expect(meta.title).toContain('EUW')
+        expect(meta.canonical).toBe(`${SITE}/leaderboards/euw`)
+    })
+
+    test('unknown region -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards/mars', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('patch probuilds', async () => {
+        const meta = await resolveMeta(SITE, '/probuilds/patch/16.15', loaders)
+        expect(meta.h1).toBe('Patch 16.15 Pro Builds')
+        expect(meta.canonical).toBe(`${SITE}/probuilds/patch/16.15`)
+    })
+
+    test('unknown patch -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/probuilds/patch/9.99', loaders)
+        expect(meta.status).toBe(404)
     })
 })

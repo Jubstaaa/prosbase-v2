@@ -1,5 +1,5 @@
-import { useState, useMemo, useCallback } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { cn, getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
@@ -18,11 +18,17 @@ import {
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
 export function LeaderboardPage() {
-    const [selectedRegions, setSelectedRegions] = useState<string[]>([])
+    // /leaderboards/:region is an indexable landing page for exactly one region, so there
+    // the URL owns the region filter; /leaderboards keeps its free-form multi-select.
+    const { region: regionParam } = useParams()
+    const landingRegion = regionParam ? regionParam.toUpperCase() : null
+    const landingRegionName = SUMMONER_REGIONS.find(entry => entry.code === landingRegion)?.name ?? null
+    const [selectedRegions, setSelectedRegions] = useState<string[]>(landingRegion ? [landingRegion] : [])
     const [selectedRoles, setSelectedRoles] = useState<string[]>([])
     const [selectedCountries, setSelectedCountries] = useState<string[]>([])
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<string[]>([])
@@ -31,10 +37,21 @@ export function LeaderboardPage() {
     const navigate = useNavigate()
 
     const handleRegionToggle = useCallback((code: string) => {
+        if (landingRegion) {
+            navigate(code.toUpperCase() === landingRegion ? '/leaderboards' : `/leaderboards/${code.toLowerCase()}`)
+            return
+        }
+
         setSelectedRegions(prev =>
             prev.includes(code) ? prev.filter(r => r !== code) : [...prev, code]
         )
-    }, [])
+    }, [landingRegion, navigate])
+
+    // React Router reuses this component across /leaderboards/:region changes, so the
+    // initial state alone would go stale when navigating region to region.
+    useEffect(() => {
+        setSelectedRegions(landingRegion ? [landingRegion] : [])
+    }, [landingRegion])
 
     const handleRoleToggle = useCallback((role: string) => {
         setSelectedRoles(prev =>
@@ -79,6 +96,8 @@ export function LeaderboardPage() {
         data?.pages.flatMap(page => page.data) ?? [],
     [data])
 
+    // The API answers 404 for a region that does not exist, so the page agrees.
+    if (landingRegion && !SUMMONER_REGIONS.some(entry => entry.code === landingRegion)) return <NotFoundPage />
     if (isError) return <ErrorMessage />
 
     const filterBar = (
@@ -87,7 +106,7 @@ export function LeaderboardPage() {
                 Now scrolls horizontally instead of disappearing. */}
             <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
                 <button
-                    onClick={() => setSelectedRegions([])}
+                    onClick={() => landingRegion ? navigate('/leaderboards') : setSelectedRegions([])}
                     className={cn(
                         'flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         selectedRegions.length === 0 && 'text-brand-500 !opacity-100'
@@ -256,8 +275,10 @@ export function LeaderboardPage() {
 
     return (
         <PageContent
-            title="Leaderboard"
-            subtitle="Top ranked professional players across all regions"
+            title={landingRegionName ? `${landingRegionName} Pro Player Leaderboard` : 'Leaderboard'}
+            subtitle={landingRegionName
+                ? `Top ranked professional players on ${landingRegionName} (${landingRegion})`
+                : 'Top ranked professional players across all regions'}
             freshness={data?.pages[0]?.meta?.freshness ?? null}
             filters={filterBar}
         >

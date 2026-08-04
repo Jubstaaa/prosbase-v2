@@ -81,6 +81,7 @@ const router = createBrowserRouter([
         children: [
             { index: true, element: <HomePage /> },
             { path: 'leaderboards', element: <LeaderboardPage /> },
+            { path: 'leaderboards/:region', element: <LeaderboardPage /> },
             {
                 path: 'player/:slug',
                 element: <PlayerPage />,
@@ -94,8 +95,10 @@ const router = createBrowserRouter([
                 ],
             },
             { path: 'probuilds', element: <ProbuildsPage /> },
+            { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
             { path: 'pentakills', element: <PentakillsPage /> },
             { path: 'pros', element: <ProsPage /> },
+            { path: 'pros/:role', element: <ProsPage /> },
             { path: 'teams', element: <TeamsPage /> },
             { path: 'teams/:slug', element: <TeamDetailPage /> },
             { path: 'champions', element: <ChampionsPage /> },

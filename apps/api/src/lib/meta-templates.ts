@@ -476,3 +476,77 @@ export function playerTabMeta(
             }
     }
 }
+
+const ROLE_LABELS: Record<string, string> = {
+    top: 'Top Lane',
+    jungle: 'Jungle',
+    mid: 'Mid Lane',
+    bot: 'Bot Lane',
+    support: 'Support',
+}
+
+export function isKnownRole(role: string): boolean {
+    return role.toLowerCase() in ROLE_LABELS
+}
+
+export function roleProsMeta(siteUrl: string, path: string, role: string): RouteMeta | null {
+    const key = role.toLowerCase()
+    const label = ROLE_LABELS[key]
+    if (!label) return null
+
+    return {
+        title: `${label} Pros — Pro ${label} Players | ${BRAND}`,
+        description: `Every professional League of Legends ${label.toLowerCase()} player tracked on Prosbase, with their team, league and solo queue accounts.`,
+        canonical: canonicalUrl(siteUrl, path),
+        ogImage: ogImageUrl(siteUrl, 'pros'),
+        ogType: 'website',
+        h1: `Professional ${label} Players`,
+        intro: `Professional League of Legends players who play ${label.toLowerCase()}, with the team and league they compete in and the solo queue accounts matched to them. Open a player to see their builds, records and current rank.`,
+        jsonLd: [
+            breadcrumbNode(siteUrl, [
+                { name: 'Pro Players', path: '/pros' },
+                { name: label, path },
+            ]),
+        ],
+    }
+}
+
+export function regionLeaderboardMeta(
+    siteUrl: string,
+    path: string,
+    region: { code: string; name: string },
+): RouteMeta {
+    return {
+        title: `${region.code} Leaderboard — Top Ranked LoL Pros in ${region.name} | ${BRAND}`,
+        description: `Solo queue leaderboard for professional League of Legends players on ${region.name} (${region.code}), ranked by LP with win rate, team and league.`,
+        canonical: canonicalUrl(siteUrl, path),
+        ogImage: ogImageUrl(siteUrl, 'default'),
+        ogType: 'website',
+        h1: `${region.name} Pro Player Leaderboard`,
+        intro: `Professional League of Legends players ranked on the ${region.name} (${region.code}) solo queue ladder, with their current LP, win rate, team and league. Ranks refresh continuously from the Riot API.`,
+        jsonLd: [
+            breadcrumbNode(siteUrl, [
+                { name: 'Leaderboards', path: '/leaderboards' },
+                { name: region.code, path },
+            ]),
+        ],
+    }
+}
+
+export function patchProbuildsMeta(siteUrl: string, path: string, patch: string): RouteMeta {
+    return {
+        title: `Patch ${patch} Pro Builds — LoL Items, Runes & Skill Orders | ${BRAND}`,
+        description: `Item builds, runes and skill orders professional League of Legends players used on patch ${patch}.`,
+        canonical: canonicalUrl(siteUrl, path),
+        ogImage: ogImageUrl(siteUrl, 'probuilds'),
+        ogType: 'website',
+        h1: `Patch ${patch} Pro Builds`,
+        intro: `Item builds, runes, summoner spells and skill orders taken from professional League of Legends solo queue games played on patch ${patch}. Filter by champion, role, region or player.`,
+        jsonLd: [
+            breadcrumbNode(siteUrl, [
+                { name: 'Pro Builds', path: '/probuilds' },
+                { name: `Patch ${patch}`, path },
+            ]),
+        ],
+    }
+}

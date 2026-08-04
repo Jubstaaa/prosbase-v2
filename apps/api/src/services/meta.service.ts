@@ -1,11 +1,15 @@
 import type { RouteMeta } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/types'
 import {
     championMeta,
     leagueMeta,
     notFoundMeta,
+    patchProbuildsMeta,
     playerMeta,
     playerTabMeta,
     redirectMeta,
+    regionLeaderboardMeta,
+    roleProsMeta,
     staticMeta,
     teamMeta,
     unavailableMeta,
@@ -13,6 +17,7 @@ import {
 } from '../lib/meta-templates.ts'
 import { getChampionBySlug } from '../lib/champions.ts'
 import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
+import { getPatches } from './probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
@@ -23,6 +28,7 @@ export interface MetaLoaders {
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
     playerHasPentakills(slug: string): Promise<boolean>
+    patches(): Promise<string[]>
 }
 
 export const defaultLoaders: MetaLoaders = {
@@ -66,6 +72,7 @@ export const defaultLoaders: MetaLoaders = {
         return champion ? { name: champion.name, title: champion.title } : null
     },
     playerHasPentakills: (slug) => playerHasPentakills(slug),
+    patches: () => getPatches(),
 }
 
 export async function resolveMeta(
@@ -108,7 +115,21 @@ export async function resolveMeta(
             })
         }
 
+        // /probuilds/patch/:patch is the only other three-segment route.
+        if (head === '/probuilds' && slug === 'patch' && tab) {
+            const patches = await loaders.patches()
+            return patches.includes(tab) ? patchProbuildsMeta(siteUrl, path, tab) : notFoundMeta(siteUrl, path)
+        }
+
         if (tab) return notFoundMeta(siteUrl, path)
+
+        if (head === '/pros') {
+            return roleProsMeta(siteUrl, path, slug) ?? notFoundMeta(siteUrl, path)
+        }
+        if (head === '/leaderboards') {
+            const region = SUMMONER_REGIONS.find(entry => entry.code.toLowerCase() === slug.toLowerCase())
+            return region ? regionLeaderboardMeta(siteUrl, path, region) : notFoundMeta(siteUrl, path)
+        }
 
         if (head === '/teams') {
             const t = await loaders.team(slug)
