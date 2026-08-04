@@ -1,5 +1,52 @@
 # Changelog
 
+## [0.1.12](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.11...desktop-v0.1.12) (2026-08-04)
+
+### Features
+
+* **home:** add a most-played champions section from pro solo queue data ([0cb248e](https://github.com/Jubstaaa/prosbase-v2/commit/0cb248e3e0252e1e80664ab151455b31f5677045))
+* **search:** find accounts by Riot ID, including ones since renamed ([5dba0c1](https://github.com/Jubstaaa/prosbase-v2/commit/5dba0c1220fae95a5da041423b2ba9b60d19f578)), closes [Name#TAG](https://github.com/Jubstaaa/Name/issues/TAG)
+* **search:** fuzzy trigram search across players, teams, leagues, champions ([a4e9d74](https://github.com/Jubstaaa/prosbase-v2/commit/a4e9d74b36ca004c1429d51b11027bedc5915938))
+* **seo:** add region, role and patch landing pages ([cd66fdb](https://github.com/Jubstaaa/prosbase-v2/commit/cd66fdbbad17e86becc6969880e66684f923cfc7))
+* **web:** add a command palette for global search ([7fabbee](https://github.com/Jubstaaa/prosbase-v2/commit/7fabbee041e1a44d2ab1c0be82b74f8add133053))
+* **web:** add a How Prosbase Works page and opt HTML into edge caching ([261af16](https://github.com/Jubstaaa/prosbase-v2/commit/261af16ac77f8cf56e937ec74306422f98060106))
+* **web:** show how current each list is and what it covers ([ec30ecf](https://github.com/Jubstaaa/prosbase-v2/commit/ec30ecfa0d9ee7cb8dc497ddb46a7282e9771c81))
+* **web:** turn the home page into a discovery page, move leaderboard to /leaderboards ([9265941](https://github.com/Jubstaaa/prosbase-v2/commit/9265941f549f72e153e1625280747debd0f29ef0))
+* **worker:** add a script to backfill esports stats history ([a4c5901](https://github.com/Jubstaaa/prosbase-v2/commit/a4c5901086ec4583ce04b77d8a4363602db6c0d6))
+* **worker:** discover ghost accounts from repeat appearances in pro games ([d8ec3bb](https://github.com/Jubstaaa/prosbase-v2/commit/d8ec3bb4db6a05b68c85b076dd5bf66987370314))
+
+### Bug Fixes
+
+* **api:** drop the throttle that made the live scan time out as a 520 ([c6b2149](https://github.com/Jubstaaa/prosbase-v2/commit/c6b2149d92247db6d6ae96b95a980f6470a60a04))
+* **api:** return real Dates from the freshness queries ([2703d8e](https://github.com/Jubstaaa/prosbase-v2/commit/2703d8ebaf9665e95deb9f365c809394051b148d))
+* **api:** stop offering games that are younger than the spectator delay ([fbb874a](https://github.com/Jubstaaa/prosbase-v2/commit/fbb874a3c7a026f5663a1b4781bcb76a9ca25df0))
+* **desktop:** hardcode the API host and bound the live scan's runtime ([1194ce9](https://github.com/Jubstaaa/prosbase-v2/commit/1194ce9da51fa9cca0b215f2c265f0cc8670dcf8))
+* **search:** rank exact and prefix hits above trigram similarity for players ([329b1c6](https://github.com/Jubstaaa/prosbase-v2/commit/329b1c651d8aa51597af8fee40935d41e3fde975))
+* **search:** stop fuzzy name noise from burying former-Riot-ID hits ([863cc76](https://github.com/Jubstaaa/prosbase-v2/commit/863cc7643d9e447394eab068e0c41df73af7071d))
+* **seo:** drop ddragon cosmetic champion variants ([fa979c4](https://github.com/Jubstaaa/prosbase-v2/commit/fa979c40c3999cc510081f2da0faf5062e7b0627))
+* **seo:** keep cold patch lookups inside the SSR timeout ([f22847d](https://github.com/Jubstaaa/prosbase-v2/commit/f22847d6125e41cdb6d46e490518d8ed5d1672f0))
+* **seo:** serve correct status codes, crawlable content and one canonical host ([0678140](https://github.com/Jubstaaa/prosbase-v2/commit/0678140c010260997a00b231b618f1cd3dcc8849))
+* **seo:** validate a patch with an index lookup, not a full aggregate ([06fec22](https://github.com/Jubstaaa/prosbase-v2/commit/06fec22841d61ae8071c9f6783f06d659dc723f7))
+* **web:** add a favicon ([85cc103](https://github.com/Jubstaaa/prosbase-v2/commit/85cc103a6263656b89bebf74c0426e6cfb215825))
+* **web:** age probuilds from the final whistle instead of kickoff ([6d4e849](https://github.com/Jubstaaa/prosbase-v2/commit/6d4e849e0728a2aec08bf64c76cb035b321ba34c))
+* **web:** order build lists by when the game ended, matching their labels ([7590ae6](https://github.com/Jubstaaa/prosbase-v2/commit/7590ae619ce875080ac5990b30a331da62fd362f))
+* **web:** restore leaderboard data on mobile ([7566de2](https://github.com/Jubstaaa/prosbase-v2/commit/7566de2b8960e90a2e19945a14c731b38de43dfe))
+* **web:** show a live copyright year and legal page revision dates ([a3c781d](https://github.com/Jubstaaa/prosbase-v2/commit/a3c781d4efaaa43d0c9d164364232deeabd3562f))
+* **worker:** give identity checks their own queue so top ranks are not starved ([6f7dcf7](https://github.com/Jubstaaa/prosbase-v2/commit/6f7dcf79c94633c6968e63faa88bf78c45694782))
+* **worker:** handle numeric social handles from Cargo ([465171a](https://github.com/Jubstaaa/prosbase-v2/commit/465171aaf350843fd8f5365935c6dfdc9bff141d))
+* **worker:** spread the identity sweep instead of checking every account at once ([0dbf15f](https://github.com/Jubstaaa/prosbase-v2/commit/0dbf15fcf73fe0a3115f8c600a02cf2932d36fec))
+* **worker:** stop 404 accounts from pinning the head of the identity queue ([343a8b8](https://github.com/Jubstaaa/prosbase-v2/commit/343a8b8beb3c5047a7b46eb6bbd07365e7ce054d))
+* **worker:** unwedge the esports stats sync ([9134d72](https://github.com/Jubstaaa/prosbase-v2/commit/9134d7255f5618a50d9663f7909182ec137b3dfd))
+
+### Performance Improvements
+
+* **api:** list patches with an index walk instead of a full aggregate ([14dd294](https://github.com/Jubstaaa/prosbase-v2/commit/14dd2944975c3d9380e32225c7bbf9840bef8e95))
+* **db:** index the ghost candidate scan ([fb68467](https://github.com/Jubstaaa/prosbase-v2/commit/fb68467d5fd6059abd22b31cf10325ff9cec7588))
+* **web:** split admin, overlay and legal screens out of the main bundle ([96110a9](https://github.com/Jubstaaa/prosbase-v2/commit/96110a92c5530c16da7da8d719986455fa365477))
+* **worker:** collect match ids in parallel and write them in bulk ([69bbc1b](https://github.com/Jubstaaa/prosbase-v2/commit/69bbc1b0b8e9a7bb378acca395a9a43256453a86))
+* **worker:** split summoner refresh into hot rank and cold identity passes ([ca3ad60](https://github.com/Jubstaaa/prosbase-v2/commit/ca3ad60b1d5f19203e07fde8892eb085df03772d))
+* **worker:** stop re-fetching known accounts in the leaderboard sync ([dea0f0c](https://github.com/Jubstaaa/prosbase-v2/commit/dea0f0c6b808821c5e01072ed8a70ead9e0b4a24))
+
 ## [0.1.11](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.10...desktop-v0.1.11) (2026-07-09)
 
 ### Features
