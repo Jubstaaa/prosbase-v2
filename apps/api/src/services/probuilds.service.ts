@@ -138,14 +138,27 @@ export async function getCurrentPatch(): Promise<string | null> {
     return row?.patch ?? null
 }
 
+// A plain GROUP BY over patch measured 12.6s on production: Postgres has no skip scan, so
+// it reads all 7.4M rows to find ~56 distinct values. Walking the (patch, game_start_time)
+// index one distinct value at a time — each step an index-only scan for the next patch
+// greater than the last — returns the same list in 3.9ms.
 export async function getPatches(): Promise<string[]> {
-    const rows = await db
-        .select({ patch: matchInfo.patch })
-        .from(matchInfo)
-        .where(isNotNull(matchInfo.patch))
-        .groupBy(matchInfo.patch)
-        .orderBy(desc(sql`max(${matchInfo.gameStartTime})`))
-    return rows.map((r) => r.patch as string)
+    const rows = await db.execute(sql`
+        WITH RECURSIVE p AS (
+            SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch IS NOT NULL) AS patch
+            UNION ALL
+            SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch > p.patch)
+            FROM p WHERE p.patch IS NOT NULL
+        )
+        SELECT patch FROM (
+            SELECT patch,
+                   (SELECT max(game_start_time) FROM summoners_match_info m WHERE m.patch = p.patch) AS last_seen
+            FROM p WHERE patch IS NOT NULL
+        ) ordered
+        ORDER BY last_seen DESC NULLS LAST
+    `)
+
+    return [...rows].map((row) => String((row as { patch: string }).patch))
 }
 
 // Validating one patch must not cost what listing them all costs. Measured on production:
