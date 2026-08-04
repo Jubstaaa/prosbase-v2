@@ -1,5 +1,5 @@
 import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique } from 'drizzle-orm/pg-core'
-import { relations } from 'drizzle-orm'
+import { relations, sql } from 'drizzle-orm'
 import { summoners } from './summoners.ts'
 
 export const matchList = pgTable('summoners_match_list', {
@@ -97,6 +97,11 @@ export const matchInfo = pgTable('summoners_match_info', {
     index('match_info_champ_start_idx').on(table.championId, table.gameStartTime),
     index('match_info_patch_start_idx').on(table.patch, table.gameStartTime),
     index('match_info_champ_patch_start_idx').on(table.championId, table.patch, table.gameStartTime),
+    // Ghost discovery groups unstored participants by puuid over a rolling window. Without
+    // this the scan measured 2.3s and tipped into JIT, and it only grows with the table.
+    index('match_info_ghost_candidate_idx')
+        .on(table.gameStartTime, table.puuid)
+        .where(sql`summoner_id IS NULL AND puuid IS NOT NULL`),
 ])
 
 export const teamMatchInfo = pgTable('teams_match_info', {
