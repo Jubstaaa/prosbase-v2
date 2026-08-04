@@ -6,6 +6,16 @@ export interface PaginatedResponse<T> {
     totalPages: number
 }
 
+// Attached to list responses under `meta.freshness` so a page can state how current its
+// data is and what it covers, e.g. "Updated 4m ago · Patch 26.15 · EUW · 38 matches".
+export interface DataFreshness {
+    updatedAt: string | null
+    patch?: string | null
+    scope?: string | null
+    count?: number | null
+    countLabel?: string | null
+}
+
 export interface ApiError {
     message: string
     code: string

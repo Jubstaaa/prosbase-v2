@@ -5,6 +5,7 @@ import { api } from '@/lib/api.ts'
 import { dd, fetchChampions } from '@/lib/ddragon.ts'
 import { cn, getPlayerImage } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -102,6 +103,9 @@ export function ProbuildsFeed({
         () => data?.pages.flatMap(page => page.data) ?? [],
         [data],
     )
+
+    // Only the first page reports freshness; later pages walk backwards in time.
+    const freshness = data?.pages[0]?.meta?.freshness ?? null
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
@@ -237,6 +241,8 @@ export function ProbuildsFeed({
                     </div>
                 </div>
             ) : filterContent}
+
+            <DataFreshness freshness={freshness} />
 
             {isLoading && items.length === 0 ? (
                 <div className="flex justify-center py-10">

@@ -1,3 +1,5 @@
+import type { DataFreshness } from '@prosbase/types'
+
 export function parseArrayParam(value: string | undefined): number[] {
     if (!value) return []
     return value.split(',').map(Number).filter(Boolean)
@@ -27,7 +29,13 @@ export function getPagination(c: { req: { query: (key: string) => string | undef
     return { page, limit, offset }
 }
 
-export function paginatedResponse<T>(data: T[], total: number, page: number, limit: number) {
+export function paginatedResponse<T>(
+    data: T[],
+    total: number,
+    page: number,
+    limit: number,
+    freshness?: DataFreshness,
+) {
     const totalPages = Math.ceil(total / limit)
     return {
         data,
@@ -38,6 +46,7 @@ export function paginatedResponse<T>(data: T[], total: number, page: number, lim
             totalPages,
             hasNextPage: page < totalPages,
             hasPrevPage: page > 1,
+            ...(freshness ? { freshness } : {}),
         },
     }
 }
@@ -66,7 +75,12 @@ export function decodeCursor(cursor?: string | null): { value: number; id: numbe
     return { value: nv, id: nid }
 }
 
-export function cursorResponse<T>(rows: T[], limit: number, makeCursor: (row: T) => string) {
+export function cursorResponse<T>(
+    rows: T[],
+    limit: number,
+    makeCursor: (row: T) => string,
+    freshness?: DataFreshness,
+) {
     const hasMore = rows.length > limit
     const data = hasMore ? rows.slice(0, limit) : rows
     return {
@@ -75,6 +89,7 @@ export function cursorResponse<T>(rows: T[], limit: number, makeCursor: (row: T)
             limit,
             hasNextPage: hasMore,
             nextCursor: hasMore && data.length > 0 ? makeCursor(data[data.length - 1]!) : null,
+            ...(freshness ? { freshness } : {}),
         },
     }
 }

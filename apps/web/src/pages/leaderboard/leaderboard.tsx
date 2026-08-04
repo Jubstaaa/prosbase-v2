@@ -258,6 +258,7 @@ export function LeaderboardPage() {
         <PageContent
             title="Leaderboard"
             subtitle="Top ranked professional players across all regions"
+            freshness={data?.pages[0]?.meta?.freshness ?? null}
             filters={filterBar}
         >
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">

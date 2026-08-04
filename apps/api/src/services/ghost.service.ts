@@ -75,5 +75,10 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
         },
     }))
 
-    return { data, total: Number(total) }
+    const [freshest] = await db
+        .select({ lastUpdated: sql<Date | null>`max(${summoners.updatedAt})` })
+        .from(summoners)
+        .where(isNull(summoners.playerId))
+
+    return { data, total: Number(total), lastUpdated: freshest?.lastUpdated ?? null }
 }

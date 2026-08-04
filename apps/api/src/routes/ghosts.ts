@@ -13,8 +13,13 @@ ghostsRoute.get('/', cache(300, (c) => {
     const search = c.req.query('search')
     const region = c.req.query('region')
     
-    const { data, total } = await getGhostPlayers(page, limit, { search, region })
-    return c.json(paginatedResponse(data, total, page, limit))
+    const { data, total, lastUpdated } = await getGhostPlayers(page, limit, { search, region })
+    return c.json(paginatedResponse(data, total, page, limit, {
+        updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+        scope: region ? region.toUpperCase() : null,
+        count: total,
+        countLabel: 'accounts',
+    }))
 })
 
 export { ghostsRoute }

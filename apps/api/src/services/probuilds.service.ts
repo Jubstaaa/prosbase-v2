@@ -89,7 +89,36 @@ export async function getProbuilds(filters: any) {
             .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
             .limit(limit + 1)
 
-    return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId))
+    // Only the first page carries freshness: later pages walk backwards in time, so their
+    // newest row says nothing about how current the list is. The head row is already
+    // sorted newest-first here, so this costs no extra query.
+    const head = rows[0]
+    const freshness = cursor || !head
+        ? undefined
+        : {
+            updatedAt: head.gameStartTime
+                ? new Date(head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000).toISOString()
+                : null,
+            patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
+        }
+
+    return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId), freshness)
+}
+
+// Ordering by the indexed start time and adding the duration to that one row keeps this
+// to an index scan. Taking max() of the expression instead would scan the whole table,
+// and the difference only matters when an unusually long game overlaps a newer short one.
+export async function getLatestMatchEnd(): Promise<Date | null> {
+    const [row] = await db
+        .select({
+            endedAt: sql<Date | null>`${matchList.gameStartTime} + make_interval(mins => coalesce(${matchList.gameDurationMinutes}, 0))`,
+        })
+        .from(matchList)
+        .where(and(eq(matchList.isFetchedMatchInfo, true), isNotNull(matchList.gameStartTime)))
+        .orderBy(desc(matchList.gameStartTime))
+        .limit(1)
+
+    return row?.endedAt ?? null
 }
 
 export async function getCurrentPatch(): Promise<string | null> {

@@ -1,13 +1,16 @@
 import type { ReactNode } from 'react'
+import type { DataFreshness as Freshness } from '@prosbase/types'
+import { DataFreshness } from './data-freshness.tsx'
 
 interface PageContentProps {
     title: string
     subtitle?: string
+    freshness?: Freshness | null
     filters?: ReactNode
     children: ReactNode
 }
 
-export function PageContent({ title, subtitle, filters, children }: PageContentProps) {
+export function PageContent({ title, subtitle, freshness, filters, children }: PageContentProps) {
     return (
         <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
@@ -15,6 +18,7 @@ export function PageContent({ title, subtitle, filters, children }: PageContentP
                 {subtitle && (
                     <p className="text-xs text-white/40">{subtitle}</p>
                 )}
+                <DataFreshness freshness={freshness} />
             </div>
 
             {filters && (

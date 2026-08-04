@@ -1,6 +1,7 @@
-import type { PopularChampion } from '@prosbase/types'
+import type { DataFreshness, PopularChampion } from '@prosbase/types'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
+import { getCurrentPatch, getLatestMatchEnd } from './probuilds.service.ts'
 
 // 3 days rather than 7: pick counts read off match_info alone, which the
 // (champion_id, game_start_time) index serves in ~350ms at 3 days but ~1.4s at 7.
@@ -8,7 +9,7 @@ import { and, desc, isNotNull, sql } from 'drizzle-orm'
 // champion detail pages. A 3-day window is also a truer read of the current meta.
 const WINDOW_DAYS = 3
 
-export async function getPopularChampions(limit: number): Promise<PopularChampion[]> {
+export async function getPopularChampions(limit: number): Promise<{ data: PopularChampion[]; freshness: DataFreshness }> {
     const rows = await db
         .select({
             championId: matchInfo.championId,
@@ -26,7 +27,16 @@ export async function getPopularChampions(limit: number): Promise<PopularChampio
         .orderBy(desc(sql`count(*)`))
         .limit(limit)
 
-    return rows
-        .filter((row): row is { championId: number; picks: number; share: number } => row.championId !== null)
-        .map(row => ({ championId: row.championId, picks: row.picks, share: row.share }))
+    const [latestMatchEnd, patch] = await Promise.all([getLatestMatchEnd(), getCurrentPatch()])
+
+    return {
+        data: rows
+            .filter((row): row is { championId: number; picks: number; share: number } => row.championId !== null)
+            .map(row => ({ championId: row.championId, picks: row.picks, share: row.share })),
+        freshness: {
+            updatedAt: latestMatchEnd ? latestMatchEnd.toISOString() : null,
+            patch,
+            scope: `pro solo queue, last ${WINDOW_DAYS} days`,
+        },
+    }
 }

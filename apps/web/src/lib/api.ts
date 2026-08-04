@@ -1,4 +1,23 @@
-import type { PopularChampion, SearchResults } from '@prosbase/types'
+import type { DataFreshness, PopularChampion, SearchResults } from '@prosbase/types'
+
+// Shape shared by the paginated list endpoints. Typing it lets pages read meta.freshness
+// (and meta.version) without the response collapsing to `{}` through useInfiniteQuery.
+interface ListMeta {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
+    version?: string
+    nextCursor?: string | null
+    freshness?: DataFreshness | null
+}
+
+interface ListResponse<T = any> {
+    data: T[]
+    meta?: ListMeta
+}
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
@@ -311,7 +330,7 @@ export const api = {
         fetchJson(`${API_URL}/live/player/${slug}`),
 
     // Leaderboard & Search
-    leaderboard: (params: any) => {
+    leaderboard: (params: any): Promise<ListResponse> => {
         const q = toQueryString(params)
         return fetch(`${API_URL}/leaderboard?${q}`).then(res => res.json())
     },
@@ -325,7 +344,7 @@ export const api = {
     },
     search: (query: string): Promise<SearchResults> =>
         fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`).then(res => res.json()),
-    popularChampions: (limit: number): Promise<PopularChampion[]> =>
+    popularChampions: (limit: number): Promise<{ data: PopularChampion[]; meta?: { freshness?: DataFreshness } }> =>
         fetch(`${API_URL}/champion-stats/popular?limit=${limit}`).then(res => res.json()),
 
     // Probuilds

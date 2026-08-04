@@ -11,7 +11,7 @@ leaderboard.get('/', cache(120, (c) => {
 }), async (c) => {
     const { page, limit, offset } = getPagination(c)
 
-    const { data, total, version } = await getLeaderboard({
+    const { data, total, version, lastUpdated } = await getLeaderboard({
         search: c.req.query('search'),
         regionCodes: parseStringArrayParam(c.req.query('region')),
         roles: parseStringArrayParam(c.req.query('role')),
@@ -24,7 +24,11 @@ leaderboard.get('/', cache(120, (c) => {
         offset,
     })
 
-    const res = paginatedResponse(data, total, page, limit)
+    const res = paginatedResponse(data, total, page, limit, {
+        updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+        count: total,
+        countLabel: 'pro accounts',
+    })
     return c.json({ ...res, meta: { ...res.meta, version } })
 })
 

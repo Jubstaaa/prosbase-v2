@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
+import { DataFreshness } from '@/components/data-freshness.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
@@ -79,7 +80,7 @@ export function HomePage() {
     }, [ddragonChampions])
 
     const popularChampions = useMemo(
-        () => (popular ?? []).map(entry => ({ ...entry, champion: championsById.get(entry.championId) })),
+        () => (popular?.data ?? []).map(entry => ({ ...entry, champion: championsById.get(entry.championId) })),
         [popular, championsById],
     )
 
@@ -188,9 +189,7 @@ export function HomePage() {
                                 </Link>
                             ))}
                         </div>
-                        <p className="text-[11px] text-white/25">
-                            Pick counts from pro solo queue games over the last 3 days.
-                        </p>
+                        <DataFreshness freshness={popular?.meta?.freshness ?? null} />
                     </>
                 )}
             </HomeSection>

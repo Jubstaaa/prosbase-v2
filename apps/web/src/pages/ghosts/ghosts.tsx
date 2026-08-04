@@ -109,6 +109,7 @@ export function GhostsPage() {
         <PageContent
             title="Ghost Players"
             subtitle="Unregistered high-elo accounts detected in pro games"
+            freshness={data?.pages[0]?.meta?.freshness ?? null}
             filters={filterContent}
         >
             {isLoading && items.length === 0 && (

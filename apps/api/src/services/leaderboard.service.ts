@@ -202,5 +202,17 @@ export async function getLeaderboard(filters: any) {
         },
     }))
 
-    return { data, total, version }
+    return { data, total, version, lastUpdated: await getProAccountsLastUpdated() }
+}
+
+// Deliberately unfiltered: the question a freshness label answers is "how current is
+// this data", not "how current is this slice of it". One indexed max() also stays cheap
+// enough to sit behind the route's existing cache.
+export async function getProAccountsLastUpdated(): Promise<Date | null> {
+    const [row] = await db
+        .select({ lastUpdated: sql<Date | null>`max(${summoners.updatedAt})` })
+        .from(summoners)
+        .where(isNotNull(summoners.playerId))
+
+    return row?.lastUpdated ?? null
 }

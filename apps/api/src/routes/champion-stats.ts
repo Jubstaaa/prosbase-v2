@@ -17,7 +17,8 @@ championStatsRoute.get(
             ? Math.min(Math.max(Math.trunc(requested), 1), MAX_LIMIT)
             : DEFAULT_LIMIT
 
-        return c.json(await getPopularChampions(limit))
+        const { data, freshness } = await getPopularChampions(limit)
+        return c.json({ data, meta: { freshness } })
     },
 )
 
