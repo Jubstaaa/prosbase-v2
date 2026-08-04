@@ -2,6 +2,7 @@ import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@pr
 import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
+import { redis } from '../redis.ts'
 
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
 
@@ -152,13 +153,24 @@ export async function getPatches(): Promise<string[]> {
 // existence check is an index-only scan at 2ms — and meta resolution sits in the SSR path,
 // where a slow answer is served as a 503.
 export async function patchExists(patch: string): Promise<boolean> {
+    const cacheKey = `patch-exists:${patch}`
+    const cached = await redis.get(cacheKey).catch(() => null)
+    if (cached !== null) return cached === '1'
+
     const [row] = await db
         .select({ patch: matchInfo.patch })
         .from(matchInfo)
         .where(eq(matchInfo.patch, patch))
         .limit(1)
 
-    return Boolean(row)
+    const exists = Boolean(row)
+
+    // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
+    // production because the index pages come off disk — enough to trip the SSR fetch
+    // timeout. Whether a patch exists never stops being true, so cache it for a day.
+    await redis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
+
+    return exists
 }
 
 export async function getProbuildDetail(matchId: string) {

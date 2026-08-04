@@ -8,7 +8,9 @@ const API_ORIGIN = (process.env.API_ORIGIN ?? 'http://api:3001').replace(/\/+$/,
 const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
 const CANONICAL_HOST = URL.canParse(SITE_URL) ? new URL(SITE_URL).host.toLowerCase() : 'prosbase.com'
 const PORT = Number(process.env.PORT ?? 80)
-const META_TIMEOUT_MS = 3000
+// 3s was cutting off cold reads that finish in ~3.2s and serving them as 503s, which for a
+// crawler means the page does not get indexed at all. Waiting a little longer beats that.
+const META_TIMEOUT_MS = 5000
 const STALE_META_LIMIT = 5000
 
 const indexHtml = await Bun.file(`${import.meta.dir}/dist/index.html`).text()
