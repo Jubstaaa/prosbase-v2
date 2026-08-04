@@ -15,6 +15,12 @@ const MAX_GAMES = 10
 // Riot or the database slows down, whatever games were found by then are returned instead
 // of the whole request failing. A short list beats a 520.
 const SCAN_DEADLINE_MS = 6000
+// Riot publishes the spectator stream on roughly a 3 minute delay, so a game younger than
+// that has no data to fetch yet — the client connects, finds nothing, and dies with
+// "Unable to download spectator data". Observed live: games of 15s and 149s were being
+// offered as spectatable.
+const MIN_GAME_LENGTH_SECONDS = 200
+const MAX_GAME_LENGTH_SECONDS = 900
 
 interface ActiveGameSummary {
     gameId: number
@@ -113,7 +119,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                     const game = await getActiveGame(summoner.id, summoner.region)
                     if (!game) return null
                     if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
-                    if (game.gameLength <= 0 || game.gameLength >= 900) return null
+                    if (game.gameLength < MIN_GAME_LENGTH_SECONDS) return null
+                    if (game.gameLength >= MAX_GAME_LENGTH_SECONDS) return null
                     if (seenGameIds.has(game.gameId)) return null
 
                     seenGameIds.add(game.gameId)
