@@ -18,7 +18,7 @@ const loaders: MetaLoaders = {
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
     playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
-    patches: async () => ['16.15', '16.14'],
+    patchExists: async (patch) => patch === '16.15' || patch === '16.14',
 }
 
 describe('resolveMeta', () => {

@@ -1,27 +1,21 @@
 import { useMemo } from 'react'
 import { useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { ProbuildsFeed } from '@/components/probuilds-feed.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
+
+const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
 
 export function ProbuildsPage() {
     // /probuilds/patch/:patch is an indexable landing page pinned to one patch.
     const { patch } = useParams()
 
-    const { data: patches, isLoading: isLoadingPatches } = useQuery({
-        queryKey: ['probuild-patches'],
-        queryFn: api.probuildPatches,
-        enabled: Boolean(patch),
-        staleTime: 60 * 60 * 1000,
-    })
-
     const baseFilters = useMemo(() => (patch ? { patch } : undefined), [patch])
 
-    // Wait for the patch list before rejecting: bailing out early would 404 a valid patch
-    // on first paint. The API answers 404 for an unknown patch, so the page agrees.
-    if (patch && !isLoadingPatches && patches && !patches.includes(patch)) return <NotFoundPage />
+    // Only the shape is checked here. Confirming the patch exists needs a query, and the
+    // API already does that when it resolves meta — so a nonexistent patch is a 404 for
+    // crawlers while a reader just sees an empty feed with the filters intact.
+    if (patch && !PATCH_PATTERN.test(patch)) return <NotFoundPage />
 
     return (
         <PageContent

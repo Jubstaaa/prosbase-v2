@@ -147,6 +147,20 @@ export async function getPatches(): Promise<string[]> {
     return rows.map((r) => r.patch as string)
 }
 
+// Validating one patch must not cost what listing them all costs. Measured on production:
+// the GROUP BY in getPatches is a 12.6s parallel seq scan over 7.4M rows, while this
+// existence check is an index-only scan at 2ms — and meta resolution sits in the SSR path,
+// where a slow answer is served as a 503.
+export async function patchExists(patch: string): Promise<boolean> {
+    const [row] = await db
+        .select({ patch: matchInfo.patch })
+        .from(matchInfo)
+        .where(eq(matchInfo.patch, patch))
+        .limit(1)
+
+    return Boolean(row)
+}
+
 export async function getProbuildDetail(matchId: string) {
     const match = await db.query.matchList.findFirst({
         where: eq(matchList.matchId, matchId),

@@ -17,7 +17,7 @@ import {
 } from '../lib/meta-templates.ts'
 import { getChampionBySlug } from '../lib/champions.ts'
 import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
-import { getPatches } from './probuilds.service.ts'
+import { patchExists } from './probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
@@ -28,7 +28,7 @@ export interface MetaLoaders {
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
     playerHasPentakills(slug: string): Promise<boolean>
-    patches(): Promise<string[]>
+    patchExists(patch: string): Promise<boolean>
 }
 
 export const defaultLoaders: MetaLoaders = {
@@ -72,7 +72,7 @@ export const defaultLoaders: MetaLoaders = {
         return champion ? { name: champion.name, title: champion.title } : null
     },
     playerHasPentakills: (slug) => playerHasPentakills(slug),
-    patches: () => getPatches(),
+    patchExists: (patch) => patchExists(patch),
 }
 
 export async function resolveMeta(
@@ -117,8 +117,9 @@ export async function resolveMeta(
 
         // /probuilds/patch/:patch is the only other three-segment route.
         if (head === '/probuilds' && slug === 'patch' && tab) {
-            const patches = await loaders.patches()
-            return patches.includes(tab) ? patchProbuildsMeta(siteUrl, path, tab) : notFoundMeta(siteUrl, path)
+            return await loaders.patchExists(tab)
+                ? patchProbuildsMeta(siteUrl, path, tab)
+                : notFoundMeta(siteUrl, path)
         }
 
         if (tab) return notFoundMeta(siteUrl, path)
