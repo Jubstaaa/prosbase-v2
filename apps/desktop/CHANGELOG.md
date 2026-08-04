@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.14](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.13...desktop-v0.1.14) (2026-08-04)
+
+### Bug Fixes
+
+* **api:** stop a slow live scan from caching "no active games" for 30s ([c9622aa](https://github.com/Jubstaaa/prosbase-v2/commit/c9622aa243aec562b7c495b6588b59e22b9c41e1))
+* **desktop:** launch the Windows spectator with the same flags as macOS ([7e18288](https://github.com/Jubstaaa/prosbase-v2/commit/7e1828861e4069717b2ab1a087845aad91896023))
+
 ## [0.1.13](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.12...desktop-v0.1.13) (2026-08-04)
 
 ### Bug Fixes
