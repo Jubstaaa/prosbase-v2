@@ -3,8 +3,12 @@ import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 
-const BATCH_SIZE = 20
-const BATCH_DELAY = 200
+// The scan covers 506 accounts. At 20 per batch with a 200ms pause between them, the
+// pauses alone cost 5s and the whole request took 13s — past the point where Cloudflare
+// gives up on the origin and returns 520, which is what the desktop app reported.
+// spectator-v5 allows 3000:10 per platform and this scan was using 0.03% of it, so the
+// throttle was protecting nothing.
+const BATCH_SIZE = 100
 const MAX_GAMES = 10
 
 interface ActiveGameSummary {
@@ -167,9 +171,6 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
         }
 
         if (activeGames.length >= MAX_GAMES) break
-        if (i + BATCH_SIZE < teamSummoners.length) {
-            await new Promise((r) => setTimeout(r, BATCH_DELAY))
-        }
     }
 
     activeGames.sort((a, b) => b.proPlayers.length - a.proPlayers.length)
