@@ -176,8 +176,10 @@ export function App() {
             }
 
             addLog('Killing existing LoL...')
-            await invoke('kill_league').catch(() => {})
-            await new Promise((r) => setTimeout(r, 2000))
+            // kill_league now waits for the process to actually exit, so the old fixed 2s
+            // sleep is gone — it was too short and let the next launch start on top of a
+            // process that was still shutting down.
+            await invoke('kill_league').catch((err) => addLog(`Kill warning: ${err}`))
 
             addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
             const result = await invoke<string>('launch_spectator', {

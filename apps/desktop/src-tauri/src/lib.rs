@@ -2,6 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::PathBuf;
 use std::process::Command;
+use std::time::Duration;
 use tauri::Manager;
 
 // Hardcoded on purpose. This used to live in config.json, and an old file left over
@@ -362,7 +363,41 @@ fn kill_league() -> Result<(), String> {
             .ok();
     }
 
-    Ok(())
+    // taskkill returns before Windows has finished tearing the process down. Launching the
+    // next spectator while the old one still holds its handles is what broke every game
+    // after the first: the first launch has nothing to kill and works, the second starts on
+    // top of a half-dead process and fails to fetch chunks. So wait for it to actually go.
+    for _ in 0..40 {
+        if !league_is_running() {
+            return Ok(());
+        }
+        std::thread::sleep(Duration::from_millis(250));
+    }
+
+    Err("League of Legends is still running after 10s".to_string())
+}
+
+fn league_is_running() -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        return Command::new("cmd")
+            .args(["/C", "tasklist", "/FI", "IMAGENAME eq League of Legends.exe", "/NH"])
+            .output()
+            .map(|out| String::from_utf8_lossy(&out.stdout).contains("League of Legends.exe"))
+            .unwrap_or(false);
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        return Command::new("pgrep")
+            .args(["-f", "LeagueOfLegends"])
+            .output()
+            .map(|out| !out.stdout.is_empty())
+            .unwrap_or(false);
+    }
+
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    false
 }
 
 // Sends the "X" key to the League spectator client to cycle the scoreboard
