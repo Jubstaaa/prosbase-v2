@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.12...desktop-v0.1.13) (2026-08-04)
+
+### Bug Fixes
+
+* **desktop:** wait for League to exit before launching the next spectator ([cba1d75](https://github.com/Jubstaaa/prosbase-v2/commit/cba1d75554526bc6d230c289be78aee2f1f2c95c))
+* **overlay:** stop the auto-scroll from restarting on every data poll ([f0cbaf2](https://github.com/Jubstaaa/prosbase-v2/commit/f0cbaf22e9c3da3c194d5f695059faf4ed9b1c79))
+
 ## [0.1.12](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.11...desktop-v0.1.12) (2026-08-04)
 
 ### Features
