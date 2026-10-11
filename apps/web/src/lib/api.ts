@@ -1,4 +1,13 @@
-import type { DataFreshness, PopularChampion, SearchResults } from '@prosbase/types'
+import type {
+    DataFreshness,
+    EsportsGoldPoint,
+    EsportsLeagueTournaments,
+    EsportsMatch,
+    EsportsSchedule,
+    EsportsStandings,
+    PopularChampion,
+    SearchResults,
+} from '@prosbase/types'
 
 // Shape shared by the paginated list endpoints. Typing it lets pages read meta.freshness
 // (and meta.version) without the response collapsing to `{}` through useInfiniteQuery.
@@ -360,6 +369,18 @@ export const api = {
         fetch(`${API_URL}/probuilds/${matchId}`).then(res => res.json()),
     probuildPatches: (): Promise<string[]> =>
         fetch(`${API_URL}/probuilds/patches`).then(res => res.json()),
+
+    // Esports
+    esportsSchedule: (): Promise<EsportsSchedule> =>
+        fetchJson(`${API_URL}/esports/schedule`),
+    esportsMatch: (matchId: string): Promise<EsportsMatch> =>
+        fetchJson(`${API_URL}/esports/matches/${matchId}`),
+    esportsTimeline: (gameId: string): Promise<EsportsGoldPoint[]> =>
+        fetchJson(`${API_URL}/esports/games/${gameId}/timeline`),
+    esportsTournaments: (): Promise<EsportsLeagueTournaments[]> =>
+        fetchJson(`${API_URL}/esports/tournaments`),
+    esportsStandings: (tournamentId: string): Promise<EsportsStandings> =>
+        fetchJson(`${API_URL}/esports/tournaments/${tournamentId}/standings`),
 
     getMeta: (path: string): Promise<import('@prosbase/types').RouteMeta> =>
         fetchJson(`${API_URL}/meta?path=${encodeURIComponent(path)}`),

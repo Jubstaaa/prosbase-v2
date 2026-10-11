@@ -1,0 +1,98 @@
+import type {
+    EsportsEvent,
+    EsportsEventTeam,
+    EsportsGame,
+    EsportsGoldPoint,
+    EsportsLeagueRef,
+    EsportsMatch,
+    EsportsMedia,
+    EsportsPlayerLine,
+    EsportsSide,
+} from '@prosbase/types'
+
+export type EsportsTab = 'live' | 'upcoming' | 'results'
+
+export interface EsportsTabOption {
+    id: EsportsTab
+    label: string
+}
+
+export interface EsportsDayGroup {
+    key: string
+    label: string
+    events: EsportsEvent[]
+}
+
+export interface EsportsLeagueFilterProps {
+    selected: string
+    leagues: EsportsLeagueRef[]
+    onChange: (slug: string) => void
+}
+
+export interface EsportsLiveCardProps {
+    event: EsportsEvent
+}
+
+export interface EsportsLiveCardTeamProps {
+    team: EsportsEventTeam | undefined
+}
+
+export interface EsportsMatchRowProps {
+    event: EsportsEvent
+}
+
+export interface EsportsTeamLabelProps {
+    team: EsportsEventTeam
+    className?: string
+}
+
+export interface EsportsHeaderTeamProps {
+    align: 'left' | 'right'
+    isLoser: boolean
+    team: EsportsEventTeam | undefined
+}
+
+export interface EsportsMatchHeaderProps {
+    match: EsportsMatch
+}
+
+export interface EsportsMediaLinksProps {
+    title: string
+    media: EsportsMedia[]
+}
+
+export interface EsportsGameTabsProps {
+    selectedId: string | null
+    games: EsportsGame[]
+    onSelect: (gameId: string) => void
+}
+
+export interface EsportsScoreboardProps {
+    game: EsportsGame
+    teams: EsportsEventTeam[]
+}
+
+export interface EsportsSideTableProps {
+    side: 'blue' | 'red'
+    hasStats: boolean
+    isLive: boolean
+    team: EsportsEventTeam | undefined
+    data: EsportsSide
+}
+
+export interface EsportsPlayerNameProps {
+    player: EsportsPlayerLine
+}
+
+export interface EsportsObjectivesProps {
+    blue: EsportsSide
+    red: EsportsSide
+}
+
+export interface EsportsGoldChartProps {
+    gameId: string
+}
+
+export interface EsportsGoldChartPlotProps {
+    points: EsportsGoldPoint[]
+}

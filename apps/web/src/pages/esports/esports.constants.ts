@@ -1,0 +1,26 @@
+import type { EsportsTabOption } from './esports.types.ts'
+
+export const SCHEDULE_REFETCH_MS = 30_000
+export const LIVE_MATCH_REFETCH_MS = 10_000
+
+export const ALL_LEAGUES = 'all'
+
+export const ESPORTS_TABS: EsportsTabOption[] = [
+    { id: 'live', label: 'Live' },
+    { id: 'upcoming', label: 'Upcoming' },
+    { id: 'results', label: 'Results' },
+]
+
+export const DRAGON_LABELS: Record<string, string> = {
+    infernal: 'Infernal',
+    fire: 'Infernal',
+    mountain: 'Mountain',
+    earth: 'Mountain',
+    ocean: 'Ocean',
+    water: 'Ocean',
+    cloud: 'Cloud',
+    air: 'Cloud',
+    hextech: 'Hextech',
+    chemtech: 'Chemtech',
+    elder: 'Elder',
+}

@@ -15,6 +15,8 @@ import { ProbuildsPage } from './pages/probuilds/probuilds.tsx'
 import { PentakillsPage } from './pages/pentakills/pentakills.tsx'
 import { StreamsPage } from './pages/streams/streams.tsx'
 import { LiveGamePage } from './pages/live-game/live-game.tsx'
+import { EsportsPage } from './pages/esports/esports.tsx'
+import { EsportsMatchPage } from './pages/esports/esports-match.tsx'
 import { GhostsPage } from './pages/ghosts/ghosts.tsx'
 import { ProsPage } from './pages/pros/pros.tsx'
 import { TeamsPage } from './pages/teams/teams.tsx'
@@ -107,6 +109,8 @@ const router = createBrowserRouter([
             { path: 'leagues/:slug', element: <LeagueDetailPage /> },
             { path: 'streams', element: <StreamsPage /> },
             { path: 'live', element: <LiveGamePage /> },
+            { path: 'esports', element: <EsportsPage /> },
+            { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
             { path: 'ghosts', element: <GhostsPage /> },
             { path: 'create-profile', element: <CreateProfilePage /> },
             { path: 'search', element: <SearchPage /> },

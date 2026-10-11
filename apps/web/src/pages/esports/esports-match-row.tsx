@@ -1,0 +1,59 @@
+import { Link } from 'react-router-dom'
+import { LivePulse } from '@/components/live-pulse.tsx'
+import { cn } from '@/lib/utils.ts'
+
+import { EsportsTeamLabel } from './esports-team-label.tsx'
+import { kickoffTime } from './esports.utils.ts'
+import type { EsportsMatchRowProps } from './esports.types.ts'
+
+export function EsportsMatchRow({ event }: EsportsMatchRowProps) {
+    const isLive = event.state === 'inProgress'
+    const isDone = event.state === 'completed'
+
+    return (
+        <Link
+            to={`/esports/match/${event.matchId}`}
+            className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-3 transition-colors hover:bg-white/[0.03] sm:grid-cols-[5rem_minmax(0,1fr)_10rem] lg:px-6"
+        >
+            <div className="flex flex-col gap-0.5 text-xs font-semibold">
+                {isLive ? (
+                    <span className="flex items-center gap-1.5 font-black uppercase tracking-wider text-red-400">
+                        <LivePulse className="h-3 w-3" />
+                        Live
+                    </span>
+                ) : (
+                    <span className={cn(isDone ? 'text-white/30' : 'text-white/70')}>
+                        {isDone ? 'Final' : kickoffTime(event.startTime)}
+                    </span>
+                )}
+                <span className="text-white/25">Bo{event.bestOf}</span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+                {event.teams.map((team, index) => {
+                    const isLoser = isDone && team.outcome === 'loss'
+                    return (
+                        <div key={`${team.code}-${index}`} className="flex items-center justify-between gap-3">
+                            <EsportsTeamLabel team={team} className={cn(isLoser && 'opacity-40')} />
+                            {event.state !== 'unstarted' && (
+                                <span className={cn('text-sm font-black tabular-nums', isLoser ? 'text-white/30' : 'text-white')}>
+                                    {team.gameWins}
+                                </span>
+                            )}
+                        </div>
+                    )
+                })}
+            </div>
+
+            <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-white/70">
+                    {event.league.image && (
+                        <img referrerPolicy="no-referrer" src={event.league.image} alt="" className="h-4 w-4 object-contain" />
+                    )}
+                    {event.league.name}
+                </span>
+                {event.blockName && <span className="truncate text-[11px] text-white/30">{event.blockName}</span>}
+            </div>
+        </Link>
+    )
+}
