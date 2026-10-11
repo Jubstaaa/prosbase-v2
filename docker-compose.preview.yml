@@ -1,0 +1,75 @@
+# Review environment for a single preview/* branch, deployed by .github/workflows/preview.yml.
+# It reads production Postgres and Mongo through read-only roles, keeps its own Redis so
+# caches and queues never mix with production, and is reachable only through the
+# Cloudflare tunnel — no host ports are published.
+name: prosbase-preview
+
+services:
+    redis-preview:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command:
+            - redis-server
+            - --maxmemory
+            - 64mb
+            - --maxmemory-policy
+            - allkeys-lru
+            - --save
+            - ''
+            - --appendonly
+            - 'no'
+        mem_limit: 96m
+
+    api-preview:
+        build:
+            context: .
+            dockerfile: apps/api/Dockerfile
+        restart: unless-stopped
+        mem_limit: 256m
+        depends_on:
+            - redis-preview
+        networks:
+            - default
+            - production
+        environment:
+            NODE_ENV: production
+            PORT: 3001
+            DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@postgres:5432/prosbase
+            MONGODB_URL: mongodb://prosbase_ro:${MONGO_RO_PASSWORD}@mongo:27017/prosbase?authSource=admin
+            REDIS_URL: redis://redis-preview:6379
+            RIOT_API_KEY: ${RIOT_API_KEY}
+            ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+            JWT_SECRET: ${JWT_SECRET}
+            CORS_ORIGIN: ${SITE_URL}
+            SITE_URL: ${SITE_URL}
+
+    web-preview:
+        build:
+            context: .
+            dockerfile: apps/web/Dockerfile
+            network: host
+            args:
+                VITE_API_URL: /api
+                DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@127.0.0.1:5432/prosbase
+        restart: unless-stopped
+        mem_limit: 96m
+        depends_on:
+            - api-preview
+        environment:
+            SITE_URL: ${SITE_URL}
+            API_ORIGIN: http://api-preview:3001
+
+    cloudflared:
+        image: cloudflare/cloudflared:2026.9.3
+        restart: unless-stopped
+        command: tunnel --no-autoupdate run
+        mem_limit: 64m
+        depends_on:
+            - web-preview
+        environment:
+            TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+
+networks:
+    production:
+        external: true
+        name: prosbase_default
