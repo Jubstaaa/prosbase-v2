@@ -17,6 +17,10 @@ const loaders: MetaLoaders = {
     league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
     champion: async (slug) =>
         slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
+    esportsMatch: async (matchId) =>
+        matchId === '113475871523985211'
+            ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
+            : null,
     playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
     patchExists: async (patch) => patch === '16.15' || patch === '16.14',
 }
@@ -210,5 +214,22 @@ describe('resolveMeta', () => {
     test('unknown patch -> 404', async () => {
         const meta = await resolveMeta(SITE, '/probuilds/patch/9.99', loaders)
         expect(meta.status).toBe(404)
+    })
+
+    test('esports hub is a static route', async () => {
+        const meta = await resolveMeta(SITE, '/esports', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.title).toContain('Esports')
+    })
+
+    test('esports match carries the matchup and a SportsEvent', async () => {
+        const meta = await resolveMeta(SITE, '/esports/match/113475871523985211', loaders)
+        expect(meta.title).toBe("T1 vs Anyone's Legend — Worlds Quarterfinals | Prosbase")
+        expect(meta.jsonLd?.[0]).toMatchObject({ '@type': 'SportsEvent', startDate: '2025-10-31T07:00:00Z' })
+    })
+
+    test('unknown or malformed esports match is a 404', async () => {
+        expect((await resolveMeta(SITE, '/esports/match/999999999', loaders)).status).toBe(404)
+        expect((await resolveMeta(SITE, '/esports/match/abc', loaders)).status).toBe(404)
     })
 })

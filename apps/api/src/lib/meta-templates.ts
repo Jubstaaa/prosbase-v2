@@ -141,6 +141,13 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
         h1: 'Live LoL Pro Streams',
         intro: 'Professional League of Legends players who are streaming right now, with viewer counts and the champion they are playing.',
     },
+    '/esports': {
+        title: `Esports — Live LoL Esports Scores & Schedule | ${BRAND}`,
+        description: 'Live scores, schedule and results for Worlds, MSI, LCK, LPL, LEC, LCS, TCL and more League of Legends esports leagues.',
+        og: 'live',
+        h1: 'LoL Esports',
+        intro: 'Live professional League of Legends matches with in-game stats, upcoming series and recent results across the major leagues and international events.',
+    },
     '/live': {
         title: `Live Games — LoL Pros In Game Now | ${BRAND}`,
         description: 'See which professional League of Legends players are in a live game right now.',
@@ -379,6 +386,41 @@ export function leagueMeta(
             breadcrumbNode(siteUrl, [
                 { name: 'Leagues', path: '/leagues' },
                 { name: l.name, path },
+            ]),
+        ],
+    }
+}
+
+export function esportsMatchMeta(
+    siteUrl: string,
+    path: string,
+    m: { teams: string[]; league: string; blockName: string | null; startTime: string | null },
+): RouteMeta {
+    const matchup = m.teams.length >= 2 ? `${m.teams[0]} vs ${m.teams[1]}` : 'Match'
+    const stage = [m.league, m.blockName].filter(Boolean).join(' ')
+
+    const event: JsonLdNode = {
+        '@type': 'SportsEvent',
+        name: `${matchup} — ${stage}`,
+        url: canonicalUrl(siteUrl, path),
+        sport: 'League of Legends',
+        competitor: m.teams.map(name => ({ '@type': 'SportsTeam', name })),
+    }
+    if (m.startTime) event.startDate = m.startTime
+
+    return {
+        title: `${matchup} — ${stage} | ${BRAND}`,
+        description: `${matchup} in ${stage}: live score, in-game stats, lineups and replays on Prosbase.`,
+        canonical: canonicalUrl(siteUrl, path),
+        ogImage: ogImageUrl(siteUrl, 'live'),
+        ogType: 'website',
+        h1: `${matchup} — ${stage}`,
+        intro: `${matchup} in ${stage}. Series score, live gold and objectives, player stats and links to the broadcast and replays.`,
+        jsonLd: [
+            event,
+            breadcrumbNode(siteUrl, [
+                { name: 'Esports', path: '/esports' },
+                { name: matchup, path },
             ]),
         ],
     }

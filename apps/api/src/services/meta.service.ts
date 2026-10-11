@@ -2,6 +2,7 @@ import type { RouteMeta } from '@prosbase/types'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import {
     championMeta,
+    esportsMatchMeta,
     leagueMeta,
     notFoundMeta,
     patchProbuildsMeta,
@@ -19,6 +20,7 @@ import { getChampionBySlug } from '../lib/champions.ts'
 import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
 import { patchExists } from './probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
+import { getEsportsMatch } from './esports.service.ts'
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
@@ -27,6 +29,7 @@ export interface MetaLoaders {
     team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
+    esportsMatch(matchId: string): Promise<{ teams: string[]; league: string; blockName: string | null; startTime: string | null } | null>
     playerHasPentakills(slug: string): Promise<boolean>
     patchExists(patch: string): Promise<boolean>
 }
@@ -70,6 +73,11 @@ export const defaultLoaders: MetaLoaders = {
     champion: async (slug) => {
         const champion = await getChampionBySlug(slug)
         return champion ? { name: champion.name, title: champion.title } : null
+    },
+    esportsMatch: async (matchId) => {
+        const m = await getEsportsMatch(matchId)
+        if (!m) return null
+        return { teams: m.teams.map(t => t.name), league: m.league.name, blockName: m.blockName, startTime: m.startTime }
     },
     playerHasPentakills: (slug) => playerHasPentakills(slug),
     patchExists: (patch) => patchExists(patch),
@@ -120,6 +128,11 @@ export async function resolveMeta(
             return await loaders.patchExists(tab)
                 ? patchProbuildsMeta(siteUrl, path, tab)
                 : notFoundMeta(siteUrl, path)
+        }
+
+        if (head === '/esports' && slug === 'match' && tab) {
+            const m = /^\d{6,}$/.test(tab) ? await loaders.esportsMatch(tab) : null
+            return m ? esportsMatchMeta(siteUrl, path, m) : notFoundMeta(siteUrl, path)
         }
 
         if (tab) return notFoundMeta(siteUrl, path)
