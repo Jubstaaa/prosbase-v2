@@ -76,7 +76,10 @@ export interface EsportsPlayerNameProps {
 }
 
 export interface EsportsObjectivesProps {
+    isBlueLeft: boolean
     blueWinProbability: number | null
+    blueCode: string
+    redCode: string
     blue: EsportsSide
     red: EsportsSide
 }

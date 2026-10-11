@@ -29,7 +29,14 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
     return (
         <div className="flex flex-col gap-4">
             {showStats ? (
-                <EsportsObjectives blueWinProbability={snapshot.blueWinProbability ?? null} blue={snapshot.blue} red={snapshot.red} />
+                <EsportsObjectives
+                    isBlueLeft={game.blueTeamId !== teams[1]?.id}
+                    blueWinProbability={snapshot.blueWinProbability ?? null}
+                    blueCode={blueTeam?.code ?? 'Blue'}
+                    redCode={redTeam?.code ?? 'Red'}
+                    blue={snapshot.blue}
+                    red={snapshot.red}
+                />
             ) : (
                 <p className="rounded-2xl border border-white/5 bg-pb-graymid px-5 py-4 text-sm text-white/50">
                     {hideScores
