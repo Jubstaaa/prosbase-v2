@@ -5,7 +5,7 @@ import type { EsportsEvent } from '@prosbase/types'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
 
 const TRAINING_GAMES = 600
-const RETRAIN_AFTER_MS = 30 * 24 * 60 * 60_000
+const RETRAIN_AFTER_MS = 24 * 60 * 60_000
 
 // Records every finished game of a series, or none of them: the inferred winners must
 // reproduce the official series score, which is the only check the feed allows.
