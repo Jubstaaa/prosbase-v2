@@ -122,7 +122,7 @@ services:
             context: .
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
-        mem_limit: 128m
+        mem_limit: 192m
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
         depends_on:
             migrate:

@@ -39,7 +39,8 @@ let next = 0
 await Promise.all(Array.from({ length: PARALLEL_SERIES }, async () => {
     while (next < sample.length) {
         const event = sample[next++]!
-        games += await recordSeries(event).catch(() => 0)
+        const recorded = await recordSeries(event).catch(() => 0)
+        games += recorded
         if (++done % 20 === 0) console.log(`[Backfill] ${done}/${sample.length} series, ${games} games`)
     }
 }))

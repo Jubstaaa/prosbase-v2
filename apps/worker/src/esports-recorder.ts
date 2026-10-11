@@ -1,11 +1,13 @@
 import { db, esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
-import { desc, inArray } from 'drizzle-orm'
+import { desc, gte, inArray } from 'drizzle-orm'
 import { fetchEventDetails, isTrustworthy, loadGameRecord, trainWinModel } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/types'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
 
-const TRAINING_GAMES = 600
+// A year spans enough patches to calibrate well while still dropping stale metas.
+const TRAINING_WINDOW_MS = 365 * 24 * 60 * 60_000
 const RETRAIN_AFTER_MS = 24 * 60 * 60_000
+const FRAME_BATCH_GAMES = 200
 
 // Records every finished game of a series, or none of them: the inferred winners must
 // reproduce the official series score, which is the only check the feed allows.
@@ -92,17 +94,24 @@ export async function retrainWinModel({ force = false } = {}) {
     if (!force && latest && Date.now() - latest.trainedAt.getTime() < RETRAIN_AFTER_MS) return
 
     const games = await db.select({ gameId: esportsGames.gameId, blueWon: esportsGames.blueWon }).from(esportsGames)
-        .orderBy(desc(esportsGames.playedAt)).limit(TRAINING_GAMES)
+        .where(gte(esportsGames.playedAt, new Date(Date.now() - TRAINING_WINDOW_MS)))
     if (games.length === 0) return
     const blueWon = new Map(games.map((game) => [game.gameId, game.blueWon]))
-    const frames = await db.select().from(esportsGameFrames).where(inArray(esportsGameFrames.gameId, games.map((game) => game.gameId)))
 
-    const samples: WinSample[] = frames.map((frame) => ({
-        gameId: frame.gameId,
-        blueWon: blueWon.get(frame.gameId) ?? false,
-        blue: { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons },
-        red: { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons },
-    }))
+    // Loaded a slice of games at a time so raw rows never pile up next to the samples.
+    const samples: WinSample[] = []
+    for (let i = 0; i < games.length; i += FRAME_BATCH_GAMES) {
+        const batch = games.slice(i, i + FRAME_BATCH_GAMES).map((game) => game.gameId)
+        const frames = await db.select().from(esportsGameFrames).where(inArray(esportsGameFrames.gameId, batch))
+        for (const frame of frames) {
+            samples.push({
+                gameId: frame.gameId,
+                blueWon: blueWon.get(frame.gameId) ?? false,
+                blue: { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons },
+                red: { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons },
+            })
+        }
+    }
     const { weights, metrics } = trainWinModel(samples)
     if (!isTrustworthy(metrics)) {
         console.warn(`[Esports:WinModel] not published: ${JSON.stringify({ games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss })}`)

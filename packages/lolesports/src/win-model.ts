@@ -64,30 +64,41 @@ const RIDGE = 1e-3
 // Newton's method (iteratively reweighted least squares), the solver behind R's glm and
 // statsmodels: each step solves for the best update exactly, so a few steps converge and
 // convergence is checked instead of assumed. A small ridge keeps the solve stable when
-// features move together (towers and inhibitors, dragons and soul).
+// features move together (towers and inhibitors, dragons and soul). Features sit in one flat
+// array and the k-by-k Hessian is summed in place, since a year of frames as a dense matrix,
+// copied every step, would not fit the worker's memory.
 function fit(features: typeof FEATURES, samples: WinSample[]) {
-    const X = new Matrix(samples.map((sample) => features.map(([, value]) => value(sample.blue, sample.red))))
+    const k = features.length
+    const n = samples.length
+    const X = new Float64Array(n * k)
+    samples.forEach((sample, i) => features.forEach(([, value], j) => { X[i * k + j] = value(sample.blue, sample.red) }))
     const y = samples.map((sample) => (sample.blueWon ? 1 : 0))
-    let weights = Matrix.zeros(features.length, 1)
+    let weights = new Float64Array(k)
 
     for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
-        const p = X.mmul(weights).to1DArray().map(sigmoid)
-        const gradient = X.transpose().mmul(Matrix.columnVector(y.map((yi, i) => yi - p[i]!)))
-        const weighted = X.clone()
-        for (let i = 0; i < weighted.rows; i++) {
-            const w = p[i]! * (1 - p[i]!)
-            for (let j = 0; j < weighted.columns; j++) weighted.set(i, j, weighted.get(i, j) * w)
+        const hessian = Matrix.zeros(k, k)
+        const gradient = Matrix.zeros(k, 1)
+        for (let i = 0; i < n; i++) {
+            let z = 0
+            for (let j = 0; j < k; j++) z += weights[j]! * X[i * k + j]!
+            const p = sigmoid(z)
+            const w = p * (1 - p)
+            for (let a = 0; a < k; a++) {
+                const xa = X[i * k + a]!
+                gradient.set(a, 0, gradient.get(a, 0) + (y[i]! - p) * xa)
+                for (let b = 0; b <= a; b++) hessian.set(a, b, hessian.get(a, b) + w * xa * X[i * k + b]!)
+            }
         }
-        const hessian = X.transpose().mmul(weighted)
-        for (let j = 1; j < features.length; j++) {
-            hessian.set(j, j, hessian.get(j, j) + RIDGE * samples.length)
-            gradient.set(j, 0, gradient.get(j, 0) - RIDGE * samples.length * weights.get(j, 0))
+        for (let a = 0; a < k; a++) for (let b = 0; b < a; b++) hessian.set(b, a, hessian.get(a, b))
+        for (let j = 1; j < k; j++) {
+            hessian.set(j, j, hessian.get(j, j) + RIDGE * n)
+            gradient.set(j, 0, gradient.get(j, 0) - RIDGE * n * weights[j]!)
         }
         const step = solve(hessian, gradient)
-        weights = weights.add(step)
+        weights = weights.map((weight, j) => weight + step.get(j, 0))
         if (step.norm() < TOLERANCE) break
     }
-    return Object.fromEntries(features.map(([name], j) => [name, Number(weights.get(j, 0).toFixed(5))]))
+    return Object.fromEntries(features.map(([name], j) => [name, Number(weights[j]!.toFixed(5))]))
 }
 
 function logLoss(features: typeof FEATURES, weights: WinWeights, samples: WinSample[]) {
