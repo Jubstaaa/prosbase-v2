@@ -19,6 +19,7 @@
         "@img/sharp-libvips-linux-x64": "^1.2.4",
         "@img/sharp-linux-x64": "^0.34.5",
         "@prosbase/db": "workspace:*",
+        "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
@@ -49,12 +50,6 @@
         "@types/react-dom": "^19.2.3",
         "@types/tmi.js": "^1.8.6",
         "typescript": "^5.9.3",
-      },
-    },
-    "apps/overlay": {
-      "name": "@prosbase/overlay",
-      "dependencies": {
-        "@prosbase/types": "workspace:*",
       },
     },
     "apps/web": {
@@ -100,6 +95,7 @@
       "name": "@prosbase/worker",
       "dependencies": {
         "@prosbase/db": "workspace:*",
+        "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
@@ -118,6 +114,12 @@
       },
       "devDependencies": {
         "drizzle-kit": "^0.31.10",
+      },
+    },
+    "packages/lolesports": {
+      "name": "@prosbase/lolesports",
+      "dependencies": {
+        "@prosbase/types": "workspace:*",
       },
     },
     "packages/match-db": {
@@ -497,9 +499,9 @@
 
     "@prosbase/desktop": ["@prosbase/desktop@workspace:apps/desktop"],
 
-    "@prosbase/match-db": ["@prosbase/match-db@workspace:packages/match-db"],
+    "@prosbase/lolesports": ["@prosbase/lolesports@workspace:packages/lolesports"],
 
-    "@prosbase/overlay": ["@prosbase/overlay@workspace:apps/overlay"],
+    "@prosbase/match-db": ["@prosbase/match-db@workspace:packages/match-db"],
 
     "@prosbase/riot-api": ["@prosbase/riot-api@workspace:packages/riot-api"],
 

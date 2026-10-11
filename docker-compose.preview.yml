@@ -43,6 +43,18 @@ services:
             CORS_ORIGIN: ${SITE_URL}
             SITE_URL: ${SITE_URL}
 
+    esports-worker-preview:
+        build:
+            context: .
+            dockerfile: apps/worker/Dockerfile
+        restart: unless-stopped
+        mem_limit: 128m
+        command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
+        depends_on:
+            - redis-preview
+        environment:
+            REDIS_URL: redis://redis-preview:6379
+
     web-preview:
         build:
             context: .

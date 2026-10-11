@@ -117,6 +117,18 @@ services:
             TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID}
             TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
 
+    esports-worker:
+        build:
+            context: .
+            dockerfile: apps/worker/Dockerfile
+        restart: unless-stopped
+        mem_limit: 128m
+        command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
+        depends_on:
+            - redis
+        environment:
+            REDIS_URL: redis://redis:6379
+
     web:
         build:
             context: .
