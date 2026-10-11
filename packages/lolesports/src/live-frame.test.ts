@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildSnapshot, roundedIso, stripTeamCode } from './live-frame.ts'
+import { buildSnapshot, isSettledFrame, roundedIso, stripTeamCode } from './live-frame.ts'
 import completedDetails from './fixtures/details-completed-last.json'
 import completedWindow from './fixtures/window-completed-last.json'
 import liveFirstWindow from './fixtures/window-live-first.json'
@@ -52,5 +52,22 @@ describe('buildSnapshot', () => {
 
     test('returns null without team metadata', () => {
         expect(buildSnapshot({ frames: [] }, null, codes)).toBeNull()
+    })
+})
+
+describe('isSettledFrame', () => {
+    const now = Date.parse('2026-10-11T12:00:00Z')
+
+    test('a finished frame is settled', () => {
+        expect(isSettledFrame('finished', '2026-10-11T11:59:00Z', now)).toBe(true)
+    })
+
+    test('an in_game frame the feed stopped advancing long ago is settled', () => {
+        expect(isSettledFrame('in_game', '2025-11-09T12:08:26Z', now)).toBe(true)
+    })
+
+    test('a recent in_game frame is still moving', () => {
+        expect(isSettledFrame('in_game', '2026-10-11T11:58:00Z', now)).toBe(false)
+        expect(isSettledFrame('in_game', null, now)).toBe(false)
     })
 })

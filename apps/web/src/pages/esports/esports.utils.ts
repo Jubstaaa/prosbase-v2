@@ -1,5 +1,5 @@
 import type { EsportsEvent, EsportsMatch } from '@prosbase/types'
-import { LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS } from './esports.constants.ts'
+import { FEED_SETTLED_MS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS } from './esports.constants.ts'
 import type { EsportsDayGroup } from './esports.types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -39,6 +39,10 @@ export function matchRefetchInterval(match: EsportsMatch | undefined) {
     if (!match) return false
     if (match.state === 'inProgress') return LIVE_MATCH_REFETCH_MS
     if (match.state === 'unstarted') return PENDING_MATCH_REFETCH_MS
-    const awaitingFinal = match.games.some((game) => game.state === 'completed' && game.snapshot?.frameState !== 'finished' && game.snapshot?.hasStats !== false)
+    const awaitingFinal = match.games.some((game) => {
+        if (game.state !== 'completed' || game.snapshot?.hasStats === false) return false
+        if (!game.snapshot?.frameTime || game.snapshot.frameState === 'finished') return !game.snapshot
+        return Date.now() - new Date(game.snapshot.frameTime).getTime() < FEED_SETTLED_MS
+    })
     return awaitingFinal ? PENDING_MATCH_REFETCH_MS : false
 }

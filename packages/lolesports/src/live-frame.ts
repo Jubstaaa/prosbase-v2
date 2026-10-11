@@ -6,6 +6,9 @@ import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, Raw
 // its last ~20 seconds, so 90 seconds back is the newest window it reliably serves. A
 // finished game answers the same request with its final frames.
 export const LIVE_LAG_SECONDS = 90
+// The feed does not always mark a game's last frame "finished": some end on "in_game". A
+// frame that has not advanced for this long is the final one regardless of its label.
+export const FEED_SETTLED_MS = 10 * 60_000
 const TIMELINE_CONCURRENCY = 6
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support']
 
@@ -13,6 +16,12 @@ export type SnapshotResult =
     | { status: 'ok', snapshot: EsportsGameSnapshot }
     | { status: 'empty' }
     | { status: 'error', reason: string }
+
+export function isSettledFrame(frameState: string | null | undefined, frameTime: string | number | null | undefined, now = Date.now()) {
+    if (frameState === 'finished') return true
+    if (!frameTime) return false
+    return now - new Date(frameTime).getTime() > FEED_SETTLED_MS
+}
 
 // The feed only accepts timestamps on a 10 second boundary.
 export function roundedIso(ms: number) {
@@ -165,7 +174,7 @@ export interface GoldTimeline {
     complete: boolean
 }
 
-// One sample per minute of a finished game. Null while the game is still running, and
+// One sample per minute of a finished game. Null while the feed is still moving, and
 // `complete` is false when any minute failed to load, so a curve with holes is never
 // cached as if it were final.
 export async function loadGoldTimeline(gameId: string, now = Date.now()): Promise<GoldTimeline | null> {
@@ -175,7 +184,7 @@ export async function loadGoldTimeline(gameId: string, now = Date.now()): Promis
     ])
     const start = goldAt(first.status === 'ok' ? first.data : null)
     const end = goldAt(last.status === 'ok' ? last.data : null)
-    if (!start || !end || end.state !== 'finished') return null
+    if (!start || !end || !isSettledFrame(end.state, end.at, now)) return null
 
     const duration = (end.at - start.at) / 60_000
     const minutes = Math.floor(duration)

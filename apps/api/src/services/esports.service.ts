@@ -5,6 +5,7 @@ import {
     createEntityIndex,
     fetchEventDetails,
     fetchStandings,
+    isSettledFrame,
     linkMatch,
     linkSchedule,
     linkStandings,
@@ -112,7 +113,7 @@ async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>):
     if (cached) return cached === NONE ? null : JSON.parse(cached) as EsportsGameSnapshot
 
     const result = await loadGameSnapshot(gameId, teamCodes)
-    if (result.status === 'ok' && result.snapshot.frameState === 'finished') {
+    if (result.status === 'ok' && isSettledFrame(result.snapshot.frameState, result.snapshot.frameTime)) {
         await writeJson(redis, key, result.snapshot, IMMUTABLE_TTL_S)
         return result.snapshot
     }
@@ -133,7 +134,7 @@ async function withSnapshot(game: EsportsGame, teamCodes: Map<string, string>): 
 // scoreboard as the result.
 export function isMissingFinalFrames(match: EsportsMatch) {
     return match.games.some((game) => game.state === 'completed'
-        && (!game.snapshot || (game.snapshot.hasStats && game.snapshot.frameState !== 'finished')))
+        && (!game.snapshot || (game.snapshot.hasStats && !isSettledFrame(game.snapshot.frameState, game.snapshot.frameTime))))
 }
 
 async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
