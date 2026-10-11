@@ -1,31 +1,30 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
-import { formatNumber } from '@/lib/utils.ts'
+import { cn, formatNumber } from '@/lib/utils.ts'
 
-import type { EsportsGoldChartPlotProps, EsportsGoldChartProps } from './esports.types.ts'
+import type { EsportsChartMode, EsportsGoldChartProps, EsportsLeadChartPlotProps } from './esports.types.ts'
 
 const WIDTH = 600
 const HEIGHT = 180
 
 // Shapes stretch with the card while every label is HTML on top, so text keeps its size
 // on any screen width instead of scaling with the SVG.
-function GoldChartPlot({ points }: EsportsGoldChartPlotProps) {
+function LeadChartPlot({ maxAbs, bottomLabel, topLabel, values }: EsportsLeadChartPlotProps) {
     const chart = useMemo(() => {
-        const lastMinute = points.at(-1)?.minute ?? 1
-        const maxLead = Math.max(1000, ...points.map((point) => Math.abs(point.blue - point.red)))
+        const lastMinute = values.at(-1)?.minute ?? 1
         const x = (minute: number) => (minute / lastMinute) * WIDTH
-        const y = (lead: number) => HEIGHT / 2 - (lead / maxLead) * (HEIGHT / 2)
-        const line = points.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(point.minute).toFixed(1)},${y(point.blue - point.red).toFixed(1)}`).join(' ')
+        const y = (lead: number) => HEIGHT / 2 - (lead / maxAbs) * (HEIGHT / 2)
+        const line = values.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(point.minute).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
         const area = `${line} L${x(lastMinute).toFixed(1)},${HEIGHT / 2} L0,${HEIGHT / 2} Z`
         const ticks = Array.from({ length: Math.floor(lastMinute / 10) + 1 }, (_, i) => i * 10)
-        return { line, area, ticks, maxLead, lastMinute }
-    }, [points])
+        return { line, area, ticks, lastMinute }
+    }, [values, maxAbs])
 
     return (
         <div className="flex flex-col gap-2">
             <div className="relative h-44">
-                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="Gold lead over time, blue side above the line and red side below">
+                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label="Lead over time, blue side above the line and red side below">
                     <defs>
                         <clipPath id="esports-gold-above">
                             <rect x="0" y="0" width={WIDTH} height={HEIGHT / 2} />
@@ -39,8 +38,8 @@ function GoldChartPlot({ points }: EsportsGoldChartPlotProps) {
                     <path d={chart.area} clipPath="url(#esports-gold-below)" className="fill-pb-red/25" />
                     <path d={chart.line} fill="none" className="stroke-white/70" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
                 </svg>
-                <span className="absolute left-2 top-1 text-[11px] font-bold text-blue-300">+{formatNumber(chart.maxLead)}</span>
-                <span className="absolute bottom-1 left-2 text-[11px] font-bold text-red-300">+{formatNumber(chart.maxLead)}</span>
+                <span className="absolute left-2 top-1 text-[11px] font-bold text-blue-300">{topLabel}</span>
+                <span className="absolute bottom-1 left-2 text-[11px] font-bold text-red-300">{bottomLabel}</span>
             </div>
             <div className="relative h-4 text-[11px] font-semibold text-white/30">
                 {chart.ticks.map((minute) => (
@@ -53,20 +52,71 @@ function GoldChartPlot({ points }: EsportsGoldChartPlotProps) {
     )
 }
 
+const CHART_MODES: { id: EsportsChartMode, label: string }[] = [
+    { id: 'gold', label: 'Gold lead' },
+    { id: 'win', label: 'Win chance' },
+]
+
 export function EsportsGoldChart({ gameId }: EsportsGoldChartProps) {
+    const [mode, setMode] = useState<EsportsChartMode>('gold')
+
     const { data: points, isLoading } = useQuery({
         queryKey: ['esports-timeline', gameId],
         queryFn: () => api.esportsTimeline(gameId),
         staleTime: Infinity,
     })
 
+    const hasWinChance = useMemo(() => !!points?.length && points.every((point) => typeof point.blueWinProbability === 'number'), [points])
+    const showWin = mode === 'win' && hasWinChance
+
+    const plot = useMemo(() => {
+        if (!points) return null
+        if (showWin) {
+            return {
+                maxAbs: 50,
+                topLabel: 'Blue 100%',
+                bottomLabel: 'Red 100%',
+                values: points.map((point) => ({ minute: point.minute, value: ((point.blueWinProbability ?? 0.5) - 0.5) * 100 })),
+            }
+        }
+        const maxLead = Math.max(1000, ...points.map((point) => Math.abs(point.blue - point.red)))
+        return {
+            maxAbs: maxLead,
+            topLabel: `+${formatNumber(maxLead)}`,
+            bottomLabel: `+${formatNumber(maxLead)}`,
+            values: points.map((point) => ({ minute: point.minute, value: point.blue - point.red })),
+        }
+    }, [points, showWin])
+
     if (isLoading) return <div className="h-48 animate-pulse rounded-2xl bg-pb-graymid" />
-    if (!points || points.length < 3) return null
+    if (!points || points.length < 3 || !plot) return null
 
     return (
         <div className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-pb-graymid p-5 lg:p-6">
-            <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white/40">Gold lead</h3>
-            <GoldChartPlot points={points} />
+            <div className="flex items-center justify-between gap-3">
+                <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white/40">
+                    {showWin ? 'Win probability · estimate' : 'Gold lead'}
+                </h3>
+                {hasWinChance && (
+                    <div className="flex rounded-lg bg-pb-graydark p-0.5">
+                        {CHART_MODES.map((option) => (
+                            <button
+                                key={option.id}
+                                type="button"
+                                aria-pressed={mode === option.id}
+                                className={cn(
+                                    'rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+                                    mode === option.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
+                                )}
+                                onClick={() => setMode(option.id)}
+                            >
+                                {option.label}
+                            </button>
+                        ))}
+                    </div>
+                )}
+            </div>
+            <LeadChartPlot maxAbs={plot.maxAbs} bottomLabel={plot.bottomLabel} topLabel={plot.topLabel} values={plot.values} />
         </div>
     )
 }

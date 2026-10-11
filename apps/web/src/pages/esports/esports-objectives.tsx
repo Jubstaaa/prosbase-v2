@@ -4,7 +4,7 @@ import { formatNumber } from '@/lib/utils.ts'
 import { DRAGON_LABELS } from './esports.constants.ts'
 import type { EsportsObjectivesProps } from './esports.types.ts'
 
-export function EsportsObjectives({ blue, red }: EsportsObjectivesProps) {
+export function EsportsObjectives({ blueWinProbability, blue, red }: EsportsObjectivesProps) {
     const totalGold = Math.max(1, blue.gold + red.gold)
     const lead = blue.gold - red.gold
     const stats = [
@@ -31,6 +31,20 @@ export function EsportsObjectives({ blue, red }: EsportsObjectivesProps) {
                     <div className="h-full flex-1 bg-pb-red" />
                 </div>
             </div>
+
+            {blueWinProbability !== null && (
+                <div className="flex flex-col gap-1.5">
+                    <div className="flex items-center gap-3 text-xs font-black tabular-nums">
+                        <span className="w-9 text-blue-400">{Math.round(blueWinProbability * 100)}%</span>
+                        <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-pb-graylight">
+                            <div className="h-full bg-pb-blue/70 transition-[width] duration-700" style={{ width: `${blueWinProbability * 100}%` }} />
+                            <div className="h-full flex-1 bg-pb-red/70" />
+                        </div>
+                        <span className="w-9 text-right text-red-400">{100 - Math.round(blueWinProbability * 100)}%</span>
+                    </div>
+                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Win probability · estimate</span>
+                </div>
+            )}
 
             <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                 {stats.map((stat) => (

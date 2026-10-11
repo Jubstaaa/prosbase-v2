@@ -1,7 +1,8 @@
-import { db, leagues, players, teamLeagues, teams } from '@prosbase/db'
-import { eq, isNull } from 'drizzle-orm'
+import { db, esportsGameFrames, esportsWinModels, leagues, players, teamLeagues, teams } from '@prosbase/db'
+import { asc, desc, eq, isNull } from 'drizzle-orm'
 import {
     ESPORTS_KEYS,
+    blueWinProbability,
     createEntityIndex,
     fetchEventDetails,
     fetchStandings,
@@ -16,7 +17,7 @@ import {
     readJson,
     writeJson,
 } from '@prosbase/lolesports'
-import type { EntityIndex, GoldTimeline } from '@prosbase/lolesports'
+import type { EntityIndex, GoldTimeline, WinWeights } from '@prosbase/lolesports'
 import type {
     EsportsGame,
     EsportsGameSnapshot,
@@ -40,6 +41,25 @@ const UNKNOWN_MATCH_TTL_S = 10 * 60
 const NONE = 'none'
 
 let entityIndex: { builtAt: number, index: Promise<EntityIndex> } | null = null
+let winModel: { loadedAt: number, weights: Promise<WinWeights | null> } | null = null
+
+// The worker publishes only trustworthy models, so the newest row is the one to use. No row
+// (or no table yet) simply means no win probability is shown.
+function getWinWeights() {
+    if (!winModel || Date.now() - winModel.loadedAt > ENTITY_INDEX_TTL_MS) {
+        const weights = db.select({ weights: esportsWinModels.weights }).from(esportsWinModels)
+            .orderBy(desc(esportsWinModels.trainedAt)).limit(1)
+            .then(([row]) => row?.weights ?? null)
+            .catch(() => null)
+        winModel = { loadedAt: Date.now(), weights }
+    }
+    return winModel.weights
+}
+
+function withWinProbability(snapshot: EsportsGameSnapshot | null, weights: WinWeights | null) {
+    if (!snapshot) return snapshot
+    return { ...snapshot, blueWinProbability: weights && snapshot.hasStats ? blueWinProbability(weights, snapshot.blue, snapshot.red) : null }
+}
 
 async function buildEntityIndex() {
     const [teamRows, leagueRows, playerRows] = await Promise.all([
@@ -149,7 +169,11 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     }
 
     const teamCodes = new Map(base.teams.filter((team) => team.id).map((team) => [team.id!, team.code]))
-    const games = await Promise.all(base.games.map((game) => withSnapshot(game, teamCodes)))
+    const [withSnapshots, weights] = await Promise.all([
+        Promise.all(base.games.map((game) => withSnapshot(game, teamCodes))),
+        getWinWeights(),
+    ])
+    const games = withSnapshots.map((game) => ({ ...game, snapshot: withWinProbability(game.snapshot, weights) }))
     const match = linkMatch({ ...base, games }, await getEntityIndex())
 
     await writeJson(redis, cacheKey, match, isMissingFinalFrames(match) ? INCOMPLETE_TTL_S : MATCH_TTL_S[match.state])
@@ -169,7 +193,25 @@ async function buildTimeline(gameId: string): Promise<GoldTimeline> {
     return timeline
 }
 
+// Recorded games carry every stat per minute, so their curve can include win probability;
+// others fall back to the gold-only curve from the feed.
+async function recordedTimeline(gameId: string, weights: WinWeights | null): Promise<GoldTimeline | null> {
+    const frames = await db.select().from(esportsGameFrames).where(eq(esportsGameFrames.gameId, gameId))
+        .orderBy(asc(esportsGameFrames.minute)).catch(() => [])
+    if (frames.length < 3) return null
+    return {
+        complete: true,
+        points: frames.map((frame) => {
+            const blue = { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons }
+            const red = { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons }
+            return { minute: frame.minute, blue: frame.blueGold, red: frame.redGold, ...(weights ? { blueWinProbability: blueWinProbability(weights, blue, red) } : {}) }
+        }),
+    }
+}
+
 export async function getEsportsTimeline(gameId: string): Promise<GoldTimeline> {
+    const recorded = await recordedTimeline(gameId, await getWinWeights())
+    if (recorded) return recorded
     const cached = await readJson<GoldTimeline>(redis, ESPORTS_KEYS.timeline(gameId))
     return cached ?? singleFlight(`timeline:${gameId}`, () => buildTimeline(gameId))
 }

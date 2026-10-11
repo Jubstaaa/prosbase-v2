@@ -2,7 +2,6 @@ import type {
     EsportsEvent,
     EsportsEventTeam,
     EsportsGame,
-    EsportsGoldPoint,
     EsportsLeagueRef,
     EsportsMatch,
     EsportsMedia,
@@ -77,6 +76,7 @@ export interface EsportsPlayerNameProps {
 }
 
 export interface EsportsObjectivesProps {
+    blueWinProbability: number | null
     blue: EsportsSide
     red: EsportsSide
 }
@@ -85,8 +85,18 @@ export interface EsportsGoldChartProps {
     gameId: string
 }
 
-export interface EsportsGoldChartPlotProps {
-    points: EsportsGoldPoint[]
+export type EsportsChartMode = 'gold' | 'win'
+
+export interface EsportsLeadValue {
+    minute: number
+    value: number
+}
+
+export interface EsportsLeadChartPlotProps {
+    maxAbs: number
+    bottomLabel: string
+    topLabel: string
+    values: EsportsLeadValue[]
 }
 
 export interface ObjectiveCounts {

@@ -92,6 +92,7 @@ export interface EsportsGameSnapshot {
     frameState: EsportsFrameState | null
     frameTime: string | null
     patch: string | null
+    blueWinProbability?: number | null
     blue: EsportsSide
     red: EsportsSide
 }
@@ -124,6 +125,7 @@ export interface EsportsGoldPoint {
     minute: number
     blue: number
     red: number
+    blueWinProbability?: number
 }
 
 export interface EsportsStandingRow {
