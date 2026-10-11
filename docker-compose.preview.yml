@@ -55,6 +55,8 @@ services:
         environment:
             ESPORTS_RECORD: 'false'
             REDIS_URL: redis://redis-preview:6379
+            SITE_URL: ${SITE_URL}
+            ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
 
     web-preview:
         build:
