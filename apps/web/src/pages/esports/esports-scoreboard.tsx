@@ -25,15 +25,18 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
     const showStats = snapshot.hasStats && !hideScores
     const blueTeam = teams.find((team) => team.id === game.blueTeamId)
     const redTeam = teams.find((team) => team.id === game.redTeamId)
+    const isBlueLeft = game.blueTeamId !== teams[1]?.id
+    const blueCode = blueTeam?.code ?? 'Blue'
+    const redCode = redTeam?.code ?? 'Red'
 
     return (
         <div className="flex flex-col gap-4">
             {showStats ? (
                 <EsportsObjectives
-                    isBlueLeft={game.blueTeamId !== teams[1]?.id}
+                    isBlueLeft={isBlueLeft}
                     blueWinProbability={snapshot.blueWinProbability ?? null}
-                    blueCode={blueTeam?.code ?? 'Blue'}
-                    redCode={redTeam?.code ?? 'Red'}
+                    blueCode={blueCode}
+                    redCode={redCode}
                     blue={snapshot.blue}
                     red={snapshot.red}
                 />
@@ -50,7 +53,7 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
                 <EsportsSideTable hasStats={showStats} isLive={isLive} side="red" team={redTeam} data={snapshot.red} />
             </div>
 
-            {game.state === 'completed' && showStats && <EsportsGoldChart gameId={game.id} />}
+            {game.state === 'completed' && showStats && <EsportsGoldChart isBlueLeft={isBlueLeft} blueCode={blueCode} redCode={redCode} gameId={game.id} />}
 
             {snapshot.patch && (
                 <p className="text-right text-[11px] text-white/25">

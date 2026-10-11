@@ -85,6 +85,9 @@ export interface EsportsObjectivesProps {
 }
 
 export interface EsportsGoldChartProps {
+    isBlueLeft: boolean
+    blueCode: string
+    redCode: string
     gameId: string
 }
 
@@ -96,6 +99,7 @@ export interface EsportsLeadValue {
 }
 
 export interface EsportsLeadChartPlotProps {
+    isBlueTop: boolean
     maxAbs: number
     bottomLabel: string
     topLabel: string
