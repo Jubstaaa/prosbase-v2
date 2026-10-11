@@ -32,13 +32,13 @@ export function EsportsObjectives({ blue, red }: EsportsObjectivesProps) {
                 </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-2">
+            <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
                 {stats.map((stat) => (
                     <div key={stat.label} className="flex flex-col items-center gap-1.5 rounded-xl bg-pb-graydark/70 px-1 py-3">
                         <Icon type={stat.icon} className="h-4 w-4 text-white/40" aria-label={stat.label} />
-                        <span className="text-sm font-black tabular-nums">
+                        <span className="whitespace-nowrap text-xs font-black tabular-nums sm:text-sm">
                             <span className="text-blue-400">{stat.blue}</span>
-                            <span className="px-1 text-white/20">–</span>
+                            <span className="px-0.5 text-white/20 sm:px-1">–</span>
                             <span className="text-red-400">{stat.red}</span>
                         </span>
                     </div>

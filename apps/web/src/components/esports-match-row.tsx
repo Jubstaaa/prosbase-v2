@@ -1,11 +1,11 @@
 import { Link } from 'react-router-dom'
-import { kickoffTime } from '@/lib/esports.ts'
+import { kickoffDay, kickoffTime } from '@/lib/esports.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from './esports-team-label.tsx'
 import { LivePulse } from './live-pulse.tsx'
 import type { EsportsMatchRowProps } from './esports.types.ts'
 
-export function EsportsMatchRow({ showLeague = true, event }: EsportsMatchRowProps) {
+export function EsportsMatchRow({ showDate = false, showLeague = true, event }: EsportsMatchRowProps) {
     const isLive = event.state === 'inProgress'
     const isDone = event.state === 'completed'
 
@@ -13,8 +13,8 @@ export function EsportsMatchRow({ showLeague = true, event }: EsportsMatchRowPro
         <Link
             to={`/esports/match/${event.matchId}`}
             className={cn(
-                'grid grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-4 px-4 py-3 transition-colors hover:bg-white/[0.03] lg:px-6',
-                showLeague && 'sm:grid-cols-[5rem_minmax(0,1fr)_10rem]',
+                'grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03] lg:px-6',
+                showLeague && 'sm:grid-cols-[6rem_minmax(0,1fr)_10rem]',
             )}
         >
             <div className="flex flex-col gap-0.5 text-xs font-semibold">
@@ -28,7 +28,9 @@ export function EsportsMatchRow({ showLeague = true, event }: EsportsMatchRowPro
                         {isDone ? 'Final' : kickoffTime(event.startTime)}
                     </span>
                 )}
-                <span className="text-white/25">Bo{event.bestOf}</span>
+                <span className="text-white/25">
+                    {showDate && !isLive ? `${kickoffDay(event.startTime)} · ` : ''}Bo{event.bestOf}
+                </span>
             </div>
 
             <div className="flex min-w-0 flex-col gap-1.5">

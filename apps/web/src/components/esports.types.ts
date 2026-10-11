@@ -1,6 +1,7 @@
 import type { EsportsBracketMatch, EsportsEvent, EsportsStandingRow, EsportsStandings, EsportsTeamRef } from '@prosbase/types'
 
 export interface EsportsMatchRowProps {
+    showDate?: boolean
     showLeague?: boolean
     event: EsportsEvent
 }

@@ -68,7 +68,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                         <div key={block.title} className="flex flex-col gap-2">
                             <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{block.title}</h3>
                             <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                                {block.events.map((event) => <EsportsMatchRow key={event.matchId} showLeague={false} event={event} />)}
+                                {block.events.map((event) => <EsportsMatchRow key={event.matchId} showDate showLeague={false} event={event} />)}
                             </div>
                         </div>
                     ))}
