@@ -17,6 +17,7 @@ import {
 } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
 import type { LiveGameRef } from '@prosbase/lolesports'
+import { announceLiveMatches } from './esports-discord.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
 import { redis } from './redis.ts'
 
@@ -71,6 +72,8 @@ async function pollSchedule() {
 
     const schedule = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
     await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
+
+    await announceLiveMatches(schedule.live)
 
     const liveGames = await findLiveGames(schedule)
     await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)

@@ -134,6 +134,8 @@ services:
         environment:
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
+            SITE_URL: ${SITE_URL}
+            ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
 
     web:
         build:
