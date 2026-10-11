@@ -252,7 +252,7 @@ export function normalizeTournaments(payload: RawTournamentsResponse, leagueSlug
         .sort((a, b) => b.startDate.localeCompare(a.startDate))
     return {
         league: { slug: league.slug, name: league.name, image: null },
-        prosbaseSlug: league.prosbaseSlugs[0] ?? null,
+        prosbaseSlugs: league.prosbaseSlugs,
         tournaments,
     }
 }

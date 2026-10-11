@@ -165,6 +165,6 @@ export interface EsportsTournament {
 
 export interface EsportsLeagueTournaments {
     league: EsportsLeagueRef
-    prosbaseSlug: string | null
+    prosbaseSlugs: string[]
     tournaments: EsportsTournament[]
 }

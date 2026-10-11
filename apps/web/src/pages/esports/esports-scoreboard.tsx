@@ -33,7 +33,7 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
                 </p>
             )}
 
-            <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <div className="flex flex-col gap-4">
                 <EsportsSideTable side="blue" hasStats={snapshot.hasStats} isLive={isLive} team={blueTeam} data={snapshot.blue} />
                 <EsportsSideTable side="red" hasStats={snapshot.hasStats} isLive={isLive} team={redTeam} data={snapshot.red} />
             </div>

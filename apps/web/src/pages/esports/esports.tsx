@@ -1,16 +1,15 @@
 import { useCallback, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { EsportsMatchRow } from '@/components/esports-match-row.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { PageContent } from '@/components/page-content.tsx'
-import { api } from '@/lib/api.ts'
+import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
 import { cn } from '@/lib/utils.ts'
 
 import { EsportsLeagueFilter } from './esports-league-filter.tsx'
 import { EsportsLiveCard } from './esports-live-card.tsx'
-import { EsportsMatchRow } from './esports-match-row.tsx'
-import { ALL_LEAGUES, ESPORTS_TABS, SCHEDULE_REFETCH_MS } from './esports.constants.ts'
+import { ALL_LEAGUES, ESPORTS_TABS } from './esports.constants.ts'
 import { groupByDay } from './esports.utils.ts'
 import type { EsportsTab } from './esports.types.ts'
 
@@ -24,11 +23,7 @@ export function EsportsPage() {
     const [league, setLeague] = useState(ALL_LEAGUES)
     const [tab, setTab] = useState<EsportsTab | null>(null)
 
-    const { data: schedule, isLoading, isError } = useQuery({
-        queryKey: ['esports-schedule'],
-        queryFn: api.esportsSchedule,
-        refetchInterval: SCHEDULE_REFETCH_MS,
-    })
+    const { data: schedule, isLoading, isError } = useEsportsSchedule()
 
     const activeTab: EsportsTab = tab ?? (schedule?.live.length ? 'live' : 'upcoming')
 

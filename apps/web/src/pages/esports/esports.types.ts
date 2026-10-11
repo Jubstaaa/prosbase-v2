@@ -37,15 +37,6 @@ export interface EsportsLiveCardTeamProps {
     team: EsportsEventTeam | undefined
 }
 
-export interface EsportsMatchRowProps {
-    event: EsportsEvent
-}
-
-export interface EsportsTeamLabelProps {
-    team: EsportsEventTeam
-    className?: string
-}
-
 export interface EsportsHeaderTeamProps {
     align: 'left' | 'right'
     isLoser: boolean

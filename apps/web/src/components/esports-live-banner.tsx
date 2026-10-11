@@ -1,0 +1,37 @@
+import { useMemo } from 'react'
+import { Link } from 'react-router-dom'
+import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
+import { LivePulse } from './live-pulse.tsx'
+import type { EsportsLiveBannerProps } from './esports.types.ts'
+
+export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
+    const { data: schedule } = useEsportsSchedule()
+
+    const event = useMemo(
+        () => (teamSlug ? schedule?.live.find((item) => item.teams.some((team) => team.prosbaseSlug === teamSlug)) : undefined),
+        [schedule, teamSlug],
+    )
+
+    if (!event) return null
+    const [home, away] = event.teams
+
+    return (
+        <Link
+            to={`/esports/match/${event.matchId}`}
+            className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl border border-red-500/20 bg-red-500/5 px-5 py-3.5 transition-colors hover:border-red-500/40"
+        >
+            <span className="flex items-center gap-2 text-xs font-black uppercase tracking-[0.15em] text-red-400">
+                <LivePulse className="h-3 w-3" />
+                On stage now
+            </span>
+            <span className="text-sm font-bold">
+                {home?.code} <span className="tabular-nums text-white/60">{home?.gameWins ?? 0}–{away?.gameWins ?? 0}</span> {away?.code}
+            </span>
+            <span className="text-xs text-white/40">
+                {event.league.name}
+                {event.blockName ? ` · ${event.blockName}` : ''}
+            </span>
+            <span className="ml-auto text-xs font-semibold text-white/50">Watch live →</span>
+        </Link>
+    )
+}

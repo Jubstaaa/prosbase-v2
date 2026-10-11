@@ -11,6 +11,7 @@ import {
     LeaderboardTeamColumn,
     LeaderboardWRColumn,
 } from '@/components/leaderboard-row-cells.tsx'
+import { LeagueEsports } from './league-esports.tsx'
 
 export function LeagueDetailPage() {
     const { slug } = useParams()
@@ -52,6 +53,8 @@ export function LeagueDetailPage() {
                     </div>
                 </div>
             </div>
+
+            <LeagueEsports leagueSlug={league.slug} />
 
             {topPlayers.length > 0 && (
                 <>

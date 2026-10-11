@@ -1,9 +1,8 @@
+import { isPlaceholderTeam } from '@/lib/esports.ts'
 import { cn } from '@/lib/utils.ts'
-
-import { isPlaceholderTeam } from './esports.utils.ts'
 import type { EsportsTeamLabelProps } from './esports.types.ts'
 
-export function EsportsTeamLabel({ team, className }: EsportsTeamLabelProps) {
+export function EsportsTeamLabel({ showName = false, team, className }: EsportsTeamLabelProps) {
     const placeholder = isPlaceholderTeam(team)
 
     return (
@@ -16,6 +15,9 @@ export function EsportsTeamLabel({ team, className }: EsportsTeamLabelProps) {
             <span className={cn('truncate font-semibold', placeholder && 'text-white/30')}>
                 {placeholder ? 'TBD' : team.code}
             </span>
+            {showName && !placeholder && team.name !== team.code && (
+                <span className="hidden truncate text-xs font-medium text-white/35 md:inline">{team.name}</span>
+            )}
         </span>
     )
 }

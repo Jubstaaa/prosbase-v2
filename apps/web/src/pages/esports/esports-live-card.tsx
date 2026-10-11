@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { LivePulse } from '@/components/live-pulse.tsx'
+import { isPlaceholderTeam } from '@/lib/esports.ts'
 
-import { isPlaceholderTeam } from './esports.utils.ts'
 import type { EsportsLiveCardProps, EsportsLiveCardTeamProps } from './esports.types.ts'
 
 export function EsportsLiveCard({ event }: EsportsLiveCardProps) {

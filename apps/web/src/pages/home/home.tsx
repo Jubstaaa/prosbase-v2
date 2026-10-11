@@ -11,6 +11,7 @@ import { api } from '@/lib/api.ts'
 import { fetchChampions } from '@/lib/ddragon.ts'
 import { getPlayerImage, kdaString, matchEndedAt, timeAgo } from '@/lib/utils.ts'
 import type { LayoutOutletContext } from '@/components/layout.types.ts'
+import { HomeEsports } from './home-esports.tsx'
 import { HomeHero } from './home-hero.tsx'
 import { HomeSection } from './home-section.tsx'
 
@@ -96,6 +97,8 @@ export function HomePage() {
     return (
         <div className="flex flex-col gap-14">
             <HomeHero onOpenSearch={openSearch} />
+
+            <HomeEsports />
 
             <HomeSection icon="streams" title="Live Now" viewAllTo="/streams">
                 {isLoadingStreams && <SectionSkeleton rows={2} />}

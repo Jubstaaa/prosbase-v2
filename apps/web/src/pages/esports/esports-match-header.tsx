@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
 import { LivePulse } from '@/components/live-pulse.tsx'
+import { countdown, isPlaceholderTeam, kickoffDateTime } from '@/lib/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
-import { countdown, isPlaceholderTeam, kickoffDateTime } from './esports.utils.ts'
 import type { EsportsHeaderTeamProps, EsportsMatchHeaderProps } from './esports.types.ts'
 
 function HeaderTeam({ align, isLoser, team }: EsportsHeaderTeamProps) {

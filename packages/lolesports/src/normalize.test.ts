@@ -118,7 +118,7 @@ describe('normalizeStandings', () => {
 describe('normalizeTournaments', () => {
     test('labels tournaments and orders newest first', () => {
         const result = normalizeTournaments(tournaments, 'worlds')!
-        expect(result.prosbaseSlug).toBe('wcs')
+        expect(result.prosbaseSlugs).toEqual(['wcs'])
         expect(result.tournaments[0]!.label).toMatch(/^Worlds \d{4}$/)
         const starts = result.tournaments.map((tournament) => tournament.startDate)
         expect(starts).toEqual([...starts].sort().reverse())
