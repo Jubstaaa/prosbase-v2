@@ -1,0 +1,67 @@
+name: Preview Environment
+
+# One review slot on the production droplet: the latest push to any preview/* branch
+# owns it. Deleting that branch, or a manual teardown, frees it again.
+on:
+  push:
+    branches: ['preview/**']
+  delete:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [deploy, teardown]
+        default: deploy
+      branch:
+        description: Branch to deploy (deploy only)
+        required: false
+
+concurrency:
+  group: preview-environment
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1
+        env:
+          BRANCH: ${{ inputs.branch || github.ref_name }}
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: root
+          key: ${{ secrets.DO_SSH_KEY }}
+          envs: BRANCH
+          script: |
+            set -euo pipefail
+            cd /opt/prosbase-preview
+
+            git fetch origin "$BRANCH"
+            git reset --hard FETCH_HEAD
+            git clean -fd -e .env.preview
+            git rev-parse HEAD
+
+            compose() { docker compose -f docker-compose.preview.yml --env-file .env.preview "$@"; }
+            compose build api-preview
+            compose build web-preview
+            compose up -d --remove-orphans
+            docker image prune -f
+
+  teardown:
+    if: >-
+      (github.event_name == 'delete' && github.event.ref_type == 'branch' && startsWith(github.event.ref, 'preview/')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.action == 'teardown')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tear down via SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: root
+          key: ${{ secrets.DO_SSH_KEY }}
+          script: |
+            set -euo pipefail
+            cd /opt/prosbase-preview
+            docker compose -f docker-compose.preview.yml --env-file .env.preview down --remove-orphans --rmi local
