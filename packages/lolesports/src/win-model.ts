@@ -1,3 +1,5 @@
+import { Matrix, solve } from 'ml-matrix'
+
 export interface WinSide {
     gold: number
     kills: number
@@ -55,20 +57,37 @@ export function blueWinProbability(weights: WinWeights, blue: WinSide, red: WinS
     return predict(FEATURES, weights, blue, red)
 }
 
-function fit(features: typeof FEATURES, samples: WinSample[], epochs: number) {
-    const rows = samples.map((sample) => features.map(([, value]) => value(sample.blue, sample.red)))
-    const weights = new Array(features.length).fill(0)
-    const learningRate = 0.05
-    const l2 = 1e-4
-    for (let epoch = 0; epoch < epochs; epoch++) {
-        const gradient = new Array(weights.length).fill(0)
-        rows.forEach((row, i) => {
-            const error = sigmoid(row.reduce((sum, v, j) => sum + v * weights[j]!, 0)) - (samples[i]!.blueWon ? 1 : 0)
-            row.forEach((v, j) => { gradient[j] += error * v })
-        })
-        weights.forEach((w, j) => { weights[j] = w - learningRate * (gradient[j] / rows.length + (j > 0 ? l2 * w : 0)) })
+const MAX_ITERATIONS = 50
+const TOLERANCE = 1e-8
+const RIDGE = 1e-3
+
+// Newton's method (iteratively reweighted least squares), the solver behind R's glm and
+// statsmodels: each step solves for the best update exactly, so a few steps converge and
+// convergence is checked instead of assumed. A small ridge keeps the solve stable when
+// features move together (towers and inhibitors, dragons and soul).
+function fit(features: typeof FEATURES, samples: WinSample[]) {
+    const X = new Matrix(samples.map((sample) => features.map(([, value]) => value(sample.blue, sample.red))))
+    const y = samples.map((sample) => (sample.blueWon ? 1 : 0))
+    let weights = Matrix.zeros(features.length, 1)
+
+    for (let iteration = 0; iteration < MAX_ITERATIONS; iteration++) {
+        const p = X.mmul(weights).to1DArray().map(sigmoid)
+        const gradient = X.transpose().mmul(Matrix.columnVector(y.map((yi, i) => yi - p[i]!)))
+        const weighted = X.clone()
+        for (let i = 0; i < weighted.rows; i++) {
+            const w = p[i]! * (1 - p[i]!)
+            for (let j = 0; j < weighted.columns; j++) weighted.set(i, j, weighted.get(i, j) * w)
+        }
+        const hessian = X.transpose().mmul(weighted)
+        for (let j = 1; j < features.length; j++) {
+            hessian.set(j, j, hessian.get(j, j) + RIDGE * samples.length)
+            gradient.set(j, 0, gradient.get(j, 0) - RIDGE * samples.length * weights.get(j, 0))
+        }
+        const step = solve(hessian, gradient)
+        weights = weights.add(step)
+        if (step.norm() < TOLERANCE) break
     }
-    return Object.fromEntries(features.map(([name], j) => [name, Number(weights[j]!.toFixed(5))]))
+    return Object.fromEntries(features.map(([name], j) => [name, Number(weights.get(j, 0).toFixed(5))]))
 }
 
 function logLoss(features: typeof FEATURES, weights: WinWeights, samples: WinSample[]) {
@@ -82,11 +101,11 @@ const hash = (value: string) => [...value].reduce((h, c) => (h * 31 + c.charCode
 
 // Games, not frames, are split into train and test, so minutes of one game never sit on
 // both sides and inflate the score.
-export function trainWinModel(samples: WinSample[], epochs = 3000): { weights: WinWeights, metrics: WinModelMetrics } {
+export function trainWinModel(samples: WinSample[]): { weights: WinWeights, metrics: WinModelMetrics } {
     const test = samples.filter((s) => hash(s.gameId) % 5 === 0)
     const train = samples.filter((s) => hash(s.gameId) % 5 !== 0)
-    const weights = fit(FEATURES, train, epochs)
-    const baseline = fit(BASELINE, train, epochs)
+    const weights = fit(FEATURES, train)
+    const baseline = fit(BASELINE, train)
 
     const bins = Array.from({ length: 10 }, () => ({ predicted: 0, observed: 0, n: 0 }))
     let brier = 0

@@ -22,7 +22,7 @@ function syntheticGames(count: number): WinSample[] {
 }
 
 describe('trainWinModel', () => {
-    const { weights, metrics } = trainWinModel(syntheticGames(400), 1500)
+    const { weights, metrics } = trainWinModel(syntheticGames(400))
 
     test('a gold lead raises the leading side\'s chances', () => {
         expect(blueWinProbability(weights, side(60_000), side(55_000))).toBeGreaterThan(0.6)
