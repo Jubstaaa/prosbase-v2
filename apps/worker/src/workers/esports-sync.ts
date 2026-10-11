@@ -351,11 +351,32 @@ async function loadLeagueNameToIdMap() {
     return map
 }
 
-async function loadTeamNameToIdMap() {
-    const rows = await db.select({ id: teams.id, name: teams.name }).from(teams)
+// Players.Team and TournamentRosters.Team hold the team's wiki page name, which differs
+// from its display name when the wiki disambiguates ("LYON (2024 American Team)" vs "LYON").
+// Page names win; display names stay as the fallback so a failed Cargo fetch degrades to
+// the old behaviour instead of unlinking every player.
+export function buildTeamIdLookup(dbTeams: { id: number, name: string }[], cargoTeams: any[]) {
     const map = new Map<string, number>()
-    for (const row of rows) map.set(row.name, row.id)
+    for (const row of dbTeams) map.set(normalizeWikiKey(row.name), row.id)
+    for (const row of cargoTeams) {
+        const id = Number(row._pageID)
+        const pageName = normalizeWikiKey(row.OverviewPage)
+        if (id && pageName) map.set(pageName, id)
+    }
     return map
+}
+
+async function loadTeamIdLookup() {
+    const dbTeams = await db.select({ id: teams.id, name: teams.name }).from(teams)
+    const cargoTeams = await cargoExportAll('Teams', '_pageID,OverviewPage')
+    if (cargoTeams.length === 0) console.warn('[Sync] Team page names unavailable, falling back to display names')
+    return buildTeamIdLookup(dbTeams, cargoTeams)
+}
+
+function logUnresolvedTeams(label: string, unresolved: Map<string, number>) {
+    if (unresolved.size === 0) return
+    const top = [...unresolved.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
+    console.warn(`[${label}] ${unresolved.size} team names did not resolve: ${top.map(([name, n]) => `${name} (${n})`).join(', ')}`)
 }
 
 export async function runLeagueSync() {
@@ -480,7 +501,7 @@ export async function runTeamSync() {
 export async function runTeamLeagueSync() {
     console.log('[Sync:TeamLeagues] START')
     const leagueNameToId = await loadLeagueNameToIdMap()
-    const teamNameToId = await loadTeamNameToIdMap()
+    const teamIdLookup = await loadTeamIdLookup()
     const rosterRows = await cargoExportAll(
         'TournamentRosters,Tournaments',
         'TournamentRosters.Team=Team,Tournaments.League=League',
@@ -490,13 +511,16 @@ export async function runTeamLeagueSync() {
 
     let linkedCount = 0
     const seenPairs = new Set<string>()
+    const unresolvedTeams = new Map<string, number>()
     for (let index = 0; index < rosterRows.length; index++) {
         const r = rosterRows[index]
         if (index > 0 && index % 5000 === 0) {
             console.log(`[Sync:TeamLeagues] Progress ${index}/${rosterRows.length}, ${linkedCount} linked`)
         }
         if (!r.Team || !r.League) continue
-        const teamId = teamNameToId.get(r.Team)
+        const teamKey = normalizeWikiKey(r.Team)
+        const teamId = teamIdLookup.get(teamKey)
+        if (!teamId) unresolvedTeams.set(teamKey, (unresolvedTeams.get(teamKey) ?? 0) + 1)
         const leagueId = leagueNameToId.get(r.League)
         if (!teamId || !leagueId) continue
 
@@ -510,12 +534,13 @@ export async function runTeamLeagueSync() {
         } catch {}
     }
 
+    logUnresolvedTeams('Sync:TeamLeagues', unresolvedTeams)
     console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
 }
 
 export async function runPlayerSync() {
     console.log('[Sync:Players] START')
-    const teamNameToId = await loadTeamNameToIdMap()
+    const teamIdLookup = await loadTeamIdLookup()
 
     const playerImageRows = await cargoExportAll(
         'PlayerImages',
@@ -534,6 +559,7 @@ export async function runPlayerSync() {
     const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
 
     let processed = 0
+    const unresolvedTeams = new Map<string, number>()
     for (let index = 0; index < playerRows.length; index++) {
         const p = playerRows[index]
         if (index > 0 && index % 1000 === 0) {
@@ -543,7 +569,9 @@ export async function runPlayerSync() {
             const wikiId = Number(p._pageID)
             if (!wikiId) continue
 
-            const teamId = teamNameToId.get(p.Team) || null
+            const teamKey = normalizeWikiKey(p.Team)
+            const teamId = teamKey ? teamIdLookup.get(teamKey) ?? null : null
+            if (teamKey && !teamId) unresolvedTeams.set(teamKey, (unresolvedTeams.get(teamKey) ?? 0) + 1)
             const realName = p.Name ? decodeHtmlEntities(p.Name) : null
             const legacyDisplayName = normalizeWikiKey(p.ID)
             const wikiPageName = normalizeWikiKey(p._pageName)
@@ -634,6 +662,7 @@ export async function runPlayerSync() {
         }
     }
 
+    logUnresolvedTeams('Sync:Players', unresolvedTeams)
     console.log(`[Sync:Players] ${processed} players synced`)
 }
 
