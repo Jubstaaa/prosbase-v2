@@ -27,3 +27,13 @@ export interface EsportsRankingRowProps {
 export interface EsportsBracketRowProps {
     match: EsportsBracketMatch
 }
+
+export interface EsportsPreferencesProps {
+    showSound?: boolean
+}
+
+export interface EsportsFollowButtonProps {
+    teamKey: string
+    teamName: string
+    className?: string
+}

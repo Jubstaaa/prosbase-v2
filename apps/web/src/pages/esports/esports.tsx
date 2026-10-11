@@ -2,15 +2,19 @@ import { useCallback, useMemo, useState } from 'react'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EsportsMatchRow } from '@/components/esports-match-row.tsx'
+import { EsportsPreferences } from '@/components/esports-preferences.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { PageContent } from '@/components/page-content.tsx'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
+import { involvesTeam } from '@/lib/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
 import { EsportsLeagueFilter } from './esports-league-filter.tsx'
 import { EsportsLiveCard } from './esports-live-card.tsx'
-import { ALL_LEAGUES, ESPORTS_TABS } from './esports.constants.ts'
+import { ALL_LEAGUES, ESPORTS_TABS, FOLLOWING } from './esports.constants.ts'
 import { groupByDay } from './esports.utils.ts'
+import type { EsportsEvent } from '@prosbase/types'
 import type { EsportsTab } from './esports.types.ts'
 
 const EMPTY_MESSAGES: Record<EsportsTab, string> = {
@@ -20,6 +24,8 @@ const EMPTY_MESSAGES: Record<EsportsTab, string> = {
 }
 
 export function EsportsPage() {
+    const { followedTeams } = useEsportsPrefs()
+
     const [league, setLeague] = useState(ALL_LEAGUES)
     const [tab, setTab] = useState<EsportsTab | null>(null)
 
@@ -28,14 +34,17 @@ export function EsportsPage() {
     const activeTab: EsportsTab = tab ?? (schedule?.live.length ? 'live' : 'upcoming')
 
     const filtered = useMemo(() => {
-        const inLeague = <T extends { league: { slug: string } }>(events: T[]) =>
-            league === ALL_LEAGUES ? events : events.filter((event) => event.league.slug === league)
+        const inLeague = <T extends { league: { slug: string }, teams: EsportsEvent['teams'] }>(events: T[]) => {
+            if (league === ALL_LEAGUES) return events
+            if (league === FOLLOWING) return events.filter((event) => involvesTeam(event.teams, followedTeams))
+            return events.filter((event) => event.league.slug === league)
+        }
         return {
             live: inLeague(schedule?.live ?? []),
             upcoming: inLeague(schedule?.upcoming ?? []),
             results: inLeague(schedule?.recent ?? []),
         }
-    }, [schedule, league])
+    }, [schedule, league, followedTeams])
 
     const dayGroups = useMemo(() => groupByDay(filtered[activeTab]), [filtered, activeTab])
     const freshness = useMemo(() => (schedule ? { updatedAt: schedule.updatedAt } : null), [schedule])
@@ -50,7 +59,7 @@ export function EsportsPage() {
             title="Esports"
             subtitle="Live scores, schedule and results from the major League of Legends leagues"
             freshness={freshness}
-            filters={<EsportsLeagueFilter selected={league} leagues={schedule.leagues} onChange={setLeague} />}
+            filters={<EsportsLeagueFilter selected={league} followingCount={followedTeams.length} leagues={schedule.leagues} onChange={setLeague} />}
         >
             {filtered.live.length > 0 && (
                 <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
@@ -58,22 +67,25 @@ export function EsportsPage() {
                 </div>
             )}
 
-            <div className="flex w-full rounded-xl bg-pb-graymid p-1 lg:w-fit">
-                {ESPORTS_TABS.map((option) => (
-                    <button
-                        key={option.id}
-                        type="button"
-                        aria-pressed={activeTab === option.id}
-                        className={cn(
-                            'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors lg:flex-none',
-                            activeTab === option.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
-                        )}
-                        onClick={() => handleTabChange(option.id)}
-                    >
-                        {option.label}
-                        <span className="text-xs tabular-nums text-white/30">{filtered[option.id].length}</span>
-                    </button>
-                ))}
+            <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                <div className="flex w-full rounded-xl bg-pb-graymid p-1 lg:w-fit">
+                    {ESPORTS_TABS.map((option) => (
+                        <button
+                            key={option.id}
+                            type="button"
+                            aria-pressed={activeTab === option.id}
+                            className={cn(
+                                'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors lg:flex-none',
+                                activeTab === option.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
+                            )}
+                            onClick={() => handleTabChange(option.id)}
+                        >
+                            {option.label}
+                            <span className="text-xs tabular-nums text-white/30">{filtered[option.id].length}</span>
+                        </button>
+                    ))}
+                </div>
+                <EsportsPreferences />
             </div>
 
             {dayGroups.length === 0 ? (

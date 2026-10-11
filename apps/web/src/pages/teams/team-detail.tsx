@@ -173,7 +173,7 @@ export function TeamDetailPage() {
             </div>
 
             <EsportsLiveBanner teamSlug={team.slug} />
-            <TeamEsports teamSlug={team.slug} />
+            <TeamEsports teamName={team.name} teamSlug={team.slug} />
 
             <TeamRosterSection title="Players" players={corePlayers} />
             <TeamRosterSection title="Staff & Other Roles" players={staffPlayers} />

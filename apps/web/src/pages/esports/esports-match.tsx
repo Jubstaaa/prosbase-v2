@@ -2,17 +2,21 @@ import { useCallback, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { EsportsPreferences } from '@/components/esports-preferences.tsx'
 import { Loading } from '@/components/loading.tsx'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { api } from '@/lib/api.ts'
 
 import { EsportsGameTabs } from './esports-game-tabs.tsx'
 import { EsportsMatchHeader } from './esports-match-header.tsx'
 import { EsportsMediaLinks } from './esports-media-links.tsx'
 import { EsportsScoreboard } from './esports-scoreboard.tsx'
+import { useEventChime } from './esports.hooks.ts'
 import { matchRefetchInterval } from './esports.utils.ts'
 
 export function EsportsMatchPage() {
     const { matchId } = useParams<{ matchId: string }>()
+    const { hideScores, sound } = useEsportsPrefs()
 
     const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
 
@@ -24,26 +28,32 @@ export function EsportsMatchPage() {
     })
 
     // Default to the game being played, else the latest one that has stats, so a finished
-    // series opens on its deciding game rather than an empty Game 1.
+    // series opens on its deciding game rather than an empty Game 1. With scores hidden it
+    // opens on Game 1, since jumping to Game 5 would give away how long the series went.
     const selectedGame = useMemo(() => {
         const games = match?.games ?? []
         return games.find((game) => game.id === selectedGameId)
             ?? games.find((game) => game.state === 'inProgress')
-            ?? [...games].reverse().find((game) => game.snapshot)
+            ?? (hideScores ? undefined : [...games].reverse().find((game) => game.snapshot))
             ?? games[0]
             ?? null
-    }, [match, selectedGameId])
+    }, [match, selectedGameId, hideScores])
 
     const handleSelectGame = useCallback((gameId: string) => setSelectedGameId(gameId), [])
+
+    useEventChime(selectedGame, sound && !hideScores)
 
     if (isLoading) return <Loading />
     if (isError || !match) return <ErrorMessage message="Match not found" />
 
     return (
         <div className="flex flex-col gap-5">
-            <Link to="/esports" className="w-fit text-xs font-semibold text-white/40 transition-colors hover:text-brand-500">
-                ← All matches
-            </Link>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <Link to="/esports" className="w-fit text-xs font-semibold text-white/40 transition-colors hover:text-brand-500">
+                    ← All matches
+                </Link>
+                <EsportsPreferences showSound={match.state === 'inProgress'} />
+            </div>
 
             <EsportsMatchHeader match={match} />
 

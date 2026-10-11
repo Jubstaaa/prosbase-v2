@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from './esports-team-label.tsx'
 import type { EsportsBracketRowProps, EsportsRankingRowProps, EsportsStandingsProps } from './esports.types.ts'
@@ -33,6 +34,9 @@ function BracketRow({ match }: EsportsBracketRowProps) {
 }
 
 export function EsportsStandings({ standings }: EsportsStandingsProps) {
+    const { hideScores } = useEsportsPrefs()
+
+    if (hideScores) return <p className="text-sm text-white/40">Standings are hidden while scores are hidden.</p>
     const stages = standings.stages.filter((stage) => stage.sections.some((section) => section.rankings.length > 0 || section.matches.length > 0))
     if (stages.length === 0) return <p className="text-sm text-white/40">Standings are not published for this tournament yet.</p>
 

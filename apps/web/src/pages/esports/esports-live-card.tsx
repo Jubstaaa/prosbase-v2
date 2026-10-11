@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 import { LivePulse } from '@/components/live-pulse.tsx'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { isPlaceholderTeam } from '@/lib/esports.ts'
 
 import type { EsportsLiveCardProps, EsportsLiveCardTeamProps } from './esports.types.ts'
 
 export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
+    const { hideScores } = useEsportsPrefs()
+
     const [home, away] = event.teams
 
     return (
@@ -27,11 +30,15 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
             <div className="relative grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
                 <LiveCardTeam team={home} />
                 <div className="flex flex-col items-center gap-1">
-                    <span className="text-2xl font-black tabular-nums">
-                        {home?.gameWins ?? 0}
-                        <span className="px-1.5 text-white/20">:</span>
-                        {away?.gameWins ?? 0}
-                    </span>
+                    {hideScores ? (
+                        <span className="text-lg font-black text-white/70">VS</span>
+                    ) : (
+                        <span className="text-2xl font-black tabular-nums">
+                            {home?.gameWins ?? 0}
+                            <span className="px-1.5 text-white/20">:</span>
+                            {away?.gameWins ?? 0}
+                        </span>
+                    )}
                     <span className="text-[11px] font-semibold text-white/30">Bo{event.bestOf}</span>
                 </div>
                 <LiveCardTeam team={away} />

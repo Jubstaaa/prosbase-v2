@@ -25,3 +25,34 @@ export function countdown(iso: string, now = Date.now()) {
     if (hours > 0) return `in ${hours}h ${minutes % 60}m`
     return `in ${minutes}m`
 }
+
+// Teams without a prosbase page are followed by their esports code.
+export function teamKey(team: EsportsTeamRef) {
+    return team.prosbaseSlug ?? `code:${team.code}`
+}
+
+export function involvesTeam(teams: EsportsTeamRef[], keys: string[]) {
+    return teams.some((team) => keys.includes(teamKey(team)))
+}
+
+let audio: AudioContext | null = null
+
+// Browsers only start audio from a user gesture, so the context is created when sound is
+// switched on and reused for every chime after that.
+export function unlockAudio() {
+    audio ??= new AudioContext()
+    void audio.resume()
+}
+
+export function playChime(frequency: number) {
+    if (!audio || audio.state !== 'running') return
+    const oscillator = audio.createOscillator()
+    const gain = audio.createGain()
+    oscillator.type = 'triangle'
+    oscillator.frequency.value = frequency
+    gain.gain.setValueAtTime(0.05, audio.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.25)
+    oscillator.connect(gain).connect(audio.destination)
+    oscillator.start()
+    oscillator.stop(audio.currentTime + 0.26)
+}

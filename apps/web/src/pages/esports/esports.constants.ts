@@ -5,6 +5,7 @@ export const PENDING_MATCH_REFETCH_MS = 60_000
 export const FEED_SETTLED_MS = 10 * 60_000
 
 export const ALL_LEAGUES = 'all'
+export const FOLLOWING = 'following'
 
 export const ESPORTS_TABS: EsportsTabOption[] = [
     { id: 'live', label: 'Live' },

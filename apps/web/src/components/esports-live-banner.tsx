@@ -1,10 +1,12 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
 import { LivePulse } from './live-pulse.tsx'
 import type { EsportsLiveBannerProps } from './esports.types.ts'
 
 export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
+    const { hideScores } = useEsportsPrefs()
     const { data: schedule } = useEsportsSchedule()
 
     const event = useMemo(
@@ -25,7 +27,9 @@ export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
                 On stage now
             </span>
             <span className="text-sm font-bold">
-                {home?.code} <span className="tabular-nums text-white/60">{home?.gameWins ?? 0}–{away?.gameWins ?? 0}</span> {away?.code}
+                {home?.code}{' '}
+                <span className="tabular-nums text-white/60">{hideScores ? 'vs' : `${home?.gameWins ?? 0}–${away?.gameWins ?? 0}`}</span>
+                {' '}{away?.code}
             </span>
             <span className="text-xs text-white/40">
                 {event.league.name}

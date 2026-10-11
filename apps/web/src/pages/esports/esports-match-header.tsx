@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
+import { EsportsFollowButton } from '@/components/esports-follow-button.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import { countdown, isPlaceholderTeam, kickoffDateTime } from '@/lib/esports.ts'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
+import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/lib/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
 import type { EsportsHeaderTeamProps, EsportsMatchHeaderProps } from './esports.types.ts'
@@ -27,16 +29,24 @@ function HeaderTeam({ isLoser, align, team }: EsportsHeaderTeamProps) {
         isLoser && 'opacity-40',
     )
 
-    return team.prosbaseSlug ? (
-        <Link to={`/teams/${team.prosbaseSlug}`} className={cn(className, 'transition-opacity hover:opacity-80')}>{content}</Link>
-    ) : (
-        <div className={className}>{content}</div>
+    return (
+        <div className={cn('flex min-w-0 items-center gap-2', align === 'right' && 'flex-row-reverse')}>
+            {team.prosbaseSlug ? (
+                <Link to={`/teams/${team.prosbaseSlug}`} className={cn(className, 'transition-opacity hover:opacity-80')}>{content}</Link>
+            ) : (
+                <div className={className}>{content}</div>
+            )}
+            {!placeholder && <EsportsFollowButton teamKey={teamKey(team)} teamName={team.name} className="hidden sm:flex" />}
+        </div>
     )
 }
 
 export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
+    const { hideScores } = useEsportsPrefs()
+
     const [home, away] = match.teams
     const isDone = match.state === 'completed'
+    const showOutcome = isDone && !hideScores
 
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid p-5 lg:p-8">
@@ -48,9 +58,9 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
             </div>
 
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:gap-8">
-                <HeaderTeam isLoser={isDone && home?.outcome === 'loss'} align="left" team={home} />
+                <HeaderTeam isLoser={showOutcome && home?.outcome === 'loss'} align="left" team={home} />
                 <div className="flex flex-col items-center gap-2">
-                    {match.state === 'unstarted' ? (
+                    {match.state === 'unstarted' || hideScores ? (
                         <span className="text-lg font-black text-white/70 lg:text-2xl">VS</span>
                     ) : (
                         <span className="text-3xl font-black tabular-nums lg:text-5xl">
@@ -70,7 +80,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                         </span>
                     )}
                 </div>
-                <HeaderTeam isLoser={isDone && away?.outcome === 'loss'} align="right" team={away} />
+                <HeaderTeam isLoser={showOutcome && away?.outcome === 'loss'} align="right" team={away} />
             </div>
 
             {match.startTime && (

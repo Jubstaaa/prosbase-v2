@@ -25,6 +25,7 @@ export interface EsportsDayGroup {
 
 export interface EsportsLeagueFilterProps {
     selected: string
+    followingCount: number
     leagues: EsportsLeagueRef[]
     onChange: (slug: string) => void
 }
@@ -86,4 +87,16 @@ export interface EsportsGoldChartProps {
 
 export interface EsportsGoldChartPlotProps {
     points: EsportsGoldPoint[]
+}
+
+export interface ObjectiveCounts {
+    baron: number
+    dragon: number
+    tower: number
+    kill: number
+}
+
+export interface ChimeState {
+    gameId: string
+    counts: ObjectiveCounts
 }

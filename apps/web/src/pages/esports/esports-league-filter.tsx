@@ -1,10 +1,14 @@
 import { cn } from '@/lib/utils.ts'
 
-import { ALL_LEAGUES } from './esports.constants.ts'
+import { ALL_LEAGUES, FOLLOWING } from './esports.constants.ts'
 import type { EsportsLeagueFilterProps } from './esports.types.ts'
 
-export function EsportsLeagueFilter({ selected, leagues, onChange }: EsportsLeagueFilterProps) {
-    const options = [{ slug: ALL_LEAGUES, name: 'All leagues', image: null }, ...leagues]
+export function EsportsLeagueFilter({ selected, followingCount, leagues, onChange }: EsportsLeagueFilterProps) {
+    const options = [
+        { slug: ALL_LEAGUES, name: 'All leagues', image: null },
+        ...(followingCount > 0 ? [{ slug: FOLLOWING, name: `Following (${followingCount})`, image: null }] : []),
+        ...leagues,
+    ]
 
     return (
         <div className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">

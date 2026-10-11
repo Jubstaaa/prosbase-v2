@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
+import { EsportsFollowButton } from '@/components/esports-follow-button.tsx'
 import { EsportsMatchRow } from '@/components/esports-match-row.tsx'
 import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
 import type { TeamEsportsProps } from './team-esports.types.ts'
 
 const MATCH_LIMIT = 4
 
-export function TeamEsports({ teamSlug }: TeamEsportsProps) {
+export function TeamEsports({ teamName, teamSlug }: TeamEsportsProps) {
     const { data: schedule } = useEsportsSchedule()
 
     const events = useMemo(() => {
@@ -21,7 +22,10 @@ export function TeamEsports({ teamSlug }: TeamEsportsProps) {
 
     return (
         <div className="flex flex-col gap-4">
-            <h2 className="text-lg font-bold px-2">Esports Matches</h2>
+            <div className="flex items-center justify-between gap-3 px-2">
+                <h2 className="text-lg font-bold">Esports Matches</h2>
+                <EsportsFollowButton teamKey={teamSlug} teamName={teamName} />
+            </div>
             <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                 {events.map((event) => <EsportsMatchRow key={event.matchId} showDate event={event} />)}
             </div>
