@@ -44,7 +44,7 @@ export const esportsGameFrames = pgTable('esports_game_frames', {
 export const esportsWinModels = pgTable('esports_win_models', {
     id: serial('id').primaryKey(),
     weights: jsonb('weights').$type<Record<string, number>>().notNull(),
-    metrics: jsonb('metrics').$type<Record<string, unknown>>().notNull(),
+    metrics: jsonb('metrics').$type<object>().notNull(),
     games: integer('games').notNull(),
     trainedAt: timestamp('trained_at').defaultNow().notNull(),
 })

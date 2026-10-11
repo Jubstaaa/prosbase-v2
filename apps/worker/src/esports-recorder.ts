@@ -1,0 +1,113 @@
+import { db, esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
+import { desc, inArray } from 'drizzle-orm'
+import { fetchEventDetails, isTrustworthy, loadGameRecord, trainWinModel } from '@prosbase/lolesports'
+import type { EsportsEvent } from '@prosbase/types'
+import type { GameRecord, WinSample } from '@prosbase/lolesports'
+
+const TRAINING_GAMES = 600
+const RETRAIN_AFTER_MS = 30 * 24 * 60 * 60_000
+
+// Records every finished game of a series, or none of them: the inferred winners must
+// reproduce the official series score, which is the only check the feed allows.
+export async function recordSeries(event: EsportsEvent): Promise<number> {
+    const details = await fetchEventDetails(event.matchId)
+    if (details.status !== 'ok') return 0
+    const match = details.data.data?.event?.match
+    const games = (match?.games ?? []).filter((game) => game.id && game.state === 'completed')
+    if (games.length === 0) return 0
+
+    const known = await db.select({ gameId: esportsGames.gameId }).from(esportsGames)
+        .where(inArray(esportsGames.gameId, games.map((game) => game.id!)))
+    if (known.length === games.length) return 0
+
+    const records: { gameId: string, record: GameRecord }[] = []
+    for (const game of games) {
+        const record = await loadGameRecord(game.id!)
+        if (!record) return 0
+        records.push({ gameId: game.id!, record })
+    }
+
+    const wins = new Map<string, number>()
+    for (const { record } of records) {
+        const winner = record.blueWon ? record.blueTeamId : record.redTeamId
+        wins.set(winner, (wins.get(winner) ?? 0) + 1)
+    }
+    const consistent = (match?.teams ?? []).every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
+    if (!consistent) {
+        console.warn(`[Esports:Recorder] series ${event.matchId} winners do not match the score, skipped`)
+        return 0
+    }
+
+    const codeOf = new Map((match?.teams ?? []).map((team) => [team.id ?? '', team.code ?? '']))
+    await db.transaction(async (tx) => {
+        for (const { gameId, record } of records) {
+            await tx.insert(esportsGames).values({
+                gameId,
+                matchId: event.matchId,
+                leagueSlug: event.league.slug,
+                blueTeamId: record.blueTeamId,
+                redTeamId: record.redTeamId,
+                blueTeamCode: codeOf.get(record.blueTeamId) ?? '',
+                redTeamCode: codeOf.get(record.redTeamId) ?? '',
+                blueWon: record.blueWon,
+                durationMin: record.durationMin,
+                patch: record.patch,
+                playedAt: new Date(record.startedAt),
+            }).onConflictDoNothing()
+            if (record.frames.length === 0) continue
+            await tx.insert(esportsGameFrames).values(record.frames.map((frame) => ({
+                gameId,
+                minute: frame.minute,
+                blueGold: frame.blue.gold,
+                redGold: frame.red.gold,
+                blueKills: frame.blue.kills,
+                redKills: frame.red.kills,
+                blueTowers: frame.blue.towers,
+                redTowers: frame.red.towers,
+                blueInhibitors: frame.blue.inhibitors,
+                redInhibitors: frame.red.inhibitors,
+                blueBarons: frame.blue.barons,
+                redBarons: frame.red.barons,
+                blueDragons: frame.blue.dragons,
+                redDragons: frame.red.dragons,
+            }))).onConflictDoNothing()
+        }
+    })
+    return records.length
+}
+
+export async function recordRecentSeries(events: EsportsEvent[], gameBudget: number) {
+    let recorded = 0
+    for (const event of events) {
+        if (recorded >= gameBudget) break
+        recorded += await recordSeries(event)
+    }
+    if (recorded > 0) console.log(`[Esports:Recorder] recorded ${recorded} games`)
+    return recorded
+}
+
+export async function retrainWinModel({ force = false } = {}) {
+    const [latest] = await db.select({ trainedAt: esportsWinModels.trainedAt }).from(esportsWinModels)
+        .orderBy(desc(esportsWinModels.trainedAt)).limit(1)
+    if (!force && latest && Date.now() - latest.trainedAt.getTime() < RETRAIN_AFTER_MS) return
+
+    const games = await db.select({ gameId: esportsGames.gameId, blueWon: esportsGames.blueWon }).from(esportsGames)
+        .orderBy(desc(esportsGames.playedAt)).limit(TRAINING_GAMES)
+    if (games.length === 0) return
+    const blueWon = new Map(games.map((game) => [game.gameId, game.blueWon]))
+    const frames = await db.select().from(esportsGameFrames).where(inArray(esportsGameFrames.gameId, games.map((game) => game.gameId)))
+
+    const samples: WinSample[] = frames.map((frame) => ({
+        gameId: frame.gameId,
+        blueWon: blueWon.get(frame.gameId) ?? false,
+        blue: { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons },
+        red: { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons },
+    }))
+    const { weights, metrics } = trainWinModel(samples)
+    if (!isTrustworthy(metrics)) {
+        console.warn(`[Esports:WinModel] not published: ${JSON.stringify({ games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss })}`)
+        return
+    }
+    await db.insert(esportsWinModels).values({ weights, metrics, games: metrics.games })
+    console.log(`[Esports:WinModel] published model on ${metrics.games} games, accuracy ${metrics.accuracy}`)
+}

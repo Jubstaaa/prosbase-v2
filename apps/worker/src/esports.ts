@@ -17,11 +17,17 @@ import {
 } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
 import type { LiveGameRef } from '@prosbase/lolesports'
+import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
 import { redis } from './redis.ts'
 
 const SCHEDULE_INTERVAL_MS = 60_000
 const LIVE_INTERVAL_MS = 10_000
 const CATALOG_INTERVAL_MS = 6 * 60 * 60_000
+const RECORD_INTERVAL_MS = 10 * 60_000
+const RETRAIN_CHECK_MS = 24 * 60 * 60_000
+const RECORD_GAMES_PER_RUN = 6
+// Recording writes to Postgres; review environments read production data and must not.
+const RECORDING_ENABLED = process.env.ESPORTS_RECORD !== 'false'
 
 // TTLs outlive several missed runs on purpose: a failed poll keeps serving the last good
 // data instead of overwriting it with nothing, and only a long outage lets it expire.
@@ -97,6 +103,11 @@ async function pollCatalog() {
     console.log(`[Esports:Catalog] ${catalog.length} leagues`)
 }
 
+async function recordFinishedGames() {
+    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
+    if (schedule) await recordRecentSeries(schedule.recent, RECORD_GAMES_PER_RUN)
+}
+
 function startLoop(name: string, intervalMs: number, run: () => Promise<void>) {
     let running = false
     const tick = async () => {
@@ -118,6 +129,9 @@ const timers = [
     startLoop('Schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
     startLoop('Live', LIVE_INTERVAL_MS, pollLiveGames),
     startLoop('Catalog', CATALOG_INTERVAL_MS, pollCatalog),
+    ...(RECORDING_ENABLED
+        ? [startLoop('Recorder', RECORD_INTERVAL_MS, recordFinishedGames), startLoop('WinModel', RETRAIN_CHECK_MS, retrainWinModel)]
+        : []),
 ]
 console.log('Prosbase esports worker started')
 

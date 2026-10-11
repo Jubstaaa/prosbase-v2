@@ -125,8 +125,14 @@ services:
         mem_limit: 128m
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
         depends_on:
-            - redis
+            migrate:
+                condition: service_completed_successfully
+            postgres:
+                condition: service_started
+            redis:
+                condition: service_started
         environment:
+            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
 
     web:

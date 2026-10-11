@@ -1,6 +1,7 @@
 import type { EsportsFrameState, EsportsGameSnapshot, EsportsGoldPoint, EsportsPlayerLine, EsportsSide } from '@prosbase/types'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
 import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw.types.ts'
+import type { WinSide } from './win-model.ts'
 
 // The feed publishes about a minute behind the broadcast and refuses windows that end in
 // its last ~20 seconds, so 90 seconds back is the newest window it reliably serves. A
@@ -202,5 +203,76 @@ export async function loadGoldTimeline(gameId: string, now = Date.now()): Promis
             { minute: Math.round(duration * 10) / 10, blue: end.blue, red: end.red },
         ],
         complete: loaded.length === samples.length,
+    }
+}
+
+export interface RecordedFrame {
+    minute: number
+    blue: WinSide
+    red: WinSide
+}
+
+export interface GameRecord {
+    startedAt: string
+    durationMin: number
+    patch: string | null
+    blueTeamId: string
+    redTeamId: string
+    blueWon: boolean
+    frames: RecordedFrame[]
+}
+
+function sideTotals(team: RawWindowTeam | undefined): WinSide {
+    return {
+        gold: team?.totalGold ?? 0,
+        kills: team?.totalKills ?? 0,
+        towers: team?.towers ?? 0,
+        inhibitors: team?.inhibitors ?? 0,
+        barons: team?.barons ?? 0,
+        dragons: team?.dragons ?? [],
+    }
+}
+
+// The feed has no winner field. The side that took more of the enemy base (inhibitors
+// weigh three towers) is the winner; callers keep a series only when the inferred
+// winners reproduce its official score.
+export function inferBlueWon(blue: WinSide, red: WinSide) {
+    return blue.inhibitors * 3 + blue.towers > red.inhibitors * 3 + red.towers
+}
+
+// One frame per game minute of a settled game, for recording. Null while the feed is still
+// moving or when any minute fails, so a recorded game is always complete.
+export async function loadGameRecord(gameId: string, now = Date.now()): Promise<GameRecord | null> {
+    const [first, last] = await Promise.all([
+        fetchWindow(gameId),
+        fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000)),
+    ])
+    if (first.status !== 'ok' || last.status !== 'ok') return null
+    const start = first.data.frames?.[0]?.rfc460Timestamp
+    const end = last.data.frames?.at(-1)
+    const meta = last.data.gameMetadata
+    if (!start || !end?.rfc460Timestamp || !meta?.blueTeamMetadata?.esportsTeamId || !meta.redTeamMetadata?.esportsTeamId) return null
+    if (!isSettledFrame(end.gameState, end.rfc460Timestamp, now)) return null
+
+    const startMs = new Date(start).getTime()
+    const durationMin = (new Date(end.rfc460Timestamp).getTime() - startMs) / 60_000
+    const minutes = Array.from({ length: Math.max(0, Math.floor(durationMin)) }, (_, i) => i + 1)
+    const frames = await mapLimit(minutes, TIMELINE_CONCURRENCY, async (minute) => {
+        const res = await fetchWindow(gameId, roundedIso(startMs + minute * 60_000))
+        const frame = res.status === 'ok' ? res.data.frames?.at(-1) : undefined
+        return frame ? { minute, blue: sideTotals(frame.blueTeam), red: sideTotals(frame.redTeam) } : null
+    })
+    if (frames.some((frame) => frame === null)) return null
+
+    const blueEnd = sideTotals(end.blueTeam)
+    const redEnd = sideTotals(end.redTeam)
+    return {
+        startedAt: start,
+        durationMin: Math.round(durationMin * 10) / 10,
+        patch: meta.patchVersion ?? null,
+        blueTeamId: meta.blueTeamMetadata.esportsTeamId,
+        redTeamId: meta.redTeamMetadata.esportsTeamId,
+        blueWon: inferBlueWon(blueEnd, redEnd),
+        frames: frames as RecordedFrame[],
     }
 }

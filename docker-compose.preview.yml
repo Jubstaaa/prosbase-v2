@@ -53,6 +53,7 @@ services:
         depends_on:
             - redis-preview
         environment:
+            ESPORTS_RECORD: 'false'
             REDIS_URL: redis://redis-preview:6379
 
     web-preview:

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildSnapshot, isSettledFrame, roundedIso, stripTeamCode } from './live-frame.ts'
+import { buildSnapshot, inferBlueWon, isSettledFrame, roundedIso, stripTeamCode } from './live-frame.ts'
 import completedDetails from './fixtures/details-completed-last.json'
 import completedWindow from './fixtures/window-completed-last.json'
 import liveFirstWindow from './fixtures/window-live-first.json'
@@ -69,5 +69,14 @@ describe('isSettledFrame', () => {
     test('a recent in_game frame is still moving', () => {
         expect(isSettledFrame('in_game', '2026-10-11T11:58:00Z', now)).toBe(false)
         expect(isSettledFrame('in_game', null, now)).toBe(false)
+    })
+})
+
+describe('inferBlueWon', () => {
+    const side = (towers: number, inhibitors: number) => ({ gold: 0, kills: 0, towers, inhibitors, barons: 0, dragons: [] })
+
+    test('the side deeper into the enemy base won', () => {
+        expect(inferBlueWon(side(9, 2), side(3, 0))).toBe(true)
+        expect(inferBlueWon(side(4, 0), side(8, 1))).toBe(false)
     })
 })
