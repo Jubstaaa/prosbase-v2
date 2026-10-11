@@ -1,0 +1,56 @@
+import { describe, expect, test } from 'bun:test'
+import { buildSnapshot, roundedIso, stripTeamCode } from './live-frame.ts'
+import completedDetails from './fixtures/details-completed-last.json'
+import completedWindow from './fixtures/window-completed-last.json'
+import liveFirstWindow from './fixtures/window-live-first.json'
+
+const codes = new Map([['98767991853197861', 'T1'], ['99566404579461230', 'KT']])
+
+describe('roundedIso', () => {
+    test('floors to a 10 second boundary', () => {
+        expect(roundedIso(Date.parse('2026-10-11T12:34:57.812Z'))).toBe('2026-10-11T12:34:50.000Z')
+    })
+})
+
+describe('stripTeamCode', () => {
+    test('handles spaced and LPL-style unspaced prefixes', () => {
+        expect(stripTeamCode('T1 Faker', 'T1')).toBe('Faker')
+        expect(stripTeamCode('BLGBin', 'BLG')).toBe('Bin')
+        expect(stripTeamCode('TESJackeyLove', 'TES')).toBe('JackeyLove')
+    })
+
+    test('falls back to the first word when the code is unknown', () => {
+        expect(stripTeamCode('TLAW CoreJJ', undefined)).toBe('CoreJJ')
+        expect(stripTeamCode('Solo', undefined)).toBe('Solo')
+    })
+})
+
+describe('buildSnapshot', () => {
+    test('merges the window frame with per-player details', () => {
+        const snapshot = buildSnapshot(completedWindow, completedDetails, codes)!
+        expect(snapshot.hasStats).toBe(true)
+        expect(snapshot.frameState).toBe('finished')
+        expect(snapshot.blue.players.map((player) => player.role)).toEqual(['top', 'jungle', 'mid', 'bottom', 'support'])
+
+        const player = snapshot.blue.players[0]!
+        expect(player.name).not.toContain('T1 ')
+        expect(player.cs).toBeGreaterThan(0)
+        expect(player.items.length).toBeGreaterThan(0)
+        expect(player.items.every((item) => item > 0)).toBe(true)
+        expect(player.damageShare).not.toBeNull()
+        expect(snapshot.blue.gold + snapshot.red.gold).toBeGreaterThan(50_000)
+    })
+
+    test('a stats-disabled game still yields the lineup without numbers', () => {
+        const snapshot = buildSnapshot(liveFirstWindow, null, new Map([['x', 'SGW']]), false)!
+        expect(snapshot.hasStats).toBe(false)
+        expect(snapshot.frameState).toBeNull()
+        expect(snapshot.blue.players).toHaveLength(5)
+        expect(snapshot.blue.players[0]!.champion).toBe('Jayce')
+        expect(snapshot.blue.gold).toBe(0)
+    })
+
+    test('returns null without team metadata', () => {
+        expect(buildSnapshot({ frames: [] }, null, codes)).toBeNull()
+    })
+})
