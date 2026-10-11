@@ -69,6 +69,16 @@ describe('normalizeMatch', () => {
         expect(match.games.every((game) => game.state === 'unstarted')).toBe(true)
     })
 
+    test('schedule outcomes follow the team, not the list position', () => {
+        const scheduled = buildSchedule([schedule]).recent[0]!
+        const reversed = { ...scheduled, matchId: '113475871524050783', teams: [...scheduled.teams].reverse() }
+        const match = normalizeMatch(completedDetails, reversed)!
+        for (const team of match.teams) {
+            const source = reversed.teams.find((candidate) => candidate.code === team.code)
+            expect(team.outcome).toBe(source?.outcome ?? null)
+        }
+    })
+
     test('the schedule entry supplies state, start time and records', () => {
         const scheduled = buildSchedule([schedule]).recent[0]!
         const match = normalizeMatch(completedDetails, { ...scheduled, matchId: '113475871524050783' })!

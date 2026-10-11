@@ -9,7 +9,7 @@ import { EsportsGameTabs } from './esports-game-tabs.tsx'
 import { EsportsMatchHeader } from './esports-match-header.tsx'
 import { EsportsMediaLinks } from './esports-media-links.tsx'
 import { EsportsScoreboard } from './esports-scoreboard.tsx'
-import { LIVE_MATCH_REFETCH_MS } from './esports.constants.ts'
+import { matchRefetchInterval } from './esports.utils.ts'
 
 export function EsportsMatchPage() {
     const { matchId } = useParams<{ matchId: string }>()
@@ -20,7 +20,7 @@ export function EsportsMatchPage() {
         queryKey: ['esports-match', matchId],
         queryFn: () => api.esportsMatch(matchId!),
         enabled: !!matchId,
-        refetchInterval: (query) => (query.state.data?.state === 'inProgress' ? LIVE_MATCH_REFETCH_MS : false),
+        refetchInterval: (query) => matchRefetchInterval(query.state.data),
     })
 
     // Default to the game being played, else the latest one that has stats, so a finished

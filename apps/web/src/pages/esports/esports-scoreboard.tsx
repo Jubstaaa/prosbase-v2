@@ -34,8 +34,8 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
             )}
 
             <div className="flex flex-col gap-4">
-                <EsportsSideTable side="blue" hasStats={snapshot.hasStats} isLive={isLive} team={blueTeam} data={snapshot.blue} />
-                <EsportsSideTable side="red" hasStats={snapshot.hasStats} isLive={isLive} team={redTeam} data={snapshot.red} />
+                <EsportsSideTable hasStats={snapshot.hasStats} isLive={isLive} side="blue" team={blueTeam} data={snapshot.blue} />
+                <EsportsSideTable hasStats={snapshot.hasStats} isLive={isLive} side="red" team={redTeam} data={snapshot.red} />
             </div>
 
             {game.state === 'completed' && snapshot.hasStats && <EsportsGoldChart gameId={game.id} />}

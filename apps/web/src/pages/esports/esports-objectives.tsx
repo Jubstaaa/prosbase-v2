@@ -1,7 +1,7 @@
 import { Icon } from '@/components/icons.tsx'
+import { formatNumber } from '@/lib/utils.ts'
 
 import { DRAGON_LABELS } from './esports.constants.ts'
-import { compactGold } from './esports.utils.ts'
 import type { EsportsObjectivesProps } from './esports.types.ts'
 
 export function EsportsObjectives({ blue, red }: EsportsObjectivesProps) {
@@ -19,12 +19,12 @@ export function EsportsObjectives({ blue, red }: EsportsObjectivesProps) {
         <div className="flex flex-col gap-5 rounded-2xl border border-white/5 bg-pb-graymid p-5 lg:p-6">
             <div className="flex flex-col gap-2">
                 <div className="flex items-end justify-between text-sm font-black tabular-nums">
-                    <span className="text-blue-400">{compactGold(blue.gold)}</span>
+                    <span className="text-blue-400">{formatNumber(blue.gold)}</span>
                     <span className="flex items-center gap-1.5 text-xs font-bold text-white/40">
                         <Icon type="gold" className="h-3.5 w-3.5" />
-                        {lead === 0 ? 'Even' : `${lead > 0 ? 'Blue' : 'Red'} +${compactGold(Math.abs(lead))}`}
+                        {lead === 0 ? 'Even' : `${lead > 0 ? 'Blue' : 'Red'} +${formatNumber(Math.abs(lead))}`}
                     </span>
-                    <span className="text-red-400">{compactGold(red.gold)}</span>
+                    <span className="text-red-400">{formatNumber(red.gold)}</span>
                 </div>
                 <div className="flex h-2 overflow-hidden rounded-full bg-pb-graylight">
                     <div className="h-full bg-pb-blue transition-[width] duration-700" style={{ width: `${(blue.gold / totalGold) * 100}%` }} />

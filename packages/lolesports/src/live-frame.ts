@@ -160,9 +160,15 @@ function goldAt(window: RawWindow | null) {
     }
 }
 
-// One sample per minute of a finished game. Null while the game is still running, so a
-// half-built curve is never cached as if it were final.
-export async function loadGoldTimeline(gameId: string, now = Date.now()): Promise<EsportsGoldPoint[] | null> {
+export interface GoldTimeline {
+    points: EsportsGoldPoint[]
+    complete: boolean
+}
+
+// One sample per minute of a finished game. Null while the game is still running, and
+// `complete` is false when any minute failed to load, so a curve with holes is never
+// cached as if it were final.
+export async function loadGoldTimeline(gameId: string, now = Date.now()): Promise<GoldTimeline | null> {
     const [first, last] = await Promise.all([
         fetchWindow(gameId),
         fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000)),
@@ -179,9 +185,13 @@ export async function loadGoldTimeline(gameId: string, now = Date.now()): Promis
         return gold ? { minute, blue: gold.blue, red: gold.red } : null
     })
 
-    return [
-        { minute: 0, blue: start.blue, red: start.red },
-        ...samples.filter((point): point is EsportsGoldPoint => point !== null),
-        { minute: Math.round(duration * 10) / 10, blue: end.blue, red: end.red },
-    ]
+    const loaded = samples.filter((point): point is EsportsGoldPoint => point !== null)
+    return {
+        points: [
+            { minute: 0, blue: start.blue, red: start.red },
+            ...loaded,
+            { minute: Math.round(duration * 10) / 10, blue: end.blue, red: end.red },
+        ],
+        complete: loaded.length === samples.length,
+    }
 }

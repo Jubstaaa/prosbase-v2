@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
+import { formatNumber } from '@/lib/utils.ts'
 
-import { compactGold } from './esports.utils.ts'
 import type { EsportsGoldChartPlotProps, EsportsGoldChartProps } from './esports.types.ts'
 
 const WIDTH = 600
@@ -36,8 +36,8 @@ function GoldChartPlot({ points }: EsportsGoldChartPlotProps) {
             <path d={chart.area} clipPath="url(#esports-gold-above)" className="fill-pb-blue/25" />
             <path d={chart.area} clipPath="url(#esports-gold-below)" className="fill-pb-red/25" />
             <path d={chart.line} fill="none" className="stroke-white/70" strokeWidth={2} strokeLinejoin="round" />
-            <text x={PAD_X} y={PAD_Y + 4} className="fill-blue-300 text-[11px] font-bold">+{compactGold(chart.maxLead)}</text>
-            <text x={PAD_X} y={HEIGHT - 4} className="fill-red-300 text-[11px] font-bold">+{compactGold(chart.maxLead)}</text>
+            <text x={PAD_X} y={PAD_Y + 4} className="fill-blue-300 text-[11px] font-bold">+{formatNumber(chart.maxLead)}</text>
+            <text x={PAD_X} y={HEIGHT - 4} className="fill-red-300 text-[11px] font-bold">+{formatNumber(chart.maxLead)}</text>
             {chart.ticks.map((minute) => (
                 <text key={minute} x={chart.x(minute)} y={HEIGHT + 14} textAnchor="middle" className="fill-white/30 text-[11px] font-semibold">
                     {minute}m

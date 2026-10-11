@@ -1,6 +1,7 @@
 import type { EsportsTabOption } from './esports.types.ts'
 
 export const LIVE_MATCH_REFETCH_MS = 10_000
+export const PENDING_MATCH_REFETCH_MS = 60_000
 
 export const ALL_LEAGUES = 'all'
 

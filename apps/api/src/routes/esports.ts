@@ -6,6 +6,7 @@ import {
     getEsportsStandings,
     getEsportsTimeline,
     getEsportsTournaments,
+    isMissingFinalFrames,
 } from '../services/esports.service.ts'
 
 import type { Context } from 'hono'
@@ -37,8 +38,11 @@ esportsRoute.get('/matches/:matchId', async (c) => {
     if (!ID_PATTERN.test(matchId)) return c.json({ error: 'Invalid match id' }, 400)
 
     const match = await getEsportsMatch(matchId)
-    if (!match) return c.json({ error: 'Match not found' }, 404)
-    edgeCache(c, EDGE_TTL_S[match.state])
+    if (!match) {
+        edgeCache(c, 300)
+        return c.json({ error: 'Match not found' }, 404)
+    }
+    edgeCache(c, isMissingFinalFrames(match) ? 60 : EDGE_TTL_S[match.state])
     return c.json(match)
 })
 
@@ -47,8 +51,8 @@ esportsRoute.get('/games/:gameId/timeline', async (c) => {
     if (!ID_PATTERN.test(gameId)) return c.json({ error: 'Invalid game id' }, 400)
 
     const timeline = await getEsportsTimeline(gameId)
-    edgeCache(c, timeline.length > 0 ? 24 * 3600 : 60)
-    return c.json(timeline)
+    edgeCache(c, timeline.complete ? 24 * 3600 : 60)
+    return c.json(timeline.points)
 })
 
 esportsRoute.get('/tournaments', cache(600), async (c) => {

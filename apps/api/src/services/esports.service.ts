@@ -12,12 +12,13 @@ import {
     loadGoldTimeline,
     normalizeMatch,
     normalizeStandings,
+    readJson,
+    writeJson,
 } from '@prosbase/lolesports'
-import type { EntityIndex } from '@prosbase/lolesports'
+import type { EntityIndex, GoldTimeline } from '@prosbase/lolesports'
 import type {
     EsportsGame,
     EsportsGameSnapshot,
-    EsportsGoldPoint,
     EsportsLeagueTournaments,
     EsportsMatch,
     EsportsSchedule,
@@ -31,6 +32,11 @@ const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // every page view does not ask the feed again.
 const MISSING_SNAPSHOT_TTL_S = 60 * 60
 const MATCH_TTL_S = { inProgress: 10, unstarted: 60, completed: 6 * 60 * 60 }
+const INCOMPLETE_TTL_S = 5 * 60
+// Unknown match ids are remembered too, so crawling made-up ids cannot hammer the
+// unofficial feed and its shared public key.
+const UNKNOWN_MATCH_TTL_S = 10 * 60
+const NONE = 'none'
 
 let entityIndex: { builtAt: number, index: Promise<EntityIndex> } | null = null
 
@@ -77,22 +83,25 @@ function getEntityIndex() {
     return entityIndex.index
 }
 
-async function readJson<T>(key: string): Promise<T | null> {
-    const raw = await redis.get(key)
-    return raw ? JSON.parse(raw) as T : null
-}
+const inFlight = new Map<string, Promise<unknown>>()
 
-async function writeJson(key: string, value: unknown, ttlSeconds: number) {
-    await redis.set(key, JSON.stringify(value), 'EX', ttlSeconds)
+// Concurrent misses for the same key share one build, so a page that suddenly gets many
+// viewers (a series just ended) fans out to the feed once rather than once per viewer.
+function singleFlight<T>(key: string, build: () => Promise<T>): Promise<T> {
+    const running = inFlight.get(key)
+    if (running) return running as Promise<T>
+    const promise = build().finally(() => inFlight.delete(key))
+    inFlight.set(key, promise)
+    return promise
 }
 
 export async function getEsportsSchedule(): Promise<EsportsSchedule | null> {
-    const schedule = await readJson<EsportsSchedule>(ESPORTS_KEYS.schedule)
+    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
     return schedule ? linkSchedule(schedule, await getEntityIndex()) : null
 }
 
 async function findScheduled(matchId: string) {
-    const schedule = await readJson<EsportsSchedule>(ESPORTS_KEYS.schedule)
+    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
     if (!schedule) return null
     return [...schedule.live, ...schedule.upcoming, ...schedule.recent].find((event) => event.matchId === matchId) ?? null
 }
@@ -100,58 +109,72 @@ async function findScheduled(matchId: string) {
 async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>): Promise<EsportsGameSnapshot | null> {
     const key = ESPORTS_KEYS.finalSnapshot(gameId)
     const cached = await redis.get(key)
-    if (cached) return cached === 'none' ? null : JSON.parse(cached) as EsportsGameSnapshot
+    if (cached) return cached === NONE ? null : JSON.parse(cached) as EsportsGameSnapshot
 
     const result = await loadGameSnapshot(gameId, teamCodes)
     if (result.status === 'ok' && result.snapshot.frameState === 'finished') {
-        await writeJson(key, result.snapshot, IMMUTABLE_TTL_S)
+        await writeJson(redis, key, result.snapshot, IMMUTABLE_TTL_S)
         return result.snapshot
     }
-    if (result.status === 'empty') await redis.set(key, 'none', 'EX', MISSING_SNAPSHOT_TTL_S)
+    if (result.status === 'empty') await redis.set(key, NONE, 'EX', MISSING_SNAPSHOT_TTL_S)
     return result.status === 'ok' ? result.snapshot : null
 }
 
 async function withSnapshot(game: EsportsGame, teamCodes: Map<string, string>): Promise<EsportsGame> {
     if (game.state === 'inProgress') {
-        return { ...game, snapshot: await readJson<EsportsGameSnapshot>(ESPORTS_KEYS.liveSnapshot(game.id)) }
+        return { ...game, snapshot: await readJson<EsportsGameSnapshot>(redis, ESPORTS_KEYS.liveSnapshot(game.id)) }
     }
     if (game.state === 'completed') return { ...game, snapshot: await finishedSnapshot(game.id, teamCodes) }
     return game
 }
 
-export async function getEsportsMatch(matchId: string): Promise<EsportsMatch | null> {
-    const cacheKey = ESPORTS_KEYS.match(matchId)
-    const cached = await readJson<EsportsMatch>(cacheKey)
-    if (cached) return cached
+// Right after a series ends its last game can still lack final frames, or only have the
+// frames from shortly before the end; caching that for hours would freeze a mid-game
+// scoreboard as the result.
+export function isMissingFinalFrames(match: EsportsMatch) {
+    return match.games.some((game) => game.state === 'completed'
+        && (!game.snapshot || (game.snapshot.hasStats && game.snapshot.frameState !== 'finished')))
+}
 
+async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
+    const cacheKey = ESPORTS_KEYS.match(matchId)
     const [details, scheduled] = await Promise.all([fetchEventDetails(matchId), findScheduled(matchId)])
     if (details.status === 'error') throw new Error(`Esports feed unavailable: ${details.reason}`)
-    if (details.status !== 'ok') return null
 
-    const base = normalizeMatch(details.data, scheduled)
-    if (!base) return null
+    const base = details.status === 'ok' ? normalizeMatch(details.data, scheduled) : null
+    if (!base) {
+        await redis.set(cacheKey, NONE, 'EX', UNKNOWN_MATCH_TTL_S)
+        return null
+    }
 
     const teamCodes = new Map(base.teams.filter((team) => team.id).map((team) => [team.id!, team.code]))
     const games = await Promise.all(base.games.map((game) => withSnapshot(game, teamCodes)))
     const match = linkMatch({ ...base, games }, await getEntityIndex())
 
-    await writeJson(cacheKey, match, MATCH_TTL_S[match.state])
+    await writeJson(redis, cacheKey, match, isMissingFinalFrames(match) ? INCOMPLETE_TTL_S : MATCH_TTL_S[match.state])
     return match
 }
 
-export async function getEsportsTimeline(gameId: string): Promise<EsportsGoldPoint[]> {
-    const key = ESPORTS_KEYS.timeline(gameId)
-    const cached = await readJson<EsportsGoldPoint[]>(key)
-    if (cached) return cached
+export async function getEsportsMatch(matchId: string): Promise<EsportsMatch | null> {
+    const cached = await redis.get(ESPORTS_KEYS.match(matchId))
+    if (cached) return cached === NONE ? null : JSON.parse(cached) as EsportsMatch
+    return singleFlight(`match:${matchId}`, () => buildMatch(matchId))
+}
 
+async function buildTimeline(gameId: string): Promise<GoldTimeline> {
     const timeline = await loadGoldTimeline(gameId)
-    if (!timeline) return []
-    await writeJson(key, timeline, IMMUTABLE_TTL_S)
+    if (!timeline) return { points: [], complete: false }
+    await writeJson(redis, ESPORTS_KEYS.timeline(gameId), timeline, timeline.complete ? IMMUTABLE_TTL_S : INCOMPLETE_TTL_S)
     return timeline
 }
 
+export async function getEsportsTimeline(gameId: string): Promise<GoldTimeline> {
+    const cached = await readJson<GoldTimeline>(redis, ESPORTS_KEYS.timeline(gameId))
+    return cached ?? singleFlight(`timeline:${gameId}`, () => buildTimeline(gameId))
+}
+
 export async function getEsportsTournaments(): Promise<EsportsLeagueTournaments[]> {
-    return await readJson<EsportsLeagueTournaments[]>(ESPORTS_KEYS.catalog) ?? []
+    return await readJson<EsportsLeagueTournaments[]>(redis, ESPORTS_KEYS.catalog) ?? []
 }
 
 export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings | null> {

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils.ts'
 
 import type { EsportsHeaderTeamProps, EsportsMatchHeaderProps } from './esports.types.ts'
 
-function HeaderTeam({ align, isLoser, team }: EsportsHeaderTeamProps) {
+function HeaderTeam({ isLoser, align, team }: EsportsHeaderTeamProps) {
     if (!team) return <div />
     const placeholder = isPlaceholderTeam(team)
     const content = (
@@ -48,7 +48,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
             </div>
 
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:gap-8">
-                <HeaderTeam align="left" isLoser={isDone && home?.outcome === 'loss'} team={home} />
+                <HeaderTeam isLoser={isDone && home?.outcome === 'loss'} align="left" team={home} />
                 <div className="flex flex-col items-center gap-2">
                     {match.state === 'unstarted' ? (
                         <span className="text-lg font-black text-white/70 lg:text-2xl">VS</span>
@@ -70,7 +70,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                         </span>
                     )}
                 </div>
-                <HeaderTeam align="right" isLoser={isDone && away?.outcome === 'loss'} team={away} />
+                <HeaderTeam isLoser={isDone && away?.outcome === 'loss'} align="right" team={away} />
             </div>
 
             {match.startTime && (

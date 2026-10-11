@@ -38,8 +38,8 @@ export interface EsportsLiveCardTeamProps {
 }
 
 export interface EsportsHeaderTeamProps {
-    align: 'left' | 'right'
     isLoser: boolean
+    align: 'left' | 'right'
     team: EsportsEventTeam | undefined
 }
 
@@ -64,9 +64,9 @@ export interface EsportsScoreboardProps {
 }
 
 export interface EsportsSideTableProps {
-    side: 'blue' | 'red'
     hasStats: boolean
     isLive: boolean
+    side: 'blue' | 'red'
     team: EsportsEventTeam | undefined
     data: EsportsSide
 }

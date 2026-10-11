@@ -177,8 +177,9 @@ export function normalizeMatch(payload: RawEventDetailsResponse, scheduled: Espo
 
     // Event details carry no match state, start time or records, so the schedule entry
     // fills those in; without one the state is inferred from the games.
-    const teams = (match.teams ?? []).map((raw, index) => {
-        const fromSchedule = scheduled?.teams[index]
+    // Schedule teams carry no id, so they are paired by code rather than by position.
+    const teams = (match.teams ?? []).map((raw) => {
+        const fromSchedule = scheduled?.teams.find((team) => team.code === raw.code)
         return { ...normalizeEventTeam(raw), outcome: fromSchedule?.outcome ?? null, record: fromSchedule?.record ?? null }
     })
     const bestOf = match.strategy?.count ?? scheduled?.bestOf ?? 1

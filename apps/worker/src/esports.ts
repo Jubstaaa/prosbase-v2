@@ -12,6 +12,8 @@ import {
     fetchTournaments,
     loadGameSnapshot,
     normalizeTournaments,
+    readJson,
+    writeJson,
 } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
 import type { LiveGameRef } from '@prosbase/lolesports'
@@ -28,15 +30,6 @@ const LIVE_GAMES_TTL_S = 5 * 60
 const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const CATALOG_TTL_S = 7 * 24 * 60 * 60
 
-async function writeJson(key: string, value: unknown, ttlSeconds: number) {
-    await redis.set(key, JSON.stringify(value), 'EX', ttlSeconds)
-}
-
-async function readJson<T>(key: string): Promise<T | null> {
-    const raw = await redis.get(key)
-    return raw ? JSON.parse(raw) as T : null
-}
-
 async function findLiveGames(schedule: EsportsSchedule): Promise<LiveGameRef[]> {
     const refs = await Promise.all(schedule.live.map(async (event) => {
         const details = await fetchEventDetails(event.matchId)
@@ -50,33 +43,40 @@ async function findLiveGames(schedule: EsportsSchedule): Promise<LiveGameRef[]> 
     return refs.flat()
 }
 
+function reason(result: { status: string, reason?: string }) {
+    return result.reason ?? result.status
+}
+
+// Every source has to answer: a missing newer page would drop most upcoming matches and a
+// missing getLive would drop running ones, so a partial poll keeps the last good data.
 async function pollSchedule() {
     const [first, live] = await Promise.all([fetchSchedule(TRACKED_LEAGUE_IDS), fetchLive()])
-    if (first.status !== 'ok') {
-        console.warn(`[Esports:Schedule] schedule unavailable (${first.status === 'error' ? first.reason : first.status}), keeping last good data`)
+    if (first.status !== 'ok' || live.status !== 'ok') {
+        console.warn(`[Esports:Schedule] schedule ${reason(first)}, live ${reason(live)}; keeping last good data`)
         return
     }
 
     const newerToken = first.data.data?.schedule?.pages?.newer
     const newer = newerToken ? await fetchSchedule(TRACKED_LEAGUE_IDS, newerToken) : null
-    const schedule = buildSchedule([
-        first.data,
-        newer?.status === 'ok' ? newer.data : null,
-        live.status === 'ok' ? live.data : null,
-    ])
-    await writeJson(ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
+    if (newer && newer.status !== 'ok') {
+        console.warn(`[Esports:Schedule] newer page ${reason(newer)}; keeping last good data`)
+        return
+    }
+
+    const schedule = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
+    await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
 
     const liveGames = await findLiveGames(schedule)
-    await writeJson(ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
+    await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
     console.log(`[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`)
 }
 
 async function pollLiveGames() {
-    const liveGames = await readJson<LiveGameRef[]>(ESPORTS_KEYS.liveGames) ?? []
+    const liveGames = await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames) ?? []
     await Promise.all(liveGames.map(async (ref) => {
         const result = await loadGameSnapshot(ref.gameId, new Map(Object.entries(ref.teamCodes)))
         if (result.status === 'ok') {
-            await writeJson(ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
+            await writeJson(redis, ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
         } else if (result.status === 'error') {
             console.warn(`[Esports:Live] game ${ref.gameId}: ${result.reason}`)
         }
@@ -93,7 +93,7 @@ async function pollCatalog() {
         console.warn(`[Esports:Catalog] only ${catalog.length}/${TRACKED_LEAGUES.length} leagues answered, keeping last good data`)
         return
     }
-    await writeJson(ESPORTS_KEYS.catalog, catalog, CATALOG_TTL_S)
+    await writeJson(redis, ESPORTS_KEYS.catalog, catalog, CATALOG_TTL_S)
     console.log(`[Esports:Catalog] ${catalog.length} leagues`)
 }
 

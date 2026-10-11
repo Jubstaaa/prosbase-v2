@@ -1,9 +1,9 @@
 import { Link } from 'react-router-dom'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
-import { cn, getPlayerImage } from '@/lib/utils.ts'
+import { cn, formatNumber, getPlayerImage } from '@/lib/utils.ts'
 
-import { compactGold, percent } from './esports.utils.ts'
+import { percent } from './esports.utils.ts'
 import type { EsportsPlayerNameProps, EsportsSideTableProps } from './esports.types.ts'
 
 function PlayerName({ player }: EsportsPlayerNameProps) {
@@ -24,7 +24,7 @@ function PlayerName({ player }: EsportsPlayerNameProps) {
     )
 }
 
-export function EsportsSideTable({ side, hasStats, isLive, team, data }: EsportsSideTableProps) {
+export function EsportsSideTable({ hasStats, isLive, side, team, data }: EsportsSideTableProps) {
     const isBlue = side === 'blue'
 
     return (
@@ -98,13 +98,13 @@ export function EsportsSideTable({ side, hasStats, isLive, team, data }: Esports
                                         {player.assists}
                                     </span>
                                     <span className="hidden text-center text-sm font-semibold tabular-nums text-white/70 lg:block">{player.cs}</span>
-                                    <span className="hidden text-center text-sm font-semibold tabular-nums text-yellow-400/80 lg:block">{compactGold(player.gold)}</span>
+                                    <span className="hidden text-center text-sm font-semibold tabular-nums text-yellow-400/80 lg:block">{formatNumber(player.gold)}</span>
                                     <div className="col-span-2 flex items-center gap-1 lg:col-span-1">
                                         {player.items.slice(0, 7).map((item, index) => (
                                             <img key={`${item}-${index}`} src={itemIcon(item)} alt="" className="h-6 w-6 rounded-md" />
                                         ))}
                                         <span className="ml-auto text-[11px] font-semibold tabular-nums text-white/40 lg:hidden">
-                                            {player.cs} CS · {compactGold(player.gold)}
+                                            {player.cs} CS · {formatNumber(player.gold)}
                                         </span>
                                     </div>
                                 </>

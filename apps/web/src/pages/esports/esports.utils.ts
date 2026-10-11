@@ -1,4 +1,5 @@
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent, EsportsMatch } from '@prosbase/types'
+import { LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS } from './esports.constants.ts'
 import type { EsportsDayGroup } from './esports.types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -27,11 +28,17 @@ export function groupByDay(events: EsportsEvent[], now = new Date()): EsportsDay
     return [...groups.values()]
 }
 
-export function compactGold(gold: number) {
-    return gold >= 1000 ? `${(gold / 1000).toFixed(1)}k` : String(gold)
-}
-
 export function percent(value: number | null) {
     if (value === null) return null
     return `${Math.round(value <= 1 ? value * 100 : value)}%`
+}
+
+// A live match refreshes fast. An upcoming one, or a finished one still waiting for its
+// final frames, refreshes slowly so the page moves on without a reload.
+export function matchRefetchInterval(match: EsportsMatch | undefined) {
+    if (!match) return false
+    if (match.state === 'inProgress') return LIVE_MATCH_REFETCH_MS
+    if (match.state === 'unstarted') return PENDING_MATCH_REFETCH_MS
+    const awaitingFinal = match.games.some((game) => game.state === 'completed' && game.snapshot?.frameState !== 'finished' && game.snapshot?.hasStats !== false)
+    return awaitingFinal ? PENDING_MATCH_REFETCH_MS : false
 }
