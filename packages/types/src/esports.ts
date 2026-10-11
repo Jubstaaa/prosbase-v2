@@ -44,6 +44,7 @@ export interface EsportsEvent {
 }
 
 export interface EsportsSchedule {
+    leagues: EsportsLeagueRef[]
     live: EsportsEvent[]
     upcoming: EsportsEvent[]
     recent: EsportsEvent[]

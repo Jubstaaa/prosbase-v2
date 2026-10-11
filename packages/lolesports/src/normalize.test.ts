@@ -38,6 +38,11 @@ describe('buildSchedule', () => {
         expect([...merged.live, ...merged.upcoming].filter((event) => event.matchId === staleId).map((event) => event.state)).toEqual(['inProgress'])
     })
 
+    test('lists the leagues present, in display order', () => {
+        expect(board.leagues.map((league) => league.slug)[0]).toBe('worlds')
+        expect(new Set(board.leagues.map((league) => league.slug)).size).toBe(board.leagues.length)
+    })
+
     test('drops untracked leagues and non-match events', () => {
         const merged = buildSchedule([{ data: { schedule: { events: [
             { type: 'show', startTime: '2026-10-11T10:00:00Z', league: { slug: 'worlds' } },

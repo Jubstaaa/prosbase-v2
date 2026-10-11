@@ -11,7 +11,7 @@ import type {
     EsportsStandings,
     EsportsTeamRef,
 } from '@prosbase/types'
-import { TRACKED_LEAGUES, trackedLeague } from './leagues.ts'
+import { TRACKED_LEAGUES, leagueRank, trackedLeague } from './leagues.ts'
 import type {
     RawEventDetailsResponse,
     RawEventTeam,
@@ -140,8 +140,10 @@ export function buildSchedule(payloads: (RawScheduleResponse | null)[], now = ne
     }
 
     const events = [...byMatch.values()]
+    const leagues = new Map(events.map((event) => [event.league.slug, event.league]))
     const byStart = (a: EsportsEvent, b: EsportsEvent) => a.startTime.localeCompare(b.startTime)
     return {
+        leagues: [...leagues.values()].sort((a, b) => leagueRank(a.slug) - leagueRank(b.slug)),
         live: events.filter((event) => event.state === 'inProgress').sort(byStart),
         upcoming: events.filter((event) => event.state === 'unstarted').sort(byStart),
         recent: events.filter((event) => event.state === 'completed').sort((a, b) => byStart(b, a)),
