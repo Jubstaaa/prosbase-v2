@@ -173,7 +173,14 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
         Promise.all(base.games.map((game) => withSnapshot(game, teamCodes))),
         getWinWeights(),
     ])
-    const games = withSnapshots.map((game) => ({ ...game, snapshot: withWinProbability(game.snapshot, weights) }))
+    // Event details can list default sides before the draft settles them; the live feed's
+    // rosters are the truth, so its team ids win and each lineup sits under its own team.
+    const games = withSnapshots.map((game) => ({
+        ...game,
+        blueTeamId: game.snapshot?.blue.teamId || game.blueTeamId,
+        redTeamId: game.snapshot?.red.teamId || game.redTeamId,
+        snapshot: withWinProbability(game.snapshot, weights),
+    }))
     const match = linkMatch({ ...base, games }, await getEntityIndex())
 
     await writeJson(redis, cacheKey, match, isMissingFinalFrames(match) ? INCOMPLETE_TTL_S : MATCH_TTL_S[match.state])
