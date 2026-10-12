@@ -84,6 +84,11 @@ export interface EsportsObjectivesProps {
     red: EsportsSide
 }
 
+export interface EsportsDragonIconProps {
+    dragon: string
+    className: string
+}
+
 export interface EsportsGoldChartProps {
     isBlueLeft: boolean
     blueCode: string

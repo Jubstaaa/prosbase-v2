@@ -15,14 +15,17 @@ export const ESPORTS_TABS: EsportsTabOption[] = [
 
 export const DRAGON_LABELS: Record<string, string> = {
     infernal: 'Infernal',
-    fire: 'Infernal',
     mountain: 'Mountain',
-    earth: 'Mountain',
     ocean: 'Ocean',
-    water: 'Ocean',
     cloud: 'Cloud',
-    air: 'Cloud',
     hextech: 'Hextech',
     chemtech: 'Chemtech',
     elder: 'Elder',
+}
+
+export const DRAGON_ALIASES: Record<string, string> = {
+    fire: 'infernal',
+    earth: 'mountain',
+    water: 'ocean',
+    air: 'cloud',
 }
