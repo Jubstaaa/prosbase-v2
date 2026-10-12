@@ -1,56 +1,12 @@
-import { useMemo, useState } from 'react'
+import { Suspense, lazy, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
-import type { EsportsChartMode, EsportsGoldChartProps, EsportsLeadChartPlotProps } from './esports.types.ts'
+import type { EsportsChartMode, EsportsGoldChartProps } from './esports.types.ts'
 
-const WIDTH = 600
-const HEIGHT = 180
-
-// Shapes stretch with the card while every label is HTML on top, so text keeps its size
-// on any screen width instead of scaling with the SVG.
-function LeadChartPlot({ isBlueTop, maxAbs, bottomLabel, topLabel, values }: EsportsLeadChartPlotProps) {
-    const chart = useMemo(() => {
-        const lastMinute = values.at(-1)?.minute ?? 1
-        const x = (minute: number) => (minute / lastMinute) * WIDTH
-        const y = (lead: number) => HEIGHT / 2 - (lead / maxAbs) * (HEIGHT / 2)
-        const line = values.map((point, index) => `${index === 0 ? 'M' : 'L'}${x(point.minute).toFixed(1)},${y(point.value).toFixed(1)}`).join(' ')
-        const area = `${line} L${x(lastMinute).toFixed(1)},${HEIGHT / 2} L0,${HEIGHT / 2} Z`
-        const ticks = Array.from({ length: Math.floor(lastMinute / 10) + 1 }, (_, i) => i * 10)
-        return { line, area, ticks, lastMinute }
-    }, [values, maxAbs])
-
-    return (
-        <div className="flex flex-col gap-2">
-            <div className="relative h-44">
-                <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} preserveAspectRatio="none" className="h-full w-full" role="img" aria-label={`Lead over time, ${topLabel.split(' ')[0]} above the line and ${bottomLabel.split(' ')[0]} below`}>
-                    <defs>
-                        <clipPath id="esports-gold-above">
-                            <rect x="0" y="0" width={WIDTH} height={HEIGHT / 2} />
-                        </clipPath>
-                        <clipPath id="esports-gold-below">
-                            <rect x="0" y={HEIGHT / 2} width={WIDTH} height={HEIGHT / 2} />
-                        </clipPath>
-                    </defs>
-                    <line x1="0" x2={WIDTH} y1={HEIGHT / 2} y2={HEIGHT / 2} className="stroke-white/10" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
-                    <path d={chart.area} clipPath="url(#esports-gold-above)" className={isBlueTop ? 'fill-pb-blue/25' : 'fill-pb-red/25'} />
-                    <path d={chart.area} clipPath="url(#esports-gold-below)" className={isBlueTop ? 'fill-pb-red/25' : 'fill-pb-blue/25'} />
-                    <path d={chart.line} fill="none" className="stroke-white/70" strokeWidth={2} strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
-                </svg>
-                <span className={cn('absolute left-2 top-1 text-[11px] font-bold', isBlueTop ? 'text-blue-300' : 'text-red-300')}>{topLabel}</span>
-                <span className={cn('absolute bottom-1 left-2 text-[11px] font-bold', isBlueTop ? 'text-red-300' : 'text-blue-300')}>{bottomLabel}</span>
-            </div>
-            <div className="relative h-4 text-[11px] font-semibold text-white/30">
-                {chart.ticks.map((minute) => (
-                    <span key={minute} className="absolute -translate-x-1/2 first:translate-x-0" style={{ left: `${(minute / chart.lastMinute) * 100}%` }}>
-                        {minute}m
-                    </span>
-                ))}
-            </div>
-        </div>
-    )
-}
+// Recharts only loads once a finished game's chart is actually shown.
+const EsportsLeadChart = lazy(() => import('./esports-lead-chart.tsx').then((m) => ({ default: m.EsportsLeadChart })))
 
 const CHART_MODES: { id: EsportsChartMode, label: string }[] = [
     { id: 'gold', label: 'Gold lead' },
@@ -77,17 +33,21 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
         if (showWin) {
             return {
                 maxAbs: 50,
+                topCode,
+                bottomCode,
                 topLabel: `${topCode} 100%`,
                 bottomLabel: `${bottomCode} 100%`,
-                values: points.map((point) => ({ minute: point.minute, value: sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100 })),
+                values: points.map((point) => ({ minute: point.minute, value: sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100, point })),
             }
         }
         const maxLead = Math.max(1000, ...points.map((point) => Math.abs(point.blue - point.red)))
         return {
             maxAbs: maxLead,
+            topCode,
+            bottomCode,
             topLabel: `${topCode} +${formatNumber(maxLead)}`,
             bottomLabel: `${bottomCode} +${formatNumber(maxLead)}`,
-            values: points.map((point) => ({ minute: point.minute, value: sign * (point.blue - point.red) })),
+            values: points.map((point) => ({ minute: point.minute, value: sign * (point.blue - point.red), point })),
         }
     }, [points, showWin, isBlueLeft, blueCode, redCode])
 
@@ -119,7 +79,18 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
                     </div>
                 )}
             </div>
-            <LeadChartPlot isBlueTop={isBlueLeft} maxAbs={plot.maxAbs} bottomLabel={plot.bottomLabel} topLabel={plot.topLabel} values={plot.values} />
+            <Suspense fallback={<div className="h-50 animate-pulse rounded-xl bg-pb-graydark/60" />}>
+                <EsportsLeadChart
+                    isBlueTop={isBlueLeft}
+                    mode={showWin ? 'win' : 'gold'}
+                    maxAbs={plot.maxAbs}
+                    bottomCode={plot.bottomCode}
+                    topCode={plot.topCode}
+                    bottomLabel={plot.bottomLabel}
+                    topLabel={plot.topLabel}
+                    values={plot.values}
+                />
+            </Suspense>
         </div>
     )
 }

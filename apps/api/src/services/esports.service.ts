@@ -204,7 +204,16 @@ async function recordedTimeline(gameId: string, weights: WinWeights | null): Pro
         points: frames.map((frame) => {
             const blue = { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons }
             const red = { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons }
-            return { minute: frame.minute, blue: frame.blueGold, red: frame.redGold, ...(weights ? { blueWinProbability: blueWinProbability(weights, blue, red) } : {}) }
+            return {
+                minute: frame.minute,
+                blue: frame.blueGold,
+                red: frame.redGold,
+                ...(weights ? { blueWinProbability: blueWinProbability(weights, blue, red) } : {}),
+                stats: {
+                    blue: { kills: frame.blueKills, towers: frame.blueTowers, dragons: frame.blueDragons.length },
+                    red: { kills: frame.redKills, towers: frame.redTowers, dragons: frame.redDragons.length },
+                },
+            }
         }),
     }
 }

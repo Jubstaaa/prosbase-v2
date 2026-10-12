@@ -121,11 +121,18 @@ export interface EsportsMatch {
     updatedAt: string
 }
 
+export interface EsportsMinuteStats {
+    kills: number
+    towers: number
+    dragons: number
+}
+
 export interface EsportsGoldPoint {
     minute: number
     blue: number
     red: number
     blueWinProbability?: number
+    stats?: { blue: EsportsMinuteStats, red: EsportsMinuteStats }
 }
 
 export interface EsportsStandingRow {
