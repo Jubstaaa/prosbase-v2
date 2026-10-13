@@ -1,6 +1,7 @@
 export * from './client.ts'
 export * from './endpoints.ts'
 export * from './entity-index.ts'
+export * from './game-events.ts'
 export * from './keys.ts'
 export * from './leagues.ts'
 export * from './live-frame.ts'

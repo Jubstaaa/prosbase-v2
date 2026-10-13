@@ -20,6 +20,7 @@ import {
 import type { EntityIndex, GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
 import type {
     EsportsGame,
+    EsportsGameEvent,
     EsportsGameSnapshot,
     EsportsLeagueTournaments,
     EsportsMatch,
@@ -142,11 +143,14 @@ async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>):
 }
 
 async function withSnapshot(game: EsportsGame, teamCodes: Map<string, string>): Promise<EsportsGame> {
-    if (game.state === 'inProgress') {
-        return { ...game, snapshot: await readJson<EsportsGameSnapshot>(redis, ESPORTS_KEYS.liveSnapshot(game.id)) }
-    }
-    if (game.state === 'completed') return { ...game, snapshot: await finishedSnapshot(game.id, teamCodes) }
-    return game
+    if (game.state === 'unstarted') return game
+    const [snapshot, events] = await Promise.all([
+        game.state === 'inProgress'
+            ? readJson<EsportsGameSnapshot>(redis, ESPORTS_KEYS.liveSnapshot(game.id))
+            : finishedSnapshot(game.id, teamCodes),
+        readJson<EsportsGameEvent[]>(redis, ESPORTS_KEYS.events(game.id)),
+    ])
+    return { ...game, snapshot, events: events ?? [] }
 }
 
 // Right after a series ends its last game can still lack final frames, or only have the

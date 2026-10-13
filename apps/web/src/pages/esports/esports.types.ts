@@ -1,7 +1,9 @@
 import type {
     EsportsEvent,
+    EsportsEventPlayer,
     EsportsEventTeam,
     EsportsGame,
+    EsportsGameEvent,
     EsportsGoldPoint,
     EsportsLeagueRef,
     EsportsMatch,
@@ -123,30 +125,28 @@ export interface EsportsLeadTooltipProps {
     value: EsportsLeadValue
 }
 
-export interface ObjectiveCounts {
-    baron: number
-    dragon: number
-    inhibitor: number
-    tower: number
-    kill: number
-}
-
-export type EsportsAnnouncedEvent = 'firstBlood' | 'kill' | 'tower' | 'inhibitor' | 'dragon' | 'baron'
-
-export interface EsportsAnnouncement {
-    id: number
-    event: EsportsAnnouncedEvent
-    side: 'blue' | 'red'
+export interface EsportsSeenEvents {
+    gameId: string
+    lastId: number
 }
 
 export interface EsportsAnnouncementBannerProps {
-    announcement: EsportsAnnouncement | null
     blueCode: string
     redCode: string
+    announcement: EsportsGameEvent | null
 }
 
-export interface ChimeState {
-    gameId: string
-    blue: ObjectiveCounts
-    red: ObjectiveCounts
+export interface EsportsEventLogProps {
+    blueCode: string
+    redCode: string
+    events: EsportsGameEvent[]
+}
+
+export interface EsportsEventPlayersProps {
+    players: EsportsEventPlayer[]
+    className: string
+}
+
+export interface EsportsEventIconProps {
+    event: EsportsGameEvent
 }
