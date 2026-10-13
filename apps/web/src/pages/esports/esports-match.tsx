@@ -7,11 +7,12 @@ import { Loading } from '@/components/loading.tsx'
 import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { api } from '@/lib/api.ts'
 
+import { EsportsAnnouncementBanner } from './esports-announcement.tsx'
 import { EsportsGameTabs } from './esports-game-tabs.tsx'
 import { EsportsMatchHeader } from './esports-match-header.tsx'
 import { EsportsMediaLinks } from './esports-media-links.tsx'
 import { EsportsScoreboard } from './esports-scoreboard.tsx'
-import { useEventChime } from './esports.hooks.ts'
+import { useLiveAnnouncement } from './esports.hooks.ts'
 import { matchRefetchInterval } from './esports.utils.ts'
 
 export function EsportsMatchPage() {
@@ -41,10 +42,12 @@ export function EsportsMatchPage() {
 
     const handleSelectGame = useCallback((gameId: string) => setSelectedGameId(gameId), [])
 
-    useEventChime(selectedGame, sound && !hideScores)
+    const announcement = useLiveAnnouncement(selectedGame, !hideScores, sound)
 
     if (isLoading) return <Loading />
     if (isError || !match) return <ErrorMessage message="Match not found" />
+
+    const teamCode = (teamId: string | null | undefined, fallback: string) => match.teams.find((team) => team.id === teamId)?.code ?? fallback
 
     return (
         <div className="flex flex-col gap-5">
@@ -62,6 +65,12 @@ export function EsportsMatchPage() {
             <EsportsGameTabs selectedId={selectedGame?.id ?? null} games={match.games} onSelect={handleSelectGame} />
 
             {selectedGame && <EsportsScoreboard game={selectedGame} teams={match.teams} />}
+
+            <EsportsAnnouncementBanner
+                announcement={announcement}
+                blueCode={teamCode(selectedGame?.blueTeamId, 'Blue')}
+                redCode={teamCode(selectedGame?.redTeamId, 'Red')}
+            />
 
             {selectedGame && <EsportsMediaLinks title="Replay" media={selectedGame.vods} />}
         </div>

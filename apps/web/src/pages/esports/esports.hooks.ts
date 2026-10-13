@@ -1,38 +1,62 @@
-import { useEffect, useRef } from 'react'
-import { playChime } from '@/lib/esports.ts'
-import type { EsportsGame } from '@prosbase/types'
-import type { ChimeState, ObjectiveCounts } from './esports.types.ts'
+import { useEffect, useRef, useState } from 'react'
+import { playSound } from '@/lib/esports.ts'
+import type { EsportsGame, EsportsSide } from '@prosbase/types'
+import type { ChimeState, EsportsAnnouncement, ObjectiveCounts } from './esports.types.ts'
 
-const CHIMES = { baron: 196, dragon: 523, tower: 392, kill: 660 }
+// The in-game spectator announcer, one line per objective and side.
+const EVENTS = ['baron', 'dragon', 'inhibitor', 'tower', 'kill'] as const
 
-function objectiveCounts(game: EsportsGame): ObjectiveCounts | null {
-    const snapshot = game.snapshot
-    if (!snapshot?.hasStats) return null
-    return {
-        baron: snapshot.blue.barons + snapshot.red.barons,
-        dragon: snapshot.blue.dragons.length + snapshot.red.dragons.length,
-        tower: snapshot.blue.towers + snapshot.red.towers,
-        kill: snapshot.blue.kills + snapshot.red.kills,
-    }
+function sideCounts(side: EsportsSide): ObjectiveCounts {
+    return { baron: side.barons, dragon: side.dragons.length, inhibitor: side.inhibitors, tower: side.towers, kill: side.kills }
 }
 
-// One chime per refresh for the biggest thing that happened since the last one, so a
-// teamfight with a baron does not stack four sounds on top of each other.
-export function useEventChime(game: EsportsGame | null, enabled: boolean) {
+const ANNOUNCEMENT_MS = 5000
+
+function detectEvent(last: ChimeState, next: ChimeState): Omit<EsportsAnnouncement, 'id'> | null {
+    for (const event of EVENTS) {
+        const side = (['blue', 'red'] as const).find((key) => next[key][event] > last[key][event])
+        if (!side) continue
+        return { event: event === 'kill' && last.blue.kill + last.red.kill === 0 ? 'firstBlood' : event, side }
+    }
+    return null
+}
+
+function soundFile({ event, side }: Omit<EsportsAnnouncement, 'id'>) {
+    if (event === 'firstBlood') return 'first-blood'
+    if (event === 'kill') return 'kill'
+    return `${event}-${side}`
+}
+
+// The biggest thing that happened since the last refresh, announced once with the in-game
+// spectator line, so a teamfight with a baron does not stack four lines on top of each other.
+export function useLiveAnnouncement(game: EsportsGame | null, isEnabled: boolean, isSoundOn: boolean) {
     const previous = useRef<ChimeState | null>(null)
 
+    const [announcement, setAnnouncement] = useState<EsportsAnnouncement | null>(null)
+
     useEffect(() => {
-        const counts = game && game.state === 'inProgress' ? objectiveCounts(game) : null
-        if (!game || !counts) {
+        const snapshot = game?.state === 'inProgress' && game.snapshot?.hasStats ? game.snapshot : null
+        if (!game || !snapshot) {
             previous.current = null
             return
         }
 
         const last = previous.current
-        previous.current = { gameId: game.id, counts }
-        if (!enabled || !last || last.gameId !== game.id) return
+        const next = { gameId: game.id, blue: sideCounts(snapshot.blue), red: sideCounts(snapshot.red) }
+        previous.current = next
+        if (!isEnabled || !last || last.gameId !== game.id) return
 
-        const event = (['baron', 'dragon', 'tower', 'kill'] as const).find((key) => counts[key] > last.counts[key])
-        if (event) playChime(CHIMES[event])
-    }, [game, enabled])
+        const detected = detectEvent(last, next)
+        if (!detected) return
+        setAnnouncement({ ...detected, id: Date.now() })
+        if (isSoundOn) void playSound(`/sounds/esports/${soundFile(detected)}.mp3`)
+    }, [game, isEnabled, isSoundOn])
+
+    useEffect(() => {
+        if (!announcement) return
+        const timer = setTimeout(() => setAnnouncement(null), ANNOUNCEMENT_MS)
+        return () => clearTimeout(timer)
+    }, [announcement])
+
+    return announcement
 }

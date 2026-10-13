@@ -36,23 +36,29 @@ export function involvesTeam(teams: EsportsTeamRef[], keys: string[]) {
 }
 
 let audio: AudioContext | null = null
+const sounds = new Map<string, Promise<AudioBuffer>>()
 
 // Browsers only start audio from a user gesture, so the context is created when sound is
-// switched on and reused for every chime after that.
+// switched on and reused for every sound after that.
 export function unlockAudio() {
     audio ??= new AudioContext()
     void audio.resume()
 }
 
-export function playChime(frequency: number) {
+export async function playSound(url: string) {
     if (!audio || audio.state !== 'running') return
-    const oscillator = audio.createOscillator()
-    const gain = audio.createGain()
-    oscillator.type = 'triangle'
-    oscillator.frequency.value = frequency
-    gain.gain.setValueAtTime(0.05, audio.currentTime)
-    gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.25)
-    oscillator.connect(gain).connect(audio.destination)
-    oscillator.start()
-    oscillator.stop(audio.currentTime + 0.26)
+    const context = audio
+    if (!sounds.has(url)) {
+        const loading = fetch(url).then((res) => res.arrayBuffer()).then((data) => context.decodeAudioData(data))
+        loading.catch(() => sounds.delete(url))
+        sounds.set(url, loading)
+    }
+    try {
+        const source = context.createBufferSource()
+        source.buffer = await sounds.get(url)!
+        source.connect(context.destination)
+        source.start()
+    } catch {
+        // A sound that fails to load is skipped; the scoreboard itself is unaffected.
+    }
 }

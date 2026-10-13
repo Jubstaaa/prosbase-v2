@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react'
 import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { unlockAudio } from '@/lib/esports.ts'
@@ -17,6 +17,17 @@ export function EsportsPreferences({ showSound = false }: EsportsPreferencesProp
         if (!sound) unlockAudio()
         setSound(!sound)
     }, [sound, setSound])
+
+    // Sound saved as on from an earlier visit still needs a gesture on this page to start.
+    useEffect(() => {
+        if (!showSound || !sound) return
+        window.addEventListener('pointerdown', unlockAudio, { once: true })
+        window.addEventListener('keydown', unlockAudio, { once: true })
+        return () => {
+            window.removeEventListener('pointerdown', unlockAudio)
+            window.removeEventListener('keydown', unlockAudio)
+        }
+    }, [showSound, sound])
 
     return (
         <div className="flex items-center gap-2">

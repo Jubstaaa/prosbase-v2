@@ -126,11 +126,27 @@ export interface EsportsLeadTooltipProps {
 export interface ObjectiveCounts {
     baron: number
     dragon: number
+    inhibitor: number
     tower: number
     kill: number
 }
 
+export type EsportsAnnouncedEvent = 'firstBlood' | 'kill' | 'tower' | 'inhibitor' | 'dragon' | 'baron'
+
+export interface EsportsAnnouncement {
+    id: number
+    event: EsportsAnnouncedEvent
+    side: 'blue' | 'red'
+}
+
+export interface EsportsAnnouncementBannerProps {
+    announcement: EsportsAnnouncement | null
+    blueCode: string
+    redCode: string
+}
+
 export interface ChimeState {
     gameId: string
-    counts: ObjectiveCounts
+    blue: ObjectiveCounts
+    red: ObjectiveCounts
 }
