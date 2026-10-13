@@ -35,30 +35,23 @@ export function involvesTeam(teams: EsportsTeamRef[], keys: string[]) {
     return teams.some((team) => keys.includes(teamKey(team)))
 }
 
-let audio: AudioContext | null = null
-const sounds = new Map<string, Promise<AudioBuffer>>()
+// An empty, silent WAV clip, played once inside the gesture that switches sound on.
+const SILENCE = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA='
+let player: HTMLAudioElement | null = null
 
-// Browsers only start audio from a user gesture, so the context is created when sound is
-// switched on and reused for every sound after that.
+// Browsers only let audio start from a user gesture, and Safari only for an element that has
+// already played inside one, so a single element is primed then and reused for every sound.
+// A plain element also plays files from the storage CDN without needing CORS.
 export function unlockAudio() {
-    audio ??= new AudioContext()
-    void audio.resume()
+    if (player) return
+    player = new Audio(SILENCE)
+    player.play().catch(() => {
+        player = null
+    })
 }
 
-export async function playSound(url: string) {
-    if (!audio || audio.state !== 'running') return
-    const context = audio
-    if (!sounds.has(url)) {
-        const loading = fetch(url).then((res) => res.arrayBuffer()).then((data) => context.decodeAudioData(data))
-        loading.catch(() => sounds.delete(url))
-        sounds.set(url, loading)
-    }
-    try {
-        const source = context.createBufferSource()
-        source.buffer = await sounds.get(url)!
-        source.connect(context.destination)
-        source.start()
-    } catch {
-        // A sound that fails to load is skipped; the scoreboard itself is unaffected.
-    }
+export function playSound(url: string) {
+    if (!player) return
+    player.src = url
+    player.play().catch(() => {})
 }

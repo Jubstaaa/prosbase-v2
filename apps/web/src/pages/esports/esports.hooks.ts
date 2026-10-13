@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSound } from '@/lib/esports.ts'
 import type { EsportsGame, EsportsSide } from '@prosbase/types'
+import { ESPORTS_SOUNDS_URL } from './esports.constants.ts'
 import type { ChimeState, EsportsAnnouncement, ObjectiveCounts } from './esports.types.ts'
 
 // The in-game spectator announcer, one line per objective and side.
@@ -49,7 +50,7 @@ export function useLiveAnnouncement(game: EsportsGame | null, isEnabled: boolean
         const detected = detectEvent(last, next)
         if (!detected) return
         setAnnouncement({ ...detected, id: Date.now() })
-        if (isSoundOn) void playSound(`/sounds/esports/${soundFile(detected)}.mp3`)
+        if (isSoundOn) playSound(`${ESPORTS_SOUNDS_URL}/${soundFile(detected)}.mp3`)
     }, [game, isEnabled, isSoundOn])
 
     useEffect(() => {
