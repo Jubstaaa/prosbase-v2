@@ -1,0 +1,73 @@
+import { Link } from 'react-router-dom'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
+import { kickoffDay, kickoffTime } from '@/lib/esports.ts'
+import { cn } from '@/lib/utils.ts'
+import { EsportsTeamLabel } from './esports-team-label.tsx'
+import { LivePulse } from './live-pulse.tsx'
+import type { EsportsMatchRowProps } from './esports.types.ts'
+
+export function EsportsMatchRow({ showDate = false, showLeague = true, event }: EsportsMatchRowProps) {
+    const { hideScores } = useEsportsPrefs()
+
+    const isLive = event.state === 'inProgress'
+    const isDone = event.state === 'completed'
+
+    return (
+        <Link
+            to={`/esports/match/${event.matchId}`}
+            className={cn(
+                'grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3 px-4 py-3 transition-colors hover:bg-white/[0.03] lg:px-6',
+                showLeague && 'sm:grid-cols-[6rem_minmax(0,1fr)_10rem]',
+            )}
+        >
+            <div className="flex flex-col gap-0.5 text-xs font-semibold">
+                {isLive ? (
+                    <span className="flex items-center gap-1.5 font-black uppercase tracking-wider text-red-400">
+                        <LivePulse className="h-3 w-3" />
+                        Live
+                    </span>
+                ) : (
+                    <span className={cn(isDone ? 'text-white/30' : 'text-white/70')}>
+                        {isDone ? 'Final' : kickoffTime(event.startTime)}
+                    </span>
+                )}
+                <span className="text-white/25">
+                    {showDate && !isLive ? `${kickoffDay(event.startTime)} · ` : ''}Bo{event.bestOf}
+                </span>
+            </div>
+
+            <div className="flex min-w-0 flex-col gap-1.5">
+                {event.teams.map((team, index) => {
+                    const isLoser = isDone && !hideScores && team.outcome === 'loss'
+                    return (
+                        <div key={`${team.code}-${index}`} className="flex items-center justify-between gap-3">
+                            <EsportsTeamLabel showName team={team} className={cn(isLoser && 'opacity-40')} />
+                            <span className="flex shrink-0 items-center gap-3 tabular-nums">
+                                {team.record && !hideScores && (
+                                    <span className="hidden text-[11px] font-semibold text-white/30 sm:inline">
+                                        {team.record.wins}–{team.record.losses}
+                                    </span>
+                                )}
+                                {event.state !== 'unstarted' && (
+                                    <span className={cn('w-3 text-right text-sm font-black', isLoser ? 'text-white/30' : 'text-white')}>
+                                        {hideScores ? '•' : team.gameWins}
+                                    </span>
+                                )}
+                            </span>
+                        </div>
+                    )
+                })}
+            </div>
+
+            {showLeague && <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
+                <span className="flex items-center gap-1.5 text-xs font-bold text-white/70">
+                    {event.league.image && (
+                        <img referrerPolicy="no-referrer" src={event.league.image} alt="" className="h-4 w-4 object-contain" />
+                    )}
+                    {event.league.name}
+                </span>
+                {event.blockName && <span className="truncate text-[11px] text-white/30">{event.blockName}</span>}
+            </div>}
+        </Link>
+    )
+}

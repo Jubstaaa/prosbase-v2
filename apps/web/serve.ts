@@ -21,6 +21,7 @@ const indexHtml = await Bun.file(`${import.meta.dir}/dist/index.html`).text()
 const staleMeta = new Map<string, RouteMeta>()
 
 const SHELL_NAV = [
+    { label: 'Esports', href: '/esports' },
     { label: 'Pro Builds', href: '/probuilds' },
     { label: 'Pro Players', href: '/pros' },
     { label: 'Teams', href: '/teams' },

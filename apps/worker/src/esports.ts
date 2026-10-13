@@ -1,0 +1,183 @@
+// Esports worker: polls the lolesports feeds and publishes normalized data to Redis for
+// the API. It runs as its own process so this unofficial, traffic-independent polling
+// stays apart from the Riot API workers, and it needs no database.
+import {
+    ESPORTS_KEYS,
+    TRACKED_LEAGUES,
+    TRACKED_LEAGUE_IDS,
+    buildSchedule,
+    fetchEventDetails,
+    fetchLive,
+    fetchSchedule,
+    fetchTournaments,
+    fetchLatestWindow,
+    fetchWindow,
+    loadGameSnapshot,
+    normalizeTournaments,
+    readJson,
+    writeJson,
+} from '@prosbase/lolesports'
+import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
+import type { LiveGameRef } from '@prosbase/lolesports'
+import { announceLiveMatches } from './esports-discord.ts'
+import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
+import { redis } from './redis.ts'
+
+const SCHEDULE_INTERVAL_MS = 60_000
+const LIVE_INTERVAL_MS = 10_000
+const CATALOG_INTERVAL_MS = 6 * 60 * 60_000
+const RECORD_INTERVAL_MS = 10 * 60_000
+const RETRAIN_CHECK_MS = 24 * 60 * 60_000
+const RECORD_GAMES_PER_RUN = 6
+const STARTED_LOOKBACK_MS = 12 * 60 * 60_000
+// Recording writes to Postgres; review environments read production data and must not.
+const RECORDING_ENABLED = process.env.ESPORTS_RECORD !== 'false'
+
+// TTLs outlive several missed runs on purpose: a failed poll keeps serving the last good
+// data instead of overwriting it with nothing, and only a long outage lets it expire.
+const SCHEDULE_TTL_S = 60 * 60
+const LIVE_GAMES_TTL_S = 5 * 60
+const LIVE_SNAPSHOT_TTL_S = 3 * 60
+const CATALOG_TTL_S = 7 * 24 * 60 * 60
+
+// Whether the feed already carries a game that is still running. With stats switched off
+// only the game's first window answers, which is enough to know it has begun.
+async function isRunningInFeed(gameId: string) {
+    const window = await fetchLatestWindow(gameId)
+    if (window.status === 'disabled') return (await fetchWindow(gameId)).status === 'ok'
+    const last = window.status === 'ok' ? window.data.frames?.at(-1) : undefined
+    return !!last && last.gameState !== 'finished'
+}
+
+// Riot's schedule can call a match "unstarted" well into its first game, so a match past
+// its start time has its unplayed games checked against the feed directly.
+async function findLiveGames(schedule: EsportsSchedule, now = Date.now()): Promise<LiveGameRef[]> {
+    const started = schedule.upcoming.filter((event) => {
+        const startMs = new Date(event.startTime).getTime()
+        return startMs <= now && now - startMs < STARTED_LOOKBACK_MS
+    })
+    const refs = await Promise.all([...schedule.live, ...started].map(async (event) => {
+        const details = await fetchEventDetails(event.matchId)
+        if (details.status !== 'ok') return []
+        const match = details.data.data?.event?.match
+        const teamCodes = Object.fromEntries((match?.teams ?? []).filter((team) => team.id && team.code).map((team) => [team.id!, team.code!]))
+        const games = [...(match?.games ?? [])].filter((game) => game.id).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+        const running = games.filter((game) => game.state === 'inProgress')
+        if (running.length === 0) {
+            for (const game of games.filter((candidate) => candidate.state === 'unstarted')) {
+                if (await isRunningInFeed(game.id!)) {
+                    running.push(game)
+                    break
+                }
+            }
+        }
+        return running.map((game) => ({ gameId: game.id!, matchId: event.matchId, teamCodes }))
+    }))
+    return refs.flat()
+}
+
+// A match whose game the feed shows running is live, whatever the schedule says.
+function withFeedLive(schedule: EsportsSchedule, liveGames: LiveGameRef[]): EsportsSchedule {
+    const liveIds = new Set(liveGames.map((ref) => ref.matchId))
+    const promoted = schedule.upcoming.filter((event) => liveIds.has(event.matchId)).map((event) => ({ ...event, state: 'inProgress' as const }))
+    if (promoted.length === 0) return schedule
+    return {
+        ...schedule,
+        live: [...schedule.live, ...promoted].sort((a, b) => a.startTime.localeCompare(b.startTime)),
+        upcoming: schedule.upcoming.filter((event) => !liveIds.has(event.matchId)),
+    }
+}
+
+function reason(result: { status: string, reason?: string }) {
+    return result.reason ?? result.status
+}
+
+// Every source has to answer: a missing newer page would drop most upcoming matches and a
+// missing getLive would drop running ones, so a partial poll keeps the last good data.
+async function pollSchedule() {
+    const [first, live] = await Promise.all([fetchSchedule(TRACKED_LEAGUE_IDS), fetchLive()])
+    if (first.status !== 'ok' || live.status !== 'ok') {
+        console.warn(`[Esports:Schedule] schedule ${reason(first)}, live ${reason(live)}; keeping last good data`)
+        return
+    }
+
+    const newerToken = first.data.data?.schedule?.pages?.newer
+    const newer = newerToken ? await fetchSchedule(TRACKED_LEAGUE_IDS, newerToken) : null
+    if (newer && newer.status !== 'ok') {
+        console.warn(`[Esports:Schedule] newer page ${reason(newer)}; keeping last good data`)
+        return
+    }
+
+    const built = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
+    const liveGames = await findLiveGames(built)
+    const schedule = withFeedLive(built, liveGames)
+    await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
+    await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
+
+    await announceLiveMatches(schedule.live)
+    console.log(`[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`)
+}
+
+async function pollLiveGames() {
+    const liveGames = await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames) ?? []
+    await Promise.all(liveGames.map(async (ref) => {
+        const result = await loadGameSnapshot(ref.gameId, new Map(Object.entries(ref.teamCodes)))
+        if (result.status === 'ok') {
+            await writeJson(redis, ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
+        } else if (result.status === 'error') {
+            console.warn(`[Esports:Live] game ${ref.gameId}: ${result.reason}`)
+        }
+    }))
+}
+
+async function pollCatalog() {
+    const results = await Promise.all(TRACKED_LEAGUES.map(async (league) => {
+        const res = await fetchTournaments(league.id)
+        return res.status === 'ok' ? normalizeTournaments(res.data, league.slug) : null
+    }))
+    const catalog = results.filter((entry): entry is EsportsLeagueTournaments => entry !== null && entry.tournaments.length > 0)
+    if (catalog.length < TRACKED_LEAGUES.length / 2) {
+        console.warn(`[Esports:Catalog] only ${catalog.length}/${TRACKED_LEAGUES.length} leagues answered, keeping last good data`)
+        return
+    }
+    await writeJson(redis, ESPORTS_KEYS.catalog, catalog, CATALOG_TTL_S)
+    console.log(`[Esports:Catalog] ${catalog.length} leagues`)
+}
+
+async function recordFinishedGames() {
+    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
+    if (schedule) await recordRecentSeries(schedule.recent, RECORD_GAMES_PER_RUN)
+}
+
+function startLoop(name: string, intervalMs: number, run: () => Promise<void>) {
+    let running = false
+    const tick = async () => {
+        if (running) return
+        running = true
+        try {
+            await run()
+        } catch (err) {
+            console.error(`[Esports:${name}] failed`, err)
+        } finally {
+            running = false
+        }
+    }
+    void tick()
+    return setInterval(tick, intervalMs)
+}
+
+const timers = [
+    startLoop('Schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
+    startLoop('Live', LIVE_INTERVAL_MS, pollLiveGames),
+    startLoop('Catalog', CATALOG_INTERVAL_MS, pollCatalog),
+    ...(RECORDING_ENABLED
+        ? [startLoop('Recorder', RECORD_INTERVAL_MS, recordFinishedGames), startLoop('WinModel', RETRAIN_CHECK_MS, retrainWinModel)]
+        : []),
+]
+console.log('Prosbase esports worker started')
+
+process.on('SIGTERM', () => {
+    timers.forEach(clearInterval)
+    redis.disconnect()
+    process.exit(0)
+})

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils.ts'
+import { EsportsLiveBadge } from './esports-live-badge.tsx'
 import { Icon } from './icons.tsx'
 import { LivePulse } from './live-pulse.tsx'
 
@@ -27,6 +28,7 @@ export function MenuItem({ text, to, icon, badge }: MenuItemProps) {
             <Icon type={icon} className="w-5 h-5 flex-shrink-0" />
             <span className="flex-1">{text}</span>
             {badge === 'Live' && <LivePulse className="ml-1" />}
+            {badge === 'EsportsLive' && <EsportsLiveBadge />}
         </NavLink>
     )
 }

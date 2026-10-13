@@ -5,6 +5,7 @@ import { api } from '@/lib/api.ts'
 import { cn, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { EsportsLiveBanner } from '@/components/esports-live-banner.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
@@ -54,6 +55,7 @@ export function PlayerPage() {
     return (
         <div className="flex flex-col gap-6">
             <PlayerHero player={player} />
+            <EsportsLiveBanner teamSlug={player.team?.slug} />
 
             {hasDetailSections && (
                 <>

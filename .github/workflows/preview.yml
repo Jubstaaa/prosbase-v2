@@ -45,6 +45,7 @@ jobs:
 
             compose() { docker compose -f docker-compose.preview.yml --env-file .env.preview "$@"; }
             compose build api-preview
+            compose build esports-worker-preview
             compose build web-preview
             compose up -d --remove-orphans
             docker image prune -f

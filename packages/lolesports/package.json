@@ -1,0 +1,11 @@
+{
+    "name": "@prosbase/lolesports",
+    "private": true,
+    "type": "module",
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
+    "dependencies": {
+        "@prosbase/types": "workspace:*",
+        "ml-matrix": "6.12.1"
+    }
+}

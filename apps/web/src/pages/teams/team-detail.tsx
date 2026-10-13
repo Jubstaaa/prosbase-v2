@@ -8,6 +8,8 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
+import { EsportsLiveBanner } from '@/components/esports-live-banner.tsx'
+import { TeamEsports } from './team-esports.tsx'
 
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 const CORE_ROLE_SET = new Set(ROLE_ORDER)
@@ -169,6 +171,9 @@ export function TeamDetailPage() {
                     </div>
                 )}
             </div>
+
+            <EsportsLiveBanner teamSlug={team.slug} />
+            <TeamEsports teamName={team.name} teamSlug={team.slug} />
 
             <TeamRosterSection title="Players" players={corePlayers} />
             <TeamRosterSection title="Staff & Other Roles" players={staffPlayers} />
