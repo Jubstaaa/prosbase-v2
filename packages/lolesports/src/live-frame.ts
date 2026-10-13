@@ -32,6 +32,20 @@ export function roundedIso(ms: number) {
     return date.toISOString()
 }
 
+// Leagues can hold the feed further behind the broadcast than LIVE_LAG_SECONDS (EMEA
+// Masters keeps it 310 seconds back). The feed then rejects the window and says how old it
+// must be and what time it is on its own clock, so the request is retried with exactly that.
+const DELAY_REJECTION = /less than (\d+) sec old[\s\S]*current time: (\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)/
+const DELAY_MARGIN_SECONDS = 20
+
+export async function fetchLatestWindow(gameId: string, now = Date.now()) {
+    const window = await fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000))
+    const rejection = window.status === 'error' ? DELAY_REJECTION.exec(window.reason) : null
+    if (!rejection) return window
+    const feedNow = new Date(`${rejection[2]}Z`).getTime()
+    return fetchWindow(gameId, roundedIso(feedNow - (Number(rejection[1]) + DELAY_MARGIN_SECONDS) * 1000))
+}
+
 // Summoner names carry the team code, with a space ("T1 Faker") or without one in the
 // LPL ("BLGBin").
 export function stripTeamCode(summonerName: string, teamCode: string | undefined) {
@@ -131,7 +145,7 @@ export function buildSnapshot(
 // Newest frame of a running game, or the final frame of a finished one. When the league
 // has live stats switched off the lineup still comes from the game's first window.
 export async function loadGameSnapshot(gameId: string, teamCodes: Map<string, string>, now = Date.now()): Promise<SnapshotResult> {
-    const window = await fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000))
+    const window = await fetchLatestWindow(gameId, now)
 
     if (window.status === 'disabled') {
         const first = await fetchWindow(gameId)
@@ -181,7 +195,7 @@ export interface GoldTimeline {
 export async function loadGoldTimeline(gameId: string, now = Date.now()): Promise<GoldTimeline | null> {
     const [first, last] = await Promise.all([
         fetchWindow(gameId),
-        fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000)),
+        fetchLatestWindow(gameId, now),
     ])
     const start = goldAt(first.status === 'ok' ? first.data : null)
     const end = goldAt(last.status === 'ok' ? last.data : null)
@@ -245,7 +259,7 @@ export function inferBlueWon(blue: WinSide, red: WinSide) {
 export async function loadGameRecord(gameId: string, now = Date.now()): Promise<GameRecord | null> {
     const [first, last] = await Promise.all([
         fetchWindow(gameId),
-        fetchWindow(gameId, roundedIso(now - LIVE_LAG_SECONDS * 1000)),
+        fetchLatestWindow(gameId, now),
     ])
     if (first.status !== 'ok' || last.status !== 'ok') return null
     const start = first.data.frames?.[0]?.rfc460Timestamp

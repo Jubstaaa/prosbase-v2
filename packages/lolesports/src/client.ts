@@ -33,7 +33,7 @@ async function request<T>(url: string, headers: Record<string, string>): Promise
 
         const text = await res.text()
         if (res.status === 404) return text.includes('Stats are disabled') ? { status: 'disabled' } : { status: 'empty' }
-        if (!res.ok) return { status: 'error', reason: `HTTP ${res.status}` }
+        if (!res.ok) return { status: 'error', reason: `HTTP ${res.status}: ${text.slice(0, 300)}` }
         if (!text.trim()) return { status: 'empty' }
 
         return { status: 'ok', data: JSON.parse(text) as T }

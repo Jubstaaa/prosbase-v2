@@ -10,13 +10,11 @@ import {
     fetchLive,
     fetchSchedule,
     fetchTournaments,
-    LIVE_LAG_SECONDS,
+    fetchLatestWindow,
     fetchWindow,
-    isSettledFrame,
     loadGameSnapshot,
     normalizeTournaments,
     readJson,
-    roundedIso,
     writeJson,
 } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
@@ -45,10 +43,10 @@ const CATALOG_TTL_S = 7 * 24 * 60 * 60
 // Whether the feed already carries a game that is still running. With stats switched off
 // only the game's first window answers, which is enough to know it has begun.
 async function isRunningInFeed(gameId: string) {
-    const window = await fetchWindow(gameId, roundedIso(Date.now() - LIVE_LAG_SECONDS * 1000))
+    const window = await fetchLatestWindow(gameId)
     if (window.status === 'disabled') return (await fetchWindow(gameId)).status === 'ok'
     const last = window.status === 'ok' ? window.data.frames?.at(-1) : undefined
-    return !!last && !isSettledFrame(last.gameState, last.rfc460Timestamp)
+    return !!last && last.gameState !== 'finished'
 }
 
 // Riot's schedule can call a match "unstarted" well into its first game, so a match past
