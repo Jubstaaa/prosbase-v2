@@ -17,7 +17,7 @@ import {
     readJson,
     writeJson,
 } from '@prosbase/lolesports'
-import type { EntityIndex, GoldTimeline, WinWeights } from '@prosbase/lolesports'
+import type { EntityIndex, GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
 import type {
     EsportsGame,
     EsportsGameSnapshot,
@@ -168,9 +168,12 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
         return null
     }
 
+    // The worker spots games running in the feed before Riot's schedule marks them started.
+    const feedLive = new Set((await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames) ?? []).map((ref) => ref.gameId))
+    const baseGames = base.games.map((game) => (feedLive.has(game.id) ? { ...game, state: 'inProgress' as const } : game))
     const teamCodes = new Map(base.teams.filter((team) => team.id).map((team) => [team.id!, team.code]))
     const [withSnapshots, weights] = await Promise.all([
-        Promise.all(base.games.map((game) => withSnapshot(game, teamCodes))),
+        Promise.all(baseGames.map((game) => withSnapshot(game, teamCodes))),
         getWinWeights(),
     ])
     // Event details can list default sides before the draft settles them; the live feed's

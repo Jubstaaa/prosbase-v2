@@ -10,9 +10,13 @@ import {
     fetchLive,
     fetchSchedule,
     fetchTournaments,
+    LIVE_LAG_SECONDS,
+    fetchWindow,
+    isSettledFrame,
     loadGameSnapshot,
     normalizeTournaments,
     readJson,
+    roundedIso,
     writeJson,
 } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
@@ -27,6 +31,7 @@ const CATALOG_INTERVAL_MS = 6 * 60 * 60_000
 const RECORD_INTERVAL_MS = 10 * 60_000
 const RETRAIN_CHECK_MS = 24 * 60 * 60_000
 const RECORD_GAMES_PER_RUN = 6
+const STARTED_LOOKBACK_MS = 12 * 60 * 60_000
 // Recording writes to Postgres; review environments read production data and must not.
 const RECORDING_ENABLED = process.env.ESPORTS_RECORD !== 'false'
 
@@ -37,17 +42,52 @@ const LIVE_GAMES_TTL_S = 5 * 60
 const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const CATALOG_TTL_S = 7 * 24 * 60 * 60
 
-async function findLiveGames(schedule: EsportsSchedule): Promise<LiveGameRef[]> {
-    const refs = await Promise.all(schedule.live.map(async (event) => {
+// Whether the feed already carries a game that is still running. With stats switched off
+// only the game's first window answers, which is enough to know it has begun.
+async function isRunningInFeed(gameId: string) {
+    const window = await fetchWindow(gameId, roundedIso(Date.now() - LIVE_LAG_SECONDS * 1000))
+    if (window.status === 'disabled') return (await fetchWindow(gameId)).status === 'ok'
+    const last = window.status === 'ok' ? window.data.frames?.at(-1) : undefined
+    return !!last && !isSettledFrame(last.gameState, last.rfc460Timestamp)
+}
+
+// Riot's schedule can call a match "unstarted" well into its first game, so a match past
+// its start time has its unplayed games checked against the feed directly.
+async function findLiveGames(schedule: EsportsSchedule, now = Date.now()): Promise<LiveGameRef[]> {
+    const started = schedule.upcoming.filter((event) => {
+        const startMs = new Date(event.startTime).getTime()
+        return startMs <= now && now - startMs < STARTED_LOOKBACK_MS
+    })
+    const refs = await Promise.all([...schedule.live, ...started].map(async (event) => {
         const details = await fetchEventDetails(event.matchId)
         if (details.status !== 'ok') return []
         const match = details.data.data?.event?.match
         const teamCodes = Object.fromEntries((match?.teams ?? []).filter((team) => team.id && team.code).map((team) => [team.id!, team.code!]))
-        return (match?.games ?? [])
-            .filter((game) => game.id && game.state === 'inProgress')
-            .map((game) => ({ gameId: game.id!, matchId: event.matchId, teamCodes }))
+        const games = [...(match?.games ?? [])].filter((game) => game.id).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+        const running = games.filter((game) => game.state === 'inProgress')
+        if (running.length === 0) {
+            for (const game of games.filter((candidate) => candidate.state === 'unstarted')) {
+                if (await isRunningInFeed(game.id!)) {
+                    running.push(game)
+                    break
+                }
+            }
+        }
+        return running.map((game) => ({ gameId: game.id!, matchId: event.matchId, teamCodes }))
     }))
     return refs.flat()
+}
+
+// A match whose game the feed shows running is live, whatever the schedule says.
+function withFeedLive(schedule: EsportsSchedule, liveGames: LiveGameRef[]): EsportsSchedule {
+    const liveIds = new Set(liveGames.map((ref) => ref.matchId))
+    const promoted = schedule.upcoming.filter((event) => liveIds.has(event.matchId)).map((event) => ({ ...event, state: 'inProgress' as const }))
+    if (promoted.length === 0) return schedule
+    return {
+        ...schedule,
+        live: [...schedule.live, ...promoted].sort((a, b) => a.startTime.localeCompare(b.startTime)),
+        upcoming: schedule.upcoming.filter((event) => !liveIds.has(event.matchId)),
+    }
 }
 
 function reason(result: { status: string, reason?: string }) {
@@ -70,13 +110,13 @@ async function pollSchedule() {
         return
     }
 
-    const schedule = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
+    const built = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
+    const liveGames = await findLiveGames(built)
+    const schedule = withFeedLive(built, liveGames)
     await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
+    await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
 
     await announceLiveMatches(schedule.live)
-
-    const liveGames = await findLiveGames(schedule)
-    await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
     console.log(`[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`)
 }
 
