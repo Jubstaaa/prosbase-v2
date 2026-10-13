@@ -6,6 +6,7 @@ COPY apps/web/package.json ./apps/web/
 COPY apps/worker/package.json ./apps/worker/
 COPY packages/db/package.json ./packages/db/
 COPY packages/match-db/package.json ./packages/match-db/
+COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
