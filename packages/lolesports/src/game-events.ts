@@ -15,7 +15,7 @@ interface PlayerTrack {
     kills: number
     deaths: number
     streak: number
-    lastKillMs: number
+    lastKillMs: number | null
 }
 
 interface TeamTrack {
@@ -65,7 +65,7 @@ export function startGameEvents(startedAt: string, frame: RawWindowFrame): GameE
     const players: Record<string, PlayerTrack> = {}
     for (const side of SIDES) {
         for (const p of teamOf(frame, side)?.participants ?? []) {
-            players[p.participantId ?? 0] = { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: -Infinity }
+            players[p.participantId ?? 0] = { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: null }
         }
     }
     const totalKills = (frame.blueTeam?.totalKills ?? 0) + (frame.redTeam?.totalKills ?? 0)
@@ -93,7 +93,7 @@ function diffFrame(cursor: GameEventCursor, frame: RawWindowFrame, roster: Map<n
             const id = p.participantId ?? 0
             const entry = roster.get(id)
             const player = { name: entry?.name ?? `Player ${id}`, champion: entry?.champion ?? '' }
-            const track = cursor.players[id] ??= { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: -Infinity }
+            const track = cursor.players[id] ??= { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: null }
             const killDelta = (p.kills ?? 0) - track.kills
             const deathDelta = (p.deaths ?? 0) - track.deaths
 
@@ -102,7 +102,7 @@ function diffFrame(cursor: GameEventCursor, frame: RawWindowFrame, roster: Map<n
                 newKills += killDelta
                 for (let i = 0; i < killDelta; i++) {
                     const gap = track.streak >= 4 ? PENTAKILL_GAP_MS : MULTIKILL_GAP_MS
-                    track.streak = gameMs - track.lastKillMs <= gap ? track.streak + 1 : 1
+                    track.streak = track.lastKillMs !== null && gameMs - track.lastKillMs <= gap ? track.streak + 1 : 1
                     track.lastKillMs = gameMs
                 }
                 if (track.streak >= 2 && track.streak <= 5) multikills.push({ type: 'multikill', side, killers: [player], multikill: track.streak })
