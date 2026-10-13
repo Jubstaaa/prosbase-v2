@@ -2,6 +2,7 @@ import { EmptyState } from '@/components/empty-state.tsx'
 import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import { useDdragonVersion } from '@/lib/ddragon.ts'
 
+import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'
 import { EsportsObjectives } from './esports-objectives.tsx'
 import { EsportsSideTable } from './esports-side-table.tsx'
@@ -52,6 +53,8 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
                 <EsportsSideTable hasStats={showStats} isLive={isLive} side="blue" team={blueTeam} data={snapshot.blue} />
                 <EsportsSideTable hasStats={showStats} isLive={isLive} side="red" team={redTeam} data={snapshot.red} />
             </div>
+
+            {showStats && <EsportsEventLog blueCode={blueCode} redCode={redCode} events={game.events ?? []} />}
 
             {game.state === 'completed' && showStats && <EsportsGoldChart isBlueLeft={isBlueLeft} blueCode={blueCode} redCode={redCode} gameId={game.id} />}
 

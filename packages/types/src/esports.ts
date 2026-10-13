@@ -97,6 +97,27 @@ export interface EsportsGameSnapshot {
     red: EsportsSide
 }
 
+export type EsportsGameEventType = 'kill' | 'multikill' | 'ace' | 'tower' | 'inhibitor' | 'dragon' | 'baron'
+
+export interface EsportsEventPlayer {
+    name: string
+    champion: string
+}
+
+// Derived from consecutive feed frames, which carry counts but no events: a kill pairs the
+// players whose kills rose with the enemies whose deaths rose in the same frame.
+export interface EsportsGameEvent {
+    id: number
+    type: EsportsGameEventType
+    side: 'blue' | 'red'
+    gameSeconds: number
+    killers?: EsportsEventPlayer[]
+    victims?: EsportsEventPlayer[]
+    isFirstBlood?: boolean
+    multikill?: number
+    dragon?: string
+}
+
 export interface EsportsGame {
     id: string
     number: number
@@ -105,6 +126,7 @@ export interface EsportsGame {
     redTeamId: string | null
     vods: EsportsMedia[]
     snapshot: EsportsGameSnapshot | null
+    events?: EsportsGameEvent[]
 }
 
 export interface EsportsMatch {

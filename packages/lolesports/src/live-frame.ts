@@ -14,7 +14,7 @@ const TIMELINE_CONCURRENCY = 6
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support']
 
 export type SnapshotResult =
-    | { status: 'ok', snapshot: EsportsGameSnapshot }
+    | { status: 'ok', snapshot: EsportsGameSnapshot, window?: RawWindow }
     | { status: 'empty' }
     | { status: 'error', reason: string }
 
@@ -158,7 +158,7 @@ export async function loadGameSnapshot(gameId: string, teamCodes: Map<string, st
     const stamp = window.data.frames?.at(-1)?.rfc460Timestamp
     const details = stamp ? await fetchDetails(gameId, roundedIso(new Date(stamp).getTime())) : null
     const snapshot = buildSnapshot(window.data, details?.status === 'ok' ? details.data : null, teamCodes)
-    return snapshot ? { status: 'ok', snapshot } : { status: 'empty' }
+    return snapshot ? { status: 'ok', snapshot, window: window.data } : { status: 'empty' }
 }
 
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {

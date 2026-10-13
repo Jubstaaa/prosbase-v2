@@ -1,5 +1,5 @@
-import type { EsportsEvent, EsportsMatch } from '@prosbase/types'
-import { FEED_SETTLED_MS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS } from './esports.constants.ts'
+import type { EsportsEvent, EsportsGameEvent, EsportsMatch } from '@prosbase/types'
+import { DRAGON_ALIASES, DRAGON_LABELS, FEED_SETTLED_MS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS, MULTIKILL_LABELS } from './esports.constants.ts'
 import type { EsportsDayGroup } from './esports.types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -45,4 +45,41 @@ export function matchRefetchInterval(match: EsportsMatch | undefined) {
         return Date.now() - new Date(game.snapshot.frameTime).getTime() < FEED_SETTLED_MS
     })
     return awaitingFinal ? PENDING_MATCH_REFETCH_MS : false
+}
+
+export function gameClock(seconds: number) {
+    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
+}
+
+// Which of several events from one refresh is worth announcing.
+export function eventWeight(event: EsportsGameEvent) {
+    if (event.type === 'multikill') return [0, 0, 50, 70, 85, 100][event.multikill ?? 0] ?? 0
+    return { ace: 90, baron: 80, dragon: 60, inhibitor: 55, tower: 40, kill: event.isFirstBlood ? 30 : 10 }[event.type]
+}
+
+export function eventSound(event: EsportsGameEvent) {
+    if (event.type === 'kill') return event.isFirstBlood ? 'first-blood' : 'kill'
+    if (event.type === 'multikill') return `${['', '', 'double', 'triple', 'quadra', 'penta'][event.multikill ?? 2]}-${event.side}`
+    return `${event.type}-${event.side}`
+}
+
+function dragonName(dragon: string | undefined) {
+    const type = DRAGON_ALIASES[dragon?.toLowerCase() ?? ''] ?? dragon?.toLowerCase() ?? ''
+    return DRAGON_LABELS[type] ? `${DRAGON_LABELS[type]} Dragon` : 'Dragon'
+}
+
+export function eventHeadline(event: EsportsGameEvent, teamCode: string) {
+    const names = (players: EsportsGameEvent['killers']) => (players ?? []).map((player) => player.name).join(', ')
+    switch (event.type) {
+        case 'kill': {
+            const line = event.victims?.length ? `${names(event.killers)} ⚔️ ${names(event.victims)}` : `${names(event.killers)} takes a kill`
+            return event.isFirstBlood ? `First blood · ${line}` : line
+        }
+        case 'multikill': return `${names(event.killers)} · ${MULTIKILL_LABELS[event.multikill ?? 2]}!`
+        case 'ace': return `${teamCode} · Ace!`
+        case 'tower': return `${teamCode} destroys a turret`
+        case 'inhibitor': return `${teamCode} destroys an inhibitor`
+        case 'dragon': return `${teamCode} slays the ${dragonName(event.dragon)}`
+        case 'baron': return `${teamCode} slays Baron Nashor`
+    }
 }

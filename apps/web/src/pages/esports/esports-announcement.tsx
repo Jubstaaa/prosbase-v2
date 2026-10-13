@@ -1,17 +1,9 @@
 import { cn } from '@/lib/utils.ts'
 
-import type { EsportsAnnouncedEvent, EsportsAnnouncementBannerProps } from './esports.types.ts'
+import { eventHeadline } from './esports.utils.ts'
+import type { EsportsAnnouncementBannerProps } from './esports.types.ts'
 
-const MESSAGES: Record<EsportsAnnouncedEvent, string> = {
-    firstBlood: 'draws first blood',
-    kill: 'takes a kill',
-    tower: 'destroys a turret',
-    inhibitor: 'destroys an inhibitor',
-    dragon: 'slays the Dragon',
-    baron: 'slays Baron Nashor',
-}
-
-export function EsportsAnnouncementBanner({ announcement, blueCode, redCode }: EsportsAnnouncementBannerProps) {
+export function EsportsAnnouncementBanner({ blueCode, redCode, announcement }: EsportsAnnouncementBannerProps) {
     if (!announcement) return null
     const isBlue = announcement.side === 'blue'
 
@@ -25,7 +17,7 @@ export function EsportsAnnouncementBanner({ announcement, blueCode, redCode }: E
                     isBlue ? 'border-pb-blue/40 bg-pb-blue/25 text-blue-100' : 'border-pb-red/40 bg-pb-red/25 text-red-100',
                 )}
             >
-                {isBlue ? blueCode : redCode} {MESSAGES[announcement.event]}
+                {eventHeadline(announcement, isBlue ? blueCode : redCode)}
             </div>
         </div>
     )

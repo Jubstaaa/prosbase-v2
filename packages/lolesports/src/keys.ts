@@ -7,6 +7,9 @@ export const ESPORTS_KEYS = {
     finalSnapshot: (gameId: string) => `esports:game:${gameId}:final`,
     timeline: (gameId: string) => `esports:game:${gameId}:timeline`,
     match: (matchId: string) => `esports:match:${matchId}`,
+    events: (gameId: string) => `esports:game:${gameId}:events`,
+    eventCursor: (gameId: string) => `esports:game:${gameId}:event-cursor`,
+    eventGames: 'esports:event-games',
 }
 
 export interface LiveGameRef {
