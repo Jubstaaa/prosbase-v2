@@ -1,13 +1,10 @@
 import { Hono } from 'hono'
-import { cache } from '../middleware/cache.ts'
+import { cache, queryKey } from '../middleware/cache.ts'
 import { getProbuilds, getProbuildDetail, getCurrentPatch, getPatches } from '../services/probuilds.service.ts'
 
 export const probuildsRoute = new Hono()
 
-probuildsRoute.get('/', cache(60, (c) => {
-    const q = c.req.query()
-    return `probuilds:${q.patch || 'cur'}:${q.championId || 'all'}:${q.playerSlug || 'all'}:${q.rank || 'all'}:${q.role || 'all'}:${q.region || 'all'}:${q.cursor || 'first'}:${q.limit || '20'}`
-}), async (c) => {
+probuildsRoute.get('/', cache(60, queryKey('probuilds')), async (c) => {
     const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
     const playerSlug = c.req.query('playerSlug') || undefined
     const rank = c.req.query('rank') || undefined
