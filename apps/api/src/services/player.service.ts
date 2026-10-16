@@ -88,7 +88,23 @@ const LEADERBOARD_RANK_SCORE = sql<number>`CASE
     ELSE 0
 END`
 
-async function getPlacementRows(region?: string | null) {
+// Placements are the same for every player, so each overview shares one ranked list per
+// region instead of recomputing all pros on every request.
+const PLACEMENT_TTL_MS = 60_000
+const placementCache = new Map<string, { expiresAt: number; rows: ReturnType<typeof loadPlacementRows> }>()
+
+function getPlacementRows(region?: string | null) {
+    const key = region ?? ''
+    const hit = placementCache.get(key)
+    if (hit && hit.expiresAt > Date.now()) return hit.rows
+
+    const rows = loadPlacementRows(region)
+    placementCache.set(key, { expiresAt: Date.now() + PLACEMENT_TTL_MS, rows })
+    rows.catch(() => placementCache.delete(key))
+    return rows
+}
+
+async function loadPlacementRows(region?: string | null) {
     const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate)]
 
     if (region) {
