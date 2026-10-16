@@ -129,10 +129,13 @@ services:
                 condition: service_started
             redis:
                 condition: service_started
+            cache-redis:
+                condition: service_started
         environment:
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
+            CACHE_REDIS_URL: redis://cache-redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
             TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID}
             TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}

@@ -2,7 +2,7 @@ import { Worker } from 'bullmq'
 import { db, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
-import { dataRedis } from '../data-redis.ts'
+import { cacheRedis } from '../data-redis.ts'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
@@ -149,12 +149,13 @@ export const leaderboardUpdateWorker = new Worker(
 
                 console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
             } catch (err: any) {
-                console.error(`[Leaderboard] Error for ${region.code}:`, err.message)
+                console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
             }
         }
 
-        const keys = await dataRedis.keys('leaderboard:*')
-        if (keys.length > 0) await dataRedis.del(...keys)
+        for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
+            if (keys.length > 0) await cacheRedis.unlink(...keys)
+        }
 
         await db.execute(sql`
             UPDATE players p SET peak_lp = COALESCE((

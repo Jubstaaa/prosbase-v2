@@ -1,14 +1,11 @@
 import { Hono } from 'hono'
-import { cache } from '../middleware/cache.ts'
+import { cache, queryKey } from '../middleware/cache.ts'
 import { getLeaderboard } from '../services/leaderboard.service.ts'
 import { getPagination, paginatedResponse, parseArrayParam, parseStringArrayParam } from '../lib/utils.ts'
 
 const leaderboard = new Hono()
 
-leaderboard.get('/', cache(120, (c) => {
-    const q = c.req.query()
-    return `leaderboard:${q.region || 'all'}:${q.role || 'all'}:${q.hasTeam || 'all'}:${q.search || ''}:${q.page || '1'}:${q.limit || '50'}:${q.country || 'all'}:${q.team || 'all'}:${q.league || 'all'}:${q.version || 'cur'}`
-}), async (c) => {
+leaderboard.get('/', cache(120, queryKey('leaderboard')), async (c) => {
     const { page, limit, offset } = getPagination(c)
 
     const { data, total, version, lastUpdated } = await getLeaderboard({

@@ -21,6 +21,16 @@ async function writeCache(key: string, body: string, ttlSeconds: number) {
     }
 }
 
+// Keys on the exact query (sorted) rather than defaults like `q.region || 'all'`: those made
+// `?region=all` share a key with the unfiltered request and serve its empty result to everyone.
+export function queryKey(prefix: string) {
+    return (c: Context) => {
+        const params = new URL(c.req.url).searchParams
+        params.sort()
+        return `${prefix}:${params.toString()}`
+    }
+}
+
 // ttlSeconds: origin redis TTL. edgeTtlSeconds: CDN/browser Cache-Control TTL
 // (defaults to ttlSeconds). Decoupled so immutable responses (match detail) can
 // be edge-cached for days while redis stays lean.
