@@ -5,12 +5,12 @@ services:
         command:
             - postgres
             - -c
-            - shared_buffers=64MB
+            - shared_buffers=192MB
             - -c
-            - effective_cache_size=192MB
+            - effective_cache_size=1GB
             - -c
             - max_connections=50
-        mem_limit: 384m
+        mem_limit: 512m
         environment:
             POSTGRES_USER: prosbase
             POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -51,6 +51,23 @@ services:
         volumes:
             - redis_data:/data
 
+    # Response cache only. LRU so it evicts under load instead of refusing writes;
+    # BullMQ and worker data stay on the noeviction instance above.
+    cache-redis:
+        image: redis:7-alpine
+        restart: unless-stopped
+        command:
+            - redis-server
+            - --maxmemory
+            - 128mb
+            - --maxmemory-policy
+            - allkeys-lru
+            - --save
+            - ''
+            - --appendonly
+            - 'no'
+        mem_limit: 160m
+
     migrate:
         build:
             context: .
@@ -76,11 +93,14 @@ services:
                 condition: service_started
             redis:
                 condition: service_started
+            cache-redis:
+                condition: service_started
         environment:
             PORT: 3001
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
+            CACHE_REDIS_URL: redis://cache-redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
             DO_SPACES_BUCKET: ${DO_SPACES_BUCKET}
             DO_SPACES_REGION: ${DO_SPACES_REGION}
