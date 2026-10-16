@@ -149,7 +149,7 @@ export const leaderboardUpdateWorker = new Worker(
 
                 console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
             } catch (err: any) {
-                console.error(`[Leaderboard] Error for ${region.code}:`, err.message)
+                console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
             }
         }
 
