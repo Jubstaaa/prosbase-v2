@@ -140,6 +140,28 @@ services:
             TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID}
             TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
 
+    match-worker:
+        build:
+            context: .
+            dockerfile: apps/worker/Dockerfile
+        restart: unless-stopped
+        mem_limit: 256m
+        command: ['bun', '--smol', 'run', 'apps/worker/src/match.ts']
+        depends_on:
+            migrate:
+                condition: service_completed_successfully
+            postgres:
+                condition: service_started
+            mongo:
+                condition: service_started
+            redis:
+                condition: service_started
+        environment:
+            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
+            REDIS_URL: redis://redis:6379
+            RIOT_API_KEY: ${RIOT_API_KEY}
+
     esports-worker:
         build:
             context: .

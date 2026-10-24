@@ -36,6 +36,7 @@ jobs:
             docker compose build migrate
             docker compose build api
             docker compose build worker
+            docker compose build match-worker
             docker compose build esports-worker
             docker compose build web
 
