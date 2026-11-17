@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildPlayerHandleCounts, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
+import { buildPlayerHandleCounts, buildPlayerPhotoMap, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -110,5 +110,37 @@ describe('resolvePlayerPhoto', () => {
 
     test('falls back to the player\'s own infobox image', () => {
         expect(resolvePlayerPhoto(rows[4], photoMap, handleCounts)).toContain('Ray_Nuno_2024.png')
+    })
+})
+
+describe('buildPlayerPhotoMap', () => {
+    const fileOf = (url: string | undefined) => decodeURIComponent(url?.split('/').pop() ?? '')
+
+    // Regression: violet-1 showed "SE Violet 2021 Split 1" while Leaguepedia's infobox
+    // shows Split 2, because both carry 2021 and the first one seen won the tie.
+    test('prefers the latest SortDate over a same-year filename', () => {
+        const map = buildPlayerPhotoMap([
+            { Link: 'Violet (A)', FileName: 'SE Violet 2021 Split 1.png', SortDate: null },
+            { Link: 'Violet (A)', FileName: 'SE Violet 2021 Split 2.png', SortDate: '2021-08-01' },
+            { Link: 'Violet (A)', FileName: 'GFL Violet.jpg', SortDate: '2015-01-01' },
+        ])
+        expect(fileOf(map.get('Violet (A)'))).toBe('SE_Violet_2021_Split_2.png')
+    })
+
+    test('uses the tournament date when SortDate is empty', () => {
+        const map = buildPlayerPhotoMap([
+            { Link: '666 (A)', FileName: '9G 666.png', SortDate: '2026-01-25', TournamentDate: null },
+            { Link: '666 (A)', FileName: '9G 666 VCS 2026 Spring.png', SortDate: null, TournamentDate: '2026-02-28' },
+            { Link: '666 (A)', FileName: '9G 666 VCS 2026 Spring Playoffs.png', SortDate: null, TournamentDate: '2026-03-24' },
+        ])
+        expect(fileOf(map.get('666 (A)'))).toBe('9G_666_VCS_2026_Spring_Playoffs.png')
+    })
+
+    test('falls back to the year in the filename when SortDate is empty', () => {
+        const map = buildPlayerPhotoMap([
+            { Link: 'Faker', FileName: 'T1 Faker 2026 Split 1.png', SortDate: null },
+            { Link: 'Faker', FileName: 'SKT Faker 2015.png', SortDate: null },
+        ])
+        expect(fileOf(map.get('Faker'))).toBe('T1_Faker_2026_Split_1.png')
     })
 })
