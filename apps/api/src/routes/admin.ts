@@ -8,9 +8,10 @@ import { adminAuth } from '../middleware/auth.ts'
 import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
-import { eq, isNull, like, desc, sql, and, or, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
+import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
+import { playerFilter, summonerFilter } from '../lib/search-filters.ts'
 
 function safeParseInt(value: string | undefined, fallback: number): number {
     const parsed = parseInt(value ?? String(fallback))
@@ -30,16 +31,9 @@ async function parseJsonBody<T>(c: Context): Promise<T | null> {
     }
 }
 
-// Matches a player like the public search (slug, names, fuzzy) OR by any of their
-// summoners' gameName (+ optional #tag), so a Riot ID finds its owner.
+// The dashboard's player picker: the shared filter plus the global search's fuzzy match.
 function playerSearchCondition(search: string) {
-    const { name, tagLine } = parseRiotId(search.trim())
-    const summonerConds = [ilike(summoners.gameName, `%${name}%`)]
-    if (tagLine) summonerConds.push(ilike(summoners.tagLine, `%${tagLine}%`))
-    return or(
-        playerMatches(name),
-        inArray(players.id, db.select({ pid: summoners.playerId }).from(summoners).where(and(...summonerConds))),
-    )
+    return or(playerFilter(search), playerMatches(parseRiotId(search.trim()).name))
 }
 
 export const adminRoute = new Hono()
@@ -268,14 +262,11 @@ adminRoute.get('/summoners', adminAuth, async (c) => {
     }
 
     if (search && search !== 'undefined' && search !== 'null') {
-        const { name, tagLine } = parseRiotId(search.trim())
-        const summonerConds = [ilike(summoners.gameName, `%${name}%`)]
-        if (tagLine) summonerConds.push(ilike(summoners.tagLine, `%${tagLine}%`))
-        const byRoster = inArray(
+        const byPlayer = inArray(
             summoners.playerId,
-            db.select({ id: players.id }).from(players).where(playerMatches(name)),
+            db.select({ id: players.id }).from(players).where(playerFilter(search)),
         )
-        const cond = or(and(...summonerConds), byRoster)
+        const cond = or(summonerFilter(search), byPlayer)
         if (cond) conditions.push(cond)
     }
 
@@ -428,7 +419,7 @@ adminRoute.get('/manual-players', adminAuth, async (c) => {
 
     const conditions = [eq(players.source, 'manual')]
     if (search) {
-        conditions.push(ilike(players.rosterName, `%${search}%`))
+        conditions.push(playerFilter(search))
     }
 
     const whereClause = and(...conditions)
@@ -685,7 +676,7 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
     try {
         const conditions = [gte(matchInfo.pentaKills, 1)]
         if (search) {
-            conditions.push(ilike(summoners.gameName, `%${search}%`))
+            conditions.push(or(summonerFilter(search), playerFilter(search))!)
         }
 
         const whereClause = and(...conditions)
@@ -743,7 +734,7 @@ adminRoute.get('/pentakill-videos', adminAuth, async (c) => {
     const search = c.req.query('search')
 
     const whereClause = search
-        ? ilike(players.rosterName, `%${search}%`)
+        ? playerFilter(search)
         : undefined
 
     try {

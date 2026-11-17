@@ -1,8 +1,9 @@
 import { db } from '@prosbase/db'
 import { matchInfo, matchList, summoners, players, playerPentakillVideos } from '@prosbase/db'
-import { eq, gte, desc, ilike, and, isNull } from 'drizzle-orm'
+import { eq, gte, desc, and, isNull, or } from 'drizzle-orm'
 import { paginateRows } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
+import { playerFilter, summonerFilter } from '../lib/search-filters.ts'
 
 export async function getPentakills(filters: {
     search?: string
@@ -12,7 +13,7 @@ export async function getPentakills(filters: {
     const conditions = [gte(matchInfo.pentaKills, 1), isNull(players.deathdate)]
 
     if (filters.search) {
-        conditions.push(ilike(summoners.gameName, `%${filters.search}%`))
+        conditions.push(or(summonerFilter(filters.search), playerFilter(filters.search))!)
     }
 
     const rows = await db
