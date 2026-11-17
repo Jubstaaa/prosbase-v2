@@ -5,12 +5,12 @@ const SITE = 'https://prosbase.com'
 
 const loaders: MetaLoaders = {
     player: async (slug) =>
-        slug === 'remix'
-            ? { rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
+        slug.toLowerCase() === 'remix'
+            ? { slug: 'remix', rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
             : slug === 'nopenta'
-            ? { rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
+            ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
             : slug === 'pentaonly'
-            ? { rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
+            ? { slug: 'pentaonly', rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
             : null,
     team: async (slug) =>
         slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null,
@@ -110,6 +110,17 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/totally/unknown', loaders)
         expect(meta.noindex).toBe(true)
         expect(meta.status).toBe(404)
+    })
+
+    test('player slug in another casing is canonical to the stored slug', async () => {
+        const meta = await resolveMeta(SITE, '/player/ReMix', loaders)
+        expect(meta.status ?? 200).toBe(200)
+        expect(meta.canonical).toBe('https://prosbase.com/player/remix')
+    })
+
+    test('player tab in another casing keeps the tab in its canonical', async () => {
+        const meta = await resolveMeta(SITE, '/player/REMIX/probuilds', loaders)
+        expect(meta.canonical).toBe('https://prosbase.com/player/remix/probuilds')
     })
 
     test('legacy bare player slug -> 301 to /player', async () => {
