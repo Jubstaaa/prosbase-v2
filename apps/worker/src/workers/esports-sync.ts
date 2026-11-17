@@ -184,11 +184,6 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
     return result
 }
 
-function extractYearFromFilename(filename: string): number {
-    const match = filename.match(/(20\d{2})/)
-    return match ? Number(match[1]) : 0
-}
-
 async function cargoExport(tables: string, fields: string, where?: string, joinOn?: string, limit = 5000, offset = 0): Promise<any[]> {
     const params = new URLSearchParams({
         tables, fields, format: 'json',
@@ -268,19 +263,27 @@ async function cargoExportAll(tables: string, fields: string, where?: string, jo
     return results
 }
 
-async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string>> {
-    const playerBest = new Map<string, { filename: string, year: number }>()
+const PLAYER_IMAGE_FIELDS = 'PlayerImages.FileName=FileName,PlayerImages.Link=Link,PlayerImages.SortDate=SortDate,Tournaments.DateStart=TournamentDate'
+
+// Mirrors Leaguepedia's infobox, which shows the most recent image: the explicit
+// SortDate, else the date of the tournament the photo is from, else the filename year.
+function photoRecency(row: any, filename: string): string {
+    return row.SortDate || row.TournamentDate || filename.match(/20\d{2}/)?.[0] || ''
+}
+
+export function buildPlayerPhotoMap(imageRows: any[]): Map<string, string> {
+    const playerBest = new Map<string, { filename: string, recency: string }>()
 
     for (const row of imageRows) {
         const link = normalizeWikiKey(row.Link)
         const filename = row.FileName ? decodeHtmlEntities(row.FileName) : null
         if (!link || !filename) continue
 
-        const year = extractYearFromFilename(filename)
+        const recency = photoRecency(row, filename)
         const current = playerBest.get(link)
 
-        if (!current || year > current.year) {
-            playerBest.set(link, { filename, year })
+        if (!current || recency > current.recency) {
+            playerBest.set(link, { filename, recency })
         }
     }
 
@@ -571,12 +574,13 @@ export async function runPlayerSync() {
     const teamIdLookup = await loadTeamIdLookup()
 
     const playerImageRows = await cargoExportAll(
-        'PlayerImages',
-        'FileName,Link',
-        'IsProfileImage=1',
+        'PlayerImages,Tournaments',
+        PLAYER_IMAGE_FIELDS,
+        'PlayerImages.IsProfileImage=1',
+        'PlayerImages.Tournament=Tournaments.OverviewPage',
     )
     console.log(`[Sync:Players] Processing ${playerImageRows.length} player image rows...`)
-    const playerPhotoMap = await buildPlayerPhotoMap(playerImageRows)
+    const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
     console.log(`[Sync:Players] ${playerPhotoMap.size} player photo URLs generated`)
 
     const playerRows = await cargoExportAll(
@@ -832,12 +836,13 @@ export async function runEsportsSync() {
         // 4. PLAYER IMAGES (from PlayerImages table - pick most recent per player, generate URL via MD5)
         console.log('[Sync] Fetching player images...')
         const playerImageRows = await cargoExportAll(
-            'PlayerImages',
-            'FileName,Link',
-            'IsProfileImage=1',
+            'PlayerImages,Tournaments',
+            PLAYER_IMAGE_FIELDS,
+            'PlayerImages.IsProfileImage=1',
+            'PlayerImages.Tournament=Tournaments.OverviewPage',
         )
         console.log(`[Sync] Processing ${playerImageRows.length} player image rows...`)
-        const playerPhotoMap = await buildPlayerPhotoMap(playerImageRows)
+        const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
         console.log(`[Sync] ${playerPhotoMap.size} player photo URLs generated`)
 
         // 5. PLAYERS (with all social media fields)
