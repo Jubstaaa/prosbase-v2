@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildPlayerHandleCounts, buildPlayerPhotoMap, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
+import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -142,5 +142,34 @@ describe('buildPlayerPhotoMap', () => {
             { Link: 'Faker', FileName: 'SKT Faker 2015.png', SortDate: null },
         ])
         expect(fileOf(map.get('Faker'))).toBe('T1_Faker_2026_Split_1.png')
+    })
+})
+
+describe('assignPlayerSlugs', () => {
+    const row = (id: number, name: string) => ({ _pageID: id, ID: name, Player: name, OverviewPage: name })
+
+    test('keeps the slug an existing player already has', () => {
+        const slugs = assignPlayerSlugs([row(5, 'Poro'), row(3, 'Poro')], new Map([[5, 'poro'], [3, 'poro-2']]))
+        expect(slugs.get(5)).toBe('poro')
+        expect(slugs.get(3)).toBe('poro-2')
+    })
+
+    // Regression: "Cat 2" owns cat-2, so the second "Cat" crashed the sync every run.
+    test('skips slugs other players already own, including other bases', () => {
+        const slugs = assignPlayerSlugs([row(1, 'Cat'), row(2, 'Cat 2'), row(3, 'Cat'), row(4, 'Cat')], new Map([[1, 'cat'], [2, 'cat-2']]))
+        expect(slugs.get(3)).toBe('cat-1')
+        expect(slugs.get(4)).toBe('cat-3')
+    })
+
+    test('gives a renamed player a slug for the new name and frees the old one', () => {
+        const slugs = assignPlayerSlugs([row(10, 'Poro'), row(11, 'Zero')], new Map([[10, 'zero'], [20, 'poro']]))
+        expect(slugs.get(10)).toBe('poro-1')
+        expect(slugs.get(11)).toBe('zero')
+    })
+
+    test('treats manual and mixed-case slugs as taken', () => {
+        const slugs = assignPlayerSlugs([row(7, 'NeedyHenry'), row(8, 'Gosu')], new Map([[-1, 'needyhenry'], [-2, 'Gosu']]))
+        expect(slugs.get(7)).toBe('needyhenry-1')
+        expect(slugs.get(8)).toBe('gosu-1')
     })
 })
