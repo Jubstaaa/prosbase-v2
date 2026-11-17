@@ -9,7 +9,8 @@ import {
     splits,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
-import { eq, and, asc, desc, inArray, sql, count, ilike, isNull } from 'drizzle-orm'
+import { eq, and, asc, desc, inArray, sql, count, isNull } from 'drizzle-orm'
+import { leagueFilter, teamFilter } from '../lib/search-filters.ts'
 
 export async function getRanks() {
     return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
@@ -43,7 +44,7 @@ export async function getLeagues(filters: any) {
 
     const conditions: any[] = [eq(leagues.isOfficial, true)]
     if (filters.search) {
-        conditions.push(sql`(${leagues.name} ILIKE ${'%' + filters.search + '%'} OR ${leagues.shortName} ILIKE ${'%' + filters.search + '%'})`)
+        conditions.push(leagueFilter(filters.search))
     }
     const where = and(...conditions)
 
@@ -89,7 +90,7 @@ export async function getTeams(filters: any) {
 
     const conditions = [eq(teams.isDisbanded, false), eq(teams.isRenamed, false)]
     if (filters.search) {
-        conditions.push(sql`${teams.name} ILIKE ${'%' + filters.search + '%'}`)
+        conditions.push(teamFilter(filters.search))
     }
     if (filters.league) {
         conditions.push(

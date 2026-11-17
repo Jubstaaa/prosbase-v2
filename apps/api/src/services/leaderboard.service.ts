@@ -4,9 +4,10 @@ import { players, playerNationalities } from '@prosbase/db'
 import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
 
-import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull, ilike } from 'drizzle-orm'
+import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { createHash } from 'crypto'
+import { playerFilter } from '../lib/search-filters.ts'
 
 // Stable hash of the filter set (excludes pagination) — identifies a ranked snapshot.
 function leaderboardFilterHash(filters: any): string {
@@ -31,7 +32,7 @@ export async function getLeaderboard(filters: any) {
     ]
 
     if (filters.search) {
-        conditions.push(ilike(players.rosterName, `%${filters.search}%`))
+        conditions.push(playerFilter(filters.search))
     }
 
     if (filters.regionCodes?.length) {

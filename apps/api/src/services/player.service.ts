@@ -13,6 +13,7 @@ import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or
 import { getStreamByPlayerId } from './stream.service.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
+import { playerFilter } from '../lib/search-filters.ts'
 
 function visiblePlayerCondition() {
     return isNull(players.deathdate)
@@ -642,19 +643,7 @@ export async function getPlayers(filters: any) {
         conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
     }
     if (filters.search) {
-        const term = String(filters.search).trim()
-        const hashIndex = term.indexOf('#')
-        const namePart = hashIndex === -1 ? term : term.slice(0, hashIndex).trim()
-        const tagPart = hashIndex === -1 ? '' : term.slice(hashIndex + 1).trim()
-        const like = '%' + namePart + '%'
-        const summonerWhere = tagPart
-            ? sql`${summoners.gameName} ILIKE ${like} AND ${summoners.tagLine} ILIKE ${'%' + tagPart + '%'}`
-            : sql`${summoners.gameName} ILIKE ${like}`
-        const searchCond = or(
-            sql`${players.rosterName} ILIKE ${like}`,
-            inArray(players.id, db.select({ pid: summoners.playerId }).from(summoners).where(summonerWhere)),
-        )
-        if (searchCond) conditions.push(searchCond)
+        conditions.push(playerFilter(String(filters.search)))
     }
     if (cursor) {
         const keyset = or(
