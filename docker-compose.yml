@@ -83,6 +83,7 @@ services:
             context: .
             dockerfile: apps/api/Dockerfile
         restart: unless-stopped
+        init: true
         mem_limit: 384m
         depends_on:
             migrate:
@@ -119,6 +120,7 @@ services:
             context: .
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
+        init: true
         mem_limit: 640m
         depends_on:
             migrate:
@@ -145,6 +147,7 @@ services:
             context: .
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
+        init: true
         mem_limit: 256m
         command: ['bun', '--smol', 'run', 'apps/worker/src/match.ts']
         depends_on:
@@ -167,6 +170,7 @@ services:
             context: .
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
+        init: true
         mem_limit: 192m
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
         depends_on:
@@ -192,6 +196,7 @@ services:
                 VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID}
                 DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@127.0.0.1:5432/prosbase
         restart: unless-stopped
+        init: true
         mem_limit: 96m
         environment:
             SITE_URL: ${SITE_URL}
