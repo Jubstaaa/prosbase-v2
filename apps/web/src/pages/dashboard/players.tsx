@@ -48,7 +48,7 @@ interface PlayerFormState {
 }
 
 const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
-const SOCIAL_PLATFORM_OPTIONS = ['TWITCH', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'DISCORD', 'LEAGUEPEDIA', 'REDDIT', 'BLUESKY', 'KICK', 'THREADS', 'LINKEDIN', 'WEIBO', 'WEBSITE']
+const SOCIAL_PLATFORM_OPTIONS = ['TWITCH', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'DISCORD', 'LEAGUEPEDIA', 'REDDIT', 'BLUESKY', 'KICK', 'THREADS', 'LINKEDIN', 'WEIBO', 'WEBSITE', 'SOOP', 'CHZZK', 'STREAM']
 
 function createEmptyFormState(): PlayerFormState {
     return {
@@ -337,7 +337,8 @@ export function DashboardPlayersPage() {
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            onClick={savePlayer}
+                            type="submit"
+                            form="manual-player-form"
                             isLoading={isSubmitting}
                         >
                             {editingPlayer ? 'Save Changes' : 'Create Player'}
@@ -345,56 +346,121 @@ export function DashboardPlayersPage() {
                     </>
                 )}
             >
-                <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Roster Name</label>
-                        <input className={dashboardInputClass} value={form.rosterName} onChange={(e) => setField('rosterName', e.target.value)} />
+                <form
+                    id="manual-player-form"
+                    className="space-y-4"
+                    onSubmit={(event) => {
+                        event.preventDefault()
+                        savePlayer()
+                    }}>
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Roster Name</label>
+                            <input required className={dashboardInputClass} value={form.rosterName} onChange={(e) => setField('rosterName', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Real Name</label>
+                            <input className={dashboardInputClass} value={form.realName} onChange={(e) => setField('realName', e.target.value)} />
+                        </div>
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Role</label>
+                            <AsyncSelect
+                                queryKey="dashboard-manual-player-role"
+                                placeholder="Select role"
+                                value={form.role || null}
+                                selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
+                                onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
+                                loadOptions={async ({ search }) => {
+                                    const filtered = ROLE_OPTIONS
+                                        .filter((role) => role.toLowerCase().includes(search.toLowerCase()))
+                                        .map((role) => ({ value: role, label: role }))
+                                    return filtered
+                                }}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Birthdate</label>
+                            <input type="date" className={dashboardInputClass} value={form.birthdate} onChange={(e) => setField('birthdate', e.target.value)} />
+                        </div>
                     </div>
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Real Name</label>
-                        <input className={dashboardInputClass} value={form.realName} onChange={(e) => setField('realName', e.target.value)} />
-                    </div>
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Role</label>
-                        <AsyncSelect
-                            queryKey="dashboard-manual-player-role"
-                            placeholder="Select role"
-                            value={form.role || null}
-                            selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
-                            onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
-                            loadOptions={async ({ search }) => {
-                                const filtered = ROLE_OPTIONS
-                                    .filter((role) => role.toLowerCase().includes(search.toLowerCase()))
-                                    .map((role) => ({ value: role, label: role }))
-                                return filtered
-                            }}
-                        />
-                    </div>
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Birthdate</label>
-                        <input type="date" className={dashboardInputClass} value={form.birthdate} onChange={(e) => setField('birthdate', e.target.value)} />
-                    </div>
-                </div>
 
-                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+                    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Team</label>
+                            <AsyncSelect
+                                queryKey="dashboard-manual-player-team"
+                                placeholder="Search team..."
+                                value={form.teamId}
+                                selectedOptions={form.teamOption ? [form.teamOption] : []}
+                                onChange={(value, option) => {
+                                    setField('teamId', typeof value === 'string' ? value : null)
+                                    setField('teamOption', !Array.isArray(option) ? option ?? null : null)
+                                }}
+                                loadOptions={async ({ search: term, page, limit }) => {
+                                    const result = await api.teams({ search: term || undefined, page, limit })
+                                    return {
+                                        data: (result?.data ?? []).map((team: any) => ({
+                                            value: String(team.id),
+                                            label: team.name,
+                                            imageUrl: getTeamLogo(team.logo),
+                                        })),
+                                        meta: {
+                                            page: result?.pagination?.page ?? page,
+                                            hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
+                                        },
+                                    }
+                                }}
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className={dashboardLabelClass}>Photo</label>
+                            <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
+                                <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={handleUploadClick}
+                                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                                        >
+                                            <Upload className="h-4 w-4" />
+                                            {isUploading ? 'Uploading...' : 'Upload'}
+                                        </button>
+                                        {form.photo && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setField('photo', '')}
+                                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                            >
+                                                Remove
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+                                <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
+                            </div>
+                        </div>
+                    </div>
+
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Team</label>
+                        <label className={dashboardLabelClass}>Summoners</label>
                         <AsyncSelect
-                            queryKey="dashboard-manual-player-team"
-                            placeholder="Search team..."
-                            value={form.teamId}
-                            selectedOptions={form.teamOption ? [form.teamOption] : []}
+                            queryKey="dashboard-manual-player-summoners"
+                            placeholder="Search summoners..."
+                            value={form.summonerIds}
+                            multiple
+                            selectedOptions={form.summonerOptions}
                             onChange={(value, option) => {
-                                setField('teamId', typeof value === 'string' ? value : null)
-                                setField('teamOption', !Array.isArray(option) ? option ?? null : null)
+                                setField('summonerIds', Array.isArray(value) ? value : [])
+                                setField('summonerOptions', Array.isArray(option) ? option : [])
                             }}
                             loadOptions={async ({ search: term, page, limit }) => {
-                                const result = await api.teams({ search: term || undefined, page, limit })
+                                const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
                                 return {
-                                    data: (result?.data ?? []).map((team: any) => ({
-                                        value: String(team.id),
-                                        label: team.name,
-                                        imageUrl: getTeamLogo(team.logo),
+                                    data: (result?.data ?? []).map((summoner: any) => ({
+                                        value: summoner.id,
+                                        label: `${summoner.gameName}#${summoner.tagLine}`,
+                                        subtitle: summoner.player ? `Assigned to ${summoner.player.rosterName}` : summoner.region,
                                     })),
                                     meta: {
                                         page: result?.pagination?.page ?? page,
@@ -403,150 +469,96 @@ export function DashboardPlayersPage() {
                                 }
                             }}
                         />
+                        <p className={dashboardHelperClass}>Selecting a summoner here reassigns it to this manual player.</p>
                     </div>
+
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Photo</label>
-                        <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
-                            <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
-                            <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={handleUploadClick}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
-                                    >
-                                        <Upload className="h-4 w-4" />
-                                        {isUploading ? 'Uploading...' : 'Upload'}
-                                    </button>
-                                    {form.photo && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setField('photo', '')}
-                                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
-                                        >
-                                            Remove
-                                        </button>
-                                    )}
-                                </div>
-                            </div>
-                            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFileChange} />
-                        </div>
-                    </div>
-                </div>
-
-                <div className="space-y-2">
-                    <label className={dashboardLabelClass}>Summoners</label>
-                    <AsyncSelect
-                        queryKey="dashboard-manual-player-summoners"
-                        placeholder="Search summoners..."
-                        value={form.summonerIds}
-                        multiple
-                        selectedOptions={form.summonerOptions}
-                        onChange={(value, option) => {
-                            setField('summonerIds', Array.isArray(value) ? value : [])
-                            setField('summonerOptions', Array.isArray(option) ? option : [])
-                        }}
-                        loadOptions={async ({ search: term, page, limit }) => {
-                            const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
-                            return {
-                                data: (result?.data ?? []).map((summoner: any) => ({
-                                    value: summoner.id,
-                                    label: `${summoner.gameName}#${summoner.tagLine}`,
-                                    subtitle: summoner.player ? `Assigned to ${summoner.player.rosterName}` : summoner.region,
-                                })),
-                                meta: {
-                                    page: result?.pagination?.page ?? page,
-                                    hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
-                                },
-                            }
-                        }}
-                    />
-                    <p className={dashboardHelperClass}>Selecting a summoner here reassigns it to this manual player.</p>
-                </div>
-
-                <div className="space-y-2">
-                    <label className={dashboardLabelClass}>Nationalities</label>
-                    <AsyncSelect
-                        queryKey="dashboard-manual-player-nationalities"
-                        placeholder="Select nationalities"
-                        value={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean)}
-                        multiple
-                        selectedOptions={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean).map((code) => ({ value: code, label: code }))}
-                        onChange={(value) => {
-                            const next = Array.isArray(value) ? value : value ? [value] : []
-                            setField('nationalities', next.join(', '))
-                        }}
-                        loadOptions={async ({ search, page, limit }) => {
-                            const result = await api.countries({ search, page, limit })
-                            return result.data
-                                ? {
-                                    ...result,
-                                    data: result.data.map((country: any) => ({
+                        <label className={dashboardLabelClass}>Nationalities</label>
+                        <AsyncSelect
+                            queryKey="dashboard-manual-player-nationalities"
+                            placeholder="Select nationalities"
+                            value={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean)}
+                            multiple
+                            selectedOptions={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean).map((code) => ({ value: code, label: code }))}
+                            onChange={(value) => {
+                                const next = Array.isArray(value) ? value : value ? [value] : []
+                                setField('nationalities', next.join(', '))
+                            }}
+                            loadOptions={async ({ search, page, limit }) => {
+                                const result = await api.countries({ search, page, limit })
+                                return result.data
+                                    ? {
+                                        ...result,
+                                        data: result.data.map((country: any) => ({
+                                            value: country.code,
+                                            label: country.name,
+                                            subtitle: country.code,
+                                            imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                                        })),
+                                    }
+                                    : (result as any[]).map((country: any) => ({
                                         value: country.code,
                                         label: country.name,
                                         subtitle: country.code,
                                         imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                    })),
-                                }
-                                : (result as any[]).map((country: any) => ({
-                                    value: country.code,
-                                    label: country.name,
-                                    subtitle: country.code,
-                                    imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                }))
-                        }}
-                    />
-                </div>
+                                    }))
+                            }}
+                        />
+                    </div>
 
-                <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                        <label className={dashboardLabelClass}>Social Links</label>
-                        <button
-                            type="button"
-                            onClick={() => setField('socialLinks', [...form.socialLinks, { platform: '', link: '' }])}
-                            className="text-xs font-semibold text-brand-500"
-                        >
-                            Add Link
-                        </button>
+                    <div className="space-y-3">
+                        <div className="flex items-center justify-between">
+                            <label className={dashboardLabelClass}>Social Links</label>
+                            <button
+                                type="button"
+                                onClick={() => setField('socialLinks', [...form.socialLinks, { platform: '', link: '' }])}
+                                className="text-xs font-semibold text-brand-500"
+                            >
+                                Add Link
+                            </button>
+                        </div>
+                        <div className="space-y-2">
+                            {form.socialLinks.map((entry, index) => (
+                                <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
+                                    <select
+                                        required={entry.link.trim() !== ''}
+                                        className={dashboardInputClass}
+                                        value={entry.platform}
+                                        onChange={(e) => {
+                                            const next = [...form.socialLinks]
+                                            next[index] = { ...entry, platform: e.target.value }
+                                            setField('socialLinks', next)
+                                        }}
+                                    >
+                                        <option value="">Select platform</option>
+                                        {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
+                                            <option key={platform} value={platform}>{platform}</option>
+                                        ))}
+                                    </select>
+                                    <input
+                                        required={entry.platform !== ''}
+                                        type="url"
+                                        className={dashboardInputClass}
+                                        placeholder="https://..."
+                                        value={entry.link}
+                                        onChange={(e) => {
+                                            const next = [...form.socialLinks]
+                                            next[index] = { ...entry, link: e.target.value }
+                                            setField('socialLinks', next)
+                                        }}
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setField('socialLinks', form.socialLinks.filter((_, itemIndex) => itemIndex !== index))}
+                                        className="inline-flex h-10 items-center justify-center rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors hover:text-white"
+                                    >
+                                        Remove
+                                    </button>
+                                </div>
+                            ))}
+                        </div>
                     </div>
-                    <div className="space-y-2">
-                        {form.socialLinks.map((entry, index) => (
-                            <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
-                                <select
-                                    className={dashboardInputClass}
-                                    value={entry.platform}
-                                    onChange={(e) => {
-                                        const next = [...form.socialLinks]
-                                        next[index] = { ...entry, platform: e.target.value }
-                                        setField('socialLinks', next)
-                                    }}
-                                >
-                                    <option value="">Select platform</option>
-                                    {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
-                                        <option key={platform} value={platform}>{platform}</option>
-                                    ))}
-                                </select>
-                                <input
-                                    className={dashboardInputClass}
-                                    placeholder="https://..."
-                                    value={entry.link}
-                                    onChange={(e) => {
-                                        const next = [...form.socialLinks]
-                                        next[index] = { ...entry, link: e.target.value }
-                                        setField('socialLinks', next)
-                                    }}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={() => setField('socialLinks', form.socialLinks.filter((_, itemIndex) => itemIndex !== index))}
-                                    className="inline-flex h-10 items-center justify-center rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors hover:text-white"
-                                >
-                                    Remove
-                                </button>
-                            </div>
-                        ))}
-                    </div>
-                </div>
+                </form>
             </DashboardModal>
 
             <DashboardModal
