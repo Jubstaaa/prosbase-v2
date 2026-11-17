@@ -25,7 +25,7 @@ import { getEsportsMatch } from './esports.service.ts'
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
 export interface MetaLoaders {
-    player(slug: string): Promise<{ rosterName: string | null; realName: string | null; teamName: string | null; role: string | null; hasSummoners: boolean } | null>
+    player(slug: string): Promise<{ slug: string; rosterName: string | null; realName: string | null; teamName: string | null; role: string | null; hasSummoners: boolean } | null>
     team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
@@ -39,6 +39,7 @@ export const defaultLoaders: MetaLoaders = {
         const p = await getPlayerBySlug(slug)
         if (!p) return null
         return {
+            slug: p.slug,
             rosterName: p.rosterName ?? null,
             realName: p.realName ?? null,
             teamName: p.team?.name ?? null,
@@ -109,14 +110,16 @@ export async function resolveMeta(
         if (head === '/player') {
             const p = await loaders.player(slug)
             if (!p) return notFoundMeta(siteUrl, path)
-            if (!tab) return playerMeta(siteUrl, path, p)
+            // Slugs resolve in any casing; canonical always names the stored one.
+            const canonicalPath = `/player/${p.slug}${tab ? `/${tab}` : ''}`
+            if (!tab) return playerMeta(siteUrl, canonicalPath, p)
             if (!PLAYER_TABS.includes(tab as PlayerTab)) return notFoundMeta(siteUrl, path)
 
             const name = p.rosterName || p.realName || 'Player'
             const hasPentakills = tab === 'pentakills'
                 ? p.hasSummoners && await loaders.playerHasPentakills(slug)
                 : false
-            return playerTabMeta(siteUrl, path, tab as PlayerTab, {
+            return playerTabMeta(siteUrl, canonicalPath, tab as PlayerTab, {
                 name,
                 hasSummoners: p.hasSummoners,
                 hasPentakills,
