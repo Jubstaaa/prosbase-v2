@@ -19,6 +19,7 @@ export const players = pgTable('players', {
     updatedAt: timestamp('updated_at'),
 }, (table) => [
     uniqueIndex('players_slug_idx').on(table.slug),
+    index('players_slug_lower_idx').on(sql`lower(${table.slug})`),
     index('players_source_idx').on(table.source),
     index('players_team_idx').on(table.teamId),
     index('players_roster_name_idx').on(table.rosterName),
