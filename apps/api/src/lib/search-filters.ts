@@ -13,14 +13,36 @@ export function summonerFilter(term: string): SQL {
     return and(...conditions)!
 }
 
-export function playerFilter(term: string): SQL {
+function playerNameFilter(term: string): SQL {
     const { name } = parseRiotId(term.trim())
     return or(
         sql`${players.slug} = lower(${name})`,
         ilike(players.rosterName, `%${name}%`),
         ilike(players.realName, `%${name}%`),
+    )!
+}
+
+export function playerFilter(term: string): SQL {
+    return or(
+        playerNameFilter(term),
         inArray(players.id, db.select({ id: summoners.playerId }).from(summoners).where(summonerFilter(term))),
     )!
+}
+
+// Summoner ids a search refers to: their own Riot ID, or their player's slug or names.
+// Resolved up front for the match tables: an OR spanning summoners and players makes
+// the planner misjudge the row count and scan every pentakill row (10s on 12.6M rows).
+export async function findSummonerIds(term: string): Promise<string[]> {
+    const rows = await db
+        .select({ id: summoners.id })
+        .from(summoners)
+        .where(summonerFilter(term))
+        .union(
+            db.select({ id: summoners.id })
+                .from(summoners)
+                .where(inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerNameFilter(term)))),
+        )
+    return rows.map((row) => row.id)
 }
 
 export function teamFilter(term: string): SQL {
