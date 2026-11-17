@@ -1,3 +1,4 @@
+import { Radio } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -275,7 +276,15 @@ const SOCIAL_ICONS: Record<string, (props: React.SVGProps<SVGSVGElement>) => Rea
     ),
 }
 
-const HIDDEN_PLATFORMS = new Set(['SOOP', 'DOUYU', 'HUYA', 'BILIBILI', 'STREAM', 'LOLPROS', 'DPMLOL'])
+const STREAM_PLATFORMS = new Set(['STREAM', 'CHZZK', 'DOUYU', 'HUYA', 'BILIBILI'])
+
+function getSocialIcon(platform: string): React.ComponentType<React.SVGProps<SVGSVGElement>> | undefined {
+    return STREAM_PLATFORMS.has(platform) ? Radio : SOCIAL_ICONS[platform]
+}
+
+export function hasSocialIcon(platform: string): boolean {
+    return !!getSocialIcon(platform)
+}
 
 interface SocialIconProps {
     platform: string
@@ -284,9 +293,8 @@ interface SocialIconProps {
 }
 
 export function SocialIcon({ platform, link, className }: SocialIconProps) {
-    if (HIDDEN_PLATFORMS.has(platform)) return null
-    const renderIcon = SOCIAL_ICONS[platform]
-    if (!renderIcon) return null
+    const SocialPlatformIcon = getSocialIcon(platform)
+    if (!SocialPlatformIcon) return null
 
     return (
         <a
@@ -299,7 +307,7 @@ export function SocialIcon({ platform, link, className }: SocialIconProps) {
             )}
             title={platform.charAt(0) + platform.slice(1).toLowerCase()}
         >
-            {renderIcon({ width: 16, height: 16 })}
+            <SocialPlatformIcon width={16} height={16} />
         </a>
     )
 }
