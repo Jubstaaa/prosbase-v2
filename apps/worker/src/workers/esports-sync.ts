@@ -293,6 +293,34 @@ async function buildPlayerPhotoMap(imageRows: any[]): Promise<Map<string, string
     return result
 }
 
+function playerHandle(row: any): string {
+    return slugify(normalizeWikiKey(row.ID) || normalizeWikiKey(row.Player))
+}
+
+export function buildPlayerHandleCounts(rows: any[]): Map<string, number> {
+    const counts = new Map<string, number>()
+    for (const row of rows) {
+        const handle = playerHandle(row)
+        if (handle) counts.set(handle, (counts.get(handle) ?? 0) + 1)
+    }
+    return counts
+}
+
+export function resolvePlayerPhoto(row: any, photoMap: Map<string, string>, handleCounts: Map<string, number>): string | null {
+    const pageKeys = [normalizeWikiKey(row.OverviewPage), normalizeWikiKey(row._pageName)]
+    const handleKeys = handleCounts.get(playerHandle(row)) === 1
+        ? [normalizeWikiKey(row.Player), normalizeWikiKey(row.ID)]
+        : []
+    const keys = [...pageKeys, ...handleKeys].filter(Boolean)
+
+    for (const key of [...keys, ...keys.map(key => slugify(key))]) {
+        const photo = photoMap.get(key)
+        if (photo) return photo
+    }
+
+    return row.Image ? wikiImageUrl(decodeHtmlEntities(row.Image)) : null
+}
+
 function detectStreamPlatform(url: string): string {
     if (url.includes('twitch.tv')) return 'TWITCH'
     if (url.includes('kick.com')) return 'KICK'
@@ -557,6 +585,7 @@ export async function runPlayerSync() {
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
     const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
+    const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
     let processed = 0
     const unresolvedTeams = new Map<string, number>()
@@ -579,17 +608,7 @@ export async function runPlayerSync() {
             const playerFieldName = normalizeWikiKey(p.Player)
             const rosterName = legacyDisplayName || playerFieldName || overviewName
             const playerSlug = playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
-            const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
-            const photo =
-                playerPhotoMap.get(overviewName)
-                || playerPhotoMap.get(wikiPageName)
-                || playerPhotoMap.get(playerFieldName)
-                || playerPhotoMap.get(rosterName)
-                || playerPhotoMap.get(slugify(overviewName))
-                || playerPhotoMap.get(slugify(wikiPageName))
-                || playerPhotoMap.get(slugify(playerFieldName))
-                || playerPhotoMap.get(slugify(rosterName))
-                || (fallbackImageFile ? wikiImageUrl(fallbackImageFile) : null)
+            const photo = resolvePlayerPhoto(p, playerPhotoMap, playerHandleCounts)
 
             const retired = !!p.IsRetired
             await db.insert(players).values({
@@ -829,6 +848,7 @@ export async function runEsportsSync() {
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
         const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
+        const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
         let processed = 0
         for (let index = 0; index < playerRows.length; index++) {
@@ -848,17 +868,7 @@ export async function runEsportsSync() {
                 const playerFieldName = normalizeWikiKey(p.Player)
                 const rosterName = legacyDisplayName || playerFieldName || overviewName
                 const playerSlug = playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
-                const fallbackImageFile = p.Image ? decodeHtmlEntities(p.Image) : null
-                const photo =
-                    playerPhotoMap.get(overviewName)
-                    || playerPhotoMap.get(wikiPageName)
-                    || playerPhotoMap.get(playerFieldName)
-                    || playerPhotoMap.get(rosterName)
-                    || playerPhotoMap.get(slugify(overviewName))
-                    || playerPhotoMap.get(slugify(wikiPageName))
-                    || playerPhotoMap.get(slugify(playerFieldName))
-                    || playerPhotoMap.get(slugify(rosterName))
-                    || (fallbackImageFile ? wikiImageUrl(fallbackImageFile) : null)
+                const photo = resolvePlayerPhoto(p, playerPhotoMap, playerHandleCounts)
 
                 const retired = !!p.IsRetired
                 await db.insert(players).values({

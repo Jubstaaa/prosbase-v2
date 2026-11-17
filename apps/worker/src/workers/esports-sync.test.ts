@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { buildSocialLink, buildTeamIdLookup } from './esports-sync.ts'
+import { buildPlayerHandleCounts, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -73,5 +73,42 @@ describe('buildTeamIdLookup', () => {
     test('skips rows without a page id or page name', () => {
         const lookup = buildTeamIdLookup([], [{ _pageID: null, OverviewPage: 'Ghost' }, { _pageID: 9, OverviewPage: '' }])
         expect(lookup.size).toBe(0)
+    })
+})
+
+describe('resolvePlayerPhoto', () => {
+    // Regression: namesakes without an image of their own (ray-3, vibe-1, peyz-1)
+    // fell through to the bare handle and took the famous player's photo.
+    const photoMap = new Map([
+        ['Ray', 'ray.png'],
+        ['ray', 'ray.png'],
+        ['Ray (Hsieh Chia-Jui)', 'ray-hsieh.png'],
+        ['Faker', 'faker.png'],
+        ['faker', 'faker.png'],
+    ])
+    const rows = [
+        { _pageID: 1, _pageName: 'Ray', OverviewPage: 'Ray', Player: 'Ray', ID: 'Ray' },
+        { _pageID: 2, _pageName: 'Ray (Ken Le)', OverviewPage: 'Ray (Ken Le)', Player: 'Ray', ID: 'Ray' },
+        { _pageID: 3, _pageName: 'Ray (Hsieh Chia-Jui)', OverviewPage: 'Ray (Hsieh Chia-Jui)', Player: 'Ray', ID: 'Ray' },
+        { _pageID: 4, _pageName: 'Faker (Lee Sang-hyeok)', OverviewPage: 'Faker (Lee Sang-hyeok)', Player: 'Faker', ID: 'Faker' },
+        { _pageID: 5, _pageName: 'Ray (Nuno Santos)', OverviewPage: 'Ray (Nuno Santos)', Player: 'Ray', ID: 'Ray', Image: 'Ray Nuno 2024.png' },
+    ]
+    const handleCounts = buildPlayerHandleCounts(rows)
+
+    test('uses the player\'s own page image', () => {
+        expect(resolvePlayerPhoto(rows[0], photoMap, handleCounts)).toBe('ray.png')
+        expect(resolvePlayerPhoto(rows[2], photoMap, handleCounts)).toBe('ray-hsieh.png')
+    })
+
+    test('does not borrow a namesake\'s photo through the shared handle', () => {
+        expect(resolvePlayerPhoto(rows[1], photoMap, handleCounts)).toBeNull()
+    })
+
+    test('falls back to the bare handle when no one else shares it', () => {
+        expect(resolvePlayerPhoto(rows[3], photoMap, handleCounts)).toBe('faker.png')
+    })
+
+    test('falls back to the player\'s own infobox image', () => {
+        expect(resolvePlayerPhoto(rows[4], photoMap, handleCounts)).toContain('Ray_Nuno_2024.png')
     })
 })
