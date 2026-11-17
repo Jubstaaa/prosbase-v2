@@ -10,6 +10,7 @@ import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, or, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
+import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
 
 function safeParseInt(value: string | undefined, fallback: number): number {
     const parsed = parseInt(value ?? String(fallback))
@@ -29,22 +30,14 @@ async function parseJsonBody<T>(c: Context): Promise<T | null> {
     }
 }
 
-// Splits a search term into name + optional "#tag" (e.g. "Faker#KR1").
-function parseSearchTerm(search: string) {
-    const term = search.trim()
-    const hashIndex = term.indexOf('#')
-    if (hashIndex === -1) return { namePart: term, tagPart: '' }
-    return { namePart: term.slice(0, hashIndex).trim(), tagPart: term.slice(hashIndex + 1).trim() }
-}
-
-// Matches a player by roster name OR by any of their summoners' gameName (+ optional #tag).
+// Matches a player like the public search (slug, names, fuzzy) OR by any of their
+// summoners' gameName (+ optional #tag), so a Riot ID finds its owner.
 function playerSearchCondition(search: string) {
-    const { namePart, tagPart } = parseSearchTerm(search)
-    const like = `%${namePart}%`
-    const summonerConds = [ilike(summoners.gameName, like)]
-    if (tagPart) summonerConds.push(ilike(summoners.tagLine, `%${tagPart}%`))
+    const { name, tagLine } = parseRiotId(search.trim())
+    const summonerConds = [ilike(summoners.gameName, `%${name}%`)]
+    if (tagLine) summonerConds.push(ilike(summoners.tagLine, `%${tagLine}%`))
     return or(
-        ilike(players.rosterName, like),
+        playerMatches(name),
         inArray(players.id, db.select({ pid: summoners.playerId }).from(summoners).where(and(...summonerConds))),
     )
 }
@@ -275,12 +268,12 @@ adminRoute.get('/summoners', adminAuth, async (c) => {
     }
 
     if (search && search !== 'undefined' && search !== 'null') {
-        const { namePart, tagPart } = parseSearchTerm(search)
-        const summonerConds = [ilike(summoners.gameName, `%${namePart}%`)]
-        if (tagPart) summonerConds.push(ilike(summoners.tagLine, `%${tagPart}%`))
+        const { name, tagLine } = parseRiotId(search.trim())
+        const summonerConds = [ilike(summoners.gameName, `%${name}%`)]
+        if (tagLine) summonerConds.push(ilike(summoners.tagLine, `%${tagLine}%`))
         const byRoster = inArray(
             summoners.playerId,
-            db.select({ id: players.id }).from(players).where(ilike(players.rosterName, `%${namePart}%`)),
+            db.select({ id: players.id }).from(players).where(playerMatches(name)),
         )
         const cond = or(and(...summonerConds), byRoster)
         if (cond) conditions.push(cond)
@@ -357,6 +350,7 @@ adminRoute.get('/players', adminAuth, async (c) => {
 
     const data = await db.query.players.findMany({
         where: whereClause,
+        orderBy: search ? playerRelevance(parseRiotId(search.trim()).name) : undefined,
         columns: {
             id: true,
             rosterName: true,
