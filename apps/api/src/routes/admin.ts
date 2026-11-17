@@ -7,7 +7,7 @@ import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.t
 import { adminAuth } from '../middleware/auth.ts'
 import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSlugRedirects, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, or, gte, ilike, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 
@@ -558,7 +558,7 @@ adminRoute.patch('/manual-players/:id', adminAuth, async (c) => {
 
     const existing = await db.query.players.findFirst({
         where: and(eq(players.id, id), eq(players.source, 'manual')),
-        columns: { id: true },
+        columns: { id: true, slug: true },
     })
 
     if (!existing) {
@@ -585,6 +585,13 @@ adminRoute.patch('/manual-players/:id', adminAuth, async (c) => {
             })
             .where(and(eq(players.id, id), eq(players.source, 'manual')))
             .returning()
+
+        if (slug !== existing.slug) {
+            await tx.insert(playerSlugRedirects).values({ oldSlug: existing.slug, playerId: id }).onConflictDoUpdate({
+                target: playerSlugRedirects.oldSlug,
+                set: { playerId: id },
+            })
+        }
 
         const currentlyAssigned = await tx.query.summoners.findMany({
             where: eq(summoners.playerId, id),
@@ -676,7 +683,16 @@ adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
             .set({ playerId: targetPlayer.id, updatedAt: new Date() })
             .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
 
+        await tx.update(playerSlugRedirects)
+            .set({ playerId: targetPlayer.id })
+            .where(eq(playerSlugRedirects.playerId, manualPlayer.id))
+
         await tx.delete(players).where(eq(players.id, manualPlayer.id))
+
+        await tx.insert(playerSlugRedirects).values({ oldSlug: manualPlayer.slug, playerId: targetPlayer.id }).onConflictDoUpdate({
+            target: playerSlugRedirects.oldSlug,
+            set: { playerId: targetPlayer.id },
+        })
     })
 
     return c.json({ success: true })

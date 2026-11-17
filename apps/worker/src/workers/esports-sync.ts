@@ -1,4 +1,4 @@
-import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
+import { db, teams, players, playerSlugRedirects, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
 
@@ -608,7 +608,8 @@ export async function runPlayerSync() {
         '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
-    const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
+    const existingSlugs = await loadPlayerSlugs()
+    const playerSlugMap = assignPlayerSlugs(playerRows, existingSlugs)
     const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
     let processed = 0
@@ -663,6 +664,14 @@ export async function runPlayerSync() {
                     updatedAt: new Date(),
                 },
             })
+
+            const previousSlug = existingSlugs.get(wikiId)
+            if (previousSlug && previousSlug !== playerSlug) {
+                await db.insert(playerSlugRedirects).values({ oldSlug: previousSlug, playerId: wikiId }).onConflictDoUpdate({
+                    target: playerSlugRedirects.oldSlug,
+                    set: { playerId: wikiId },
+                })
+            }
 
             const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])
             const countryCandidates = [...nationalityValues, p.Country]
@@ -872,7 +881,8 @@ export async function runEsportsSync() {
             '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
-        const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
+        const existingSlugs = await loadPlayerSlugs()
+        const playerSlugMap = assignPlayerSlugs(playerRows, existingSlugs)
         const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
         let processed = 0
@@ -919,6 +929,14 @@ export async function runEsportsSync() {
                         updatedAt: new Date(),
                     },
                 })
+
+                const previousSlug = existingSlugs.get(wikiId)
+                if (previousSlug && previousSlug !== playerSlug) {
+                    await db.insert(playerSlugRedirects).values({ oldSlug: previousSlug, playerId: wikiId }).onConflictDoUpdate({
+                        target: playerSlugRedirects.oldSlug,
+                        set: { playerId: wikiId },
+                    })
+                }
 
                 const nationalityValues = Array.isArray(p.Nationality)
                     ? p.Nationality

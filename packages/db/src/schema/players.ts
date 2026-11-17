@@ -28,6 +28,16 @@ export const players = pgTable('players', {
     index('players_real_name_trgm_idx').using('gin', sql`${table.realName} gin_trgm_ops`),
 ])
 
+// Slugs that used to point at a player. Old links keep reaching the same person after a
+// slug is normalised, renamed by the Leaguepedia sync, or merged into another player.
+export const playerSlugRedirects = pgTable('player_slug_redirects', {
+    oldSlug: varchar('old_slug', { length: 100 }).primaryKey(),
+    playerId: integer('player_id').references(() => players.id, { onDelete: 'cascade' }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+}, (table) => [
+    index('player_slug_redirects_player_idx').on(table.playerId),
+])
+
 export const playerNationalities = pgTable('player_nationalities', {
     playerId: integer('player_id').references(() => players.id, { onDelete: 'cascade' }).notNull(),
     countryCode: char('country_code', { length: 2 }).notNull(),
