@@ -42,7 +42,7 @@ jobs:
 
             docker compose run --rm migrate
 
-            # Recreate only changed services (api/web/worker); postgres/mongo/redis stay up.
-            # Downtime is now just the container swap, not the whole build.
-            docker compose up -d --remove-orphans
+            # Migrations already ran above; --no-deps keeps compose from running them
+            # again while the app containers are stopped.
+            docker compose up -d --no-deps --remove-orphans api worker match-worker esports-worker web
             docker image prune -f
