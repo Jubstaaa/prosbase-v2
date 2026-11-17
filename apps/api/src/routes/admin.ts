@@ -11,7 +11,7 @@ import { summoners, players, matchInfo, playerPentakillVideos, playerNationaliti
 import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
-import { playerFilter, summonerFilter } from '../lib/search-filters.ts'
+import { findSummonerIds, playerFilter, summonerFilter } from '../lib/search-filters.ts'
 
 function safeParseInt(value: string | undefined, fallback: number): number {
     const parsed = parseInt(value ?? String(fallback))
@@ -676,7 +676,7 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
     try {
         const conditions = [gte(matchInfo.pentaKills, 1)]
         if (search) {
-            conditions.push(or(summonerFilter(search), playerFilter(search))!)
+            conditions.push(inArray(matchInfo.summonerId, await findSummonerIds(search)))
         }
 
         const whereClause = and(...conditions)
