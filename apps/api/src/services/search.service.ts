@@ -36,6 +36,28 @@ function relevance(column: SQLWrapper, query: string) {
     ]
 }
 
+// Players are found by roster name, real name, or their exact slug ("ham-1" picks one
+// of several Hams). Shared with the dashboard's player search.
+export function playerMatches(query: string) {
+    return or(
+        sql`${players.slug} = lower(${query})`,
+        matches(players.rosterName, query),
+        matches(players.realName, query),
+    )!
+}
+
+export function playerRelevance(query: string) {
+    return [
+        sql`(${players.slug} = lower(${query})) desc`,
+        // Exact and prefix hits must outrank similarity across BOTH name fields.
+        // Scoring by similarity first lets a fuzzy hit ("tt1") beat a prefix hit
+        // ("T1SO") for the query "t1", which is never what the user meant.
+        sql`(lower(coalesce(${players.rosterName}, '')) = lower(${query}) or lower(coalesce(${players.realName}, '')) = lower(${query})) desc`,
+        sql`(coalesce(${players.rosterName}, '') ILIKE ${`${query}%`} or coalesce(${players.realName}, '') ILIKE ${`${query}%`}) desc`,
+        sql`greatest(similarity(coalesce(${players.rosterName}, ''), ${query}), similarity(coalesce(${players.realName}, ''), ${query})) desc`,
+    ]
+}
+
 async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
     const rows = await db
         .select({
@@ -54,16 +76,9 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
         .leftJoin(teams, and(eq(players.teamId, teams.id), eq(teams.isDisbanded, false)))
         .where(and(
             isNull(players.deathdate),
-            or(matches(players.rosterName, query), matches(players.realName, query)),
+            playerMatches(query),
         ))
-        .orderBy(
-            // Exact and prefix hits must outrank similarity across BOTH name fields.
-            // Scoring by similarity first lets a fuzzy hit ("tt1") beat a prefix hit
-            // ("T1SO") for the query "t1", which is never what the user meant.
-            sql`(lower(coalesce(${players.rosterName}, '')) = lower(${query}) or lower(coalesce(${players.realName}, '')) = lower(${query})) desc`,
-            sql`(coalesce(${players.rosterName}, '') ILIKE ${`${query}%`} or coalesce(${players.realName}, '') ILIKE ${`${query}%`}) desc`,
-            sql`greatest(similarity(coalesce(${players.rosterName}, ''), ${query}), similarity(coalesce(${players.realName}, ''), ${query})) desc`,
-        )
+        .orderBy(...playerRelevance(query))
         .limit(RESULT_LIMIT)
 
     if (rows.length === 0) return []
