@@ -3,6 +3,7 @@ import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
 import { redis } from '../redis.ts'
+import { playerSlugIs } from '../lib/player-slug.ts'
 
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
 
@@ -20,7 +21,7 @@ export async function getProbuilds(filters: any) {
 
     const listConditions: SQL[] = [isNull(players.deathdate), isNotNull(matchInfo.gameStartTime), ...miConditions]
     if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
-    if (filters.playerSlug) listConditions.push(eq(players.slug, filters.playerSlug))
+    if (filters.playerSlug) listConditions.push(playerSlugIs(filters.playerSlug))
     if (filters.rank) {
         const idx = TIER_ORDER.indexOf(filters.rank.toUpperCase())
         if (idx >= 0) {

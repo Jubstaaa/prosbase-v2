@@ -2,6 +2,7 @@ import { db, summoners, players } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
 import { getActiveGame, getAccountByRiotId } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
+import { playerSlugIs } from '../lib/player-slug.ts'
 
 export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
     try {
@@ -53,7 +54,7 @@ export async function checkPlayerLiveGame(playerId: number) {
 
 export async function checkPlayerLiveGameBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), isNull(players.deathdate)),
+        where: and(playerSlugIs(slug), isNull(players.deathdate)),
     })
 
     if (!player) return null

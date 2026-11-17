@@ -2,6 +2,7 @@ import { db } from '@prosbase/db'
 import { matchInfo, matchList, summoners, players, playerPentakillVideos } from '@prosbase/db'
 import { eq, gte, desc, ilike, and, isNull } from 'drizzle-orm'
 import { paginateRows } from '../lib/utils.ts'
+import { playerSlugIs } from '../lib/player-slug.ts'
 
 export async function getPentakills(filters: {
     search?: string
@@ -47,7 +48,7 @@ export async function getPentakillVideos(filters: {
     const conditions = [isNull(players.deathdate)]
 
     if (filters.playerSlug) {
-        conditions.push(eq(players.slug, filters.playerSlug))
+        conditions.push(playerSlugIs(filters.playerSlug))
     }
 
     const rows = await db

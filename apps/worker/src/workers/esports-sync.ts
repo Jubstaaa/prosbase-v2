@@ -85,28 +85,43 @@ function normalizeWikiKey(value: string | null | undefined): string {
         .replace(/\s+/g, ' ')
 }
 
-function buildUniquePlayerSlugMap(rows: any[]) {
-    const rowsByBaseSlug = new Map<string, number[]>()
+function playerBaseSlug(row: any): string {
+    return slugify(normalizeWikiKey(row.ID) || normalizeWikiKey(row.Player) || normalizeWikiKey(row.OverviewPage) || row._pageID)
+}
 
-    rows.forEach((row, index) => {
-        const legacyDisplayName = normalizeWikiKey(row.ID)
-        const playerFieldName = normalizeWikiKey(row.Player)
-        const overviewName = normalizeWikiKey(row.OverviewPage)
-        const baseSlug = slugify(legacyDisplayName || playerFieldName || overviewName || row._pageID)
-        const indexes = rowsByBaseSlug.get(baseSlug) ?? []
-        indexes.push(index)
-        rowsByBaseSlug.set(baseSlug, indexes)
-    })
+function isSlugForBase(slug: string, base: string): boolean {
+    return slug === base || (slug.startsWith(`${base}-`) && /^\d+$/.test(slug.slice(base.length + 1)))
+}
 
+// Slugs are public URLs. A player keeps theirs while their name still produces it; a new
+// or renamed player takes the first free one, checked against every slug in the table
+// (manual and mixed-case ones included), not only against this run's rows.
+export function assignPlayerSlugs(rows: any[], existing: Map<number, string>): Map<number, string> {
+    const taken = new Set([...existing.values()].map((slug) => slug.toLowerCase()))
     const slugById = new Map<number, string>()
+    const pending: { wikiId: number, base: string }[] = []
 
-    for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
-        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a]._pageID) - Number(rows[b]._pageID))
-        sortedIndexes.forEach((rowIndex, duplicateIndex) => {
-            const wikiId = Number(rows[rowIndex]._pageID)
-            if (!wikiId) return
-            slugById.set(wikiId, duplicateIndex === 0 ? baseSlug : `${baseSlug}-${duplicateIndex}`)
-        })
+    for (const row of [...rows].sort((a, b) => Number(a._pageID) - Number(b._pageID))) {
+        const wikiId = Number(row._pageID)
+        if (!wikiId) continue
+
+        const base = playerBaseSlug(row)
+        const current = existing.get(wikiId)
+
+        if (current && isSlugForBase(current, base)) {
+            slugById.set(wikiId, current)
+            continue
+        }
+
+        if (current) taken.delete(current.toLowerCase())
+        pending.push({ wikiId, base })
+    }
+
+    for (const { wikiId, base } of pending) {
+        let slug = base
+        for (let suffix = 1; taken.has(slug); suffix++) slug = `${base}-${suffix}`
+        taken.add(slug)
+        slugById.set(wikiId, slug)
     }
 
     return slugById
@@ -375,6 +390,11 @@ const TEAM_SOCIAL_FIELDS: { field: string, platform: string, prefix?: string }[]
     { field: 'KICK', platform: 'KICK', prefix: 'https://kick.com/' },
 ]
 
+async function loadPlayerSlugs(): Promise<Map<number, string>> {
+    const rows = await db.select({ id: players.id, slug: players.slug }).from(players)
+    return new Map(rows.map((row) => [row.id, row.slug]))
+}
+
 async function loadLeagueNameToIdMap() {
     const rows = await db.select({ id: leagues.id, name: leagues.name }).from(leagues)
     const map = new Map<string, number>()
@@ -588,7 +608,7 @@ export async function runPlayerSync() {
         '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
-    const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
+    const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
     const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
     let processed = 0
@@ -852,7 +872,7 @@ export async function runEsportsSync() {
             '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
-        const playerSlugMap = buildUniquePlayerSlugMap(playerRows)
+        const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
         const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
         let processed = 0

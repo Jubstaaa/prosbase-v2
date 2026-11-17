@@ -12,6 +12,7 @@ import {
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'
+import { playerSlugIs } from '../lib/player-slug.ts'
 
 function visiblePlayerCondition() {
     return isNull(players.deathdate)
@@ -173,7 +174,7 @@ function findPlacement(
 
 export async function getPlayerBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), visiblePlayerCondition()),
+        where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
             team: true,
             nationalities: true,
@@ -226,7 +227,7 @@ export async function getPlayerBySlug(slug: string) {
 
 export async function getPlayerOverviewBySlug(slug: string) {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), visiblePlayerCondition()),
+        where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
             nationalities: true,
         },
@@ -439,7 +440,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
 
 async function findVisiblePlayerId(slug: string): Promise<number | null> {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), visiblePlayerCondition()),
+        where: and(playerSlugIs(slug), visiblePlayerCondition()),
         columns: { id: true },
     })
     return player?.id ?? null
@@ -720,7 +721,7 @@ export async function getPlayers(filters: any) {
 
 export async function getPlayerRecords(slug: string) {
     const player = await db.query.players.findFirst({
-        where: and(eq(players.slug, slug), visiblePlayerCondition()),
+        where: and(playerSlugIs(slug), visiblePlayerCondition()),
     })
     if (!player) return null
 
