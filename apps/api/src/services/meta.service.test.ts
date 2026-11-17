@@ -112,15 +112,21 @@ describe('resolveMeta', () => {
         expect(meta.status).toBe(404)
     })
 
-    test('player slug in another casing is canonical to the stored slug', async () => {
+    test('player slug in another casing -> 301 to the stored slug', async () => {
         const meta = await resolveMeta(SITE, '/player/ReMix', loaders)
-        expect(meta.status ?? 200).toBe(200)
-        expect(meta.canonical).toBe('https://prosbase.com/player/remix')
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix')
     })
 
-    test('player tab in another casing keeps the tab in its canonical', async () => {
+    test('player tab in another casing keeps the tab on redirect', async () => {
         const meta = await resolveMeta(SITE, '/player/REMIX/probuilds', loaders)
-        expect(meta.canonical).toBe('https://prosbase.com/player/remix/probuilds')
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix/probuilds')
+    })
+
+    test('legacy bare player slug in another casing -> 301 to the stored slug', async () => {
+        const meta = await resolveMeta(SITE, '/ReMix', loaders)
+        expect(meta.redirect).toBe('/player/remix')
     })
 
     test('legacy bare player slug -> 301 to /player', async () => {
