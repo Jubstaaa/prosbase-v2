@@ -128,6 +128,30 @@ async function resolveRegion(puuid: string, storedRegion: string) {
     throw lastError instanceof Error ? lastError : new Error('Unable to resolve summoner region')
 }
 
+function upsertSummoners(rows: typeof summoners.$inferInsert[]) {
+    return db
+        .insert(summoners)
+        .values(rows)
+        .onConflictDoUpdate({
+            target: summoners.id,
+            set: {
+                gameName: sql`excluded.game_name`,
+                tagLine: sql`excluded.tag_line`,
+                profileIcon: sql`excluded.profile_icon`,
+                summonerLevel: sql`excluded.summoner_level`,
+                region: sql`excluded.region`,
+                rank: sql`excluded.rank`,
+                leaguePoints: sql`excluded.league_points`,
+                wins: sql`excluded.wins`,
+                losses: sql`excluded.losses`,
+                peakedRank: sql`excluded.peaked_rank`,
+                peakedLp: sql`excluded.peaked_lp`,
+                identityCheckedAt: sql`excluded.identity_checked_at`,
+                updatedAt: new Date(),
+            },
+        })
+}
+
 export const summonerRefreshWorker = new Worker(
     'summoner-refresh',
     async () => {
@@ -267,27 +291,22 @@ export const summonerRefreshWorker = new Worker(
         }
 
         for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
-            await db
-                .insert(summoners)
-                .values(rows.slice(index, index + UPSERT_CHUNK))
-                .onConflictDoUpdate({
-                    target: summoners.id,
-                    set: {
-                        gameName: sql`excluded.game_name`,
-                        tagLine: sql`excluded.tag_line`,
-                        profileIcon: sql`excluded.profile_icon`,
-                        summonerLevel: sql`excluded.summoner_level`,
-                        region: sql`excluded.region`,
-                        rank: sql`excluded.rank`,
-                        leaguePoints: sql`excluded.league_points`,
-                        wins: sql`excluded.wins`,
-                        losses: sql`excluded.losses`,
-                        peakedRank: sql`excluded.peaked_rank`,
-                        peakedLp: sql`excluded.peaked_lp`,
-                        identityCheckedAt: sql`excluded.identity_checked_at`,
-                        updatedAt: new Date(),
-                    },
-                })
+            const chunk = rows.slice(index, index + UPSERT_CHUNK)
+
+            try {
+                await upsertSummoners(chunk)
+            } catch {
+                // One bad row must not throw away the whole chunk, or the same rows stay
+                // at the head of the queue and fail every batch.
+                for (const row of chunk) {
+                    try {
+                        await upsertSummoners([row])
+                    } catch (error) {
+                        errors++
+                        console.error(`[SummonerRefresh] ${row.gameName}#${row.tagLine} (${row.region}) save failed:`, (error as Error).message)
+                    }
+                }
+            }
         }
 
         if (nameChanges.length > 0) {
