@@ -278,7 +278,10 @@ const SOCIAL_ICONS: Record<string, (props: React.SVGProps<SVGSVGElement>) => Rea
 
 const STREAM_PLATFORMS = new Set(['STREAM', 'CHZZK', 'DOUYU', 'HUYA', 'BILIBILI'])
 
+const COMPETITOR_PLATFORMS = new Set(['LOLPROS', 'DPMLOL'])
+
 function getSocialIcon(platform: string): React.ComponentType<React.SVGProps<SVGSVGElement>> | undefined {
+    if (COMPETITOR_PLATFORMS.has(platform)) return undefined
     return STREAM_PLATFORMS.has(platform) ? Radio : SOCIAL_ICONS[platform]
 }
 
