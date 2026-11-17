@@ -101,7 +101,7 @@ export async function resolveMeta(
         if (parts.length === 1 && parts[0]) {
             const legacy = await loaders.player(parts[0])
             return legacy
-                ? redirectMeta(siteUrl, `/player/${parts[0]}`)
+                ? redirectMeta(siteUrl, `/player/${legacy.slug}`)
                 : notFoundMeta(siteUrl, path)
         }
 
@@ -110,8 +110,9 @@ export async function resolveMeta(
         if (head === '/player') {
             const p = await loaders.player(slug)
             if (!p) return notFoundMeta(siteUrl, path)
-            // Slugs resolve in any casing; canonical always names the stored one.
+            // Slugs resolve in any casing; other casings 301 to the stored one.
             const canonicalPath = `/player/${p.slug}${tab ? `/${tab}` : ''}`
+            if (p.slug !== slug) return redirectMeta(siteUrl, canonicalPath)
             if (!tab) return playerMeta(siteUrl, canonicalPath, p)
             if (!PLAYER_TABS.includes(tab as PlayerTab)) return notFoundMeta(siteUrl, path)
 
