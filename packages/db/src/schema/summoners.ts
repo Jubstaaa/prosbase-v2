@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, integer, timestamp, uniqueIndex, index } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, timestamp, index } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 import { players } from './players.ts'
 
@@ -20,7 +20,9 @@ export const summoners = pgTable('summoners', {
     updatedAt: timestamp('updated_at'),
     identityCheckedAt: timestamp('identity_checked_at'),
 }, (table) => [
-    uniqueIndex('summoners_riot_id_idx').on(table.gameName, table.tagLine, table.region),
+    // Not unique: Riot IDs are released and reused, so a row we have not re-checked yet
+    // can still hold the name another puuid owns now. The puuid (id) is the identity.
+    index('summoners_riot_id_idx').on(table.gameName, table.tagLine, table.region),
     index('summoners_player_idx').on(table.playerId),
     index('summoners_region_idx').on(table.region),
     index('summoners_updated_at_idx').on(table.updatedAt),
