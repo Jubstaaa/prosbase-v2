@@ -46,6 +46,7 @@ async function upsertRows(rows: SummonerRow[]) {
                     tagLine: sql`excluded.tag_line`,
                     profileIcon: sql`excluded.profile_icon`,
                     summonerLevel: sql`excluded.summoner_level`,
+                    region: sql`excluded.region`,
                     rank: sql`excluded.rank`,
                     leaguePoints: sql`excluded.league_points`,
                     wins: sql`excluded.wins`,
@@ -102,7 +103,9 @@ export const leaderboardUpdateWorker = new Worker(
                         tagLine: existing.tagLine,
                         profileIcon: existing.profileIcon,
                         summonerLevel: existing.summonerLevel,
-                        region: existing.region,
+                        // Found on this region's ladder, so this is where it plays now,
+                        // even if the stored region predates a transfer.
+                        region: region.code,
                         rank: entry.rankLabel,
                         leaguePoints: entry.leaguePoints,
                         wins: entry.wins,

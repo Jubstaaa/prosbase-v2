@@ -9,7 +9,7 @@ import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray } from 'drizzle-orm'
-import { getAccountByRiotId, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
+import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
 import { findSummonerIds, playerFilter, summonerFilter } from '../lib/search-filters.ts'
 
@@ -182,6 +182,20 @@ adminRoute.get('/me', async (c) => {
     return c.json({ authenticated: isValid })
 })
 
+function findSummonerWithPlayer(puuid: string) {
+    return db.query.summoners.findFirst({
+        where: eq(summoners.id, puuid),
+        with: { player: { columns: { rosterName: true, slug: true } } },
+    })
+}
+
+function alreadyAddedMessage(summoner: { gameName: string, tagLine: string, region: string, player: { rosterName: string | null, slug: string } | null }) {
+    const account = `${summoner.gameName}#${summoner.tagLine} (${summoner.region})`
+    return summoner.player
+        ? `${account} is already added and assigned to ${summoner.player.rosterName ?? summoner.player.slug} (/player/${summoner.player.slug})`
+        : `${account} is already added but not assigned to a player; find it in the list below and assign it`
+}
+
 adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
     const body = await parseJsonBody<{ gameName: string; tagLine: string; region: string }>(c)
     if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
@@ -193,8 +207,17 @@ adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
 
     try {
         const account = await getAccountByRiotId(gameName, tagLine, region)
-        const summoner = await getSummonerByPuuid(account.puuid, region)
-        const leagueEntries = await getLeagueEntriesByPuuid(account.puuid, region)
+
+        const existing = await findSummonerWithPlayer(account.puuid)
+        if (existing) return c.json({ error: alreadyAddedMessage(existing) }, 409)
+
+        // The region picked in the form may be stale after a transfer; Riot knows where
+        // the account plays now, and summoner/league calls must go there.
+        const activeRegion = await getActiveRegion(account.puuid, region) ?? region.toUpperCase()
+        const [summoner, leagueEntries] = await Promise.all([
+            getSummonerByPuuid(account.puuid, activeRegion),
+            getLeagueEntriesByPuuid(account.puuid, activeRegion),
+        ])
 
         const soloQueue = leagueEntries.find(e => e.queueType === 'RANKED_SOLO_5x5')
 
@@ -204,7 +227,7 @@ adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
             tagLine: account.tagLine,
             profileIcon: summoner.profileIconId,
             summonerLevel: summoner.summonerLevel,
-            region: region.toUpperCase(),
+            region: activeRegion,
             rank: soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null,
             leaguePoints: soloQueue?.leaguePoints ?? 0,
             wins: soloQueue?.wins ?? 0,
@@ -212,7 +235,8 @@ adminRoute.post('/summoners/fetch', adminAuth, async (c) => {
         })
     } catch (error) {
         console.error('[Admin] Fetch summoner error:', error)
-        return c.json({ error: 'Summoner not found or API error' }, 404)
+        const notFound = error instanceof Error && error.message.includes('404')
+        return c.json({ error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' }, notFound ? 404 : 502)
     }
 })
 
@@ -220,12 +244,10 @@ adminRoute.post('/summoners', adminAuth, async (c) => {
     const body = await parseJsonBody<any>(c)
     if (!body) return c.json({ error: 'Invalid JSON body' }, 400)
 
-    const existing = await db.query.summoners.findFirst({
-        where: eq(summoners.id, body.puuid),
-    })
+    const existing = await findSummonerWithPlayer(body.puuid)
 
     if (existing) {
-        return c.json({ error: 'Summoner already exists', summoner: existing }, 409)
+        return c.json({ error: alreadyAddedMessage(existing), summoner: existing }, 409)
     }
 
     const [newSummoner] = await db.insert(summoners).values({
