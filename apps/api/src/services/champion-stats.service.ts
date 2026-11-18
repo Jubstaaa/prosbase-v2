@@ -1,7 +1,7 @@
 import type { DataFreshness, PopularChampion } from '@prosbase/types'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
-import { getCurrentPatch, getLatestMatchEnd } from './probuilds.service.ts'
+import { getLatestPatch, getLatestMatchEnd } from './probuilds.service.ts'
 
 // 3 days rather than 7: pick counts read off match_info alone, which the
 // (champion_id, game_start_time) index serves in ~350ms at 3 days but ~1.4s at 7.
@@ -27,7 +27,7 @@ export async function getPopularChampions(limit: number): Promise<{ data: Popula
         .orderBy(desc(sql`count(*)`))
         .limit(limit)
 
-    const [latestMatchEnd, patch] = await Promise.all([getLatestMatchEnd(), getCurrentPatch()])
+    const [latestMatchEnd, patch] = await Promise.all([getLatestMatchEnd(), getLatestPatch()])
 
     return {
         data: rows

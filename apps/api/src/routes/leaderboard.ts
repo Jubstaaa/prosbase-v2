@@ -2,10 +2,13 @@ import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
 import { getLeaderboard } from '../services/leaderboard.service.ts'
 import { getPagination, paginatedResponse, parseArrayParam, parseStringArrayParam } from '../lib/utils.ts'
+import type { LeaderboardResponse } from '@prosbase/types'
+
+const LEADERBOARD_PARAMS = ['page', 'limit', 'search', 'region', 'role', 'hasTeam', 'league', 'country', 'team', 'women', 'version']
 
 const leaderboard = new Hono()
 
-leaderboard.get('/', cache(120, queryKey('leaderboard')), async (c) => {
+leaderboard.get('/', cache(120, queryKey('leaderboard', LEADERBOARD_PARAMS)), async (c) => {
     const { page, limit, offset } = getPagination(c)
 
     const { data, total, version, lastUpdated } = await getLeaderboard({
@@ -27,7 +30,8 @@ leaderboard.get('/', cache(120, queryKey('leaderboard')), async (c) => {
         count: total,
         countLabel: 'pro accounts',
     })
-    return c.json({ ...res, meta: { ...res.meta, version } })
+    const body: LeaderboardResponse = { ...res, meta: { ...res.meta, version } }
+    return c.json(body)
 })
 
 export { leaderboard }

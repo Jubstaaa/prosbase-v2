@@ -29,6 +29,9 @@ import type {
 } from '@prosbase/types'
 import { redis } from '../redis.ts'
 
+// Riot's ids are 18 digits; the cap keeps arbitrary long strings out of the Redis key space.
+export const ESPORTS_ID_PATTERN = /^\d{6,20}$/
+
 const ENTITY_INDEX_TTL_MS = 10 * 60_000
 const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // A finished game whose feed has nothing (stats never recorded) is remembered briefly so

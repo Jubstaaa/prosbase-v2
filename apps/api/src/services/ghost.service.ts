@@ -20,7 +20,7 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
 
     const where = and(...conditions)
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [rows, [counted]] = await Promise.all([
         db
             .select({
                 id: summoners.id,
@@ -85,5 +85,5 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
         .orderBy(desc(summoners.updatedAt))
         .limit(1)
 
-    return { data, total: Number(total), lastUpdated: freshest?.updatedAt ?? null }
+    return { data, total: Number(counted?.total ?? 0), lastUpdated: freshest?.updatedAt ?? null }
 }

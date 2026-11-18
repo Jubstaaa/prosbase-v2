@@ -12,9 +12,11 @@ import {
 } from '@prosbase/db'
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
+import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
 import { playerFilter } from '../lib/search-filters.ts'
+import type { CursorResponse, PlayerListFilters, PlayerListRow, PlayerOverview, PlayerPeak, PlayerProfile } from '@prosbase/types'
 
 function visiblePlayerCondition() {
     return isNull(players.deathdate)
@@ -45,7 +47,7 @@ function loadPeakHistory(playerId: number) {
         .orderBy(desc(peakHistory.score), sql`${peakHistory.splitId} DESC NULLS LAST`)
 }
 
-function toPeak(row: PeakRow | undefined) {
+function toPeak(row: PeakRow | undefined): PlayerPeak {
     return {
         rank: row?.rank ?? null,
         leaguePoints: row?.leaguePoints ?? 0,
@@ -54,21 +56,6 @@ function toPeak(row: PeakRow | undefined) {
         regionPosition: row?.regionPosition ?? null,
     }
 }
-
-const LEADERBOARD_RANK_SCORE = sql<number>`CASE
-    WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
-    WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
-    WHEN ${summoners.rank} LIKE 'MASTER%' THEN 28
-    WHEN ${summoners.rank} LIKE 'DIAMOND I' THEN 27
-    WHEN ${summoners.rank} LIKE 'DIAMOND II' THEN 26
-    WHEN ${summoners.rank} LIKE 'DIAMOND III' THEN 25
-    WHEN ${summoners.rank} LIKE 'DIAMOND IV' THEN 24
-    WHEN ${summoners.rank} LIKE 'EMERALD I' THEN 23
-    WHEN ${summoners.rank} LIKE 'EMERALD II' THEN 22
-    WHEN ${summoners.rank} LIKE 'EMERALD III' THEN 21
-    WHEN ${summoners.rank} LIKE 'EMERALD IV' THEN 20
-    ELSE 0
-END`
 
 // Placements are the same for every player, so each overview shares one ranked list per
 // region instead of recomputing all pros on every request.
@@ -98,18 +85,15 @@ async function loadPlacementRows(region?: string | null) {
             playerId: players.id,
             role: players.role,
             region: summoners.region,
-            rankScore: LEADERBOARD_RANK_SCORE,
+            rankScore: summonerRankScore,
             leaguePoints: summoners.leaguePoints,
         })
         .from(summoners)
         .innerJoin(players, eq(summoners.playerId, players.id))
         .where(and(...conditions))
-        .orderBy(summoners.playerId, desc(LEADERBOARD_RANK_SCORE), desc(summoners.leaguePoints))
+        .orderBy(summoners.playerId, desc(summonerRankScore), desc(summoners.leaguePoints))
 
-    rows.sort((a, b) => {
-        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
-        return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
-    })
+    rows.sort(byRankThenLeaguePoints)
 
     const playerIds = rows.map(row => row.playerId)
     const nationalities = playerIds.length > 0
@@ -153,7 +137,27 @@ function findPlacement(
     return placement === -1 ? null : placement + 1
 }
 
-export async function getPlayerBySlug(slug: string) {
+// What the SSR meta templates read, in one query: the full profile below costs five and
+// runs for every unknown single-segment path a bot probes.
+export async function getPlayerMetaBySlug(slug: string) {
+    const [row] = await db
+        .select({
+            slug: players.slug,
+            rosterName: players.rosterName,
+            realName: players.realName,
+            teamName: teams.name,
+            role: players.role,
+            hasSummoners: sql<boolean>`exists (select 1 from ${summoners} where ${summoners.playerId} = ${players.id})`,
+        })
+        .from(players)
+        .leftJoin(teams, eq(players.teamId, teams.id))
+        .where(and(playerSlugIs(slug), visiblePlayerCondition()))
+        .limit(1)
+
+    return row ?? null
+}
+
+export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date> | null> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -206,7 +210,7 @@ export async function getPlayerBySlug(slug: string) {
     }
 }
 
-export async function getPlayerOverviewBySlug(slug: string) {
+export async function getPlayerOverviewBySlug(slug: string): Promise<PlayerOverview<Date> | null> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -536,7 +540,7 @@ export async function playerHasPentakills(slug: string): Promise<boolean> {
     return rows.length > 0
 }
 
-export async function getPlayers(filters: any) {
+export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)
 
@@ -546,7 +550,7 @@ export async function getPlayers(filters: any) {
         conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
     }
     if (filters.search) {
-        conditions.push(playerFilter(String(filters.search)))
+        conditions.push(playerFilter(filters.search))
     }
     if (filters.women) {
         conditions.push(eq(players.womenLeague, true))
@@ -625,8 +629,8 @@ export async function getPlayerRecords(slug: string) {
         seasonId: number
         seasonName: string
         seasonOrder: number
-        seasonPeak: ReturnType<typeof toPeak>
-        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: ReturnType<typeof toPeak> }>
+        seasonPeak: PlayerPeak
+        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: PlayerPeak }>
     }>()
 
     for (const row of archived) {

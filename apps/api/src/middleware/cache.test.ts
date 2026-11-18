@@ -1,0 +1,151 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { createCache, queryKey } from './cache.ts'
+import type { CacheStore } from './cache.ts'
+
+function memoryStore() {
+    const entries = new Map<string, { value: string; ttlSeconds: number }>()
+    const store: CacheStore = {
+        get: async (key) => entries.get(key)?.value ?? null,
+        set: async (key, value, _mode, ttlSeconds) => { entries.set(key, { value, ttlSeconds }) },
+    }
+    return { entries, store }
+}
+
+function failingStore(): CacheStore {
+    return {
+        get: async () => { throw new Error('redis down') },
+        set: async () => { throw new Error('redis down') },
+    }
+}
+
+describe('cache middleware', () => {
+    test('a miss runs the handler, stores the body and sets the edge TTL', async () => {
+        const { entries, store } = memoryStore()
+        const cache = createCache(store)
+        let calls = 0
+        const app = new Hono().get('/items', cache(60, () => 'items', 600), (c) => c.json({ calls: ++calls }))
+
+        const res = await app.request('/items')
+
+        expect(await res.json()).toEqual({ calls: 1 })
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=600, s-maxage=600, stale-while-revalidate=60')
+        expect(entries.get('items')).toEqual({ value: '{"calls":1}', ttlSeconds: 60 })
+    })
+
+    test('a hit is served from the store without running the handler', async () => {
+        const { store } = memoryStore()
+        const cache = createCache(store)
+        let calls = 0
+        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ calls: ++calls }))
+
+        await app.request('/items')
+        const res = await app.request('/items')
+
+        expect(await res.json()).toEqual({ calls: 1 })
+        expect(calls).toBe(1)
+        expect(res.headers.get('Cache-Control')).toContain('max-age=60')
+        expect(res.headers.get('Content-Type')).toBe('application/json')
+    })
+
+    test('a shouldCache rejection stores nothing and opts out of edge caching', async () => {
+        const { entries, store } = memoryStore()
+        const cache = createCache(store)
+        let calls = 0
+        const app = new Hono().get('/items', cache(60, () => 'items', 600, (body) => body !== '[]'), (c) => {
+            calls++
+            return c.json([])
+        })
+
+        const first = await app.request('/items')
+        await app.request('/items')
+
+        expect(first.status).toBe(200)
+        expect(first.headers.get('Cache-Control')).toBe('no-store')
+        expect(entries.size).toBe(0)
+        expect(calls).toBe(2)
+    })
+
+    test('shouldCache can read what the handler put on the context', async () => {
+        const { entries, store } = memoryStore()
+        const cache = createCache(store)
+        const app = new Hono<{ Variables: { degraded: boolean } }>()
+            .get('/items', cache(60, () => 'items', 600, (_body, c) => !c.get('degraded')), (c) => {
+                c.set('degraded', true)
+                return c.json({ ok: true })
+            })
+
+        const res = await app.request('/items')
+
+        expect(res.headers.get('Cache-Control')).toBe('no-store')
+        expect(entries.size).toBe(0)
+    })
+
+    test('non-200 responses are not stored', async () => {
+        const { entries, store } = memoryStore()
+        const cache = createCache(store)
+        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ error: 'Not found' }, 404))
+
+        const res = await app.request('/items')
+
+        expect(res.status).toBe(404)
+        expect(res.headers.get('Cache-Control')).toBeNull()
+        expect(entries.size).toBe(0)
+    })
+
+    test('a store outage degrades to uncached responses', async () => {
+        const cache = createCache(failingStore())
+        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ ok: true }))
+
+        const res = await app.request('/items')
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ ok: true })
+    })
+
+    test('concurrent misses share one handler run', async () => {
+        const { store } = memoryStore()
+        const cache = createCache(store)
+        let calls = 0
+        const app = new Hono().get('/items', cache(60, () => 'items'), async (c) => {
+            calls++
+            await Bun.sleep(10)
+            return c.json({ ok: true })
+        })
+
+        const responses = await Promise.all([app.request('/items'), app.request('/items'), app.request('/items')])
+
+        expect(calls).toBe(1)
+        expect(await Promise.all(responses.map((res) => res.json()))).toEqual([{ ok: true }, { ok: true }, { ok: true }])
+    })
+})
+
+describe('queryKey', () => {
+    const keyOf = async (url: string, allowed?: string[]) => {
+        let key = ''
+        const app = new Hono().get('*', (c) => {
+            key = queryKey('list', allowed)(c)
+            return c.body(null)
+        })
+        await app.request(url)
+        return key
+    }
+
+    test('ignores the host and the order of params', async () => {
+        expect(await keyOf('http://a.test/api/list?b=2&a=1', ['a', 'b']))
+            .toBe(await keyOf('http://b.test/api/list?a=1&b=2', ['a', 'b']))
+    })
+
+    test('drops params that are not whitelisted', async () => {
+        expect(await keyOf('/api/list?page=2&x=1', ['page'])).toBe('list:/api/list:page=2')
+        expect(await keyOf('/api/list?x=1')).toBe('list:/api/list:')
+    })
+
+    test('keeps explicit values distinct from absent ones', async () => {
+        expect(await keyOf('/api/list?region=all', ['region'])).not.toBe(await keyOf('/api/list', ['region']))
+    })
+
+    test('separates paths under one prefix', async () => {
+        expect(await keyOf('/api/players/faker')).not.toBe(await keyOf('/api/players/faker/stats'))
+    })
+})

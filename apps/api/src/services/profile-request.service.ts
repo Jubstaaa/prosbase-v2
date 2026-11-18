@@ -1,5 +1,7 @@
 import { db } from '@prosbase/db'
 import { profileRequests } from '@prosbase/db/schema'
+import type { ProfileRequestStatus } from '@prosbase/db/schema'
+import { desc, eq, sql } from 'drizzle-orm'
 
 type ProfileRequest = typeof profileRequests.$inferSelect
 
@@ -12,6 +14,36 @@ export async function createProfileRequest(input: typeof profileRequests.$inferI
     if (!created) throw new Error('Failed to save profile request')
     await announceProfileRequest(created)
     return created
+}
+
+export async function listProfileRequests({ status, limit, offset }: { status?: ProfileRequestStatus; limit: number; offset: number }) {
+    const whereClause = status ? eq(profileRequests.status, status) : undefined
+
+    const [rows, [countRow]] = await Promise.all([
+        db
+            .select()
+            .from(profileRequests)
+            .where(whereClause)
+            .orderBy(desc(profileRequests.createdAt))
+            .limit(limit)
+            .offset(offset),
+        db
+            .select({ total: sql<number>`count(*)` })
+            .from(profileRequests)
+            .where(whereClause),
+    ])
+
+    return { rows, total: Number(countRow?.total ?? 0) }
+}
+
+export async function updateProfileRequestStatus(id: number, status: ProfileRequestStatus) {
+    const [updated] = await db
+        .update(profileRequests)
+        .set({ status })
+        .where(eq(profileRequests.id, id))
+        .returning()
+
+    return updated ?? null
 }
 
 async function announceProfileRequest(request: ProfileRequest) {

@@ -17,10 +17,10 @@ import {
     type PlayerTab,
 } from '../lib/meta-templates.ts'
 import { getChampionBySlug } from '../lib/champions.ts'
-import { getPlayerBySlug, playerHasPentakills } from './player.service.ts'
+import { getPlayerMetaBySlug, playerHasPentakills } from './player.service.ts'
 import { patchExists } from './probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
-import { getEsportsMatch } from './esports.service.ts'
+import { ESPORTS_ID_PATTERN, getEsportsMatch } from './esports.service.ts'
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
@@ -34,19 +34,8 @@ export interface MetaLoaders {
     patchExists(patch: string): Promise<boolean>
 }
 
-export const defaultLoaders: MetaLoaders = {
-    player: async (slug) => {
-        const p = await getPlayerBySlug(slug)
-        if (!p) return null
-        return {
-            slug: p.slug,
-            rosterName: p.rosterName ?? null,
-            realName: p.realName ?? null,
-            teamName: p.team?.name ?? null,
-            role: p.role ?? null,
-            hasSummoners: (p.summoners?.length ?? 0) > 0,
-        }
-    },
+const defaultLoaders: MetaLoaders = {
+    player: (slug) => getPlayerMetaBySlug(slug),
     team: async (slug) => {
         const t = await getTeamBySlug(slug)
         if (!t || !t.name) return null
@@ -135,7 +124,7 @@ export async function resolveMeta(
         }
 
         if (head === '/esports' && slug === 'match' && tab) {
-            const m = /^\d{6,}$/.test(tab) ? await loaders.esportsMatch(tab) : null
+            const m = ESPORTS_ID_PATTERN.test(tab) ? await loaders.esportsMatch(tab) : null
             return m ? esportsMatchMeta(siteUrl, path, m) : notFoundMeta(siteUrl, path)
         }
 

@@ -1,4 +1,4 @@
-import type { DataFreshness } from '@prosbase/types'
+import type { CursorResponse, DataFreshness, PaginatedResponse } from '@prosbase/types'
 
 export function parseArrayParam(value: string | undefined): number[] {
     if (!value) return []
@@ -22,9 +22,16 @@ export function fixRole(role: string | undefined): string | undefined {
     return map[role.toLowerCase()] ?? role.toUpperCase()
 }
 
-export function getPagination(c: { req: { query: (key: string) => string | undefined } }) {
-    const page = Math.max(1, Number(c.req.query('page')) || 1)
-    const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 50))
+const MAX_PAGE_SIZE = 200
+
+function toInt(value: string | undefined, fallback: number) {
+    const parsed = Math.trunc(Number(value))
+    return Number.isSafeInteger(parsed) && parsed !== 0 ? parsed : fallback
+}
+
+export function getPagination(c: { req: { query: (key: string) => string | undefined } }, defaultLimit = 50) {
+    const page = Math.max(1, toInt(c.req.query('page'), 1))
+    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, toInt(c.req.query('limit'), defaultLimit)))
     const offset = (page - 1) * limit
     return { page, limit, offset }
 }
@@ -35,7 +42,7 @@ export function paginatedResponse<T>(
     page: number,
     limit: number,
     freshness?: DataFreshness,
-) {
+): PaginatedResponse<T> {
     const totalPages = Math.ceil(total / limit)
     return {
         data,
@@ -80,7 +87,7 @@ export function cursorResponse<T>(
     limit: number,
     makeCursor: (row: T) => string,
     freshness?: DataFreshness,
-) {
+): CursorResponse<T> {
     const hasMore = rows.length > limit
     const data = hasMore ? rows.slice(0, limit) : rows
     return {

@@ -3,7 +3,7 @@ import type { JsonLdNode, RouteMeta } from '@prosbase/types'
 const BRAND = 'Prosbase'
 const LEGAL_ENTITY = 'TOGSEL-FZCO'
 
-export const OG_TYPES = [
+const OG_TYPES = [
     'default', 'probuilds', 'player', 'champion', 'team', 'league', 'pros', 'streams', 'live',
 ] as const
 
@@ -527,7 +527,7 @@ const ROLE_LABELS: Record<string, string> = {
     support: 'Support',
 }
 
-export function isKnownRole(role: string): boolean {
+function isKnownRole(role: string): boolean {
     return role.toLowerCase() in ROLE_LABELS
 }
 

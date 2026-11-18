@@ -2,12 +2,18 @@ import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@pr
 import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
-import { redis } from '../redis.ts'
+import { cacheRedis, redis } from '../redis.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
+import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
+
+interface ProbuildDetailResult {
+    timelineFailed: boolean
+    detail: ProbuildDetail
+}
 
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
 
-export async function getProbuilds(filters: any) {
+export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResponse<ProbuildListRow<Date>>> {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)
 
@@ -129,16 +135,6 @@ export async function getLatestMatchEnd(): Promise<Date | null> {
     return new Date(row.gameStartTime.getTime() + durationMs)
 }
 
-export async function getCurrentPatch(): Promise<string | null> {
-    const [row] = await db
-        .select({ patch: matchInfo.patch })
-        .from(matchInfo)
-        .where(and(isNotNull(matchInfo.patch), isNotNull(matchInfo.gameStartTime)))
-        .orderBy(desc(matchInfo.gameStartTime))
-        .limit(1)
-    return row?.patch ?? null
-}
-
 // A plain GROUP BY over patch measured 12.6s on production: Postgres has no skip scan, so
 // it reads all 7.4M rows to find ~56 distinct values. Walking the (patch, game_start_time)
 // index one distinct value at a time — each step an index-only scan for the next patch
@@ -179,13 +175,16 @@ export async function getLatestPatch(): Promise<string | null> {
     return row?.patch ?? null
 }
 
-// Validating one patch must not cost what listing them all costs. Measured on production:
-// the GROUP BY in getPatches is a 12.6s parallel seq scan over 7.4M rows, while this
-// existence check is an index-only scan at 2ms — and meta resolution sits in the SSR path,
-// where a slow answer is served as a 503.
+const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
+
+// Validating one patch must not cost what listing them all costs: this existence check is
+// an index-only scan at 2ms warm, and meta resolution sits in the SSR path, where a slow
+// answer is served as a 503.
 export async function patchExists(patch: string): Promise<boolean> {
+    if (!PATCH_PATTERN.test(patch)) return false
+
     const cacheKey = `patch-exists:${patch}`
-    const cached = await redis.get(cacheKey).catch(() => null)
+    const cached = await cacheRedis.get(cacheKey).catch(() => null)
     if (cached !== null) return cached === '1'
 
     const [row] = await db
@@ -199,12 +198,12 @@ export async function patchExists(patch: string): Promise<boolean> {
     // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
     // production because the index pages come off disk — enough to trip the SSR fetch
     // timeout. Whether a patch exists never stops being true, so cache it for a day.
-    await redis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
+    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
 
     return exists
 }
 
-export async function getProbuildDetail(matchId: string) {
+export async function getProbuildDetail(matchId: string): Promise<ProbuildDetailResult | null> {
     const match = await db.query.matchList.findFirst({
         where: eq(matchList.matchId, matchId),
     })
@@ -282,7 +281,8 @@ export async function getProbuildDetail(matchId: string) {
             .where(eq(teamMatchInfo.matchListId, match.id)),
     ])
 
-    let timelineMap = new Map<number, { itemPurchases: Array<{ itemId: number; timestamp: number }>; skillLevelUps: Array<{ skillSlot: number; timestamp: number }> }>()
+    let timelineFailed = false
+    const timelineMap = new Map<number, ProbuildTimeline>()
 
     if (allPlayers.length > 0) {
         try {
@@ -298,7 +298,10 @@ export async function getProbuildDetail(matchId: string) {
                     skillLevelUps: doc.events.skill_level_ups.map(e => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
                 })
             }
-        } catch {}
+        } catch (error) {
+            timelineFailed = true
+            console.error(`[Probuilds] Timeline load failed for ${matchId}:`, error)
+        }
     }
 
     const posOrder: Record<string, number> = { top: 0, jungle: 1, middle: 2, bottom: 3, utility: 4 }
@@ -322,13 +325,16 @@ export async function getProbuildDetail(matchId: string) {
     const teamInfo200 = teamRows.find(t => t.teamId === 200)
 
     return {
-        matchId: match.matchId,
-        gameDurationMinutes: match.gameDurationMinutes,
-        gameDurationSeconds: match.gameDurationSeconds,
-        gameVersion: match.gameVersion,
-        teams: [
-            { teamId: 100, win: teamInfo100?.win, objectives: teamInfo100, players: team100 },
-            { teamId: 200, win: teamInfo200?.win, objectives: teamInfo200, players: team200 },
-        ],
+        timelineFailed,
+        detail: {
+            matchId: match.matchId,
+            gameDurationMinutes: match.gameDurationMinutes,
+            gameDurationSeconds: match.gameDurationSeconds,
+            gameVersion: match.gameVersion,
+            teams: [
+                { teamId: 100, win: teamInfo100?.win, objectives: teamInfo100, players: team100 },
+                { teamId: 200, win: teamInfo200?.win, objectives: teamInfo200, players: team200 },
+            ],
+        },
     }
 }

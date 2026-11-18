@@ -1,16 +1,23 @@
 import { Hono } from 'hono'
+import type { Context } from 'hono'
 import { cache } from '../middleware/cache.ts'
 import { MIN_QUERY_LENGTH, search } from '../services/search.service.ts'
 
 const EMPTY = { players: [], teams: [], leagues: [], champions: [], summoners: [] }
 
+const MAX_QUERY_LENGTH = 64
+
+function searchQuery(c: Context) {
+    return (c.req.query('q') ?? '').trim().slice(0, MAX_QUERY_LENGTH)
+}
+
 const searchRoute = new Hono()
 
 searchRoute.get(
     '/',
-    cache(60, (c) => `search:${(c.req.query('q') ?? '').trim().toLowerCase()}`),
+    cache(60, (c) => `search:${searchQuery(c).toLowerCase()}`),
     async (c) => {
-        const q = (c.req.query('q') ?? '').trim()
+        const q = searchQuery(c)
         if (q.length < MIN_QUERY_LENGTH) return c.json(EMPTY)
         return c.json(await search(q))
     },
