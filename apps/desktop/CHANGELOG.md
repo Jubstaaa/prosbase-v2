@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.16](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.15...desktop-v0.1.16) (2026-11-18)
+
+### Features
+
+* **desktop:** keep the admin and Twitch tokens in the OS credential store ([#55](https://github.com/Jubstaaa/prosbase-v2/issues/55)) ([00396b8](https://github.com/Jubstaaa/prosbase-v2/commit/00396b87d2afad928ac4b140d05bbfb72cb706a0))
+
 ## [0.1.15](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.14...desktop-v0.1.15) (2026-11-18)
 
 ### Bug Fixes
