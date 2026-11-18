@@ -7,11 +7,12 @@ import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.t
 import { adminAuth } from '../middleware/auth.ts'
 import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
-import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray } from 'drizzle-orm'
+import { summoners, players, teams, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray, exists, not } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
 import { findSummonerIds, playerFilter, summonerFilter } from '../lib/search-filters.ts'
+import { xlsxResponse } from '../lib/xlsx.ts'
 
 function safeParseInt(value: string | undefined, fallback: number): number {
     const parsed = parseInt(value ?? String(fallback))
@@ -269,40 +270,50 @@ adminRoute.post('/summoners', adminAuth, async (c) => {
     return c.json(newSummoner, 201)
 })
 
-adminRoute.get('/summoners', adminAuth, async (c) => {
-    const page = safeParseInt(c.req.query('page'), 1)
-    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
-    const search = c.req.query('search')
-    const unassigned = c.req.query('unassigned') === 'true'
-
-    const offset = (page - 1) * limit
-
+function summonerListQuery(query: { search?: string, unassigned?: string, region?: string }) {
     const conditions = []
+    const search = query.search && query.search !== 'undefined' && query.search !== 'null' ? query.search : undefined
 
-    if (unassigned) {
-        conditions.push(isNull(summoners.playerId))
-    }
+    if (query.unassigned === 'true') conditions.push(isNull(summoners.playerId))
+    if (query.region) conditions.push(eq(summoners.region, query.region.toUpperCase()))
 
-    if (search && search !== 'undefined' && search !== 'null') {
+    if (search) {
         const byPlayer = inArray(
             summoners.playerId,
             db.select({ id: players.id }).from(players).where(playerFilter(search)),
         )
-        const cond = or(summonerFilter(search), byPlayer)
-        if (cond) conditions.push(cond)
+        conditions.push(or(summonerFilter(search), byPlayer)!)
     }
 
-    const whereClause = conditions.length > 0 ? and(...conditions) : undefined
+    // A short name matches thousands of accounts; exact and prefix hits must come
+    // before LP or they land on page 5.
+    const name = search ? parseRiotId(search.trim()).name : null
+    const orderBy = name
+        ? [
+            sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
+            sql`(${summoners.gameName} ILIKE ${`${name}%`}) desc`,
+            desc(summoners.leaguePoints),
+        ]
+        : [desc(summoners.leaguePoints)]
+
+    return { where: conditions.length > 0 ? and(...conditions) : undefined, orderBy }
+}
+
+adminRoute.get('/summoners', adminAuth, async (c) => {
+    const page = safeParseInt(c.req.query('page'), 1)
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
+    const offset = (page - 1) * limit
+    const { where, orderBy } = summonerListQuery(c.req.query())
 
     const [data, countResult] = await Promise.all([
         db.query.summoners.findMany({
-            where: whereClause,
+            where,
             with: { player: true },
             limit,
             offset,
-            orderBy: [desc(summoners.leaguePoints)],
+            orderBy,
         }),
-        db.select({ count: sql<number>`count(*)` }).from(summoners).where(whereClause),
+        db.select({ count: sql<number>`count(*)` }).from(summoners).where(where),
     ])
 
     return c.json({
@@ -433,18 +444,93 @@ adminRoute.post('/player-images', adminAuth, async (c) => {
     return c.json({ url }, 201)
 })
 
+function playerListWhere(query: { search?: string, source?: string, accounts?: string }) {
+    const conditions = []
+    const source = query.source ?? 'manual'
+    const hasAccounts = exists(db.select({ id: summoners.id }).from(summoners).where(eq(summoners.playerId, players.id)))
+
+    if (source === 'manual' || source === 'fandom') conditions.push(eq(players.source, source))
+    if (query.accounts === 'with') conditions.push(hasAccounts)
+    if (query.accounts === 'without') conditions.push(not(hasAccounts))
+    if (query.search) conditions.push(playerFilter(query.search))
+
+    return conditions.length > 0 ? and(...conditions) : undefined
+}
+
+adminRoute.get('/export/summoners', adminAuth, async (c) => {
+    const { where, orderBy } = summonerListQuery(c.req.query())
+    const rows = await db
+        .select({
+            gameName: summoners.gameName,
+            tagLine: summoners.tagLine,
+            region: summoners.region,
+            rank: summoners.rank,
+            leaguePoints: summoners.leaguePoints,
+            wins: summoners.wins,
+            losses: summoners.losses,
+            peakedRank: summoners.peakedRank,
+            peakedLp: summoners.peakedLp,
+            player: players.rosterName,
+            playerSlug: players.slug,
+            updatedAt: summoners.updatedAt,
+        })
+        .from(summoners)
+        .leftJoin(players, eq(summoners.playerId, players.id))
+        .where(where)
+        .orderBy(...orderBy)
+
+    return xlsxResponse(c, `prosbase-summoners-${new Date().toISOString().slice(0, 10)}.xlsx`, [
+        { header: 'Game name', key: 'gameName', width: 24 },
+        { header: 'Tag', key: 'tagLine', width: 10 },
+        { header: 'Region', key: 'region', width: 8 },
+        { header: 'Rank', key: 'rank', width: 16 },
+        { header: 'LP', key: 'leaguePoints', width: 8 },
+        { header: 'Wins', key: 'wins', width: 8 },
+        { header: 'Losses', key: 'losses', width: 8 },
+        { header: 'Peak rank', key: 'peakedRank', width: 16 },
+        { header: 'Peak LP', key: 'peakedLp', width: 8 },
+        { header: 'Player', key: 'player', width: 20 },
+        { header: 'Player slug', key: 'playerSlug', width: 20 },
+        { header: 'Updated', key: 'updatedAt', width: 20 },
+    ], rows)
+})
+
+adminRoute.get('/export/players', adminAuth, async (c) => {
+    const rows = await db
+        .select({
+            rosterName: players.rosterName,
+            realName: players.realName,
+            slug: players.slug,
+            source: players.source,
+            role: players.role,
+            team: teams.name,
+            countries: sql<string>`(select string_agg(${playerNationalities.countryCode}, ', ') from ${playerNationalities} where ${playerNationalities.playerId} = ${players.id})`,
+            accounts: sql<number>`(select count(*)::int from ${summoners} where ${summoners.playerId} = ${players.id})`,
+            peakLp: players.peakLp,
+        })
+        .from(players)
+        .leftJoin(teams, eq(players.teamId, teams.id))
+        .where(playerListWhere(c.req.query()))
+        .orderBy(desc(players.peakLp), asc(players.slug))
+
+    return xlsxResponse(c, `prosbase-players-${new Date().toISOString().slice(0, 10)}.xlsx`, [
+        { header: 'Roster name', key: 'rosterName', width: 20 },
+        { header: 'Real name', key: 'realName', width: 24 },
+        { header: 'Slug', key: 'slug', width: 20 },
+        { header: 'Source', key: 'source', width: 10 },
+        { header: 'Role', key: 'role', width: 10 },
+        { header: 'Team', key: 'team', width: 24 },
+        { header: 'Countries', key: 'countries', width: 12 },
+        { header: 'Accounts', key: 'accounts', width: 10 },
+        { header: 'Peak LP', key: 'peakLp', width: 10 },
+    ], rows)
+})
+
 adminRoute.get('/manual-players', adminAuth, async (c) => {
     const page = parseInt(c.req.query('page') ?? '1')
     const limit = parseInt(c.req.query('limit') ?? '20')
-    const search = c.req.query('search')
     const offset = (page - 1) * limit
-
-    const conditions = [eq(players.source, 'manual')]
-    if (search) {
-        conditions.push(playerFilter(search))
-    }
-
-    const whereClause = and(...conditions)
+    const whereClause = playerListWhere(c.req.query())
 
     const [data, countResult] = await Promise.all([
         db.query.players.findMany({

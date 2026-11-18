@@ -2,7 +2,7 @@ import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'reac
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
-import { Pencil, Plus, Trash2, Upload, GitMerge } from 'lucide-react'
+import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
@@ -19,7 +19,7 @@ import { Pagination } from '@/components/pagination.tsx'
 
 interface ManualPlayer {
     id: number
-    source: 'manual'
+    source: 'manual' | 'fandom'
     rosterName: string
     realName: string | null
     slug: string
@@ -105,13 +105,17 @@ export function DashboardPlayersPage() {
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const [page, setPage] = useState(1)
+    const [sourceFilter, setSourceFilter] = useState<'manual' | 'fandom' | 'all'>('manual')
+    const [accountsFilter, setAccountsFilter] = useState<'' | 'with' | 'without'>('')
 
     const { data, isLoading, refetch } = useQuery({
-        queryKey: ['dashboard-manual-players', page, debouncedSearch],
+        queryKey: ['dashboard-manual-players', page, debouncedSearch, sourceFilter, accountsFilter],
         queryFn: () => adminApi.getManualPlayers({
             page,
             limit: 20,
             search: debouncedSearch || undefined,
+            source: sourceFilter,
+            accounts: accountsFilter || undefined,
         }),
         placeholderData: keepPreviousData,
     })
@@ -122,7 +126,7 @@ export function DashboardPlayersPage() {
 
     useEffect(() => {
         setPage(1)
-    }, [debouncedSearch])
+    }, [debouncedSearch, sourceFilter, accountsFilter])
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -241,11 +245,38 @@ export function DashboardPlayersPage() {
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
                         <input
                             type="text"
-                            placeholder="Search manual player..."
+                            placeholder="Search player..."
                             className={`${dashboardInputClass} md:w-80`}
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
+                        <select
+                            aria-label="Source"
+                            className={`${dashboardInputClass} md:w-40`}
+                            value={sourceFilter}
+                            onChange={(event) => setSourceFilter(event.target.value as typeof sourceFilter)}
+                        >
+                            <option value="manual">Manual</option>
+                            <option value="fandom">Leaguepedia</option>
+                            <option value="all">All players</option>
+                        </select>
+                        <select
+                            aria-label="Accounts"
+                            className={`${dashboardInputClass} md:w-44`}
+                            value={accountsFilter}
+                            onChange={(event) => setAccountsFilter(event.target.value as typeof accountsFilter)}
+                        >
+                            <option value="">Any accounts</option>
+                            <option value="with">With accounts</option>
+                            <option value="without">Without accounts</option>
+                        </select>
+                        <a
+                            href={adminApi.exportPlayersUrl({ search: debouncedSearch || undefined, source: sourceFilter, accounts: accountsFilter || undefined })}
+                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                        >
+                            <Download className="h-4 w-4" />
+                            Excel
+                        </a>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                             onClick={openCreateModal}
@@ -254,13 +285,13 @@ export function DashboardPlayersPage() {
                             Add Player
                         </Button>
                     </div>
-                    <span className="text-sm text-white/50">{total} manual players</span>
+                    <span className="text-sm text-white/50">{total} players</span>
                 </div>
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : players.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No manual players yet</div>
+                    <div className="py-12 text-center text-white/50">No players match these filters</div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (
@@ -278,7 +309,7 @@ export function DashboardPlayersPage() {
                                     <div className="flex items-center gap-2">
                                         <span className="truncate text-sm font-bold text-white">{player.rosterName}</span>
                                         <span className="rounded-md bg-brand-500/15 px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-brand-500">
-                                            manual
+                                            {player.source === 'manual' ? 'manual' : 'leaguepedia'}
                                         </span>
                                     </div>
                                     <div className="truncate text-xs text-white/45">
@@ -291,30 +322,44 @@ export function DashboardPlayersPage() {
                                     </div>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={() => openEditModal(player)}
-                                        className={`inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white ${dashboardInsetCardClass}`}
-                                    >
-                                        <Pencil className="h-4 w-4" />
-                                        Edit
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => openMergeModal(player)}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15"
-                                    >
-                                        <GitMerge className="h-4 w-4" />
-                                        Merge
-                                    </button>
-                                    <button
-                                        type="button"
-                                        onClick={() => deletePlayer(player)}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
-                                    >
-                                        <Trash2 className="h-4 w-4" />
-                                        Delete
-                                    </button>
+                                    {player.source === 'manual' ? (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => openEditModal(player)}
+                                                className={`inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white ${dashboardInsetCardClass}`}
+                                            >
+                                                <Pencil className="h-4 w-4" />
+                                                Edit
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => openMergeModal(player)}
+                                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15"
+                                            >
+                                                <GitMerge className="h-4 w-4" />
+                                                Merge
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => deletePlayer(player)}
+                                                className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                            >
+                                                <Trash2 className="h-4 w-4" />
+                                                Delete
+                                            </button>
+                                        </>
+                                    ) : (
+                                        <a
+                                            href={`/player/${player.slug}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className={`inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white ${dashboardInsetCardClass}`}
+                                        >
+                                            <ExternalLink className="h-4 w-4" />
+                                            Open
+                                        </a>
+                                    )}
                                 </div>
                             </div>
                         ))}

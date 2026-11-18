@@ -68,6 +68,7 @@ interface AdminSummonersParams {
     limit?: number
     search?: string
     unassigned?: boolean
+    region?: string
 }
 
 interface FetchSummonerData {
@@ -80,6 +81,8 @@ interface ManualPlayersParams {
     page?: number
     limit?: number
     search?: string
+    source?: 'manual' | 'fandom' | 'all'
+    accounts?: 'with' | 'without'
 }
 
 export const adminApi = {
@@ -119,30 +122,13 @@ export const adminApi = {
             body: JSON.stringify(data),
         }).then(res => res.json()),
 
-    getSummoners: (params: AdminSummonersParams) => {
-        const queryParams = new URLSearchParams()
-
-        if (typeof params.page === 'number') {
-            queryParams.set('page', String(params.page))
-        }
-
-        if (typeof params.limit === 'number') {
-            queryParams.set('limit', String(params.limit))
-        }
-
-        if (typeof params.unassigned === 'boolean') {
-            queryParams.set('unassigned', String(params.unassigned))
-        }
-
-        if (params.search && params.search.trim().length > 0) {
-            queryParams.set('search', params.search.trim())
-        }
-
-        const q = queryParams.toString()
-        return fetch(`${API_URL}/admin/summoners?${q}`, {
+    getSummoners: (params: AdminSummonersParams) =>
+        fetch(`${API_URL}/admin/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`, {
             credentials: 'include',
-        }).then(res => res.json())
-    },
+        }).then(res => res.json()),
+
+    exportSummonersUrl: (params: Omit<AdminSummonersParams, 'page' | 'limit'>) =>
+        `${API_URL}/admin/export/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`,
 
     assignPlayer: (summonerId: string, playerId: number | null) =>
         fetch(`${API_URL}/admin/summoners/${summonerId}`, {
@@ -174,6 +160,9 @@ export const adminApi = {
             credentials: 'include',
         }).then(res => res.json())
     },
+
+    exportPlayersUrl: (params: Omit<ManualPlayersParams, 'page' | 'limit'>) =>
+        `${API_URL}/admin/export/players?${toQueryString(params)}`,
 
     uploadPlayerImage: async (file: File) => {
         const formData = new FormData()
