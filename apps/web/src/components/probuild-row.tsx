@@ -96,7 +96,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
                     <span className="hidden md:inline text-[10px] font-bold text-brand-500">{build.region}</span>
                     {build.gameDurationMinutes != null && (
-                        <span className="text-[10px] text-white/30 tabular-nums">{formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}</span>
+                        <span className="hidden sm:inline text-[10px] text-white/30 tabular-nums">{formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}</span>
                     )}
                     <span className="text-[10px] text-white/30">{timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}</span>
                     <Icon

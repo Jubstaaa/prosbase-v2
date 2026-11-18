@@ -1,9 +1,8 @@
 import { Drawer } from '@heroui/react'
 import type { UseOverlayStateReturn } from '@heroui/react'
 import { Logo } from './logo.tsx'
-import { MenuItem } from './menu-item.tsx'
 import { Icon } from './icons.tsx'
-import { MENUS } from './sidebar.tsx'
+import { MenuList } from './menu-list.tsx'
 
 interface MobileMenuProps {
     state: UseOverlayStateReturn
@@ -22,9 +21,7 @@ export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
                         </Drawer.Header>
 
                         <Drawer.Body className="flex flex-col gap-1 px-2">
-                            {MENUS.map((menu, i) => (
-                                <MenuItem key={i} {...menu} />
-                            ))}
+                            <MenuList />
                         </Drawer.Body>
 
                         <Drawer.Footer>

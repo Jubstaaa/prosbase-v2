@@ -130,12 +130,16 @@ function eventsOf(payload: RawScheduleResponse | null) {
 
 // Later payloads win: getLive is passed last because its state and streams are fresher
 // than the schedule pages, which can still call a running match "unstarted".
-export function buildSchedule(payloads: (RawScheduleResponse | null)[], now = new Date()): EsportsSchedule {
+// getSchedule sends leagues without an image; getLeagues has them.
+export function buildSchedule(payloads: (RawScheduleResponse | null)[], now = new Date(), leagueList: RawLeague[] = []): EsportsSchedule {
     const tracked = new Set(TRACKED_LEAGUES.map((league) => league.slug))
+    const images = new Map(leagueList.map((league) => [league.slug, toHttps(league.image)]))
     const byMatch = new Map<string, EsportsEvent>()
     for (const payload of payloads) {
         for (const event of eventsOf(payload)) {
-            if (tracked.has(event.league.slug)) byMatch.set(event.matchId, event)
+            if (!tracked.has(event.league.slug)) continue
+            const image = event.league.image ?? images.get(event.league.slug) ?? null
+            byMatch.set(event.matchId, { ...event, league: { ...event.league, image } })
         }
     }
 
