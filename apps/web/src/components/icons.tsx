@@ -1,7 +1,7 @@
-import { useCallback, useState } from 'react'
 import { Tooltip } from '@heroui/react'
-import { Check, Radio } from 'lucide-react'
+import { Radio } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
+import { CopyButton } from './copy-button.tsx'
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
     type: string
@@ -308,38 +308,29 @@ export function toSocialUrl(link: string): string | null {
 }
 
 export function SocialIcon({ platform, link, className }: SocialIconProps) {
-    const [copied, setCopied] = useState(false)
-    const [isTooltipOpen, setIsTooltipOpen] = useState(false)
     const SocialPlatformIcon = getSocialIcon(platform)
-
-    const handleCopy = useCallback(async () => {
-        await navigator.clipboard.writeText(link.trim())
-        setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
-    }, [link])
-
     if (!SocialPlatformIcon) return null
 
     const label = platform.charAt(0) + platform.slice(1).toLowerCase()
     const url = toSocialUrl(link)
     const iconClassName = cn('text-white/50 hover:text-brand-500 transition-colors', className)
 
+    if (!url) {
+        return (
+            <CopyButton value={link.trim()} tooltip={`${label}: ${link.trim()} · click to copy`} className={iconClassName}>
+                <SocialPlatformIcon width={16} height={16} />
+            </CopyButton>
+        )
+    }
+
     return (
-        <Tooltip delay={200} isOpen={isTooltipOpen || copied} onOpenChange={setIsTooltipOpen}>
+        <Tooltip delay={200}>
             <Tooltip.Trigger>
-                {url ? (
-                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={iconClassName}>
-                        <SocialPlatformIcon width={16} height={16} />
-                    </a>
-                ) : (
-                    <button type="button" aria-label={`Copy ${label}: ${link.trim()}`} onClick={handleCopy} className={cn(iconClassName, 'cursor-pointer')}>
-                        {copied ? <Check width={16} height={16} /> : <SocialPlatformIcon width={16} height={16} />}
-                    </button>
-                )}
+                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={iconClassName}>
+                    <SocialPlatformIcon width={16} height={16} />
+                </a>
             </Tooltip.Trigger>
-            <Tooltip.Content>
-                {url ? label : copied ? 'Copied' : `${label}: ${link.trim()} · click to copy`}
-            </Tooltip.Content>
+            <Tooltip.Content>{label}</Tooltip.Content>
         </Tooltip>
     )
 }

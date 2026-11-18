@@ -47,6 +47,17 @@ interface PlayerFormState {
     socialLinks: Array<{ platform: string; link: string }>
 }
 
+const SOURCE_OPTIONS = [
+    { value: 'manual', label: 'Manual' },
+    { value: 'fandom', label: 'Leaguepedia' },
+    { value: 'all', label: 'All players' },
+]
+
+const ACCOUNT_OPTIONS = [
+    { value: 'with', label: 'With accounts' },
+    { value: 'without', label: 'Without accounts' },
+]
+
 const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
 const SOCIAL_PLATFORM_OPTIONS = ['TWITCH', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'DISCORD', 'LEAGUEPEDIA', 'REDDIT', 'BLUESKY', 'KICK', 'THREADS', 'LINKEDIN', 'WEIBO', 'WEBSITE', 'SOOP', 'CHZZK', 'STREAM']
 
@@ -250,26 +261,24 @@ export function DashboardPlayersPage() {
                             value={search}
                             onChange={(event) => setSearch(event.target.value)}
                         />
-                        <select
-                            aria-label="Source"
-                            className={`${dashboardInputClass} md:w-40`}
+                        <AsyncSelect
+                            queryKey="dashboard-player-source"
+                            placeholder="Manual"
                             value={sourceFilter}
-                            onChange={(event) => setSourceFilter(event.target.value as typeof sourceFilter)}
-                        >
-                            <option value="manual">Manual</option>
-                            <option value="fandom">Leaguepedia</option>
-                            <option value="all">All players</option>
-                        </select>
-                        <select
-                            aria-label="Accounts"
-                            className={`${dashboardInputClass} md:w-44`}
-                            value={accountsFilter}
-                            onChange={(event) => setAccountsFilter(event.target.value as typeof accountsFilter)}
-                        >
-                            <option value="">Any accounts</option>
-                            <option value="with">With accounts</option>
-                            <option value="without">Without accounts</option>
-                        </select>
+                            selectedOptions={SOURCE_OPTIONS.filter((option) => option.value === sourceFilter)}
+                            onChange={(value) => setSourceFilter((typeof value === 'string' ? value : 'manual') as typeof sourceFilter)}
+                            className="md:w-44"
+                            loadOptions={async () => ({ data: SOURCE_OPTIONS })}
+                        />
+                        <AsyncSelect
+                            queryKey="dashboard-player-accounts"
+                            placeholder="Any accounts"
+                            value={accountsFilter || null}
+                            selectedOptions={ACCOUNT_OPTIONS.filter((option) => option.value === accountsFilter)}
+                            onChange={(value) => setAccountsFilter((typeof value === 'string' ? value : '') as typeof accountsFilter)}
+                            className="md:w-48"
+                            loadOptions={async () => ({ data: ACCOUNT_OPTIONS })}
+                        />
                         <a
                             href={adminApi.exportPlayersUrl({ search: debouncedSearch || undefined, source: sourceFilter, accounts: accountsFilter || undefined })}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
