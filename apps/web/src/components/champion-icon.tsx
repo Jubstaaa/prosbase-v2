@@ -35,12 +35,12 @@ export const ChampionIcon = memo(function ChampionIcon({ championId, size = 'md'
     })
 
     if (!championId || !champions) {
-        return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
+        return <div className={cn('bg-pb-graylight rounded-lg', SIZE_MAP[size], className)} />
     }
 
     const champ = Object.values(champions).find((c: any) => parseInt(c.key) === championId)
     if (!champ) {
-        return <div className={cn('bg-dark-700 rounded-lg', SIZE_MAP[size], className)} />
+        return <div className={cn('bg-pb-graylight rounded-lg', SIZE_MAP[size], className)} />
     }
 
     return (

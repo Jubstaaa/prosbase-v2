@@ -7,8 +7,9 @@ import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardHelperClass,
@@ -29,17 +30,6 @@ interface PentakillVideoRow {
     playerSlug: string
     playerRosterName: string
     playerPhoto: string | null
-}
-
-function extractYoutubeId(url: string) {
-    try {
-        const parsed = new URL(url)
-        if (parsed.hostname.includes('youtu.be')) return parsed.pathname.replace('/', '')
-        if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] ?? null
-        return parsed.searchParams.get('v')
-    } catch {
-        return null
-    }
 }
 
 const emptyForm = {
@@ -97,11 +87,6 @@ export function DashboardPentakillVideosPage() {
         await queryClient.invalidateQueries({ queryKey: ['dashboard-pentakill-videos'] })
     }
 
-    const closeModal = () => {
-        setIsModalOpen(false)
-        setForm(emptyForm)
-    }
-
     const createMutation = useMutation({
         mutationFn: adminApi.createPentakillVideo,
         onSuccess: async () => {
@@ -123,6 +108,13 @@ export function DashboardPentakillVideosPage() {
         mutationFn: adminApi.deletePentakillVideo,
         onSuccess: invalidateList,
     })
+
+    const closeModal = () => {
+        setIsModalOpen(false)
+        setForm(emptyForm)
+        createMutation.reset()
+        updateMutation.reset()
+    }
 
     const submitDisabled = !form.playerId || !form.championId || !form.url.trim()
 
@@ -150,6 +142,8 @@ export function DashboardPentakillVideosPage() {
                     </div>
                     <span className={dashboardHelperClass}>{total} pentakill videos</span>
                 </div>
+
+                <DashboardError message={deleteMutation.error?.message} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
@@ -344,6 +338,8 @@ export function DashboardPentakillVideosPage() {
                             className={dashboardInputClass}
                         />
                     </div>
+
+                    <DashboardError message={(createMutation.error ?? updateMutation.error)?.message} />
                 </div>
             </DashboardModal>
         </PageContent>

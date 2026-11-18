@@ -19,13 +19,21 @@ import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
 
 import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
+import type { ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/types'
 
-export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: any; runes: any[] }) {
+type ListingPerks = Pick<ProbuildListRow, 'primaryStyle' | 'primaryPerk1' | 'subStyle'>
+
+function ownedItems(items: Array<number | null>) {
+    return items.filter((id): id is number => id != null && id > 0)
+}
+
+export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: ProbuildListRow; runes: any[] }) {
     const [isExpanded, setIsExpanded] = useState(false)
 
     const totalCS = (build.totalMinionsKilled ?? 0) + (build.totalAllyJungleMinionsKilled ?? 0) + (build.totalEnemyJungleMinionsKilled ?? 0)
-    const itemIds = [build.item0, build.item1, build.item2, build.item3, build.item4, build.item5].filter((id: number) => id > 0)
-    const wardId = build.item6
+    const itemIds = ownedItems([build.item0, build.item1, build.item2, build.item3, build.item4, build.item5])
+    const roleBoundItem = build.roleBoundItem ?? 0
+    const wardId = build.item6 ?? 0
 
     return (
         <div className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
@@ -48,8 +56,8 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 </div>
 
                 <div className="flex flex-col gap-0.5 flex-shrink-0">
-                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner1Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
-                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner2Id)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner1Id ?? 0)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
+                    <img referrerPolicy="no-referrer" src={summonerSpellIcon(build.summoner2Id ?? 0)} className="w-[18px] h-[18px] rounded flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
                 </div>
 
                 <div className="hidden lg:flex flex-col gap-0.5 flex-shrink-0">
@@ -82,11 +90,11 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 </div>
 
                 <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
-                    {itemIds.map((id: number, idx: number) => (
+                    {itemIds.map((id, idx) => (
                         <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[22px] h-[22px] rounded flex-shrink-0" width={22} height={22} loading="lazy" alt="" />
                     ))}
-                    {build.roleBoundItem > 0 && (
-                        <img referrerPolicy="no-referrer" src={itemIcon(build.roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" width={18} height={18} loading="lazy" title="Role Bound" alt="" />
+                    {roleBoundItem > 0 && (
+                        <img referrerPolicy="no-referrer" src={itemIcon(roleBoundItem)} className="w-[18px] h-[18px] rounded opacity-70 flex-shrink-0" width={18} height={18} loading="lazy" title="Role Bound" alt="" />
                     )}
                     {wardId > 0 && (
                         <img referrerPolicy="no-referrer" src={itemIcon(wardId)} className="w-[18px] h-[18px] rounded opacity-50 flex-shrink-0" width={18} height={18} loading="lazy" alt="" />
@@ -121,7 +129,7 @@ export function useRunes() {
     })
 }
 
-function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { matchId: string; runes: any[]; ownerMatchInfoId: number; listingPerks: any }) {
+function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { matchId: string; runes: any[]; ownerMatchInfoId: number; listingPerks: ListingPerks }) {
     const [tab, setTab] = useState<'build' | 'summary'>('build')
 
     const { data, isLoading } = useQuery({
@@ -140,7 +148,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
         const durationSeconds = data.gameDurationMinutes != null
             ? data.gameDurationMinutes * 60 + (data.gameDurationSeconds ?? 0)
             : undefined
-        return data.teams.map((team: any) => ({
+        return data.teams.map((team) => ({
             teamId: team.teamId,
             win: team.win,
             durationSeconds,
@@ -155,27 +163,27 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
             bans: [team.objectives?.ban1, team.objectives?.ban2, team.objectives?.ban3, team.objectives?.ban4, team.objectives?.ban5]
                 .filter((id): id is number => id != null && id > 0)
                 .map((id) => ({ championId: id })),
-            players: (team.players ?? []).map((p: any) => {
+            players: team.players.map((p) => {
                 const cs = (p.totalMinionsKilled ?? 0) + (p.totalAllyJungleMinionsKilled ?? 0) + (p.totalEnemyJungleMinionsKilled ?? 0)
-                const items = [p.item0, p.item1, p.item2, p.item3, p.item4, p.item5].filter((id: number) => id > 0)
+                const items = ownedItems([p.item0, p.item1, p.item2, p.item3, p.item4, p.item5])
                 const isGhost = !p.gameName
                 return {
-                    championId: p.championId,
-                    champLevel: p.champLevel,
-                    spell1Id: p.summoner1Id,
-                    spell2Id: p.summoner2Id,
-                    mainRuneId: p.primaryPerk1,
-                    subStyleId: p.subStyle,
+                    championId: p.championId ?? 0,
+                    champLevel: p.champLevel ?? undefined,
+                    spell1Id: p.summoner1Id ?? 0,
+                    spell2Id: p.summoner2Id ?? 0,
+                    mainRuneId: p.primaryPerk1 ?? undefined,
+                    subStyleId: p.subStyle ?? undefined,
                     gameName: p.gameName ?? '',
                     tagLine: p.tagLine,
-                    role: p.teamPosition,
-                    kda: { kills: p.kills, deaths: p.deaths, assists: p.assists },
+                    role: p.teamPosition ?? undefined,
+                    kda: { kills: p.kills ?? 0, deaths: p.deaths ?? 0, assists: p.assists ?? 0 },
                     cs,
-                    damage: p.totalDamageDealtToChampions,
-                    visionScore: p.visionScore,
-                    goldEarned: p.goldEarned,
+                    damage: p.totalDamageDealtToChampions ?? undefined,
+                    visionScore: p.visionScore ?? undefined,
+                    goldEarned: p.goldEarned ?? undefined,
                     items,
-                    wardItem: p.item6,
+                    wardItem: p.item6 ?? undefined,
                     roleBoundItem: p.roleBoundItem ?? undefined,
                     isGhost,
                     pro: p.rosterName ? {
@@ -199,7 +207,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
 
     if (!data?.teams) return null
 
-    const ownerPlayer = data.teams.flatMap((t: any) => t.players ?? []).find((p: any) => p.id === ownerMatchInfoId)
+    const ownerPlayer = data.teams.flatMap((t) => t.players).find((p) => p.id === ownerMatchInfoId)
 
     return (
         <div className="border-t border-white/5">
@@ -247,7 +255,7 @@ function MatchDetail({ matchId, runes, ownerMatchInfoId, listingPerks }: { match
 
 const SKILL_LABELS = ['Q', 'W', 'E', 'R']
 
-function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[]; listingPerks: any }) {
+function PlayerBuild({ player, runes, listingPerks }: { player: ProbuildDetailPlayer; runes: any[]; listingPerks: ListingPerks }) {
     const p = player
     const lp = listingPerks
 
@@ -260,9 +268,9 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
     const champStringId = useMemo(() => {
         if (!champData) return null
         const champ = Object.values(champData).find(
-            (c: any) => parseInt(c.key) === p.championId,
+            (c) => parseInt(c.key) === p.championId,
         )
-        return (champ as any)?.id ?? null
+        return champ?.id ?? null
     }, [champData, p.championId])
 
     const { data: champDetail } = useQuery({
@@ -274,7 +282,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
 
     const timeline = p.timeline
     const skillLevelUps = useMemo(
-        () => timeline?.skillLevelUps?.sort((a: any, b: any) => a.timestamp - b.timestamp) ?? [],
+        () => [...(timeline?.skillLevelUps ?? [])].sort((a, b) => a.timestamp - b.timestamp),
         [timeline],
     )
 
@@ -295,23 +303,21 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
 
     const ownerPerks = useMemo(() => [
         p.primaryPerk1 ?? lp.primaryPerk1,
-        p.primaryPerk2 ?? lp.primaryPerk2,
-        p.primaryPerk3 ?? lp.primaryPerk3,
-        p.primaryPerk4 ?? lp.primaryPerk4,
-        p.subPerk1 ?? lp.subPerk1,
-        p.subPerk2 ?? lp.subPerk2,
+        p.primaryPerk2,
+        p.primaryPerk3,
+        p.primaryPerk4,
+        p.subPerk1,
+        p.subPerk2,
     ].filter(Boolean) as number[], [p, lp])
 
     const statShards = useMemo(() => [
-        p.runeOffense ?? lp.runeOffense,
-        p.runeFlex ?? lp.runeFlex,
-        p.runeDefense ?? lp.runeDefense,
-    ].filter((v): v is number => v != null), [p, lp])
+        p.runeOffense,
+        p.runeFlex,
+        p.runeDefense,
+    ].filter((v): v is number => v != null), [p])
 
-    const completeItems = [
-        p.item0, p.item1, p.item2,
-        p.item3, p.item4, p.item5,
-    ].filter((id: number) => id > 0)
+    const completeItems = ownedItems([p.item0, p.item1, p.item2, p.item3, p.item4, p.item5])
+    const roleBoundItem = p.roleBoundItem ?? 0
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 items-start gap-3 p-4 bg-white/[0.02]">
@@ -351,7 +357,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             ))}
                         </div>
                         <div className="flex overflow-auto gap-1 w-full">
-                            {skillLevelUps.map((item: any, index: number) => (
+                            {skillLevelUps.map((item, index) => (
                                 <div key={index} className="flex flex-col gap-1 w-full">
                                     {Array.from({ length: 4 }, (_, i) => (
                                         <div
@@ -380,8 +386,8 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             Spells
                         </div>
                         <div className="flex px-4 py-3 gap-1">
-                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(player.summoner1Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
-                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(player.summoner2Id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
+                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.summoner1Id ?? 0)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
+                            <img referrerPolicy="no-referrer" src={summonerSpellIcon(p.summoner2Id ?? 0)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
                         </div>
                     </div>
 
@@ -391,7 +397,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                                 Starters
                             </div>
                             <div className="flex px-4 py-3 gap-1">
-                                {itemGroups[0].map((item: any, i: number) => (
+                                {itemGroups[0].map((item, i) => (
                                     <img referrerPolicy="no-referrer"
                                         key={i}
                                         src={itemIcon(item.itemId)}
@@ -410,16 +416,16 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             Complete Build
                         </div>
                         <div className="flex flex-wrap px-4 py-3 gap-1 items-center">
-                            {completeItems.map((id: number, i: number) => (
+                            {completeItems.map((id, i) => (
                                 <div key={i} className="flex items-center gap-1">
                                     <img referrerPolicy="no-referrer" src={itemIcon(id)} className="w-10 h-10 object-cover border border-[#333] rounded" alt="" />
-                                    {(i < completeItems.length - 1 || p.roleBoundItem > 0) && (
+                                    {(i < completeItems.length - 1 || roleBoundItem > 0) && (
                                         <Icon type="chevron-double-right" className="w-4 h-4 text-white/30" />
                                     )}
                                 </div>
                             ))}
-                            {p.roleBoundItem > 0 && (
-                                <img referrerPolicy="no-referrer" src={itemIcon(p.roleBoundItem)} className="w-9 h-9 object-cover border border-[#333] rounded opacity-70" title="Role Bound" alt="" />
+                            {roleBoundItem > 0 && (
+                                <img referrerPolicy="no-referrer" src={itemIcon(roleBoundItem)} className="w-9 h-9 object-cover border border-[#333] rounded opacity-70" title="Role Bound" alt="" />
                             )}
                         </div>
                     </div>
@@ -431,11 +437,11 @@ function PlayerBuild({ player, runes, listingPerks }: { player: any; runes: any[
                             Build Path
                         </div>
                         <div className="flex px-4 py-3 gap-1 flex-wrap items-center">
-                            {itemGroups.slice(1).map((group: any, i: number) => (
+                            {itemGroups.slice(1).map((group, i) => (
                                 <div key={i} className="flex items-center gap-1">
                                     <div className="flex p-1 pb-2 flex-col items-center justify-center gap-2 rounded bg-pb-graylight text-xs font-bold leading-none">
                                         <div className="flex gap-1">
-                                            {group.map((item: any, j: number) => (
+                                            {group.map((item, j) => (
                                                 <img referrerPolicy="no-referrer"
                                                     key={j}
                                                     src={itemIcon(item.itemId)}

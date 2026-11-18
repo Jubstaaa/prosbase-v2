@@ -11,15 +11,13 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Flag } from '@/components/flag.tsx'
-import {
-    LeaderboardRow,
-    LeaderboardTeamColumn,
-} from '@/components/leaderboard-row-cells.tsx'
+import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
+import type { LeaderboardQuery } from '@prosbase/types'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -62,14 +60,14 @@ export function LeaderboardPage() {
     }, [])
 
     const filters = useMemo(() => {
-        const f: Record<string, any> = {}
+        const f: LeaderboardQuery = {}
         if (selectedRegions.length > 0) f.region = selectedRegions
         if (selectedRoles.length > 0) f.role = selectedRoles
         if (selectedCountries.length > 0) f.country = selectedCountries
         if (selectedLeagueIds.length > 0) f.league = selectedLeagueIds
         if (selectedTeamIds.length > 0) f.team = selectedTeamIds
         if (hasTeam) f.hasTeam = hasTeam
-        if (womenOnly) f.women = 'true'
+        if (womenOnly) f.women = true
         return f
     }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, womenOnly])
 
@@ -84,15 +82,12 @@ export function LeaderboardPage() {
         queryKey: ['leaderboard', filters],
         queryFn: ({ pageParam }) => api.leaderboard({
             ...filters,
-            page: String(pageParam.page),
+            page: pageParam.page,
             version: pageParam.version,
-            limit: '50',
+            limit: 50,
         }),
         initialPageParam: { page: 1, version: undefined } as { page: number; version?: string },
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage?.meta
-            return meta?.hasNextPage ? { page: meta.page + 1, version: meta.version } : undefined
-        },
+        getNextPageParam: ({ meta }) => meta.hasNextPage ? { page: meta.page + 1, version: meta.version } : undefined,
     })
 
     const items = useMemo(() =>
@@ -184,9 +179,9 @@ export function LeaderboardPage() {
                     loadOptions={async ({ search, limit }) => {
                         const result = await api.players({ search, limit })
                         return {
-                            data: (result?.data ?? []).map((player: any) => ({
+                            data: result.data.map((player) => ({
                                 value: player.slug,
-                                label: player.rosterName,
+                                label: player.rosterName ?? '',
                                 subtitle: player.team?.name ?? null,
                                 imageUrl: getPlayerImage(player.photo),
                             })),
@@ -284,7 +279,7 @@ export function LeaderboardPage() {
             subtitle={landingRegionName
                 ? `Top ranked professional players on ${landingRegionName} (${landingRegion})`
                 : 'Top ranked professional players across all regions'}
-            freshness={data?.pages[0]?.meta?.freshness ?? null}
+            freshness={data?.pages[0]?.meta.freshness ?? null}
             filters={filterBar}
         >
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
@@ -308,7 +303,7 @@ export function LeaderboardPage() {
                     <VirtualList
                         items={items}
                         estimateSize={52}
-                        renderItem={(row: any, i: number) => (
+                        renderItem={(row, i) => (
                             <LeaderboardRow row={row} index={i} showLeague />
                         )}
                     />
@@ -322,8 +317,4 @@ export function LeaderboardPage() {
             </div>
         </PageContent>
     )
-}
-
-function TeamColumn({ team }: { team: any }) {
-    return <LeaderboardTeamColumn team={team} />
 }

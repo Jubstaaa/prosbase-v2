@@ -3,10 +3,11 @@ import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload, Venus } from 'lucide-react'
-import { adminApi, api } from '@/lib/api.ts'
+import { adminApi, api, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardHelperClass,
@@ -113,6 +114,7 @@ export function DashboardPlayersPage() {
     const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
+    const [actionError, setActionError] = useState('')
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -144,17 +146,20 @@ export function DashboardPlayersPage() {
         setEditingPlayer(null)
         setForm(createEmptyFormState())
         setIsEditorOpen(false)
+        setActionError('')
     }, [])
 
     const openCreateModal = useCallback(() => {
         setEditingPlayer(null)
         setForm(createEmptyFormState())
+        setActionError('')
         setIsEditorOpen(true)
     }, [])
 
     const openEditModal = useCallback((player: ManualPlayer) => {
         setEditingPlayer(player)
         setForm(mapPlayerToFormState(player))
+        setActionError('')
         setIsEditorOpen(true)
     }, [])
 
@@ -162,7 +167,16 @@ export function DashboardPlayersPage() {
         setEditingPlayer(player)
         setMergeTargetId(null)
         setMergeTargetOption(null)
+        setActionError('')
         setIsMergeOpen(true)
+    }, [])
+
+    const closeMergeModal = useCallback(() => {
+        setIsMergeOpen(false)
+        setEditingPlayer(null)
+        setMergeTargetId(null)
+        setMergeTargetOption(null)
+        setActionError('')
     }, [])
 
     const setField = useCallback(<K extends keyof PlayerFormState>(key: K, value: PlayerFormState[K]) => {
@@ -173,6 +187,7 @@ export function DashboardPlayersPage() {
         if (!form.rosterName.trim()) return
 
         setIsSubmitting(true)
+        setActionError('')
 
         try {
             const payload = {
@@ -203,6 +218,8 @@ export function DashboardPlayersPage() {
 
             resetForm()
             await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to save player'))
         } finally {
             setIsSubmitting(false)
         }
@@ -212,30 +229,40 @@ export function DashboardPlayersPage() {
         const ok = window.confirm(`Delete manual player "${player.rosterName}"?`)
         if (!ok) return
 
-        await adminApi.deleteManualPlayer(player.id)
-        await refetch()
+        setActionError('')
+        try {
+            await adminApi.deleteManualPlayer(player.id)
+            await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to delete player'))
+        }
     }, [refetch])
 
     const toggleWomenLeague = useCallback(async (player: ManualPlayer) => {
-        await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
-        await refetch()
+        setActionError('')
+        try {
+            await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
+            await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to update player'))
+        }
     }, [refetch])
 
     const mergePlayer = useCallback(async () => {
         if (!editingPlayer || !mergeTargetId) return
 
         setIsSubmitting(true)
+        setActionError('')
         try {
             await adminApi.mergeManualPlayer(editingPlayer.id, Number(mergeTargetId))
-            setIsMergeOpen(false)
-            setEditingPlayer(null)
-            setMergeTargetId(null)
-            setMergeTargetOption(null)
+            closeMergeModal()
             await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to merge player'))
         } finally {
             setIsSubmitting(false)
         }
-    }, [editingPlayer, mergeTargetId, refetch])
+    }, [closeMergeModal, editingPlayer, mergeTargetId, refetch])
 
     const handleUploadClick = useCallback(() => {
         fileInputRef.current?.click()
@@ -246,9 +273,12 @@ export function DashboardPlayersPage() {
         if (!file) return
 
         setIsUploading(true)
+        setActionError('')
         try {
             const result = await adminApi.uploadPlayerImage(file)
             setField('photo', result.url)
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to upload image'))
         } finally {
             event.target.value = ''
             setIsUploading(false)
@@ -256,7 +286,7 @@ export function DashboardPlayersPage() {
     }, [setField])
 
     return (
-        <PageContent title="Players" subtitle="Manage only manual players and merge them into fandom records when automation catches up">
+        <PageContent title="Players" subtitle="Manage manual players, browse Leaguepedia records, and merge manual players into them when automation catches up">
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -302,6 +332,8 @@ export function DashboardPlayersPage() {
                     </div>
                     <span className="text-sm text-white/50">{total} players</span>
                 </div>
+
+                {!isEditorOpen && !isMergeOpen && <DashboardError message={actionError} />}
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
@@ -400,20 +432,20 @@ export function DashboardPlayersPage() {
                 isOpen={isEditorOpen}
                 onClose={resetForm}
                 title={editingPlayer ? 'Edit Manual Player' : 'Add Manual Player'}
-                description="Only manual players live here. Fandom players stay out of this screen."
+                description="Manual players are edited here. Leaguepedia records are read-only."
                 size="xl"
                 footer={(
                     <>
-                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={resetForm}>
+                        <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={resetForm}>
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                             type="submit"
                             form="manual-player-form"
-                            isLoading={isSubmitting}
+                            isPending={isSubmitting}
                         >
-                            {editingPlayer ? 'Save Changes' : 'Create Player'}
+                            {isSubmitting ? 'Saving...' : editingPlayer ? 'Save Changes' : 'Create Player'}
                         </Button>
                     </>
                 )}
@@ -630,31 +662,28 @@ export function DashboardPlayersPage() {
                             ))}
                         </div>
                     </div>
+
+                    <DashboardError message={actionError} />
                 </form>
             </DashboardModal>
 
             <DashboardModal
                 isOpen={isMergeOpen}
-                onClose={() => {
-                    setIsMergeOpen(false)
-                    setEditingPlayer(null)
-                    setMergeTargetId(null)
-                    setMergeTargetOption(null)
-                }}
+                onClose={closeMergeModal}
                 title="Merge into Fandom Player"
                 description="Moves summoners to the fandom player and deletes the manual record. The fandom player keeps its own slug and fandom data."
                 size="md"
                 footer={(
                     <>
-                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={() => setIsMergeOpen(false)}>
+                        <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={closeMergeModal}>
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            isPending={isSubmitting}
                             onClick={mergePlayer}
-                            isLoading={isSubmitting}
                         >
-                            Merge
+                            {isSubmitting ? 'Merging...' : 'Merge'}
                         </Button>
                     </>
                 )}
@@ -681,6 +710,8 @@ export function DashboardPlayersPage() {
                         }}
                     />
                 </div>
+
+                <DashboardError message={actionError} />
             </DashboardModal>
         </PageContent>
     )

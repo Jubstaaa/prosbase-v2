@@ -4,8 +4,11 @@ import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
+import type { LeaderboardLeague, LeaderboardPlayer, LeaderboardRow as LeaderboardRowData, LeaderboardTeam } from '@prosbase/types'
 
-export function LeaderboardPlayerColumn({ player }: { player: any }) {
+type LeaderboardRowEntry = Omit<LeaderboardRowData, 'peakedLp' | 'peakedRank'>
+
+export function LeaderboardPlayerColumn({ player }: { player?: LeaderboardPlayer | null }) {
     if (!player) return null
 
     const flagCode = player.nationalities?.[0]?.code
@@ -18,7 +21,7 @@ export function LeaderboardPlayerColumn({ player }: { player: any }) {
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
                     src={getPlayerImage(player.photo)}
-                    alt={player.rosterName}
+                    alt={player.rosterName ?? ''}
                 />
                 {player.role && (
                     <RoleIcon
@@ -32,7 +35,7 @@ export function LeaderboardPlayerColumn({ player }: { player: any }) {
     )
 }
 
-export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
+export function LeaderboardRatingColumn({ summoner }: { summoner?: Pick<LeaderboardRowEntry, 'rank' | 'leaguePoints'> | null }) {
     if (!summoner) return null
     const rankLabel = summoner.rank ? String(summoner.rank).substring(0, 2).toUpperCase() : 'UN'
 
@@ -47,7 +50,7 @@ export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
     )
 }
 
-export function LeaderboardWRColumn({ summoner }: { summoner: any }) {
+export function LeaderboardWRColumn({ summoner }: { summoner?: Pick<LeaderboardRowEntry, 'wins' | 'losses'> | null }) {
     if (!summoner) return null
 
     const wins = summoner.wins || 0
@@ -71,7 +74,7 @@ export function LeaderboardWRColumn({ summoner }: { summoner: any }) {
     )
 }
 
-export function LeaderboardTeamColumn({ team }: { team: any }) {
+export function LeaderboardTeamColumn({ team }: { team?: Pick<LeaderboardTeam, 'name' | 'logo' | 'slug'> | null }) {
     if (!team) return null
 
     return (
@@ -81,7 +84,7 @@ export function LeaderboardTeamColumn({ team }: { team: any }) {
     )
 }
 
-export function LeaderboardLeagueColumn({ league }: { league: any }) {
+export function LeaderboardLeagueColumn({ league }: { league?: LeaderboardLeague | null }) {
     if (!league) return null
 
     return (
@@ -92,7 +95,7 @@ export function LeaderboardLeagueColumn({ league }: { league: any }) {
 }
 
 interface LeaderboardRowProps {
-    row: any
+    row: LeaderboardRowEntry
     index?: number
     showTeam?: boolean
     showLeague?: boolean
@@ -104,7 +107,7 @@ interface LeaderboardRowProps {
 // name — no LP, win rate, region, team or league. This restores them as a compact
 // second line under the name, without touching the desktop column layout.
 function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
-    row: any
+    row: LeaderboardRowEntry
     showStats: boolean
     showTeam: boolean
     showLeague: boolean
@@ -117,7 +120,7 @@ function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
     const parts: string[] = []
     if (showStats && row.region?.code) parts.push(row.region.code)
     if (showStats && total > 0) parts.push(`${((wins / total) * 100).toFixed(1)}% · ${total}G`)
-    if (showTeam && row.player?.team?.name) parts.push(row.player.team.shortName || row.player.team.name)
+    if (showTeam && row.player?.team?.name) parts.push(row.player.team.name)
     if (showLeague && league) parts.push(league.shortName || league.name)
 
     if (parts.length === 0) return null

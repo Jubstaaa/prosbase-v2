@@ -23,7 +23,7 @@ export function LeagueDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !league || league.error) return <ErrorMessage message="League not found" />
+    if (isError || !league) return <ErrorMessage message="League not found" />
 
     const teamCount = league.teams?.length ?? 0
     const topPlayers = league.topPlayers ?? []

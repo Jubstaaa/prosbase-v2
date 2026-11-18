@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
 import { Loading } from './components/loading.tsx'
+import { RouteError } from './components/route-error.tsx'
 import { HomePage } from './pages/home/home.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -69,84 +70,86 @@ function LegacyLolPrefixRedirect() {
 const router = createBrowserRouter([
     {
         element: <Layout />,
-        errorElement: (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-                <div className="text-6xl font-bold opacity-10">Error</div>
-                <p className="text-sm opacity-50">Something went wrong.</p>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="px-4 py-2 bg-pb-graymid rounded-lg text-sm font-bold hover:bg-pb-grayhover transition-colors"
-                >
-                    Try Again
-                </button>
-            </div>
-        ),
+        errorElement: <RouteError />,
         children: [
-            { index: true, element: <HomePage /> },
-            { path: 'leaderboards', element: <LeaderboardPage /> },
-            { path: 'leaderboards/:region', element: <LeaderboardPage /> },
             {
-                path: 'player/:slug',
-                element: <PlayerPage />,
+                errorElement: <RouteError />,
                 children: [
-                    { index: true, element: <PlayerOverviewTab /> },
-                    { path: 'stats', element: <PlayerStatsTab /> },
-                    { path: 'records', element: <PlayerRecordsTab /> },
-                    { path: 'probuilds', element: <PlayerProbuildsRoute /> },
-                    { path: 'pentakills', element: <PlayerPentakillsTab /> },
-                    { path: 'live', element: <PlayerLiveRoute /> },
+                    { index: true, element: <HomePage /> },
+                    { path: 'leaderboards', element: <LeaderboardPage /> },
+                    { path: 'leaderboards/:region', element: <LeaderboardPage /> },
+                    {
+                        path: 'player/:slug',
+                        element: <PlayerPage />,
+                        children: [
+                            { index: true, element: <PlayerOverviewTab /> },
+                            { path: 'stats', element: <PlayerStatsTab /> },
+                            { path: 'records', element: <PlayerRecordsTab /> },
+                            { path: 'probuilds', element: <PlayerProbuildsRoute /> },
+                            { path: 'pentakills', element: <PlayerPentakillsTab /> },
+                            { path: 'live', element: <PlayerLiveRoute /> },
+                        ],
+                    },
+                    { path: 'probuilds', element: <ProbuildsPage /> },
+                    { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
+                    { path: 'pentakills', element: <PentakillsPage /> },
+                    { path: 'pros', element: <ProsPage /> },
+                    { path: 'pros/:role', element: <ProsPage /> },
+                    { path: 'teams', element: <TeamsPage /> },
+                    { path: 'teams/:slug', element: <TeamDetailPage /> },
+                    { path: 'champions', element: <ChampionsPage /> },
+                    { path: 'champions/:slug', element: <ChampionDetailPage /> },
+                    { path: 'leagues', element: <LeaguesPage /> },
+                    { path: 'leagues/:slug', element: <LeagueDetailPage /> },
+                    { path: 'streams', element: <StreamsPage /> },
+                    { path: 'live', element: <LiveGamePage /> },
+                    { path: 'esports', element: <EsportsPage /> },
+                    { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
+                    { path: 'ghosts', element: <GhostsPage /> },
+                    { path: 'create-profile', element: <CreateProfilePage /> },
+                    { path: 'search', element: <SearchPage /> },
+                    { path: 'about', element: deferred(<AboutPage />) },
+                    { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
+                    { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
+                    { path: 'cookies', element: deferred(<CookiesPage />) },
+                    { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
+                    { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
+                    { path: '*', element: <NotFoundPage /> },
                 ],
             },
-            { path: 'probuilds', element: <ProbuildsPage /> },
-            { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
-            { path: 'pentakills', element: <PentakillsPage /> },
-            { path: 'pros', element: <ProsPage /> },
-            { path: 'pros/:role', element: <ProsPage /> },
-            { path: 'teams', element: <TeamsPage /> },
-            { path: 'teams/:slug', element: <TeamDetailPage /> },
-            { path: 'champions', element: <ChampionsPage /> },
-            { path: 'champions/:slug', element: <ChampionDetailPage /> },
-            { path: 'leagues', element: <LeaguesPage /> },
-            { path: 'leagues/:slug', element: <LeagueDetailPage /> },
-            { path: 'streams', element: <StreamsPage /> },
-            { path: 'live', element: <LiveGamePage /> },
-            { path: 'esports', element: <EsportsPage /> },
-            { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
-            { path: 'ghosts', element: <GhostsPage /> },
-            { path: 'create-profile', element: <CreateProfilePage /> },
-            { path: 'search', element: <SearchPage /> },
-            { path: 'about', element: deferred(<AboutPage />) },
-            { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
-            { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
-            { path: 'cookies', element: deferred(<CookiesPage />) },
-            { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
-            { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
-            { path: '*', element: <NotFoundPage /> },
         ],
     },
     {
         path: 'stream-overlay',
         element: deferred(<OverlayPage />),
+        errorElement: <RouteError />,
     },
     {
         path: 'dashboard/login',
         element: deferred(<DashboardLoginPage />),
+        errorElement: <RouteError />,
     },
     {
         path: 'dashboard',
         element: deferred(<DashboardGuard />),
+        errorElement: <RouteError />,
         children: [
             {
                 element: deferred(<DashboardLayout />),
                 children: [
-                    { index: true, element: deferred(<DashboardOverviewPage />) },
-                    { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
-                    { path: 'assign', element: deferred(<DashboardAssignPage />) },
-                    { path: 'players', element: deferred(<DashboardPlayersPage />) },
-                    { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
-                    { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
-                    { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
-                    { path: 'profile-requests', element: deferred(<DashboardProfileRequestsPage />) },
+                    {
+                        errorElement: <RouteError />,
+                        children: [
+                            { index: true, element: deferred(<DashboardOverviewPage />) },
+                            { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
+                            { path: 'assign', element: deferred(<DashboardAssignPage />) },
+                            { path: 'players', element: deferred(<DashboardPlayersPage />) },
+                            { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
+                            { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
+                            { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
+                            { path: 'profile-requests', element: deferred(<DashboardProfileRequestsPage />) },
+                        ],
+                    },
                 ],
             },
         ],

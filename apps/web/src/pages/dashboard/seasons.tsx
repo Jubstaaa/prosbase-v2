@@ -2,9 +2,11 @@ import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { ChevronDown, Plus } from 'lucide-react'
+import { SUMMONER_REGIONS } from '@prosbase/types'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardHelperClass,
@@ -13,8 +15,6 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { cn } from '@/lib/utils.ts'
-
-const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU', 'JP', 'PH', 'SG', 'TH', 'TW', 'VN', 'ME']
 
 export function DashboardSeasonsPage() {
     const queryClient = useQueryClient()
@@ -62,6 +62,11 @@ export function DashboardSeasonsPage() {
         splits: seasons.reduce((sum: number, season: any) => sum + (season.splits?.length ?? 0), 0),
     }), [seasons])
 
+    const closeCreateModal = () => {
+        setIsCreateModalOpen(false)
+        createSeason.reset()
+    }
+
     const toggleSeason = (seasonId: number) => {
         setOpenSeasonIds((prev) => prev.includes(seasonId) ? prev.filter((id) => id !== seasonId) : [...prev, seasonId])
     }
@@ -94,6 +99,8 @@ export function DashboardSeasonsPage() {
                             Create Season
                         </Button>
                     </div>
+
+                    <DashboardError message={(setCurrentSplit.error ?? upsertWindow.error)?.message} />
                 </DashboardSection>
 
                 {isLoading ? (
@@ -152,7 +159,7 @@ export function DashboardSeasonsPage() {
                                                     />
                                                     <Button
                                                         className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                                                        isDisabled={!splitDrafts[season.id]?.order}
+                                                        isDisabled={!splitDrafts[season.id]?.order || createSplit.isPending}
                                                         onClick={() => createSplit.mutate({
                                                             seasonId: season.id,
                                                             name: splitDrafts[season.id]?.name?.trim() || null,
@@ -162,6 +169,10 @@ export function DashboardSeasonsPage() {
                                                         Add Split
                                                     </Button>
                                                 </div>
+
+                                                {createSplit.variables?.seasonId === season.id && (
+                                                    <DashboardError message={createSplit.error?.message} />
+                                                )}
                                             </div>
 
                                             <div className="space-y-3">
@@ -201,7 +212,7 @@ export function DashboardSeasonsPage() {
 
                                                             {splitOpen ? (
                                                                 <div className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">
-                                                                    {REGIONS.map((region) => {
+                                                                    {SUMMONER_REGIONS.map(({ code: region }) => {
                                                                         const existing = split.regionWindows?.find((window: any) => window.regionCode === region)
 
                                                                         return (
@@ -240,7 +251,7 @@ export function DashboardSeasonsPage() {
 
             <DashboardModal
                 isOpen={isCreateModalOpen}
-                onClose={() => setIsCreateModalOpen(false)}
+                onClose={closeCreateModal}
                 size="sm"
                 title="Create Season"
                 description="Add a new season and define its display order."
@@ -249,13 +260,13 @@ export function DashboardSeasonsPage() {
                         <Button
                             variant="ghost"
                             className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            onClick={() => setIsCreateModalOpen(false)}
+                            onClick={closeCreateModal}
                         >
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            isDisabled={!seasonName.trim() || !seasonOrder}
+                            isDisabled={!seasonName.trim() || !seasonOrder || createSeason.isPending}
                             onClick={() => createSeason.mutate({ name: seasonName.trim(), order: Number(seasonOrder) })}
                         >
                             Create Season
@@ -285,6 +296,8 @@ export function DashboardSeasonsPage() {
                             onChange={(e) => setSeasonOrder(e.target.value)}
                         />
                     </div>
+
+                    <DashboardError message={createSeason.error?.message} />
                 </div>
             </DashboardModal>
         </PageContent>

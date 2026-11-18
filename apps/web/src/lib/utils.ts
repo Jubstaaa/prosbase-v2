@@ -17,7 +17,7 @@ export function getTeamLogo(logo: string | null): string {
     return logo // Now comes as a full URL from DB
 }
 
-export function getRankImage(rank: string): string {
+export function getRankImage(rank: string | null): string {
     const tier = rank?.split(' ')[0]?.toLowerCase() || 'unranked'
     return `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images/${tier}.png`
 }
@@ -43,11 +43,11 @@ export function timeAgo(date: string | Date): string {
 // from the start makes freshly collected builds read as half an hour old. Measured
 // pipeline lag from final whistle to stored row is ~4 minutes.
 export function matchEndedAt(
-    gameStartTime: string | Date,
+    gameStartTime: string | Date | null,
     durationMinutes?: number | null,
     durationSeconds?: number | null,
 ): Date {
-    const started = new Date(gameStartTime).getTime()
+    const started = new Date(gameStartTime ?? 0).getTime()
     return new Date(started + ((durationMinutes ?? 0) * 60 + (durationSeconds ?? 0)) * 1000)
 }
 
@@ -109,4 +109,15 @@ export function roleLabel(role: string): string {
         UTILITY: 'Support',
     }
     return labels[role?.toUpperCase()] ?? role
+}
+
+export function extractYoutubeId(url: string): string | null {
+    try {
+        const parsed = new URL(url)
+        if (parsed.hostname.includes('youtu.be')) return parsed.pathname.slice(1) || null
+        if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] || null
+        return parsed.searchParams.get('v')
+    } catch {
+        return null
+    }
 }

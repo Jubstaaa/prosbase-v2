@@ -1,34 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 
 function getYoutubeEmbedUrl(url: string) {
-    try {
-        const parsed = new URL(url)
-        let videoId: string | null = null
+    const videoId = extractYoutubeId(url)
+    if (!videoId) return null
 
-        if (parsed.hostname.includes('youtu.be')) {
-            videoId = parsed.pathname.substring(1)
-        } else if (parsed.pathname.startsWith('/shorts/')) {
-            videoId = parsed.pathname.split('/')[2]
-        } else {
-            videoId = parsed.searchParams.get('v')
-        }
+    const params = new URL(url).searchParams
+    const start = (params.get('t') || params.get('start'))?.replace(/[^0-9]/g, '')
 
-        if (!videoId) return null
-
-        let start = parsed.searchParams.get('t') || parsed.searchParams.get('start')
-        if (start) {
-            start = start.replace(/[^0-9]/g, '')
-        }
-
-        const startQuery = start ? `?start=${start}` : ''
-
-        return `https://www.youtube.com/embed/${videoId}${startQuery}`
-    } catch {
-        return null
-    }
+    return `https://www.youtube.com/embed/${videoId}${start ? `?start=${start}` : ''}`
 }
 
 interface PentakillVideoGridProps {

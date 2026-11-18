@@ -10,7 +10,7 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { CopyButton } from '@/components/copy-button.tsx'
 import { Pagination } from '@/components/pagination.tsx'
-import { DashboardSection, dashboardHelperClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
 const STATUS_OPTIONS: AsyncSelectOption[] = [
     { value: 'pending', label: 'Pending' },
@@ -84,11 +84,7 @@ export function DashboardProfileRequestsPage() {
                     <span className={dashboardHelperClass}>{total} requests</span>
                 </div>
 
-                {updateStatus.isError && (
-                    <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">
-                        {updateStatus.error.message}
-                    </p>
-                )}
+                <DashboardError message={updateStatus.error?.message} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>

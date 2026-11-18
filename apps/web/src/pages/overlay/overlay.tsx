@@ -1,11 +1,20 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { fetchChampions, getLatestVersion, getChampionImageUrl, getPlayerImage, CDN_URL } from '@prosbase/ui'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { CDN_URL } from '@prosbase/ui'
+import { ApiError, api, request } from '@/lib/api.ts'
+import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import type { DdragonChampion } from '@/lib/ddragon.ts'
+import { getPlayerImage } from '@/lib/utils.ts'
 
-const API_URL = import.meta.env.VITE_API_URL || '/api'
+const STATE_POLL_MS = 2000
+const STATE_POLL_MAX_MS = 30000
+const GAME_POLL_MS = 15000
+
+type Champions = Record<string, DdragonChampion>
 
 interface OverlayState {
     mode: 'idle' | 'poll' | 'spectating'
     poll?: PollData
+    activeGames?: ActiveGame[]
     gameName?: string
     tagLine?: string
     region?: string
@@ -40,20 +49,24 @@ function getOverlayKey(): string {
     return new URLSearchParams(window.location.search).get('key') || ''
 }
 
+function getChampionImageUrl(championId: number, champions: Champions): string {
+    const champion = Object.values(champions).find((entry) => Number(entry.key) === championId)
+    return champion ? getChampionIcon(champion.image.full) : ''
+}
+
 export function OverlayPage() {
     const [key] = useState(getOverlayKey)
     const [authorized, setAuthorized] = useState(false)
     const [state, setState] = useState<OverlayState>({ mode: 'idle' })
     const [gameData, setGameData] = useState<any>(null)
-    const [activeGames, setActiveGames] = useState<ActiveGame[]>([])
-    const [champions, setChampions] = useState<Record<string, any>>({})
+    const [champions, setChampions] = useState<Champions>({})
+    const { mode, gameName, tagLine, region } = state
 
     useEffect(() => {
         if (!key) return
-        fetch(`${API_URL}/overlay/verify?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
-            .then((r) => r.ok ? r.json() : null)
-            .then((d) => { if (d?.valid) setAuthorized(true) })
-            .catch(() => {})
+        request<{ valid: boolean }>(`/overlay/verify?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
+            .then((result) => { if (result.valid) setAuthorized(true) })
+            .catch((error) => console.warn('Overlay key verification failed', error))
     }, [key])
 
     useEffect(() => {
@@ -74,68 +87,76 @@ export function OverlayPage() {
 
     useEffect(() => {
         if (!authorized) return
-        getLatestVersion()
-        fetchChampions().then(setChampions)
+        fetchChampions()
+            .then(setChampions)
+            .catch((error) => console.warn('Overlay champion data failed to load', error))
     }, [authorized])
 
     useEffect(() => {
         if (!authorized) return
+
+        let cancelled = false
+        let failures = 0
+        let timer: ReturnType<typeof setTimeout> | undefined
+
         const poll = async () => {
             try {
-                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
-                if (res.ok) setState(await res.json())
-            } catch { /* */ }
+                const next = await request<OverlayState>(`/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
+                if (cancelled) return
+                failures = 0
+                setState(next)
+            } catch (error) {
+                failures += 1
+                console.warn(`Overlay state poll failed (${failures} in a row)`, error)
+            }
+
+            if (!cancelled) timer = setTimeout(poll, Math.min(STATE_POLL_MS * 2 ** failures, STATE_POLL_MAX_MS))
         }
+
         poll()
-        const interval = setInterval(poll, 2000)
-        return () => clearInterval(interval)
+
+        return () => {
+            cancelled = true
+            clearTimeout(timer)
+        }
     }, [authorized, key])
 
-    const loadGame = useCallback(async (s: OverlayState) => {
-        if (!s.gameName || !s.tagLine || !s.region) return
-        try {
-            const res = await fetch(`${API_URL}/live/check?region=${s.region}&gameName=${encodeURIComponent(s.gameName)}&tagLine=${encodeURIComponent(s.tagLine)}`)
-            if (!res.ok) return
-            const game = await res.json()
-            if (game) setGameData(game)
-        } catch { /* */ }
-    }, [])
-
     useEffect(() => {
-        if (state.mode !== 'spectating') {
+        if (mode !== 'spectating') {
             setGameData(null)
             return
         }
-        loadGame(state)
-        const interval = setInterval(() => loadGame(state), 15000)
-        return () => clearInterval(interval)
-    }, [state.mode, state.gameName, state.tagLine, loadGame])
+        if (!gameName || !tagLine || !region) return
 
-    useEffect(() => {
-        if (state.mode !== 'poll') {
-            setActiveGames([])
-            return
-        }
-        const load = async () => {
+        let cancelled = false
+
+        const loadGame = async () => {
             try {
-                const res = await fetch(`${API_URL}/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
-                if (!res.ok) return
-                const s = await res.json()
-                if (s.activeGames) setActiveGames(s.activeGames)
-            } catch { /* */ }
+                const game = await api.liveGame(region, gameName, tagLine)
+                if (game && !cancelled) setGameData(game)
+            } catch (error) {
+                if (!(error instanceof ApiError && error.status === 404)) console.warn('Overlay live game check failed', error)
+            }
         }
-        load()
-    }, [state.mode, key])
+
+        loadGame()
+        const interval = setInterval(loadGame, GAME_POLL_MS)
+
+        return () => {
+            cancelled = true
+            clearInterval(interval)
+        }
+    }, [mode, gameName, tagLine, region])
 
     if (!authorized) return null
     if (state.mode === 'poll' && state.poll && state.poll.status !== 'idle') {
-        return <PollView poll={state.poll} games={activeGames} champions={champions} />
+        return <PollView poll={state.poll} games={state.activeGames ?? []} champions={champions} />
     }
     if (state.mode === 'idle' || !gameData) return null
     return <LiveGameView game={gameData} champions={champions} />
 }
 
-function PlayerRow({ player, champions }: { player: any; champions: Record<string, any> }) {
+function PlayerRow({ player, champions }: { player: any; champions: Champions }) {
     const champUrl = getChampionImageUrl(player.championId, champions)
     const photo = getPlayerImage(player.photo)
     const flagUrl = player.nationalities?.[0]
@@ -238,7 +259,7 @@ function AutoScrollList({ children }: { children: React.ReactNode }) {
     )
 }
 
-function LiveGameView({ game, champions }: { game: any; champions: Record<string, any> }) {
+function LiveGameView({ game, champions }: { game: any; champions: Champions }) {
     const { blueTeam, redTeam } = useMemo(() => {
         if (!game?.participants) return { blueTeam: [], redTeam: [] }
         const map = (p: any) => ({
@@ -297,7 +318,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Record<string
     )
 }
 
-function MatchCard({ match, game, champions }: { match: PollData['options'][0]; game?: ActiveGame; champions: Record<string, any> }) {
+function MatchCard({ match, game, champions }: { match: PollData['options'][0]; game?: ActiveGame; champions: Champions }) {
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-col items-center justify-center gap-0.5 h-10 rounded-xl bg-[#8236E1] text-xs font-bold">
@@ -329,7 +350,7 @@ function MatchCard({ match, game, champions }: { match: PollData['options'][0]; 
     )
 }
 
-function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGame[]; champions: Record<string, any> }) {
+function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGame[]; champions: Champions }) {
     const maxVoteItem = poll.options.reduce((max, o) => o.votes > max.votes ? o : max, poll.options[0])
     const isEnded = poll.status === 'ended'
     const visibleOptions = poll.options.slice(0, 4)

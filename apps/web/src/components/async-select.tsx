@@ -141,7 +141,7 @@ export function AsyncSelect({
         const node = listRef.current
         if (!node) return
 
-        function onScroll() {
+        const onScroll = () => {
             if (!query.hasNextPage || query.isFetchingNextPage) return
             if (node.scrollTop + node.clientHeight >= node.scrollHeight - 120) {
                 query.fetchNextPage()

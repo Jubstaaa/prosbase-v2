@@ -91,7 +91,7 @@ export function TeamDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
+    if (isError || !team) return <ErrorMessage message="Team not found" />
 
     return (
         <div className="flex flex-col gap-8">

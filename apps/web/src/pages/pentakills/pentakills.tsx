@@ -49,10 +49,9 @@ export function PentakillsPage() {
                 startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
                 loadOptions={async ({ search, limit }) => {
                     const result = await api.players({ search, limit })
-                    const list = result?.data ?? result ?? []
-                    return list.map((p: any) => ({
+                    return result.data.map((p) => ({
                         value: p.slug,
-                        label: p.rosterName,
+                        label: p.rosterName ?? '',
                         imageUrl: getPlayerImage(p.photo),
                     }))
                 }}

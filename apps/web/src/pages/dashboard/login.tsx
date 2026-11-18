@@ -2,9 +2,9 @@ import { useState, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { FormEvent } from 'react'
-import { DashboardSection, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { DashboardSection, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
 export function DashboardLoginPage() {
     useEffect(() => {
@@ -45,17 +45,11 @@ export function DashboardLoginPage() {
         setError('')
 
         try {
-            const result = await loginMutation.mutateAsync(password)
-
-            if (result.error) {
-                setError(result.error)
-                return
-            }
-
+            await loginMutation.mutateAsync(password)
             queryClient.setQueryData(['admin-auth-me'], { authenticated: true })
             navigate('/dashboard')
-        } catch {
-            setError('Connection error')
+        } catch (error) {
+            setError(getErrorMessage(error, 'Connection error'))
         }
     }, [loginMutation, navigate, password, queryClient])
 
@@ -73,10 +67,7 @@ export function DashboardLoginPage() {
                             type="password"
                             autoFocus
                             autoComplete="current-password"
-                            classNames={{
-                                inputWrapper: 'h-10 rounded-xl border border-white/5 bg-pb-graydark shadow-none data-[focus=true]:border-brand-500/50',
-                                input: 'text-sm font-semibold text-white placeholder:text-white/30',
-                            }}
+                            className={dashboardInputClass}
                             placeholder="Enter admin password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}

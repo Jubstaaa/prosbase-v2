@@ -12,6 +12,7 @@ import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
+import type { PlayerListFilters } from '@prosbase/types'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
@@ -37,10 +38,10 @@ export function ProsPage() {
     const [womenOnly, setWomenOnly] = useState(false)
 
     const filters = useMemo(() => {
-        const f: Record<string, any> = {}
+        const f: PlayerListFilters = {}
         if (role) f.role = role
         if (debouncedSearch) f.search = debouncedSearch
-        if (womenOnly) f.women = 'true'
+        if (womenOnly) f.women = true
         return f
     }, [role, debouncedSearch, womenOnly])
 
@@ -56,10 +57,10 @@ export function ProsPage() {
         queryFn: ({ pageParam }) => api.players({
             ...filters,
             cursor: pageParam,
-            limit: '27',
+            limit: 27,
         }),
         initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.meta?.nextCursor ?? undefined,
+        getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
     })
 
     const players = useMemo(() =>
@@ -120,7 +121,7 @@ export function ProsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={100}
                     gap={12}
-                    renderItem={(player: any) => (
+                    renderItem={(player) => (
                         <Link
                             to={`/player/${player.slug}`}
                             className="flex bg-pb-graymid rounded-xl overflow-hidden border border-white/5 hover:border-white/10 transition-colors h-[88px]"
@@ -128,7 +129,7 @@ export function ProsPage() {
                             <img referrerPolicy="no-referrer"
                                 src={getPlayerImage(player.photo)}
                                 className="object-cover object-top bg-[#151515] w-[88px] h-[88px] flex-shrink-0"
-                                alt={player.rosterName}
+                                alt={player.rosterName ?? ''}
                             />
                             <div className="flex-1 min-w-0 flex flex-col">
                                 <div className="flex px-3 py-2.5 items-center gap-2 border-b border-white/5 min-w-0">

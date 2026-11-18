@@ -12,6 +12,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import type { LiveStream } from '@prosbase/types'
 
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
@@ -29,15 +30,12 @@ export function StreamsPage() {
     } = useInfiniteQuery({
         queryKey: ['streams', debouncedSearch],
         queryFn: ({ pageParam = 1 }) => api.streams({
-            page: String(pageParam),
-            limit: '9',
+            page: pageParam,
+            limit: 9,
             ...(debouncedSearch ? { search: debouncedSearch } : {}),
         }),
         initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage?.meta
-            return meta?.hasNextPage ? meta.page + 1 : undefined
-        },
+        getNextPageParam: ({ meta }) => meta.hasNextPage ? meta.page + 1 : undefined,
     })
 
     const streams = useMemo(() =>
@@ -79,7 +77,7 @@ export function StreamsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={260}
                     gap={12}
-                    renderItem={(stream: any) => (
+                    renderItem={(stream) => (
                         <StreamCard stream={stream} />
                     )}
                 />
@@ -94,34 +92,34 @@ export function StreamsPage() {
     )
 }
 
-function StreamCard({ stream }: { stream: any }) {
+function StreamCard({ stream }: { stream: LiveStream }) {
     const player = stream.player
-    const flagCode = player?.nationalities?.[0]?.code
+    const flagCode = player.nationalities[0]?.code
     const [isPlaying, setIsPlaying] = useState(false)
     const previewUrl = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`
     const embedUrl = `https://player.twitch.tv/?channel=${stream.username}&parent=${window.location.hostname}`
 
     return (
         <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">
-            <Link to={`/player/${player?.slug}`} className="flex h-12 px-3 justify-between items-center min-w-0">
+            <Link to={`/player/${player.slug}`} className="flex h-12 px-3 justify-between items-center min-w-0">
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
                         <img referrerPolicy="no-referrer"
-                            src={getPlayerImage(player?.photo)}
+                            src={getPlayerImage(player.photo)}
                             className="w-full h-full object-cover"
-                            alt={player?.rosterName}
+                            alt={player.rosterName ?? ''}
                         />
                     </div>
                     <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1 text-[13px] font-bold min-w-0">
                             <Flag code={flagCode} className="!w-4 !h-3 object-cover rounded-sm flex-shrink-0" />
-                            <span className="truncate">{player?.rosterName}</span>
+                            <span className="truncate">{player.rosterName}</span>
                         </div>
                         <span className="text-[11px] text-white/50 truncate">{stream.username}</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                    <RoleIcon role={player?.role} className="w-3.5 h-3.5 flex-shrink-0" />
+                    <RoleIcon role={player.role} className="w-3.5 h-3.5 flex-shrink-0" />
                     <div className="flex items-center gap-1 text-xs font-bold">
                         <div className="w-2 h-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
                         {stream.viewerCount > 0 && (

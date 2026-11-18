@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -27,7 +27,8 @@ function SearchSection({ title, count, children }: { title: string; count: numbe
 }
 
 export function SearchPage() {
-    const [search, setSearch] = useState('')
+    const [searchParams] = useSearchParams()
+    const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
     const [debouncedSearch] = useDebounce(search.trim(), DEBOUNCE_MS)
     const inputRef = useRef<HTMLInputElement | null>(null)
 

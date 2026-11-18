@@ -15,6 +15,7 @@ import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 import { CopyButton } from '@/components/copy-button.tsx'
+import type { PlayerProfile } from '@prosbase/types'
 
 type PlayerTab = 'overview' | 'stats' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -101,7 +102,7 @@ export function PlayerPage() {
     )
 }
 
-function PlayerHero({ player }: { player: any }) {
+function PlayerHero({ player }: { player: PlayerProfile }) {
     const age = player.birthdate
         ? Math.floor((Date.now() - new Date(player.birthdate).getTime()) / 31557600000)
         : null
@@ -113,7 +114,7 @@ function PlayerHero({ player }: { player: any }) {
                 <div className="rounded-[28px] overflow-hidden bg-pb-graydark border border-white/5 h-[260px] lg:h-[300px]">
                     <img referrerPolicy="no-referrer"
                         src={getPlayerImage(player.photo)}
-                        alt={player.rosterName}
+                        alt={player.rosterName ?? ''}
                         className="w-full h-full object-cover object-top"
                     />
                 </div>
@@ -127,7 +128,7 @@ function PlayerHero({ player }: { player: any }) {
 
                         <div className="flex flex-wrap items-center gap-3">
                             {player.nationalities?.length
-                                ? player.nationalities.map((n: any) => <Flag key={n.code} code={n.code} className="!w-8 !h-5" />)
+                                ? player.nationalities.map((n) => <Flag key={n.code} code={n.code} className="!w-8 !h-5" />)
                                 : <Flag code={null} className="!w-8 !h-5" />}
                             <h1 className="text-3xl lg:text-5xl font-black tracking-tight">{player.rosterName}</h1>
                             <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
@@ -193,20 +194,5 @@ function InfoCard({ label, value }: { label: string; value: string }) {
             <div className="mt-2 text-sm font-semibold text-white/90 leading-snug">{value}</div>
         </div>
     )
-}
-
-function extractYoutubeId(url: string) {
-    try {
-        const parsed = new URL(url)
-        if (parsed.hostname.includes('youtu.be')) {
-            return parsed.pathname.replace('/', '')
-        }
-        if (parsed.pathname.startsWith('/shorts/')) {
-            return parsed.pathname.split('/')[2] ?? null
-        }
-        return parsed.searchParams.get('v')
-    } catch {
-        return null
-    }
 }
 
