@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq'
-import { db, summoners } from '@prosbase/db'
+import { db, keepHigherPeak, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { cacheRedis } from '../data-redis.ts'
@@ -51,7 +51,7 @@ async function upsertRows(rows: SummonerRow[]) {
                     leaguePoints: sql`excluded.league_points`,
                     wins: sql`excluded.wins`,
                     losses: sql`excluded.losses`,
-                    peakedLp: sql`GREATEST(${summoners.peakedLp}, excluded.league_points)`,
+                    ...keepHigherPeak,
                     updatedAt: new Date(),
                 },
             })
@@ -160,16 +160,7 @@ export const leaderboardUpdateWorker = new Worker(
             if (keys.length > 0) await cacheRedis.unlink(...keys)
         }
 
-        await db.execute(sql`
-            UPDATE players p SET peak_lp = COALESCE((
-                SELECT MAX(CASE s.rank
-                    WHEN 'CHALLENGER I' THEN 30000
-                    WHEN 'GRANDMASTER I' THEN 20000
-                    WHEN 'MASTER I' THEN 10000
-                    ELSE 0 END + COALESCE(s.league_points, 0))
-                FROM summoners s WHERE s.player_id = p.id
-            ), 0)
-        `)
+        await refreshPlayerPeaks()
     },
     { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

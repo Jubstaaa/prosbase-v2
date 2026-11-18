@@ -508,7 +508,9 @@ adminRoute.get('/export/players', adminAuth, async (c) => {
             team: teams.name,
             countries: sql<string>`(select string_agg(${playerNationalities.countryCode}, ', ') from ${playerNationalities} where ${playerNationalities.playerId} = ${players.id})`,
             accounts: sql<number>`(select count(*)::int from ${summoners} where ${summoners.playerId} = ${players.id})`,
-            peakLp: players.peakLp,
+            peakRank: players.peakRank,
+            peakLeaguePoints: players.peakLeaguePoints,
+            peakRegion: players.peakRegion,
         })
         .from(players)
         .leftJoin(teams, eq(players.teamId, teams.id))
@@ -524,7 +526,9 @@ adminRoute.get('/export/players', adminAuth, async (c) => {
         { header: 'Team', key: 'team', width: 24 },
         { header: 'Countries', key: 'countries', width: 12 },
         { header: 'Accounts', key: 'accounts', width: 10 },
-        { header: 'Peak LP', key: 'peakLp', width: 10 },
+        { header: 'Peak rank', key: 'peakRank', width: 16 },
+        { header: 'Peak LP', key: 'peakLeaguePoints', width: 10 },
+        { header: 'Peak region', key: 'peakRegion', width: 10 },
     ], rows)
 })
 

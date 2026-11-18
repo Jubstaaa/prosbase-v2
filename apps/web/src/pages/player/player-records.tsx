@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
 import { formatRank, getRankImage } from '@/lib/utils.ts'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { PlayerPeakContext } from './player-peak-context.tsx'
 
 export function PlayerRecordsTab() {
     const { slug } = useParams()
@@ -53,6 +54,7 @@ export function PlayerRecordsTab() {
                                     {formatRank(season.seasonPeak.rank)}
                                     <span className="text-sm lg:text-base font-bold opacity-80">{season.seasonPeak.leaguePoints} LP</span>
                                 </div>
+                                <PlayerPeakContext peak={season.seasonPeak} />
                             </div>
                         </div>
                         <span className="hidden lg:block text-5xl font-semibold text-brand-500">{season.seasonName}</span>
@@ -75,6 +77,7 @@ export function PlayerRecordsTab() {
                                             {formatRank(split.peak.rank)}
                                             <span className="text-[15px] leading-none">{split.peak.leaguePoints} LP</span>
                                         </div>
+                                        <PlayerPeakContext peak={split.peak} />
                                     </div>
                                 </div>
                             </div>

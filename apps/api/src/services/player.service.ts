@@ -6,8 +6,9 @@ import {
     playerPentakillVideos,
     seasons,
     splits,
-    summonerArchives,
     scoreboardPlayers,
+    peakHistory,
+    peakScore,
 } from '@prosbase/db'
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
@@ -19,60 +20,39 @@ function visiblePlayerCondition() {
     return isNull(players.deathdate)
 }
 
-const TIER_SCORES: Record<string, number> = {
-    UNRANKED: 0,
-    IRON: 1,
-    BRONZE: 2,
-    SILVER: 3,
-    GOLD: 4,
-    PLATINUM: 5,
-    EMERALD: 6,
-    DIAMOND: 7,
-    MASTER: 8,
-    GRANDMASTER: 9,
-    CHALLENGER: 10,
+type PeakRow = Awaited<ReturnType<typeof loadPeakHistory>>[number]
+
+// Best first: every pick below is the first matching row, so ranking stays in peakScore().
+function loadPeakHistory(playerId: number) {
+    return db
+        .select({
+            summonerId: peakHistory.summonerId,
+            splitId: peakHistory.splitId,
+            region: peakHistory.region,
+            rank: peakHistory.rank,
+            leaguePoints: peakHistory.leaguePoints,
+            regionPosition: peakHistory.regionPosition,
+            seasonId: splits.seasonId,
+            seasonName: seasons.name,
+            seasonOrder: seasons.order,
+            splitName: splits.name,
+            splitOrder: splits.order,
+        })
+        .from(peakHistory)
+        .leftJoin(splits, eq(splits.id, peakHistory.splitId))
+        .leftJoin(seasons, eq(seasons.id, splits.seasonId))
+        .where(eq(peakHistory.playerId, playerId))
+        .orderBy(desc(peakHistory.score), sql`${peakHistory.splitId} DESC NULLS LAST`)
 }
 
-function rankToScore(rank: string | null | undefined, lp = 0) {
-    if (!rank) return 0
-    const [tier = 'UNRANKED', division = 'IV'] = rank.toUpperCase().split(' ')
-    const tierScore = TIER_SCORES[tier] ?? 0
-    const divisionScore = ['IV', 'III', 'II', 'I'].indexOf(division)
-
-    if (tierScore >= TIER_SCORES.MASTER) {
-        // Apex tiers are one LP ladder in practice. A stale challenger tag with lower LP
-        // should not beat a much higher grandmaster/master LP when comparing peaks.
-        return TIER_SCORES.MASTER * 10000 + lp
+function toPeak(row: PeakRow | undefined) {
+    return {
+        rank: row?.rank ?? null,
+        leaguePoints: row?.leaguePoints ?? 0,
+        region: row?.region ?? null,
+        split: row?.seasonName ? [row.seasonName, row.splitName].filter(Boolean).join(' ') : null,
+        regionPosition: row?.regionPosition ?? null,
     }
-
-    return tierScore * 10000 + Math.max(divisionScore, 0) * 1000 + lp
-}
-
-function pickBestAccount<T extends {
-    rank?: string | null
-    leaguePoints?: number | null
-    peakedRank?: string | null
-    peakedLp?: number | null
-}>(
-    accounts: T[],
-    mode: 'current' | 'peak',
-) {
-    return [...accounts].sort((a, b) => {
-        const aScore = mode === 'current'
-            ? rankToScore(a.rank, a.leaguePoints ?? 0)
-            : rankToScore(a.peakedRank, a.peakedLp ?? 0)
-        const bScore = mode === 'current'
-            ? rankToScore(b.rank, b.leaguePoints ?? 0)
-            : rankToScore(b.peakedRank, b.peakedLp ?? 0)
-        return bScore - aScore
-    })[0] ?? null
-}
-
-function pickBetterPeak(
-    left: { rank: string | null; leaguePoints: number },
-    right: { rank: string | null; leaguePoints: number },
-) {
-    return rankToScore(right.rank, right.leaguePoints) > rankToScore(left.rank, left.leaguePoints) ? right : left
 }
 
 const LEADERBOARD_RANK_SCORE = sql<number>`CASE
@@ -254,6 +234,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
         })
         .from(summoners)
         .where(eq(summoners.playerId, player.id))
+        .orderBy(desc(peakScore(summoners.rank, summoners.leaguePoints)))
 
     const primaryCountryCode = player.nationalities?.[0]?.countryCode ?? null
 
@@ -275,8 +256,7 @@ export async function getPlayerOverviewBySlug(slug: string) {
         updatedAt: summoner.updatedAt,
     }))
 
-    const currentBestAccount = pickBestAccount(accounts, 'current')
-    const peakBestAccount = pickBestAccount(accounts, 'peak')
+    const currentBestAccount = accounts[0] ?? null
     const totalWins = accounts.reduce((sum, account) => sum + (account.wins ?? 0), 0)
     const totalLosses = accounts.reduce((sum, account) => sum + (account.losses ?? 0), 0)
     const totalGames = totalWins + totalLosses
@@ -324,93 +304,16 @@ export async function getPlayerOverviewBySlug(slug: string) {
         },
     })
 
-    const archivedRows = await db
-        .select({
-            summonerId: summoners.id,
-            seasonId: seasons.id,
-            rank: summonerArchives.rank,
-            peakedLp: summonerArchives.peakedLp,
-        })
-        .from(summonerArchives)
-        .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
-        .innerJoin(splits, eq(summonerArchives.splitId, splits.id))
-        .innerJoin(seasons, eq(splits.seasonId, seasons.id))
-        .where(eq(summoners.playerId, player.id))
+    const history = await loadPeakHistory(player.id)
+    const inCurrentSeason = (row: PeakRow) => row.splitId === null || (!!currentSplit && row.seasonId === currentSplit.seasonId)
 
-    const peakSummaryByAccount = Object.fromEntries(accounts.map((account) => {
-        const accountArchivedRows = archivedRows.filter(row => row.summonerId === account.id)
-        const archivedAllTimePeak = accountArchivedRows.reduce<{ rank: string | null; leaguePoints: number }>(
-            (best, row) => pickBetterPeak(best, {
-                rank: row.rank ?? null,
-                leaguePoints: row.peakedLp ?? 0,
-            }),
-            { rank: null, leaguePoints: 0 },
-        )
+    const peakSummaryByAccount = Object.fromEntries(accounts.map((account) => [account.id, {
+        seasonPeak: toPeak(history.find((row) => row.summonerId === account.id && inCurrentSeason(row))),
+        allTimePeak: toPeak(history.find((row) => row.summonerId === account.id)),
+    }]))
 
-        const archivedCurrentSeasonPeak = currentSplit?.seasonId
-            ? accountArchivedRows
-                .filter(row => row.seasonId === currentSplit.seasonId)
-                .reduce<{ rank: string | null; leaguePoints: number }>(
-                    (best, row) => pickBetterPeak(best, {
-                        rank: row.rank ?? null,
-                        leaguePoints: row.peakedLp ?? 0,
-                    }),
-                    { rank: null, leaguePoints: 0 },
-                )
-            : { rank: null, leaguePoints: 0 }
-
-        const liveCurrentPeak = {
-            rank: account.rank ?? null,
-            leaguePoints: account.leaguePoints ?? 0,
-        }
-
-        // `peaked_*` on live summoners can drift or remain stale. Use current live rank
-        // as the only non-archived fallback and let archives stay authoritative for peaks.
-        const liveAllTimePeak = {
-            rank: account.rank ?? null,
-            leaguePoints: account.leaguePoints ?? 0,
-        }
-
-        return [account.id, {
-            seasonPeak: pickBetterPeak(archivedCurrentSeasonPeak, liveCurrentPeak),
-            allTimePeak: pickBetterPeak(archivedAllTimePeak, liveAllTimePeak),
-        }]
-    }))
-
-    const archivedAllTimePeak = archivedRows.reduce<{ rank: string | null; leaguePoints: number }>(
-        (best, row) => pickBetterPeak(best, {
-            rank: row.rank ?? null,
-            leaguePoints: row.peakedLp ?? 0,
-        }),
-        { rank: null, leaguePoints: 0 },
-    )
-
-    const archivedCurrentSeasonPeak = currentSplit?.seasonId
-        ? archivedRows
-            .filter(row => row.seasonId === currentSplit.seasonId)
-            .reduce<{ rank: string | null; leaguePoints: number }>(
-                (best, row) => pickBetterPeak(best, {
-                    rank: row.rank ?? null,
-                    leaguePoints: row.peakedLp ?? 0,
-                }),
-                { rank: null, leaguePoints: 0 },
-            )
-        : { rank: null, leaguePoints: 0 }
-
-    const liveCurrentPeak = {
-        rank: currentBestAccount?.rank ?? null,
-        leaguePoints: currentBestAccount?.leaguePoints ?? 0,
-    }
-
-    // Keep overview aligned with records: archives are authoritative for peak history,
-    // current live rank is only a fallback for non-archived recent progress.
-    const liveAllTimePeak = {
-        rank: currentBestAccount?.rank ?? null,
-        leaguePoints: currentBestAccount?.leaguePoints ?? 0,
-    }
-
-    const seasonPeak = pickBetterPeak(archivedCurrentSeasonPeak, liveCurrentPeak)
-    const allTimePeak = pickBetterPeak(archivedAllTimePeak, liveAllTimePeak)
+    const seasonPeak = toPeak(history.find(inCurrentSeason))
+    const allTimePeak = toPeak(history[0])
 
     return {
         playerId: player.id,
@@ -717,82 +620,41 @@ export async function getPlayerRecords(slug: string) {
     })
     if (!player) return null
 
-    const archivedRows = await db
-        .select({
-            seasonId: seasons.id,
-            seasonName: seasons.name,
-            seasonOrder: seasons.order,
-            splitId: splits.id,
-            splitName: splits.name,
-            splitOrder: splits.order,
-            rank: summonerArchives.rank,
-            peakedLp: summonerArchives.peakedLp,
-            createdAt: summonerArchives.createdAt,
-        })
-        .from(summonerArchives)
-        .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
-        .innerJoin(splits, eq(summonerArchives.splitId, splits.id))
-        .innerJoin(seasons, eq(splits.seasonId, seasons.id))
-        .where(eq(summoners.playerId, player.id))
-
-    const grouped = new Map<number, {
+    const archived = (await loadPeakHistory(player.id)).filter((row) => row.splitId !== null)
+    const seasonsById = new Map<number, {
         seasonId: number
         seasonName: string
         seasonOrder: number
-        seasonPeak: { rank: string | null; leaguePoints: number }
-        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: { rank: string | null; leaguePoints: number } }>
+        seasonPeak: ReturnType<typeof toPeak>
+        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: ReturnType<typeof toPeak> }>
     }>()
 
-    for (const row of archivedRows) {
-        const splitPeakRank = row.rank ?? null
-        const splitPeakLp = row.peakedLp ?? 0
-        const existing = grouped.get(row.seasonId) ?? {
-            seasonId: row.seasonId,
-            seasonName: row.seasonName,
-            seasonOrder: row.seasonOrder,
-            seasonPeak: { rank: splitPeakRank, leaguePoints: splitPeakLp },
+    for (const row of archived) {
+        const season = seasonsById.get(row.seasonId!) ?? {
+            seasonId: row.seasonId!,
+            seasonName: row.seasonName!,
+            seasonOrder: row.seasonOrder!,
+            seasonPeak: toPeak(row),
             splits: [],
         }
-
-        if (rankToScore(splitPeakRank, splitPeakLp) > rankToScore(existing.seasonPeak.rank, existing.seasonPeak.leaguePoints)) {
-            existing.seasonPeak = { rank: splitPeakRank, leaguePoints: splitPeakLp }
-        }
-
-        const existingSplit = existing.splits.find(split => split.splitId === row.splitId)
-
-        if (!existingSplit) {
-            existing.splits.push({
-                splitId: row.splitId,
+        if (!season.splits.some((split) => split.splitId === row.splitId)) {
+            season.splits.push({
+                splitId: row.splitId!,
                 splitName: row.splitName ?? `Split ${row.splitOrder}`,
-                splitOrder: row.splitOrder,
-                peak: {
-                    rank: splitPeakRank,
-                    leaguePoints: splitPeakLp,
-                },
+                splitOrder: row.splitOrder!,
+                peak: toPeak(row),
             })
-        } else if (rankToScore(splitPeakRank, splitPeakLp) > rankToScore(existingSplit.peak.rank, existingSplit.peak.leaguePoints)) {
-            existingSplit.peak = {
-                rank: splitPeakRank,
-                leaguePoints: splitPeakLp,
-            }
         }
-
-        grouped.set(row.seasonId, existing)
+        seasonsById.set(row.seasonId!, season)
     }
 
-    const seasonsList = [...grouped.values()]
+    const seasonsList = [...seasonsById.values()]
         .sort((a, b) => a.seasonOrder - b.seasonOrder)
         .map((season) => ({
             ...season,
             splits: season.splits.sort((a, b) => a.splitOrder - b.splitOrder),
         }))
-
-    const allTimePeak = seasonsList.reduce<{ rank: string | null; leaguePoints: number }>(
-        (best, season) => rankToScore(season.seasonPeak.rank, season.seasonPeak.leaguePoints) > rankToScore(best.rank, best.leaguePoints)
-            ? season.seasonPeak
-            : best,
-        { rank: null, leaguePoints: 0 },
-    )
+    const allTimePeak = toPeak(archived[0])
 
     return {
         playerId: player.id,

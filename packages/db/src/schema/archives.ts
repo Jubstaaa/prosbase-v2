@@ -47,6 +47,8 @@ export const summonerArchives = pgTable('summoner_archives', {
     splitId: integer('split_id').notNull().references(() => splits.id, { onDelete: 'cascade' }),
     rank: varchar('rank', { length: 30 }),
     peakedLp: integer('peaked_lp').notNull().default(0),
+    region: varchar('region', { length: 10 }),
+    regionPosition: integer('region_position'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
 }, (table) => [
     uniqueIndex('summoner_archives_unique_idx').on(table.summonerId, table.splitId),

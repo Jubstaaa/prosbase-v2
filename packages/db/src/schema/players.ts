@@ -14,7 +14,12 @@ export const players = pgTable('players', {
     teamId: integer('team_id').references(() => teams.id),
     photo: varchar('photo', { length: 512 }),
     isRetired: boolean('is_retired').default(false).notNull(),
+    // Sort key from peakScore(); the readable peak is in the peak_* columns below.
     peakLp: integer('peak_lp').default(0).notNull(),
+    peakRank: varchar('peak_rank', { length: 50 }),
+    peakLeaguePoints: integer('peak_league_points'),
+    peakRegion: varchar('peak_region', { length: 10 }),
+    peakSplitId: integer('peak_split_id'),
     womenLeague: boolean('women_league'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
