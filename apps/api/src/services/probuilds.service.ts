@@ -162,6 +162,23 @@ export async function getPatches(): Promise<string[]> {
     return [...rows].map((row) => String((row as { patch: string }).patch))
 }
 
+// The patch of the newest recorded game, via the game_start_time index (~60ms). Cached
+// briefly: it changes once every two weeks.
+export async function getLatestPatch(): Promise<string | null> {
+    const cached = await redis.get('latest-patch').catch(() => null)
+    if (cached) return cached
+
+    const [row] = await db
+        .select({ patch: matchInfo.patch })
+        .from(matchInfo)
+        .where(and(isNotNull(matchInfo.gameStartTime), isNotNull(matchInfo.patch)))
+        .orderBy(desc(matchInfo.gameStartTime))
+        .limit(1)
+
+    if (row?.patch) await redis.set('latest-patch', row.patch, 'EX', 600).catch(() => null)
+    return row?.patch ?? null
+}
+
 // Validating one patch must not cost what listing them all costs. Measured on production:
 // the GROUP BY in getPatches is a 12.6s parallel seq scan over 7.4M rows, while this
 // existence check is an index-only scan at 2ms — and meta resolution sits in the SSR path,
