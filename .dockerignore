@@ -9,3 +9,11 @@ dist
 *.md
 .turbo
 apps/desktop/src-tauri/target
+.github
+.claude
+.full-review
+.playwright-mcp
+.superpowers
+coverage
+scripts
+apps/desktop/src-tauri

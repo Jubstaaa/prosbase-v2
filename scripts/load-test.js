@@ -3,9 +3,10 @@
 //   docker run --rm -i -e BASE_URL=https://example.com -e MODE=edge grafana/k6 run - < scripts/load-test.js
 //
 // MODE=edge   (default) real visitor URLs with ad click ids: measures what Cloudflare absorbs.
-// MODE=origin adds a random query param so every API request misses Cloudflare and Redis:
-//             measures what the droplet alone can serve. HTML still hits the edge, since a
-//             Cloudflare rewrite strips query strings from documents. Run it off-peak.
+// MODE=origin adds a random query param so every API request misses Cloudflare. It does NOT
+//             bypass the API's Redis cache any more (cache keys ignore unknown params), so the
+//             numbers include cache hits. HTML still hits the edge, since a Cloudflare rewrite
+//             strips query strings from documents. Run it off-peak.
 // BASE_URL is required: the target is never implied, so a bare run cannot hit production.
 // PEAK_VUS and HOLD override the peak concurrency and plateau length.
 import http from 'k6/http'

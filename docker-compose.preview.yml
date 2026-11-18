@@ -1,7 +1,8 @@
 # Review environment for a single preview/* branch, deployed by .github/workflows/preview.yml.
-# It reads production Postgres and Mongo through read-only roles, keeps its own Redis so
-# caches and queues never mix with production, and is reachable only through the
-# Cloudflare tunnel — no host ports are published.
+# It reads production Postgres and Mongo through read-only roles and is configured with its
+# own Redis. api-preview joins the production network (see the networks section), so the
+# production Redis is reachable from it. It is reachable only through the Cloudflare
+# tunnel; no host ports are published.
 name: prosbase-preview
 
 services:
@@ -77,6 +78,9 @@ services:
                 DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@127.0.0.1:5432/prosbase
         restart: unless-stopped
         mem_limit: 96m
+        # Same as web in docker-compose.yml: the non-root process binds port 80.
+        sysctls:
+            net.ipv4.ip_unprivileged_port_start: '0'
         depends_on:
             - api-preview
         environment:

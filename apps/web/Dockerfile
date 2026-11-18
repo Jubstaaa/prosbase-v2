@@ -26,7 +26,9 @@ FROM oven/bun:1.3.6-slim
 WORKDIR /app
 COPY --from=build /app/apps/web/dist ./dist
 COPY --from=build /app/apps/web/server.js ./server.js
+# Port 80 as the unprivileged user: compose sets ip_unprivileged_port_start=0 for this container.
 ENV PORT=80
 ENV API_ORIGIN=http://api:3001
+USER bun
 EXPOSE 80
 CMD ["bun", "server.js"]
