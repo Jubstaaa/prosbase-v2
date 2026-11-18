@@ -45,8 +45,6 @@ export function SearchPage() {
         inputRef.current?.focus()
     }, [])
 
-    if (isError) return <ErrorMessage />
-
     const players = results?.players ?? []
     const teams = results?.teams ?? []
     const leagues = results?.leagues ?? []
@@ -84,6 +82,8 @@ export function SearchPage() {
             {!isSearchable && (
                 <EmptyState message={`Type at least ${MIN_QUERY_LENGTH} characters to search`} icon="search" />
             )}
+
+            {isSearchable && isError && !isFetching && <ErrorMessage />}
 
             {isSearchable && isFetching && !hasResults && (
                 <div className="flex justify-center py-12">
@@ -264,7 +264,7 @@ export function SearchPage() {
                 </SearchSection>
             )}
 
-            {isSearchable && !isFetching && !hasResults && (
+            {isSearchable && !isFetching && !isError && !hasResults && (
                 <EmptyState message={`No results found for "${debouncedSearch}"`} icon="search" />
             )}
         </PageContent>

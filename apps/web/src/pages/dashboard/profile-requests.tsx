@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Copy } from 'lucide-react'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { ProfileRequest, ProfileRequestStatus } from '@/lib/api.ts'
 import { cn, roleLabel } from '@/lib/utils.ts'
 import { PageContent } from '@/components/page-content.tsx'
@@ -54,7 +54,7 @@ export function DashboardProfileRequestsPage() {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dashboard-profile-requests'] }),
     })
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-profile-requests', status, page],
         queryFn: () => adminApi.getProfileRequests({ page, limit: 20, status: status || undefined }),
         placeholderData: keepPreviousData,
@@ -62,6 +62,7 @@ export function DashboardProfileRequestsPage() {
     })
 
     const rows: ProfileRequest[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load profile requests') : null
     const total = data?.pagination.total ?? 0
     const totalPages = data?.pagination.totalPages ?? 1
 
@@ -85,11 +86,12 @@ export function DashboardProfileRequestsPage() {
                 </div>
 
                 <DashboardError message={updateStatus.error?.message} />
+                <DashboardError message={loadError} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : rows.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No profile requests</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No profile requests</div>
                 ) : (
                     <>
                         <div className="space-y-3">

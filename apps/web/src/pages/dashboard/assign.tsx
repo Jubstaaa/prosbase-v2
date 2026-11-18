@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
@@ -9,6 +9,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/components/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -89,10 +90,10 @@ export function DashboardAssignPage() {
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
     const [actionError, setActionError] = useState('')
-    const [page, setPage] = useState(1)
     const [regionFilter, setRegionFilter] = useState('')
+    const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
-    const { data, isLoading, refetch } = useQuery({
+    const { data, isLoading, isError, error: loadFailure, refetch } = useQuery({
         queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
         queryFn: () => adminApi.getSummoners({
             page,
@@ -105,12 +106,9 @@ export function DashboardAssignPage() {
     })
 
     const summoners: Summoner[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearchSummoner, showUnassigned, regionFilter])
 
     const closeAssignModal = useCallback(() => {
         setSelectedSummoner(null)
@@ -125,7 +123,11 @@ export function DashboardAssignPage() {
         setRegion('')
         setFetchedData(null)
         setError('')
+    }, [])
+
+    const openAddModal = useCallback(() => {
         setSuccess('')
+        setIsAddModalOpen(true)
     }, [])
 
     const handleAssign = useCallback(async (playerId: number | null) => {
@@ -189,9 +191,9 @@ export function DashboardAssignPage() {
 
         try {
             await adminApi.createSummoner(fetchedData)
+            resetAddModal()
             setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
             await refetch()
-            resetAddModal()
         } catch (error) {
             setError(getErrorMessage(error, 'Failed to save summoner'))
         } finally {
@@ -253,7 +255,7 @@ export function DashboardAssignPage() {
 
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            onClick={() => setIsAddModalOpen(true)}
+                            onClick={openAddModal}
                         >
                             <Plus className="h-4 w-4" />
                             Add Summoner
@@ -263,6 +265,13 @@ export function DashboardAssignPage() {
                 </div>
 
                 {!selectedSummoner && <DashboardError message={actionError} />}
+                <DashboardError message={loadError} />
+
+                {success ? (
+                    <div role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
+                        {success}
+                    </div>
+                ) : null}
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
@@ -498,12 +507,6 @@ export function DashboardAssignPage() {
                 {error ? (
                     <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">
                         {error}
-                    </div>
-                ) : null}
-
-                {success ? (
-                    <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
-                        {success}
                     </div>
                 ) : null}
             </DashboardModal>

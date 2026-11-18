@@ -2,6 +2,7 @@ import { useCallback } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { adminApi, ApiError } from '@/lib/api.ts'
+import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { cn } from '@/lib/utils.ts'
 import { RouterScrollRestoration } from '@/components/router-scroll-restoration.tsx'
 
@@ -15,8 +16,8 @@ export function DashboardLayout() {
         } catch (error) {
             if (!(error instanceof ApiError)) throw error
         }
-        queryClient.removeQueries({ queryKey: ['admin-auth-me'] })
-        navigate('/dashboard/login')
+        queryClient.removeQueries({ queryKey: ADMIN_SESSION_QUERY_KEY })
+        await navigate('/dashboard/login')
     }, [navigate, queryClient])
 
     const navItems = [

@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
-import { DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
+import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/components/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
@@ -29,7 +30,7 @@ interface PentakillRow {
 export function DashboardPentakillsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
-    const [page, setPage] = useState(1)
+    const [page, setPage] = useFilteredPage(debouncedSearch)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -37,7 +38,7 @@ export function DashboardPentakillsPage() {
         staleTime: Infinity,
     })
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-pentakills', page, debouncedSearch],
         queryFn: () => adminApi.getPentakills({
             page,
@@ -49,12 +50,9 @@ export function DashboardPentakillsPage() {
     })
 
     const rows: PentakillRow[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch])
 
     const formatDate = useCallback((timestamp: number) => {
         return new Date(timestamp).toLocaleDateString('en-US', {
@@ -85,10 +83,12 @@ export function DashboardPentakillsPage() {
                     <span className={dashboardHelperClass}>{total} matches with pentakills</span>
                 </div>
 
+                <DashboardError message={loadError} />
+
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : rows.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No pentakill matches found</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No pentakill matches found</div>
                 ) : (
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">

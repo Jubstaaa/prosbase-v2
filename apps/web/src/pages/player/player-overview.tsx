@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
@@ -27,9 +27,11 @@ export function PlayerOverviewTab() {
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
 
-    useEffect(() => {
+    const [appliedDefaultAccountId, setAppliedDefaultAccountId] = useState(defaultAccountId)
+    if (appliedDefaultAccountId !== defaultAccountId) {
+        setAppliedDefaultAccountId(defaultAccountId)
         setSelectedAccountId(defaultAccountId)
-    }, [defaultAccountId])
+    }
 
     const selectedSummoner = sortedAccounts.find((account) => account.id === selectedAccountId) ?? sortedAccounts[0] ?? null
     const selectedAccount = overview?.accounts?.find((account) => account.id === selectedAccountId)

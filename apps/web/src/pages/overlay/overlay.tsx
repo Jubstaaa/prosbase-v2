@@ -1,49 +1,22 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { CDN_URL } from '@prosbase/ui'
-import { ApiError, api, request } from '@/lib/api.ts'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
-
-const STATE_POLL_MS = 2000
-const STATE_POLL_MAX_MS = 30000
-const GAME_POLL_MS = 15000
+import {
+    type ActiveGame,
+    type PollData,
+    getSpectateTarget,
+    overlayChampionsQuery,
+    overlayGameQuery,
+    overlayKeyQuery,
+    overlayStateQuery,
+} from './overlay.queries.ts'
 
 type Champions = Record<string, DdragonChampion>
 
-interface OverlayState {
-    mode: 'idle' | 'poll' | 'spectating'
-    poll?: PollData
-    activeGames?: ActiveGame[]
-    gameName?: string
-    tagLine?: string
-    region?: string
-}
-
-interface PollData {
-    status: 'idle' | 'active' | 'ended'
-    options: Array<{ index: number; label: string; players: string[]; votes: number }>
-    winner?: number
-    timeLeft?: number
-    totalVotes: number
-}
-
-interface ActiveGame {
-    gameId: number
-    platformId: string
-    gameLength: number
-    proPlayers: Array<{
-        rosterName: string
-        slug: string
-        photo: string | null
-        nationalities: string[]
-        championId: number
-        gameName: string
-        tagLine: string
-        rank: string | null
-        leaguePoints: number | null
-    }>
-}
+const NO_CHAMPIONS: Champions = {}
 
 function getOverlayKey(): string {
     return new URLSearchParams(window.location.search).get('key') || ''
@@ -56,18 +29,11 @@ function getChampionImageUrl(championId: number, champions: Champions): string {
 
 export function OverlayPage() {
     const [key] = useState(getOverlayKey)
-    const [authorized, setAuthorized] = useState(false)
-    const [state, setState] = useState<OverlayState>({ mode: 'idle' })
-    const [gameData, setGameData] = useState<any>(null)
-    const [champions, setChampions] = useState<Champions>({})
-    const { mode, gameName, tagLine, region } = state
-
-    useEffect(() => {
-        if (!key) return
-        request<{ valid: boolean }>(`/overlay/verify?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
-            .then((result) => { if (result.valid) setAuthorized(true) })
-            .catch((error) => console.warn('Overlay key verification failed', error))
-    }, [key])
+    const authorized = useQuery(overlayKeyQuery(key)).data?.valid === true
+    const { data: champions = NO_CHAMPIONS } = useQuery(overlayChampionsQuery(authorized))
+    const { data: state } = useQuery(overlayStateQuery(key, authorized))
+    const spectateTarget = state ? getSpectateTarget(state) : null
+    const { data: game } = useQuery(overlayGameQuery(spectateTarget))
 
     useEffect(() => {
         document.body.classList.add('overlay-mode')
@@ -85,75 +51,12 @@ export function OverlayPage() {
         }
     }, [])
 
-    useEffect(() => {
-        if (!authorized) return
-        fetchChampions()
-            .then(setChampions)
-            .catch((error) => console.warn('Overlay champion data failed to load', error))
-    }, [authorized])
-
-    useEffect(() => {
-        if (!authorized) return
-
-        let cancelled = false
-        let failures = 0
-        let timer: ReturnType<typeof setTimeout> | undefined
-
-        const poll = async () => {
-            try {
-                const next = await request<OverlayState>(`/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' })
-                if (cancelled) return
-                failures = 0
-                setState(next)
-            } catch (error) {
-                failures += 1
-                console.warn(`Overlay state poll failed (${failures} in a row)`, error)
-            }
-
-            if (!cancelled) timer = setTimeout(poll, Math.min(STATE_POLL_MS * 2 ** failures, STATE_POLL_MAX_MS))
-        }
-
-        poll()
-
-        return () => {
-            cancelled = true
-            clearTimeout(timer)
-        }
-    }, [authorized, key])
-
-    useEffect(() => {
-        if (mode !== 'spectating') {
-            setGameData(null)
-            return
-        }
-        if (!gameName || !tagLine || !region) return
-
-        let cancelled = false
-
-        const loadGame = async () => {
-            try {
-                const game = await api.liveGame(region, gameName, tagLine)
-                if (game && !cancelled) setGameData(game)
-            } catch (error) {
-                if (!(error instanceof ApiError && error.status === 404)) console.warn('Overlay live game check failed', error)
-            }
-        }
-
-        loadGame()
-        const interval = setInterval(loadGame, GAME_POLL_MS)
-
-        return () => {
-            cancelled = true
-            clearInterval(interval)
-        }
-    }, [mode, gameName, tagLine, region])
-
-    if (!authorized) return null
+    if (!authorized || !state) return null
     if (state.mode === 'poll' && state.poll && state.poll.status !== 'idle') {
         return <PollView poll={state.poll} games={state.activeGames ?? []} champions={champions} />
     }
-    if (state.mode === 'idle' || !gameData) return null
-    return <LiveGameView game={gameData} champions={champions} />
+    if (!spectateTarget || !game) return null
+    return <LiveGameView game={game} champions={champions} />
 }
 
 function PlayerRow({ player, champions }: { player: any; champions: Champions }) {

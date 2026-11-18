@@ -1,4 +1,4 @@
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
@@ -6,6 +6,7 @@ import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload, Venus }
 import { adminApi, api, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -118,11 +119,11 @@ export function DashboardPlayersPage() {
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
-    const [page, setPage] = useState(1)
     const [sourceFilter, setSourceFilter] = useState<'manual' | 'fandom' | 'all'>('manual')
     const [accountsFilter, setAccountsFilter] = useState<'' | 'with' | 'without'>('')
+    const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
 
-    const { data, isLoading, refetch } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['dashboard-manual-players', page, debouncedSearch, sourceFilter, accountsFilter],
         queryFn: () => adminApi.getManualPlayers({
             page,
@@ -135,12 +136,9 @@ export function DashboardPlayersPage() {
     })
 
     const players: ManualPlayer[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch, sourceFilter, accountsFilter])
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -334,11 +332,12 @@ export function DashboardPlayersPage() {
                 </div>
 
                 {!isEditorOpen && !isMergeOpen && <DashboardError message={actionError} />}
+                <DashboardError message={loadError} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : players.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No players match these filters</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No players match these filters</div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (
@@ -455,7 +454,8 @@ export function DashboardPlayersPage() {
                     className="space-y-4"
                     onSubmit={(event) => {
                         event.preventDefault()
-                        savePlayer()
+                        // savePlayer reports its own failures through actionError.
+                        void savePlayer()
                     }}>
                     <div className="grid gap-4 lg:grid-cols-2">
                         <div className="space-y-2">

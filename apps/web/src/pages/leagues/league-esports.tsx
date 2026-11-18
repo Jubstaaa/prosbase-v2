@@ -14,6 +14,7 @@ const CATALOG_STALE_MS = 10 * 60_000
 
 export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
     const [tournamentId, setTournamentId] = useState<string | null>(null)
+    const [openedAt] = useState(() => Date.now())
 
     const { data: catalog } = useQuery({
         queryKey: ['esports-tournaments'],
@@ -30,7 +31,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
     // Newest tournament that has already started; a split announced for next year should
     // not replace the one being played.
     const activeTournamentId = tournamentId
-        ?? tournaments.find((tournament) => new Date(tournament.startDate).getTime() <= Date.now())?.id
+        ?? tournaments.find((tournament) => new Date(tournament.startDate).getTime() <= openedAt)?.id
         ?? tournaments[0]?.id
         ?? null
 

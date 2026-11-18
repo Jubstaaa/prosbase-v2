@@ -37,11 +37,15 @@ export function LiveGamePanel({
     })
 
     const [timer, setTime] = useState(0)
+    const [timedGameLength, setTimedGameLength] = useState<number | undefined>(undefined)
+    if (timedGameLength !== match?.gameLength) {
+        setTimedGameLength(match?.gameLength)
+        if (match?.gameLength) setTime(match.gameLength + 120)
+    }
 
     useEffect(() => {
         if (!match?.gameLength) return
 
-        setTime(match.gameLength + 120)
         const interval = setInterval(() => setTime((t) => t + 1), 1000)
 
         return () => clearInterval(interval)

@@ -144,7 +144,8 @@ export function AsyncSelect({
         const onScroll = () => {
             if (!query.hasNextPage || query.isFetchingNextPage) return
             if (node.scrollTop + node.clientHeight >= node.scrollHeight - 120) {
-                query.fetchNextPage()
+                // Resolves even when the fetch fails; the failure lands on the query state.
+                void query.fetchNextPage()
             }
         }
 

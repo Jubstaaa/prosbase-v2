@@ -1,10 +1,11 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { adminApi } from '@/lib/api.ts'
+import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 
 export function DashboardGuard() {
     const { data, isLoading } = useQuery({
-        queryKey: ['admin-auth-me'],
+        queryKey: ADMIN_SESSION_QUERY_KEY,
         queryFn: adminApi.me,
         staleTime: 0,
         retry: false,

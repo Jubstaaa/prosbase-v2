@@ -1,6 +1,4 @@
-interface GhostIconProps extends React.SVGProps<SVGSVGElement> {}
-
-export function GhostIcon(props: GhostIconProps) {
+export function GhostIcon(props: React.SVGProps<SVGSVGElement>) {
     return (
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 159 159" {...props}>
             <g opacity="0.4" clipPath="url(#clip0_ghost)">

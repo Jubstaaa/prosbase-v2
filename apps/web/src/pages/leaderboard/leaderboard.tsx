@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback, useEffect } from 'react'
+import { useState, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { api } from '@/lib/api.ts'
@@ -38,7 +38,7 @@ export function LeaderboardPage() {
 
     const handleRegionToggle = useCallback((code: string) => {
         if (landingRegion) {
-            navigate(code.toUpperCase() === landingRegion ? '/leaderboards' : `/leaderboards/${code.toLowerCase()}`)
+            void navigate(code.toUpperCase() === landingRegion ? '/leaderboards' : `/leaderboards/${code.toLowerCase()}`)
             return
         }
 
@@ -49,9 +49,11 @@ export function LeaderboardPage() {
 
     // React Router reuses this component across /leaderboards/:region changes, so the
     // initial state alone would go stale when navigating region to region.
-    useEffect(() => {
+    const [appliedLandingRegion, setAppliedLandingRegion] = useState(landingRegion)
+    if (appliedLandingRegion !== landingRegion) {
+        setAppliedLandingRegion(landingRegion)
         setSelectedRegions(landingRegion ? [landingRegion] : [])
-    }, [landingRegion])
+    }
 
     const handleRoleToggle = useCallback((role: string) => {
         setSelectedRoles(prev =>
@@ -172,7 +174,7 @@ export function LeaderboardPage() {
                     placeholder="Select player"
                     value={null}
                     onChange={(value) => {
-                        if (value && !Array.isArray(value)) navigate(`/player/${value}`)
+                        if (value && !Array.isArray(value)) void navigate(`/player/${value}`)
                     }}
                     startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
                     className="flex-1 min-w-0 basis-full sm:basis-0"

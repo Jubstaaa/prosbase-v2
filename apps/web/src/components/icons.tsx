@@ -283,17 +283,20 @@ const SOCIAL_ICONS: Record<string, (props: React.SVGProps<SVGSVGElement>) => Rea
     ),
 }
 
-const STREAM_PLATFORMS = new Set(['STREAM', 'CHZZK', 'DOUYU', 'HUYA', 'BILIBILI'])
+const STREAM_PLATFORMS = ['STREAM', 'CHZZK', 'DOUYU', 'HUYA', 'BILIBILI']
 
-const COMPETITOR_PLATFORMS = new Set(['LOLPROS', 'DPMLOL'])
+const COMPETITOR_PLATFORMS = ['LOLPROS', 'DPMLOL']
 
-function getSocialIcon(platform: string): React.ComponentType<React.SVGProps<SVGSVGElement>> | undefined {
-    if (COMPETITOR_PLATFORMS.has(platform)) return undefined
-    return STREAM_PLATFORMS.has(platform) ? Radio : SOCIAL_ICONS[platform]
+// Resolved once at module load: a component picked by a function call inside render
+// counts as a new component type on every render.
+const PLATFORM_ICONS: Record<string, React.ComponentType<React.SVGProps<SVGSVGElement>> | undefined> = {
+    ...SOCIAL_ICONS,
+    ...Object.fromEntries(STREAM_PLATFORMS.map((platform) => [platform, Radio])),
+    ...Object.fromEntries(COMPETITOR_PLATFORMS.map((platform) => [platform, undefined])),
 }
 
 export function hasSocialIcon(platform: string): boolean {
-    return !!getSocialIcon(platform)
+    return !!PLATFORM_ICONS[platform]
 }
 
 interface SocialIconProps {
@@ -313,7 +316,7 @@ export function toSocialUrl(link: string): string | null {
 }
 
 export function SocialIcon({ platform, link, className }: SocialIconProps) {
-    const SocialPlatformIcon = getSocialIcon(platform)
+    const SocialPlatformIcon = PLATFORM_ICONS[platform]
     if (!SocialPlatformIcon) return null
 
     const label = platform.charAt(0) + platform.slice(1).toLowerCase()

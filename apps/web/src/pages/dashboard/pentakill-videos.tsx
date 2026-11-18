@@ -1,13 +1,14 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -46,7 +47,7 @@ export function DashboardPentakillVideosPage() {
     const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState(emptyForm)
     const [isModalOpen, setIsModalOpen] = useState(false)
-    const [page, setPage] = useState(1)
+    const [page, setPage] = useFilteredPage(debouncedSearch)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -64,7 +65,7 @@ export function DashboardPentakillVideosPage() {
         [championOptions, form.championId],
     )
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-pentakill-videos', page, debouncedSearch],
         queryFn: () => adminApi.getPentakillVideos({
             page,
@@ -76,12 +77,9 @@ export function DashboardPentakillVideosPage() {
     })
 
     const rows: PentakillVideoRow[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load pentakill videos') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch])
 
     const invalidateList = async () => {
         await queryClient.invalidateQueries({ queryKey: ['dashboard-pentakill-videos'] })
@@ -144,11 +142,12 @@ export function DashboardPentakillVideosPage() {
                 </div>
 
                 <DashboardError message={deleteMutation.error?.message} />
+                <DashboardError message={loadError} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : rows.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No pentakill videos found</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No pentakill videos found</div>
                 ) : (
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">

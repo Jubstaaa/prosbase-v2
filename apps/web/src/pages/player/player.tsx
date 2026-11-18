@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
@@ -103,8 +104,9 @@ export function PlayerPage() {
 }
 
 function PlayerHero({ player }: { player: PlayerProfile }) {
+    const [openedAt] = useState(() => Date.now())
     const age = player.birthdate
-        ? Math.floor((Date.now() - new Date(player.birthdate).getTime()) / 31557600000)
+        ? Math.floor((openedAt - new Date(player.birthdate).getTime()) / 31557600000)
         : null
 
     return (

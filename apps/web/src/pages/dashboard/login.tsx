@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import type { FormEvent } from 'react'
 import { DashboardSection, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
@@ -46,8 +47,8 @@ export function DashboardLoginPage() {
 
         try {
             await loginMutation.mutateAsync(password)
-            queryClient.setQueryData(['admin-auth-me'], { authenticated: true })
-            navigate('/dashboard')
+            queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true })
+            await navigate('/dashboard')
         } catch (error) {
             setError(getErrorMessage(error, 'Connection error'))
         }

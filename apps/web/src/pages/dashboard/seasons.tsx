@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import {
     DashboardError,
@@ -25,7 +25,7 @@ export function DashboardSeasonsPage() {
     const [openSeasonIds, setOpenSeasonIds] = useState<number[]>([])
     const [openSplitIds, setOpenSplitIds] = useState<number[]>([])
 
-    const { data: seasons = [], isLoading } = useQuery({
+    const { data: seasons = [], isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-seasons'],
         queryFn: adminApi.getSeasons,
     })
@@ -101,6 +101,7 @@ export function DashboardSeasonsPage() {
                     </div>
 
                     <DashboardError message={(setCurrentSplit.error ?? upsertWindow.error)?.message} />
+                    <DashboardError message={isError ? getErrorMessage(error, 'Failed to load seasons') : null} />
                 </DashboardSection>
 
                 {isLoading ? (

@@ -19,7 +19,14 @@ const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     summoners: 'Riot IDs',
 }
 
+// Mounted only while open, so every opening starts from an empty query.
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
+    if (!isOpen) return null
+
+    return <CommandPaletteDialog onClose={onClose} />
+}
+
+function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
     const navigate = useNavigate()
 
     const [query, setQuery] = useState('')
@@ -27,12 +34,17 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     const listRef = useRef<HTMLDivElement | null>(null)
 
     const [debouncedQuery] = useDebounce(query.trim(), DEBOUNCE_MS)
+    const [highlightedQuery, setHighlightedQuery] = useState(debouncedQuery)
+    if (highlightedQuery !== debouncedQuery) {
+        setHighlightedQuery(debouncedQuery)
+        setActiveIndex(0)
+    }
     const isSearchable = debouncedQuery.length >= MIN_QUERY_LENGTH
 
     const { data: results, isFetching } = useQuery({
         queryKey: ['search', debouncedQuery],
         queryFn: () => api.search(debouncedQuery),
-        enabled: isOpen && isSearchable,
+        enabled: isSearchable,
         placeholderData: previous => previous,
     })
 
@@ -120,7 +132,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     const flatItems = useMemo(() => sections.flatMap(section => section.items), [sections])
 
     const handleSelect = useCallback((item: CommandPaletteItem) => {
-        navigate(item.to)
+        void navigate(item.to)
         onClose()
     }, [navigate, onClose])
 
@@ -146,21 +158,8 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     }, [flatItems, activeIndex, handleSelect, onClose])
 
     useEffect(() => {
-        if (!isOpen) {
-            setQuery('')
-            setActiveIndex(0)
-        }
-    }, [isOpen])
-
-    useEffect(() => {
-        setActiveIndex(0)
-    }, [debouncedQuery])
-
-    useEffect(() => {
         listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
     }, [activeIndex])
-
-    if (!isOpen) return null
 
     const showEmpty = isSearchable && !isFetching && sections.length === 0
 
