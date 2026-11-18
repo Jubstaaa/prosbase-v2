@@ -112,6 +112,16 @@ jobs:
               fi
             fi
 
+            # Logs the statements push is about to run. The session is read-only, so push can
+            # read the catalog exactly as the owner sees it but cannot change anything; it fails
+            # on the first statement, which is expected. Push applies statements one by one
+            # with no transaction, so this is the only place they can be seen before they run.
+            echo "Planned schema changes:"
+            timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
+              'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
+              | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' \
+              | grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' || true
+
             # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
 
