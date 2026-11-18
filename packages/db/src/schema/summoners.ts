@@ -1,5 +1,5 @@
 import { pgTable, serial, varchar, integer, timestamp, index } from 'drizzle-orm/pg-core'
-import { relations, sql } from 'drizzle-orm'
+import { relations } from 'drizzle-orm'
 import { players } from './players.ts'
 
 export const summoners = pgTable(
@@ -30,7 +30,7 @@ export const summoners = pgTable(
         index('summoners_region_idx').on(table.region),
         index('summoners_updated_at_idx').on(table.updatedAt),
         // Riot ID search: measured 120ms for a similarity scan over 35k rows without this.
-        index('summoners_game_name_trgm_idx').using('gin', sql`${table.gameName} gin_trgm_ops`),
+        index('summoners_game_name_trgm_idx').using('gin', table.gameName.op('gin_trgm_ops')),
     ],
 )
 
@@ -51,7 +51,7 @@ export const summonerNameChangeLogs = pgTable(
         index('summoner_name_change_logs_summoner_idx').on(table.summonerId),
         index('summoner_name_change_logs_created_idx').on(table.createdAt),
         // Lets a search on a Riot ID someone has since abandoned still find the account.
-        index('summoner_name_change_old_name_trgm_idx').using('gin', sql`${table.oldGameName} gin_trgm_ops`),
+        index('summoner_name_change_old_name_trgm_idx').using('gin', table.oldGameName.op('gin_trgm_ops')),
     ],
 )
 

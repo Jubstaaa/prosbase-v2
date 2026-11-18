@@ -33,6 +33,12 @@ try {
     const [{ name }] = await sql<{ name: string }[]>`select current_database() as name`
     await sql.unsafe(`alter database "${name.replaceAll('"', '""')}" set pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
     console.log(`[ensure-extensions] pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
+
+    // At the default 10% this 12M-row table was analyzed about every three weeks, so a new
+    // patch was never in the statistics: the planner estimated one row for it and walked the
+    // whole patch for a single player's pro builds (1 s; 12 ms once analyzed).
+    await sql`alter table summoners_match_info set (autovacuum_analyze_scale_factor = 0.005)`
+    console.log('[ensure-extensions] summoners_match_info analyzes every 0.5% of changes')
 } catch (error) {
     console.error('[ensure-extensions] failed:', error instanceof Error ? error.message : String(error))
     process.exit(1)

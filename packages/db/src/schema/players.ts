@@ -33,8 +33,8 @@ export const players = pgTable(
         index('players_team_idx').on(table.teamId),
         index('players_roster_name_idx').on(table.rosterName),
         index('players_peak_lp_idx').on(table.peakLp),
-        index('players_roster_name_trgm_idx').using('gin', sql`${table.rosterName} gin_trgm_ops`),
-        index('players_real_name_trgm_idx').using('gin', sql`${table.realName} gin_trgm_ops`),
+        index('players_roster_name_trgm_idx').using('gin', table.rosterName.op('gin_trgm_ops')),
+        index('players_real_name_trgm_idx').using('gin', table.realName.op('gin_trgm_ops')),
     ],
 )
 
