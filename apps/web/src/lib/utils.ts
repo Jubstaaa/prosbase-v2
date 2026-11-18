@@ -90,11 +90,14 @@ const RANK_TIERS: Record<string, string> = {
     IRON: 'Iron',
 }
 
+const APEX_TIERS = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER'])
+
+// Riot reports apex tiers with a placeholder division ("CHALLENGER I"); they have none.
 export function formatRank(rank: string | null): string {
     if (!rank) return 'Unranked'
-    const parts = rank.split(' ')
-    const tier = RANK_TIERS[parts[0]?.toUpperCase() ?? ''] ?? parts[0]
-    return parts.length > 1 ? `${tier} ${parts[1]}` : tier
+    const [rawTier = '', division] = rank.split(' ')
+    const tier = RANK_TIERS[rawTier.toUpperCase()] ?? rawTier
+    return division && !APEX_TIERS.has(rawTier.toUpperCase()) ? `${tier} ${division}` : tier
 }
 
 export function roleLabel(role: string): string {
