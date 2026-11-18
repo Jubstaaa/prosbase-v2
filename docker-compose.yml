@@ -23,6 +23,7 @@ services:
     postgres:
         image: postgres:17
         restart: unless-stopped
+        networks: [default, readonly]
         logging: *default-logging
         # Postgres flushes on SIGTERM; the 10 s default can cut that short.
         stop_grace_period: 60s
@@ -53,6 +54,7 @@ services:
     mongo:
         image: mongo:8
         restart: unless-stopped
+        networks: [default, readonly]
         logging: *default-logging
         stop_grace_period: 60s
         command:
@@ -326,6 +328,14 @@ services:
             - web
         environment:
             TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+networks:
+    default:
+    # Postgres and Mongo only. The preview stack joins this one instead of the production
+    # network, so branch code reaches the databases through its read-only roles but cannot
+    # see either Redis (no passwords) or the production app containers.
+    readonly:
+        name: prosbase_readonly
 
 volumes:
     postgres_data:
