@@ -4,10 +4,11 @@ interface EsportsPrefs {
     hideScores: boolean
     sound: boolean
     followedTeams: string[]
+    mediaLanguage: string | null
 }
 
 const STORAGE_KEY = 'prosbase:esports-prefs'
-const DEFAULTS: EsportsPrefs = { hideScores: false, sound: false, followedTeams: [] }
+const DEFAULTS: EsportsPrefs = { hideScores: false, sound: false, followedTeams: [], mediaLanguage: null }
 
 const listeners = new Set<() => void>()
 let current: EsportsPrefs | null = null
@@ -55,6 +56,7 @@ export function useEsportsPrefs() {
 
     const setHideScores = useCallback((hideScores: boolean) => update({ hideScores }), [])
     const setSound = useCallback((sound: boolean) => update({ sound }), [])
+    const setMediaLanguage = useCallback((mediaLanguage: string | null) => update({ mediaLanguage }), [])
     const toggleFollow = useCallback((teamKey: string) => {
         const followed = read().followedTeams
         update({
@@ -64,5 +66,5 @@ export function useEsportsPrefs() {
         })
     }, [])
 
-    return { ...prefs, setHideScores, setSound, toggleFollow }
+    return { ...prefs, setHideScores, setSound, setMediaLanguage, toggleFollow }
 }
