@@ -1,12 +1,50 @@
+import { useMemo } from 'react'
+import { Languages } from 'lucide-react'
+import { AsyncSelect } from '@/components/async-select.tsx'
+import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
 import type { EsportsMediaLinksProps } from './esports.types.ts'
 
 export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
+    const { mediaLanguage, setMediaLanguage } = useEsportsPrefs()
+
+    const languages = useMemo(() => {
+        const byCode = new Map<string, string>()
+        for (const item of media) {
+            const code = item.language ?? item.locale
+            if (!byCode.has(code)) byCode.set(code, item.languageName ?? code)
+        }
+        return [...byCode].map(([value, label]) => ({ value, label }))
+            .sort((a, b) => a.label.localeCompare(b.label))
+    }, [media])
+
+    const selected = useMemo(() => {
+        const available = new Set(languages.map((option) => option.value))
+        const browser = typeof navigator === 'undefined' ? null : navigator.language.split('-')[0]
+        return [mediaLanguage, browser, 'en'].find((code) => code && available.has(code)) ?? languages[0]?.value ?? null
+    }, [languages, mediaLanguage])
+
+    const links = media.filter((item) => (item.language ?? item.locale) === selected)
+
     if (media.length === 0) return null
 
     return (
         <div className="flex flex-wrap items-center gap-2">
             <span className="mr-1 text-xs font-black uppercase tracking-[0.15em] text-white/40">{title}</span>
-            {media.map((item) => (
+            {languages.length > 1 && (
+                <AsyncSelect
+                    queryKey={`esports-media-languages:${languages.map((option) => option.value).join(',')}`}
+                    placeholder="Language"
+                    value={selected}
+                    selectedOptions={languages.filter((option) => option.value === selected)}
+                    onChange={(value) => setMediaLanguage(typeof value === 'string' ? value : null)}
+                    startIcon={<Languages className="h-4 w-4" />}
+                    className="w-48"
+                    loadOptions={async ({ search }) => ({
+                        data: languages.filter((option) => option.label.toLowerCase().includes(search.toLowerCase())),
+                    })}
+                />
+            )}
+            {links.map((item) => (
                 <a
                     key={item.url}
                     href={item.url}

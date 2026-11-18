@@ -88,19 +88,23 @@ describe('normalizeMatch', () => {
 })
 
 describe('normalizeMedia', () => {
-    test('prefers English, then Turkish, one link per provider and language', () => {
+    test('keeps every language, one link per provider and language', () => {
         const media = normalizeMedia([
             { provider: 'youtube', parameter: 'a', locale: 'ko-KR' },
             { provider: 'twitch', parameter: 'riotgames', locale: 'en-US' },
             { provider: 'twitch', parameter: 'riotgames2', locale: 'en-GB' },
             { provider: 'youtube', parameter: 'b', locale: 'tr-TR' },
+            { provider: 'youtube', parameter: 'c', locale: 'es-MX' },
+            { provider: 'youtube', parameter: 'd', locale: 'de-DE' },
         ], 'live')
         expect(media.map((item) => item.url)).toEqual([
+            'https://www.youtube.com/watch?v=a',
             'https://www.twitch.tv/riotgames',
             'https://www.youtube.com/watch?v=b',
-            'https://www.youtube.com/watch?v=a',
+            'https://www.youtube.com/watch?v=c',
+            'https://www.youtube.com/watch?v=d',
         ])
-        expect(media[1]!.label).toBe('YouTube · Türkçe')
+        expect(media[2]).toMatchObject({ language: 'tr', languageName: 'Turkish', label: 'YouTube' })
     })
 
     test('twitch vods link to the video, not the channel', () => {

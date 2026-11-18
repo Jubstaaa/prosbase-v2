@@ -28,6 +28,8 @@ export interface EsportsEventTeam extends EsportsTeamRef {
 export interface EsportsMedia {
     provider: string
     locale: string
+    language: string
+    languageName: string
     label: string
     url: string
 }

@@ -23,9 +23,7 @@ import type {
     RawTournamentsResponse,
 } from './raw.types.ts'
 
-const MEDIA_LIMIT = 4
-const LOCALE_RANK: Record<string, number> = { 'en-US': 0, 'en-GB': 1, 'tr-TR': 2 }
-const LOCALE_LABEL: Record<string, string> = { 'en-US': 'English', 'en-GB': 'English', 'tr-TR': 'Türkçe' }
+const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' })
 const PROVIDER_LABEL: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', afreecatv: 'SOOP' }
 
 export function toHttps(url: string | null | undefined) {
@@ -49,27 +47,35 @@ function mediaUrl(provider: string, parameter: string, kind: 'live' | 'vod') {
     return null
 }
 
-// One link per provider and language, English first, then Turkish, then whatever the
-// broadcast has; a match can list dozens of co-streams otherwise.
+function mediaLanguage(locale: string) {
+    try {
+        return new Intl.Locale(locale).language
+    } catch {
+        return locale
+    }
+}
+
+// One link per provider and language; the viewer picks the language.
 export function normalizeMedia(list: RawMedia[] | undefined, kind: 'live' | 'vod'): EsportsMedia[] {
     const seen = new Set<string>()
     const media: EsportsMedia[] = []
-    const sorted = [...(list ?? [])].sort((a, b) => (LOCALE_RANK[a.locale ?? ''] ?? 9) - (LOCALE_RANK[b.locale ?? ''] ?? 9))
 
-    for (const row of sorted) {
+    for (const row of list ?? []) {
         const provider = (row.provider ?? '').toLowerCase()
         const locale = row.locale ?? ''
+        const language = mediaLanguage(locale)
         const url = row.parameter ? mediaUrl(provider, row.parameter, kind) : null
-        const key = `${provider}:${LOCALE_LABEL[locale] ?? locale}`
+        const key = `${provider}:${language}`
         if (!url || seen.has(key)) continue
         seen.add(key)
         media.push({
             provider,
             locale,
+            language,
+            languageName: (language && LANGUAGE_NAMES.of(language)) || language,
             url,
-            label: `${PROVIDER_LABEL[provider] ?? provider} · ${LOCALE_LABEL[locale] ?? locale}`,
+            label: PROVIDER_LABEL[provider] ?? provider,
         })
-        if (media.length >= MEDIA_LIMIT) break
     }
     return media
 }
