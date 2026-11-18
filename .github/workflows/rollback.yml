@@ -62,7 +62,13 @@ jobs:
             export RELEASE="$TARGET"
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web
-            curl -fsS --retry 5 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1/api/health >/dev/null
+            # Inside the web container: it publishes no host port (traffic arrives through the tunnel).
+            web_health() { docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
+            for attempt in 1 2 3 4 5; do
+              web_health && break
+              [ "$attempt" = 5 ] && { echo "::error::web is not serving /api/health after the rollback"; exit 1; }
+              sleep 2
+            done
 
             for image in migrate api worker web; do docker tag "prosbase/$image:$TARGET" "prosbase/$image:current"; done
             echo "$TARGET" > .release.tmp && mv .release.tmp .release

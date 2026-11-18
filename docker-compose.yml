@@ -305,13 +305,11 @@ services:
                 ]
         depends_on:
             - api
-        # Non-root bun needs this to bind port 80. The published port stays 80 too: the host
-        # firewall (DOCKER-USER) matches port 80 after NAT.
+        # Non-root bun needs this to bind port 80 inside the container.
         sysctls:
             net.ipv4.ip_unprivileged_port_start: '0'
-        ports:
-            # Public port 80 stays published until the tunnel cutover in the README; do not remove it here.
-            - '80:80'
+        # No published ports: Cloudflare reaches web only through the tunnel (cloudflared ->
+        # web:80 on the compose network), so the droplet has no public HTTP origin.
 
     # Behind the `tunnel` profile, so a deploy never starts or recreates it: it is started once
     # with `docker compose --profile tunnel up -d --no-deps cloudflared` and keeps running across
