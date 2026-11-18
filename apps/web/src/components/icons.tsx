@@ -1,4 +1,5 @@
-import { Radio } from 'lucide-react'
+import { useCallback, useState } from 'react'
+import { Check, Radio } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
 interface IconProps extends React.SVGProps<SVGSVGElement> {
@@ -295,22 +296,43 @@ interface SocialIconProps {
     className?: string
 }
 
+// Leaguepedia and manual entries mix full URLs, URLs without a scheme and bare handles
+// (a Discord username). Anything that is a web address opens; a handle is copied.
+export function toSocialUrl(link: string): string | null {
+    const trimmed = link.trim()
+    const candidate = /^https?:\/\//i.test(trimmed)
+        ? trimmed
+        : /^[\w-]+(\.[\w-]+)+\//.test(trimmed) ? `https://${trimmed}` : null
+    return candidate && URL.canParse(candidate) ? candidate : null
+}
+
 export function SocialIcon({ platform, link, className }: SocialIconProps) {
+    const [copied, setCopied] = useState(false)
     const SocialPlatformIcon = getSocialIcon(platform)
+
+    const handleCopy = useCallback(async () => {
+        await navigator.clipboard.writeText(link.trim())
+        setCopied(true)
+        setTimeout(() => setCopied(false), 1500)
+    }, [link])
+
     if (!SocialPlatformIcon) return null
 
+    const label = platform.charAt(0) + platform.slice(1).toLowerCase()
+    const url = toSocialUrl(link)
+    const iconClassName = cn('text-white/50 hover:text-brand-500 transition-colors', className)
+
+    if (url) {
+        return (
+            <a href={url} target="_blank" rel="noopener noreferrer" className={iconClassName} title={label}>
+                <SocialPlatformIcon width={16} height={16} />
+            </a>
+        )
+    }
+
     return (
-        <a
-            href={link}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={cn(
-                'text-white/50 hover:text-brand-500 transition-colors',
-                className,
-            )}
-            title={platform.charAt(0) + platform.slice(1).toLowerCase()}
-        >
-            <SocialPlatformIcon width={16} height={16} />
-        </a>
+        <button type="button" onClick={handleCopy} className={cn(iconClassName, 'cursor-pointer')} title={copied ? 'Copied' : `${label}: ${link.trim()} (click to copy)`}>
+            {copied ? <Check width={16} height={16} /> : <SocialPlatformIcon width={16} height={16} />}
+        </button>
     )
 }
