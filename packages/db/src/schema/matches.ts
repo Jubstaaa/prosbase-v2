@@ -96,8 +96,12 @@ export const matchInfo = pgTable(
     (table) => [
         // A unique index rather than a constraint: drizzle-kit push answers a new unique
         // constraint on a populated table with an interactive "truncate the table?" prompt.
-        // Keyed on puuid because summoner_id is NULL for every untracked participant.
-        uniqueIndex('match_info_match_puuid_idx').on(table.matchListId, table.puuid),
+        // Keyed on puuid because summoner_id is NULL for every untracked participant. Bots all
+        // carry the puuid 'BOT', several per game, so they are left out; the worker's insert
+        // must repeat this predicate word for word to use the index as its conflict target.
+        uniqueIndex('match_info_match_puuid_idx')
+            .on(table.matchListId, table.puuid)
+            .where(sql`${table.puuid} <> 'BOT'`),
         index('match_info_created_idx').on(table.createdAt),
         index('match_info_penta_idx').on(table.pentaKills),
         index('match_info_match_list_idx').on(table.matchListId),

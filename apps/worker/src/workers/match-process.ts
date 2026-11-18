@@ -3,7 +3,7 @@ import type { ConnectionOptions, Job } from 'bullmq'
 import { db, matchList, matchInfo, teamMatchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import type { Region, RiotMatchParticipant } from '@prosbase/types'
@@ -135,7 +135,7 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
                 gameStartTime,
                 patch: toPatch(data.info.gameVersion),
             })
-            .onConflictDoNothing({ target: [matchInfo.matchListId, matchInfo.puuid] })
+            .onConflictDoNothing(PARTICIPANT_CONFLICT)
     }
 
     await db
@@ -210,6 +210,14 @@ async function saveTimeline(
     }
 
     await db.update(matchList).set({ isFetchedMatchTimeline: true, updatedAt: new Date() }).where(eq(matchList.id, matchListId))
+}
+
+// Matches match_info_match_puuid_idx, which is partial. The predicate is a literal on
+// purpose: Postgres only matches a partial index it can prove from the statement's text,
+// and a bound parameter is not provable (match-participant-conflict.test.ts).
+export const PARTICIPANT_CONFLICT = {
+    target: [matchInfo.matchListId, matchInfo.puuid],
+    where: sql`${matchInfo.puuid} <> 'BOT'`,
 }
 
 export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
