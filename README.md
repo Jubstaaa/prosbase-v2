@@ -152,7 +152,7 @@ Go to `/dashboard/login` and enter `ADMIN_PASSWORD`.
 
 **Schema rule that makes rollback safe.** A release may only change the schema in ways the previous release can run against: a new nullable column, a new table, a new index. Drops and renames ship one release later. Reverting a change that added columns leaves them in place, which is harmless. Reverting a change that dropped or renamed something is a manual database job.
 
-**Backups.** `scripts/backup.sh` dumps Postgres in custom format, encrypts it with `BACKUP_ENCRYPTION_KEY`, checks that the file decrypts and lists, uploads it to `BACKUP_BUCKET`, and keeps the newest 14 uploads and the newest 2 local copies, counted separately for Postgres and Mongo. Local copies are few on purpose: the database is about 11 GB and the droplet's disk is small. Mongo is included only with `BACKUP_MONGO=1`. Setup, owner, once:
+**Backups.** `scripts/backup.sh` dumps Postgres in custom format and archives the droplet's own configuration (`/opt/prosbase/.env`, the preview `.env.preview`, the firewall script and its systemd unit, `/etc/prosbase`, the preview tunnel credentials, `authorized_keys` and root's crontab). It encrypts both with `BACKUP_ENCRYPTION_KEY`, checks that each decrypts and lists, uploads them to `BACKUP_BUCKET`, and keeps the newest 14 uploads and the newest 2 local copies, counted separately for config, Postgres and Mongo. DigitalOcean's own droplet backups are off, so the config archive is what rebuilds the server state this repo does not hold. Local copies are few on purpose: the database is about 11 GB and the droplet's disk is small. Mongo is included only with `BACKUP_MONGO=1`. Setup, owner, once:
 
 1. Create a private Spaces bucket. Set `BACKUP_BUCKET`, `BACKUP_ENCRYPTION_KEY`, and optionally `BACKUP_KEY` and `BACKUP_SECRET` in `/opt/prosbase/.env`. Store a copy of `.env` and the encryption key in a password manager. Without the key, the backups cannot be restored.
 2. Run `sudo /opt/prosbase/scripts/backup.sh` by hand and check the upload appears in the bucket.
@@ -176,6 +176,13 @@ sudo CONFIRM_PRODUCTION_RESTORE=prosbase scripts/restore.sh production <object n
 ```
 
 Mongo is not restored by this script. Restore it by hand with `mongorestore --archive --gzip` from a decrypted archive if `BACKUP_MONGO=1` was used.
+
+**Restore the server configuration.** Download a `prosbase-config-*.tar.gz.enc` object, then unpack it into an empty directory and copy back what you need; paths inside are relative to `/`:
+
+```bash
+mkdir -p /root/config-restore && cd /root/config-restore
+openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_ENCRYPTION_KEY -in prosbase-config-<stamp>.tar.gz.enc | tar -xzf -
+```
 
 ### Server prerequisites (not in this repo)
 
