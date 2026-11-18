@@ -34,21 +34,23 @@ prosbase-v2/
 │   ├── lolesports/   # lolesports.com client, live-frame parsing, win model
 │   ├── types/        # Shared TypeScript types
 │   └── ui/           # Shared constants and helpers
-├── scripts/          # Desktop version bump, k6 load test
-├── docker-compose.dev.yml      # Local Postgres, Mongo, Redis
-├── docker-compose.yml          # Production stack
-└── docker-compose.preview.yml  # Review environment for a preview/* branch
+├── scripts/          # Backup and restore, desktop version bump, k6 load test
+├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
+├── docker-compose.yml            # Production stack
+└── docker-compose.preview.yml    # Review environment for a preview/* branch
 ```
 
 The worker runs as three processes, each with its own entry point in `apps/worker/src`:
 
 | Entry | Production service | Does |
 |-------|--------------------|------|
-| `index.ts` | `worker` | Schedulers, leaderboard, match collection, summoner refresh, stream status, esports and stats sync |
+| `index.ts` | `worker` | Schedulers, leaderboard, match collection, ghost discovery, summoner refresh, season archive, stream status, Leaguepedia esports and stats sync |
 | `match.ts` | `match-worker` | Turns collected match ids into probuilds |
 | `esports.ts` | `esports-worker` | Polls lolesports.com for schedule and live games, records games |
 
 ## Getting Started
+
+Requires Bun 1.3.6 (see `packageManager`) and Docker. The desktop app also needs Rust and `cargo install tauri-cli`.
 
 ```bash
 bun install
@@ -62,8 +64,11 @@ ln -s ../../.env apps/worker/.env
 # Postgres, Mongo and Redis (requires Docker)
 bun run dev:db
 
-# Create the schema
-cd packages/db && DATABASE_URL=postgresql://prosbase:prosbase@localhost:5432/prosbase bun run db:push && cd ../..
+# Create the schema. pg_trgm comes first: the trigram indexes need it, and push cannot install extensions.
+cd packages/db
+export DATABASE_URL=postgresql://prosbase:prosbase@localhost:5432/prosbase
+bun run scripts/ensure-extensions.ts && bun run db:push
+cd ../..
 
 # API + web + main worker
 bun run dev
@@ -74,6 +79,8 @@ bun run dev
 | Web | http://localhost:3000 |
 | API | http://localhost:3001 |
 | Desktop dev server | http://localhost:3003 |
+
+The local database starts empty and nothing is seeded. Data appears only after the main worker has run with a valid `RIOT_API_KEY` and players have been created in `/dashboard`.
 
 `bun run dev` starts only the main worker. Run the other two when you need them:
 
@@ -93,7 +100,7 @@ bun run src/esports.ts
 | `bun run dev:desktop` | Desktop app in dev mode (needs Rust and the Tauri CLI) |
 | `bun run test` | Run the test suite (`bun test`) |
 | `bun run type-check` | Type-check every workspace |
-| `bun run release:desktop` | Bump, tag and release the desktop app |
+| `bun run release:desktop` | Bump, tag and release the desktop app (from `main` only) |
 
 ### Environment Variables
 
@@ -105,7 +112,93 @@ Go to `/dashboard/login` and enter `ADMIN_PASSWORD`.
 
 ## Deployment
 
-- **Production**: a push to `main` runs tests and type-check, then `.github/workflows/deploy.yml` builds the images on the droplet and swaps the containers (`docker-compose.yml`).
-- **Schema**: there are no migration files. The `migrate` service applies the Drizzle schema with `drizzle-kit push` on every deploy.
-- **Preview**: a push to a `preview/*` branch deploys that branch to a single review slot (`.github/workflows/preview.yml`, `docker-compose.preview.yml`). It reads production data through read-only roles.
-- **Desktop**: a `desktop-v*` tag builds the Windows installers and publishes a GitHub release (`.github/workflows/desktop-release.yml`). See [`apps/desktop/README.md`](apps/desktop/README.md).
+- **Production**: a push to `main` runs `.github/workflows/check.yml` (lint, type-check, tests, dependency audit). If it passes, `.github/workflows/deploy.yml` deploys that exact commit to the droplet (`docker-compose.yml`). A push that changes only Markdown or desktop files does not deploy.
+- **Schema**: there are no migration files. The `migrate` service runs `packages/db/scripts/ensure-extensions.ts` and then `drizzle-kit push` on every deploy, diffing `packages/db/src/schema` against the live database. Consequences: SQL written anywhere else is never applied (extensions go in `ensure-extensions.ts`); a renamed column is a drop plus an add unless it is done in two deploys; a unique index over existing duplicates fails the deploy, so data fixes such as `packages/db/scripts/dedupe-match-info.ts` must be run by hand first.
+- **Preview**: a push to a `preview/*` branch deploys that branch to the single review slot (`.github/workflows/preview.yml`, `docker-compose.preview.yml`); the latest push to any `preview/*` branch owns it. Deleting the branch, or running the workflow manually with `action: teardown`, frees it. The preview reads production data through read-only roles and runs no schema push, so writes fail and a branch that changes the schema cannot be previewed until that schema is live. Preview and production have separate deploy queues and share the droplet lock.
+- **Desktop**: a `desktop-v*` tag runs the checks, verifies the tag is on `main` and matches `tauri.conf.json`, and creates a draft GitHub release (`.github/workflows/desktop-release.yml`). See [`apps/desktop/README.md`](apps/desktop/README.md).
+
+### Deploy, rollback and restore
+
+**What a deploy does.** Checks that each datastore matches the compose file, and that at least 8 GB is free under Docker's data root; if not, it stops before building and asks for `docker builder prune`. Builds the four images on the droplet, tagged with the commit SHA. Takes a pre-migration dump when the schema changed, and always when there is no `.release` on the droplet (a failed dump then stops the deploy). The last two dumps are kept. Runs `migrate`. Swaps the API and workers, then `web`. Waits for healthchecks, checks that no worker restarted within 20 seconds of the last swap, and requests `/api/health` through the web container. If any step fails, the previous release is restored automatically. The last five releases are kept on the droplet in `/opt/prosbase/.releases`.
+
+**Datastores are never touched by a deploy.** Postgres, Mongo, Redis and cache-redis are not recreated, started or changed by `deploy.yml`. Before any build, the deploy compares each running datastore container with `docker-compose.yml`. If one differs, the deploy stops and nothing changes. Recreating a datastore is a deliberate step:
+
+`up` recreates only a service whose configuration changed. Against the commit that is live now (`25dd8845a3b15e7d55d44d6d31c0767f80bf41c3`), all four datastore services change in this release: logging and healthchecks everywhere, and a 60-second stop grace period on Postgres and Mongo. So all four are recreated by the steps below.
+
+1. Take a dump: `sudo install -d -m 700 /var/backups/prosbase`, then `scripts/backup.sh`, or by hand `docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase > /var/backups/prosbase/pre-maintenance.dump`.
+2. `cd /opt/prosbase && git checkout --force --detach <commit of the failed run>`. The compose files must be the ones the run deploys.
+3. In a quiet window, one at a time: `docker compose up -d --no-deps --wait cache-redis`, then `mongo`, then `postgres` (a few seconds of database downtime; the app reconnects).
+4. Save Redis state, since the queues live only in memory: `docker compose exec redis redis-cli BGSAVE`, and wait until `docker compose exec redis redis-cli INFO persistence` shows `rdb_bgsave_in_progress:0`. Then `docker compose up -d --no-deps --wait redis`. The snapshot stays in the `redis_data` volume and is loaded at start.
+5. Re-run the failed deploy from the Actions page. The guard now passes.
+
+**First deploy of this change (one time, owner).** Do these in order. Production runs the old release until the application is swapped in step 4.
+
+1. Seed the rollback target on the droplet, before merging. Use the commit that is running now, `25dd8845a3b15e7d55d44d6d31c0767f80bf41c3`, not `git rev-parse HEAD`: step 2 above moves HEAD.
+   ```bash
+   cd /opt/prosbase
+   OLD=25dd8845a3b15e7d55d44d6d31c0767f80bf41c3
+   docker tag prosbase-api:latest prosbase/api:$OLD
+   docker tag prosbase-worker:latest prosbase/worker:$OLD
+   docker tag prosbase-web:latest prosbase/web:$OLD
+   docker tag prosbase-migrate:latest prosbase/migrate:$OLD
+   echo $OLD > .release && echo $OLD > .releases
+   ```
+   The `prosbase/*:$OLD` tags are what the deploy and `rollback.yml` check for. The old compose file does not name images by release: it runs `prosbase-*:latest`, so rolling back to `$OLD` runs those. Keep the `prosbase-*:latest` images until `$OLD` has left `.releases`, which is after five later releases. Deleting them earlier leaves the default rollback target unable to start.
+2. Merge to `main`. The deploy stops at the datastore guard, before any build. Nothing running changes.
+3. Run the datastore maintenance steps above, using the commit of that failed run.
+4. Re-run the failed deploy. Afterwards `/opt/prosbase/.releases` lists `$OLD` and the new commit.
+
+**Rollback (application code).** Run the `Rollback Production` workflow (`.github/workflows/rollback.yml`) with an empty `sha` to go to the previous release, or with a kept commit SHA. Then revert the bad commit on `main`. Otherwise the next push deploys it again. Rollback changes no schema. If the rolled-back release's compose datastore section differs from the running datastores, the next deploy refuses to run. That is intended.
+
+**Schema rule that makes rollback safe.** A release may only change the schema in ways the previous release can run against: a new nullable column, a new table, a new index. Drops and renames ship one release later. Reverting a change that added columns leaves them in place, which is harmless. Reverting a change that dropped or renamed something is a manual database job.
+
+**Backups.** `scripts/backup.sh` dumps Postgres in custom format, encrypts it with `BACKUP_ENCRYPTION_KEY`, checks that the file decrypts and lists, uploads it to `BACKUP_BUCKET`, and keeps the newest 14 uploads and the newest 2 local copies, counted separately for Postgres and Mongo. Local copies are few on purpose: the database is about 11 GB and the droplet's disk is small. Mongo is included only with `BACKUP_MONGO=1`. Setup, owner, once:
+
+1. Create a private Spaces bucket. Set `BACKUP_BUCKET`, `BACKUP_ENCRYPTION_KEY`, and optionally `BACKUP_KEY` and `BACKUP_SECRET` in `/opt/prosbase/.env`. Store a copy of `.env` and the encryption key in a password manager. Without the key, the backups cannot be restored.
+2. Run `sudo /opt/prosbase/scripts/backup.sh` by hand and check the upload appears in the bucket.
+3. Install the schedule: `sudo crontab -e`, then add `15 3 * * * cd /opt/prosbase && scripts/backup.sh >> /var/log/prosbase-backup.log 2>&1`.
+4. Run the restore test (below) once before relying on the backups.
+
+**Restore test.** Run this after every backup change and once a quarter:
+
+```bash
+cd /opt/prosbase
+sudo scripts/restore.sh test <object name from the bucket, e.g. prosbase-postgres-20261118T031500Z.dump.enc>
+```
+
+It restores into a throwaway `postgres:17` container and prints `players` and `summoners` counts beside production's. The two should match, or the difference should be explained by data written after the dump.
+
+**Restore into production.** Destructive. It stops the app containers, replaces the database contents with the dump, and starts the app again. Anything written after the dump is lost. Use it only after a failed release that cannot be rolled back, or after data loss.
+
+```bash
+cd /opt/prosbase
+sudo CONFIRM_PRODUCTION_RESTORE=prosbase scripts/restore.sh production <object name or local file>
+```
+
+Mongo is not restored by this script. Restore it by hand with `mongorestore --archive --gzip` from a decrypted archive if `BACKUP_MONGO=1` was used.
+
+### Server prerequisites (not in this repo)
+
+The compose files assume the following already exists. Recreate it when the droplet is rebuilt.
+
+- **GitHub secrets**: `DO_HOST`, `DO_SSH_KEY`. Recommended: `DO_HOST_FINGERPRINT` (from `ssh-keygen -l -f /etc/ssh/ssh_host_ed25519_key.pub` on the droplet; without it the SSH host key is not verified). Optional: `DEPLOY_DISCORD_WEBHOOK_URL` for failure notices. **Repository variable** `DEPLOY_SSH_USER`: unset means `root`. Set it to `deploy` after the user exists, with `docker` group membership and ownership of `/opt/prosbase`, `/opt/prosbase-preview`, `/var/lock/prosbase-droplet.lock` and `/var/backups/prosbase`.
+- **Checkouts**: `/opt/prosbase` with `.env` (from `.env.example`), and `/opt/prosbase-preview` with `.env.preview` (from `.env.preview.example`). The deploy's `git clean` keeps only those files.
+- **Cloudflare**: SSL/TLS mode is `flexible` (confirmed through the Cloudflare API on 2026-11-18). With `flexible`, Cloudflare reaches the origin over plain HTTP on port 80. `prosbase.com`, `www` and `beta` are proxied A records pointing at the droplet. Only `preview.prosbase.com` goes through a tunnel. `beta.` and `www.` redirects are done in `apps/web/serve.ts`, not at the edge.
+- **Origin firewall**: port 80 is restricted to Cloudflare's IP ranges by rules in the `DOCKER-USER` iptables chain (Docker-published ports bypass `ufw`, so the filter has to live there). `/usr/local/bin/prosbase-firewall.sh` fetches Cloudflare's ranges and installs the rules; `prosbase-firewall.service` (systemd, after `docker.service`) reapplies them on boot. Both exist only on the droplet and must be reinstalled if it is rebuilt. Verified on 2026-11-18: a direct request to the origin IP times out. The API's rate limits key on `CF-Connecting-IP`, which is only trustworthy while this filter (or the tunnel below) is in place.
+- **Preview**: read-only roles `prosbase_ro` in Postgres (SELECT only, read-only transactions) and Mongo (`read` on `prosbase`); a Cloudflare tunnel whose token is `TUNNEL_TOKEN` in `.env.preview`; the `noindex` header for the preview host is a Cloudflare rule, not application code.
+
+### Cutover to the Cloudflare Tunnel (production)
+
+Goal: remove the public origin. The tunnel's connection to Cloudflare is encrypted, so once traffic uses it, the `flexible` plaintext hop no longer exists. The compose file already has the `cloudflared` service behind the `tunnel` profile. A normal deploy never starts it. The steps are ordered, and each one can be reversed.
+
+The tunnel's origin is `http://web:80`, the container port, not the host port. Port 80 on the host stays published until step 5, so nothing changes for visitors until step 4.
+
+1. **Create the tunnel** in Cloudflare Zero Trust (Networks, Tunnels). Name it `prosbase-production`. Copy the token. Add public hostnames `prosbase.com`, `www.prosbase.com` and `beta.prosbase.com`, each with service `HTTP` and URL `web:80`. Do not change DNS yet. *Reverse:* delete the tunnel. Nothing else has changed.
+2. **Start the connector** on the droplet. Add `TUNNEL_TOKEN=<token>` to `/opt/prosbase/.env`, then run `cd /opt/prosbase && docker compose --profile tunnel up -d cloudflared`. Check `docker compose logs --tail 20 cloudflared` for "Registered tunnel connection", and check the tunnel shows healthy in the dashboard. *Reverse:* `docker compose stop cloudflared`. Traffic is unaffected because DNS still points at the droplet.
+3. **Test the path before DNS moves.** Add a temporary public hostname `origin-test.prosbase.com` on the tunnel with the same service, then run `curl -sS https://origin-test.prosbase.com/api/health` and load `/` in a browser. Then delete the hostname. *Reverse:* delete the hostname.
+4. **Switch DNS.** Delete the proxied A records for `prosbase.com`, `www` and `beta`, then add the tunnel's public hostnames for those names. Cloudflare creates proxied CNAMEs to the tunnel. Keep the orange cloud on. *Reverse:* recreate the three A records as proxied records to the droplet's IP. Do this quickly if visitors report errors. Expect a short window of errors while the records change.
+5. **Verify, then wait about an hour.** `curl -sI https://prosbase.com/` shows the expected response, and the web container logs show requests. Check the Cloudflare analytics for the three names. *Reverse:* step 4's reverse.
+6. **Close the public port (a separate, later change, not part of the first merge).** Remove `'80:80'` from the `web` service in `docker-compose.yml`, close port 80 in the DigitalOcean firewall, and deploy. Until this step, the origin still accepts direct connections on port 80. *Reverse:* put the mapping back, redeploy, and re-open the firewall.
+7. **Set Cloudflare TLS settings** only after steps 4 and 5 are stable. Set the SSL/TLS mode to `Full`. Under Edge Certificates, set the minimum TLS version to 1.2. Enable HSTS with a short `max-age` first, and raise it later, since HSTS is slow to undo. *Reverse:* each setting is reversible in the same panel.
+
+Preview is unaffected: `docker-compose.preview.yml` has its own tunnel (`TUNNEL_TOKEN` in `.env.preview`), now pointing at `web-preview:80`, which the next preview deploy applies.

@@ -5,7 +5,7 @@ Automatically spectate pro League of Legends games on your stream. Twitch chat v
 ## How It Works
 
 1. App scans for active pro games (Challenger/Grandmaster players with teams)
-2. If 2+ games found, starts a Twitch chat poll (45s)
+2. If 2+ games are found, a 45s Twitch chat poll starts (up to 4 games; ties are broken at random). A single game is spectated without a poll.
 3. Viewers vote with `!vote1`, `!vote2`, etc.
 4. Winner's game opens in LoL spectator mode
 5. When game ends, cycle repeats with new games
@@ -116,12 +116,21 @@ bun install
 # Run desktop app (dev mode)
 bun run dev:desktop
 
-# Build for production
-cd apps/desktop && cargo tauri build
+# Build for production (from apps/desktop; the same command CI runs)
+bun run tauri build
 
 # Release new version
 bun run release:desktop
 ```
+
+The API host is hardcoded to `https://prosbase.com` (`src-tauri/src/lib.rs`), in dev mode too.
+Dev mode logs in with the production admin password, and starting a session overwrites the live
+overlay state. To test against a local API, change `API_URL` temporarily.
+
+Releases: `release:desktop` only works from `main`. Pushing the `desktop-v*` tag starts
+`.github/workflows/desktop-release.yml`, which runs the checks, verifies the tag matches
+`tauri.conf.json`, and creates a **draft** GitHub release. Publish the draft after installing the
+build once. The installers are not code-signed, so Windows SmartScreen warns on first run.
 
 ## Requirements
 
