@@ -40,6 +40,7 @@ const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').th
 const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then(m => ({ default: m.DashboardPlayersPage })))
 const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then(m => ({ default: m.DashboardPentakillsPage })))
 const DashboardPentakillVideosPage = lazy(() => import('./pages/dashboard/pentakill-videos.tsx').then(m => ({ default: m.DashboardPentakillVideosPage })))
+const DashboardProfileRequestsPage = lazy(() => import('./pages/dashboard/profile-requests.tsx').then(m => ({ default: m.DashboardProfileRequestsPage })))
 const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then(m => ({ default: m.DashboardSeasonsPage })))
 const AboutPage = lazy(() => import('./pages/about/about.tsx').then(m => ({ default: m.AboutPage })))
 const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then(m => ({ default: m.PrivacyPolicyPage })))
@@ -145,6 +146,7 @@ const router = createBrowserRouter([
                     { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
                     { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
                     { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
+                    { path: 'profile-requests', element: deferred(<DashboardProfileRequestsPage />) },
                 ],
             },
         ],
