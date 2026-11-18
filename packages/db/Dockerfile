@@ -18,4 +18,4 @@ WORKDIR /app/packages/db
 USER bun
 # Extensions first: the schema's trigram GIN indexes need gin_trgm_ops to exist
 # before push tries to create them, and push cannot install extensions itself.
-CMD ["sh", "-c", "bun run scripts/ensure-extensions.ts && bunx drizzle-kit push"]
+CMD ["sh", "-c", "bun run scripts/ensure-extensions.ts && sh scripts/push.sh"]

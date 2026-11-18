@@ -3,7 +3,8 @@ import postgres from 'postgres'
 // Run once before the schema that adds match_info_match_puuid_idx is pushed: the old
 // key could not see untracked participants (summoner_id NULL), so every job retry wrote
 // them again, and push cannot build a unique index over those copies. Keeps the lowest
-// id of each (summoners_match_list_id, puuid) and reports the rest; nothing is deleted
+// id of each (summoners_match_list_id, puuid) and reports the rest. Bots are skipped: they
+// all share the puuid 'BOT', several per game, and are not copies. Nothing is deleted
 // without --apply. The printed commands remove the Mongo timelines of the deleted rows.
 const APPLY = process.argv.includes('--apply')
 const CHUNK = 1000
@@ -22,7 +23,7 @@ try {
         select id from (
             select id, row_number() over (partition by summoners_match_list_id, puuid order by id) as position
             from summoners_match_info
-            where summoners_match_list_id is not null and puuid is not null
+            where summoners_match_list_id is not null and puuid is not null and puuid <> 'BOT'
         ) ranked
         where position > 1
         order by id
