@@ -5,6 +5,7 @@ import postgres from 'postgres'
 // tries to create them. Extensions are not part of the Drizzle schema, so push
 // can never install this itself.
 const EXTENSIONS = ['pg_trgm']
+const SEARCH_SIMILARITY_THRESHOLD = 0.2
 
 const DATABASE_URL = process.env.DATABASE_URL
 
@@ -25,6 +26,13 @@ try {
         await sql.unsafe(`create extension if not exists "${extension}"`)
         console.log(`[ensure-extensions] ${extension} ready`)
     }
+
+    // Search matches with the `%` operator because that is what the trigram GIN indexes can
+    // serve; `%` reads its cut-off from this setting, and the default of 0.3 is too strict for
+    // short names. A database-level setting only reaches sessions opened after it is set.
+    const [{ name }] = await sql<{ name: string }[]>`select current_database() as name`
+    await sql.unsafe(`alter database "${name.replaceAll('"', '""')}" set pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
+    console.log(`[ensure-extensions] pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
 } catch (error) {
     console.error('[ensure-extensions] failed:', error instanceof Error ? error.message : String(error))
     process.exit(1)

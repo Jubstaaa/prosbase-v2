@@ -76,7 +76,9 @@ export const matchInfo = pgTable('summoners_match_info', {
     goldPerMinute: real('gold_per_minute'),
     damagePerMinute: real('damage_per_minute'),
     matchListId: integer('summoners_match_list_id').references(() => matchList.id),
-    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id, { onDelete: 'cascade' }),
+    // Removing an account detaches its games instead of erasing them: the rows stay as
+    // untracked participants, so pentakill, pro-build and champion history survive.
+    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id, { onDelete: 'set null' }),
     championId: integer('champion_id'),
     teamId: integer('team_id'),
     visionScore: integer('vision_score'),
@@ -135,7 +137,7 @@ export const teamMatchInfo = pgTable('teams_match_info', {
 export const matchListSummoner = pgTable('summoners_match_list_summoner', {
     id: serial('id').primaryKey(),
     matchListId: integer('summoners_match_list_id').references(() => matchList.id, { onDelete: 'cascade' }).notNull(),
-    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id).notNull(),
+    summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id, { onDelete: 'cascade' }).notNull(),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [

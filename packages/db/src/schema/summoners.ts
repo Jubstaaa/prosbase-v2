@@ -45,6 +45,13 @@ export const summonerNameChangeLogs = pgTable('summoner_name_change_logs', {
     index('summoner_name_change_old_name_trgm_idx').using('gin', sql`${table.oldGameName} gin_trgm_ops`),
 ])
 
+// Accounts an admin removed. Their match rows are kept (detached), so without this list
+// ghost discovery would see a high-elo puuid with no summoner row and add it straight back.
+export const deletedSummoners = pgTable('deleted_summoners', {
+    puuid: varchar('puuid', { length: 100 }).primaryKey(),
+    deletedAt: timestamp('deleted_at').defaultNow().notNull(),
+})
+
 export const summonersRelations = relations(summoners, ({ one, many }) => ({
     player: one(players, { fields: [summoners.playerId], references: [players.id] }),
     nameChangeLogs: many(summonerNameChangeLogs),

@@ -15,6 +15,7 @@ RUN bun install --frozen-lockfile
 COPY packages/db ./packages/db
 COPY packages/types ./packages/types
 WORKDIR /app/packages/db
+USER bun
 # Extensions first: the schema's trigram GIN indexes need gin_trgm_ops to exist
 # before push tries to create them, and push cannot install extensions itself.
 CMD ["sh", "-c", "bun run scripts/ensure-extensions.ts && bunx drizzle-kit push"]
