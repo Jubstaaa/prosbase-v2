@@ -168,7 +168,7 @@ function OverviewSummaryCard({
                                         <img
                                             referrerPolicy="no-referrer"
                                             src={getProfileIconUrl(summoner.profileIcon, ddragonVersion)}
-                                            alt={`${summoner.gameName}#${summoner.tagLine}`}
+                                            alt=""
                                             className="w-4 h-4 rounded-full"
                                         />
                                     ) : (
@@ -257,7 +257,7 @@ function RankRow({
                         {title}
                         {opggHref && (
                             <a
-                                className="bg-blue-500 px-2 py-1 leading-none text-pb-white"
+                                className="bg-blue-600 px-2 py-1 leading-none text-pb-white"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 href={opggHref}

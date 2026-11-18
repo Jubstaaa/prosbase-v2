@@ -127,7 +127,7 @@ function StatTable({
         <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
             <div className="flex items-center justify-between gap-3 px-4 h-12 border-b border-white/5">
                 <span className="text-sm font-bold truncate">{title}</span>
-                <span className="text-xs font-semibold text-white/40 shrink-0">
+                <span className="text-xs font-semibold text-white/50 shrink-0">
                     {overall.games} Games · {champions.length} Champions
                 </span>
             </div>

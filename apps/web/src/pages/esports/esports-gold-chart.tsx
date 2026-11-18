@@ -61,7 +61,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
     return (
         <div className="flex flex-col gap-3 rounded-2xl border border-white/5 bg-pb-graymid p-5 lg:p-6">
             <div className="flex items-center justify-between gap-3">
-                <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white/40">
+                <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white/50">
                     {showWin ? 'Win probability · estimate' : 'Gold lead'}
                 </h3>
                 {hasWinChance && (
@@ -73,7 +73,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
                                 aria-pressed={mode === option.id}
                                 className={cn(
                                     'rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
-                                    mode === option.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
+                                    mode === option.id ? 'bg-pb-graylight text-white' : 'text-white/50 hover:text-white',
                                 )}
                                 onClick={() => setMode(option.id)}
                             >

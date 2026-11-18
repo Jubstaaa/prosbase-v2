@@ -33,7 +33,7 @@ export function MatchSummary({ teams, champions }: MatchSummaryProps) {
     return (
         <div className="w-full flex p-3 flex-col justify-center items-start gap-2 rounded-xl bg-[#232323] text-[10px] lg:text-[13px] font-bold leading-none">
             {durationSeconds != null && (
-                <div className="w-full flex justify-center items-center gap-1 text-white/45 tabular-nums">
+                <div className="w-full flex justify-center items-center gap-1 text-white/50 tabular-nums">
                     <Icon type="clock" className="w-3.5 h-3.5" />
                     {formatDuration(durationSeconds)}
                 </div>

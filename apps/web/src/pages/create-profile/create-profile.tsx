@@ -40,7 +40,7 @@ export function CreateProfilePage() {
                 <h1 className="text-3xl font-black italic text-white uppercase tracking-tighter">
                     Submit <span className="text-brand-500">Player Profile</span>
                 </h1>
-                <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs italic">
+                <p className="text-pb-white/50 font-bold uppercase tracking-widest text-xs italic">
                     Help us identify high ELO summoners and build the database
                 </p>
             </div>

@@ -16,7 +16,7 @@ export function Flag({ code, className }: FlagProps) {
                     <div
                         aria-label="Unknown country"
                         className={cn(
-                            'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/40',
+                            'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/50',
                             className,
                         )}
                     >

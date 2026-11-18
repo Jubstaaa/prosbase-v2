@@ -170,7 +170,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
                                         <img
                                             referrerPolicy="no-referrer"
                                             src={getTeamLogo(player.team.logo)}
-                                            alt={player.team.name}
+                                            alt=""
                                             className="w-5 h-5 object-contain"
                                         />
                                     )}

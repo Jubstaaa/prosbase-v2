@@ -21,7 +21,7 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                     <LivePulse className="h-3 w-3" />
                     Live
                 </span>
-                <span className="truncate text-white/40">
+                <span className="truncate text-white/50">
                     {event.league.name}
                     {event.blockName ? ` · ${event.blockName}` : ''}
                 </span>

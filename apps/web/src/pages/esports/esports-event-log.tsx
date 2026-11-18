@@ -53,7 +53,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
 
     return (
         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-            <div className="border-b border-white/5 px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/40 lg:px-5">
+            <div className="border-b border-white/5 px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/50 lg:px-5">
                 Game log
             </div>
             <ol ref={listRef} className="max-h-96 divide-y divide-white/5 overflow-y-auto">
@@ -66,7 +66,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                             className={cn('flex items-center gap-3 px-4 py-2.5 text-sm lg:px-5', isHighlight && 'bg-white/[0.03]')}
                         >
                             <span className={cn('h-6 w-1 shrink-0 rounded-full', SIDE_BAR[event.side])} />
-                            <span className="w-11 shrink-0 text-xs font-bold tabular-nums text-white/40">
+                            <span className="w-11 shrink-0 text-xs font-bold tabular-nums text-white/50">
                                 {gameClock(event.gameSeconds)}
                             </span>
                             <span className="flex w-5 shrink-0 justify-center">

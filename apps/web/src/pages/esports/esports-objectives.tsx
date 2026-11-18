@@ -34,7 +34,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
             <div className="flex flex-col gap-2">
                 <div className="flex items-end justify-between text-sm font-black tabular-nums">
                     <span className={left.text}>{formatNumber(left.data.gold)}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-white/40">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-white/50">
                         <Icon type="gold" className="h-3.5 w-3.5" />
                         {lead === 0 ? 'Even' : `${(lead > 0 ? left : right).code} +${formatNumber(Math.abs(lead))}`}
                     </span>

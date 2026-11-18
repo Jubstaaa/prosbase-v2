@@ -19,7 +19,7 @@ function HeaderTeam({ isLoser, align, team }: EsportsHeaderTeamProps) {
             )}
             <span className="flex min-w-0 flex-col">
                 <span className="truncate text-xl font-black tracking-tight lg:text-3xl">{placeholder ? 'TBD' : team.code}</span>
-                {!placeholder && <span className="truncate text-xs font-semibold text-white/40">{team.name}</span>}
+                {!placeholder && <span className="truncate text-xs font-semibold text-white/50">{team.name}</span>}
             </span>
         </>
     )
@@ -52,7 +52,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
 
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid p-5 lg:p-8">
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/40">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">
                 {match.league.image && (
                     <img referrerPolicy="no-referrer" src={match.league.image} alt="" className="h-4 w-4 object-contain" />
                 )}
@@ -79,7 +79,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                             Live
                         </span>
                     ) : (
-                        <span className="text-center text-[11px] font-semibold text-white/40">
+                        <span className="text-center text-[11px] font-semibold text-white/50">
                             {isDone ? 'Final' : match.startTime ? countdown(match.startTime) : 'Scheduled'}
                         </span>
                     )}

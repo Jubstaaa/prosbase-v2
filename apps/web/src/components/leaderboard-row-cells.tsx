@@ -21,7 +21,7 @@ export function LeaderboardPlayerColumn({ player }: { player?: LeaderboardPlayer
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
                     src={getPlayerImage(player.photo)}
-                    alt={player.rosterName ?? ''}
+                    alt=""
                 />
                 {player.role && (
                     <RoleIcon
@@ -62,13 +62,13 @@ export function LeaderboardWRColumn({ summoner }: { summoner?: Pick<LeaderboardR
         <div className="flex items-center gap-3 w-full">
             <div className="flex flex-col items-center gap-0.5 leading-none shrink-0">
                 <span className="text-xs font-bold tabular-nums">{total > 0 ? wr.toFixed(1) + '%' : '0%'}</span>
-                <span className="text-[10px] font-medium text-white/40 tabular-nums">{total} G</span>
+                <span className="text-[10px] font-medium text-white/50 tabular-nums">{total} G</span>
             </div>
             <div className="hidden lg:flex flex-col gap-0.5 flex-1 min-w-0">
                 <div className="w-full h-3.5 bg-pb-graydark rounded-sm overflow-hidden">
                     <div className="h-full bg-[#A7F205] rounded-sm transition-all" style={{ width: `${wr}%` }} />
                 </div>
-                <span className="text-[10px] font-medium text-white/40 tabular-nums">
+                <span className="text-[10px] font-medium text-white/50 tabular-nums">
                     {wins}W {losses}L
                 </span>
             </div>
@@ -139,7 +139,7 @@ function LeaderboardMobileMeta({
     if (parts.length === 0) return null
 
     return (
-        <div className="flex lg:hidden items-center gap-1.5 pl-[60px] pr-4 pb-2 text-[11px] font-medium text-white/40">
+        <div className="flex lg:hidden items-center gap-1.5 pl-[60px] pr-4 pb-2 text-[11px] font-medium text-white/50">
             <span className="truncate">{parts.join(' · ')}</span>
         </div>
     )

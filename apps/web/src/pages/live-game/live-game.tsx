@@ -79,13 +79,13 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                 <h1 className="text-4xl font-black italic text-white uppercase tracking-tighter leading-tight">
                     Live Game <span className="text-brand-500">Check</span>
                 </h1>
-                <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs">Check if a summoner is currently in game</p>
+                <p className="text-pb-white/50 font-bold uppercase tracking-widest text-xs">Check if a summoner is currently in game</p>
             </div>
 
             <Form validationBehavior="native" onSubmit={onSubmit} className="w-full flex flex-col gap-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                     <TextField isRequired name="game_name" className="flex flex-col gap-2">
-                        <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Game Name</Label>
+                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Game Name</Label>
                         <Input
                             placeholder="Faker"
                             className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
@@ -94,7 +94,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                     </TextField>
 
                     <TextField isRequired name="tag_line" className="flex flex-col gap-2">
-                        <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
+                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20 text-sm font-bold z-10">#</span>
                             <Input
@@ -106,7 +106,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                     </TextField>
 
                     <div className="flex flex-col gap-2">
-                        <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Region</Label>
+                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Region</Label>
                         <AsyncSelect
                             queryKey="live-game-regions"
                             placeholder="Select region"

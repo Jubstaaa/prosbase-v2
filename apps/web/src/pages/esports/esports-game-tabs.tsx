@@ -18,7 +18,7 @@ export function EsportsGameTabs({ selectedId, games, onSelect }: EsportsGameTabs
                         aria-pressed={selectedId === game.id}
                         className={cn(
                             'flex h-10 shrink-0 items-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors',
-                            selectedId === game.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
+                            selectedId === game.id ? 'bg-pb-graylight text-white' : 'text-white/50 hover:text-white',
                             isPending && 'cursor-not-allowed text-white/15 hover:text-white/15',
                         )}
                         onClick={() => onSelect(game.id)}

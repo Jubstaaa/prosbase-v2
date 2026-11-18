@@ -85,7 +85,7 @@ export function EsportsPage() {
                             aria-pressed={activeTab === option.id}
                             className={cn(
                                 'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors lg:flex-none',
-                                activeTab === option.id ? 'bg-pb-graylight text-white' : 'text-white/40 hover:text-white',
+                                activeTab === option.id ? 'bg-pb-graylight text-white' : 'text-white/50 hover:text-white',
                             )}
                             onClick={() => handleTabChange(option.id)}
                         >
@@ -102,7 +102,7 @@ export function EsportsPage() {
             ) : (
                 dayGroups.map((group) => (
                     <section key={group.key} className="flex flex-col gap-2">
-                        <h2 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{group.label}</h2>
+                        <h2 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">{group.label}</h2>
                         <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                             {group.events.map((event) => (
                                 <EsportsMatchRow key={event.matchId} event={event} />

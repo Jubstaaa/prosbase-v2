@@ -119,14 +119,14 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
                 <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-black text-white/40 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
+                <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
             </div>
         )
     }
 
     if (isError || !match) {
         return (
-            <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/40">
+            <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50">
                 {isError ? (error as Error)?.message || emptyMessage : emptyMessage}
             </div>
         )

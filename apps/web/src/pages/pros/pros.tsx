@@ -78,6 +78,8 @@ export function ProsPage() {
                     <button
                         key={r}
                         onClick={() => navigate(role === r ? '/pros' : `/pros/${r}`)}
+                        aria-label={r}
+                        aria-pressed={role === r}
                         className={cn(
                             'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
                             role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',

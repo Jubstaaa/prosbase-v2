@@ -17,7 +17,7 @@ export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
                     <Drawer.Dialog className="bg-main">
                         <Drawer.Header className="flex items-center justify-between">
                             <Logo />
-                            <Drawer.CloseTrigger className="p-2 text-white/40 hover:text-white transition-colors rounded-xl hover:bg-white/5" />
+                            <Drawer.CloseTrigger className="p-2 text-white/50 hover:text-white transition-colors rounded-xl hover:bg-white/5" />
                         </Drawer.Header>
 
                         <Drawer.Body className="flex flex-col gap-1 px-2">

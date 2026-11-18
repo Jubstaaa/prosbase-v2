@@ -45,7 +45,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
         return (
             <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
                 {!showPlayer && <h2 className="text-lg font-bold">Pentakills</h2>}
-                <p className="mt-2 text-sm text-white/40">{emptyMessage}</p>
+                <p className="mt-2 text-sm text-white/50">{emptyMessage}</p>
             </div>
         )
     }
@@ -82,18 +82,18 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     {showPlayer && row.playerSlug ? (
                                         <Link
                                             to={`/player/${row.playerSlug}`}
-                                            className="flex items-center gap-1 text-[11px] text-white/45 hover:text-brand-500 truncate"
+                                            className="flex items-center gap-1 text-[11px] text-white/50 hover:text-brand-500 truncate"
                                         >
                                             <img
                                                 referrerPolicy="no-referrer"
                                                 src={getPlayerImage(row.playerPhoto)}
-                                                alt={row.playerRosterName ?? ''}
+                                                alt=""
                                                 className="w-4 h-4 rounded object-cover bg-[#151515] flex-shrink-0"
                                             />
                                             <span className="truncate">{row.playerRosterName}</span>
                                         </Link>
                                     ) : (
-                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">Pentakill Video</div>
+                                        <div className="text-[11px] text-white/50 uppercase tracking-wide">Pentakill Video</div>
                                     )}
                                 </div>
                             </div>
@@ -120,7 +120,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     loading="lazy"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
+                                <div className="w-full h-full flex items-center justify-center text-sm text-white/50">
                                     Video unavailable
                                 </div>
                             )}

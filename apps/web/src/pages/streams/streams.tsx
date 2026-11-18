@@ -92,7 +92,7 @@ function StreamCard({ stream }: { stream: LiveStream }) {
                             referrerPolicy="no-referrer"
                             src={getPlayerImage(player.photo)}
                             className="w-full h-full object-cover"
-                            alt={player.rosterName ?? ''}
+                            alt=""
                         />
                     </div>
                     <div className="flex flex-col min-w-0">

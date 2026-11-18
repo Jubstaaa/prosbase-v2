@@ -137,7 +137,7 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                         {player.items.slice(0, 7).map((item, index) => (
                                             <img key={`${item}-${index}`} src={itemIcon(item)} alt="" className="h-6 w-6 rounded-md" />
                                         ))}
-                                        <span className="ml-auto text-[11px] font-semibold tabular-nums text-white/40 lg:hidden">
+                                        <span className="ml-auto text-[11px] font-semibold tabular-nums text-white/50 lg:hidden">
                                             {player.cs} CS · {formatNumber(player.gold)}
                                         </span>
                                     </div>
