@@ -34,7 +34,7 @@
         "typescript": "^5.9.3",
         "typescript-eslint": "^8.73.0"
     },
-    "version": "0.1.14",
+    "version": "0.1.15",
     "overrides": {
         "ip-address": "^10.7.6",
         "mysql2": "^3.24.6",

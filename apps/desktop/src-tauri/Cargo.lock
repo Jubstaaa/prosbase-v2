@@ -2625,7 +2625,7 @@ dependencies = [
 
 [[package]]
 name = "prosbase-desktop"
-version = "0.1.14"
+version = "0.1.15"
 dependencies = [
  "core-graphics 0.24.0",
  "reqwest 0.12.28",
