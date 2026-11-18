@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react'
+import { Tooltip } from '@heroui/react'
 import { Check, Radio } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
@@ -308,6 +309,7 @@ export function toSocialUrl(link: string): string | null {
 
 export function SocialIcon({ platform, link, className }: SocialIconProps) {
     const [copied, setCopied] = useState(false)
+    const [isTooltipOpen, setIsTooltipOpen] = useState(false)
     const SocialPlatformIcon = getSocialIcon(platform)
 
     const handleCopy = useCallback(async () => {
@@ -322,17 +324,22 @@ export function SocialIcon({ platform, link, className }: SocialIconProps) {
     const url = toSocialUrl(link)
     const iconClassName = cn('text-white/50 hover:text-brand-500 transition-colors', className)
 
-    if (url) {
-        return (
-            <a href={url} target="_blank" rel="noopener noreferrer" className={iconClassName} title={label}>
-                <SocialPlatformIcon width={16} height={16} />
-            </a>
-        )
-    }
-
     return (
-        <button type="button" onClick={handleCopy} className={cn(iconClassName, 'cursor-pointer')} title={copied ? 'Copied' : `${label}: ${link.trim()} (click to copy)`}>
-            {copied ? <Check width={16} height={16} /> : <SocialPlatformIcon width={16} height={16} />}
-        </button>
+        <Tooltip delay={200} isOpen={isTooltipOpen || copied} onOpenChange={setIsTooltipOpen}>
+            <Tooltip.Trigger>
+                {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={iconClassName}>
+                        <SocialPlatformIcon width={16} height={16} />
+                    </a>
+                ) : (
+                    <button type="button" aria-label={`Copy ${label}: ${link.trim()}`} onClick={handleCopy} className={cn(iconClassName, 'cursor-pointer')}>
+                        {copied ? <Check width={16} height={16} /> : <SocialPlatformIcon width={16} height={16} />}
+                    </button>
+                )}
+            </Tooltip.Trigger>
+            <Tooltip.Content>
+                {url ? label : copied ? 'Copied' : `${label}: ${link.trim()} · click to copy`}
+            </Tooltip.Content>
+        </Tooltip>
     )
 }
