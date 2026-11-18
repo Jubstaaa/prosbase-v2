@@ -1,3 +1,7 @@
+# Pinned so the project keeps its name (and with it the prosbase_default network the
+# preview stack joins, and the volume names) whatever directory compose is run from.
+name: prosbase
+
 services:
     postgres:
         image: postgres:17
@@ -19,6 +23,12 @@ services:
             - '127.0.0.1:5432:5432'
         volumes:
             - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U prosbase -d prosbase']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
 
     mongo:
         image: mongo:8
@@ -33,6 +43,14 @@ services:
             MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
         volumes:
             - mongo_data:/data/db
+        # A bare TCP probe on purpose: mongosh is a Node process of ~100MB and would run
+        # inside this container's 512m limit on every check.
+        healthcheck:
+            test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/27017']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
 
     redis:
         image: redis:7-alpine
@@ -50,6 +68,11 @@ services:
         mem_limit: 256m
         volumes:
             - redis_data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     # Response cache only. LRU so it evicts under load instead of refusing writes;
     # BullMQ and worker data stay on the noeviction instance above.
@@ -67,13 +90,19 @@ services:
             - --appendonly
             - 'no'
         mem_limit: 160m
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     migrate:
         build:
             context: .
             dockerfile: packages/db/Dockerfile
         depends_on:
-            - postgres
+            postgres:
+                condition: service_healthy
         environment:
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
         restart: 'no'
@@ -89,14 +118,15 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
             cache-redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             PORT: 3001
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
@@ -114,7 +144,8 @@ services:
             CORS_ORIGIN: ${CORS_ORIGIN}
             OVERLAY_KEY: ${OVERLAY_KEY}
             SITE_URL: ${SITE_URL}
-            PROFILE_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
+            PROFILE_DISCORD_WEBHOOK_URL: ${PROFILE_DISCORD_WEBHOOK_URL:-${ESPORTS_DISCORD_WEBHOOK_URL:-}}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     worker:
         build:
@@ -127,14 +158,15 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
             cache-redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
@@ -155,12 +187,13 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
@@ -178,14 +211,16 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
             SITE_URL: ${SITE_URL}
             ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     web:
         build:

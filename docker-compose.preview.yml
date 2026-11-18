@@ -19,6 +19,11 @@ services:
             - --appendonly
             - 'no'
         mem_limit: 96m
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     api-preview:
         build:
@@ -27,7 +32,8 @@ services:
         restart: unless-stopped
         mem_limit: 256m
         depends_on:
-            - redis-preview
+            redis-preview:
+                condition: service_healthy
         networks:
             - default
             - production
@@ -42,6 +48,7 @@ services:
             JWT_SECRET: ${JWT_SECRET}
             CORS_ORIGIN: ${SITE_URL}
             SITE_URL: ${SITE_URL}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     esports-worker-preview:
         build:
@@ -51,12 +58,14 @@ services:
         mem_limit: 128m
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
         depends_on:
-            - redis-preview
+            redis-preview:
+                condition: service_healthy
         environment:
             ESPORTS_RECORD: 'false'
             REDIS_URL: redis://redis-preview:6379
             SITE_URL: ${SITE_URL}
             ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     web-preview:
         build:

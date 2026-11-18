@@ -16,17 +16,27 @@ on:
         description: Branch to deploy (deploy only)
         required: false
 
-concurrency:
-  group: preview-environment
-  cancel-in-progress: true
-
+# Concurrency is set per job, not here: `delete` fires for every branch and tag, and a
+# run whose jobs are all skipped must not take a place in the droplet queue.
 jobs:
+  check:
+    if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy')
+    uses: ./.github/workflows/check.yml
+    with:
+      ref: ${{ inputs.branch }}
+
   deploy:
+    needs: check
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'deploy')
     runs-on: ubuntu-latest
+    # Shared with deploy.yml so preview and production builds never overlap on the droplet.
+    # Runs queue instead of cancelling; the script deploys the tip of the branch.
+    concurrency:
+      group: droplet
+      cancel-in-progress: false
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           BRANCH: ${{ inputs.branch || github.ref_name }}
         with:
@@ -34,6 +44,7 @@ jobs:
           username: root
           key: ${{ secrets.DO_SSH_KEY }}
           envs: BRANCH
+          command_timeout: 30m
           script: |
             set -euo pipefail
             cd /opt/prosbase-preview
@@ -55,13 +66,17 @@ jobs:
       (github.event_name == 'delete' && github.event.ref_type == 'branch' && startsWith(github.event.ref, 'preview/')) ||
       (github.event_name == 'workflow_dispatch' && inputs.action == 'teardown')
     runs-on: ubuntu-latest
+    concurrency:
+      group: droplet
+      cancel-in-progress: false
     steps:
       - name: Tear down via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.DO_HOST }}
           username: root
           key: ${{ secrets.DO_SSH_KEY }}
+          command_timeout: 10m
           script: |
             set -euo pipefail
             cd /opt/prosbase-preview

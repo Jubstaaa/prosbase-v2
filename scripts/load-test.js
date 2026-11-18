@@ -1,16 +1,18 @@
 // k6 load test for ad-traffic readiness.
 //
-//   docker run --rm -i -e MODE=edge grafana/k6 run - < scripts/load-test.js
+//   docker run --rm -i -e BASE_URL=https://example.com -e MODE=edge grafana/k6 run - < scripts/load-test.js
 //
 // MODE=edge   (default) real visitor URLs with ad click ids: measures what Cloudflare absorbs.
 // MODE=origin adds a random query param so every API request misses Cloudflare and Redis:
 //             measures what the droplet alone can serve. HTML still hits the edge, since a
 //             Cloudflare rewrite strips query strings from documents. Run it off-peak.
-// BASE_URL, PEAK_VUS and HOLD override the target, peak concurrency and plateau length.
+// BASE_URL is required: the target is never implied, so a bare run cannot hit production.
+// PEAK_VUS and HOLD override the peak concurrency and plateau length.
 import http from 'k6/http'
 import { check, sleep } from 'k6'
 
-const BASE_URL = __ENV.BASE_URL || 'https://prosbase.com'
+const BASE_URL = __ENV.BASE_URL
+if (!BASE_URL) throw new Error('BASE_URL is required, e.g. -e BASE_URL=https://example.com')
 const MODE = __ENV.MODE || 'edge'
 const PEAK_VUS = Number(__ENV.PEAK_VUS || 100)
 const HOLD = __ENV.HOLD || '3m'

@@ -17,10 +17,9 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
 # dotenv environment variable files
 .env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+.env.*
+!.env.example
+!.env.preview.example
 
 # caches
 .eslintcache
@@ -37,7 +36,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .turbo
 
 # generated seo artifacts
-apps/web/public/robots.txt
 apps/web/public/sitemap.xml
 apps/web/public/sitemaps
 

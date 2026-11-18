@@ -4,19 +4,25 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: true
-
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+  check:
+    uses: ./.github/workflows/check.yml
 
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    # One group for every job that works on the droplet (preview.yml uses it too), so two
+    # builds never share its RAM. Never cancel: an interrupted run can stop between the
+    # migration and the container swap. GitHub keeps one queued job per group and a newer
+    # one replaces it; between production runs that is harmless because the script deploys
+    # the tip of main, but a preview job queued behind a running deploy can displace a
+    # queued production deploy, which then has to be re-run.
+    concurrency:
+      group: droplet
+      cancel-in-progress: false
+    steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.DO_HOST }}
           username: root

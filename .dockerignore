@@ -8,3 +8,4 @@ dist
 .env.*
 *.md
 .turbo
+apps/desktop/src-tauri/target
