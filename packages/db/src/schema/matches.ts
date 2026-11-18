@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique, uniqueIndex } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique, uniqueIndex, foreignKey } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 import { summoners } from './summoners.ts'
 
@@ -81,7 +81,7 @@ export const matchInfo = pgTable(
         kda: real('kda'),
         goldPerMinute: real('gold_per_minute'),
         damagePerMinute: real('damage_per_minute'),
-        matchListId: integer('summoners_match_list_id').references(() => matchList.id),
+        matchListId: integer('summoners_match_list_id'),
         // Removing an account detaches its games instead of erasing them: the rows stay as
         // untracked participants, so pentakill, pro-build and champion history survive.
         summonerId: varchar('summoner_id', { length: 100 }).references(() => summoners.id, { onDelete: 'set null' }),
@@ -102,6 +102,14 @@ export const matchInfo = pgTable(
         uniqueIndex('match_info_match_puuid_idx')
             .on(table.matchListId, table.puuid)
             .where(sql`${table.puuid} <> 'BOT'`),
+        // Named explicitly: the generated name is longer than Postgres' 63-character limit, so the
+        // database stores it cut short, push no longer recognises it and drops and re-adds the
+        // key on every deploy, re-validating all 12M rows under a write-blocking lock.
+        foreignKey({
+            name: 'summoners_match_info_summoners_match_list_id_summoners_match_li',
+            columns: [table.matchListId],
+            foreignColumns: [matchList.id],
+        }),
         index('match_info_created_idx').on(table.createdAt),
         index('match_info_penta_idx').on(table.pentaKills),
         index('match_info_match_list_idx').on(table.matchListId),
@@ -130,7 +138,7 @@ export const teamMatchInfo = pgTable(
     {
         id: serial('id').primaryKey(),
         teamId: integer('team_id'),
-        matchListId: integer('summoners_match_list_id').references(() => matchList.id),
+        matchListId: integer('summoners_match_list_id'),
         baronKills: integer('baron_kills'),
         inhibitorKills: integer('inhibitor_kills'),
         towerKills: integer('tower_kills'),
@@ -146,23 +154,38 @@ export const teamMatchInfo = pgTable(
         createdAt: timestamp('created_at').defaultNow(),
         updatedAt: timestamp('updated_at'),
     },
-    (table) => [unique('team_match_unique').on(table.teamId, table.matchListId), index('team_match_list_idx').on(table.matchListId)],
+    (table) => [
+        unique('team_match_unique').on(table.teamId, table.matchListId),
+        index('team_match_list_idx').on(table.matchListId),
+        // Named to match the database; see summoners_match_info.
+        foreignKey({
+            name: 'teams_match_info_summoners_match_list_id_summoners_match_list_i',
+            columns: [table.matchListId],
+            foreignColumns: [matchList.id],
+        }),
+    ],
 )
 
 export const matchListSummoner = pgTable(
     'summoners_match_list_summoner',
     {
         id: serial('id').primaryKey(),
-        matchListId: integer('summoners_match_list_id')
-            .references(() => matchList.id, { onDelete: 'cascade' })
-            .notNull(),
+        matchListId: integer('summoners_match_list_id').notNull(),
         summonerId: varchar('summoner_id', { length: 100 })
             .references(() => summoners.id, { onDelete: 'cascade' })
             .notNull(),
         createdAt: timestamp('created_at').defaultNow().notNull(),
         updatedAt: timestamp('updated_at'),
     },
-    (table) => [unique('match_list_summoner_unique').on(table.matchListId, table.summonerId)],
+    (table) => [
+        unique('match_list_summoner_unique').on(table.matchListId, table.summonerId),
+        // Named to match the database; see summoners_match_info.
+        foreignKey({
+            name: 'summoners_match_list_summoner_summoners_match_list_id_summoners',
+            columns: [table.matchListId],
+            foreignColumns: [matchList.id],
+        }).onDelete('cascade'),
+    ],
 )
 
 export const matchListRelations = relations(matchList, ({ many }) => ({

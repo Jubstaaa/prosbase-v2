@@ -1,5 +1,4 @@
 import { pgTable, serial, varchar, timestamp, index, boolean } from 'drizzle-orm/pg-core'
-import { sql } from 'drizzle-orm'
 
 export const leagues = pgTable(
     'leagues',
@@ -15,7 +14,7 @@ export const leagues = pgTable(
         updatedAt: timestamp('updated_at'),
     },
     (table) => [
-        index('leagues_name_trgm_idx').using('gin', sql`${table.name} gin_trgm_ops`),
-        index('leagues_short_name_trgm_idx').using('gin', sql`${table.shortName} gin_trgm_ops`),
+        index('leagues_name_trgm_idx').using('gin', table.name.op('gin_trgm_ops')),
+        index('leagues_short_name_trgm_idx').using('gin', table.shortName.op('gin_trgm_ops')),
     ],
 )
