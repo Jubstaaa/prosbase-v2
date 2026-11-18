@@ -125,6 +125,12 @@ export const matchInfo = pgTable(
             .on(table.patch, table.gameStartTime)
             .where(sql`penta_kills >= 1`),
         index('match_info_champ_patch_start_idx').on(table.championId, table.patch, table.gameStartTime),
+        // A player's pro builds for a patch. Without it the feed walked every game of the patch
+        // (20k rows, 660 ms on prod) to find one player's 21. Only tracked rows can match, so the
+        // index skips the untracked half of the table. Built CONCURRENTLY on prod before release.
+        index('match_info_summoner_patch_start_idx')
+            .on(table.summonerId, table.patch, table.gameStartTime)
+            .where(sql`summoner_id IS NOT NULL`),
         // Ghost discovery groups unstored participants by puuid over a rolling window. Without
         // this the scan measured 2.3s and tipped into JIT, and it only grows with the table.
         index('match_info_ghost_candidate_idx')
