@@ -16,6 +16,7 @@ import { overlayRoute } from './routes/overlay.ts'
 import { metaRoute } from './routes/meta.ts'
 import { championStatsRoute } from './routes/champion-stats.ts'
 import { esportsRoute } from './routes/esports.ts'
+import { profileRequestsRoute } from './routes/profile-requests.ts'
 
 const app = new Hono()
 const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
@@ -57,6 +58,7 @@ app.route('/api/admin', adminRoute)
 app.route('/api/overlay', overlayRoute)
 app.route('/api/meta', metaRoute)
 app.route('/api/esports', esportsRoute)
+app.route('/api/profile-requests', profileRequestsRoute)
 
 export default {
     port: process.env.PORT ?? 3001,

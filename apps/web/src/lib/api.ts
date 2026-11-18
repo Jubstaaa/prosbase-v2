@@ -85,6 +85,29 @@ interface ManualPlayersParams {
     accounts?: 'with' | 'without'
 }
 
+export type ProfileRequestStatus = 'pending' | 'done' | 'rejected'
+
+export interface ProfileRequestInput {
+    ghostName?: string
+    rosterName: string
+    role?: string
+    discord?: string
+    socialLinks?: string
+    note?: string
+}
+
+export interface ProfileRequest {
+    id: number
+    ghostName: string | null
+    rosterName: string
+    role: string | null
+    discord: string | null
+    socialLinks: string | null
+    note: string | null
+    status: ProfileRequestStatus
+    createdAt: string
+}
+
 export const adminApi = {
     login: (password: string) =>
         fetch(`${API_URL}/admin/login`, {
@@ -291,9 +314,29 @@ export const adminApi = {
             credentials: 'include',
             body: JSON.stringify(data),
         }).then(res => res.json()),
+
+    getProfileRequests: (params: { page?: number; limit?: number; status?: ProfileRequestStatus }) =>
+        fetchJson(`${API_URL}/admin/profile-requests?${toQueryString(params)}`, {
+            credentials: 'include',
+        }) as Promise<{ data: ProfileRequest[]; pagination: { total: number; totalPages: number } }>,
+
+    updateProfileRequestStatus: (id: number, status: ProfileRequestStatus) =>
+        fetchJson(`${API_URL}/admin/profile-requests/${id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ status }),
+        }) as Promise<ProfileRequest>,
 }
 
 export const api = {
+    createProfileRequest: (data: ProfileRequestInput) =>
+        fetchJson(`${API_URL}/profile-requests`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        }) as Promise<{ success: true; id: number }>,
+
     // Pro Players
     players: (params: any) => {
         const q = toQueryString(params)

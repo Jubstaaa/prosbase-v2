@@ -114,6 +114,7 @@ services:
             CORS_ORIGIN: ${CORS_ORIGIN}
             OVERLAY_KEY: ${OVERLAY_KEY}
             SITE_URL: ${SITE_URL}
+            PROFILE_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
 
     worker:
         build:

@@ -7,7 +7,8 @@ import { createToken, getAdminPassword, verifyToken } from '../middleware/auth.t
 import { adminAuth } from '../middleware/auth.ts'
 import { invalidatePattern } from '../middleware/cache.ts'
 import { db } from '@prosbase/db'
-import { summoners, players, teams, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { summoners, players, teams, matchInfo, playerPentakillVideos, playerNationalities, playerSocialLinks, seasons, splits, splitRegionWindows, profileRequests, PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
+import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray, exists, not } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
@@ -1113,6 +1114,60 @@ adminRoute.patch('/split-region-windows/:id', adminAuth, async (c) => {
         .returning()
 
     if (!updated) return c.json({ error: 'Window not found' }, 404)
+
+    return c.json(updated)
+})
+
+function isProfileRequestStatus(value: unknown): value is ProfileRequestStatus {
+    return PROFILE_REQUEST_STATUSES.includes(value as ProfileRequestStatus)
+}
+
+adminRoute.get('/profile-requests', adminAuth, async (c) => {
+    const page = safeParseInt(c.req.query('page'), 1)
+    const limit = Math.min(200, safeParseInt(c.req.query('limit'), 50))
+    const offset = (page - 1) * limit
+    const status = c.req.query('status')
+    const whereClause = isProfileRequestStatus(status) ? eq(profileRequests.status, status) : undefined
+
+    const [rows, [countRow]] = await Promise.all([
+        db
+            .select()
+            .from(profileRequests)
+            .where(whereClause)
+            .orderBy(desc(profileRequests.createdAt))
+            .limit(limit)
+            .offset(offset),
+        db
+            .select({ total: sql<number>`count(*)` })
+            .from(profileRequests)
+            .where(whereClause),
+    ])
+
+    const total = Number(countRow?.total ?? 0)
+
+    return c.json({
+        data: rows,
+        pagination: {
+            page,
+            limit,
+            total,
+            totalPages: Math.ceil(total / limit),
+        },
+    })
+})
+
+adminRoute.patch('/profile-requests/:id', adminAuth, async (c) => {
+    const id = safeParseInt(c.req.param('id'), 0)
+    const body = await parseJsonBody<{ status?: unknown }>(c)
+    if (!isProfileRequestStatus(body?.status)) return c.json({ error: 'Invalid status' }, 400)
+
+    const [updated] = await db
+        .update(profileRequests)
+        .set({ status: body.status })
+        .where(eq(profileRequests.id, id))
+        .returning()
+
+    if (!updated) return c.json({ error: 'Profile request not found' }, 404)
 
     return c.json(updated)
 })

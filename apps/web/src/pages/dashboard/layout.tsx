@@ -22,6 +22,7 @@ export function DashboardLayout() {
         { to: '/dashboard/seasons', label: 'Seasons' },
         { to: '/dashboard/pentakills', label: 'Pentakills' },
         { to: '/dashboard/pentakill-videos', label: 'Pentakill Videos' },
+        { to: '/dashboard/profile-requests', label: 'Profile Requests' },
     ]
 
     return (

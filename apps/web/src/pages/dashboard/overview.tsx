@@ -8,6 +8,7 @@ const cards = [
     { to: '/dashboard/seasons', title: 'Seasons', desc: 'Manage seasons, splits, current split, and archive windows' },
     { to: '/dashboard/pentakills', title: 'Pentakills', desc: 'View matches with pentakills' },
     { to: '/dashboard/pentakill-videos', title: 'Pentakill Videos', desc: 'Manage YouTube highlight entries for players' },
+    { to: '/dashboard/profile-requests', title: 'Profile Requests', desc: 'Review player profiles submitted by the community' },
 ]
 
 export function DashboardOverviewPage() {
