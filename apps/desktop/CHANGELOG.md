@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.15](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.14...desktop-v0.1.15) (2026-11-18)
+
+### Bug Fixes
+
+* **desktop:** send the scoreboard key only when the League window is in the foreground, and report a key that could not be sent ([80be4cb](https://github.com/Jubstaaa/prosbase-v2/commit/80be4cbde3b66280dc707e1d519237c3afa8e263))
+* **desktop:** Stop ends a Twitch connection that is still reconnecting and cancels a spectate in progress ([80be4cb](https://github.com/Jubstaaa/prosbase-v2/commit/80be4cbde3b66280dc707e1d519237c3afa8e263))
+* **desktop:** an expired session logs out once and keeps settings changed since Start ([80be4cb](https://github.com/Jubstaaa/prosbase-v2/commit/80be4cbde3b66280dc707e1d519237c3afa8e263))
+* **desktop:** a failed live-game check keeps spectating instead of ending the game; login errors other than a wrong password say so ([80be4cb](https://github.com/Jubstaaa/prosbase-v2/commit/80be4cbde3b66280dc707e1d519237c3afa8e263))
+* **deps:** patch desktop rust security advisories ([f4514c9](https://github.com/Jubstaaa/prosbase-v2/commit/f4514c9000038a835f1f4499b11ff0a0075670b0))
+* **deps:** patch desktop rustls and rand advisories ([c6c4c11](https://github.com/Jubstaaa/prosbase-v2/commit/c6c4c1105d5c08be0736949e5b9f5104a9038be1))
+
 ## [0.1.14](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.13...desktop-v0.1.14) (2026-08-04)
 
 ### Bug Fixes
