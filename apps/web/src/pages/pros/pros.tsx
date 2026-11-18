@@ -11,6 +11,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
+import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
@@ -33,13 +34,15 @@ export function ProsPage() {
     const role = roleParam ? roleParam.toLowerCase() : null
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
+    const [womenOnly, setWomenOnly] = useState(false)
 
     const filters = useMemo(() => {
         const f: Record<string, any> = {}
         if (role) f.role = role
         if (debouncedSearch) f.search = debouncedSearch
+        if (womenOnly) f.women = 'true'
         return f
-    }, [role, debouncedSearch])
+    }, [role, debouncedSearch, womenOnly])
 
     const {
         data,
@@ -91,6 +94,7 @@ export function ProsPage() {
                     </button>
                 ))}
             </div>
+            <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly(prev => !prev)} />
         </>
     )
 

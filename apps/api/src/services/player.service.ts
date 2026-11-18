@@ -645,6 +645,9 @@ export async function getPlayers(filters: any) {
     if (filters.search) {
         conditions.push(playerFilter(String(filters.search)))
     }
+    if (filters.women) {
+        conditions.push(eq(players.womenLeague, true))
+    }
     if (cursor) {
         const keyset = or(
             lt(players.peakLp, cursor.value),

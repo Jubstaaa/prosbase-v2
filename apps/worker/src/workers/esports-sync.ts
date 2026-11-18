@@ -1,5 +1,5 @@
 import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
-import { eq, sql } from 'drizzle-orm'
+import { and, eq, inArray, isNull, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
 
 const WIKI_BASE = 'https://lol.fandom.com'
@@ -396,6 +396,17 @@ export function buildSocialLink(raw: unknown, prefix?: string): string | null {
     return prefix ? `${prefix}${value}` : value
 }
 
+// Leaguepedia has no women's flag, so lolpros' "League for Women & Marginalized Gender"
+// is rebuilt from the women-only circuits. Mixed events (Game'Her, CatGirls League) are left out.
+const WOMEN_LEAGUES = [
+    'League of Legends Game Changers', 'LCS Game Changers', 'Nova Series', 'League Impact Series',
+    'Equal Esports Cup', 'Equal Esports Festival', 'Coupe des Étoiles', 'Storm Takeover', 'PATHFINDERS',
+    'Liga Valkyria', 'DoomFire Valkyria', 'Red DoomFire Valkyria', 'GIRLGAMER Challenge',
+    'GIRLGAMER Esports Festival', 'Female Legends', 'Female Esports League Elite', "Women's Esports League",
+    'La Coupe Féminine', 'Super Girl Gamer Pro', 'Girls Power Championship', 'LOL Ladies Battle',
+    'HKXP Female Invitational', "Iron Forum Ladies' Night", 'LongZhu Gaming Queen Invitational',
+]
+
 const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
@@ -743,6 +754,28 @@ export async function runPlayerSync() {
 
     logUnresolvedTeams('Sync:Players', unresolvedTeams)
     console.log(`[Sync:Players] ${processed} players synced`)
+
+    await flagWomenLeaguePlayers()
+}
+
+// Only fills players nobody has decided on yet, so a dashboard override survives every sync.
+async function flagWomenLeaguePlayers() {
+    const rows = await cargoExportAll(
+        'TournamentPlayers,Tournaments,PlayerRedirects,Players',
+        'Players._pageID=pageId,TournamentPlayers.Role=Role',
+        `Tournaments.League IN (${WOMEN_LEAGUES.map((league) => JSON.stringify(league)).join(',')})`,
+        'TournamentPlayers.OverviewPage=Tournaments.OverviewPage,TournamentPlayers.Link=PlayerRedirects.AllName,PlayerRedirects.OverviewPage=Players.OverviewPage',
+    )
+    const playerIds = [...new Set(rows
+        .filter((row) => row.pageId && row.Role && !String(row.Role).includes('Coach'))
+        .map((row) => Number(row.pageId)))]
+    if (playerIds.length === 0) return
+
+    const flagged = await db.update(players)
+        .set({ womenLeague: true })
+        .where(and(inArray(players.id, playerIds), isNull(players.womenLeague)))
+        .returning({ id: players.id })
+    console.log(`[Sync:Players] ${playerIds.length} women's league players, ${flagged.length} newly flagged`)
 }
 
 export async function runEsportsSync() {

@@ -10,6 +10,7 @@ playersRoute.get('/', cache(120), async (c) => {
     const result = await getPlayers({
         search: c.req.query('search'),
         role: c.req.query('role'),
+        women: c.req.query('women') === 'true',
         cursor: c.req.query('cursor'),
         limit,
     })

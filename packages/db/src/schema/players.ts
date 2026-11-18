@@ -15,6 +15,7 @@ export const players = pgTable('players', {
     photo: varchar('photo', { length: 512 }),
     isRetired: boolean('is_retired').default(false).notNull(),
     peakLp: integer('peak_lp').default(0).notNull(),
+    womenLeague: boolean('women_league'),
     createdAt: timestamp('created_at').defaultNow().notNull(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [

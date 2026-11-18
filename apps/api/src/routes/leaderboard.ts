@@ -16,6 +16,7 @@ leaderboard.get('/', cache(120, queryKey('leaderboard')), async (c) => {
         leagueIds: parseArrayParam(c.req.query('league')),
         countryCodes: parseStringArrayParam(c.req.query('country')),
         teamIds: parseArrayParam(c.req.query('team')),
+        women: c.req.query('women') === 'true',
         version: c.req.query('version'),
         limit,
         offset,
