@@ -5,9 +5,10 @@
     "main": "./src/index.ts",
     "types": "./src/index.ts",
     "scripts": {
-        "type-check": "tsc --noEmit"
+        "type-check": "tsc --noEmit",
+        "lint": "eslint ."
     },
     "dependencies": {
-        "mongodb": "^7.1.0"
+        "mongodb": "^7.9.0"
     }
 }

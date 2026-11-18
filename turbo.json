@@ -3,17 +3,27 @@
     "tasks": {
         "build": {
             "dependsOn": ["^build"],
-            "outputs": ["dist/**"]
+            "env": ["DATABASE_URL", "SITE_URL", "TAURI_DEBUG"],
+            "outputs": ["dist/**", "public/sitemap.xml", "public/sitemaps/**"]
         },
         "dev": {
             "cache": false,
             "persistent": true
         },
         "lint": {
-            "dependsOn": ["^build"]
+            "dependsOn": ["^lint"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs", "$TURBO_ROOT$/tsconfig.json"]
+        },
+        "//#lint:root": {
+            "inputs": ["scripts/**", "eslint.config.mjs"]
         },
         "type-check": {
-            "dependsOn": ["^build"]
+            "dependsOn": ["^type-check"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
+        },
+        "test": {
+            "dependsOn": ["^test"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bunfig.toml", "$TURBO_ROOT$/tsconfig.json"]
         }
     }
 }

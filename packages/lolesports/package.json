@@ -6,7 +6,8 @@
     "types": "./src/index.ts",
     "scripts": {
         "type-check": "tsc --noEmit",
-        "test": "bun test"
+        "test": "bun test",
+        "lint": "eslint ."
     },
     "dependencies": {
         "@prosbase/types": "workspace:*",

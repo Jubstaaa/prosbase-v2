@@ -1,0 +1,12 @@
+# Prettier also honours .gitignore (dist, node_modules, .turbo, generated sitemaps, drizzle output, tauri target).
+bun.lock
+.claude
+.full-review
+.full-stack-feature
+.security-hardening
+.superpowers
+.playwright-mcp
+apps/desktop/src-tauri
+apps/desktop/CHANGELOG.md
+apps/web/public
+**/fixtures/*.json
