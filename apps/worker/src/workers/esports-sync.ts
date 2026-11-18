@@ -758,17 +758,51 @@ export async function runPlayerSync() {
     await flagWomenLeaguePlayers()
 }
 
-// Only fills players nobody has decided on yet, so a dashboard override survives every sync.
-async function flagWomenLeaguePlayers() {
-    const rows = await cargoExportAll(
+const PLAYER_TOURNAMENT_JOIN = 'TournamentPlayers.OverviewPage=Tournaments.OverviewPage,TournamentPlayers.Link=PlayerRedirects.AllName,PlayerRedirects.OverviewPage=Players.OverviewPage'
+const WOMEN_LEAGUE_ID_CHUNK = 100
+// One women's event among this many tournaments reads as a stand-in or a wiki slip
+// (Dragoon: 1 of 91), not a women's league player.
+const SINGLE_WOMEN_EVENT_MAX_TOURNAMENTS = 14
+
+function countPlayingTournaments(rows: any[]) {
+    const tournaments = new Map<number, Set<string>>()
+    for (const row of rows) {
+        if (!row.pageId || !row.Role || String(row.Role).includes('Coach')) continue
+        const id = Number(row.pageId)
+        tournaments.set(id, (tournaments.get(id) ?? new Set()).add(row.Tournament))
+    }
+    return new Map([...tournaments].map(([id, pages]) => [id, pages.size]))
+}
+
+export async function findWomenLeaguePlayerIds() {
+    const womenCounts = countPlayingTournaments(await cargoExportAll(
         'TournamentPlayers,Tournaments,PlayerRedirects,Players',
-        'Players._pageID=pageId,TournamentPlayers.Role=Role',
+        'Players._pageID=pageId,TournamentPlayers.Role=Role,TournamentPlayers.OverviewPage=Tournament',
         `Tournaments.League IN (${WOMEN_LEAGUES.map((league) => JSON.stringify(league)).join(',')})`,
-        'TournamentPlayers.OverviewPage=Tournaments.OverviewPage,TournamentPlayers.Link=PlayerRedirects.AllName,PlayerRedirects.OverviewPage=Players.OverviewPage',
-    )
-    const playerIds = [...new Set(rows
-        .filter((row) => row.pageId && row.Role && !String(row.Role).includes('Coach'))
-        .map((row) => Number(row.pageId)))]
+        PLAYER_TOURNAMENT_JOIN,
+    ))
+
+    const singleEventIds = [...womenCounts].filter(([, count]) => count === 1).map(([id]) => id)
+    const totalCounts = new Map<number, number>()
+    for (let index = 0; index < singleEventIds.length; index += WOMEN_LEAGUE_ID_CHUNK) {
+        const chunk = singleEventIds.slice(index, index + WOMEN_LEAGUE_ID_CHUNK)
+        const counts = countPlayingTournaments(await cargoExportAll(
+            'TournamentPlayers,Tournaments,PlayerRedirects,Players',
+            'Players._pageID=pageId,TournamentPlayers.Role=Role,TournamentPlayers.OverviewPage=Tournament',
+            `Players._pageID IN (${chunk.join(',')})`,
+            PLAYER_TOURNAMENT_JOIN,
+        ))
+        for (const [id, count] of counts) totalCounts.set(id, count)
+    }
+
+    return [...womenCounts]
+        .filter(([id, count]) => count >= 2 || (totalCounts.get(id) ?? 1) <= SINGLE_WOMEN_EVENT_MAX_TOURNAMENTS)
+        .map(([id]) => id)
+}
+
+// Only fills players nobody has decided on yet, so a dashboard override survives every sync.
+export async function flagWomenLeaguePlayers() {
+    const playerIds = await findWomenLeaguePlayerIds()
     if (playerIds.length === 0) return
 
     const flagged = await db.update(players)
