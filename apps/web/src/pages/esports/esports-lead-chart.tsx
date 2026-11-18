@@ -130,7 +130,7 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                     {bottomLabel}
                 </span>
             </div>
-            <div className="relative h-4 text-[11px] font-semibold text-white/30">
+            <div className="relative h-4 text-[11px] font-semibold text-white/50">
                 {chart.ticks.map((minute) => (
                     <span
                         key={minute}

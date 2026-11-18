@@ -106,7 +106,7 @@ export function HomePage() {
             <HomeSection icon="streams" title="Live Now" viewAllTo="/streams">
                 {isLoadingStreams && <SectionSkeleton rows={2} />}
                 {!isLoadingStreams && liveStreams.length === 0 && (
-                    <p className="text-xs text-white/30">No pro players are streaming right now.</p>
+                    <p className="text-xs text-white/50">No pro players are streaming right now.</p>
                 )}
                 {liveStreams.length > 0 && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">

@@ -96,7 +96,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                     <TextField isRequired name="tag_line" className="flex flex-col gap-2">
                         <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
                         <div className="relative">
-                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20 text-sm font-bold z-10">#</span>
+                            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50 text-sm font-bold z-10">#</span>
                             <Input
                                 placeholder="KR1"
                                 className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full"

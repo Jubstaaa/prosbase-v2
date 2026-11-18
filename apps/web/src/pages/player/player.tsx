@@ -134,7 +134,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
 
                 <div className="flex flex-col justify-between gap-6 min-w-0">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-white/35">
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-white/50">
                             <span>League of Legends</span>
                             <span className="text-brand-500">{player.role}</span>
                         </div>
@@ -212,7 +212,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
 function InfoCard({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded-2xl border border-white/5 bg-pb-graydark/70 px-4 py-4">
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/35">{label}</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">{label}</div>
             <div className="mt-2 text-sm font-semibold text-white/90 leading-snug">{value}</div>
         </div>
     )

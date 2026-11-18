@@ -34,7 +34,7 @@ export function HomeHero({ onOpenSearch }: HomeHeroProps) {
                     <Icon type="search" className="h-5 w-5" />
                 </span>
                 <span className="flex-1 text-sm text-white/50">Search a player, team, league or champion</span>
-                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-white/30 sm:block">⌘K</kbd>
+                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-white/50 sm:block">⌘K</kbd>
             </button>
 
             <div className="flex flex-wrap items-center gap-2">

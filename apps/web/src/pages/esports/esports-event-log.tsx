@@ -80,7 +80,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                                         </span>
                                     )}
                                     <Players players={event.killers ?? []} className={SIDE_TEXT[event.side]} />
-                                    <span className="text-white/30">⚔️</span>
+                                    <span className="text-white/50">⚔️</span>
                                     <Players players={event.victims} className={SIDE_TEXT[otherSide]} />
                                 </span>
                             ) : (

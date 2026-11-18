@@ -147,7 +147,7 @@ export function ProsPage() {
                                             <span className="text-xs text-white/60 truncate min-w-0">{player.team.name}</span>
                                         </>
                                     ) : (
-                                        <span className="text-xs text-white/25">Free Agent</span>
+                                        <span className="text-xs text-white/50">Free Agent</span>
                                     )}
                                 </div>
                             </div>

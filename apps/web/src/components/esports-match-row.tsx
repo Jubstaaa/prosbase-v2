@@ -27,11 +27,11 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                         Live
                     </span>
                 ) : (
-                    <span className={cn(isDone ? 'text-white/30' : 'text-white/70')}>
+                    <span className={cn(isDone ? 'text-white/50' : 'text-white/70')}>
                         {isDone ? 'Final' : kickoffTime(event.startTime)}
                     </span>
                 )}
-                <span className="text-white/25">
+                <span className="text-white/50">
                     {showDate && !isLive ? `${kickoffDay(event.startTime)} · ` : ''}Bo{event.bestOf}
                 </span>
             </div>
@@ -44,12 +44,12 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                             <EsportsTeamLabel showName team={team} className={cn(isLoser && 'opacity-40')} />
                             <span className="flex shrink-0 items-center gap-3 tabular-nums">
                                 {team.record && !hideScores && (
-                                    <span className="hidden text-[11px] font-semibold text-white/30 sm:inline">
+                                    <span className="hidden text-[11px] font-semibold text-white/50 sm:inline">
                                         {team.record.wins}–{team.record.losses}
                                     </span>
                                 )}
                                 {event.state !== 'unstarted' && (
-                                    <span className={cn('w-3 text-right text-sm font-black', isLoser ? 'text-white/30' : 'text-white')}>
+                                    <span className={cn('w-3 text-right text-sm font-black', isLoser ? 'text-white/50' : 'text-white')}>
                                         {hideScores ? '•' : team.gameWins}
                                     </span>
                                 )}
@@ -67,7 +67,7 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                         )}
                         {event.league.name}
                     </span>
-                    {event.blockName && <span className="truncate text-[11px] text-white/30">{event.blockName}</span>}
+                    {event.blockName && <span className="truncate text-[11px] text-white/50">{event.blockName}</span>}
                 </div>
             )}
         </Link>

@@ -90,7 +90,7 @@ export function EsportsPage() {
                             onClick={() => handleTabChange(option.id)}
                         >
                             {option.label}
-                            <span className="text-xs tabular-nums text-white/30">{filtered[option.id].length}</span>
+                            <span className="text-xs tabular-nums text-white/50">{filtered[option.id].length}</span>
                         </button>
                     ))}
                 </div>

@@ -69,7 +69,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                     ) : (
                         <span className="text-3xl font-black tabular-nums lg:text-5xl">
                             {home?.gameWins ?? 0}
-                            <span className="px-2 text-white/20">:</span>
+                            <span className="px-2 text-white/50">:</span>
                             {away?.gameWins ?? 0}
                         </span>
                     )}
@@ -87,7 +87,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                 <HeaderTeam isLoser={showOutcome && away?.outcome === 'loss'} align="right" team={away} />
             </div>
 
-            {match.startTime && <p className="mt-5 text-center text-xs text-white/30">{kickoffDateTime(match.startTime)}</p>}
+            {match.startTime && <p className="mt-5 text-center text-xs text-white/50">{kickoffDateTime(match.startTime)}</p>}
         </div>
     )
 }

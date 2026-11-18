@@ -118,15 +118,15 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
 
                 <div className="flex items-center gap-0.5 text-sm font-bold flex-shrink-0 tabular-nums">
                     <span>{build.kills}</span>
-                    <span className="text-white/25">/</span>
+                    <span className="text-white/50">/</span>
                     <span className="text-pb-red">{build.deaths}</span>
-                    <span className="text-white/25">/</span>
+                    <span className="text-white/50">/</span>
                     <span>{build.assists}</span>
                 </div>
 
                 <div className="hidden md:flex flex-col items-center flex-shrink-0 w-[36px]">
                     <span className="text-xs font-bold tabular-nums">{totalCS}</span>
-                    <span className="text-[9px] text-white/35">CS</span>
+                    <span className="text-[9px] text-white/50">CS</span>
                 </div>
 
                 <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
@@ -170,11 +170,11 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
                     <span className="hidden md:inline text-[10px] font-bold text-brand-500">{build.region}</span>
                     {build.gameDurationMinutes != null && (
-                        <span className="hidden sm:inline text-[10px] text-white/30 tabular-nums">
+                        <span className="hidden sm:inline text-[10px] text-white/50 tabular-nums">
                             {formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}
                         </span>
                     )}
-                    <span className="text-[10px] text-white/30">
+                    <span className="text-[10px] text-white/50">
                         {timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}
                     </span>
                     <Icon type="arrow-bottom" className={cn('w-3 h-3 text-white/30 transition-transform', isExpanded && 'rotate-180')} />
