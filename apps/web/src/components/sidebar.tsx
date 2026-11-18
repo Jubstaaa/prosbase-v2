@@ -1,25 +1,10 @@
 import { Logo } from './logo.tsx'
-import { MenuItem } from './menu-item.tsx'
+import { MenuList } from './menu-list.tsx'
 import { Icon } from './icons.tsx'
 
 interface SidebarProps {
     onOpenSearch: () => void
 }
-
-export const MENUS = [
-    { text: 'Home', to: '/', icon: 'world' },
-    { text: 'Leaderboards', to: '/leaderboards', icon: 'leaderboard' },
-    { text: 'Esports', to: '/esports', icon: 'leagues', badge: 'EsportsLive' },
-    { text: 'Probuilds', to: '/probuilds', icon: 'probuilds' },
-    { text: 'Pentakills', to: '/pentakills', icon: 'baron' },
-    { text: 'Champions', to: '/champions', icon: 'champions' },
-    { text: 'Streams', to: '/streams', icon: 'streams', badge: 'Live' },
-    { text: 'Pros', to: '/pros', icon: 'pros' },
-    { text: 'Teams', to: '/teams', icon: 'teams' },
-    { text: 'Leagues', to: '/leagues', icon: 'leagues' },
-    { text: 'Ghost Players', to: '/ghosts', icon: 'ghosts' },
-    { text: 'Live Game', to: '/live', icon: 'streams', badge: 'Live' },
-]
 
 export function Sidebar({ onOpenSearch }: SidebarProps) {
     return (
@@ -28,9 +13,7 @@ export function Sidebar({ onOpenSearch }: SidebarProps) {
 
             <div className="flex flex-col gap-8">
                 <div className="flex flex-col gap-1">
-                    {MENUS.map((menu, i) => (
-                        <MenuItem key={i} {...menu} />
-                    ))}
+                    <MenuList />
                 </div>
 
                 <button

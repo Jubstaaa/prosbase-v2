@@ -230,7 +230,7 @@ export function ProbuildsFeed({
                 <select
                     value={filters.region ?? ''}
                     onChange={(e) => handleFilterChange('region', e.target.value)}
-                    className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer ml-auto"
+                    className="lg:hidden w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
                 >
                     <option value="">All Regions</option>
                     {[...SUMMONER_REGIONS].map((region) => (

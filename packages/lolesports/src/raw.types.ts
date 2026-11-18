@@ -23,6 +23,10 @@ export interface RawLeague {
     image?: string
 }
 
+export interface RawLeaguesResponse {
+    data?: { leagues?: RawLeague[] }
+}
+
 export interface RawScheduleEvent {
     startTime?: string
     state?: string

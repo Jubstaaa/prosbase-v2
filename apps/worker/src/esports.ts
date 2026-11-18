@@ -9,6 +9,7 @@ import {
     buildSchedule,
     fetchEventDetails,
     fetchLatestWindow,
+    fetchLeagues,
     fetchLive,
     fetchSchedule,
     fetchTournaments,
@@ -112,7 +113,12 @@ async function pollSchedule() {
         return
     }
 
-    const built = buildSchedule([first.data, newer?.status === 'ok' ? newer.data : null, live.data])
+    const leagueList = await fetchLeagues()
+    const built = buildSchedule(
+        [first.data, newer?.status === 'ok' ? newer.data : null, live.data],
+        new Date(),
+        leagueList.status === 'ok' ? leagueList.data.data?.leagues ?? [] : [],
+    )
     const liveGames = await findLiveGames(built)
     const schedule = withFeedLive(built, liveGames)
     await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)

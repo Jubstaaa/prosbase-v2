@@ -2,6 +2,7 @@ import { livestats, persisted } from './client.ts'
 import type {
     RawDetails,
     RawEventDetailsResponse,
+    RawLeaguesResponse,
     RawScheduleResponse,
     RawStandingsResponse,
     RawTournamentsResponse,
@@ -10,6 +11,10 @@ import type {
 
 export function fetchSchedule(leagueIds: string[], pageToken?: string) {
     return persisted<RawScheduleResponse>('getSchedule', { leagueId: leagueIds.join(','), pageToken })
+}
+
+export function fetchLeagues() {
+    return persisted<RawLeaguesResponse>('getLeagues')
 }
 
 export function fetchLive() {

@@ -130,7 +130,7 @@ export function LeaderboardPage() {
                 ))}
             </div>
 
-            <div className="flex w-full items-center gap-2.5">
+            <div className="flex w-full flex-wrap items-center gap-2.5">
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
                     {ROLES.map((role) => (
                         <button
@@ -150,7 +150,7 @@ export function LeaderboardPage() {
                     <button
                         onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
                         className={cn(
-                            'px-4 h-10 text-sm font-semibold transition-all',
+                            'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
                             hasTeam === 'true' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover'
                         )}
                     >
@@ -159,7 +159,7 @@ export function LeaderboardPage() {
                     <button
                         onClick={() => setHasTeam(hasTeam === 'false' ? null : 'false')}
                         className={cn(
-                            'px-4 h-10 text-sm font-semibold transition-all',
+                            'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
                             hasTeam === 'false' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover'
                         )}
                     >
@@ -175,7 +175,7 @@ export function LeaderboardPage() {
                         if (value && !Array.isArray(value)) navigate(`/player/${value}`)
                     }}
                     startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
-                    className="flex-1 min-w-0"
+                    className="flex-1 min-w-0 basis-full sm:basis-0"
                     loadOptions={async ({ search, limit }) => {
                         const result = await api.players({ search, limit })
                         return {
