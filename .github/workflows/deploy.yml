@@ -21,6 +21,9 @@ jobs:
           host: ${{ secrets.DO_HOST }}
           username: root
           key: ${{ secrets.DO_SSH_KEY }}
+          # Builds on the 2GB droplet can approach the 10m default; a timeout during the
+          # container swap leaves the site down, so give the whole script room.
+          command_timeout: 30m
           script: |
             set -euo pipefail
             cd /opt/prosbase
