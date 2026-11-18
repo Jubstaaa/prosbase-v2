@@ -125,8 +125,9 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
                 <div className="rounded-[28px] overflow-hidden bg-pb-graydark border border-white/5 h-[260px] lg:h-[300px]">
                     <img
                         referrerPolicy="no-referrer"
-                        src={getPlayerImage(player.photo)}
+                        src={getPlayerImage(player.photo, 640)}
                         alt={player.rosterName ?? ''}
+                        fetchPriority="high"
                         className="w-full h-full object-cover object-top"
                     />
                 </div>
