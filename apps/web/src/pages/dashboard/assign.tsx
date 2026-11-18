@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect } from 'react'
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
-import { Check, Plus } from 'lucide-react'
+import { Check, Download, Plus } from 'lucide-react'
+import { SUMMONER_REGIONS } from '@prosbase/types'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
@@ -79,13 +80,15 @@ export function DashboardAssignPage() {
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
     const [page, setPage] = useState(1)
+    const [regionFilter, setRegionFilter] = useState('')
 
     const { data, isLoading, refetch } = useQuery({
-        queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned],
+        queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
         queryFn: () => adminApi.getSummoners({
             page,
             limit: 20,
             unassigned: showUnassigned,
+            region: regionFilter || undefined,
             search: debouncedSearchSummoner || undefined,
         }),
         placeholderData: keepPreviousData,
@@ -97,7 +100,7 @@ export function DashboardAssignPage() {
 
     useEffect(() => {
         setPage(1)
-    }, [debouncedSearchSummoner, showUnassigned])
+    }, [debouncedSearchSummoner, showUnassigned, regionFilter])
 
     const closeAssignModal = useCallback(() => {
         setSelectedSummoner(null)
@@ -228,6 +231,26 @@ export function DashboardAssignPage() {
                             </span>
                             Unassigned only
                         </button>
+
+                        <select
+                            aria-label="Server"
+                            className={`${dashboardInputClass} md:w-44`}
+                            value={regionFilter}
+                            onChange={(e) => setRegionFilter(e.target.value)}
+                        >
+                            <option value="">All servers</option>
+                            {SUMMONER_REGIONS.map((entry) => (
+                                <option key={entry.code} value={entry.code}>{entry.code} · {entry.name}</option>
+                            ))}
+                        </select>
+
+                        <a
+                            href={adminApi.exportSummonersUrl({ unassigned: showUnassigned || undefined, region: regionFilter || undefined, search: debouncedSearchSummoner || undefined })}
+                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                        >
+                            <Download className="h-4 w-4" />
+                            Excel
+                        </a>
 
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
