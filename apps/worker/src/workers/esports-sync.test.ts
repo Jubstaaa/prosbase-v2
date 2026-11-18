@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
+import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -171,5 +171,17 @@ describe('assignPlayerSlugs', () => {
         const slugs = assignPlayerSlugs([row(7, 'NeedyHenry'), row(8, 'Gosu')], new Map([[-1, 'needyhenry'], [-2, 'Gosu']]))
         expect(slugs.get(7)).toBe('needyhenry-1')
         expect(slugs.get(8)).toBe('gosu-1')
+    })
+})
+
+describe('wikiImageUrl', () => {
+    // Regression: Herdyn's infobox image is written "esubaherdyn.jpg", but the file is
+    // stored as "Esubaherdyn.jpg", so the lowercase hash path returned 404.
+    test('capitalises the first letter like MediaWiki does', () => {
+        expect(wikiImageUrl('esubaherdyn.jpg')).toEndWith('/b/b5/Esubaherdyn.jpg')
+    })
+
+    test('keeps already-capitalised names and replaces spaces', () => {
+        expect(wikiImageUrl('T1 Faker 2026 LCK Cup.png')).toContain('/T1_Faker_2026_LCK_Cup.png')
     })
 })
