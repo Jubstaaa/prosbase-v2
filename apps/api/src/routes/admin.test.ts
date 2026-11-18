@@ -38,10 +38,12 @@ afterEach(() => {
 describe('admin auth', () => {
     test('every route except login, logout and me answers 401 without a token', async () => {
         const open = new Set(['POST /login', 'POST /logout', 'GET /me'])
-        const guarded = new Set(adminRoute.routes
-            .filter((route) => route.method !== 'ALL')
-            .map((route) => `${route.method} ${route.path}`)
-            .filter((id) => !open.has(id)))
+        const guarded = new Set(
+            adminRoute.routes
+                .filter((route) => route.method !== 'ALL')
+                .map((route) => `${route.method} ${route.path}`)
+                .filter((id) => !open.has(id)),
+        )
 
         expect(guarded.size).toBeGreaterThanOrEqual(30)
         for (const id of guarded) {
@@ -73,7 +75,8 @@ describe('admin auth', () => {
     // the origin directly can set, so every guess got a fresh bucket.
     test('rotating CF-Connecting-IP does not buy more attempts', async () => {
         const statuses = []
-        for (let attempt = 0; attempt <= SHARED_FAILED_LOGINS; attempt++) statuses.push((await login(`guess-${attempt}`, `203.0.${Math.floor(attempt / 200)}.${attempt % 200}`)).status)
+        for (let attempt = 0; attempt <= SHARED_FAILED_LOGINS; attempt++)
+            statuses.push((await login(`guess-${attempt}`, `203.0.${Math.floor(attempt / 200)}.${attempt % 200}`)).status)
 
         expect(statuses.slice(0, SHARED_FAILED_LOGINS)).toEqual(Array(SHARED_FAILED_LOGINS).fill(401))
         expect(statuses[SHARED_FAILED_LOGINS]).toBe(429)
@@ -84,6 +87,21 @@ describe('admin auth', () => {
         for (let attempt = 0; attempt < SHARED_FAILED_LOGINS + 5; attempt++) {
             expect((await login('correct horse battery staple', `192.0.${Math.floor(attempt / 200)}.${attempt % 200}`)).status).toBe(200)
         }
+    })
+
+    // Only a wrong password spends the allowance everyone shares: malformed requests cost an
+    // attacker nothing to send and say nothing about the password.
+    test('malformed login requests do not use up the shared allowance', async () => {
+        for (let attempt = 0; attempt < SHARED_FAILED_LOGINS + 5; attempt++) {
+            const res = await app.request('/api/admin/login', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': `198.18.${Math.floor(attempt / 200)}.${attempt % 200}` },
+                body: '{"password":',
+            })
+            expect(res.status).toBe(400)
+        }
+
+        expect((await login('correct horse battery staple', '198.51.100.250')).status).toBe(200)
     })
 
     test('a failed login is logged with the address it claimed', async () => {
@@ -183,7 +201,10 @@ describe('POST /api/admin/summoners/fetch', () => {
         { ...hide, gameName: 'a?b' },
     ])('rejects %j before Riot is asked', async (body) => {
         let asked = false
-        globalThis.fetch = (async () => { asked = true; return Response.json({}) }) as unknown as typeof fetch
+        globalThis.fetch = (async () => {
+            asked = true
+            return Response.json({})
+        }) as unknown as typeof fetch
 
         expect((await fetchSummoner(body)).status).toBe(400)
         expect(asked).toBe(false)
@@ -211,11 +232,13 @@ describe('DELETE /api/admin/summoners/:id', () => {
         const res = await asAdmin('/summoners/p', { method: 'DELETE' })
 
         expect(res.status).toBe(409)
-        expect((await res.json() as { error: string }).error).toContain('still referenced')
+        expect(((await res.json()) as { error: string }).error).toContain('still referenced')
     })
 
     test('any other database failure is still a 500', async () => {
-        database.query = async () => { throw new Error('connection refused') }
+        database.query = async () => {
+            throw new Error('connection refused')
+        }
 
         expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(500)
     })

@@ -17,10 +17,11 @@ export function ipRateLimit(limit: number, windowMs: number, message = 'Too many
     })
 }
 
-// One bucket for every caller, counting only requests that failed. The per-address limit
+// One bucket for every caller, counting only rejected credentials (401). The per-address limit
 // trusts a header, so anyone who reaches the origin directly can give each attempt a new
-// address; no header splits this one. The price is that enough failures lock the route for
-// everybody until the window passes.
+// address; no header splits this one. The price is that enough wrong guesses lock the route
+// for everybody until the window passes, so malformed requests, which say nothing about the
+// password, must not count.
 export function sharedFailureLimit(limit: number, windowMs: number, message: string) {
     const store = new MemoryStore()
     const limiter = rateLimiter({
@@ -29,6 +30,7 @@ export function sharedFailureLimit(limit: number, windowMs: number, message: str
         standardHeaders: 'draft-6',
         keyGenerator: () => 'everyone',
         skipSuccessfulRequests: true,
+        requestWasSuccessful: (c) => c.res.status !== 401,
         store,
         message: { error: message },
     })
