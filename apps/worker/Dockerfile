@@ -13,4 +13,5 @@ COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
 RUN bun install --frozen-lockfile
 COPY . .
+USER bun
 CMD ["bun", "--smol", "run", "apps/worker/src/index.ts"]

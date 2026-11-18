@@ -1,13 +1,23 @@
 import { Worker } from 'bullmq'
+import type { ConnectionOptions, Job } from 'bullmq'
 import { db, matchList, matchInfo, teamMatchInfo, summoners } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { eq } from 'drizzle-orm'
 import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import type { Region, RiotMatchParticipant } from '@prosbase/types'
-import { redis } from '../redis.ts'
 
 const MIN_GAME_DURATION = 300
+
+export interface MatchProcessDeps {
+    db: Database
+    getMatchById: typeof getMatchById
+    getMatchTimeline: typeof getMatchTimeline
+    getTimelineCollection: () => Pick<ReturnType<typeof getTimelineCollection>, 'bulkWrite'>
+}
+
+const defaultDeps: MatchProcessDeps = { db, getMatchById, getMatchTimeline, getTimelineCollection }
 
 function extractRegion(matchId: string): Region {
     const prefix = matchId.split('_')[0]!.toLowerCase()
@@ -28,7 +38,7 @@ function computeKda(p: RiotMatchParticipant): number {
 
 // Returns false for a remake, which has nothing worth a timeline. The fetched flag is
 // written last so a job that dies halfway redoes the whole section on its retry.
-async function saveMatchInfo(matchListId: number, matchId: string, region: Region) {
+async function saveMatchInfo(matchListId: number, matchId: string, region: Region, { db, getMatchById }: MatchProcessDeps) {
     const data = await getMatchById(matchId, region)
 
     if (data.info.gameDuration < MIN_GAME_DURATION) {
@@ -154,7 +164,7 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
     return true
 }
 
-async function saveTimeline(matchListId: number, matchId: string, region: Region) {
+async function saveTimeline(matchListId: number, matchId: string, region: Region, { db, getMatchTimeline, getTimelineCollection }: MatchProcessDeps) {
     const timeline = await getMatchTimeline(matchId, region)
 
     const [match] = await db
@@ -211,34 +221,40 @@ async function saveTimeline(matchListId: number, matchId: string, region: Region
         .where(eq(matchList.id, matchListId))
 }
 
-export const matchProcessWorker = new Worker(
-    'match-process',
-    async (job) => {
-        const { matchListId, matchId } = job.data as { matchListId: number; matchId: string }
-        const region = extractRegion(matchId)
+export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
+    const { db } = deps
+    const { matchListId, matchId } = job.data as { matchListId: number; matchId: string }
+    const region = extractRegion(matchId)
 
-        const [match] = await db
-            .select({ isFetchedMatchInfo: matchList.isFetchedMatchInfo, isFetchedMatchTimeline: matchList.isFetchedMatchTimeline })
-            .from(matchList)
-            .where(eq(matchList.id, matchListId))
-            .limit(1)
+    const [match] = await db
+        .select({ isFetchedMatchInfo: matchList.isFetchedMatchInfo, isFetchedMatchTimeline: matchList.isFetchedMatchTimeline })
+        .from(matchList)
+        .where(eq(matchList.id, matchListId))
+        .limit(1)
 
-        if (!match || (match.isFetchedMatchInfo && match.isFetchedMatchTimeline)) return
+    if (!match || (match.isFetchedMatchInfo && match.isFetchedMatchTimeline)) return
 
-        // A job re-queued only for its timeline skips the match call it already paid for.
-        if (!match.isFetchedMatchInfo && !await saveMatchInfo(matchListId, matchId, region)) return
+    // A job re-queued only for its timeline skips the match call it already paid for.
+    if (!match.isFetchedMatchInfo && !await saveMatchInfo(matchListId, matchId, region, deps)) return
 
-        // The job still succeeds with the info saved; match-collection re-queues matches
-        // whose timeline is missing.
-        try {
-            await saveTimeline(matchListId, matchId, region)
-        } catch (error) {
-            console.error(`[MatchProcess] ${matchId} timeline failed:`, (error as Error).message)
-        }
+    // The job still succeeds with the info saved; match-collection re-queues matches
+    // whose timeline is missing.
+    try {
+        await saveTimeline(matchListId, matchId, region, deps)
+    } catch (error) {
+        console.error(`[MatchProcess] ${matchId} timeline failed:`, (error as Error).message)
+    }
 
-        // No cache purge here: probuilds uses cursor pagination (dup-safe) and a short
-        // TTL, so new matches surface within the TTL without invalidating the cache on
-        // every match (which would defeat caching under load).
-    },
-    { connection: redis, concurrency: 3, lockDuration: 30000, stalledInterval: 15000 },
-)
+    // No cache purge here: probuilds uses cursor pagination (dup-safe) and a short
+    // TTL, so new matches surface within the TTL without invalidating the cache on
+    // every match (which would defeat caching under load).
+}
+
+export function createMatchProcessWorker(connection: ConnectionOptions) {
+    return new Worker(
+        'match-process',
+        // BullMQ hands the processor a lock token as its second argument, which must not land in deps.
+        (job) => processMatch(job),
+        { connection, concurrency: 3, lockDuration: 30000, stalledInterval: 15000 },
+    )
+}

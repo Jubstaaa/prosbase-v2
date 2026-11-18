@@ -2,6 +2,7 @@ import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLe
 import { and, inArray, isNull, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
 import { cargoExportAll, wikiFetch } from '../cargo.ts'
+import { startGuardedLoop } from '../loop.ts'
 
 const UPSERT_CHUNK = 500
 const WIKI_IMAGE_BASE = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
@@ -398,22 +399,31 @@ function logUnresolvedTeams(label: string, unresolved: Map<string, number>) {
 }
 
 // One bad row must not cost the whole chunk, so a failed chunk is retried row by row.
-async function insertChunked<T>(label: string, rows: T[], insert: (chunk: T[]) => Promise<unknown>) {
+// Returns how many rows were saved.
+export async function insertChunked<T>(label: string, rows: T[], insert: (chunk: T[]) => Promise<unknown>) {
+    let saved = 0
+
     for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
         const chunk = rows.slice(index, index + UPSERT_CHUNK)
 
         try {
             await insert(chunk)
-        } catch {
+            saved += chunk.length
+        } catch (chunkError) {
+            console.error(`[${label}] Chunk of ${chunk.length} failed, saving row by row:`, (chunkError as Error).message)
+
             for (const row of chunk) {
                 try {
                     await insert([row])
+                    saved++
                 } catch (error) {
                     console.error(`[${label}] ${JSON.stringify(row)} failed:`, (error as Error).message)
                 }
             }
         }
     }
+
+    return saved
 }
 
 export async function runLeagueSync() {
@@ -511,14 +521,15 @@ export async function runTeamSync() {
                 },
             })
 
-            for (const sf of TEAM_SOCIAL_FIELDS) {
+            const socialLinks = TEAM_SOCIAL_FIELDS.flatMap((sf) => {
                 const link = buildSocialLink(t[sf.field], sf.prefix)
-                if (!link) continue
-                try {
-                    await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: sf.platform, link })
-                        .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link } })
-                } catch {}
-            }
+                return link ? [{ teamId: wikiId, platform: sf.platform, link }] : []
+            })
+            await insertChunked('Sync:Teams social links', socialLinks, (chunk) =>
+                db.insert(teamSocialLinks).values(chunk).onConflictDoUpdate({
+                    target: [teamSocialLinks.teamId, teamSocialLinks.platform],
+                    set: { link: sql`excluded.link` },
+                }))
 
             const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
             await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
@@ -545,14 +556,9 @@ export async function runTeamLeagueSync() {
         joinOn: 'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
     })
 
-    let linkedCount = 0
-    const seenPairs = new Set<string>()
+    const pairs = new Map<string, { teamId: number, leagueId: number }>()
     const unresolvedTeams = new Map<string, number>()
-    for (let index = 0; index < rosterRows.length; index++) {
-        const r = rosterRows[index]
-        if (index > 0 && index % 5000 === 0) {
-            console.log(`[Sync:TeamLeagues] Progress ${index}/${rosterRows.length}, ${linkedCount} linked`)
-        }
+    for (const r of rosterRows) {
         if (!r.Team || !r.League) continue
         const teamKey = normalizeWikiKey(r.Team)
         const teamId = teamIdLookup.get(teamKey)
@@ -560,15 +566,11 @@ export async function runTeamLeagueSync() {
         const leagueId = leagueNameToId.get(r.League)
         if (!teamId || !leagueId) continue
 
-        const key = `${teamId}-${leagueId}`
-        if (seenPairs.has(key)) continue
-        seenPairs.add(key)
-
-        try {
-            await db.insert(teamLeagues).values({ teamId, leagueId }).onConflictDoNothing()
-            linkedCount++
-        } catch {}
+        pairs.set(`${teamId}-${leagueId}`, { teamId, leagueId })
     }
+
+    const linkedCount = await insertChunked('Sync:TeamLeagues', [...pairs.values()], (chunk) =>
+        db.insert(teamLeagues).values(chunk).onConflictDoNothing())
 
     logUnresolvedTeams('Sync:TeamLeagues', unresolvedTeams)
     console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
@@ -769,44 +771,27 @@ export async function runEsportsSync() {
     await runPlayerSync()
 }
 
-const esportsSyncRunning = {
-    leagues: false,
-    teams: false,
-    teamLeagues: false,
-    players: false,
-}
+const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000
 
-function startNamedLoop(
-    name: keyof typeof esportsSyncRunning,
-    startupDelayMs: number,
-    intervalMs: number,
-    runner: () => Promise<void>,
-) {
-    const run = async (reason: string) => {
-        if (esportsSyncRunning[name]) {
-            console.log(`[esports-sync:${name}] Skip ${reason}, sync already running`)
-            return
-        }
-
-        esportsSyncRunning[name] = true
-        console.log(`[esports-sync:${name}] Triggered: ${reason}`)
-        try {
-            await runner()
-        } catch (err: any) {
-            console.error(`[esports-sync:${name}] Sync failed`)
-            console.error(err?.stack || err?.message || err)
-        } finally {
-            esportsSyncRunning[name] = false
-        }
-    }
-
-    setTimeout(() => void run('startup'), startupDelayMs)
-    setInterval(() => void run('24h interval'), intervalMs)
-}
+// Staggered starts keep the four syncs from opening on the wiki at the same moment.
+const SYNC_LOOPS = [
+    { name: 'leagues', startupDelayMs: 5_000, run: runLeagueSync },
+    { name: 'teams', startupDelayMs: 20_000, run: runTeamSync },
+    { name: 'teamLeagues', startupDelayMs: 35_000, run: runTeamLeagueSync },
+    { name: 'players', startupDelayMs: 50_000, run: runPlayerSync },
+]
 
 export function startEsportsSyncLoop() {
-    startNamedLoop('leagues', 5_000, 24 * 60 * 60 * 1000, runLeagueSync)
-    startNamedLoop('teams', 20_000, 24 * 60 * 60 * 1000, runTeamSync)
-    startNamedLoop('teamLeagues', 35_000, 24 * 60 * 60 * 1000, runTeamLeagueSync)
-    startNamedLoop('players', 50_000, 24 * 60 * 60 * 1000, runPlayerSync)
+    const loops = SYNC_LOOPS.map(({ name, startupDelayMs, run }) => startGuardedLoop({
+        name: `esports-sync:${name}`,
+        intervalMs: SYNC_INTERVAL_MS,
+        startupDelayMs,
+        run,
+    }))
+
+    return {
+        async stop() {
+            await Promise.all(loops.map((loop) => loop.stop()))
+        },
+    }
 }

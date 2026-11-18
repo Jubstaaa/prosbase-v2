@@ -1,0 +1,151 @@
+import { describe, expect, test } from 'bun:test'
+import { summonerNameChangeLogs, summoners } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
+import { PgDialect } from 'drizzle-orm/pg-core'
+import type { RiotLeagueEntry } from '@prosbase/types'
+import { processSummonerRefresh } from './summoner-refresh.ts'
+import type { SummonerRefreshDeps } from './summoner-refresh.ts'
+
+type Row = Record<string, any>
+
+const dialect = new PgDialect()
+
+function storedSummoner(id: string): Row {
+    return {
+        id,
+        gameName: id,
+        tagLine: 'KR1',
+        region: 'kr',
+        rank: 'CHALLENGER I',
+        leaguePoints: 800,
+        wins: 100,
+        losses: 80,
+        profileIcon: 1,
+        summonerLevel: 500,
+        // Checked just now, so no row is due for an identity lookup.
+        identityCheckedAt: new Date(),
+    }
+}
+
+const soloQueue = {
+    queueType: 'RANKED_SOLO_5x5',
+    tier: 'CHALLENGER',
+    rank: 'I',
+    leaguePoints: 900,
+    wins: 101,
+    losses: 80,
+} as RiotLeagueEntry
+
+function riotError(status: number) {
+    return Object.assign(new Error(`Request failed with status code ${status}`), { status })
+}
+
+function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failureStreak = 1) {
+    const stored = Object.keys(leagueAnswers).map(storedSummoner)
+    const state = { upserted: [] as Row[], staleIds: [] as unknown[], unlinked: [] as string[], bumped: [] as string[] }
+
+    const db = {
+        select: () => ({
+            from: () => ({
+                orderBy: () => ({ limit: async () => stored }),
+                where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
+            }),
+        }),
+        insert: (table: unknown) => ({
+            values: (rows: Row[]) => {
+                if (table === summonerNameChangeLogs) return Promise.resolve()
+                if (table !== summoners) throw new Error('unexpected insert')
+                return {
+                    onConflictDoUpdate: async () => {
+                        state.upserted.push(...rows)
+                    },
+                }
+            },
+        }),
+        update: () => ({
+            set: () => ({
+                where: async (condition: Parameters<PgDialect['sqlToQuery']>[0]) => {
+                    state.staleIds.push(...dialect.sqlToQuery(condition).params)
+                },
+            }),
+        }),
+    }
+
+    const unexpected = async () => {
+        throw new Error('unexpected Riot call')
+    }
+
+    const deps: SummonerRefreshDeps = {
+        db: db as unknown as Database,
+        dataRedis: {
+            incr: async (key) => {
+                state.bumped.push(String(key))
+                return failureStreak
+            },
+            expire: async () => 1,
+            unlink: async (...keys: any[]) => {
+                state.unlinked.push(...keys)
+                return keys.length
+            },
+        } as SummonerRefreshDeps['dataRedis'],
+        getLeagueEntriesByPuuid: async (puuid) => {
+            const answer = leagueAnswers[puuid]!
+            if (answer instanceof Error) throw answer
+            return answer
+        },
+        getActiveRegion: unexpected,
+        getAccountByPuuid: unexpected,
+        getSummonerByPuuid: unexpected,
+    }
+
+    return { deps, state }
+}
+
+describe('processSummonerRefresh', () => {
+    test('one rejected Riot call does not drop the rest of the chunk', async () => {
+        const { deps, state } = setup({ faker: [soloQueue], broken: riotError(500), chovy: [soloQueue] })
+
+        await processSummonerRefresh(deps)
+
+        expect(state.upserted.map((row) => row.id)).toEqual(['faker', 'chovy'])
+        expect(state.upserted[0]).toMatchObject({ rank: 'CHALLENGER I', leaguePoints: 900, wins: 101 })
+    })
+
+    test('a failure that has not repeated yet keeps the row in the queue', async () => {
+        const { deps, state } = setup({ faker: [soloQueue], broken: riotError(500) }, 2)
+
+        await processSummonerRefresh(deps)
+
+        expect(state.bumped).toEqual(['summoner-refresh:failures:broken'])
+        expect(state.staleIds).toEqual([])
+    })
+
+    test('a failure that keeps repeating is stamped stale so it stops blocking the queue head', async () => {
+        const { deps, state } = setup({ faker: [soloQueue], broken: riotError(500) }, 3)
+
+        await processSummonerRefresh(deps)
+
+        expect(state.staleIds).toEqual(['broken'])
+        expect(state.unlinked).toContain('summoner-refresh:failures:broken')
+    })
+
+    test('a puuid Riot no longer knows is stamped stale at once, without counting failures', async () => {
+        const { deps, state } = setup({ faker: [soloQueue], gone: riotError(404) })
+
+        await processSummonerRefresh(deps)
+
+        expect(state.staleIds).toEqual(['gone'])
+        expect(state.bumped).toEqual([])
+        expect(state.upserted.map((row) => row.id)).toEqual(['faker'])
+    })
+
+    // The status decides, not the wording: a timeout message can contain "404".
+    test('an error that only mentions 404 in its message is not treated as a vanished puuid', async () => {
+        const { deps, state } = setup({ slow: new Error('API timeout after 404ms') })
+
+        await processSummonerRefresh(deps)
+
+        expect(state.staleIds).toEqual([])
+        expect(state.bumped).toEqual(['summoner-refresh:failures:slow'])
+    })
+})

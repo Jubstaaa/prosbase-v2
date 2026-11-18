@@ -1,6 +1,7 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
 import { cargoExport } from '../cargo.ts'
+import { startGuardedLoop } from '../loop.ts'
 
 const PAGE_LIMIT = 1000
 const OVERLAP_MS = 3 * 24 * 60 * 60 * 1000
@@ -122,26 +123,11 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
     console.log(`[stats-sync] Done. ${total} rows processed; rows already stored were skipped.`)
 }
 
-let statsSyncRunning = false
-
 export function startStatsSyncLoop() {
-    const run = async (reason: string) => {
-        if (statsSyncRunning) {
-            console.log(`[stats-sync] Skip ${reason}, already running`)
-            return
-        }
-        statsSyncRunning = true
-        console.log(`[stats-sync] Triggered: ${reason}`)
-        try {
-            await runStatsSync()
-        } catch (err: any) {
-            console.error('[stats-sync] Sync failed')
-            console.error(err?.stack || err?.message || err)
-        } finally {
-            statsSyncRunning = false
-        }
-    }
-
-    setTimeout(() => void run('startup'), 90_000)
-    setInterval(() => void run('6h interval'), 6 * 60 * 60 * 1000)
+    return startGuardedLoop({
+        name: 'stats-sync',
+        intervalMs: 6 * 60 * 60 * 1000,
+        startupDelayMs: 90_000,
+        run: runStatsSync,
+    })
 }

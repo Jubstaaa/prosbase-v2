@@ -1,0 +1,51 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { runShutdown } from './shutdown.ts'
+
+describe('runShutdown', () => {
+    let errorLog: ReturnType<typeof spyOn>
+
+    beforeEach(() => {
+        errorLog = spyOn(console, 'error').mockImplementation(() => {})
+    })
+
+    afterEach(() => {
+        errorLog.mockRestore()
+    })
+
+    test('runs the steps in order, each only after the one before has finished', async () => {
+        const order: string[] = []
+
+        await runShutdown([
+            async () => {
+                await Bun.sleep(10)
+                order.push('work drained')
+            },
+            () => void order.push('connections closed'),
+        ])
+
+        expect(order).toEqual(['work drained', 'connections closed'])
+    })
+
+    test('a step that fails is logged and the remaining steps still run', async () => {
+        let closed = false
+
+        await runShutdown([
+            async () => {
+                throw new Error('worker would not close')
+            },
+            () => void (closed = true),
+        ])
+
+        expect(closed).toBe(true)
+        expect(errorLog.mock.calls[0]![0]).toBe('Shutdown step failed')
+    })
+
+    test('gives up on a step that hangs once the time limit passes', async () => {
+        const started = Date.now()
+
+        await runShutdown([() => new Promise(() => {})], 20)
+
+        expect(Date.now() - started).toBeLessThan(1000)
+        expect(errorLog.mock.calls[0]![0]).toContain('Shutdown did not finish within 20ms')
+    })
+})

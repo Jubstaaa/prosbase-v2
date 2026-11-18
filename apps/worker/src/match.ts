@@ -1,7 +1,9 @@
 // Match worker: turns collected match ids into probuilds. It runs as its own process so a
 // memory-hungry job elsewhere in the main worker cannot stall it into BullMQ lock expiry.
-import { ensureIndexes } from '@prosbase/match-db'
-import { matchProcessWorker } from './workers/match-process.ts'
+import { ensureIndexes, mongo } from '@prosbase/match-db'
+import { redis } from './redis.ts'
+import { shutdownOnSignal } from './shutdown.ts'
+import { createMatchProcessWorker } from './workers/match-process.ts'
 import { superviseWorkers } from './worker-events.ts'
 
 try {
@@ -12,5 +14,10 @@ try {
     process.exit(1)
 }
 
+const matchProcessWorker = createMatchProcessWorker(redis)
+
 superviseWorkers([matchProcessWorker])
+
+shutdownOnSignal([() => matchProcessWorker.close(), () => Promise.all([redis.quit(), mongo.client.close()])])
+
 console.log('Prosbase match worker running')

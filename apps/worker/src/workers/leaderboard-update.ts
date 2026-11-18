@@ -1,8 +1,8 @@
 import { Worker } from 'bullmq'
+import type { ConnectionOptions } from 'bullmq'
 import { db, keepHigherPeak, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
-import { redis } from '../redis.ts'
-import { cacheRedis } from '../data-redis.ts'
+import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
@@ -54,53 +54,77 @@ async function upsertRows(rows: SummonerRow[]) {
     }
 }
 
-export const leaderboardUpdateWorker = new Worker(
-    'leaderboard-update',
-    async () => {
-        console.log('[Leaderboard] Starting update cycle')
+export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+    console.log('[Leaderboard] Starting update cycle')
 
-        const failedRegions: string[] = []
+    const failedRegions: string[] = []
 
-        for (const region of SUMMONER_REGIONS) {
-            try {
-                const [challenger, grandmaster] = await Promise.all([
-                    getChallengerLeague(region.code),
-                    getGrandmasterLeague(region.code),
-                ])
+    for (const region of SUMMONER_REGIONS) {
+        try {
+            const [challenger, grandmaster] = await Promise.all([
+                getChallengerLeague(region.code),
+                getGrandmasterLeague(region.code),
+            ])
 
-                // A puuid can briefly appear in both tiers while Riot settles a promotion.
-                // Deduping keeps the bulk upsert from touching the same row twice, which
-                // Postgres rejects outright.
-                const entries = [...new Map(
-                    [
-                        ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
-                        ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
-                    ]
-                        .filter((entry) => entry.puuid)
-                        .map((entry) => [entry.puuid, entry] as const),
-                ).values()]
+            // A puuid can briefly appear in both tiers while Riot settles a promotion.
+            // Deduping keeps the bulk upsert from touching the same row twice, which
+            // Postgres rejects outright.
+            const entries = [...new Map(
+                [
+                    ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
+                    ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
+                ]
+                    .filter((entry) => entry.puuid)
+                    .map((entry) => [entry.puuid, entry] as const),
+            ).values()]
 
-                // Rank, LP and W/L already come inside the league entry. Riot is only needed
-                // for identity (name, icon, level), so known puuids skip the API entirely.
-                const known = await findKnown(entries.map((entry) => entry.puuid))
+            // Rank, LP and W/L already come inside the league entry. Riot is only needed
+            // for identity (name, icon, level), so known puuids skip the API entirely.
+            const known = await findKnown(entries.map((entry) => entry.puuid))
 
-                const rows: SummonerRow[] = []
-                const newEntries: typeof entries = []
+            const rows: SummonerRow[] = []
+            const newEntries: typeof entries = []
 
-                for (const entry of entries) {
-                    const existing = known.get(entry.puuid)
+            for (const entry of entries) {
+                const existing = known.get(entry.puuid)
 
-                    if (!existing) {
-                        newEntries.push(entry)
-                        continue
-                    }
+                if (!existing) {
+                    newEntries.push(entry)
+                    continue
+                }
 
-                    rows.push({
+                rows.push({
+                    id: entry.puuid,
+                    gameName: existing.gameName,
+                    tagLine: existing.tagLine,
+                    // Found on this region's ladder, so this is where it plays now,
+                    // even if the stored region predates a transfer.
+                    region: region.code,
+                    rank: entry.rankLabel,
+                    leaguePoints: entry.leaguePoints,
+                    wins: entry.wins,
+                    losses: entry.losses,
+                    peakedLp: entry.leaguePoints,
+                    peakedRank: entry.rankLabel,
+                })
+            }
+
+            let errors = 0
+
+            for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
+                const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
+                const results = await Promise.allSettled(chunk.map(async (entry) => {
+                    const [account, summoner] = await Promise.all([
+                        getAccountByPuuid(entry.puuid, region.region),
+                        getSummonerByPuuid(entry.puuid, region.region),
+                    ])
+
+                    return {
                         id: entry.puuid,
-                        gameName: existing.gameName,
-                        tagLine: existing.tagLine,
-                        // Found on this region's ladder, so this is where it plays now,
-                        // even if the stored region predates a transfer.
+                        gameName: account.gameName,
+                        tagLine: account.tagLine,
+                        profileIcon: summoner.profileIconId,
+                        summonerLevel: summoner.summonerLevel,
                         region: region.code,
                         rank: entry.rankLabel,
                         leaguePoints: entry.leaguePoints,
@@ -108,65 +132,41 @@ export const leaderboardUpdateWorker = new Worker(
                         losses: entry.losses,
                         peakedLp: entry.leaguePoints,
                         peakedRank: entry.rankLabel,
-                    })
-                }
+                        identityCheckedAt: new Date(),
+                    } satisfies SummonerRow
+                }))
 
-                let errors = 0
-
-                for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
-                    const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
-                    const results = await Promise.allSettled(chunk.map(async (entry) => {
-                        const [account, summoner] = await Promise.all([
-                            getAccountByPuuid(entry.puuid, region.region),
-                            getSummonerByPuuid(entry.puuid, region.region),
-                        ])
-
-                        return {
-                            id: entry.puuid,
-                            gameName: account.gameName,
-                            tagLine: account.tagLine,
-                            profileIcon: summoner.profileIconId,
-                            summonerLevel: summoner.summonerLevel,
-                            region: region.code,
-                            rank: entry.rankLabel,
-                            leaguePoints: entry.leaguePoints,
-                            wins: entry.wins,
-                            losses: entry.losses,
-                            peakedLp: entry.leaguePoints,
-                            peakedRank: entry.rankLabel,
-                            identityCheckedAt: new Date(),
-                        } satisfies SummonerRow
-                    }))
-
-                    for (const [resultIndex, result] of results.entries()) {
-                        if (result.status === 'fulfilled') {
-                            rows.push(result.value)
-                            continue
-                        }
-
-                        errors++
-                        console.error(`[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`, (result.reason as Error).message)
+                for (const [resultIndex, result] of results.entries()) {
+                    if (result.status === 'fulfilled') {
+                        rows.push(result.value)
+                        continue
                     }
+
+                    errors++
+                    console.error(`[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`, (result.reason as Error).message)
                 }
-
-                await upsertRows(rows)
-
-                console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
-            } catch (err: any) {
-                failedRegions.push(region.code)
-                console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
             }
-        }
 
-        await refreshPlayerPeaks()
+            await upsertRows(rows)
 
-        if (failedRegions.length > 0) {
-            throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
+            console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
+        } catch (err: any) {
+            failedRegions.push(region.code)
+            console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
         }
+    }
 
-        for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
-            if (keys.length > 0) await cacheRedis.unlink(...keys)
-        }
-    },
-    { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
-)
+    await refreshPlayerPeaks()
+
+    if (failedRegions.length > 0) {
+        throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
+    }
+
+    for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
+        if (keys.length > 0) await cacheRedis.unlink(...keys)
+    }
+}
+
+export function createLeaderboardUpdateWorker(connection: ConnectionOptions, cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+    return new Worker('leaderboard-update', () => processLeaderboardUpdate(cacheRedis), { connection, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 })
+}

@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
-import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto, selectWomenLeaguePlayerIds } from './esports-sync.ts'
+import { describe, expect, spyOn, test } from 'bun:test'
+import { insertChunked, assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto, selectWomenLeaguePlayerIds } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -204,5 +204,46 @@ describe('selectWomenLeaguePlayerIds', () => {
     // flagged every single-event player, and the flag is never cleared by a later sync.
     test('skips a single-event player whose total is unknown', () => {
         expect(selectWomenLeaguePlayerIds(new Map([[1, 1], [2, 1], [3, 3]]), new Map([[2, 4]]))).toEqual([2, 3])
+    })
+})
+
+describe('insertChunked', () => {
+    // Regression: team social links and team-league rows were written inside an empty
+    // catch, so a failed write left no trace and the "synced" total still counted it.
+    test('logs the row that failed and counts only the rows that were saved', async () => {
+        const errorLog = spyOn(console, 'error').mockImplementation(() => {})
+        const saved: number[] = []
+
+        const count = await insertChunked('Sync:TeamLeagues', [1, 2, 3], async (chunk) => {
+            if (chunk.includes(2)) throw new Error('violates foreign key constraint')
+            saved.push(...chunk)
+        })
+
+        const logged = errorLog.mock.calls.map((call) => call.join(' '))
+        errorLog.mockRestore()
+
+        expect(saved).toEqual([1, 3])
+        expect(count).toBe(2)
+        expect(logged.some((line) => line.startsWith('[Sync:TeamLeagues] 2 failed:') && line.includes('violates foreign key constraint'))).toBe(true)
+    })
+
+    test('says why a chunk had to be retried row by row, even when every row then saves', async () => {
+        const errorLog = spyOn(console, 'error').mockImplementation(() => {})
+        let calls = 0
+
+        const count = await insertChunked('Sync:Teams social links', ['a', 'b'], async () => {
+            if (calls++ === 0) throw new Error('connection terminated')
+        })
+
+        const logged = errorLog.mock.calls.map((call) => call.join(' '))
+        errorLog.mockRestore()
+
+        expect(count).toBe(2)
+        expect(logged).toHaveLength(1)
+        expect(logged[0]).toContain('[Sync:Teams social links] Chunk of 2 failed, saving row by row: connection terminated')
+    })
+
+    test('counts every row of a chunk that saved in one statement', async () => {
+        expect(await insertChunked('Sync:TeamLeagues', [1, 2, 3], async () => {})).toBe(3)
     })
 })

@@ -1,13 +1,16 @@
-import { setupSchedulers } from './queues/index.ts'
+import { matchProcessQueue, setupSchedulers } from './queues/index.ts'
 
-import { leaderboardUpdateWorker } from './workers/leaderboard-update.ts'
-import { matchCollectionWorker } from './workers/match-collection.ts'
-import { ghostDiscoveryWorker } from './workers/ghost-discovery.ts'
-import { summonerRefreshWorker } from './workers/summoner-refresh.ts'
-import { seasonArchiveWorker } from './workers/season-archive.ts'
-import { streamStatusWorker } from './workers/stream-status.ts'
+import { createLeaderboardUpdateWorker } from './workers/leaderboard-update.ts'
+import { createMatchCollectionWorker } from './workers/match-collection.ts'
+import { createGhostDiscoveryWorker } from './workers/ghost-discovery.ts'
+import { createSummonerRefreshWorker } from './workers/summoner-refresh.ts'
+import { createSeasonArchiveWorker } from './workers/season-archive.ts'
+import { createStreamStatusWorker } from './workers/stream-status.ts'
 import { startEsportsSyncLoop } from './workers/esports-sync.ts'
 import { startStatsSyncLoop } from './workers/stats-sync.ts'
+import { cacheRedis, dataRedis } from './data-redis.ts'
+import { redis } from './redis.ts'
+import { shutdownOnSignal } from './shutdown.ts'
 import { superviseWorkers } from './worker-events.ts'
 
 async function main() {
@@ -16,18 +19,22 @@ async function main() {
     await setupSchedulers()
 
     const workers = [
-        leaderboardUpdateWorker,
-        matchCollectionWorker,
-        ghostDiscoveryWorker,
-        summonerRefreshWorker,
-        seasonArchiveWorker,
-        streamStatusWorker,
+        createLeaderboardUpdateWorker(redis, cacheRedis),
+        createMatchCollectionWorker(redis, { matchProcessQueue }),
+        createGhostDiscoveryWorker(redis),
+        createSummonerRefreshWorker(redis, { dataRedis }),
+        createSeasonArchiveWorker(redis),
+        createStreamStatusWorker(redis, dataRedis),
     ]
 
     superviseWorkers(workers)
 
-    startEsportsSyncLoop()
-    startStatsSyncLoop()
+    const loops = [startEsportsSyncLoop(), startStatsSyncLoop()]
+
+    shutdownOnSignal([
+        () => Promise.all([...workers.map((worker) => worker.close()), ...loops.map((loop) => loop.stop())]),
+        () => Promise.all([redis.quit(), dataRedis.quit(), cacheRedis.quit()]),
+    ])
 
     console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)
 }

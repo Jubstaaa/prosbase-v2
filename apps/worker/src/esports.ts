@@ -26,7 +26,9 @@ import type { EsportsGameEvent, EsportsLeagueTournaments, EsportsSchedule } from
 import type { GameEventCursor, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { announceLiveMatches } from './esports-discord.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
+import { startGuardedLoop } from './loop.ts'
 import { redis } from './redis.ts'
+import { shutdownOnSignal } from './shutdown.ts'
 
 const SCHEDULE_INTERVAL_MS = 60_000
 const LIVE_INTERVAL_MS = 10_000
@@ -201,24 +203,10 @@ async function recordFinishedGames() {
     if (schedule) await recordRecentSeries(schedule.recent, RECORD_GAMES_PER_RUN)
 }
 
-function startLoop(name: string, intervalMs: number, run: () => Promise<void>) {
-    let running = false
-    const tick = async () => {
-        if (running) return
-        running = true
-        try {
-            await run()
-        } catch (err) {
-            console.error(`[Esports:${name}] failed`, err)
-        } finally {
-            running = false
-        }
-    }
-    void tick()
-    return setInterval(tick, intervalMs)
-}
+const startLoop = (name: string, intervalMs: number, run: () => Promise<void>) =>
+    startGuardedLoop({ name: `Esports:${name}`, intervalMs, run })
 
-const timers = [
+const loops = [
     startLoop('Schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
     startLoop('Live', LIVE_INTERVAL_MS, pollLiveGames),
     startLoop('Catalog', CATALOG_INTERVAL_MS, pollCatalog),
@@ -228,8 +216,7 @@ const timers = [
 ]
 console.log('Prosbase esports worker started')
 
-process.on('SIGTERM', () => {
-    timers.forEach(clearInterval)
-    redis.disconnect()
-    process.exit(0)
-})
+shutdownOnSignal([
+    () => Promise.all(loops.map((loop) => loop.stop())),
+    () => redis.quit(),
+])
