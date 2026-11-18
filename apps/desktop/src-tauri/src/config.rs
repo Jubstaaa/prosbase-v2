@@ -1,0 +1,358 @@
+use serde::{Deserialize, Serialize};
+
+const KEYRING_SERVICE: &str = "com.prosbase.stream-manager";
+
+/// What the front end sees: every setting, secrets included. Where each value is kept is
+/// decided here, not there.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(default)]
+pub struct AppConfig {
+    pub twitch_channel: String,
+    pub twitch_oauth: String,
+    pub twitch_client_id: String,
+    pub auth_token: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LoadedConfig {
+    pub config: AppConfig,
+    pub warnings: Vec<String>,
+}
+
+pub trait SecretStore {
+    fn get(&self, key: &str) -> Result<Option<String>, String>;
+    fn set(&self, key: &str, value: &str) -> Result<(), String>;
+    fn delete(&self, key: &str) -> Result<(), String>;
+}
+
+/// Windows Credential Manager on the stream PC, the login Keychain on a Mac.
+pub struct KeyringStore;
+
+impl KeyringStore {
+    fn entry(key: &str) -> Result<keyring::Entry, String> {
+        keyring::Entry::new(KEYRING_SERVICE, key).map_err(|e| e.to_string())
+    }
+}
+
+impl SecretStore for KeyringStore {
+    fn get(&self, key: &str) -> Result<Option<String>, String> {
+        match Self::entry(key)?.get_password() {
+            Ok(value) => Ok(Some(value)),
+            Err(keyring::Error::NoEntry) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    fn set(&self, key: &str, value: &str) -> Result<(), String> {
+        Self::entry(key)?
+            .set_password(value)
+            .map_err(|e| e.to_string())
+    }
+
+    fn delete(&self, key: &str) -> Result<(), String> {
+        match Self::entry(key)?.delete_credential() {
+            Ok(()) | Err(keyring::Error::NoEntry) => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Secret {
+    AdminToken,
+    TwitchOauth,
+}
+
+impl Secret {
+    const ALL: [Secret; 2] = [Secret::AdminToken, Secret::TwitchOauth];
+
+    fn key(self) -> &'static str {
+        match self {
+            Secret::AdminToken => "auth_token",
+            Secret::TwitchOauth => "twitch_oauth",
+        }
+    }
+
+    fn label(self) -> &'static str {
+        match self {
+            Secret::AdminToken => "admin token",
+            Secret::TwitchOauth => "Twitch OAuth token",
+        }
+    }
+
+    fn field(self, config: &mut AppConfig) -> &mut String {
+        match self {
+            Secret::AdminToken => &mut config.auth_token,
+            Secret::TwitchOauth => &mut config.twitch_oauth,
+        }
+    }
+}
+
+pub struct Loaded {
+    pub config: AppConfig,
+    /// Set when config.json still held a secret that is now in the credential store, so
+    /// the file has to be written again without it.
+    pub rewrite: Option<AppConfig>,
+    pub warnings: Vec<String>,
+}
+
+/// Builds the full config from config.json and the credential store. A secret still in
+/// config.json is either left over from a version that kept it there or was put back
+/// because the store refused it; either way it is the newest copy, so it is moved into
+/// the store. If the store refuses it again, it stays in config.json so the app keeps
+/// working, and the failure is reported.
+pub fn load(file: AppConfig, store: &impl SecretStore) -> Loaded {
+    let mut config = file.clone();
+    let mut on_disk = file;
+    let mut migrated = false;
+    let mut warnings = Vec::new();
+
+    for secret in Secret::ALL {
+        let in_file = secret.field(&mut on_disk).clone();
+        if !in_file.is_empty() {
+            match store.set(secret.key(), &in_file) {
+                Ok(()) => {
+                    secret.field(&mut on_disk).clear();
+                    migrated = true;
+                }
+                Err(e) => warnings.push(format!(
+                    "Could not move the {} into the credential store, it stays in config.json: {}",
+                    secret.label(),
+                    e
+                )),
+            }
+            continue;
+        }
+
+        match store.get(secret.key()) {
+            Ok(value) => *secret.field(&mut config) = value.unwrap_or_default(),
+            Err(e) => warnings.push(format!(
+                "Could not read the {} from the credential store: {}",
+                secret.label(),
+                e
+            )),
+        }
+    }
+
+    Loaded {
+        config,
+        rewrite: migrated.then_some(on_disk),
+        warnings,
+    }
+}
+
+/// Puts each secret in the credential store, or removes it there when it was cleared,
+/// and returns what config.json should hold. A secret the store refuses is kept in the
+/// returned config so it is not lost; the next load tries to move it again.
+pub fn save(config: &AppConfig, store: &impl SecretStore) -> (AppConfig, Vec<String>) {
+    let mut on_disk = config.clone();
+    let mut warnings = Vec::new();
+
+    for secret in Secret::ALL {
+        let value = secret.field(&mut on_disk).clone();
+        if value.is_empty() {
+            if let Err(e) = store.delete(secret.key()) {
+                warnings.push(format!(
+                    "Could not remove the {} from the credential store: {}",
+                    secret.label(),
+                    e
+                ));
+            }
+            continue;
+        }
+
+        match store.set(secret.key(), &value) {
+            Ok(()) => secret.field(&mut on_disk).clear(),
+            Err(e) => warnings.push(format!(
+                "Could not save the {} in the credential store, kept it in config.json instead: {}",
+                secret.label(),
+                e
+            )),
+        }
+    }
+
+    (on_disk, warnings)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::RefCell;
+    use std::collections::HashMap;
+
+    #[derive(Default)]
+    struct FakeStore {
+        secrets: RefCell<HashMap<String, String>>,
+        broken: bool,
+    }
+
+    impl FakeStore {
+        fn with(entries: &[(&str, &str)]) -> Self {
+            let store = Self::default();
+            for (key, value) in entries {
+                store
+                    .secrets
+                    .borrow_mut()
+                    .insert(key.to_string(), value.to_string());
+            }
+            store
+        }
+
+        fn broken() -> Self {
+            Self {
+                broken: true,
+                ..Self::default()
+            }
+        }
+
+        fn value(&self, key: &str) -> Option<String> {
+            self.secrets.borrow().get(key).cloned()
+        }
+
+        fn fail_if_broken(&self) -> Result<(), String> {
+            if self.broken {
+                Err("store unavailable".to_string())
+            } else {
+                Ok(())
+            }
+        }
+    }
+
+    impl SecretStore for FakeStore {
+        fn get(&self, key: &str) -> Result<Option<String>, String> {
+            self.fail_if_broken()?;
+            Ok(self.value(key))
+        }
+
+        fn set(&self, key: &str, value: &str) -> Result<(), String> {
+            self.fail_if_broken()?;
+            self.secrets
+                .borrow_mut()
+                .insert(key.to_string(), value.to_string());
+            Ok(())
+        }
+
+        fn delete(&self, key: &str) -> Result<(), String> {
+            self.fail_if_broken()?;
+            self.secrets.borrow_mut().remove(key);
+            Ok(())
+        }
+    }
+
+    fn settings() -> AppConfig {
+        AppConfig {
+            twitch_channel: "jubstaaa".to_string(),
+            twitch_client_id: "client".to_string(),
+            ..AppConfig::default()
+        }
+    }
+
+    fn with_secrets(admin: &str, twitch: &str) -> AppConfig {
+        AppConfig {
+            auth_token: admin.to_string(),
+            twitch_oauth: twitch.to_string(),
+            ..settings()
+        }
+    }
+
+    #[test]
+    fn load_moves_secrets_left_in_config_json_into_the_store() {
+        let store = FakeStore::default();
+
+        let loaded = load(with_secrets("admin", "oauth:abc"), &store);
+
+        assert_eq!(loaded.config, with_secrets("admin", "oauth:abc"));
+        assert_eq!(loaded.rewrite, Some(settings()));
+        assert!(loaded.warnings.is_empty());
+        assert_eq!(store.value("auth_token").as_deref(), Some("admin"));
+        assert_eq!(store.value("twitch_oauth").as_deref(), Some("oauth:abc"));
+    }
+
+    #[test]
+    fn load_keeps_secrets_in_config_json_when_the_store_refuses_them() {
+        let loaded = load(with_secrets("admin", "oauth:abc"), &FakeStore::broken());
+
+        assert_eq!(loaded.config, with_secrets("admin", "oauth:abc"));
+        assert_eq!(loaded.rewrite, None);
+        assert_eq!(loaded.warnings.len(), 2);
+        assert!(loaded.warnings[0].contains("stays in config.json"));
+        assert!(loaded.warnings[0].contains("store unavailable"));
+    }
+
+    #[test]
+    fn load_prefers_the_secret_in_config_json_over_an_older_one_in_the_store() {
+        let store = FakeStore::with(&[("auth_token", "old")]);
+
+        let loaded = load(with_secrets("new", ""), &store);
+
+        assert_eq!(loaded.config.auth_token, "new");
+        assert_eq!(store.value("auth_token").as_deref(), Some("new"));
+    }
+
+    #[test]
+    fn load_reads_secrets_from_the_store_without_rewriting_config_json() {
+        let store = FakeStore::with(&[("auth_token", "admin"), ("twitch_oauth", "oauth:abc")]);
+
+        let loaded = load(settings(), &store);
+
+        assert_eq!(loaded.config, with_secrets("admin", "oauth:abc"));
+        assert_eq!(loaded.rewrite, None);
+        assert!(loaded.warnings.is_empty());
+    }
+
+    #[test]
+    fn load_reports_a_store_it_cannot_read_and_keeps_the_settings() {
+        let loaded = load(settings(), &FakeStore::broken());
+
+        assert_eq!(loaded.config, settings());
+        assert_eq!(loaded.rewrite, None);
+        assert_eq!(loaded.warnings.len(), 2);
+        assert!(loaded.warnings[0].contains("Could not read the admin token"));
+    }
+
+    #[test]
+    fn save_keeps_secrets_out_of_config_json() {
+        let store = FakeStore::default();
+
+        let (on_disk, warnings) = save(&with_secrets("admin", "oauth:abc"), &store);
+
+        assert_eq!(on_disk, settings());
+        assert!(warnings.is_empty());
+        assert_eq!(store.value("auth_token").as_deref(), Some("admin"));
+        assert_eq!(store.value("twitch_oauth").as_deref(), Some("oauth:abc"));
+    }
+
+    #[test]
+    fn save_removes_a_cleared_secret_from_the_store() {
+        let store = FakeStore::with(&[("auth_token", "expired"), ("twitch_oauth", "oauth:abc")]);
+
+        let (on_disk, warnings) = save(&with_secrets("", "oauth:abc"), &store);
+
+        assert_eq!(on_disk, settings());
+        assert!(warnings.is_empty());
+        assert_eq!(store.value("auth_token"), None);
+        assert_eq!(store.value("twitch_oauth").as_deref(), Some("oauth:abc"));
+    }
+
+    #[test]
+    fn save_keeps_a_secret_the_store_refuses_in_config_json() {
+        let (on_disk, warnings) = save(&with_secrets("admin", ""), &FakeStore::broken());
+
+        assert_eq!(on_disk, with_secrets("admin", ""));
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings[0].contains("kept it in config.json"));
+        assert!(warnings[1].contains("Could not remove the Twitch OAuth token"));
+    }
+
+    #[test]
+    fn a_saved_config_loads_back_unchanged() {
+        let store = FakeStore::default();
+        let config = with_secrets("admin", "oauth:abc");
+
+        let (on_disk, _) = save(&config, &store);
+        let loaded = load(on_disk, &store);
+
+        assert_eq!(loaded.config, config);
+        assert_eq!(loaded.rewrite, None);
+    }
+}
