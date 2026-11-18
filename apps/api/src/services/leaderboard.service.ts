@@ -19,6 +19,7 @@ function leaderboardFilterHash(filters: any): string {
         teamIds: [...(filters.teamIds ?? [])].sort(),
         countryCodes: [...(filters.countryCodes ?? [])].sort(),
         leagueIds: [...(filters.leagueIds ?? [])].sort(),
+        women: filters.women ?? false,
     })).digest('hex').slice(0, 16)
 }
 
@@ -59,6 +60,10 @@ export async function getLeaderboard(filters: any) {
 
     if (filters.leagueIds?.length) {
         conditions.push(inArray(players.teamId, db.select({ teamId: teamLeagues.teamId }).from(teamLeagues).where(inArray(teamLeagues.leagueId, filters.leagueIds))))
+    }
+
+    if (filters.women) {
+        conditions.push(eq(players.womenLeague, true))
     }
 
     const where = and(...conditions)

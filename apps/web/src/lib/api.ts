@@ -220,6 +220,14 @@ export const adminApi = {
             credentials: 'include',
         }),
 
+    setPlayerWomenLeague: (id: number, womenLeague: boolean) =>
+        fetchJson(`${API_URL}/admin/players/${id}/women-league`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            body: JSON.stringify({ womenLeague }),
+        }),
+
     mergeManualPlayer: (id: number, targetPlayerId: number) =>
         fetchJson(`${API_URL}/admin/manual-players/${id}/merge`, {
             method: 'POST',

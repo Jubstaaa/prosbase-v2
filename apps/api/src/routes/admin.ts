@@ -735,6 +735,19 @@ adminRoute.delete('/manual-players/:id', adminAuth, async (c) => {
     return c.json({ success: true })
 })
 
+adminRoute.patch('/players/:id/women-league', adminAuth, async (c) => {
+    const id = Number(c.req.param('id'))
+    const { womenLeague } = await c.req.json<{ womenLeague?: boolean }>()
+    if (!id || typeof womenLeague !== 'boolean') return c.json({ error: 'womenLeague must be a boolean' }, 400)
+
+    const [player] = await db.update(players)
+        .set({ womenLeague, updatedAt: new Date() })
+        .where(eq(players.id, id))
+        .returning({ id: players.id, womenLeague: players.womenLeague })
+    if (!player) return c.json({ error: 'Player not found' }, 404)
+    return c.json(player)
+})
+
 adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
     const manualPlayerId = Number(c.req.param('id'))
     const body = await c.req.json<{ targetPlayerId?: number }>()

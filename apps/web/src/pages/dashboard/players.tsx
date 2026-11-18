@@ -2,7 +2,7 @@ import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'reac
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
-import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload } from 'lucide-react'
+import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload, Venus } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
@@ -27,6 +27,7 @@ interface ManualPlayer {
     teamId: number | null
     birthdate: string | null
     photo: string | null
+    womenLeague: boolean | null
     team: { id: number; name: string; logo: string | null } | null
     nationalities: Array<{ countryCode: string }>
     socialLinks: Array<{ id: number; platform: string; link: string }>
@@ -215,6 +216,11 @@ export function DashboardPlayersPage() {
         await refetch()
     }, [refetch])
 
+    const toggleWomenLeague = useCallback(async (player: ManualPlayer) => {
+        await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
+        await refetch()
+    }, [refetch])
+
     const mergePlayer = useCallback(async () => {
         if (!editingPlayer || !mergeTargetId) return
 
@@ -331,6 +337,18 @@ export function DashboardPlayersPage() {
                                     </div>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
+                                    <button
+                                        type="button"
+                                        aria-pressed={!!player.womenLeague}
+                                        title="Women's league player"
+                                        onClick={() => toggleWomenLeague(player)}
+                                        className={player.womenLeague
+                                            ? 'inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15'
+                                            : `inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/40 transition-colors hover:text-white ${dashboardInsetCardClass}`}
+                                    >
+                                        <Venus className="h-4 w-4" />
+                                        Women
+                                    </button>
                                     {player.source === 'manual' ? (
                                         <>
                                             <button

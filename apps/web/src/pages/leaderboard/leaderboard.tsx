@@ -19,6 +19,7 @@ import { SUMMONER_REGIONS } from '@prosbase/types'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
+import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -34,6 +35,7 @@ export function LeaderboardPage() {
     const [selectedLeagueIds, setSelectedLeagueIds] = useState<string[]>([])
     const [selectedTeamIds, setSelectedTeamIds] = useState<string[]>([])
     const [hasTeam, setHasTeam] = useState<string | null>(null)
+    const [womenOnly, setWomenOnly] = useState(false)
     const navigate = useNavigate()
 
     const handleRegionToggle = useCallback((code: string) => {
@@ -67,8 +69,9 @@ export function LeaderboardPage() {
         if (selectedLeagueIds.length > 0) f.league = selectedLeagueIds
         if (selectedTeamIds.length > 0) f.team = selectedTeamIds
         if (hasTeam) f.hasTeam = hasTeam
+        if (womenOnly) f.women = 'true'
         return f
-    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam])
+    }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, womenOnly])
 
     const {
         data,
@@ -166,6 +169,8 @@ export function LeaderboardPage() {
                         No Team
                     </button>
                 </div>
+
+                <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly(prev => !prev)} />
 
                 <AsyncSelect
                     queryKey="leaderboard-players"
