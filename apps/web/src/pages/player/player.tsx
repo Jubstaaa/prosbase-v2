@@ -126,9 +126,9 @@ function PlayerHero({ player }: { player: any }) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            {player.nationalities?.map((n: any) => (
-                                <Flag key={n.code} code={n.code} className="!w-8 !h-5" />
-                            ))}
+                            {player.nationalities?.length
+                                ? player.nationalities.map((n: any) => <Flag key={n.code} code={n.code} className="!w-8 !h-5" />)
+                                : <Flag code={null} className="!w-8 !h-5" />}
                             <h1 className="text-3xl lg:text-5xl font-black tracking-tight">{player.rosterName}</h1>
                             <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
                                 <RoleIcon role={player.role} className="w-4 h-4 lg:w-5 lg:h-5" />
