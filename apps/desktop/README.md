@@ -46,6 +46,16 @@ Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
     - **Client ID**: Your Twitch Client ID
 5. Save
 
+**Where settings are stored:** the channel and Client ID go to `config.json` in the app data
+folder (`%APPDATA%\com.prosbase.stream-manager\` on Windows). The admin login token and the Twitch
+OAuth token go to the operating system's credential store instead: Windows Credential Manager
+(Control Panel → Credential Manager → Windows Credentials → Generic Credentials:
+`auth_token.com.prosbase.stream-manager` and `twitch_oauth.com.prosbase.stream-manager`), or the
+login Keychain on macOS (service `com.prosbase.stream-manager`). A version that kept the tokens in
+`config.json` has them moved over on first start. If the credential store refuses a token, the app
+keeps it in `config.json` so it still works, and says so in the log; it tries to move it again on the
+next start.
+
 ### 4. OBS Overlay
 
 Add a **Browser Source** in OBS with this URL:

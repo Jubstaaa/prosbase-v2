@@ -8,7 +8,7 @@ import { Dashboard } from './components/dashboard.tsx'
 
 import { EMPTY_CONFIG, isAuthError } from './lib/tauri.ts'
 
-import type { AppConfig } from './lib/tauri.ts'
+import type { AppConfig, LoadedConfig } from './lib/tauri.ts'
 import type { PollState, PollOption, BotEvent } from './lib/twitch-bot.ts'
 
 type View = 'dashboard' | 'settings'
@@ -58,8 +58,9 @@ export function App() {
     )
 
     useEffect(() => {
-        invoke<AppConfig>('get_config')
-            .then((cfg) => {
+        invoke<LoadedConfig>('get_config')
+            .then(({ config: cfg, warnings }) => {
+                warnings.forEach(addLog)
                 setConfig(cfg)
                 if (cfg.auth_token) setToken(cfg.auth_token)
             })
@@ -76,9 +77,10 @@ export function App() {
                 const t = await invoke<string>('admin_login', { password })
                 setToken(t)
                 const updatedConfig = { ...config, auth_token: t }
-                await invoke('save_config', { config: updatedConfig })
+                const warnings = await invoke<string[]>('save_config', { config: updatedConfig })
                 setConfig(updatedConfig)
                 addLog('Authenticated')
+                warnings.forEach(addLog)
             } catch (err: any) {
                 throw new Error(err.message || err, { cause: err })
             }
@@ -88,10 +90,11 @@ export function App() {
 
     const handleSaveConfig = useCallback(
         async (newConfig: AppConfig) => {
-            await invoke('save_config', { config: newConfig })
+            const warnings = await invoke<string[]>('save_config', { config: newConfig })
             setConfig(newConfig)
             setView('dashboard')
             addLog('Config saved')
+            warnings.forEach(addLog)
         },
         [addLog],
     )
@@ -182,7 +185,9 @@ export function App() {
         if (latest) {
             const cleared = { ...latest, auth_token: '' }
             setConfig(cleared)
-            invoke('save_config', { config: cleared }).catch((err) => addLog(`Config save failed: ${err}`))
+            invoke<string[]>('save_config', { config: cleared })
+                .then((warnings) => warnings.forEach(addLog))
+                .catch((err) => addLog(`Config save failed: ${err}`))
         }
 
         await teardown()

@@ -5,6 +5,13 @@ export interface AppConfig {
     auth_token: string
 }
 
+// get_config and save_config report credential store problems as warnings, because the
+// settings they return or saved are still usable.
+export interface LoadedConfig {
+    config: AppConfig
+    warnings: string[]
+}
+
 export const EMPTY_CONFIG: AppConfig = {
     twitch_channel: '',
     twitch_oauth: '',

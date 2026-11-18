@@ -1,6 +1,9 @@
+mod config;
+
+use config::{AppConfig, KeyringStore, LoadedConfig};
 use serde::{Deserialize, Serialize};
 use std::fs;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 use tauri::Manager;
@@ -16,16 +19,6 @@ const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
 const MACOS_LEAGUE_PROCESS: &str = "LeagueofLegends";
 
 struct Http(reqwest::Client);
-
-#[derive(Debug, Serialize, Deserialize, Clone)]
-#[serde(default)]
-#[derive(Default)]
-pub struct AppConfig {
-    pub twitch_channel: String,
-    pub twitch_oauth: String,
-    pub twitch_client_id: String,
-    pub auth_token: String,
-}
 
 #[cfg(target_os = "windows")]
 fn detect_lol_game_dir() -> String {
@@ -54,31 +47,56 @@ fn config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
     Ok(dir.join("config.json"))
 }
 
-#[tauri::command]
-fn get_config(app: tauri::AppHandle) -> Result<AppConfig, String> {
-    let path = config_path(&app)?;
+fn read_config_file(path: &Path) -> AppConfig {
     if !path.exists() {
-        return Ok(AppConfig::default());
+        return AppConfig::default();
     }
 
-    let parsed = fs::read_to_string(&path)
+    let parsed = fs::read_to_string(path)
         .ok()
         .and_then(|data| serde_json::from_str(&data).ok());
 
     // The next save overwrites config.json, so keep a copy of a file we could not read
     // instead of losing the credentials in it.
-    Ok(parsed.unwrap_or_else(|| {
-        fs::copy(&path, path.with_file_name("config.invalid.json")).ok();
+    parsed.unwrap_or_else(|| {
+        fs::copy(path, path.with_file_name("config.invalid.json")).ok();
         AppConfig::default()
-    }))
+    })
+}
+
+fn write_config_file(path: &Path, config: &AppConfig) -> Result<(), String> {
+    let data = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
+    fs::write(path, data).map_err(|e| e.to_string())
+}
+
+// Credential store problems come back as warnings rather than errors: the settings are
+// still usable, and the front end shows the warnings in its log.
+#[tauri::command]
+fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, String> {
+    let path = config_path(&app)?;
+    let mut loaded = config::load(read_config_file(&path), &KeyringStore);
+
+    if let Some(on_disk) = &loaded.rewrite {
+        if let Err(e) = write_config_file(&path, on_disk) {
+            loaded.warnings.push(format!(
+                "Secrets are in the credential store, but config.json still has a copy: {}",
+                e
+            ));
+        }
+    }
+
+    Ok(LoadedConfig {
+        config: loaded.config,
+        warnings: loaded.warnings,
+    })
 }
 
 #[tauri::command]
-fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<(), String> {
+fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<Vec<String>, String> {
     let path = config_path(&app)?;
-    let data = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
-    fs::write(&path, data).map_err(|e| e.to_string())?;
-    Ok(())
+    let (on_disk, warnings) = config::save(&config, &KeyringStore);
+    write_config_file(&path, &on_disk)?;
+    Ok(warnings)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
