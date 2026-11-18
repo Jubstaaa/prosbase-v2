@@ -10,12 +10,19 @@ use tauri::Manager;
 // redirect that drops the auth header and the POST body, so nothing worked.
 const API_URL: &str = "https://prosbase.com";
 
+const HTTP_TIMEOUT: Duration = Duration::from_secs(15);
+
+#[cfg(target_os = "macos")]
+const MACOS_LEAGUE_PROCESS: &str = "LeagueofLegends";
+
+struct Http(reqwest::Client);
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
+#[serde(default)]
 pub struct AppConfig {
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
-    #[serde(default)]
     pub auth_token: String,
 }
 
@@ -57,12 +64,20 @@ fn config_path(app: &tauri::AppHandle) -> PathBuf {
 #[tauri::command]
 fn get_config(app: tauri::AppHandle) -> AppConfig {
     let path = config_path(&app);
-    if path.exists() {
-        let data = fs::read_to_string(&path).unwrap_or_default();
-        serde_json::from_str(&data).unwrap_or_default()
-    } else {
-        AppConfig::default()
+    if !path.exists() {
+        return AppConfig::default();
     }
+
+    let parsed = fs::read_to_string(&path)
+        .ok()
+        .and_then(|data| serde_json::from_str(&data).ok());
+
+    // The next save overwrites config.json, so keep a copy of a file we could not read
+    // instead of losing the credentials in it.
+    parsed.unwrap_or_else(|| {
+        fs::copy(&path, path.with_file_name("config.invalid.json")).ok();
+        AppConfig::default()
+    })
 }
 
 #[tauri::command]
@@ -91,15 +106,18 @@ pub struct Observers {
 
 #[tauri::command]
 async fn fetch_live_game(
+    http: tauri::State<'_, Http>,
     region: String,
     game_name: String,
     tag_line: String,
 ) -> Result<Option<LiveGameData>, String> {
-    let url = format!(
-        "{}/api/live/check?region={}&gameName={}&tagLine={}",
-        API_URL, region, game_name, tag_line
-    );
-    let res = reqwest::get(&url).await.map_err(|e| e.to_string())?;
+    let res = http
+        .0
+        .get(format!("{}/api/live/check", API_URL))
+        .query(&[("region", &region), ("gameName", &game_name), ("tagLine", &tag_line)])
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
     if !res.status().is_success() {
         return Ok(None);
     }
@@ -109,19 +127,21 @@ async fn fetch_live_game(
 
 #[tauri::command]
 async fn update_twitch_title(
+    http: tauri::State<'_, Http>,
     client_id: String,
     oauth_token: String,
     channel: String,
     title: String,
 ) -> Result<(), String> {
-    let client = reqwest::Client::new();
+    let client = &http.0;
 
     let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
 
     let clean_channel = channel.trim_start_matches('#').to_lowercase();
 
     let user_res = client
-        .get(format!("https://api.twitch.tv/helix/users?login={}", clean_channel))
+        .get("https://api.twitch.tv/helix/users")
+        .query(&[("login", &clean_channel)])
         .header("Client-ID", &client_id)
         .header("Authorization", format!("Bearer {}", token))
         .send()
@@ -137,7 +157,8 @@ async fn update_twitch_title(
         .to_string();
 
     let res = client
-        .patch(format!("https://api.twitch.tv/helix/channels?broadcaster_id={}", broadcaster_id))
+        .patch("https://api.twitch.tv/helix/channels")
+        .query(&[("broadcaster_id", &broadcaster_id)])
         .header("Client-ID", &client_id)
         .header("Authorization", format!("Bearer {}", token))
         .json(&serde_json::json!({ "title": title }))
@@ -176,7 +197,7 @@ fn launch_spectator(
         "th2" => "spectator.th2.lol.pvp.net",
         "tw2" => "spectator.tw2.lol.pvp.net",
         "vn2" => "spectator.vn2.lol.pvp.net",
-        _ => "spectator.euw1.lol.pvp.net",
+        _ => return Err(format!("Unsupported platform: {}", platform_id)),
     };
 
     let spectator_arg = format!(
@@ -232,16 +253,10 @@ fn launch_spectator(
     }
 }
 
-#[derive(Debug, Serialize, Deserialize)]
-pub struct LoginResponse {
-    pub success: Option<bool>,
-    pub error: Option<String>,
-}
-
 #[tauri::command]
-async fn admin_login(password: String) -> Result<String, String> {
-    let client = reqwest::Client::new();
-    let res = client
+async fn admin_login(http: tauri::State<'_, Http>, password: String) -> Result<String, String> {
+    let res = http
+        .0
         .post(format!("{}/api/admin/login", API_URL))
         .json(&serde_json::json!({ "password": password }))
         .send()
@@ -283,34 +298,36 @@ pub struct GameStatus {
 
 #[tauri::command]
 async fn check_game_status(
+    http: tauri::State<'_, Http>,
     token: String,
     region: String,
     game_name: String,
     tag_line: String,
 ) -> Result<GameStatus, String> {
-    let client = reqwest::Client::new();
-    let url = format!(
-        "{}/api/live/status?region={}&gameName={}&tagLine={}",
-        API_URL, region, game_name, tag_line
-    );
-    let res = client
-        .get(&url)
+    let res = http
+        .0
+        .get(format!("{}/api/live/status", API_URL))
+        .query(&[("region", &region), ("gameName", &game_name), ("tagLine", &tag_line)])
         .header("Authorization", format!("Bearer {}", token))
         .send()
         .await
         .map_err(|e| e.to_string())?;
 
     if !res.status().is_success() {
-        return Ok(GameStatus { active: false, game_length: None });
+        return Err(format!("Game status check failed: {}", res.status()));
     }
 
     res.json().await.map_err(|e| e.to_string())
 }
 
 #[tauri::command]
-async fn set_overlay_state(token: String, state: serde_json::Value) -> Result<(), String> {
-    let client = reqwest::Client::new();
-    let res = client
+async fn set_overlay_state(
+    http: tauri::State<'_, Http>,
+    token: String,
+    state: serde_json::Value,
+) -> Result<(), String> {
+    let res = http
+        .0
         .post(format!("{}/api/overlay/state", API_URL))
         .header("Authorization", format!("Bearer {}", token))
         .json(&state)
@@ -326,13 +343,14 @@ async fn set_overlay_state(token: String, state: serde_json::Value) -> Result<()
 }
 
 #[tauri::command]
-async fn fetch_active_games(token: String) -> Result<Vec<serde_json::Value>, String> {
-    let client = reqwest::Client::builder()
-        .timeout(std::time::Duration::from_secs(30))
-        .build()
-        .map_err(|e| e.to_string())?;
-    let res = client
+async fn fetch_active_games(
+    http: tauri::State<'_, Http>,
+    token: String,
+) -> Result<Vec<serde_json::Value>, String> {
+    let res = http
+        .0
         .get(format!("{}/api/live/active", API_URL))
+        .timeout(Duration::from_secs(30))
         .header("Authorization", format!("Bearer {}", token))
         .send()
         .await
@@ -347,11 +365,17 @@ async fn fetch_active_games(token: String) -> Result<Vec<serde_json::Value>, Str
 }
 
 #[tauri::command]
-fn kill_league() -> Result<(), String> {
+async fn kill_league() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(kill_league_and_wait)
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+fn kill_league_and_wait() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
         Command::new("pkill")
-            .args(["-f", "LeagueOfLegends"])
+            .args(["-f", MACOS_LEAGUE_PROCESS])
             .output()
             .ok();
     }
@@ -391,7 +415,7 @@ fn league_is_running() -> bool {
     #[cfg(target_os = "macos")]
     {
         return Command::new("pgrep")
-            .args(["-f", "LeagueOfLegends"])
+            .args(["-f", MACOS_LEAGUE_PROCESS])
             .output()
             .map(|out| !out.stdout.is_empty())
             .unwrap_or(false);
@@ -401,8 +425,23 @@ fn league_is_running() -> bool {
     false
 }
 
+#[cfg(target_os = "macos")]
+fn league_is_frontmost() -> bool {
+    let Ok(front) = Command::new("lsappinfo").arg("front").output() else {
+        return false;
+    };
+    let asn = String::from_utf8_lossy(&front.stdout).trim().to_string();
+
+    Command::new("lsappinfo")
+        .args(["info", "-only", "name", &asn])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).to_lowercase().contains("league"))
+        .unwrap_or(false)
+}
+
 // Sends the "X" key to the League spectator client to cycle the scoreboard
-// between item view and gold view.
+// between item view and gold view. The key goes to whichever window has focus, so
+// it is only sent once League is confirmed to be that window.
 #[tauri::command]
 fn toggle_scoreboard() -> Result<(), String> {
     #[cfg(target_os = "windows")]
@@ -419,12 +458,12 @@ fn toggle_scoreboard() -> Result<(), String> {
         const SCANCODE_X: u16 = 0x2D;
 
         unsafe {
-            if let Ok(hwnd) = FindWindowW(w!("RiotWindowClass"), None) {
-                if !hwnd.is_invalid() {
-                    let _ = SetForegroundWindow(hwnd);
-                    std::thread::sleep(std::time::Duration::from_millis(100));
-                }
-            }
+            let hwnd = FindWindowW(w!("RiotWindowClass"), None)
+                .ok()
+                .filter(|hwnd| !hwnd.is_invalid())
+                .ok_or("League window not found")?;
+            let _ = SetForegroundWindow(hwnd);
+            std::thread::sleep(Duration::from_millis(100));
 
             let make_input = |flags: KEYBD_EVENT_FLAGS| INPUT {
                 r#type: INPUT_KEYBOARD,
@@ -457,6 +496,10 @@ fn toggle_scoreboard() -> Result<(), String> {
 
         const KVK_ANSI_X: u16 = 0x07;
 
+        if !league_is_frontmost() {
+            return Err("League is not the frontmost app".to_string());
+        }
+
         let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
             .map_err(|_| "Failed to create event source".to_string())?;
 
@@ -479,8 +522,13 @@ fn toggle_scoreboard() -> Result<(), String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    let http = reqwest::Client::builder()
+        .timeout(HTTP_TIMEOUT)
+        .build()
+        .expect("failed to build http client");
+
     tauri::Builder::default()
-        .plugin(tauri_plugin_shell::init())
+        .manage(Http(http))
         .invoke_handler(tauri::generate_handler![
             get_config,
             save_config,

@@ -25,6 +25,7 @@ export function App() {
     const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const gameMonitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const scoreboardCycleRef = useRef<ReturnType<typeof setInterval> | null>(null)
+    const postGameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
     const currentGameOptionRef = useRef<PollOption | null>(null)
     const activeGamesRef = useRef<any[]>([])
@@ -105,20 +106,26 @@ export function App() {
             clearInterval(scoreboardCycleRef.current)
             scoreboardCycleRef.current = null
         }
+        if (postGameTimerRef.current) {
+            clearTimeout(postGameTimerRef.current)
+            postGameTimerRef.current = null
+        }
     }, [])
 
     const startGameMonitor = useCallback((option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         stopGameMonitor()
         currentGameOptionRef.current = option
 
-        gameMonitorRef.current = setInterval(async () => {
+        const monitor = setInterval(async () => {
             try {
-                const status = await invoke<{ active: boolean; game_length: number | null }>('check_game_status', {
+                const status = await invoke<{ active: boolean; gameLength: number | null }>('check_game_status', {
                     token: authToken,
                     region: option.region,
                     gameName: option.gameName,
                     tagLine: option.tagLine,
                 })
+
+                if (gameMonitorRef.current !== monitor) return
 
                 if (status.active) {
                     syncOverlay({
@@ -131,19 +138,21 @@ export function App() {
                     addLog('Game ended — waiting 3 minutes for spectator delay...')
                     stopGameMonitor()
 
-                    await new Promise((r) => setTimeout(r, 180000))
+                    postGameTimerRef.current = setTimeout(() => {
+                        postGameTimerRef.current = null
+                        addLog('Spectator delay over — scanning for new games...')
+                        currentGameOptionRef.current = null
+                        lastSpectatedRef.current = null
 
-                    addLog('Spectator delay over — scanning for new games...')
-                    currentGameOptionRef.current = null
-                    lastSpectatedRef.current = null
-
-                    bot.resetPoll()
-                    scanForGames(cfg, authToken, bot)
+                        bot.resetPoll()
+                        scanForGames(cfg, authToken, bot)
+                    }, 180000)
                 }
             } catch {
-                // ignore check errors
+                // A failed status check says nothing about the game; keep spectating.
             }
         }, 30000)
+        gameMonitorRef.current = monitor
 
         scoreboardCycleRef.current = setInterval(() => {
             invoke('toggle_scoreboard').catch(() => {})
@@ -266,7 +275,7 @@ export function App() {
 
             if (options.length < 2) {
                 setStatus(`Only ${options.length} game found`)
-                if (options.length === 1 && true) {
+                if (options.length === 1) {
                     addLog('Only 1 game — auto-spectating')
                     await spectateGame(options[0], cfg, authToken, bot)
                 }
@@ -316,7 +325,17 @@ export function App() {
         addLog('Starting stream manager...')
         lastSpectatedRef.current = null
 
-        const bot = new TwitchStreamBot(handleBotEvent)
+        const bot = new TwitchStreamBot((event) => {
+            handleBotEvent(event)
+            if (event.type !== 'poll-ended') return
+
+            const winner = event.poll.options.find((o) => o.index === event.poll.winner)
+            if (winner) {
+                spectateGame(winner, config, token, bot).then(() => {
+                    setTimeout(() => bot.resetPoll(), 10000)
+                })
+            }
+        })
         botRef.current = bot
 
         try {
@@ -330,15 +349,7 @@ export function App() {
 
         scanForGames(config, token, bot)
         scanIntervalRef.current = setInterval(() => {
-            const currentPoll = bot.getPoll()
-            if (currentPoll.status === 'ended' && currentPoll.winner && true) {
-                const winner = currentPoll.options.find((o) => o.index === currentPoll.winner)
-                if (winner) {
-                    spectateGame(winner, config, token, bot).then(() => {
-                        setTimeout(() => bot.resetPoll(), 10000)
-                    })
-                }
-            } else if (currentPoll.status === 'idle' && !currentGameOptionRef.current) {
+            if (bot.getPoll().status === 'idle' && !currentGameOptionRef.current) {
                 scanForGames(config, token, bot)
             }
         }, 60000)
@@ -370,6 +381,7 @@ export function App() {
             if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
             if (gameMonitorRef.current) clearInterval(gameMonitorRef.current)
             if (scoreboardCycleRef.current) clearInterval(scoreboardCycleRef.current)
+            if (postGameTimerRef.current) clearTimeout(postGameTimerRef.current)
             botRef.current?.disconnect()
         }
     }, [])

@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 
 interface LoginProps {
     onLogin: (password: string) => Promise<void>
