@@ -75,7 +75,9 @@ decrypt() {
 
 if [ "$mode" = "test" ]; then
     name="prosbase-restore-test-$$"
-    trap 'docker rm -f "$name" >/dev/null 2>&1 || true' EXIT
+    # -v: the postgres image keeps its data in an anonymous volume about the size of the
+    # database, which a plain rm leaves behind on the droplet's disk.
+    trap 'docker rm -fv "$name" >/dev/null 2>&1 || true' EXIT
     # Capped so the test cannot take the droplet's memory from the production stack.
     docker run -d --name "$name" --memory 768m --cpus 1 -e POSTGRES_PASSWORD=restore-test "$TEST_IMAGE" >/dev/null
     # The image starts a temporary server before the real one; wait for TCP, which only the real one serves.
