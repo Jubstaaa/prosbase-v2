@@ -19,6 +19,7 @@
         "drizzle-orm": "^0.45.1",
         "exceljs": "^4.4.0",
         "hono": "^4.12.8",
+        "hono-rate-limiter": "0.5.4",
         "ioredis": "^5.10.1",
         "sharp": "^0.35.5",
         "zod": "^4.6.7"
