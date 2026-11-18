@@ -3,35 +3,38 @@ import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams }
 import { Layout } from './components/layout.tsx'
 import { Loading } from './components/loading.tsx'
 import { RouteError } from './components/route-error.tsx'
-import { HomePage } from './pages/home/home.tsx'
-import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
-import { PlayerPage } from './pages/player/player.tsx'
-import { PlayerOverviewTab } from './pages/player/player-overview.tsx'
-import { PlayerRecordsTab } from './pages/player/player-records.tsx'
-import { PlayerStatsTab } from './pages/player/player-stats.tsx'
-import { PlayerPentakillsTab } from './pages/player/player-pentakills.tsx'
-import { PlayerProbuildsRoute } from './pages/player/player-probuilds-route.tsx'
-import { PlayerLiveRoute } from './pages/player/player-live-route.tsx'
-import { ProbuildsPage } from './pages/probuilds/probuilds.tsx'
-import { PentakillsPage } from './pages/pentakills/pentakills.tsx'
-import { StreamsPage } from './pages/streams/streams.tsx'
-import { LiveGamePage } from './pages/live-game/live-game.tsx'
-import { EsportsPage } from './pages/esports/esports.tsx'
-import { EsportsMatchPage } from './pages/esports/esports-match.tsx'
-import { GhostsPage } from './pages/ghosts/ghosts.tsx'
-import { ProsPage } from './pages/pros/pros.tsx'
-import { TeamsPage } from './pages/teams/teams.tsx'
-import { ChampionsPage } from './pages/champions/champions.tsx'
-import { ChampionDetailPage } from './pages/champions/champion-detail.tsx'
-import { LeaguesPage } from './pages/leagues/leagues.tsx'
-import { LeagueDetailPage } from './pages/leagues/league-detail.tsx'
-import { TeamDetailPage } from './pages/teams/team-detail.tsx'
-import { CreateProfilePage } from './pages/create-profile/create-profile.tsx'
-import { SearchPage } from './pages/search/search.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
 
-// Admin, overlay and legal screens are not part of the visitor path; loading them
-// lazily keeps the admin UI out of the bundle every visitor downloads.
+// Every screen is its own chunk so a visitor downloads only the page they opened; on a
+// phone the full set cost seconds of first paint. The layout and NotFoundPage stay in the
+// entry because every route renders them.
+const HomePage = lazy(() => import('./pages/home/home.tsx').then((m) => ({ default: m.HomePage })))
+const LeaderboardPage = lazy(() => import('./pages/leaderboard/leaderboard.tsx').then((m) => ({ default: m.LeaderboardPage })))
+const PlayerPage = lazy(() => import('./pages/player/player.tsx').then((m) => ({ default: m.PlayerPage })))
+const PlayerOverviewTab = lazy(() => import('./pages/player/player-overview.tsx').then((m) => ({ default: m.PlayerOverviewTab })))
+const PlayerRecordsTab = lazy(() => import('./pages/player/player-records.tsx').then((m) => ({ default: m.PlayerRecordsTab })))
+const PlayerStatsTab = lazy(() => import('./pages/player/player-stats.tsx').then((m) => ({ default: m.PlayerStatsTab })))
+const PlayerPentakillsTab = lazy(() => import('./pages/player/player-pentakills.tsx').then((m) => ({ default: m.PlayerPentakillsTab })))
+const PlayerProbuildsRoute = lazy(() =>
+    import('./pages/player/player-probuilds-route.tsx').then((m) => ({ default: m.PlayerProbuildsRoute })),
+)
+const PlayerLiveRoute = lazy(() => import('./pages/player/player-live-route.tsx').then((m) => ({ default: m.PlayerLiveRoute })))
+const ProbuildsPage = lazy(() => import('./pages/probuilds/probuilds.tsx').then((m) => ({ default: m.ProbuildsPage })))
+const PentakillsPage = lazy(() => import('./pages/pentakills/pentakills.tsx').then((m) => ({ default: m.PentakillsPage })))
+const StreamsPage = lazy(() => import('./pages/streams/streams.tsx').then((m) => ({ default: m.StreamsPage })))
+const LiveGamePage = lazy(() => import('./pages/live-game/live-game.tsx').then((m) => ({ default: m.LiveGamePage })))
+const EsportsPage = lazy(() => import('./pages/esports/esports.tsx').then((m) => ({ default: m.EsportsPage })))
+const EsportsMatchPage = lazy(() => import('./pages/esports/esports-match.tsx').then((m) => ({ default: m.EsportsMatchPage })))
+const GhostsPage = lazy(() => import('./pages/ghosts/ghosts.tsx').then((m) => ({ default: m.GhostsPage })))
+const ProsPage = lazy(() => import('./pages/pros/pros.tsx').then((m) => ({ default: m.ProsPage })))
+const TeamsPage = lazy(() => import('./pages/teams/teams.tsx').then((m) => ({ default: m.TeamsPage })))
+const ChampionsPage = lazy(() => import('./pages/champions/champions.tsx').then((m) => ({ default: m.ChampionsPage })))
+const ChampionDetailPage = lazy(() => import('./pages/champions/champion-detail.tsx').then((m) => ({ default: m.ChampionDetailPage })))
+const LeaguesPage = lazy(() => import('./pages/leagues/leagues.tsx').then((m) => ({ default: m.LeaguesPage })))
+const LeagueDetailPage = lazy(() => import('./pages/leagues/league-detail.tsx').then((m) => ({ default: m.LeagueDetailPage })))
+const TeamDetailPage = lazy(() => import('./pages/teams/team-detail.tsx').then((m) => ({ default: m.TeamDetailPage })))
+const CreateProfilePage = lazy(() => import('./pages/create-profile/create-profile.tsx').then((m) => ({ default: m.CreateProfilePage })))
+const SearchPage = lazy(() => import('./pages/search/search.tsx').then((m) => ({ default: m.SearchPage })))
 const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then((m) => ({ default: m.OverlayPage })))
 const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then((m) => ({ default: m.DashboardLoginPage })))
 const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then((m) => ({ default: m.DashboardGuard })))
@@ -79,39 +82,39 @@ const router = createBrowserRouter([
             {
                 errorElement: <RouteError />,
                 children: [
-                    { index: true, element: <HomePage /> },
-                    { path: 'leaderboards', element: <LeaderboardPage /> },
-                    { path: 'leaderboards/:region', element: <LeaderboardPage /> },
+                    { index: true, element: deferred(<HomePage />) },
+                    { path: 'leaderboards', element: deferred(<LeaderboardPage />) },
+                    { path: 'leaderboards/:region', element: deferred(<LeaderboardPage />) },
                     {
                         path: 'player/:slug',
-                        element: <PlayerPage />,
+                        element: deferred(<PlayerPage />),
                         children: [
-                            { index: true, element: <PlayerOverviewTab /> },
-                            { path: 'stats', element: <PlayerStatsTab /> },
-                            { path: 'records', element: <PlayerRecordsTab /> },
-                            { path: 'probuilds', element: <PlayerProbuildsRoute /> },
-                            { path: 'pentakills', element: <PlayerPentakillsTab /> },
-                            { path: 'live', element: <PlayerLiveRoute /> },
+                            { index: true, element: deferred(<PlayerOverviewTab />) },
+                            { path: 'stats', element: deferred(<PlayerStatsTab />) },
+                            { path: 'records', element: deferred(<PlayerRecordsTab />) },
+                            { path: 'probuilds', element: deferred(<PlayerProbuildsRoute />) },
+                            { path: 'pentakills', element: deferred(<PlayerPentakillsTab />) },
+                            { path: 'live', element: deferred(<PlayerLiveRoute />) },
                         ],
                     },
-                    { path: 'probuilds', element: <ProbuildsPage /> },
-                    { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
-                    { path: 'pentakills', element: <PentakillsPage /> },
-                    { path: 'pros', element: <ProsPage /> },
-                    { path: 'pros/:role', element: <ProsPage /> },
-                    { path: 'teams', element: <TeamsPage /> },
-                    { path: 'teams/:slug', element: <TeamDetailPage /> },
-                    { path: 'champions', element: <ChampionsPage /> },
-                    { path: 'champions/:slug', element: <ChampionDetailPage /> },
-                    { path: 'leagues', element: <LeaguesPage /> },
-                    { path: 'leagues/:slug', element: <LeagueDetailPage /> },
-                    { path: 'streams', element: <StreamsPage /> },
-                    { path: 'live', element: <LiveGamePage /> },
-                    { path: 'esports', element: <EsportsPage /> },
-                    { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
-                    { path: 'ghosts', element: <GhostsPage /> },
-                    { path: 'create-profile', element: <CreateProfilePage /> },
-                    { path: 'search', element: <SearchPage /> },
+                    { path: 'probuilds', element: deferred(<ProbuildsPage />) },
+                    { path: 'probuilds/patch/:patch', element: deferred(<ProbuildsPage />) },
+                    { path: 'pentakills', element: deferred(<PentakillsPage />) },
+                    { path: 'pros', element: deferred(<ProsPage />) },
+                    { path: 'pros/:role', element: deferred(<ProsPage />) },
+                    { path: 'teams', element: deferred(<TeamsPage />) },
+                    { path: 'teams/:slug', element: deferred(<TeamDetailPage />) },
+                    { path: 'champions', element: deferred(<ChampionsPage />) },
+                    { path: 'champions/:slug', element: deferred(<ChampionDetailPage />) },
+                    { path: 'leagues', element: deferred(<LeaguesPage />) },
+                    { path: 'leagues/:slug', element: deferred(<LeagueDetailPage />) },
+                    { path: 'streams', element: deferred(<StreamsPage />) },
+                    { path: 'live', element: deferred(<LiveGamePage />) },
+                    { path: 'esports', element: deferred(<EsportsPage />) },
+                    { path: 'esports/match/:matchId', element: deferred(<EsportsMatchPage />) },
+                    { path: 'ghosts', element: deferred(<GhostsPage />) },
+                    { path: 'create-profile', element: deferred(<CreateProfilePage />) },
+                    { path: 'search', element: deferred(<SearchPage />) },
                     { path: 'about', element: deferred(<AboutPage />) },
                     { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
                     { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
