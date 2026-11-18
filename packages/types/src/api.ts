@@ -1,9 +1,28 @@
+export interface PageMeta {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+    hasNextPage: boolean
+    hasPrevPage: boolean
+    freshness?: DataFreshness
+}
+
 export interface PaginatedResponse<T> {
     data: T[]
-    total: number
-    page: number
-    pageSize: number
-    totalPages: number
+    meta: PageMeta
+}
+
+export interface CursorMeta {
+    limit: number
+    hasNextPage: boolean
+    nextCursor: string | null
+    freshness?: DataFreshness
+}
+
+export interface CursorResponse<T> {
+    data: T[]
+    meta: CursorMeta
 }
 
 // Attached to list responses under `meta.freshness` so a page can state how current its
@@ -14,12 +33,6 @@ export interface DataFreshness {
     scope?: string | null
     count?: number | null
     countLabel?: string | null
-}
-
-export interface ApiError {
-    message: string
-    code: string
-    status: number
 }
 
 export interface RiotAccountResponse {
@@ -121,6 +134,7 @@ export interface RiotMatchParticipant {
     item4: number
     item5: number
     item6: number
+    roleBoundItem?: number
     goldEarned: number
     totalMinionsKilled: number
     totalAllyJungleMinionsKilled: number
@@ -180,6 +194,10 @@ export interface RiotMatchTimeline {
     }
     info: {
         frameInterval: number
+        participants: Array<{
+            participantId: number
+            puuid: string
+        }>
         frames: Array<{
             events: RiotTimelineEvent[]
             timestamp: number

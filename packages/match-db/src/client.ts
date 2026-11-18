@@ -26,7 +26,12 @@ export async function ensureIndexes() {
     const collection = getTimelineCollection()
 
     await collection.createIndex({ match_id: 1 })
-    await collection.createIndex({ match_info_id: 1 })
+    await collection.createIndex({ match_info_id: 1 }, { unique: true }).catch((error: Error) => {
+        // A collection that still has the old non-unique index, or duplicate documents,
+        // rejects this. Timeline writes are upserts keyed on match_info_id, so the worker
+        // stays correct on the old index; the index has to be rebuilt by hand.
+        console.error('[match-db] match_info_id index is not unique yet; dedupe the collection, drop match_info_id_1 and restart:', error.message)
+    })
     await collection.createIndex({ patch: 1 })
     await collection.createIndex(
         { created_at: 1 },

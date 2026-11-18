@@ -4,10 +4,16 @@ import { eq, inArray } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { dataRedis } from '../data-redis.ts'
 
-const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID!
-const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN!
+const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID
+const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN
+const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = 'streams:live'
 const REDIS_TTL = 300
+
+const TWITCH_HEADERS = {
+    'Client-ID': TWITCH_CLIENT_ID ?? '',
+    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
+}
 
 async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
     if (usernames.length === 0) return new Map()
@@ -17,12 +23,7 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     try {
         const response = await fetch(
             `https://api.twitch.tv/helix/streams?${params}`,
-            {
-                headers: {
-                    'Client-ID': TWITCH_CLIENT_ID,
-                    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
-                },
-            },
+            { headers: TWITCH_HEADERS, signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS) },
         )
 
         if (!response.ok) {
@@ -51,12 +52,12 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
 export const streamStatusWorker = new Worker(
     'stream-status',
     async () => {
-        console.log('[StreamStatus] Checking stream statuses')
-
         if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
-            console.error('[StreamStatus] Missing TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN')
+            console.warn('[StreamStatus] TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
             return
         }
+
+        console.log('[StreamStatus] Checking stream statuses')
 
         const twitchLinks = await db
             .select({
@@ -83,12 +84,14 @@ export const streamStatusWorker = new Worker(
         const BATCH_SIZE = 100
         const usernames = Array.from(usernameMap.keys())
         const allStatuses = new Map<string, { playerId: number; isOnline: boolean; viewers: number }>()
+        let failedBatches = 0
 
         for (let i = 0; i < usernames.length; i += BATCH_SIZE) {
             const batch = usernames.slice(i, i + BATCH_SIZE)
             const liveStreams = await getTwitchStreams(batch)
 
             if (liveStreams === null) {
+                failedBatches++
                 console.error(`[StreamStatus] Skipping batch ${i}-${i + batch.length} due to API error`)
                 continue
             }
@@ -102,6 +105,12 @@ export const streamStatusWorker = new Worker(
                     viewers: status?.viewers ?? 0,
                 })
             }
+        }
+
+        // Twitch answering nothing (an expired token, an outage) is not "nobody is live":
+        // the last good list stays until its TTL and the failed job is what raises the alarm.
+        if (failedBatches > 0 && allStatuses.size === 0) {
+            throw new Error(`All ${failedBatches} Twitch batches failed; ${REDIS_KEY} left untouched`)
         }
 
         const playerIds = Array.from(allStatuses.values()).map((s) => s.playerId)

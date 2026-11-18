@@ -1,9 +1,10 @@
 import { LolApi, RiotApi, Constants } from 'twisted'
-import type { Region } from '@prosbase/types'
 
 const { Regions, RegionGroups, regionToRegionGroup, regionToRegionGroupForAccountAPI } = Constants
 
-const REGION_MAP: Record<string, Constants.Regions> = {
+type TwistedRegion = (typeof Regions)[keyof typeof Regions]
+
+const REGION_MAP: Record<string, TwistedRegion> = {
     br1: Regions.BRAZIL, BR: Regions.BRAZIL,
     eun1: Regions.EU_EAST, EUNE: Regions.EU_EAST,
     euw1: Regions.EU_WEST, EUW: Regions.EU_WEST,
@@ -38,7 +39,6 @@ export function getLolApi(): LolApi {
             key: getApiKey(),
             rateLimitRetry: true,
             rateLimitRetryAttempts: 1,
-            axiosDefaultSettings: { timeout: 15000 },
         })
     }
     return _lolApi
@@ -46,22 +46,19 @@ export function getLolApi(): LolApi {
 
 export function getRiotApi(): RiotApi {
     if (!_riotApi) {
-        _riotApi = new RiotApi({
-            key: getApiKey(),
-            axiosDefaultSettings: { timeout: 15000 },
-        })
+        _riotApi = new RiotApi({ key: getApiKey() })
     }
     return _riotApi
 }
 
-export function toRegion(region: string): Constants.Regions {
+export function toRegion(region: string) {
     return REGION_MAP[region] ?? Regions.EU_WEST
 }
 
-export function toRegionGroup(region: string): Constants.RegionGroups {
+export function toRegionGroup(region: string) {
     return regionToRegionGroup(toRegion(region))
 }
 
-export function toAccountRegionGroup(region: string): Constants.AccountAPIRegionGroups {
+export function toAccountRegionGroup(region: string) {
     return regionToRegionGroupForAccountAPI(toRegion(region))
 }

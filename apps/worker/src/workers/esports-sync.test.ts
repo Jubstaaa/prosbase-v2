@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto } from './esports-sync.ts'
+import { assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto, selectWomenLeaguePlayerIds } from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -183,5 +183,26 @@ describe('wikiImageUrl', () => {
 
     test('keeps already-capitalised names and replaces spaces', () => {
         expect(wikiImageUrl('T1 Faker 2026 LCK Cup.png')).toContain('/T1_Faker_2026_LCK_Cup.png')
+    })
+})
+
+describe('selectWomenLeaguePlayerIds', () => {
+    test('flags a player with two or more women\'s events regardless of totals', () => {
+        expect(selectWomenLeaguePlayerIds(new Map([[1, 2], [2, 5]]), new Map())).toEqual([1, 2])
+    })
+
+    test('flags a single-event player whose whole history is short', () => {
+        expect(selectWomenLeaguePlayerIds(new Map([[1, 1]]), new Map([[1, 14]]))).toEqual([1])
+    })
+
+    // Dragoon: one women's event out of 91 tournaments is a stand-in, not a league player.
+    test('skips a single-event player with a long history', () => {
+        expect(selectWomenLeaguePlayerIds(new Map([[1, 1]]), new Map([[1, 15]]))).toEqual([])
+    })
+
+    // Regression: a missing total defaulted to 1, so a failed or partial totals query
+    // flagged every single-event player, and the flag is never cleared by a later sync.
+    test('skips a single-event player whose total is unknown', () => {
+        expect(selectWomenLeaguePlayerIds(new Map([[1, 1], [2, 1], [3, 3]]), new Map([[2, 4]]))).toEqual([2, 3])
     })
 })

@@ -4,6 +4,10 @@
     "type": "module",
     "main": "./src/index.ts",
     "types": "./src/index.ts",
+    "scripts": {
+        "type-check": "tsc --noEmit",
+        "test": "bun test"
+    },
     "dependencies": {
         "@prosbase/types": "workspace:*",
         "twisted": "^1.72.2"

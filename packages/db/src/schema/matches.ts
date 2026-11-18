@@ -1,4 +1,4 @@
-import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique } from 'drizzle-orm/pg-core'
+import { pgTable, serial, varchar, integer, boolean, real, timestamp, index, unique, uniqueIndex } from 'drizzle-orm/pg-core'
 import { relations, sql } from 'drizzle-orm'
 import { summoners } from './summoners.ts'
 
@@ -85,7 +85,10 @@ export const matchInfo = pgTable('summoners_match_info', {
     createdAt: timestamp('created_at').defaultNow(),
     updatedAt: timestamp('updated_at'),
 }, (table) => [
-    unique('match_info_unique').on(table.matchListId, table.summonerId),
+    // A unique index rather than a constraint: drizzle-kit push answers a new unique
+    // constraint on a populated table with an interactive "truncate the table?" prompt.
+    // Keyed on puuid because summoner_id is NULL for every untracked participant.
+    uniqueIndex('match_info_match_puuid_idx').on(table.matchListId, table.puuid),
     index('match_info_created_idx').on(table.createdAt),
     index('match_info_penta_idx').on(table.pentaKills),
     index('match_info_match_list_idx').on(table.matchListId),

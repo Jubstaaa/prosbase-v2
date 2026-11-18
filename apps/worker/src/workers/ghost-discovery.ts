@@ -96,9 +96,10 @@ export const ghostDiscoveryWorker = new Worker(
                 } satisfies Row
             }))
 
-            for (const result of results) {
+            for (const [resultIndex, result] of results.entries()) {
                 if (result.status === 'rejected') {
                     errors++
+                    console.error(`[GhostDiscovery] ${chunk[resultIndex]!.gameName}#${chunk[resultIndex]!.tagLine} failed:`, (result.reason as Error).message)
                     continue
                 }
 

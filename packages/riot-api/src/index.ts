@@ -2,6 +2,9 @@ import { Constants } from 'twisted'
 import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } from './client.ts'
 import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchResponse, RiotMatchTimeline, RiotActiveGame } from '@prosbase/types'
 import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/types'
+import { isRiotNotFound } from './errors.ts'
+
+export { isRiotNotFound, riotErrorStatus } from './errors.ts'
 
 const API_TIMEOUT = 15000
 
@@ -96,7 +99,7 @@ export async function getMasterLeague(
 export async function getMatchIdsByPuuid(
     puuid: string,
     region: string,
-    count = 5,
+    count = 20,
 ): Promise<string[]> {
     const api = getLolApi()
     const sevenDaysAgo = Math.floor((Date.now() - 7 * 24 * 60 * 60 * 1000) / 1000)
@@ -133,12 +136,9 @@ export async function getActiveGame(
     const api = getLolApi()
     try {
         const result = await api.SpectatorV5.activeGame(puuid, toRegion(region))
-        if ('response' in result) {
-            return result.response as unknown as RiotActiveGame
-        }
-        return null
-    } catch {
-        return null
+        return 'response' in result ? result.response as unknown as RiotActiveGame : null
+    } catch (error) {
+        if (isRiotNotFound(error)) return null
+        throw error
     }
 }
-

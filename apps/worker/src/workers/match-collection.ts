@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq'
 import { db, summoners, matchList, matchListSummoner } from '@prosbase/db'
-import { inArray, isNotNull } from 'drizzle-orm'
+import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { matchProcessQueue } from '../queues/index.ts'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
@@ -8,6 +8,38 @@ import { getMatchIdsByPuuid } from '@prosbase/riot-api'
 const RIOT_PARALLEL = 10
 const INSERT_CHUNK = 500
 const LOOKUP_CHUNK = 1000
+const SWEEP_LIMIT = 300
+
+// Re-queues matches whose info or timeline never landed: the process died between the
+// insert and the enqueue, or the job ran out of attempts. The job id is the match id, so
+// a match that is still queued or running is not added twice.
+async function queueUnfetchedMatches() {
+    const pending = await db
+        .select({ id: matchList.id, matchId: matchList.matchId })
+        .from(matchList)
+        .where(and(
+            or(eq(matchList.isFetchedMatchInfo, false), eq(matchList.isFetchedMatchTimeline, false)),
+            gt(matchList.createdAt, sql`now() - interval '7 days'`),
+        ))
+        .orderBy(desc(matchList.id))
+        .limit(SWEEP_LIMIT)
+
+    if (pending.length > 0) {
+        await matchProcessQueue.addBulk(pending.map((row) => ({
+            name: `process-${row.matchId}`,
+            data: { matchListId: row.id, matchId: row.matchId },
+            opts: {
+                jobId: row.matchId,
+                removeOnComplete: true,
+                removeOnFail: true,
+                attempts: 3,
+                backoff: { type: 'exponential' as const, delay: 30000 },
+            },
+        })))
+    }
+
+    return pending.length
+}
 
 export const matchCollectionWorker = new Worker(
     'match-collection',
@@ -40,11 +72,6 @@ export const matchCollectionWorker = new Worker(
         }
 
         const matchIds = [...new Set(pairs.map((pair) => pair.matchId))]
-
-        if (matchIds.length === 0) {
-            console.log(`[MatchCollection] No matches returned, ${errors} errors`)
-            return
-        }
 
         const insertedIds = new Map<string, number>()
 
@@ -86,15 +113,9 @@ export const matchCollectionWorker = new Worker(
                 .onConflictDoNothing()
         }
 
-        if (insertedIds.size > 0) {
-            await matchProcessQueue.addBulk([...insertedIds].map(([matchId, matchListId]) => ({
-                name: `process-${matchId}`,
-                data: { matchListId, matchId },
-                opts: { removeOnComplete: true, removeOnFail: 1000, attempts: 3, backoff: { type: 'exponential' as const, delay: 30000 } },
-            })))
-        }
+        const queued = await queueUnfetchedMatches()
 
-        console.log(`[MatchCollection] ${matchIds.length} matches seen, ${insertedIds.size} new queued, ${errors} errors`)
+        console.log(`[MatchCollection] ${matchIds.length} matches seen, ${insertedIds.size} new, ${queued} unfetched queued, ${errors} errors`)
     },
     { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

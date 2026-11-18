@@ -1,6 +1,4 @@
 import { setupSchedulers } from './queues/index.ts'
-import { ensureIndexes } from '@prosbase/match-db'
-import { runSeedIfNeeded } from './scripts/seed-check.ts'
 
 import { leaderboardUpdateWorker } from './workers/leaderboard-update.ts'
 import { matchCollectionWorker } from './workers/match-collection.ts'
@@ -15,8 +13,6 @@ import { superviseWorkers } from './worker-events.ts'
 async function main() {
     console.log('Prosbase Worker v2.0.0 - Starting...')
 
-    await ensureIndexes()
-    await runSeedIfNeeded()
     await setupSchedulers()
 
     const workers = [
@@ -36,4 +32,8 @@ async function main() {
     console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)
 }
 
-main().catch(console.error)
+main().catch((error) => {
+    console.error('Prosbase Worker failed to start')
+    console.error(error)
+    process.exit(1)
+})

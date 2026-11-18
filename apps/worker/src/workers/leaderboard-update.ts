@@ -13,7 +13,7 @@ const NEW_ACCOUNT_PARALLEL = 12
 type SummonerRow = typeof summoners.$inferInsert
 
 async function findKnown(puuids: string[]) {
-    const known = new Map<string, { gameName: string; tagLine: string; profileIcon: number | null; summonerLevel: number | null; region: string }>()
+    const known = new Map<string, { gameName: string; tagLine: string }>()
 
     for (let index = 0; index < puuids.length; index += LOOKUP_CHUNK) {
         const rows = await db
@@ -21,9 +21,6 @@ async function findKnown(puuids: string[]) {
                 id: summoners.id,
                 gameName: summoners.gameName,
                 tagLine: summoners.tagLine,
-                profileIcon: summoners.profileIcon,
-                summonerLevel: summoners.summonerLevel,
-                region: summoners.region,
             })
             .from(summoners)
             .where(inArray(summoners.id, puuids.slice(index, index + LOOKUP_CHUNK)))
@@ -34,6 +31,9 @@ async function findKnown(puuids: string[]) {
     return known
 }
 
+// Identity is only written when the row is inserted. On a known account the values
+// here are a snapshot read at the start of the region, and writing them back would undo
+// a rename summoner-refresh saved in the meantime.
 async function upsertRows(rows: SummonerRow[]) {
     for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
         await db
@@ -42,10 +42,6 @@ async function upsertRows(rows: SummonerRow[]) {
             .onConflictDoUpdate({
                 target: summoners.id,
                 set: {
-                    gameName: sql`excluded.game_name`,
-                    tagLine: sql`excluded.tag_line`,
-                    profileIcon: sql`excluded.profile_icon`,
-                    summonerLevel: sql`excluded.summoner_level`,
                     region: sql`excluded.region`,
                     rank: sql`excluded.rank`,
                     leaguePoints: sql`excluded.league_points`,
@@ -62,6 +58,8 @@ export const leaderboardUpdateWorker = new Worker(
     'leaderboard-update',
     async () => {
         console.log('[Leaderboard] Starting update cycle')
+
+        const failedRegions: string[] = []
 
         for (const region of SUMMONER_REGIONS) {
             try {
@@ -101,8 +99,6 @@ export const leaderboardUpdateWorker = new Worker(
                         id: entry.puuid,
                         gameName: existing.gameName,
                         tagLine: existing.tagLine,
-                        profileIcon: existing.profileIcon,
-                        summonerLevel: existing.summonerLevel,
                         // Found on this region's ladder, so this is where it plays now,
                         // even if the stored region predates a transfer.
                         region: region.code,
@@ -142,9 +138,14 @@ export const leaderboardUpdateWorker = new Worker(
                         } satisfies SummonerRow
                     }))
 
-                    for (const result of results) {
-                        if (result.status === 'fulfilled') rows.push(result.value)
-                        else errors++
+                    for (const [resultIndex, result] of results.entries()) {
+                        if (result.status === 'fulfilled') {
+                            rows.push(result.value)
+                            continue
+                        }
+
+                        errors++
+                        console.error(`[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`, (result.reason as Error).message)
                     }
                 }
 
@@ -152,15 +153,20 @@ export const leaderboardUpdateWorker = new Worker(
 
                 console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
             } catch (err: any) {
+                failedRegions.push(region.code)
                 console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
             }
+        }
+
+        await refreshPlayerPeaks()
+
+        if (failedRegions.length > 0) {
+            throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
         }
 
         for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
             if (keys.length > 0) await cacheRedis.unlink(...keys)
         }
-
-        await refreshPlayerPeaks()
     },
     { connection: redis, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 },
 )

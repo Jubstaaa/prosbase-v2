@@ -1,7 +1,8 @@
 import { sql, eq, and } from 'drizzle-orm'
-import { unionAll } from 'drizzle-orm/pg-core'
+import { QueryBuilder } from 'drizzle-orm/pg-core'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 import { db } from './connection.ts'
+import type { Database } from './connection.ts'
 import { summoners } from './schema/summoners.ts'
 import { summonerArchives } from './schema/archives.ts'
 
@@ -32,10 +33,13 @@ export const keepHigherPeak = {
     peakedLp: sql`CASE WHEN ${incomingScore} >= ${storedScore} THEN excluded.league_points ELSE ${summoners.peakedLp} END`,
 }
 
+// Built without a connection so importing this package never needs DATABASE_URL.
+const queryBuilder = new QueryBuilder()
+
 // Every split peak an account has: one row per archived split, plus the live peak of the
 // split still running (splitId null).
-export const peakHistory = unionAll(
-    db.select({
+export const peakHistory = queryBuilder
+    .select({
         summonerId: summonerArchives.summonerId,
         playerId: sql<number | null>`${summoners.playerId}`.as('player_id'),
         splitId: sql<number | null>`${summonerArchives.splitId}`.as('split_id'),
@@ -45,9 +49,9 @@ export const peakHistory = unionAll(
         regionPosition: sql<number | null>`${summonerArchives.regionPosition}`.as('region_position'),
         score: peakScore(summonerArchives.rank, summonerArchives.peakedLp).as('score'),
     })
-        .from(summonerArchives)
-        .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id)),
-    db.select({
+    .from(summonerArchives)
+    .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
+    .unionAll(queryBuilder.select({
         summonerId: summoners.id,
         playerId: sql<number | null>`${summoners.playerId}`.as('player_id'),
         splitId: sql<number | null>`NULL::int`.as('split_id'),
@@ -56,8 +60,8 @@ export const peakHistory = unionAll(
         leaguePoints: sql<number>`COALESCE(${summoners.peakedLp}, 0)`.as('league_points'),
         regionPosition: sql<number | null>`NULL::int`.as('region_position'),
         score: peakScore(summoners.peakedRank, summoners.peakedLp).as('score'),
-    }).from(summoners),
-).as('peak_history')
+    }).from(summoners))
+    .as('peak_history')
 
 // Stores each player's best peak across all accounts and splits; players.peak_lp is its
 // score so the pros list can sort on it.
@@ -87,8 +91,8 @@ export async function refreshPlayerPeaks() {
 
 // Numbers the region's archived accounts, ghosts included, by split peak; only the top
 // ARCHIVE_TOP_POSITIONS keep a position.
-export async function rankArchivedRegion(splitId: number, region: string) {
-    await db.execute(sql`
+export async function rankArchivedRegion(splitId: number, region: string, executor: Pick<Database, 'execute'> = db) {
+    await executor.execute(sql`
         UPDATE ${summonerArchives} a SET region_position = r.position
         FROM (
             SELECT id, ROW_NUMBER() OVER (ORDER BY ${peakScore(summonerArchives.rank, summonerArchives.peakedLp)} DESC, id) AS position

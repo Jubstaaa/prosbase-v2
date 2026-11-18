@@ -1,6 +1,7 @@
 // Esports worker: polls the lolesports feeds and publishes normalized data to Redis for
 // the API. It runs as its own process so this unofficial, traffic-independent polling
-// stays apart from the Riot API workers, and it needs no database.
+// stays apart from the Riot API workers. Polling needs only Redis; the recorder writes
+// finished series to Postgres unless ESPORTS_RECORD is 'false'.
 import {
     ESPORTS_KEYS,
     TRACKED_LEAGUES,
