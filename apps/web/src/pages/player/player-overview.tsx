@@ -290,7 +290,7 @@ function RankRow({
                     </>
                 )}
                 {timestamp && (
-                    <div className="flex flex-col justify-center items-center gap-1 opacity-40 text-xs font-bold">
+                    <div className="flex flex-col justify-center items-center gap-1 opacity-50 text-xs font-bold">
                         <span className="font-medium">Updated</span>
                         <span>{timeAgo(timestamp).toUpperCase()}</span>
                     </div>
