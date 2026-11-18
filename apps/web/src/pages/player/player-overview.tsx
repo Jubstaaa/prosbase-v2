@@ -11,6 +11,8 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
+import { PlayerPeakContext } from './player-peak-context.tsx'
+import type { PlayerPeak } from './player.types.ts'
 
 export function PlayerOverviewTab() {
     const { slug } = useParams()
@@ -87,10 +89,8 @@ function OverviewSummaryCard({
     const accountLabel = selectedAccount ? `${selectedAccount.gameName}#${selectedAccount.tagLine}` : null
     const currentRank = selectedAccount ? (selectedAccount.rank ?? null) : (summary?.currentRank?.rank ?? null)
     const currentLp = selectedAccount ? (selectedAccount.leaguePoints ?? 0) : (summary?.currentRank?.leaguePoints ?? 0)
-    const seasonPeakRank = selectedAccount ? (accountPeakSummary?.seasonPeak?.rank ?? null) : (summary?.seasonPeak?.rank ?? null)
-    const seasonPeakLp = selectedAccount ? (accountPeakSummary?.seasonPeak?.leaguePoints ?? 0) : (summary?.seasonPeak?.leaguePoints ?? 0)
-    const allTimePeakRank = selectedAccount ? (accountPeakSummary?.allTimePeak?.rank ?? null) : (summary?.allTimePeak?.rank ?? null)
-    const allTimePeakLp = selectedAccount ? (accountPeakSummary?.allTimePeak?.leaguePoints ?? 0) : (summary?.allTimePeak?.leaguePoints ?? 0)
+    const seasonPeak: PlayerPeak | undefined = selectedAccount ? accountPeakSummary?.seasonPeak : summary?.seasonPeak
+    const allTimePeak: PlayerPeak | undefined = selectedAccount ? accountPeakSummary?.allTimePeak : summary?.allTimePeak
     const wins = selectedAccount ? (selectedAccount.wins ?? 0) : 0
     const losses = selectedAccount ? (selectedAccount.losses ?? 0) : 0
     const totalGames = wins + losses
@@ -190,14 +190,16 @@ function OverviewSummaryCard({
                 />
                 <RankRow
                     title="Season Peak"
-                    rank={seasonPeakRank}
-                    leaguePoints={seasonPeakLp}
+                    rank={seasonPeak?.rank ?? null}
+                    leaguePoints={seasonPeak?.leaguePoints ?? 0}
+                    peak={seasonPeak}
                     className="border-t border-white/5"
                 />
                 <RankRow
                     title="All Time Peak"
-                    rank={allTimePeakRank}
-                    leaguePoints={allTimePeakLp}
+                    rank={allTimePeak?.rank ?? null}
+                    leaguePoints={allTimePeak?.leaguePoints ?? 0}
+                    peak={allTimePeak}
                     className="border-t border-white/5"
                 />
             </div>
@@ -214,11 +216,13 @@ function RankRow({
     updatedAt,
     createdAt,
     opggHref,
+    peak,
     className,
 }: {
     title: string
     rank: string | null
     leaguePoints: number
+    peak?: PlayerPeak
     wins?: number
     losses?: number
     updatedAt?: string | null
@@ -256,6 +260,7 @@ function RankRow({
                         {formatRank(rank)}
                         <span className="text-[15px] leading-none">{leaguePoints} LP</span>
                     </div>
+                    <PlayerPeakContext peak={peak} />
                 </div>
             </div>
 

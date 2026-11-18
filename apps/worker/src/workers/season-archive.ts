@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq'
-import { db, splits, splitRegionWindows, summoners, summonerArchives } from '@prosbase/db'
-import { eq, and } from 'drizzle-orm'
+import { db, rankArchivedRegion, splits, splitRegionWindows, summoners, summonerArchives } from '@prosbase/db'
+import { eq, and, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 
 export const seasonArchiveWorker = new Worker(
@@ -51,9 +51,17 @@ export const seasonArchiveWorker = new Worker(
                     splitId: currentSplit.id,
                     rank: summoner.peakedRank ?? summoner.rank,
                     peakedLp: summoner.peakedLp ?? 0,
+                    region: window.regionCode,
                     createdAt: now,
                 }).onConflictDoNothing()
             }
+
+            await rankArchivedRegion(currentSplit.id, window.regionCode)
+
+            // The archived split owns those peaks now; the next split starts from today's rank.
+            await db.update(summoners)
+                .set({ peakedRank: sql`${summoners.rank}`, peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)` })
+                .where(eq(summoners.region, window.regionCode))
 
             await db.update(splitRegionWindows)
                 .set({

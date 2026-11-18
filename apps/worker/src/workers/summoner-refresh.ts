@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq'
-import { db, summoners, summonerNameChangeLogs } from '@prosbase/db'
+import { db, keepHigherPeak, summoners, summonerNameChangeLogs } from '@prosbase/db'
 import { desc, inArray, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
@@ -11,57 +11,6 @@ const RIOT_PARALLEL = 30
 const UPSERT_CHUNK = 200
 const IDENTITY_MIN_AGE_MS = 3 * 60 * 60 * 1000
 const IDENTITY_MAX_AGE_MS = 6 * 60 * 60 * 1000
-
-const TIER_SCORES: Record<string, number> = {
-    UNRANKED: 0,
-    IRON: 1,
-    BRONZE: 2,
-    SILVER: 3,
-    GOLD: 4,
-    PLATINUM: 5,
-    EMERALD: 6,
-    DIAMOND: 7,
-    MASTER: 8,
-    GRANDMASTER: 9,
-    CHALLENGER: 10,
-}
-
-const MASTER_SCORE = TIER_SCORES.MASTER ?? 8
-
-function rankToScore(rank: string | null | undefined, lp = 0) {
-    if (!rank) return 0
-    const [tier = 'UNRANKED', division = 'IV'] = rank.toUpperCase().split(' ')
-    const tierScore = TIER_SCORES[tier] ?? 0
-    const divisionScore = ['IV', 'III', 'II', 'I'].indexOf(division)
-
-    if (tierScore >= MASTER_SCORE) {
-        return tierScore * 10000 + lp
-    }
-
-    return tierScore * 10000 + Math.max(divisionScore, 0) * 1000 + lp
-}
-
-function getHigherPeak(
-    currentPeakRank: string | null,
-    currentPeakLp: number | null,
-    nextRank: string | null,
-    nextLp: number,
-) {
-    const currentScore = rankToScore(currentPeakRank, currentPeakLp ?? 0)
-    const nextScore = rankToScore(nextRank, nextLp)
-
-    if (nextScore >= currentScore) {
-        return {
-            peakedRank: nextRank,
-            peakedLp: nextLp,
-        }
-    }
-
-    return {
-        peakedRank: currentPeakRank,
-        peakedLp: currentPeakLp ?? 0,
-    }
-}
 
 function is404Error(error: unknown) {
     if (!(error instanceof Error)) return false
@@ -101,8 +50,7 @@ function upsertSummoners(rows: typeof summoners.$inferInsert[]) {
                 leaguePoints: sql`excluded.league_points`,
                 wins: sql`excluded.wins`,
                 losses: sql`excluded.losses`,
-                peakedRank: sql`excluded.peaked_rank`,
-                peakedLp: sql`excluded.peaked_lp`,
+                ...keepHigherPeak,
                 identityCheckedAt: sql`excluded.identity_checked_at`,
                 updatedAt: new Date(),
             },
@@ -200,13 +148,6 @@ export const summonerRefreshWorker = new Worker(
 
             const nextRank = soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null
             const nextLp = soloQueue?.leaguePoints ?? 0
-            const { peakedRank, peakedLp } = getHigherPeak(
-                summonerRow.peakedRank,
-                summonerRow.peakedLp,
-                nextRank,
-                nextLp,
-            )
-
             return {
                 id: summonerRow.id,
                 gameName: identity?.gameName ?? summonerRow.gameName,
@@ -218,8 +159,8 @@ export const summonerRefreshWorker = new Worker(
                 leaguePoints: nextLp,
                 wins: soloQueue?.wins ?? 0,
                 losses: soloQueue?.losses ?? 0,
-                peakedRank,
-                peakedLp,
+                peakedRank: nextRank,
+                peakedLp: nextLp,
                 identityCheckedAt: identity ? new Date() : summonerRow.identityCheckedAt,
             }
         }
