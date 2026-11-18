@@ -309,14 +309,15 @@ services:
             # Public port 80 stays published until the tunnel cutover in the README; do not remove it here.
             - '80:80'
 
-    # Step 1 of the tunnel cutover. Behind the `tunnel` profile, so a normal deploy never
-    # starts it and nothing changes until the owner runs `docker compose --profile tunnel up -d cloudflared`
-    # with TUNNEL_TOKEN set. Routes traffic to web's container port directly.
+    # Behind the `tunnel` profile, so a deploy never starts or recreates it: it is started once
+    # with `docker compose --profile tunnel up -d --no-deps cloudflared` and keeps running across
+    # releases. The tunnel was created from the CLI (like preview's), so the origin is given here
+    # rather than in a dashboard-managed ingress config. It targets web's container port directly.
     cloudflared:
         profiles: ['tunnel']
         image: cloudflare/cloudflared:2026.10.3
         restart: unless-stopped
-        command: tunnel --no-autoupdate run
+        command: tunnel --no-autoupdate run --url http://web:80
         mem_limit: 64m
         logging: *default-logging
         depends_on:
