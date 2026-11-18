@@ -131,6 +131,8 @@ services:
             postgres:
                 condition: service_healthy
         environment:
+            # The only service that connects as the owner: it changes the schema. Everything else uses
+            # prosbase_app, which can read and write rows but not change or drop tables.
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
         restart: 'no'
 
@@ -167,7 +169,7 @@ services:
         environment:
             NODE_ENV: production
             PORT: 3001
-            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             CACHE_REDIS_URL: redis://cache-redis:6379
@@ -212,7 +214,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
-            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             CACHE_REDIS_URL: redis://cache-redis:6379
@@ -241,7 +243,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
-            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
@@ -265,7 +267,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
-            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
+            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
             SITE_URL: ${SITE_URL}
             ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
@@ -281,7 +283,7 @@ services:
             args:
                 VITE_API_URL: /api
                 VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID}
-                DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@127.0.0.1:5432/prosbase
+                DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@127.0.0.1:5432/prosbase
         restart: unless-stopped
         init: true
         mem_limit: 96m
