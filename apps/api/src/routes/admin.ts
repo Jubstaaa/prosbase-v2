@@ -784,6 +784,21 @@ adminRoute.post('/manual-players/:id/merge', adminAuth, async (c) => {
             .set({ playerId: targetPlayer.id, updatedAt: new Date() })
             .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
 
+        // Leaguepedia keeps its own values: only platforms and countries it lacks are carried over.
+        await tx.execute(sql`
+            INSERT INTO ${playerSocialLinks} (player_id, platform, link)
+            SELECT ${targetPlayer.id}, platform, link FROM ${playerSocialLinks} WHERE player_id = ${manualPlayer.id}
+            ON CONFLICT (player_id, platform) DO NOTHING
+        `)
+        await tx.execute(sql`
+            INSERT INTO ${playerNationalities} (player_id, country_code)
+            SELECT ${targetPlayer.id}, country_code FROM ${playerNationalities} WHERE player_id = ${manualPlayer.id}
+            ON CONFLICT (player_id, country_code) DO NOTHING
+        `)
+        await tx.update(players)
+            .set({ womenLeague: sql`coalesce(${players.womenLeague}, (select women_league from ${players} where id = ${manualPlayer.id}))` })
+            .where(eq(players.id, targetPlayer.id))
+
         await tx.delete(players).where(eq(players.id, manualPlayer.id))
     })
 
