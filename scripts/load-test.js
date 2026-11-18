@@ -41,7 +41,7 @@ export const options = {
 
 export function setup() {
     const res = http.get(`${BASE_URL}/api/players?limit=100`)
-    const slugs = (res.json('data') || []).map(p => p.slug).filter(Boolean)
+    const slugs = (res.json('data') || []).map((p) => p.slug).filter(Boolean)
     return { slugs }
 }
 
@@ -62,13 +62,13 @@ function url(path, isPage) {
 export default function (data) {
     const page = Math.random() < 0.3 && data.slugs.length ? `/player/${pick(data.slugs)}` : pick(LANDING_PAGES)
     const html = http.get(url(page, true), { tags: { kind: 'html' } })
-    check(html, { 'html 200': r => r.status === 200 })
+    check(html, { 'html 200': (r) => r.status === 200 })
 
     const apis = page.startsWith('/player/')
         ? [`/api/players/${page.split('/')[2]}`, `/api/players/${page.split('/')[2]}/overview`]
         : [pick(PAGE_APIS)]
-    const responses = http.batch(apis.map(p => ['GET', url(p, false), null, { tags: { kind: 'api' } }]))
-    for (const r of responses) check(r, { 'api 200': res => res.status === 200 })
+    const responses = http.batch(apis.map((p) => ['GET', url(p, false), null, { tags: { kind: 'api' } }]))
+    for (const r of responses) check(r, { 'api 200': (res) => res.status === 200 })
 
     sleep(2 + Math.random() * 6)
 }

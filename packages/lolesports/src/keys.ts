@@ -27,7 +27,7 @@ export interface JsonStore {
 
 export async function readJson<T>(store: JsonStore, key: string): Promise<T | null> {
     const raw = await store.get(key)
-    return raw ? JSON.parse(raw) as T : null
+    return raw ? (JSON.parse(raw) as T) : null
 }
 
 export async function writeJson(store: JsonStore, key: string, value: unknown, ttlSeconds: number) {

@@ -52,9 +52,9 @@ describe('injectHead', () => {
     })
 
     test('keeps replacement patterns in values literal', () => {
-        const html = injectHead(HTML, { ...META, title: 'Win $& earn $$ and $\' more' })
+        const html = injectHead(HTML, { ...META, title: "Win $& earn $$ and $' more" })
 
-        expect(html).toContain('<title>Win $&amp; earn $$ and $\' more</title>')
+        expect(html).toContain("<title>Win $&amp; earn $$ and $' more</title>")
         expect(html.match(/<\/head>/g)).toHaveLength(1)
     })
 

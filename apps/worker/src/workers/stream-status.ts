@@ -21,10 +21,10 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     const params = usernames.map((u) => `user_login=${u}`).join('&')
 
     try {
-        const response = await fetch(
-            `https://api.twitch.tv/helix/streams?${params}`,
-            { headers: TWITCH_HEADERS, signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS) },
-        )
+        const response = await fetch(`https://api.twitch.tv/helix/streams?${params}`, {
+            headers: TWITCH_HEADERS,
+            signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS),
+        })
 
         if (!response.ok) {
             const body = await response.text().catch(() => '')
@@ -32,7 +32,7 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
             return null
         }
 
-        const data = await response.json() as { data: Array<{ user_login: string; viewer_count: number }> }
+        const data = (await response.json()) as { data: Array<{ user_login: string; viewer_count: number }> }
         const result = new Map<string, { isLive: boolean; viewers: number }>()
 
         for (const stream of data.data) {
@@ -73,7 +73,11 @@ export async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
 
     const usernameMap = new Map<string, number>()
     for (const link of twitchLinks) {
-        const username = link.link.replace(/https?:\/\/(www\.)?twitch\.tv\//i, '').replace(/\/$/, '').replace(/[^a-zA-Z0-9_]/g, '').toLowerCase()
+        const username = link.link
+            .replace(/https?:\/\/(www\.)?twitch\.tv\//i, '')
+            .replace(/\/$/, '')
+            .replace(/[^a-zA-Z0-9_]/g, '')
+            .toLowerCase()
         if (username && username.length >= 2) {
             usernameMap.set(username, link.playerId)
         }
@@ -118,17 +122,23 @@ export async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
     }
 
     const [playerRows, natRows] = await Promise.all([
-        db.select({
-            id: players.id,
-            rosterName: players.rosterName,
-            slug: players.slug,
-            photo: players.photo,
-            role: players.role,
-        }).from(players).where(inArray(players.id, playerIds)),
-        db.select({
-            playerId: playerNationalities.playerId,
-            code: playerNationalities.countryCode,
-        }).from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)),
+        db
+            .select({
+                id: players.id,
+                rosterName: players.rosterName,
+                slug: players.slug,
+                photo: players.photo,
+                role: players.role,
+            })
+            .from(players)
+            .where(inArray(players.id, playerIds)),
+        db
+            .select({
+                playerId: playerNationalities.playerId,
+                code: playerNationalities.countryCode,
+            })
+            .from(playerNationalities)
+            .where(inArray(playerNationalities.playerId, playerIds)),
     ])
 
     const playerMap = new Map(playerRows.map((p) => [p.id, p]))
@@ -139,20 +149,24 @@ export async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
         natMap.set(n.playerId, arr)
     }
 
-    const streamData = Array.from(allStatuses.entries()).map(([username, status]) => {
-        const player = playerMap.get(status.playerId)
-        return {
-            username,
-            viewerCount: status.viewers,
-            player: player ? {
-                rosterName: player.rosterName,
-                slug: player.slug,
-                photo: player.photo,
-                role: player.role,
-                nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
-            } : null,
-        }
-    }).filter((s) => s.player !== null && s.viewerCount > 0)
+    const streamData = Array.from(allStatuses.entries())
+        .map(([username, status]) => {
+            const player = playerMap.get(status.playerId)
+            return {
+                username,
+                viewerCount: status.viewers,
+                player: player
+                    ? {
+                          rosterName: player.rosterName,
+                          slug: player.slug,
+                          photo: player.photo,
+                          role: player.role,
+                          nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
+                      }
+                    : null,
+            }
+        })
+        .filter((s) => s.player !== null && s.viewerCount > 0)
 
     streamData.sort((a, b) => b.viewerCount - a.viewerCount)
 

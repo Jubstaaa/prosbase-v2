@@ -101,8 +101,11 @@ describe('other admin schemas', () => {
     })
 
     test('a pentakill video may belong to a manual player', () => {
-        expect(pentakillVideoSchema.parse({ playerId: -3, championId: 103, url: ' https://x.test/v ' }))
-            .toEqual({ playerId: -3, championId: 103, url: 'https://x.test/v' })
+        expect(pentakillVideoSchema.parse({ playerId: -3, championId: 103, url: ' https://x.test/v ' })).toEqual({
+            playerId: -3,
+            championId: 103,
+            url: 'https://x.test/v',
+        })
         expect(pentakillVideoSchema.safeParse({ playerId: 1, championId: 103, url: '' }).success).toBe(false)
     })
 

@@ -21,7 +21,11 @@ export function EsportsMatchPage() {
 
     const [selectedGameId, setSelectedGameId] = useState<string | null>(null)
 
-    const { data: match, isLoading, isError } = useQuery({
+    const {
+        data: match,
+        isLoading,
+        isError,
+    } = useQuery({
         queryKey: ['esports-match', matchId],
         queryFn: () => api.esportsMatch(matchId!),
         enabled: !!matchId,
@@ -33,11 +37,13 @@ export function EsportsMatchPage() {
     // opens on Game 1, since jumping to Game 5 would give away how long the series went.
     const selectedGame = useMemo(() => {
         const games = match?.games ?? []
-        return games.find((game) => game.id === selectedGameId)
-            ?? games.find((game) => game.state === 'inProgress')
-            ?? (hideScores ? undefined : [...games].reverse().find((game) => game.snapshot))
-            ?? games[0]
-            ?? null
+        return (
+            games.find((game) => game.id === selectedGameId) ??
+            games.find((game) => game.state === 'inProgress') ??
+            (hideScores ? undefined : [...games].reverse().find((game) => game.snapshot)) ??
+            games[0] ??
+            null
+        )
     }, [match, selectedGameId, hideScores])
 
     const handleSelectGame = useCallback((gameId: string) => setSelectedGameId(gameId), [])
@@ -47,7 +53,8 @@ export function EsportsMatchPage() {
     if (isLoading) return <Loading />
     if (isError || !match) return <ErrorMessage message="Match not found" />
 
-    const teamCode = (teamId: string | null | undefined, fallback: string) => match.teams.find((team) => team.id === teamId)?.code ?? fallback
+    const teamCode = (teamId: string | null | undefined, fallback: string) =>
+        match.teams.find((team) => team.id === teamId)?.code ?? fallback
 
     return (
         <div className="flex flex-col gap-5">

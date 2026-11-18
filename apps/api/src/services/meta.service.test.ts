@@ -8,15 +8,13 @@ const loaders: MetaLoaders = {
         slug.toLowerCase() === 'remix'
             ? { slug: 'remix', rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
             : slug === 'nopenta'
-            ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
-            : slug === 'pentaonly'
-            ? { slug: 'pentaonly', rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
-            : null,
-    team: async (slug) =>
-        slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null,
+              ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
+              : slug === 'pentaonly'
+                ? { slug: 'pentaonly', rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
+                : null,
+    team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
     league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
-    champion: async (slug) =>
-        slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null,
+    champion: async (slug) => (slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
     esportsMatch: async (matchId) =>
         matchId === '113475871523985211'
             ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
@@ -32,7 +30,12 @@ describe('resolveMeta', () => {
         const logged = spyOn(console, 'error').mockImplementation(() => {})
         const outage = new Error('connection refused')
 
-        const meta = await resolveMeta(SITE, '/teams/t1', { ...loaders, team: async () => { throw outage } })
+        const meta = await resolveMeta(SITE, '/teams/t1', {
+            ...loaders,
+            team: async () => {
+                throw outage
+            },
+        })
 
         expect(meta.status).toBe(503)
         expect(logged).toHaveBeenCalledWith(expect.stringContaining('/teams/t1'), outage)
@@ -59,7 +62,7 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/', loaders)
         expect(meta.h1).toBeTruthy()
         expect(meta.intro).toBeTruthy()
-        expect(meta.jsonLd?.some(node => node['@type'] === 'WebSite')).toBe(true)
+        expect(meta.jsonLd?.some((node) => node['@type'] === 'WebSite')).toBe(true)
     })
 
     test('player detail', async () => {
@@ -162,7 +165,7 @@ describe('resolveMeta', () => {
 
     test('player tab breadcrumb points at the player page', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/stats', loaders)
-        const crumb = meta.jsonLd?.find(node => node['@type'] === 'BreadcrumbList')
+        const crumb = meta.jsonLd?.find((node) => node['@type'] === 'BreadcrumbList')
         expect(JSON.stringify(crumb)).toContain('https://prosbase.com/player/remix')
     })
 

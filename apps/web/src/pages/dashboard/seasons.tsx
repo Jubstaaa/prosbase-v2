@@ -25,7 +25,12 @@ export function DashboardSeasonsPage() {
     const [openSeasonIds, setOpenSeasonIds] = useState<number[]>([])
     const [openSplitIds, setOpenSplitIds] = useState<number[]>([])
 
-    const { data: seasons = [], isLoading, isError, error } = useQuery({
+    const {
+        data: seasons = [],
+        isLoading,
+        isError,
+        error,
+    } = useQuery({
         queryKey: ['dashboard-seasons'],
         queryFn: adminApi.getSeasons,
     })
@@ -57,10 +62,13 @@ export function DashboardSeasonsPage() {
         onSuccess: invalidate,
     })
 
-    const seasonStats = useMemo(() => ({
-        seasons: seasons.length,
-        splits: seasons.reduce((sum: number, season: any) => sum + (season.splits?.length ?? 0), 0),
-    }), [seasons])
+    const seasonStats = useMemo(
+        () => ({
+            seasons: seasons.length,
+            splits: seasons.reduce((sum: number, season: any) => sum + (season.splits?.length ?? 0), 0),
+        }),
+        [seasons],
+    )
 
     const closeCreateModal = () => {
         setIsCreateModalOpen(false)
@@ -68,11 +76,11 @@ export function DashboardSeasonsPage() {
     }
 
     const toggleSeason = (seasonId: number) => {
-        setOpenSeasonIds((prev) => prev.includes(seasonId) ? prev.filter((id) => id !== seasonId) : [...prev, seasonId])
+        setOpenSeasonIds((prev) => (prev.includes(seasonId) ? prev.filter((id) => id !== seasonId) : [...prev, seasonId]))
     }
 
     const toggleSplit = (splitId: number) => {
-        setOpenSplitIds((prev) => prev.includes(splitId) ? prev.filter((id) => id !== splitId) : [...prev, splitId])
+        setOpenSplitIds((prev) => (prev.includes(splitId) ? prev.filter((id) => id !== splitId) : [...prev, splitId]))
     }
 
     return (
@@ -143,29 +151,35 @@ export function DashboardSeasonsPage() {
                                                         placeholder="Split 1"
                                                         className={dashboardInputClass.replace('bg-pb-graydark', 'bg-pb-graymid')}
                                                         value={splitDrafts[season.id]?.name ?? ''}
-                                                        onChange={(e) => setSplitDrafts((prev) => ({
-                                                            ...prev,
-                                                            [season.id]: { name: e.target.value, order: prev[season.id]?.order ?? '' },
-                                                        }))}
+                                                        onChange={(e) =>
+                                                            setSplitDrafts((prev) => ({
+                                                                ...prev,
+                                                                [season.id]: { name: e.target.value, order: prev[season.id]?.order ?? '' },
+                                                            }))
+                                                        }
                                                     />
                                                     <input
                                                         type="number"
                                                         placeholder="1"
                                                         className={dashboardInputClass.replace('bg-pb-graydark', 'bg-pb-graymid')}
                                                         value={splitDrafts[season.id]?.order ?? ''}
-                                                        onChange={(e) => setSplitDrafts((prev) => ({
-                                                            ...prev,
-                                                            [season.id]: { name: prev[season.id]?.name ?? '', order: e.target.value },
-                                                        }))}
+                                                        onChange={(e) =>
+                                                            setSplitDrafts((prev) => ({
+                                                                ...prev,
+                                                                [season.id]: { name: prev[season.id]?.name ?? '', order: e.target.value },
+                                                            }))
+                                                        }
                                                     />
                                                     <Button
                                                         className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                                                         isDisabled={!splitDrafts[season.id]?.order || createSplit.isPending}
-                                                        onClick={() => createSplit.mutate({
-                                                            seasonId: season.id,
-                                                            name: splitDrafts[season.id]?.name?.trim() || null,
-                                                            order: Number(splitDrafts[season.id]?.order),
-                                                        })}
+                                                        onClick={() =>
+                                                            createSplit.mutate({
+                                                                seasonId: season.id,
+                                                                name: splitDrafts[season.id]?.name?.trim() || null,
+                                                                order: Number(splitDrafts[season.id]?.order),
+                                                            })
+                                                        }
                                                     >
                                                         Add Split
                                                     </Button>
@@ -199,7 +213,11 @@ export function DashboardSeasonsPage() {
                                                                 <div className="flex items-center gap-3">
                                                                     <Button
                                                                         size="sm"
-                                                                        className={split.isCurrent ? 'h-9 rounded-xl bg-brand-500 text-white' : 'h-9 rounded-xl bg-pb-graymid text-white'}
+                                                                        className={
+                                                                            split.isCurrent
+                                                                                ? 'h-9 rounded-xl bg-brand-500 text-white'
+                                                                                : 'h-9 rounded-xl bg-pb-graymid text-white'
+                                                                        }
                                                                         onClick={(e) => {
                                                                             e.stopPropagation()
                                                                             setCurrentSplit.mutate(split.id)
@@ -207,30 +225,56 @@ export function DashboardSeasonsPage() {
                                                                     >
                                                                         {split.isCurrent ? 'Current' : 'Set Current'}
                                                                     </Button>
-                                                                    <ChevronDown className={cn('h-4 w-4 text-white/45 transition-transform', splitOpen && 'rotate-180')} />
+                                                                    <ChevronDown
+                                                                        className={cn(
+                                                                            'h-4 w-4 text-white/45 transition-transform',
+                                                                            splitOpen && 'rotate-180',
+                                                                        )}
+                                                                    />
                                                                 </div>
                                                             </button>
 
                                                             {splitOpen ? (
                                                                 <div className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">
                                                                     {SUMMONER_REGIONS.map(({ code: region }) => {
-                                                                        const existing = split.regionWindows?.find((window: any) => window.regionCode === region)
+                                                                        const existing = split.regionWindows?.find(
+                                                                            (window: any) => window.regionCode === region,
+                                                                        )
 
                                                                         return (
-                                                                            <div key={`${split.id}-${region}`} className="rounded-xl border border-white/5 bg-pb-graymid p-3">
-                                                                                <div className="mb-2 text-xs font-bold text-white/60">{region}</div>
+                                                                            <div
+                                                                                key={`${split.id}-${region}`}
+                                                                                className="rounded-xl border border-white/5 bg-pb-graymid p-3"
+                                                                            >
+                                                                                <div className="mb-2 text-xs font-bold text-white/60">
+                                                                                    {region}
+                                                                                </div>
                                                                                 <input
                                                                                     type="datetime-local"
-                                                                                    defaultValue={existing?.endAt ? new Date(existing.endAt).toISOString().slice(0, 16) : ''}
+                                                                                    defaultValue={
+                                                                                        existing?.endAt
+                                                                                            ? new Date(existing.endAt)
+                                                                                                  .toISOString()
+                                                                                                  .slice(0, 16)
+                                                                                            : ''
+                                                                                    }
                                                                                     className={dashboardInputClass}
-                                                                                    onBlur={(e) => upsertWindow.mutate({
-                                                                                        splitId: split.id,
-                                                                                        regionCode: region,
-                                                                                        endAt: e.target.value ? new Date(e.target.value).toISOString() : null,
-                                                                                    })}
+                                                                                    onBlur={(e) =>
+                                                                                        upsertWindow.mutate({
+                                                                                            splitId: split.id,
+                                                                                            regionCode: region,
+                                                                                            endAt: e.target.value
+                                                                                                ? new Date(e.target.value).toISOString()
+                                                                                                : null,
+                                                                                        })
+                                                                                    }
                                                                                 />
                                                                                 <div className="mt-2 text-[11px] text-white/40">
-                                                                                    {existing?.isArchived ? 'Archived' : existing?.endAt ? 'Pending archive' : 'No end date'}
+                                                                                    {existing?.isArchived
+                                                                                        ? 'Archived'
+                                                                                        : existing?.endAt
+                                                                                          ? 'Pending archive'
+                                                                                          : 'No end date'}
                                                                                 </div>
                                                                             </div>
                                                                         )
@@ -256,7 +300,7 @@ export function DashboardSeasonsPage() {
                 size="sm"
                 title="Create Season"
                 description="Add a new season and define its display order."
-                footer={(
+                footer={
                     <>
                         <Button
                             variant="ghost"
@@ -273,7 +317,7 @@ export function DashboardSeasonsPage() {
                             Create Season
                         </Button>
                     </>
-                )}
+                }
             >
                 <div className="space-y-4">
                     <div className="space-y-2">

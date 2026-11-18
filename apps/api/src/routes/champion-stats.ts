@@ -9,7 +9,8 @@ const MAX_LIMIT = 30
 
 // Lenient on purpose: anything unreadable is the default and anything out of range is
 // clamped, so every request maps onto one of MAX_LIMIT cache entries.
-const limitSchema = z.coerce.number()
+const limitSchema = z.coerce
+    .number()
     .transform((value) => Math.min(Math.max(Math.trunc(value), 1), MAX_LIMIT))
     .catch(DEFAULT_LIMIT)
 

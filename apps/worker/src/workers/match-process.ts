@@ -31,9 +31,7 @@ function toPatch(gameVersion: string | null) {
 }
 
 function computeKda(p: RiotMatchParticipant): number {
-    return p.deaths === 0
-        ? p.kills + p.assists
-        : Math.round(((p.kills + p.assists) / p.deaths) * 100) / 100
+    return p.deaths === 0 ? p.kills + p.assists : Math.round(((p.kills + p.assists) / p.deaths) * 100) / 100
 }
 
 // Returns false for a remake, which has nothing worth a timeline. The fetched flag is
@@ -42,10 +40,7 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
     const data = await getMatchById(matchId, region)
 
     if (data.info.gameDuration < MIN_GAME_DURATION) {
-        await db
-            .update(matchList)
-            .set({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true })
-            .where(eq(matchList.id, matchListId))
+        await db.update(matchList).set({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true }).where(eq(matchList.id, matchListId))
         return false
     }
 
@@ -53,9 +48,7 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
     const gameStartTime = new Date(data.info.gameStartTimestamp)
 
     for (const team of data.info.teams) {
-        const bans = team.bans
-            .sort((a, b) => a.pickTurn - b.pickTurn)
-            .map((b) => b.championId)
+        const bans = team.bans.sort((a, b) => a.pickTurn - b.pickTurn).map((b) => b.championId)
 
         await db
             .insert(teamMatchInfo)
@@ -79,11 +72,7 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
     }
 
     for (const p of data.info.participants) {
-        const [summoner] = await db
-            .select({ id: summoners.id })
-            .from(summoners)
-            .where(eq(summoners.id, p.puuid))
-            .limit(1)
+        const [summoner] = await db.select({ id: summoners.id }).from(summoners).where(eq(summoners.id, p.puuid)).limit(1)
 
         const primaryStyle = p.perks.styles.find((s) => s.description === 'primaryStyle')
         const subStyle = p.perks.styles.find((s) => s.description === 'subStyle')
@@ -164,14 +153,15 @@ async function saveMatchInfo(matchListId: number, matchId: string, region: Regio
     return true
 }
 
-async function saveTimeline(matchListId: number, matchId: string, region: Region, { db, getMatchTimeline, getTimelineCollection }: MatchProcessDeps) {
+async function saveTimeline(
+    matchListId: number,
+    matchId: string,
+    region: Region,
+    { db, getMatchTimeline, getTimelineCollection }: MatchProcessDeps,
+) {
     const timeline = await getMatchTimeline(matchId, region)
 
-    const [match] = await db
-        .select({ gameVersion: matchList.gameVersion })
-        .from(matchList)
-        .where(eq(matchList.id, matchListId))
-        .limit(1)
+    const [match] = await db.select({ gameVersion: matchList.gameVersion }).from(matchList).where(eq(matchList.id, matchListId)).limit(1)
     const matchInfoRows = await db
         .select({ id: matchInfo.id, puuid: matchInfo.puuid })
         .from(matchInfo)
@@ -188,37 +178,38 @@ async function saveTimeline(matchListId: number, matchId: string, region: Region
 
         const events = allEvents.filter((event) => event.participantId === participant.participantId)
 
-        return [{
-            match_id: matchId,
-            match_list_id: matchListId,
-            match_info_id: matchInfoId,
-            patch,
-            events: {
-                item_purchases: events
-                    .filter((event) => event.type === 'ITEM_PURCHASED' && event.itemId)
-                    .map((event) => ({ item_id: event.itemId!, timestamp: event.timestamp })),
-                skill_level_ups: events
-                    .filter((event) => event.type === 'SKILL_LEVEL_UP' && event.skillSlot && event.levelUpType === 'NORMAL')
-                    .map((event) => ({ skill_slot: event.skillSlot!, timestamp: event.timestamp })),
+        return [
+            {
+                match_id: matchId,
+                match_list_id: matchListId,
+                match_info_id: matchInfoId,
+                patch,
+                events: {
+                    item_purchases: events
+                        .filter((event) => event.type === 'ITEM_PURCHASED' && event.itemId)
+                        .map((event) => ({ item_id: event.itemId!, timestamp: event.timestamp })),
+                    skill_level_ups: events
+                        .filter((event) => event.type === 'SKILL_LEVEL_UP' && event.skillSlot && event.levelUpType === 'NORMAL')
+                        .map((event) => ({ skill_slot: event.skillSlot!, timestamp: event.timestamp })),
+                },
+                created_at: createdAt,
             },
-            created_at: createdAt,
-        }]
+        ]
     })
 
     if (docs.length > 0) {
-        await getTimelineCollection().bulkWrite(docs.map((doc) => ({
-            updateOne: {
-                filter: { match_info_id: doc.match_info_id },
-                update: { $setOnInsert: doc },
-                upsert: true,
-            },
-        })))
+        await getTimelineCollection().bulkWrite(
+            docs.map((doc) => ({
+                updateOne: {
+                    filter: { match_info_id: doc.match_info_id },
+                    update: { $setOnInsert: doc },
+                    upsert: true,
+                },
+            })),
+        )
     }
 
-    await db
-        .update(matchList)
-        .set({ isFetchedMatchTimeline: true, updatedAt: new Date() })
-        .where(eq(matchList.id, matchListId))
+    await db.update(matchList).set({ isFetchedMatchTimeline: true, updatedAt: new Date() }).where(eq(matchList.id, matchListId))
 }
 
 export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
@@ -235,7 +226,7 @@ export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
     if (!match || (match.isFetchedMatchInfo && match.isFetchedMatchTimeline)) return
 
     // A job re-queued only for its timeline skips the match call it already paid for.
-    if (!match.isFetchedMatchInfo && !await saveMatchInfo(matchListId, matchId, region, deps)) return
+    if (!match.isFetchedMatchInfo && !(await saveMatchInfo(matchListId, matchId, region, deps))) return
 
     // The job still succeeds with the info saved; match-collection re-queues matches
     // whose timeline is missing.

@@ -61,22 +61,21 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
 
     for (const region of SUMMONER_REGIONS) {
         try {
-            const [challenger, grandmaster] = await Promise.all([
-                getChallengerLeague(region.code),
-                getGrandmasterLeague(region.code),
-            ])
+            const [challenger, grandmaster] = await Promise.all([getChallengerLeague(region.code), getGrandmasterLeague(region.code)])
 
             // A puuid can briefly appear in both tiers while Riot settles a promotion.
             // Deduping keeps the bulk upsert from touching the same row twice, which
             // Postgres rejects outright.
-            const entries = [...new Map(
-                [
-                    ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
-                    ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
-                ]
-                    .filter((entry) => entry.puuid)
-                    .map((entry) => [entry.puuid, entry] as const),
-            ).values()]
+            const entries = [
+                ...new Map(
+                    [
+                        ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
+                        ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
+                    ]
+                        .filter((entry) => entry.puuid)
+                        .map((entry) => [entry.puuid, entry] as const),
+                ).values(),
+            ]
 
             // Rank, LP and W/L already come inside the league entry. Riot is only needed
             // for identity (name, icon, level), so known puuids skip the API entirely.
@@ -113,28 +112,30 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
 
             for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
                 const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
-                const results = await Promise.allSettled(chunk.map(async (entry) => {
-                    const [account, summoner] = await Promise.all([
-                        getAccountByPuuid(entry.puuid, region.region),
-                        getSummonerByPuuid(entry.puuid, region.region),
-                    ])
+                const results = await Promise.allSettled(
+                    chunk.map(async (entry) => {
+                        const [account, summoner] = await Promise.all([
+                            getAccountByPuuid(entry.puuid, region.region),
+                            getSummonerByPuuid(entry.puuid, region.region),
+                        ])
 
-                    return {
-                        id: entry.puuid,
-                        gameName: account.gameName,
-                        tagLine: account.tagLine,
-                        profileIcon: summoner.profileIconId,
-                        summonerLevel: summoner.summonerLevel,
-                        region: region.code,
-                        rank: entry.rankLabel,
-                        leaguePoints: entry.leaguePoints,
-                        wins: entry.wins,
-                        losses: entry.losses,
-                        peakedLp: entry.leaguePoints,
-                        peakedRank: entry.rankLabel,
-                        identityCheckedAt: new Date(),
-                    } satisfies SummonerRow
-                }))
+                        return {
+                            id: entry.puuid,
+                            gameName: account.gameName,
+                            tagLine: account.tagLine,
+                            profileIcon: summoner.profileIconId,
+                            summonerLevel: summoner.summonerLevel,
+                            region: region.code,
+                            rank: entry.rankLabel,
+                            leaguePoints: entry.leaguePoints,
+                            wins: entry.wins,
+                            losses: entry.losses,
+                            peakedLp: entry.leaguePoints,
+                            peakedRank: entry.rankLabel,
+                            identityCheckedAt: new Date(),
+                        } satisfies SummonerRow
+                    }),
+                )
 
                 for (const [resultIndex, result] of results.entries()) {
                     if (result.status === 'fulfilled') {
@@ -143,7 +144,10 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
                     }
 
                     errors++
-                    console.error(`[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`, (result.reason as Error).message)
+                    console.error(
+                        `[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`,
+                        (result.reason as Error).message,
+                    )
                 }
             }
 
@@ -168,5 +172,10 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
 }
 
 export function createLeaderboardUpdateWorker(connection: ConnectionOptions, cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
-    return new Worker('leaderboard-update', () => processLeaderboardUpdate(cacheRedis), { connection, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 })
+    return new Worker('leaderboard-update', () => processLeaderboardUpdate(cacheRedis), {
+        connection,
+        concurrency: 1,
+        lockDuration: 600000,
+        lockRenewTime: 300000,
+    })
 }

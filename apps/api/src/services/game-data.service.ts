@@ -1,7 +1,10 @@
 import { db } from '@prosbase/db'
 import {
-    leagues, teams, teamLeagues,
-    players, playerNationalities,
+    leagues,
+    teams,
+    teamLeagues,
+    players,
+    playerNationalities,
     teamSocialLinks,
     matchList,
     summoners,
@@ -22,9 +25,7 @@ export async function getRegions() {
 }
 
 export async function getCountries() {
-    const formatter = typeof Intl !== 'undefined'
-        ? new Intl.DisplayNames(['en'], { type: 'region' })
-        : null
+    const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
 
     const rows = await db
         .selectDistinct({
@@ -53,20 +54,21 @@ export async function getLeagues(filters: any) {
     const teamCount = sql`(SELECT COUNT(*) FROM team_leagues WHERE team_leagues.league_id = ${leagues.id})`
     const leaguesList = await db.select().from(leagues).where(where).orderBy(levelOrder, desc(teamCount)).limit(limit).offset(offset)
 
-    const leagueIds = leaguesList.map(l => l.id)
-    const teamData = leagueIds.length > 0
-        ? await db
-            .select({
-                leagueId: teamLeagues.leagueId,
-                teamId: teams.id,
-                teamName: teams.name,
-                teamLogo: teams.logo,
-                teamSlug: teams.slug,
-            })
-            .from(teamLeagues)
-            .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-            .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
-        : []
+    const leagueIds = leaguesList.map((l) => l.id)
+    const teamData =
+        leagueIds.length > 0
+            ? await db
+                  .select({
+                      leagueId: teamLeagues.leagueId,
+                      teamId: teams.id,
+                      teamName: teams.name,
+                      teamLogo: teams.logo,
+                      teamSlug: teams.slug,
+                  })
+                  .from(teamLeagues)
+                  .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
+                  .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
+            : []
 
     const teamMap = new Map<number, any[]>()
     for (const t of teamData) {
@@ -75,7 +77,7 @@ export async function getLeagues(filters: any) {
         teamMap.set(t.leagueId, arr)
     }
 
-    const data = leaguesList.map(l => ({
+    const data = leaguesList.map((l) => ({
         ...l,
         teams: teamMap.get(l.id) ?? [],
     }))
@@ -120,17 +122,18 @@ export async function getTeams(filters: any) {
         .offset(offset)
 
     const teamIds = teamsList.map((t) => t.id)
-    const leagueData = teamIds.length > 0
-        ? await db
-            .select({
-                teamId: teamLeagues.teamId,
-                leagueName: leagues.name,
-                leagueSlug: leagues.slug,
-            })
-            .from(teamLeagues)
-            .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
-            .where(inArray(teamLeagues.teamId, teamIds))
-        : []
+    const leagueData =
+        teamIds.length > 0
+            ? await db
+                  .select({
+                      teamId: teamLeagues.teamId,
+                      leagueName: leagues.name,
+                      leagueSlug: leagues.slug,
+                  })
+                  .from(teamLeagues)
+                  .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
+                  .where(inArray(teamLeagues.teamId, teamIds))
+            : []
 
     const leagueMap = new Map<number, any[]>()
     for (const l of leagueData) {
@@ -152,9 +155,7 @@ export async function getTeams(filters: any) {
 export async function getCountriesPaginated(filters: any) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
-    const formatter = typeof Intl !== 'undefined'
-        ? new Intl.DisplayNames(['en'], { type: 'region' })
-        : null
+    const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
 
     const rows = await db
         .selectDistinct({
@@ -181,11 +182,7 @@ export async function getCountriesPaginated(filters: any) {
 }
 
 export async function getLeagueBySlug(slug: string) {
-    const [league] = await db
-        .select()
-        .from(leagues)
-        .where(eq(leagues.slug, slug))
-        .limit(1)
+    const [league] = await db.select().from(leagues).where(eq(leagues.slug, slug)).limit(1)
 
     if (!league) return null
 
@@ -225,26 +222,23 @@ export async function getLeagueBySlug(slug: string) {
         .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
         .innerJoin(players, eq(players.teamId, teams.id))
         .innerJoin(summoners, eq(summoners.playerId, players.id))
-        .where(and(
-            eq(teamLeagues.leagueId, league.id),
-            eq(teams.isDisbanded, false),
-            isNull(players.deathdate),
-        ))
+        .where(and(eq(teamLeagues.leagueId, league.id), eq(teams.isDisbanded, false), isNull(players.deathdate)))
         .orderBy(players.id, desc(summonerRankScore), desc(summoners.leaguePoints))
 
     topPlayerRows.sort(byRankThenLeaguePoints)
 
     const topThreeRows = topPlayerRows.slice(0, 3)
     const topPlayerIds = topThreeRows.map((row) => row.playerId)
-    const topPlayerNationalities = topPlayerIds.length > 0
-        ? await db
-            .select({
-                playerId: playerNationalities.playerId,
-                code: playerNationalities.countryCode,
-            })
-            .from(playerNationalities)
-            .where(inArray(playerNationalities.playerId, topPlayerIds))
-        : []
+    const topPlayerNationalities =
+        topPlayerIds.length > 0
+            ? await db
+                  .select({
+                      playerId: playerNationalities.playerId,
+                      code: playerNationalities.countryCode,
+                  })
+                  .from(playerNationalities)
+                  .where(inArray(playerNationalities.playerId, topPlayerIds))
+            : []
 
     const nationalityMap = new Map<number, Array<{ code: string }>>()
     for (const nationality of topPlayerNationalities) {
@@ -271,11 +265,11 @@ export async function getLeagueBySlug(slug: string) {
                 nationalities: nationalityMap.get(row.playerId) ?? [],
                 team: row.teamId
                     ? {
-                        id: row.teamId,
-                        name: row.teamName,
-                        slug: row.teamSlug,
-                        logo: row.teamLogo,
-                    }
+                          id: row.teamId,
+                          name: row.teamName,
+                          slug: row.teamSlug,
+                          logo: row.teamLogo,
+                      }
                     : null,
             },
         })),
@@ -302,10 +296,7 @@ export async function getTeamBySlug(slug: string) {
                 photo: players.photo,
             })
             .from(players)
-            .where(and(
-                eq(players.teamId, team.id),
-                isNull(players.deathdate),
-            )),
+            .where(and(eq(players.teamId, team.id), isNull(players.deathdate))),
         db
             .select({
                 id: leagues.id,
@@ -316,34 +307,29 @@ export async function getTeamBySlug(slug: string) {
             .from(teamLeagues)
             .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
             .where(eq(teamLeagues.teamId, team.id)),
-        db
-            .select()
-            .from(teamSocialLinks)
-            .where(eq(teamSocialLinks.teamId, team.id)),
+        db.select().from(teamSocialLinks).where(eq(teamSocialLinks.teamId, team.id)),
     ])
 
-    const playerIds = teamPlayers.map(p => p.id)
-    const [nationalities, playerSummoners] = playerIds.length > 0
-        ? await Promise.all([
-            db
-                .select()
-                .from(playerNationalities)
-                .where(inArray(playerNationalities.playerId, playerIds)),
-            db
-                .select({
-                    playerId: summoners.playerId,
-                    rank: summoners.rank,
-                    leaguePoints: summoners.leaguePoints,
-                    wins: summoners.wins,
-                    losses: summoners.losses,
-                    region: summoners.region,
-                    rankScore: summonerRankScore,
-                })
-                .from(summoners)
-                .where(inArray(summoners.playerId, playerIds))
-                .orderBy(summoners.playerId, desc(summonerRankScore), desc(summoners.leaguePoints)),
-        ])
-        : [[], []]
+    const playerIds = teamPlayers.map((p) => p.id)
+    const [nationalities, playerSummoners] =
+        playerIds.length > 0
+            ? await Promise.all([
+                  db.select().from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)),
+                  db
+                      .select({
+                          playerId: summoners.playerId,
+                          rank: summoners.rank,
+                          leaguePoints: summoners.leaguePoints,
+                          wins: summoners.wins,
+                          losses: summoners.losses,
+                          region: summoners.region,
+                          rankScore: summonerRankScore,
+                      })
+                      .from(summoners)
+                      .where(inArray(summoners.playerId, playerIds))
+                      .orderBy(summoners.playerId, desc(summonerRankScore), desc(summoners.leaguePoints)),
+              ])
+            : [[], []]
 
     const natMap = new Map<number, string[]>()
     for (const n of nationalities) {
@@ -352,13 +338,16 @@ export async function getTeamBySlug(slug: string) {
         natMap.set(n.playerId, arr)
     }
 
-    const bestSummonerMap = new Map<number, {
-        rank: string | null
-        leaguePoints: number | null
-        wins: number | null
-        losses: number | null
-        region: string | null
-    }>()
+    const bestSummonerMap = new Map<
+        number,
+        {
+            rank: string | null
+            leaguePoints: number | null
+            wins: number | null
+            losses: number | null
+            region: string | null
+        }
+    >()
     for (const row of playerSummoners) {
         if (!row.playerId || bestSummonerMap.has(row.playerId)) continue
         bestSummonerMap.set(row.playerId, {
@@ -372,7 +361,7 @@ export async function getTeamBySlug(slug: string) {
 
     return {
         ...team,
-        players: teamPlayers.map(p => ({
+        players: teamPlayers.map((p) => ({
             ...p,
             nationalities: natMap.get(p.id) ?? [],
             summoner: bestSummonerMap.get(p.id) ?? null,

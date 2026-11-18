@@ -102,7 +102,7 @@ describe('overlayGameQuery', () => {
         unsubscribe()
     })
 
-    test('never shows the previous player\'s game after switching players', async () => {
+    test("never shows the previous player's game after switching players", async () => {
         respondWith((url) => Response.json(url.searchParams.get('gameName') === 'Caps' ? null : { gameId: 1 }))
         const client = new QueryClient()
         const observer = new QueryObserver(client, overlayGameQuery(FAKER))

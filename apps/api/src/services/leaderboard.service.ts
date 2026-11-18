@@ -40,16 +40,21 @@ interface LeaderboardResult {
 
 // Stable hash of the filter set (excludes pagination) — identifies a ranked snapshot.
 function leaderboardFilterHash(filters: LeaderboardFilters): string {
-    return createHash('sha1').update(JSON.stringify({
-        search: filters.search ?? '',
-        regionCodes: [...(filters.regionCodes ?? [])].sort(),
-        roles: [...(filters.roles ?? [])].sort(),
-        hasTeam: filters.hasTeam ?? '',
-        teamIds: [...(filters.teamIds ?? [])].sort(),
-        countryCodes: [...(filters.countryCodes ?? [])].sort(),
-        leagueIds: [...(filters.leagueIds ?? [])].sort(),
-        women: filters.women ?? false,
-    })).digest('hex').slice(0, 16)
+    return createHash('sha1')
+        .update(
+            JSON.stringify({
+                search: filters.search ?? '',
+                regionCodes: [...(filters.regionCodes ?? [])].sort(),
+                roles: [...(filters.roles ?? [])].sort(),
+                hasTeam: filters.hasTeam ?? '',
+                teamIds: [...(filters.teamIds ?? [])].sort(),
+                countryCodes: [...(filters.countryCodes ?? [])].sort(),
+                leagueIds: [...(filters.leagueIds ?? [])].sort(),
+                women: filters.women ?? false,
+            }),
+        )
+        .digest('hex')
+        .slice(0, 16)
 }
 
 // Snapshots are per-request data, so they live on the evictable cache Redis, never on the
@@ -62,10 +67,7 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions: SQL[] = [
-        isNotNull(summoners.playerId),
-        isNull(players.deathdate),
-    ]
+    const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate)]
 
     if (filters.search) {
         conditions.push(playerFilter(filters.search))
@@ -76,7 +78,12 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     }
 
     if (filters.roles?.length) {
-        conditions.push(inArray(sql`LOWER(${players.role})`, filters.roles.map((role) => role.toLowerCase())))
+        conditions.push(
+            inArray(
+                sql`LOWER(${players.role})`,
+                filters.roles.map((role) => role.toLowerCase()),
+            ),
+        )
     }
 
     if (filters.hasTeam === 'true') {
@@ -90,11 +97,24 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     }
 
     if (filters.countryCodes?.length) {
-        conditions.push(inArray(players.id, db.select({ playerId: playerNationalities.playerId }).from(playerNationalities).where(inArray(playerNationalities.countryCode, filters.countryCodes))))
+        conditions.push(
+            inArray(
+                players.id,
+                db
+                    .select({ playerId: playerNationalities.playerId })
+                    .from(playerNationalities)
+                    .where(inArray(playerNationalities.countryCode, filters.countryCodes)),
+            ),
+        )
     }
 
     if (filters.leagueIds?.length) {
-        conditions.push(inArray(players.teamId, db.select({ teamId: teamLeagues.teamId }).from(teamLeagues).where(inArray(teamLeagues.leagueId, filters.leagueIds))))
+        conditions.push(
+            inArray(
+                players.teamId,
+                db.select({ teamId: teamLeagues.teamId }).from(teamLeagues).where(inArray(teamLeagues.leagueId, filters.leagueIds)),
+            ),
+        )
     }
 
     if (filters.women) {
@@ -155,7 +175,8 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
 
             version = String(Date.now())
             if (snapshots) {
-                await cacheRedis.set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
+                await cacheRedis
+                    .set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
                     .then(() => cacheRedis.set(`lbsnap:${fh}:cur`, version, 'EX', 120))
                     .catch(() => null)
             }
@@ -169,12 +190,12 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     const [nationalitiesData, leaguesData] = await Promise.all([
         playerIds.length > 0
             ? db
-                .select({
-                    playerId: playerNationalities.playerId,
-                    code: playerNationalities.countryCode,
-                })
-                .from(playerNationalities)
-                .where(inArray(playerNationalities.playerId, playerIds))
+                  .select({
+                      playerId: playerNationalities.playerId,
+                      code: playerNationalities.countryCode,
+                  })
+                  .from(playerNationalities)
+                  .where(inArray(playerNationalities.playerId, playerIds))
             : [],
         (() => {
             const teamIds = paged.filter((r) => r.teamId !== null).map((r) => r.teamId!)
@@ -223,11 +244,11 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
             nationalities: natMap.get(row.playerId) ?? [],
             team: row.teamId
                 ? {
-                    name: row.teamName!,
-                    logo: row.teamLogo,
-                    slug: row.teamSlug!,
-                    leagues: leagueMap.get(row.teamId) ?? [],
-                }
+                      name: row.teamName!,
+                      logo: row.teamLogo,
+                      slug: row.teamSlug!,
+                      leagues: leagueMap.get(row.teamId) ?? [],
+                  }
                 : null,
         },
     }))

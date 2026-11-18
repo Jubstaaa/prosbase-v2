@@ -28,9 +28,11 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                         </button>
                         <div className="flex flex-col gap-0.5">
                             <div className="flex items-center gap-2">
-                                <div className={`w-2 h-2 rounded-full transition-colors ${
-                                    running ? 'bg-pb-green animate-pulse' : 'bg-white/10'
-                                }`} />
+                                <div
+                                    className={`w-2 h-2 rounded-full transition-colors ${
+                                        running ? 'bg-pb-green animate-pulse' : 'bg-white/10'
+                                    }`}
+                                />
                                 <span className="text-xs font-bold text-white/50 uppercase tracking-widest">
                                     {running ? 'Running' : 'Idle'}
                                 </span>
@@ -60,7 +62,9 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                 <div className="bg-pb-graymid rounded-2xl border border-white/[0.04] overflow-hidden shadow-xl">
                     <div className="px-5 py-3.5 border-b border-white/[0.04] flex items-center justify-between">
                         <div className="flex items-center gap-3">
-                            <div className={`w-1.5 h-1.5 rounded-full ${poll.status === 'active' ? 'bg-brand-500 animate-pulse' : 'bg-white/20'}`} />
+                            <div
+                                className={`w-1.5 h-1.5 rounded-full ${poll.status === 'active' ? 'bg-brand-500 animate-pulse' : 'bg-white/20'}`}
+                            />
                             <span className="text-xs font-black text-white/50 uppercase tracking-[0.15em]">
                                 {poll.status === 'active' ? 'Poll Active' : 'Poll Ended'}
                             </span>
@@ -74,9 +78,7 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                     </div>
                     <div className="p-4 space-y-2">
                         {poll.options.map((opt) => {
-                            const pct = poll.totalVotes > 0
-                                ? Math.round((opt.votes / poll.totalVotes) * 100)
-                                : 0
+                            const pct = poll.totalVotes > 0 ? Math.round((opt.votes / poll.totalVotes) * 100) : 0
                             const isWinner = poll.status === 'ended' && poll.winner === opt.index
 
                             return (
@@ -96,18 +98,22 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                                     />
                                     <div className="relative flex items-center justify-between px-4 py-3">
                                         <div className="flex items-center gap-3">
-                                            <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black ${
-                                                isWinner ? 'bg-brand-500/20 text-brand-500' : 'bg-white/5 text-white/20'
-                                            }`}>
+                                            <span
+                                                className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-black ${
+                                                    isWinner ? 'bg-brand-500/20 text-brand-500' : 'bg-white/5 text-white/20'
+                                                }`}
+                                            >
                                                 {opt.index}
                                             </span>
                                             <span className="text-xs font-bold text-white">{opt.label}</span>
                                         </div>
                                         <div className="flex items-center gap-2">
                                             <span className="text-xs font-bold text-white/50 tabular-nums">{opt.votes}</span>
-                                            <span className={`text-[10px] font-black tabular-nums ${
-                                                isWinner ? 'text-brand-500' : 'text-white/20'
-                                            }`}>
+                                            <span
+                                                className={`text-[10px] font-black tabular-nums ${
+                                                    isWinner ? 'text-brand-500' : 'text-white/20'
+                                                }`}
+                                            >
                                                 {pct}%
                                             </span>
                                         </div>
@@ -138,10 +144,10 @@ export function Dashboard({ running, status, poll, currentGame, logs, onStart, o
                                         log.includes('ERROR') || log.includes('failed')
                                             ? 'text-pb-red/70'
                                             : log.includes('Found') || log.includes('Launched') || log.includes('connected')
-                                                ? 'text-pb-green/70'
-                                                : log.includes('voted')
-                                                    ? 'text-brand-500/60'
-                                                    : 'text-white/30'
+                                              ? 'text-pb-green/70'
+                                              : log.includes('voted')
+                                                ? 'text-brand-500/60'
+                                                : 'text-white/30'
                                     }`}
                                 >
                                     {log}

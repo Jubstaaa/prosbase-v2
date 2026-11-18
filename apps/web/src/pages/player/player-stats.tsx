@@ -83,13 +83,25 @@ function totalCells(s: any) {
     }
 }
 
-function StatRow({ label, cells, index, variant }: { label: React.ReactNode; cells: Record<string, string>; index?: number; variant?: 'champion' | 'overall' | 'total' }) {
+function StatRow({
+    label,
+    cells,
+    index,
+    variant,
+}: {
+    label: React.ReactNode
+    cells: Record<string, string>
+    index?: number
+    variant?: 'champion' | 'overall' | 'total'
+}) {
     return (
-        <div className={cn(
-            'flex items-center min-h-[44px] text-xs font-semibold',
-            variant === 'champion' && index != null && index % 2 !== 0 && 'bg-white/[0.02]',
-            variant !== 'champion' && 'bg-pb-grayhover/40 font-bold',
-        )}>
+        <div
+            className={cn(
+                'flex items-center min-h-[44px] text-xs font-semibold',
+                variant === 'champion' && index != null && index % 2 !== 0 && 'bg-white/[0.02]',
+                variant !== 'champion' && 'bg-pb-grayhover/40 font-bold',
+            )}
+        >
             <div className="w-[160px] shrink-0 px-3 flex items-center gap-2">{label}</div>
             {COLUMNS.map((col) => (
                 <div key={col.key} className={cn('shrink-0 px-1 text-center tabular-nums text-white/80', col.w)}>
@@ -100,7 +112,12 @@ function StatRow({ label, cells, index, variant }: { label: React.ReactNode; cel
     )
 }
 
-function StatTable({ title, champions, overall, champIcon }: {
+function StatTable({
+    title,
+    champions,
+    overall,
+    champIcon,
+}: {
     title: string
     champions: any[]
     overall: any
@@ -120,7 +137,9 @@ function StatTable({ title, champions, overall, champIcon }: {
                     <div className="flex items-center h-10 bg-pb-grayhover/60 text-[11px] font-extrabold uppercase text-white/60">
                         <div className="w-[160px] shrink-0 px-3 flex items-center">Champion</div>
                         {COLUMNS.map((col) => (
-                            <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>{col.label}</div>
+                            <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>
+                                {col.label}
+                            </div>
                         ))}
                     </div>
 
@@ -132,23 +151,37 @@ function StatTable({ title, champions, overall, champIcon }: {
                                 index={index}
                                 variant="champion"
                                 cells={averageCells(champ)}
-                                label={(
+                                label={
                                     <>
                                         <div className="w-6 h-6 rounded-md overflow-hidden bg-pb-graydark border border-white/10 shrink-0">
-                                            {icon
-                                                ? <img referrerPolicy="no-referrer" src={icon} alt={champ.champion} className="w-full h-full object-cover" />
-                                                : <div className="w-full h-full bg-white/5" />
-                                            }
+                                            {icon ? (
+                                                <img
+                                                    referrerPolicy="no-referrer"
+                                                    src={icon}
+                                                    alt={champ.champion}
+                                                    className="w-full h-full object-cover"
+                                                />
+                                            ) : (
+                                                <div className="w-full h-full bg-white/5" />
+                                            )}
                                         </div>
                                         <span className="truncate text-white/90">{champ.champion}</span>
                                     </>
-                                )}
+                                }
                             />
                         )
                     })}
 
-                    <StatRow variant="overall" cells={averageCells(overall)} label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>} />
-                    <StatRow variant="total" cells={totalCells(overall)} label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>} />
+                    <StatRow
+                        variant="overall"
+                        cells={averageCells(overall)}
+                        label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>}
+                    />
+                    <StatRow
+                        variant="total"
+                        cells={totalCells(overall)}
+                        label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>}
+                    />
                 </div>
             </div>
         </div>
@@ -219,11 +252,14 @@ export function PlayerStatsTab() {
                 ))}
             </div>
 
-            {currentTab === 'career'
-                ? (career && career.overall.games > 0
-                    ? <StatTable title="Career" champions={career.champions} overall={career.overall} champIcon={champIcon} />
-                    : <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />)
-                : visibleTournaments.map((t: any) => (
+            {currentTab === 'career' ? (
+                career && career.overall.games > 0 ? (
+                    <StatTable title="Career" champions={career.champions} overall={career.overall} champIcon={champIcon} />
+                ) : (
+                    <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
+                )
+            ) : (
+                visibleTournaments.map((t: any) => (
                     <StatTable
                         key={t.overviewPage}
                         title={t.tournament || t.overviewPage}
@@ -231,7 +267,8 @@ export function PlayerStatsTab() {
                         overall={t.overall}
                         champIcon={champIcon}
                     />
-                ))}
+                ))
+            )}
         </div>
     )
 }

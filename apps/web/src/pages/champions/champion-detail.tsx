@@ -1,13 +1,21 @@
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { fetchChampions, fetchChampionDetail, getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon } from '@/lib/ddragon.ts'
+import {
+    fetchChampions,
+    fetchChampionDetail,
+    getChampionIcon,
+    getChampionSplash,
+    classIcon,
+    spellIcon,
+    passiveIcon,
+} from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/components/champion-probuilds.tsx'
 
 export function ChampionDetailPage() {
     const { slug } = useParams()
-    
+
     const { data: champions, isLoading } = useQuery({
         queryKey: ['ddragon-champions'],
         queryFn: fetchChampions,
@@ -25,12 +33,12 @@ export function ChampionDetailPage() {
 
     const skills = detail
         ? [
-            { key: 'P', icon: passiveIcon(detail.passive.image.full) },
-            ...detail.spells.map((spell: any, index: number) => ({
-                key: ['Q', 'W', 'E', 'R'][index] ?? '',
-                icon: spellIcon(spell.image.full),
-            })),
-        ]
+              { key: 'P', icon: passiveIcon(detail.passive.image.full) },
+              ...detail.spells.map((spell: any, index: number) => ({
+                  key: ['Q', 'W', 'E', 'R'][index] ?? '',
+                  icon: spellIcon(spell.image.full),
+              })),
+          ]
         : []
 
     if (isLoading || !champions) return <Loading />
@@ -40,27 +48,38 @@ export function ChampionDetailPage() {
         <div className="flex flex-col gap-10">
             {/* Hero Section */}
             <div className="relative h-[400px] w-full rounded-[40px] overflow-hidden border border-white/[0.05] shadow-2xl bg-pb-graydark">
-                <img referrerPolicy="no-referrer" 
-                    src={getChampionSplash(champion.id)} 
-                    className="w-full h-full object-cover opacity-40 grayscale-[20%]" 
-                    alt={champion.name} 
+                <img
+                    referrerPolicy="no-referrer"
+                    src={getChampionSplash(champion.id)}
+                    className="w-full h-full object-cover opacity-40 grayscale-[20%]"
+                    alt={champion.name}
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-pb-graydark via-pb-graydark/40 to-transparent" />
-                
+
                 <div className="absolute bottom-12 left-12 flex items-end gap-8">
                     <div className="w-32 h-32 rounded-3xl overflow-hidden border-4 border-brand-500 shadow-[0_0_30px_rgba(173,92,255,0.5)]">
-                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} className="w-full h-full object-cover" alt="" />
+                        <img
+                            referrerPolicy="no-referrer"
+                            src={getChampionIcon(champion.image.full)}
+                            className="w-full h-full object-cover"
+                            alt=""
+                        />
                     </div>
                     <div className="flex flex-col gap-2 mb-2">
                         <div className="flex items-center gap-3">
-                            <h1 className="text-6xl font-black italic text-white uppercase tracking-tighter leading-none">{champion.name}</h1>
+                            <h1 className="text-6xl font-black italic text-white uppercase tracking-tighter leading-none">
+                                {champion.name}
+                            </h1>
                             <div className="bg-brand-500/20 border border-brand-500/30 px-4 py-1 rounded-xl text-brand-500 text-xs font-black uppercase italic tracking-widest mt-2">
                                 {champion.title}
                             </div>
                         </div>
                         <div className="flex gap-4 mt-2">
                             {champion.tags.map((tag: string) => (
-                                <span key={tag} className="flex items-center gap-1.5 text-[10px] font-black text-white/40 uppercase tracking-[0.3em] italic">
+                                <span
+                                    key={tag}
+                                    className="flex items-center gap-1.5 text-[10px] font-black text-white/40 uppercase tracking-[0.3em] italic"
+                                >
                                     <img referrerPolicy="no-referrer" src={classIcon(tag)} className="w-5 h-5" alt="" />
                                     {tag}
                                 </span>
@@ -74,7 +93,9 @@ export function ChampionDetailPage() {
                 {skills.map((skill) => (
                     <div key={skill.key} className="relative">
                         <img referrerPolicy="no-referrer" src={skill.icon} className="w-8 h-8 rounded" alt="" loading="lazy" />
-                        <div className="absolute bottom-0 right-0 flex justify-center items-center w-5 h-5 bg-pb-graydark opacity-70 text-sm leading-none rounded-tl">{skill.key}</div>
+                        <div className="absolute bottom-0 right-0 flex justify-center items-center w-5 h-5 bg-pb-graydark opacity-70 text-sm leading-none rounded-tl">
+                            {skill.key}
+                        </div>
                     </div>
                 ))}
             </div>

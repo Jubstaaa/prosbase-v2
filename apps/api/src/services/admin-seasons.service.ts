@@ -9,7 +9,8 @@ export async function createSeason(input: SeasonInput) {
 }
 
 export async function updateSeason(id: number, input: SeasonInput) {
-    const [updated] = await db.update(seasons)
+    const [updated] = await db
+        .update(seasons)
         .set({ ...input, updatedAt: new Date() })
         .where(eq(seasons.id, id))
         .returning()
@@ -18,17 +19,21 @@ export async function updateSeason(id: number, input: SeasonInput) {
 }
 
 export async function createSplit(input: SplitCreateInput) {
-    const [created] = await db.insert(splits).values({
-        seasonId: input.seasonId,
-        name: input.name?.trim() || null,
-        order: input.order,
-    }).returning()
+    const [created] = await db
+        .insert(splits)
+        .values({
+            seasonId: input.seasonId,
+            name: input.name?.trim() || null,
+            order: input.order,
+        })
+        .returning()
 
     return created
 }
 
 export async function updateSplit(id: number, input: SplitUpdateInput) {
-    const [updated] = await db.update(splits)
+    const [updated] = await db
+        .update(splits)
         .set({
             name: input.name?.trim() || null,
             order: input.order,
@@ -44,10 +49,7 @@ export async function updateSplit(id: number, input: SplitUpdateInput) {
 // clearing every flag and then finding nothing to set.
 export function setCurrentSplit(id: number) {
     return db.transaction(async (tx) => {
-        const [target] = await tx.update(splits)
-            .set({ isCurrent: true, updatedAt: new Date() })
-            .where(eq(splits.id, id))
-            .returning()
+        const [target] = await tx.update(splits).set({ isCurrent: true, updatedAt: new Date() }).where(eq(splits.id, id)).returning()
         if (!target) return null
 
         await tx.update(splits).set({ isCurrent: false, updatedAt: new Date() }).where(ne(splits.id, id))
@@ -58,23 +60,28 @@ export function setCurrentSplit(id: number) {
 export async function upsertRegionWindow(input: RegionWindowInput) {
     const endAt = input.endAt ? new Date(input.endAt) : null
 
-    const [created] = await db.insert(splitRegionWindows).values({
-        splitId: input.splitId,
-        regionCode: input.regionCode.toUpperCase(),
-        endAt,
-    }).onConflictDoUpdate({
-        target: [splitRegionWindows.splitId, splitRegionWindows.regionCode],
-        set: {
+    const [created] = await db
+        .insert(splitRegionWindows)
+        .values({
+            splitId: input.splitId,
+            regionCode: input.regionCode.toUpperCase(),
             endAt,
-            updatedAt: new Date(),
-        },
-    }).returning()
+        })
+        .onConflictDoUpdate({
+            target: [splitRegionWindows.splitId, splitRegionWindows.regionCode],
+            set: {
+                endAt,
+                updatedAt: new Date(),
+            },
+        })
+        .returning()
 
     return created
 }
 
 export async function updateRegionWindow(id: number, input: RegionWindowUpdateInput) {
-    const [updated] = await db.update(splitRegionWindows)
+    const [updated] = await db
+        .update(splitRegionWindows)
         .set({
             endAt: input.endAt ? new Date(input.endAt) : null,
             isArchived: input.isArchived ?? false,

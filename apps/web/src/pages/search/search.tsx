@@ -34,11 +34,15 @@ export function SearchPage() {
 
     const isSearchable = debouncedSearch.length >= MIN_QUERY_LENGTH
 
-    const { data: results, isFetching, isError } = useQuery({
+    const {
+        data: results,
+        isFetching,
+        isError,
+    } = useQuery({
         queryKey: ['search', debouncedSearch],
         queryFn: () => api.search(debouncedSearch),
         enabled: isSearchable,
-        placeholderData: previous => previous,
+        placeholderData: (previous) => previous,
     })
 
     useEffect(() => {
@@ -50,8 +54,7 @@ export function SearchPage() {
     const leagues = results?.leagues ?? []
     const champions = results?.champions ?? []
     const summoners = results?.summoners ?? []
-    const hasResults = players.length > 0 || teams.length > 0 || leagues.length > 0
-        || champions.length > 0 || summoners.length > 0
+    const hasResults = players.length > 0 || teams.length > 0 || leagues.length > 0 || champions.length > 0 || summoners.length > 0
 
     const filterContent = (
         <div className="relative w-full">
@@ -61,7 +64,7 @@ export function SearchPage() {
                 placeholder="Search players, teams, leagues, champions or a Riot ID"
                 className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 pr-12 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
                 value={search}
-                onChange={event => setSearch(event.target.value)}
+                onChange={(event) => setSearch(event.target.value)}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30">
                 {isFetching ? (
@@ -74,14 +77,8 @@ export function SearchPage() {
     )
 
     return (
-        <PageContent
-            title="Search"
-            subtitle="Find pro players, teams, leagues, champions or a Riot ID"
-            filters={filterContent}
-        >
-            {!isSearchable && (
-                <EmptyState message={`Type at least ${MIN_QUERY_LENGTH} characters to search`} icon="search" />
-            )}
+        <PageContent title="Search" subtitle="Find pro players, teams, leagues, champions or a Riot ID" filters={filterContent}>
+            {!isSearchable && <EmptyState message={`Type at least ${MIN_QUERY_LENGTH} characters to search`} icon="search" />}
 
             {isSearchable && isError && !isFetching && <ErrorMessage />}
 
@@ -94,7 +91,7 @@ export function SearchPage() {
             {isSearchable && teams.length > 0 && (
                 <SearchSection title="Teams" count={teams.length}>
                     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                        {teams.map(team => (
+                        {teams.map((team) => (
                             <Link
                                 key={team.id}
                                 to={`/teams/${team.slug}`}
@@ -129,7 +126,7 @@ export function SearchPage() {
             {isSearchable && players.length > 0 && (
                 <SearchSection title="Players" count={players.length}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {players.map(player => (
+                        {players.map((player) => (
                             <Link
                                 key={player.id}
                                 to={`/player/${player.slug}`}
@@ -157,9 +154,7 @@ export function SearchPage() {
                                                         alt={player.team.name}
                                                     />
                                                 )}
-                                                <span className="text-xs text-white/60 truncate min-w-0">
-                                                    {player.team.name}
-                                                </span>
+                                                <span className="text-xs text-white/60 truncate min-w-0">{player.team.name}</span>
                                             </>
                                         ) : (
                                             <span className="text-xs text-white/25">Free Agent</span>
@@ -175,12 +170,14 @@ export function SearchPage() {
             {isSearchable && summoners.length > 0 && (
                 <SearchSection title="Riot IDs" count={summoners.length}>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                        {summoners.map(summoner => (
+                        {summoners.map((summoner) => (
                             <Link
                                 key={summoner.id}
-                                to={summoner.player
-                                    ? `/player/${summoner.player.slug}`
-                                    : `/create-profile?ghost_name=${encodeURIComponent(`${summoner.gameName}#${summoner.tagLine}`)}`}
+                                to={
+                                    summoner.player
+                                        ? `/player/${summoner.player.slug}`
+                                        : `/create-profile?ghost_name=${encodeURIComponent(`${summoner.gameName}#${summoner.tagLine}`)}`
+                                }
                                 className="flex items-center gap-3 bg-pb-graymid border border-white/5 rounded-xl px-4 py-3 hover:border-brand-500/30 transition-colors"
                             >
                                 {summoner.profileIcon ? (
@@ -203,8 +200,13 @@ export function SearchPage() {
                                     <p className="text-[10px] text-white/30 truncate">
                                         {summoner.previousName
                                             ? `formerly ${summoner.previousName} · ${summoner.region}`
-                                            : [summoner.player?.rosterName, summoner.rank ? formatRank(summoner.rank) : null, summoner.region]
-                                                .filter(Boolean).join(' · ')}
+                                            : [
+                                                  summoner.player?.rosterName,
+                                                  summoner.rank ? formatRank(summoner.rank) : null,
+                                                  summoner.region,
+                                              ]
+                                                  .filter(Boolean)
+                                                  .join(' · ')}
                                     </p>
                                 </div>
                             </Link>
@@ -216,7 +218,7 @@ export function SearchPage() {
             {isSearchable && leagues.length > 0 && (
                 <SearchSection title="Leagues" count={leagues.length}>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {leagues.map(league => (
+                        {leagues.map((league) => (
                             <Link
                                 key={league.id}
                                 to={`/leagues/${league.slug}`}
@@ -227,9 +229,7 @@ export function SearchPage() {
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[13px] font-bold truncate">{league.name}</p>
-                                    {league.regionCode && (
-                                        <p className="text-[10px] text-white/30">{league.regionCode}</p>
-                                    )}
+                                    {league.regionCode && <p className="text-[10px] text-white/30">{league.regionCode}</p>}
                                 </div>
                             </Link>
                         ))}
@@ -240,7 +240,7 @@ export function SearchPage() {
             {isSearchable && champions.length > 0 && (
                 <SearchSection title="Champions" count={champions.length}>
                     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-                        {champions.map(champion => (
+                        {champions.map((champion) => (
                             <Link
                                 key={champion.id}
                                 to={`/champions/${champion.id}`}
@@ -254,9 +254,7 @@ export function SearchPage() {
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[13px] font-bold truncate">{champion.name}</p>
-                                    {champion.title && (
-                                        <p className="text-[10px] text-white/30 truncate">{champion.title}</p>
-                                    )}
+                                    {champion.title && <p className="text-[10px] text-white/30 truncate">{champion.title}</p>}
                                 </div>
                             </Link>
                         ))}

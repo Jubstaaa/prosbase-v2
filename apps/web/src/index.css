@@ -1,49 +1,76 @@
-@import "tailwindcss";
-@import "@heroui/styles";
+@import 'tailwindcss';
+@import '@heroui/styles';
 
 @theme {
     /* Color Palette from Old Project */
     --color-main: #101010;
     --color-pb-graydark: #161616;
-    --color-pb-graymid: #1D1D1D;
+    --color-pb-graymid: #1d1d1d;
     --color-pb-graylight: #282828;
     --color-pb-grayhover: #282828;
-    --color-pb-green: #4D9A10;
-    --color-pb-red: #CD3E3E;
-    --color-pb-blue: #1256DB;
-    --color-pb-purpleprimary: #AD5CFF;
-    --color-pb-purplehighlight: #AD5CFF;
-    --color-pb-white: #FAFAFA;
+    --color-pb-green: #4d9a10;
+    --color-pb-red: #cd3e3e;
+    --color-pb-blue: #1256db;
+    --color-pb-purpleprimary: #ad5cff;
+    --color-pb-purplehighlight: #ad5cff;
+    --color-pb-white: #fafafa;
 
     /* Semantic Colors */
-    --color-brand-400: #BD7DFF;
-    --color-brand-500: #AD5CFF;
-    --color-brand-600: #9E49F1;
-    --color-win: #4D9A10;
-    --color-loss: #CD3E3E;
+    --color-brand-400: #bd7dff;
+    --color-brand-500: #ad5cff;
+    --color-brand-600: #9e49f1;
+    --color-win: #4d9a10;
+    --color-loss: #cd3e3e;
 
     /* Dark Mode Defaults */
     --color-background: #101010;
-    --color-foreground: #FAFAFA;
+    --color-foreground: #fafafa;
 
     /* Custom Keyframes & Animations from Old Project */
     @keyframes table-pulse {
-        0%, 100% { opacity: 0.75; }
-        50% { opacity: 0.4; }
+        0%,
+        100% {
+            opacity: 0.75;
+        }
+        50% {
+            opacity: 0.4;
+        }
     }
     @keyframes wave {
-        0% { transform: rotate(0.0deg); }
-        10% { transform: rotate(14deg); }
-        20% { transform: rotate(-8deg); }
-        30% { transform: rotate(14deg); }
-        40% { transform: rotate(-4deg); }
-        50% { transform: rotate(10.0deg); }
-        60% { transform: rotate(0.0deg); }
-        100% { transform: rotate(0.0deg); }
+        0% {
+            transform: rotate(0deg);
+        }
+        10% {
+            transform: rotate(14deg);
+        }
+        20% {
+            transform: rotate(-8deg);
+        }
+        30% {
+            transform: rotate(14deg);
+        }
+        40% {
+            transform: rotate(-4deg);
+        }
+        50% {
+            transform: rotate(10deg);
+        }
+        60% {
+            transform: rotate(0deg);
+        }
+        100% {
+            transform: rotate(0deg);
+        }
     }
     @keyframes drop-in {
-        from { opacity: 0; transform: translateY(-8px); }
-        to { opacity: 1; transform: translateY(0); }
+        from {
+            opacity: 0;
+            transform: translateY(-8px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
     }
 
     --animate-loading-table: table-pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
@@ -58,10 +85,18 @@
     padding-inline: 1rem;
     width: 100%;
 
-    @media (width >= 640px) { max-width: 600px; }
-    @media (width >= 768px) { max-width: 700px; }
-    @media (width >= 1024px) { max-width: 800px; }
-    @media (width >= 1280px) { max-width: 1128px; }
+    @media (width >= 640px) {
+        max-width: 600px;
+    }
+    @media (width >= 768px) {
+        max-width: 700px;
+    }
+    @media (width >= 1024px) {
+        max-width: 800px;
+    }
+    @media (width >= 1280px) {
+        max-width: 1128px;
+    }
 }
 
 @layer base {
@@ -76,7 +111,9 @@
 /* iOS Safari zooms into any field whose text is under 16px. Unlayered, so it wins over
    the text-sm utilities on phones without disabling pinch-zoom. */
 @media (width < 768px) {
-    input, select, textarea {
+    input,
+    select,
+    textarea {
         font-size: 16px;
     }
 }
@@ -84,13 +121,13 @@
 /* HeroUI v3 Dark Theme Overrides */
 .dark {
     --color-background: #101010;
-    --color-foreground: #FAFAFA;
-    --color-surface: #1D1D1D;
+    --color-foreground: #fafafa;
+    --color-surface: #1d1d1d;
     --color-surface-secondary: #282828;
-    --color-overlay: #1D1D1D;
-    --color-popover: #1D1D1D;
+    --color-overlay: #1d1d1d;
+    --color-popover: #1d1d1d;
     --color-muted: rgba(250, 250, 250, 0.5);
     --color-border: rgba(255, 255, 255, 0.08);
-    --color-primary: #AD5CFF;
-    --color-primary-foreground: #FAFAFA;
+    --color-primary: #ad5cff;
+    --color-primary-foreground: #fafafa;
 }

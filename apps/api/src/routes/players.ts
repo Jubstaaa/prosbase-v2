@@ -1,6 +1,13 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
-import { getPlayers, getPlayerBySlug, getPlayerOverviewBySlug, getPlayerPentakillsBySlug, getPlayerRecords, getPlayerStatsBySlug } from '../services/player.service.ts'
+import {
+    getPlayers,
+    getPlayerBySlug,
+    getPlayerOverviewBySlug,
+    getPlayerPentakillsBySlug,
+    getPlayerRecords,
+    getPlayerStatsBySlug,
+} from '../services/player.service.ts'
 import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
 const playersRoute = new Hono()

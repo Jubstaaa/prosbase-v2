@@ -41,7 +41,7 @@ export function LiveGamePage() {
     )
 }
 
-function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: any) => Promise<void> }) {
+function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: any) => Promise<void> }) {
     const [region, setRegion] = useState<string | null>(null)
     const [submitError, setSubmitError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
@@ -63,19 +63,22 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
     }
 
     const regionOptions = useMemo(
-        () => regions.map((entry) => ({
-            value: entry.code,
-            label: entry.code,
-            subtitle: entry.name,
-            imageUrl: `/regions/${String(entry.code).toUpperCase()}.svg`,
-        })),
+        () =>
+            regions.map((entry) => ({
+                value: entry.code,
+                label: entry.code,
+                subtitle: entry.name,
+                imageUrl: `/regions/${String(entry.code).toUpperCase()}.svg`,
+            })),
         [regions],
     )
 
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] w-full max-w-2xl mx-auto gap-8 text-foreground px-4">
             <div className="text-center flex flex-col gap-2">
-                <h1 className="text-4xl font-black italic text-white uppercase tracking-tighter leading-tight">Live Game <span className="text-brand-500">Check</span></h1>
+                <h1 className="text-4xl font-black italic text-white uppercase tracking-tighter leading-tight">
+                    Live Game <span className="text-brand-500">Check</span>
+                </h1>
                 <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs">Check if a summoner is currently in game</p>
             </div>
 
@@ -83,7 +86,10 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                     <TextField isRequired name="game_name" className="flex flex-col gap-2">
                         <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Game Name</Label>
-                        <Input placeholder="Faker" className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all" />
+                        <Input
+                            placeholder="Faker"
+                            className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
+                        />
                         <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
@@ -91,7 +97,10 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                         <Label className="text-white/40 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/20 text-sm font-bold z-10">#</span>
-                            <Input placeholder="KR1" className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full" />
+                            <Input
+                                placeholder="KR1"
+                                className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full"
+                            />
                         </div>
                         <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
@@ -102,12 +111,12 @@ function LiveGameForm({ regions, onSearch }: { regions: any[], onSearch: (data: 
                             queryKey="live-game-regions"
                             placeholder="Select region"
                             value={region}
-                            onChange={(value) => setRegion(Array.isArray(value) ? value[0] ?? null : value)}
+                            onChange={(value) => setRegion(Array.isArray(value) ? (value[0] ?? null) : value)}
                             startIcon={<Icon type="region" className="w-[18px] h-[18px]" />}
                             loadOptions={async ({ search }) => {
                                 const q = search.trim().toLowerCase()
-                                return regionOptions.filter((option) =>
-                                    !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q)
+                                return regionOptions.filter(
+                                    (option) => !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q),
                                 )
                             }}
                         />

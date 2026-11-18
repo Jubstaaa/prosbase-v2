@@ -57,14 +57,12 @@ export function computeSyncSince(newest: Date | string | null | undefined): stri
 }
 
 async function resolveSince(): Promise<string | null> {
-    const [row] = await db
-        .select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` })
-        .from(scoreboardPlayers)
+    const [row] = await db.select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` }).from(scoreboardPlayers)
     return computeSyncSince(row?.max)
 }
 
 export async function runStatsSync(sinceOverride?: string, untilOverride?: string) {
-    const since = sinceOverride ?? await resolveSince()
+    const since = sinceOverride ?? (await resolveSince())
     let where = ''
     if (since) where = `SG.DateTime_UTC >= '${since}'`
     if (untilOverride) where += (where ? ' AND ' : '') + `SG.DateTime_UTC < '${untilOverride}'`

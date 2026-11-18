@@ -40,11 +40,12 @@ export function DashboardPentakillsPage() {
 
     const { data, isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-pentakills', page, debouncedSearch],
-        queryFn: () => adminApi.getPentakills({
-            page,
-            limit: 20,
-            search: debouncedSearch || undefined,
-        }),
+        queryFn: () =>
+            adminApi.getPentakills({
+                page,
+                limit: 20,
+                search: debouncedSearch || undefined,
+            }),
         placeholderData: keepPreviousData,
         staleTime: 30_000,
     })
@@ -64,10 +65,13 @@ export function DashboardPentakillsPage() {
         })
     }, [])
 
-    const getChampion = useCallback((championId: number): DdragonChampion | null => {
-        if (!championData) return null
-        return Object.values(championData).find((champion) => Number(champion.key) === championId) ?? null
-    }, [championData])
+    const getChampion = useCallback(
+        (championId: number): DdragonChampion | null => {
+            if (!championData) return null
+            return Object.values(championData).find((champion) => Number(champion.key) === championId) ?? null
+        },
+        [championData],
+    )
 
     return (
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">
@@ -93,11 +97,21 @@ export function DashboardPentakillsPage() {
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
-                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
-                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">KDA</div>
-                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Penta</div>
-                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Date</div>
+                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Player
+                                </div>
+                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Champion
+                                </div>
+                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    KDA
+                                </div>
+                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Penta
+                                </div>
+                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Date
+                                </div>
                             </div>
                             <VirtualList
                                 items={rows}
@@ -113,8 +127,16 @@ export function DashboardPentakillsPage() {
                                         >
                                             <div className="flex-1 min-w-0 py-2">
                                                 {row.playerSlug ? (
-                                                    <Link to={`/player/${row.playerSlug}`} className="group flex min-w-0 items-center gap-2.5">
-                                                        <img referrerPolicy="no-referrer" src={getPlayerImage(row.playerPhoto)} alt={row.playerRosterName ?? row.summonerGameName} className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover" />
+                                                    <Link
+                                                        to={`/player/${row.playerSlug}`}
+                                                        className="group flex min-w-0 items-center gap-2.5"
+                                                    >
+                                                        <img
+                                                            referrerPolicy="no-referrer"
+                                                            src={getPlayerImage(row.playerPhoto)}
+                                                            alt={row.playerRosterName ?? row.summonerGameName}
+                                                            className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
+                                                        />
                                                         <div className="min-w-0">
                                                             <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">
                                                                 {row.playerRosterName ?? row.summonerGameName}
@@ -139,14 +161,21 @@ export function DashboardPentakillsPage() {
                                             <div className="w-[180px] shrink-0 py-2">
                                                 {champion ? (
                                                     <div className="flex items-center gap-2.5">
-                                                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} alt={champion.name} className="h-8 w-8 rounded-lg object-cover" />
+                                                        <img
+                                                            referrerPolicy="no-referrer"
+                                                            src={getChampionIcon(champion.image.full)}
+                                                            alt={champion.name}
+                                                            className="h-8 w-8 rounded-lg object-cover"
+                                                        />
                                                         <div className="truncate text-sm font-bold">{champion.name}</div>
                                                     </div>
                                                 ) : (
                                                     <div className="text-xs text-white/50">#{row.championId}</div>
                                                 )}
                                             </div>
-                                            <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">{row.kills}/{row.deaths}/{row.assists}</div>
+                                            <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">
+                                                {row.kills}/{row.deaths}/{row.assists}
+                                            </div>
                                             <div className="w-[100px] shrink-0">
                                                 <span className="inline-flex rounded bg-yellow-500/20 px-2 py-1 text-xs font-bold text-yellow-400">
                                                     {row.pentaKills}x

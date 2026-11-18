@@ -8,15 +8,21 @@ function memoryStore() {
     const entries = new Map<string, { value: string; ttlSeconds: number }>()
     const store: CacheStore = {
         get: async (key) => entries.get(key)?.value ?? null,
-        set: async (key, value, _mode, ttlSeconds) => { entries.set(key, { value, ttlSeconds }) },
+        set: async (key, value, _mode, ttlSeconds) => {
+            entries.set(key, { value, ttlSeconds })
+        },
     }
     return { entries, store }
 }
 
 function failingStore(): CacheStore {
     return {
-        get: async () => { throw new Error('redis down') },
-        set: async () => { throw new Error('redis down') },
+        get: async () => {
+            throw new Error('redis down')
+        },
+        set: async () => {
+            throw new Error('redis down')
+        },
     }
 }
 
@@ -25,7 +31,11 @@ describe('cache middleware', () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache(60, () => 'items', 600), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items', 600),
+            (c) => c.json({ calls: ++calls }),
+        )
 
         const res = await app.request('/items')
 
@@ -38,7 +48,11 @@ describe('cache middleware', () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items'),
+            (c) => c.json({ calls: ++calls }),
+        )
 
         await app.request('/items')
         const res = await app.request('/items')
@@ -53,10 +67,19 @@ describe('cache middleware', () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache(60, () => 'items', 600, (body) => body !== '[]'), (c) => {
-            calls++
-            return c.json([])
-        })
+        const app = new Hono().get(
+            '/items',
+            cache(
+                60,
+                () => 'items',
+                600,
+                (body) => body !== '[]',
+            ),
+            (c) => {
+                calls++
+                return c.json([])
+            },
+        )
 
         const first = await app.request('/items')
         await app.request('/items')
@@ -70,11 +93,19 @@ describe('cache middleware', () => {
     test('shouldCache can read what the handler put on the context', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
-        const app = new Hono<{ Variables: { degraded: boolean } }>()
-            .get('/items', cache(60, () => 'items', 600, (_body, c) => !c.get('degraded')), (c) => {
+        const app = new Hono<{ Variables: { degraded: boolean } }>().get(
+            '/items',
+            cache(
+                60,
+                () => 'items',
+                600,
+                (_body, c) => !c.get('degraded'),
+            ),
+            (c) => {
                 c.set('degraded', true)
                 return c.json({ ok: true })
-            })
+            },
+        )
 
         const res = await app.request('/items')
 
@@ -85,7 +116,11 @@ describe('cache middleware', () => {
     test('non-200 responses are not stored', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
-        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ error: 'Not found' }, 404))
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items'),
+            (c) => c.json({ error: 'Not found' }, 404),
+        )
 
         const res = await app.request('/items')
 
@@ -96,7 +131,11 @@ describe('cache middleware', () => {
 
     test('a store outage degrades to uncached responses', async () => {
         const cache = createCache(failingStore())
-        const app = new Hono().get('/items', cache(60, () => 'items'), (c) => c.json({ ok: true }))
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items'),
+            (c) => c.json({ ok: true }),
+        )
 
         const res = await app.request('/items')
 
@@ -110,7 +149,11 @@ describe('cache middleware', () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/private', cache(30, () => 'private', 0), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/private',
+            cache(30, () => 'private', 0),
+            (c) => c.json({ calls: ++calls }),
+        )
 
         const miss = await app.request('/private')
         const hit = await app.request('/private')
@@ -125,11 +168,15 @@ describe('cache middleware', () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache(60, () => 'items'), async (c) => {
-            calls++
-            await Bun.sleep(10)
-            return c.json({ ok: true })
-        })
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items'),
+            async (c) => {
+                calls++
+                await Bun.sleep(10)
+                return c.json({ ok: true })
+            },
+        )
 
         const responses = await Promise.all([app.request('/items'), app.request('/items'), app.request('/items')])
 
@@ -150,8 +197,7 @@ describe('queryKey', () => {
     }
 
     test('ignores the host and the order of params', async () => {
-        expect(await keyOf('http://a.test/api/list?b=2&a=1', ['a', 'b']))
-            .toBe(await keyOf('http://b.test/api/list?a=1&b=2', ['a', 'b']))
+        expect(await keyOf('http://a.test/api/list?b=2&a=1', ['a', 'b'])).toBe(await keyOf('http://b.test/api/list?a=1&b=2', ['a', 'b']))
     })
 
     test('drops params that are not whitelisted', async () => {
@@ -197,7 +243,9 @@ describe('invalidatePlayerCaches', () => {
     // so the dashboard showed a failure and the admin created the same player twice.
     test('a cache outage is logged and does not reject', async () => {
         const logged = spyOn(console, 'error').mockImplementation(() => {})
-        cacheRedis.scanStream = () => { throw new Error('redis down') }
+        cacheRedis.scanStream = () => {
+            throw new Error('redis down')
+        }
 
         await expect(invalidatePlayerCaches()).resolves.toBeUndefined()
         expect(logged).toHaveBeenCalled()

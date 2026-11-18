@@ -25,7 +25,12 @@ function findSummonerWithPlayer(puuid: string) {
     })
 }
 
-export function alreadyAddedMessage(summoner: { gameName: string, tagLine: string, region: string, player: { rosterName: string | null, slug: string } | null }) {
+export function alreadyAddedMessage(summoner: {
+    gameName: string
+    tagLine: string
+    region: string
+    player: { rosterName: string | null; slug: string } | null
+}) {
     const account = `${summoner.gameName}#${summoner.tagLine} (${summoner.region})`
     return summoner.player
         ? `${account} is already added and assigned to ${summoner.player.rosterName ?? summoner.player.slug} (/player/${summoner.player.slug})`
@@ -40,13 +45,13 @@ export async function lookupRiotSummoner(gameName: string, tagLine: string, regi
 
     // The region picked in the form may be stale after a transfer; Riot knows where
     // the account plays now, and summoner/league calls must go there.
-    const activeRegion = await getActiveRegion(account.puuid, region) ?? region.toUpperCase()
+    const activeRegion = (await getActiveRegion(account.puuid, region)) ?? region.toUpperCase()
     const [summoner, leagueEntries] = await Promise.all([
         getSummonerByPuuid(account.puuid, activeRegion),
         getLeagueEntriesByPuuid(account.puuid, activeRegion),
     ])
 
-    const soloQueue = leagueEntries.find(e => e.queueType === 'RANKED_SOLO_5x5')
+    const soloQueue = leagueEntries.find((e) => e.queueType === 'RANKED_SOLO_5x5')
 
     return {
         account: {
@@ -68,20 +73,23 @@ export async function createSummoner(input: SummonerCreateInput) {
     const existing = await findSummonerWithPlayer(input.puuid)
     if (existing) return { existing }
 
-    const [created] = await db.insert(summoners).values({
-        id: input.puuid,
-        gameName: input.gameName,
-        tagLine: input.tagLine,
-        profileIcon: input.profileIcon,
-        summonerLevel: input.summonerLevel,
-        region: input.region,
-        rank: input.rank,
-        leaguePoints: input.leaguePoints,
-        wins: input.wins,
-        losses: input.losses,
-        peakedLp: input.leaguePoints,
-        peakedRank: input.rank,
-    }).returning()
+    const [created] = await db
+        .insert(summoners)
+        .values({
+            id: input.puuid,
+            gameName: input.gameName,
+            tagLine: input.tagLine,
+            profileIcon: input.profileIcon,
+            summonerLevel: input.summonerLevel,
+            region: input.region,
+            rank: input.rank,
+            leaguePoints: input.leaguePoints,
+            wins: input.wins,
+            losses: input.losses,
+            peakedLp: input.leaguePoints,
+            peakedRank: input.rank,
+        })
+        .returning()
 
     await invalidatePlayerCaches()
     return { created }
@@ -95,10 +103,7 @@ function summonerListQuery(query: SummonerListFilters) {
     if (query.region) conditions.push(eq(summoners.region, query.region.toUpperCase()))
 
     if (search) {
-        const byPlayer = inArray(
-            summoners.playerId,
-            db.select({ id: players.id }).from(players).where(playerFilter(search)),
-        )
+        const byPlayer = inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerFilter(search)))
         conditions.push(or(summonerFilter(search), byPlayer)!)
     }
 
@@ -107,10 +112,10 @@ function summonerListQuery(query: SummonerListFilters) {
     const name = search ? parseRiotId(search.trim()).name : null
     const orderBy = name
         ? [
-            sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
-            sql`(${summoners.gameName} ILIKE ${`${name}%`}) desc`,
-            desc(summoners.leaguePoints),
-        ]
+              sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
+              sql`(${summoners.gameName} ILIKE ${`${name}%`}) desc`,
+              desc(summoners.leaguePoints),
+          ]
         : [desc(summoners.leaguePoints)]
 
     return { where: conditions.length > 0 ? and(...conditions) : undefined, orderBy }
@@ -127,7 +132,10 @@ export async function listSummoners(filters: SummonerListFilters, { limit, offse
             offset,
             orderBy,
         }),
-        db.select({ count: sql<number>`count(*)` }).from(summoners).where(where),
+        db
+            .select({ count: sql<number>`count(*)` })
+            .from(summoners)
+            .where(where),
     ])
 
     return { data, total: Number(countResult[0]?.count ?? 0) }
@@ -158,10 +166,7 @@ export function exportSummoners(filters: SummonerListFilters) {
 }
 
 export async function assignSummoner(id: string, playerId: number | null) {
-    const [updated] = await db.update(summoners)
-        .set({ playerId, updatedAt: new Date() })
-        .where(eq(summoners.id, id))
-        .returning()
+    const [updated] = await db.update(summoners).set({ playerId, updatedAt: new Date() }).where(eq(summoners.id, id)).returning()
 
     if (updated) await invalidatePlayerCaches()
     return updated ?? null
@@ -185,7 +190,9 @@ export async function deleteSummoner(id: string): Promise<'deleted' | 'reference
         // Same transaction as the delete, so a blocked delete never leaves the account
         // hidden from ghost discovery while it still exists.
         await db.transaction(async (tx) => {
-            await tx.insert(deletedSummoners).values({ puuid: id })
+            await tx
+                .insert(deletedSummoners)
+                .values({ puuid: id })
                 .onConflictDoUpdate({ target: deletedSummoners.puuid, set: { deletedAt: sql`now()` } })
             await tx.delete(summoners).where(eq(summoners.id, id))
         })

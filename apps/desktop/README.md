@@ -16,19 +16,22 @@ Automatically spectate pro League of Legends games on your stream. Twitch chat v
 ### 1. Download
 
 Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
+
 - **Windows**: `.exe` installer or `.msi`
 
 ### 2. Get Twitch Credentials
 
 **OAuth Token:**
+
 1. Go to [twitchtokengenerator.com](https://twitchtokengenerator.com)
 2. Select these scopes:
-   - `chat:read`
-   - `chat:edit`
-   - `channel:manage:broadcast` (for auto title update)
+    - `chat:read`
+    - `chat:edit`
+    - `channel:manage:broadcast` (for auto title update)
 3. Generate token, copy the **Access Token**
 
 **Client ID:**
+
 - Use the Client ID shown on twitchtokengenerator.com after generating
 - Or create your own app at [dev.twitch.tv/console](https://dev.twitch.tv/console)
 
@@ -38,9 +41,9 @@ Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
 2. Login with admin password
 3. Go to **Settings**
 4. Fill in:
-   - **Channel**: Your Twitch channel name
-   - **OAuth Token**: `oauth:your_token_here`
-   - **Client ID**: Your Twitch Client ID
+    - **Channel**: Your Twitch channel name
+    - **OAuth Token**: `oauth:your_token_here`
+    - **Client ID**: Your Twitch Client ID
 5. Save
 
 ### 4. OBS Overlay
@@ -52,12 +55,14 @@ https://prosbase.com/stream-overlay?key=YOUR_OVERLAY_KEY
 ```
 
 **Settings:**
+
 - Width: `1920`
 - Height: `1080`
 - Custom CSS: leave empty
 - Check "Shutdown source when not visible"
 
 The overlay shows:
+
 - **Poll mode**: Match options with player cards, vote counts
 - **Live mode**: Blue/Red team player cards with champion, rank, LP around the minimap area
 
@@ -65,10 +70,10 @@ The overlay shows:
 
 For the overlay to align correctly with the game HUD and minimap:
 
-| Setting | Value |
-|---------|-------|
-| **HUD Scale** | `75` |
-| **Minimap Scale** | `6` |
+| Setting           | Value |
+| ----------------- | ----- |
+| **HUD Scale**     | `75`  |
+| **Minimap Scale** | `6`   |
 
 Go to: Settings → Interface → adjust HUD Scale and Minimap Scale.
 
@@ -82,8 +87,8 @@ Go to: Settings → Interface → adjust HUD Scale and Minimap Scale.
 
 ## Chat Commands
 
-| Command | Description |
-|---------|-------------|
+| Command  | Description      |
+| -------- | ---------------- |
 | `!vote1` | Vote for match 1 |
 | `!vote2` | Vote for match 2 |
 | `!voteN` | Vote for match N |
@@ -93,6 +98,7 @@ No spaces between `!vote` and the number.
 ## Auto Title Update
 
 When a game starts, the channel title updates to:
+
 ```
 SoloQ: Player1, Player2, Player3
 ```
@@ -102,6 +108,7 @@ Requires `channel:manage:broadcast` scope in your OAuth token.
 ## Chat Messages
 
 When poll ends:
+
 ```
 Winner !: Match 1
 Watch The Legends: https://prosbase.com/player/faker, https://prosbase.com/player/caps

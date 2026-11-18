@@ -5,7 +5,10 @@ import { cacheRedis, database } from '../test/setup.ts'
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
-const riotError = (status: number, statusText = '') => () => Response.json({ status: { status_code: status } }, { status, statusText })
+const riotError =
+    (status: number, statusText = '') =>
+    () =>
+        Response.json({ status: { status_code: status } }, { status, statusText })
 
 const realFetch = globalThis.fetch
 let riotRequests: string[] = []
@@ -90,7 +93,9 @@ describe('GET /api/live/status', () => {
 
     test('a database failure is an error too', async () => {
         riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
-        database.query = async () => { throw new Error('connection refused') }
+        database.query = async () => {
+            throw new Error('connection refused')
+        }
 
         expect((await status()).status).toBe(502)
     })

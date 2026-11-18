@@ -41,23 +41,25 @@ export function DashboardLoginPage() {
         mutationFn: (inputPassword: string) => adminApi.login(inputPassword),
     })
 
-    const handleSubmit = useCallback(async (e: FormEvent) => {
-        e.preventDefault()
-        setError('')
+    const handleSubmit = useCallback(
+        async (e: FormEvent) => {
+            e.preventDefault()
+            setError('')
 
-        try {
-            await loginMutation.mutateAsync(password)
-            queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true })
-            await navigate('/dashboard')
-        } catch (error) {
-            setError(getErrorMessage(error, 'Connection error'))
-        }
-    }, [loginMutation, navigate, password, queryClient])
+            try {
+                await loginMutation.mutateAsync(password)
+                queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true })
+                await navigate('/dashboard')
+            } catch (error) {
+                setError(getErrorMessage(error, 'Connection error'))
+            }
+        },
+        [loginMutation, navigate, password, queryClient],
+    )
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-pb-graydark">
             <DashboardSection className="w-full max-w-sm p-8" title="Admin Login" description="Restricted access panel">
-
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label htmlFor="password" className={dashboardLabelClass}>
@@ -75,9 +77,7 @@ export function DashboardLoginPage() {
                         />
                     </div>
 
-                    {error && (
-                        <p className="text-red-500 text-sm">{error}</p>
-                    )}
+                    {error && <p className="text-red-500 text-sm">{error}</p>}
 
                     <Button
                         type="submit"

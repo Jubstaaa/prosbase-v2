@@ -52,7 +52,10 @@ describe('when Riot never answers', () => {
 
     test.each(calls)('%s rejects with a timeout', async (_name, call) => {
         const outcome = await Promise.race([
-            call().then(() => 'resolved', (error: Error) => error.message),
+            call().then(
+                () => 'resolved',
+                (error: Error) => error.message,
+            ),
             new Promise((resolve) => realSetTimeout(() => resolve('still pending'), 50)),
         ])
 

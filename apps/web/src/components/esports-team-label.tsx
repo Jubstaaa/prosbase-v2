@@ -12,9 +12,7 @@ export function EsportsTeamLabel({ showName = false, team, className }: EsportsT
             ) : (
                 <span className="h-6 w-6 shrink-0 rounded-md bg-pb-graylight" />
             )}
-            <span className={cn('truncate font-semibold', placeholder && 'text-white/30')}>
-                {placeholder ? 'TBD' : team.code}
-            </span>
+            <span className={cn('truncate font-semibold', placeholder && 'text-white/30')}>{placeholder ? 'TBD' : team.code}</span>
             {showName && !placeholder && team.name !== team.code && (
                 <span className="hidden truncate text-xs font-medium text-white/35 md:inline">{team.name}</span>
             )}

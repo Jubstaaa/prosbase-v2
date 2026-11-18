@@ -13,12 +13,7 @@ interface LiveGamePanelProps {
     emptyMessage?: string
 }
 
-export function LiveGamePanel({
-    queryKey,
-    queryFn,
-    regionLabel,
-    emptyMessage = 'Player is not currently in game',
-}: LiveGamePanelProps) {
+export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = 'Player is not currently in game' }: LiveGamePanelProps) {
     const { data: runes } = useQuery({
         queryKey: ['ddragon-runes'],
         queryFn: fetchRunes,
@@ -31,7 +26,12 @@ export function LiveGamePanel({
         staleTime: Infinity,
     })
 
-    const { data: match, isLoading, isError, error } = useQuery({
+    const {
+        data: match,
+        isLoading,
+        isError,
+        error,
+    } = useQuery({
         queryKey: [...queryKey],
         queryFn,
     })
@@ -62,11 +62,10 @@ export function LiveGamePanel({
                 const gameName = p.riotIdGameName || p.gameName || p.summoner?.gameName || p.riotId || ''
                 const tagLine = p.riotIdTagline || p.tagLine || p.summoner?.tagLine || null
                 const normalizedName = gameName.toLowerCase()
-                const isGhost = !p.player && !!champ && (
-                    normalizedName === champ.name.toLowerCase() ||
-                    normalizedName.startsWith('summoner') ||
-                    normalizedName === ''
-                )
+                const isGhost =
+                    !p.player &&
+                    !!champ &&
+                    (normalizedName === champ.name.toLowerCase() || normalizedName.startsWith('summoner') || normalizedName === '')
                 const stats = p.summoner?.playerId ? p.summoner : null
 
                 return {
@@ -79,19 +78,23 @@ export function LiveGamePanel({
                     tagLine,
                     role: p.player?.role,
                     isGhost,
-                    pro: p.player ? {
-                        name: p.player.rosterName ?? p.player.name ?? gameName,
-                        slug: p.player.slug,
-                        role: p.player.role,
-                        photo: p.player.photo,
-                    } : undefined,
-                    rank: stats ? {
-                        tier: stats.rank || 'UNRANKED',
-                        division: undefined,
-                        lp: stats.leaguePoints || 0,
-                        wins: stats.wins || 0,
-                        losses: stats.losses || 0,
-                    } : undefined,
+                    pro: p.player
+                        ? {
+                              name: p.player.rosterName ?? p.player.name ?? gameName,
+                              slug: p.player.slug,
+                              role: p.player.role,
+                              photo: p.player.photo,
+                          }
+                        : undefined,
+                    rank: stats
+                        ? {
+                              tier: stats.rank || 'UNRANKED',
+                              division: undefined,
+                              lp: stats.leaguePoints || 0,
+                              wins: stats.wins || 0,
+                              losses: stats.losses || 0,
+                          }
+                        : undefined,
                 }
             })
 
@@ -116,9 +119,7 @@ export function LiveGamePanel({
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
                 <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-black text-white/40 uppercase tracking-[0.4em]">
-                    Synchronizing Game Data...
-                </span>
+                <span className="text-xs font-black text-white/40 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
             </div>
         )
     }
@@ -150,7 +151,9 @@ export function LiveGamePanel({
                             </div>
                             <div className="flex flex-col text-left">
                                 <span className="text-sm font-black text-white uppercase tracking-tight">Ranked Solo/Duo</span>
-                                <span className="text-[10px] font-bold text-white/20 uppercase tracking-widest mt-1 hidden lg:inline">Summoners Rift • Classic</span>
+                                <span className="text-[10px] font-bold text-white/20 uppercase tracking-widest mt-1 hidden lg:inline">
+                                    Summoners Rift • Classic
+                                </span>
                             </div>
                         </div>
                         <div className="flex items-center gap-3 bg-pb-grayhover px-4 lg:px-5 py-2 rounded-xl border border-white/5 shadow-inner">

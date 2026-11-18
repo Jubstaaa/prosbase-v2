@@ -3,12 +3,18 @@ import type { SummonerRegionCode } from '@prosbase/types'
 import { z } from 'zod'
 
 const REGION_CODES = new Map<string, SummonerRegionCode>(
-    SUMMONER_REGIONS.flatMap(({ code, region }) => [[code.toLowerCase(), code], [region, code]]),
+    SUMMONER_REGIONS.flatMap(({ code, region }) => [
+        [code.toLowerCase(), code],
+        [region, code],
+    ]),
 )
 
 // Takes the site's code (EUW) or Riot's platform id (euw1) in any case and yields the code,
 // the form summoners.region is stored in.
-export const regionSchema = z.string().trim().toLowerCase()
+export const regionSchema = z
+    .string()
+    .trim()
+    .toLowerCase()
     .refine((value) => REGION_CODES.has(value), 'Unknown region')
     .transform((value) => REGION_CODES.get(value)!)
 
@@ -16,7 +22,11 @@ export const regionSchema = z.string().trim().toLowerCase()
 // path and query delimiters alone. Those, and dot segments, are refused; Riot's own naming
 // rules are left to Riot, which answers 404 for a name that cannot exist.
 function riotIdPart(maxLength: number) {
-    return z.string().trim().min(1).max(maxLength)
+    return z
+        .string()
+        .trim()
+        .min(1)
+        .max(maxLength)
         .regex(/^[^/\\?#]+$/, 'Contains characters a Riot ID cannot have')
         .refine((value) => !/^\.+$/.test(value), 'Contains characters a Riot ID cannot have')
 }

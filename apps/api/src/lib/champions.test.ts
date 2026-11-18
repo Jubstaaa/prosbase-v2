@@ -26,7 +26,7 @@ describe('isChampionVariant', () => {
 describe('filterChampions', () => {
     test('matches by prefix', () => {
         const result = filterChampions(LIST, 'ak', 8)
-        expect(result.map(c => c.name)).toEqual(['Akali', 'Akshan'])
+        expect(result.map((c) => c.name)).toEqual(['Akali', 'Akshan'])
     })
 
     test('exact name outranks other prefix matches', () => {
@@ -39,7 +39,7 @@ describe('filterChampions', () => {
 
     test('prefix match outranks mid-string match', () => {
         const result = filterChampions(LIST, 'sin', 8)
-        expect(result.map(c => c.name)).toEqual(['Lee Sin'])
+        expect(result.map((c) => c.name)).toEqual(['Lee Sin'])
     })
 
     test('is case insensitive', () => {

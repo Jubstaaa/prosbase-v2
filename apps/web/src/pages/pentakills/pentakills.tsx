@@ -12,20 +12,14 @@ import { LoadMore } from '@/components/load-more.tsx'
 export function PentakillsPage() {
     const [player, setPlayer] = useState<string | null>(null)
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['pentakill-videos', player],
-        queryFn: ({ pageParam }) => api.pentakillVideos({
-            player: player ?? undefined,
-            page: pageParam,
-            limit: 20,
-        }),
+        queryFn: ({ pageParam }) =>
+            api.pentakillVideos({
+                player: player ?? undefined,
+                page: pageParam,
+                limit: 20,
+            }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage?.meta
@@ -33,9 +27,7 @@ export function PentakillsPage() {
         },
     })
 
-    const rows = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
+    const rows = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     if (isError) return <ErrorMessage />
 
@@ -60,11 +52,7 @@ export function PentakillsPage() {
     )
 
     return (
-        <PageContent
-            title="Pentakills"
-            subtitle="Pentakill highlight videos from pro players"
-            filters={filterContent}
-        >
+        <PageContent title="Pentakills" subtitle="Pentakill highlight videos from pro players" filters={filterContent}>
             <PentakillVideoGrid rows={rows} isLoading={isLoading} showPlayer />
 
             <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />

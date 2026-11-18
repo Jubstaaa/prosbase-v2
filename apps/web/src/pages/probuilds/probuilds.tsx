@@ -20,9 +20,7 @@ export function ProbuildsPage() {
     return (
         <PageContent
             title={patch ? `Patch ${patch} Pro Builds` : 'Probuilds'}
-            subtitle={patch
-                ? `Builds professional players used on patch ${patch}`
-                : 'Latest builds from professional players'}
+            subtitle={patch ? `Builds professional players used on patch ${patch}` : 'Latest builds from professional players'}
         >
             <ProbuildsFeed
                 key={patch}

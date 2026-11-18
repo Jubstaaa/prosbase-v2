@@ -144,7 +144,9 @@ describe('API proxy', () => {
 
     test('answers 502 and logs when the API is unreachable', async () => {
         const errors = silenceErrors()
-        const { app } = appWith(async () => { throw new TypeError('connection refused') })
+        const { app } = appWith(async () => {
+            throw new TypeError('connection refused')
+        })
 
         const res = await app.request('http://prosbase.com/api/players')
 
@@ -167,7 +169,9 @@ describe('pages', () => {
 
     test('answer 503 without caching and log why when meta cannot be loaded', async () => {
         const errors = silenceErrors()
-        const { app } = appWith(async () => { throw new TypeError('connection refused') })
+        const { app } = appWith(async () => {
+            throw new TypeError('connection refused')
+        })
 
         const res = await app.request('http://prosbase.com/player/faker')
 

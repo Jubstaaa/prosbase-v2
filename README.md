@@ -4,19 +4,19 @@ A League of Legends pro player tracking platform: leaderboards, probuilds, live 
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Runtime / package manager | Bun |
-| Monorepo | Bun workspaces + Turborepo |
-| API | Hono |
-| Web | React + Vite + Tailwind CSS + HeroUI |
-| Database | PostgreSQL (Drizzle ORM) |
-| Match data | MongoDB |
-| Cache / queues | Redis + BullMQ |
-| Riot API | twisted |
-| Esports data | lolesports.com feeds, Fandom wiki |
-| Media | DigitalOcean Spaces (S3) |
-| Desktop | Tauri (Rust + React) |
+| Layer                     | Technology                           |
+| ------------------------- | ------------------------------------ |
+| Runtime / package manager | Bun                                  |
+| Monorepo                  | Bun workspaces + Turborepo           |
+| API                       | Hono                                 |
+| Web                       | React + Vite + Tailwind CSS + HeroUI |
+| Database                  | PostgreSQL (Drizzle ORM)             |
+| Match data                | MongoDB                              |
+| Cache / queues            | Redis + BullMQ                       |
+| Riot API                  | twisted                              |
+| Esports data              | lolesports.com feeds, Fandom wiki    |
+| Media                     | DigitalOcean Spaces (S3)             |
+| Desktop                   | Tauri (Rust + React)                 |
 
 ## Project Structure
 
@@ -42,11 +42,11 @@ prosbase-v2/
 
 The worker runs as three processes, each with its own entry point in `apps/worker/src`:
 
-| Entry | Production service | Does |
-|-------|--------------------|------|
-| `index.ts` | `worker` | Schedulers, leaderboard, match collection, ghost discovery, summoner refresh, season archive, stream status, Leaguepedia esports and stats sync |
-| `match.ts` | `match-worker` | Turns collected match ids into probuilds |
-| `esports.ts` | `esports-worker` | Polls lolesports.com for schedule and live games, records games |
+| Entry        | Production service | Does                                                                                                                                            |
+| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `index.ts`   | `worker`           | Schedulers, leaderboard, match collection, ghost discovery, summoner refresh, season archive, stream status, Leaguepedia esports and stats sync |
+| `match.ts`   | `match-worker`     | Turns collected match ids into probuilds                                                                                                        |
+| `esports.ts` | `esports-worker`   | Polls lolesports.com for schedule and live games, records games                                                                                 |
 
 ## Getting Started
 
@@ -74,10 +74,10 @@ cd ../..
 bun run dev
 ```
 
-| Service | URL |
-|---------|-----|
-| Web | http://localhost:3000 |
-| API | http://localhost:3001 |
+| Service            | URL                   |
+| ------------------ | --------------------- |
+| Web                | http://localhost:3000 |
+| API                | http://localhost:3001 |
 | Desktop dev server | http://localhost:3003 |
 
 The local database starts empty and nothing is seeded. Data appears only after the main worker has run with a valid `RIOT_API_KEY` and players have been created in `/dashboard`.
@@ -92,14 +92,14 @@ bun run src/esports.ts
 
 ### Commands
 
-| Command | Does |
-|---------|------|
-| `bun run dev` | API, web and main worker in watch mode |
-| `bun run dev:db` | Start the local databases |
-| `bun run dev:all` | `dev:db` then `dev` |
-| `bun run dev:desktop` | Desktop app in dev mode (needs Rust and the Tauri CLI) |
-| `bun run test` | Run the test suite (`bun test`) |
-| `bun run type-check` | Type-check every workspace |
+| Command                   | Does                                                     |
+| ------------------------- | -------------------------------------------------------- |
+| `bun run dev`             | API, web and main worker in watch mode                   |
+| `bun run dev:db`          | Start the local databases                                |
+| `bun run dev:all`         | `dev:db` then `dev`                                      |
+| `bun run dev:desktop`     | Desktop app in dev mode (needs Rust and the Tauri CLI)   |
+| `bun run test`            | Run the test suite (`bun test`)                          |
+| `bun run type-check`      | Type-check every workspace                               |
 | `bun run release:desktop` | Bump, tag and release the desktop app (from `main` only) |
 
 ### Environment Variables
@@ -134,16 +134,16 @@ Go to `/dashboard/login` and enter `ADMIN_PASSWORD`.
 **First deploy of this change (one time, owner).** Do these in order. Production runs the old release until the application is swapped in step 4.
 
 1. Seed the rollback target on the droplet, before merging. Use the commit that is running now, `25dd8845a3b15e7d55d44d6d31c0767f80bf41c3`, not `git rev-parse HEAD`: step 2 above moves HEAD.
-   ```bash
-   cd /opt/prosbase
-   OLD=25dd8845a3b15e7d55d44d6d31c0767f80bf41c3
-   docker tag prosbase-api:latest prosbase/api:$OLD
-   docker tag prosbase-worker:latest prosbase/worker:$OLD
-   docker tag prosbase-web:latest prosbase/web:$OLD
-   docker tag prosbase-migrate:latest prosbase/migrate:$OLD
-   echo $OLD > .release && echo $OLD > .releases
-   ```
-   The `prosbase/*:$OLD` tags are what the deploy and `rollback.yml` check for. The old compose file does not name images by release: it runs `prosbase-*:latest`, so rolling back to `$OLD` runs those. Keep the `prosbase-*:latest` images until `$OLD` has left `.releases`, which is after five later releases. Deleting them earlier leaves the default rollback target unable to start.
+    ```bash
+    cd /opt/prosbase
+    OLD=25dd8845a3b15e7d55d44d6d31c0767f80bf41c3
+    docker tag prosbase-api:latest prosbase/api:$OLD
+    docker tag prosbase-worker:latest prosbase/worker:$OLD
+    docker tag prosbase-web:latest prosbase/web:$OLD
+    docker tag prosbase-migrate:latest prosbase/migrate:$OLD
+    echo $OLD > .release && echo $OLD > .releases
+    ```
+    The `prosbase/*:$OLD` tags are what the deploy and `rollback.yml` check for. The old compose file does not name images by release: it runs `prosbase-*:latest`, so rolling back to `$OLD` runs those. Keep the `prosbase-*:latest` images until `$OLD` has left `.releases`, which is after five later releases. Deleting them earlier leaves the default rollback target unable to start.
 2. Merge to `main`. The deploy stops at the datastore guard, before any build. Nothing running changes.
 3. Run the datastore maintenance steps above, using the commit of that failed run.
 4. Re-run the failed deploy. Afterwards `/opt/prosbase/.releases` lists `$OLD` and the new commit.
@@ -193,12 +193,12 @@ Goal: remove the public origin. The tunnel's connection to Cloudflare is encrypt
 
 The tunnel's origin is `http://web:80`, the container port, not the host port. Port 80 on the host stays published until step 5, so nothing changes for visitors until step 4.
 
-1. **Create the tunnel** in Cloudflare Zero Trust (Networks, Tunnels). Name it `prosbase-production`. Copy the token. Add public hostnames `prosbase.com`, `www.prosbase.com` and `beta.prosbase.com`, each with service `HTTP` and URL `web:80`. Do not change DNS yet. *Reverse:* delete the tunnel. Nothing else has changed.
-2. **Start the connector** on the droplet. Add `TUNNEL_TOKEN=<token>` to `/opt/prosbase/.env`, then run `cd /opt/prosbase && docker compose --profile tunnel up -d cloudflared`. Check `docker compose logs --tail 20 cloudflared` for "Registered tunnel connection", and check the tunnel shows healthy in the dashboard. *Reverse:* `docker compose stop cloudflared`. Traffic is unaffected because DNS still points at the droplet.
-3. **Test the path before DNS moves.** Add a temporary public hostname `origin-test.prosbase.com` on the tunnel with the same service, then run `curl -sS https://origin-test.prosbase.com/api/health` and load `/` in a browser. Then delete the hostname. *Reverse:* delete the hostname.
-4. **Switch DNS.** Delete the proxied A records for `prosbase.com`, `www` and `beta`, then add the tunnel's public hostnames for those names. Cloudflare creates proxied CNAMEs to the tunnel. Keep the orange cloud on. *Reverse:* recreate the three A records as proxied records to the droplet's IP. Do this quickly if visitors report errors. Expect a short window of errors while the records change.
-5. **Verify, then wait about an hour.** `curl -sI https://prosbase.com/` shows the expected response, and the web container logs show requests. Check the Cloudflare analytics for the three names. *Reverse:* step 4's reverse.
-6. **Close the public port (a separate, later change, not part of the first merge).** Remove `'80:80'` from the `web` service in `docker-compose.yml`, close port 80 in the DigitalOcean firewall, and deploy. Until this step, the origin still accepts direct connections on port 80. *Reverse:* put the mapping back, redeploy, and re-open the firewall.
-7. **Set Cloudflare TLS settings** only after steps 4 and 5 are stable. Set the SSL/TLS mode to `Full`. Under Edge Certificates, set the minimum TLS version to 1.2. Enable HSTS with a short `max-age` first, and raise it later, since HSTS is slow to undo. *Reverse:* each setting is reversible in the same panel.
+1. **Create the tunnel** in Cloudflare Zero Trust (Networks, Tunnels). Name it `prosbase-production`. Copy the token. Add public hostnames `prosbase.com`, `www.prosbase.com` and `beta.prosbase.com`, each with service `HTTP` and URL `web:80`. Do not change DNS yet. _Reverse:_ delete the tunnel. Nothing else has changed.
+2. **Start the connector** on the droplet. Add `TUNNEL_TOKEN=<token>` to `/opt/prosbase/.env`, then run `cd /opt/prosbase && docker compose --profile tunnel up -d cloudflared`. Check `docker compose logs --tail 20 cloudflared` for "Registered tunnel connection", and check the tunnel shows healthy in the dashboard. _Reverse:_ `docker compose stop cloudflared`. Traffic is unaffected because DNS still points at the droplet.
+3. **Test the path before DNS moves.** Add a temporary public hostname `origin-test.prosbase.com` on the tunnel with the same service, then run `curl -sS https://origin-test.prosbase.com/api/health` and load `/` in a browser. Then delete the hostname. _Reverse:_ delete the hostname.
+4. **Switch DNS.** Delete the proxied A records for `prosbase.com`, `www` and `beta`, then add the tunnel's public hostnames for those names. Cloudflare creates proxied CNAMEs to the tunnel. Keep the orange cloud on. _Reverse:_ recreate the three A records as proxied records to the droplet's IP. Do this quickly if visitors report errors. Expect a short window of errors while the records change.
+5. **Verify, then wait about an hour.** `curl -sI https://prosbase.com/` shows the expected response, and the web container logs show requests. Check the Cloudflare analytics for the three names. _Reverse:_ step 4's reverse.
+6. **Close the public port (a separate, later change, not part of the first merge).** Remove `'80:80'` from the `web` service in `docker-compose.yml`, close port 80 in the DigitalOcean firewall, and deploy. Until this step, the origin still accepts direct connections on port 80. _Reverse:_ put the mapping back, redeploy, and re-open the firewall.
+7. **Set Cloudflare TLS settings** only after steps 4 and 5 are stable. Set the SSL/TLS mode to `Full`. Under Edge Certificates, set the minimum TLS version to 1.2. Enable HSTS with a short `max-age` first, and raise it later, since HSTS is slow to undo. _Reverse:_ each setting is reversible in the same panel.
 
 Preview is unaffected: `docker-compose.preview.yml` has its own tunnel (`TUNNEL_TOKEN` in `.env.preview`), now pointing at `web-preview:80`, which the next preview deploy applies.

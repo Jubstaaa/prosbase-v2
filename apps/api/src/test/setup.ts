@@ -24,11 +24,17 @@ export function memoryRedis() {
             return 'OK'
         },
         unlink: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
-        scanStream: ({ match }: { match: string }) => (async function* () {
-            // Redis' `*` crosses `/`, which path-style globs (Bun.Glob) do not.
-            const pattern = new RegExp(`^${match.split('*').map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.*')}$`)
-            yield [...entries.keys()].filter((key) => pattern.test(key))
-        })(),
+        scanStream: ({ match }: { match: string }) =>
+            (async function* () {
+                // Redis' `*` crosses `/`, which path-style globs (Bun.Glob) do not.
+                const pattern = new RegExp(
+                    `^${match
+                        .split('*')
+                        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+                        .join('.*')}$`,
+                )
+                yield [...entries.keys()].filter((key) => pattern.test(key))
+            })(),
     }
 }
 

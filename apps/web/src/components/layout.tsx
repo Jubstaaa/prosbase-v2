@@ -33,7 +33,7 @@ export function Layout() {
         function handleShortcut(event: KeyboardEvent) {
             if (event.key.toLowerCase() !== 'k' || !(event.metaKey || event.ctrlKey)) return
             event.preventDefault()
-            setIsSearchOpen(current => !current)
+            setIsSearchOpen((current) => !current)
         }
 
         window.addEventListener('keydown', handleShortcut)
@@ -51,7 +51,10 @@ export function Layout() {
             <RouterScrollRestoration />
             <Sidebar onOpenSearch={openSearch} />
 
-            <div id="scroll-container" className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5">
+            <div
+                id="scroll-container"
+                className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5"
+            >
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
                     <Navbar onOpenMenu={menuState.open} />
                     <div className="flex-1 pb-20 mt-6">

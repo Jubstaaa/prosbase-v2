@@ -25,7 +25,7 @@ export interface WinModelMetrics {
     baselineLogLoss: number
     brier: number
     accuracy: number
-    calibration: { predicted: number, observed: number, n: number }[]
+    calibration: { predicted: number; observed: number; n: number }[]
 }
 
 const souls = (side: WinSide) => (side.dragons.filter((dragon) => dragon !== 'elder').length >= 4 ? 1 : 0)
@@ -71,7 +71,11 @@ function fit(features: typeof FEATURES, samples: WinSample[]) {
     const k = features.length
     const n = samples.length
     const X = new Float64Array(n * k)
-    samples.forEach((sample, i) => features.forEach(([, value], j) => { X[i * k + j] = value(sample.blue, sample.red) }))
+    samples.forEach((sample, i) =>
+        features.forEach(([, value], j) => {
+            X[i * k + j] = value(sample.blue, sample.red)
+        }),
+    )
     const y = samples.map((sample) => (sample.blueWon ? 1 : 0))
     let weights = new Float64Array(k)
 
@@ -102,17 +106,19 @@ function fit(features: typeof FEATURES, samples: WinSample[]) {
 }
 
 function logLoss(features: typeof FEATURES, weights: WinWeights, samples: WinSample[]) {
-    return samples.reduce((sum, s) => {
-        const p = Math.min(1 - 1e-9, Math.max(1e-9, predict(features, weights, s.blue, s.red)))
-        return sum - (s.blueWon ? Math.log(p) : Math.log(1 - p))
-    }, 0) / samples.length
+    return (
+        samples.reduce((sum, s) => {
+            const p = Math.min(1 - 1e-9, Math.max(1e-9, predict(features, weights, s.blue, s.red)))
+            return sum - (s.blueWon ? Math.log(p) : Math.log(1 - p))
+        }, 0) / samples.length
+    )
 }
 
 const hash = (value: string) => [...value].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 // Games, not frames, are split into train and test, so minutes of one game never sit on
 // both sides and inflate the score.
-export function trainWinModel(samples: WinSample[]): { weights: WinWeights, metrics: WinModelMetrics } {
+export function trainWinModel(samples: WinSample[]): { weights: WinWeights; metrics: WinModelMetrics } {
     const test = samples.filter((s) => hash(s.gameId) % 5 === 0)
     const train = samples.filter((s) => hash(s.gameId) % 5 !== 0)
     const weights = fit(FEATURES, train)
@@ -143,7 +149,11 @@ export function trainWinModel(samples: WinSample[]): { weights: WinWeights, metr
             accuracy: Number((correct / test.length).toFixed(3)),
             calibration: bins
                 .filter((bin) => bin.n > 0)
-                .map((bin) => ({ predicted: Number((bin.predicted / bin.n).toFixed(2)), observed: Number((bin.observed / bin.n).toFixed(2)), n: bin.n })),
+                .map((bin) => ({
+                    predicted: Number((bin.predicted / bin.n).toFixed(2)),
+                    observed: Number((bin.observed / bin.n).toFixed(2)),
+                    n: bin.n,
+                })),
         },
     }
 }

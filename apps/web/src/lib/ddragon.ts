@@ -63,9 +63,7 @@ export async function fetchChampions(): Promise<Record<string, DdragonChampion>>
     const data = await fetchJson(dd.data.champions())
     const champions = (data.data ?? {}) as Record<string, DdragonChampion>
 
-    return Object.fromEntries(
-        Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')),
-    )
+    return Object.fromEntries(Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')))
 }
 
 export async function fetchRunes(): Promise<any[]> {
@@ -208,7 +206,7 @@ export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: 
     if (!items.length) return []
     const sorted = [...items].sort((a, b) => a.timestamp - b.timestamp)
     const groups: Array<Array<{ itemId: number; timestamp: number; minutes: string; seconds: string }>> = []
-    let current: typeof groups[0] = []
+    let current: (typeof groups)[0] = []
 
     for (const item of sorted) {
         const mins = Math.floor(item.timestamp / 60000)

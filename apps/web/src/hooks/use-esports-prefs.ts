@@ -16,7 +16,7 @@ let current: EsportsPrefs | null = null
 function load(): EsportsPrefs {
     try {
         const raw = localStorage.getItem(STORAGE_KEY)
-        return raw ? { ...DEFAULTS, ...JSON.parse(raw) as Partial<EsportsPrefs> } : DEFAULTS
+        return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<EsportsPrefs>) } : DEFAULTS
     } catch {
         return DEFAULTS
     }
@@ -60,9 +60,7 @@ export function useEsportsPrefs() {
     const toggleFollow = useCallback((teamKey: string) => {
         const followed = read().followedTeams
         update({
-            followedTeams: followed.includes(teamKey)
-                ? followed.filter((key) => key !== teamKey)
-                : [...followed, teamKey],
+            followedTeams: followed.includes(teamKey) ? followed.filter((key) => key !== teamKey) : [...followed, teamKey],
         })
     }, [])
 

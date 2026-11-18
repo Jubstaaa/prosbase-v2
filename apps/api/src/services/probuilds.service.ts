@@ -37,78 +37,75 @@ export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResp
     }
     if (cursor) {
         const cd = new Date(cursor.value)
-        const keyset = or(
-            lt(matchInfo.gameStartTime, cd),
-            and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)),
-        )
+        const keyset = or(lt(matchInfo.gameStartTime, cd), and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)))
         if (keyset) listConditions.push(keyset)
     }
 
     const where = and(...listConditions)
 
     const rows = await db
-            .select({
-                matchId: matchList.matchId,
-                matchListId: matchList.id,
-                matchInfoId: matchInfo.id,
-                gameDurationMinutes: matchList.gameDurationMinutes,
-                gameDurationSeconds: matchList.gameDurationSeconds,
-                gameStartTime: matchList.gameStartTime,
-                gameVersion: matchList.gameVersion,
-                championId: matchInfo.championId,
-                champLevel: matchInfo.champLevel,
-                teamId: matchInfo.teamId,
-                teamPosition: matchInfo.teamPosition,
-                kills: matchInfo.kills,
-                deaths: matchInfo.deaths,
-                assists: matchInfo.assists,
-                totalMinionsKilled: matchInfo.totalMinionsKilled,
-                totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
-                totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
-                goldEarned: matchInfo.goldEarned,
-                item0: matchInfo.item0,
-                item1: matchInfo.item1,
-                item2: matchInfo.item2,
-                item3: matchInfo.item3,
-                item4: matchInfo.item4,
-                item5: matchInfo.item5,
-                item6: matchInfo.item6,
-                roleBoundItem: matchInfo.roleBoundItem,
-                summoner1Id: matchInfo.summoner1Id,
-                summoner2Id: matchInfo.summoner2Id,
-                primaryStyle: matchInfo.primaryStyle,
-                primaryPerk1: matchInfo.primaryPerk1,
-                subStyle: matchInfo.subStyle,
-                rosterName: players.rosterName,
-                playerSlug: players.slug,
-                playerPhoto: players.photo,
-                region: summoners.region,
-                win: teamMatchInfo.win,
-            })
-            .from(matchInfo)
-            .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
-            .innerJoin(teamMatchInfo, and(
-                eq(teamMatchInfo.matchListId, matchList.id),
-                eq(teamMatchInfo.teamId, matchInfo.teamId),
-            ))
-            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-            .innerJoin(players, eq(summoners.playerId, players.id))
-            .where(where)
-            .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
-            .limit(limit + 1)
+        .select({
+            matchId: matchList.matchId,
+            matchListId: matchList.id,
+            matchInfoId: matchInfo.id,
+            gameDurationMinutes: matchList.gameDurationMinutes,
+            gameDurationSeconds: matchList.gameDurationSeconds,
+            gameStartTime: matchList.gameStartTime,
+            gameVersion: matchList.gameVersion,
+            championId: matchInfo.championId,
+            champLevel: matchInfo.champLevel,
+            teamId: matchInfo.teamId,
+            teamPosition: matchInfo.teamPosition,
+            kills: matchInfo.kills,
+            deaths: matchInfo.deaths,
+            assists: matchInfo.assists,
+            totalMinionsKilled: matchInfo.totalMinionsKilled,
+            totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
+            totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
+            goldEarned: matchInfo.goldEarned,
+            item0: matchInfo.item0,
+            item1: matchInfo.item1,
+            item2: matchInfo.item2,
+            item3: matchInfo.item3,
+            item4: matchInfo.item4,
+            item5: matchInfo.item5,
+            item6: matchInfo.item6,
+            roleBoundItem: matchInfo.roleBoundItem,
+            summoner1Id: matchInfo.summoner1Id,
+            summoner2Id: matchInfo.summoner2Id,
+            primaryStyle: matchInfo.primaryStyle,
+            primaryPerk1: matchInfo.primaryPerk1,
+            subStyle: matchInfo.subStyle,
+            rosterName: players.rosterName,
+            playerSlug: players.slug,
+            playerPhoto: players.photo,
+            region: summoners.region,
+            win: teamMatchInfo.win,
+        })
+        .from(matchInfo)
+        .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
+        .innerJoin(teamMatchInfo, and(eq(teamMatchInfo.matchListId, matchList.id), eq(teamMatchInfo.teamId, matchInfo.teamId)))
+        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+        .innerJoin(players, eq(summoners.playerId, players.id))
+        .where(where)
+        .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
+        .limit(limit + 1)
 
     // Only the first page carries freshness: later pages walk backwards in time, so their
     // newest row says nothing about how current the list is. The head row is already
     // sorted newest-first here, so this costs no extra query.
     const head = rows[0]
-    const freshness = cursor || !head
-        ? undefined
-        : {
-            updatedAt: head.gameStartTime
-                ? new Date(head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000).toISOString()
-                : null,
-            patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
-        }
+    const freshness =
+        cursor || !head
+            ? undefined
+            : {
+                  updatedAt: head.gameStartTime
+                      ? new Date(
+                            head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000,
+                        ).toISOString()
+                      : null,
+                  patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
+              }
 
     return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId), freshness)
 }
@@ -187,11 +184,7 @@ export async function patchExists(patch: string): Promise<boolean> {
     const cached = await cacheRedis.get(cacheKey).catch(() => null)
     if (cached !== null) return cached === '1'
 
-    const [row] = await db
-        .select({ patch: matchInfo.patch })
-        .from(matchInfo)
-        .where(eq(matchInfo.patch, patch))
-        .limit(1)
+    const [row] = await db.select({ patch: matchInfo.patch }).from(matchInfo).where(eq(matchInfo.patch, patch)).limit(1)
 
     const exists = Boolean(row)
 
@@ -257,10 +250,7 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
             .from(matchInfo)
             .leftJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .leftJoin(players, eq(summoners.playerId, players.id))
-            .where(and(
-                eq(matchInfo.matchListId, match.id),
-                sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`,
-            )),
+            .where(and(eq(matchInfo.matchListId, match.id), sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`)),
         db
             .select({
                 teamId: teamMatchInfo.teamId,
@@ -287,15 +277,17 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
     if (allPlayers.length > 0) {
         try {
             const collection = getTimelineCollection()
-            const matchInfoIds = allPlayers.map(p => p.id)
-            const timelineDocs = await collection.find({
-                match_info_id: { $in: matchInfoIds },
-            }).toArray()
+            const matchInfoIds = allPlayers.map((p) => p.id)
+            const timelineDocs = await collection
+                .find({
+                    match_info_id: { $in: matchInfoIds },
+                })
+                .toArray()
 
             for (const doc of timelineDocs) {
                 timelineMap.set(doc.match_info_id, {
-                    itemPurchases: doc.events.item_purchases.map(e => ({ itemId: e.item_id, timestamp: e.timestamp })),
-                    skillLevelUps: doc.events.skill_level_ups.map(e => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
+                    itemPurchases: doc.events.item_purchases.map((e) => ({ itemId: e.item_id, timestamp: e.timestamp })),
+                    skillLevelUps: doc.events.skill_level_ups.map((e) => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
                 })
             }
         } catch (error) {
@@ -306,23 +298,23 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
 
     const posOrder: Record<string, number> = { top: 0, jungle: 1, middle: 2, bottom: 3, utility: 4 }
 
-    const mapPlayer = (p: typeof allPlayers[0]) => ({
+    const mapPlayer = (p: (typeof allPlayers)[0]) => ({
         ...p,
         timeline: timelineMap.get(p.id) ?? null,
     })
 
     const team100 = allPlayers
-        .filter(p => p.teamId === 100)
+        .filter((p) => p.teamId === 100)
         .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
         .map(mapPlayer)
 
     const team200 = allPlayers
-        .filter(p => p.teamId === 200)
+        .filter((p) => p.teamId === 200)
         .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
         .map(mapPlayer)
 
-    const teamInfo100 = teamRows.find(t => t.teamId === 100)
-    const teamInfo200 = teamRows.find(t => t.teamId === 200)
+    const teamInfo100 = teamRows.find((t) => t.teamId === 100)
+    const teamInfo200 = teamRows.find((t) => t.teamId === 200)
 
     return {
         timelineFailed,

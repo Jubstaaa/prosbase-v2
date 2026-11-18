@@ -7,7 +7,10 @@ export function parseArrayParam(value: string | undefined): number[] {
 
 export function parseStringArrayParam(value: string | undefined): string[] {
     if (!value) return []
-    return value.split(',').map((part) => part.trim()).filter(Boolean)
+    return value
+        .split(',')
+        .map((part) => part.trim())
+        .filter(Boolean)
 }
 
 export function fixRole(role: string | undefined): string | undefined {
@@ -82,12 +85,7 @@ export function decodeCursor(cursor?: string | null): { value: number; id: numbe
     return { value: nv, id: nid }
 }
 
-export function cursorResponse<T>(
-    rows: T[],
-    limit: number,
-    makeCursor: (row: T) => string,
-    freshness?: DataFreshness,
-): CursorResponse<T> {
+export function cursorResponse<T>(rows: T[], limit: number, makeCursor: (row: T) => string, freshness?: DataFreshness): CursorResponse<T> {
     const hasMore = rows.length > limit
     const data = hasMore ? rows.slice(0, limit) : rows
     return {

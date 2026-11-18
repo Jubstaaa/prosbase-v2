@@ -23,17 +23,15 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
     })
     const { data: schedule } = useEsportsSchedule()
 
-    const entry = useMemo(
-        () => catalog?.find((item) => item.prosbaseSlugs.includes(leagueSlug)) ?? null,
-        [catalog, leagueSlug],
-    )
+    const entry = useMemo(() => catalog?.find((item) => item.prosbaseSlugs.includes(leagueSlug)) ?? null, [catalog, leagueSlug])
     const tournaments = useMemo(() => entry?.tournaments.slice(0, TOURNAMENT_LIMIT) ?? [], [entry])
     // Newest tournament that has already started; a split announced for next year should
     // not replace the one being played.
-    const activeTournamentId = tournamentId
-        ?? tournaments.find((tournament) => new Date(tournament.startDate).getTime() <= openedAt)?.id
-        ?? tournaments[0]?.id
-        ?? null
+    const activeTournamentId =
+        tournamentId ??
+        tournaments.find((tournament) => new Date(tournament.startDate).getTime() <= openedAt)?.id ??
+        tournaments[0]?.id ??
+        null
 
     const { data: standings } = useQuery({
         queryKey: ['esports-standings', activeTournamentId],
@@ -65,14 +63,22 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
 
             {(matches.next.length > 0 || matches.recent.length > 0) && (
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {[{ title: 'Live & upcoming', events: matches.next }, { title: 'Recent results', events: matches.recent }].map((block) => block.events.length > 0 && (
-                        <div key={block.title} className="flex flex-col gap-2">
-                            <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{block.title}</h3>
-                            <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                                {block.events.map((event) => <EsportsMatchRow key={event.matchId} showDate showLeague={false} event={event} />)}
-                            </div>
-                        </div>
-                    ))}
+                    {[
+                        { title: 'Live & upcoming', events: matches.next },
+                        { title: 'Recent results', events: matches.recent },
+                    ].map(
+                        (block) =>
+                            block.events.length > 0 && (
+                                <div key={block.title} className="flex flex-col gap-2">
+                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{block.title}</h3>
+                                    <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
+                                        {block.events.map((event) => (
+                                            <EsportsMatchRow key={event.matchId} showDate showLeague={false} event={event} />
+                                        ))}
+                                    </div>
+                                </div>
+                            ),
+                    )}
                 </div>
             )}
 
@@ -96,7 +102,11 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                             </button>
                         ))}
                     </div>
-                    {standings ? <EsportsStandings standings={standings} /> : <div className="h-40 animate-pulse rounded-2xl bg-pb-graymid" />}
+                    {standings ? (
+                        <EsportsStandings standings={standings} />
+                    ) : (
+                        <div className="h-40 animate-pulse rounded-2xl bg-pb-graymid" />
+                    )}
                 </div>
             )}
         </section>

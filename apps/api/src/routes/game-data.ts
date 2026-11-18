@@ -1,10 +1,16 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
 import {
-    getRanks, getRegions, getCountries,
-    getLeagues, getLeagueBySlug,
-    getTeams, getTeamBySlug,
-    getSeasons, getPatches, getCountriesPaginated,
+    getRanks,
+    getRegions,
+    getCountries,
+    getLeagues,
+    getLeagueBySlug,
+    getTeams,
+    getTeamBySlug,
+    getSeasons,
+    getPatches,
+    getCountriesPaginated,
 } from '../services/game-data.service.ts'
 import { getPagination, paginatedResponse } from '../lib/utils.ts'
 

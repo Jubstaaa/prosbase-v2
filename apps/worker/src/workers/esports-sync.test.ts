@@ -1,5 +1,15 @@
 import { describe, expect, spyOn, test } from 'bun:test'
-import { insertChunked, assignPlayerSlugs, buildPlayerHandleCounts, buildPlayerPhotoMap, wikiImageUrl, buildSocialLink, buildTeamIdLookup, resolvePlayerPhoto, selectWomenLeaguePlayerIds } from './esports-sync.ts'
+import {
+    insertChunked,
+    assignPlayerSlugs,
+    buildPlayerHandleCounts,
+    buildPlayerPhotoMap,
+    wikiImageUrl,
+    buildSocialLink,
+    buildTeamIdLookup,
+    resolvePlayerPhoto,
+    selectWomenLeaguePlayerIds,
+} from './esports-sync.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
@@ -39,17 +49,20 @@ describe('buildTeamIdLookup', () => {
     // references teams by wiki page name, so every disambiguated team ("LYON (2024
     // American Team)") lost its whole roster and league links.
     test('resolves a disambiguated wiki page name', () => {
-        const lookup = buildTeamIdLookup(
-            [{ id: 928951, name: 'LYON' }],
-            [{ _pageID: 928951, OverviewPage: 'LYON (2024 American Team)' }],
-        )
+        const lookup = buildTeamIdLookup([{ id: 928951, name: 'LYON' }], [{ _pageID: 928951, OverviewPage: 'LYON (2024 American Team)' }])
         expect(lookup.get('LYON (2024 American Team)')).toBe(928951)
     })
 
     test('page name wins over another team sharing the display name', () => {
         const lookup = buildTeamIdLookup(
-            [{ id: 1, name: 'Forsaken' }, { id: 2, name: 'Forsaken' }],
-            [{ _pageID: 1, OverviewPage: 'Forsaken' }, { _pageID: 2, OverviewPage: 'Forsaken (Polish Team)' }],
+            [
+                { id: 1, name: 'Forsaken' },
+                { id: 2, name: 'Forsaken' },
+            ],
+            [
+                { _pageID: 1, OverviewPage: 'Forsaken' },
+                { _pageID: 2, OverviewPage: 'Forsaken (Polish Team)' },
+            ],
         )
         expect(lookup.get('Forsaken')).toBe(1)
         expect(lookup.get('Forsaken (Polish Team)')).toBe(2)
@@ -63,7 +76,10 @@ describe('buildTeamIdLookup', () => {
     test('normalizes underscores, entities and numeric names', () => {
         const lookup = buildTeamIdLookup(
             [{ id: 7, name: '300' }],
-            [{ _pageID: 5, OverviewPage: 'Rich_Gang_(Norwegian_Team)' }, { _pageID: 6, OverviewPage: 'Fnatic &amp; Co' }],
+            [
+                { _pageID: 5, OverviewPage: 'Rich_Gang_(Norwegian_Team)' },
+                { _pageID: 6, OverviewPage: 'Fnatic &amp; Co' },
+            ],
         )
         expect(lookup.get('Rich Gang (Norwegian Team)')).toBe(5)
         expect(lookup.get('Fnatic & Co')).toBe(6)
@@ -71,7 +87,13 @@ describe('buildTeamIdLookup', () => {
     })
 
     test('skips rows without a page id or page name', () => {
-        const lookup = buildTeamIdLookup([], [{ _pageID: null, OverviewPage: 'Ghost' }, { _pageID: 9, OverviewPage: '' }])
+        const lookup = buildTeamIdLookup(
+            [],
+            [
+                { _pageID: null, OverviewPage: 'Ghost' },
+                { _pageID: 9, OverviewPage: '' },
+            ],
+        )
         expect(lookup.size).toBe(0)
     })
 })
@@ -91,16 +113,23 @@ describe('resolvePlayerPhoto', () => {
         { _pageID: 2, _pageName: 'Ray (Ken Le)', OverviewPage: 'Ray (Ken Le)', Player: 'Ray', ID: 'Ray' },
         { _pageID: 3, _pageName: 'Ray (Hsieh Chia-Jui)', OverviewPage: 'Ray (Hsieh Chia-Jui)', Player: 'Ray', ID: 'Ray' },
         { _pageID: 4, _pageName: 'Faker (Lee Sang-hyeok)', OverviewPage: 'Faker (Lee Sang-hyeok)', Player: 'Faker', ID: 'Faker' },
-        { _pageID: 5, _pageName: 'Ray (Nuno Santos)', OverviewPage: 'Ray (Nuno Santos)', Player: 'Ray', ID: 'Ray', Image: 'Ray Nuno 2024.png' },
+        {
+            _pageID: 5,
+            _pageName: 'Ray (Nuno Santos)',
+            OverviewPage: 'Ray (Nuno Santos)',
+            Player: 'Ray',
+            ID: 'Ray',
+            Image: 'Ray Nuno 2024.png',
+        },
     ]
     const handleCounts = buildPlayerHandleCounts(rows)
 
-    test('uses the player\'s own page image', () => {
+    test("uses the player's own page image", () => {
         expect(resolvePlayerPhoto(rows[0], photoMap, handleCounts)).toBe('ray.png')
         expect(resolvePlayerPhoto(rows[2], photoMap, handleCounts)).toBe('ray-hsieh.png')
     })
 
-    test('does not borrow a namesake\'s photo through the shared handle', () => {
+    test("does not borrow a namesake's photo through the shared handle", () => {
         expect(resolvePlayerPhoto(rows[1], photoMap, handleCounts)).toBeNull()
     })
 
@@ -108,7 +137,7 @@ describe('resolvePlayerPhoto', () => {
         expect(resolvePlayerPhoto(rows[3], photoMap, handleCounts)).toBe('faker.png')
     })
 
-    test('falls back to the player\'s own infobox image', () => {
+    test("falls back to the player's own infobox image", () => {
         expect(resolvePlayerPhoto(rows[4], photoMap, handleCounts)).toContain('Ray_Nuno_2024.png')
     })
 })
@@ -149,26 +178,50 @@ describe('assignPlayerSlugs', () => {
     const row = (id: number, name: string) => ({ _pageID: id, ID: name, Player: name, OverviewPage: name })
 
     test('keeps the slug an existing player already has', () => {
-        const slugs = assignPlayerSlugs([row(5, 'Poro'), row(3, 'Poro')], new Map([[5, 'poro'], [3, 'poro-2']]))
+        const slugs = assignPlayerSlugs(
+            [row(5, 'Poro'), row(3, 'Poro')],
+            new Map([
+                [5, 'poro'],
+                [3, 'poro-2'],
+            ]),
+        )
         expect(slugs.get(5)).toBe('poro')
         expect(slugs.get(3)).toBe('poro-2')
     })
 
     // Regression: "Cat 2" owns cat-2, so the second "Cat" crashed the sync every run.
     test('skips slugs other players already own, including other bases', () => {
-        const slugs = assignPlayerSlugs([row(1, 'Cat'), row(2, 'Cat 2'), row(3, 'Cat'), row(4, 'Cat')], new Map([[1, 'cat'], [2, 'cat-2']]))
+        const slugs = assignPlayerSlugs(
+            [row(1, 'Cat'), row(2, 'Cat 2'), row(3, 'Cat'), row(4, 'Cat')],
+            new Map([
+                [1, 'cat'],
+                [2, 'cat-2'],
+            ]),
+        )
         expect(slugs.get(3)).toBe('cat-1')
         expect(slugs.get(4)).toBe('cat-3')
     })
 
     test('gives a renamed player a slug for the new name and frees the old one', () => {
-        const slugs = assignPlayerSlugs([row(10, 'Poro'), row(11, 'Zero')], new Map([[10, 'zero'], [20, 'poro']]))
+        const slugs = assignPlayerSlugs(
+            [row(10, 'Poro'), row(11, 'Zero')],
+            new Map([
+                [10, 'zero'],
+                [20, 'poro'],
+            ]),
+        )
         expect(slugs.get(10)).toBe('poro-1')
         expect(slugs.get(11)).toBe('zero')
     })
 
     test('treats manual and mixed-case slugs as taken', () => {
-        const slugs = assignPlayerSlugs([row(7, 'NeedyHenry'), row(8, 'Gosu')], new Map([[-1, 'needyhenry'], [-2, 'Gosu']]))
+        const slugs = assignPlayerSlugs(
+            [row(7, 'NeedyHenry'), row(8, 'Gosu')],
+            new Map([
+                [-1, 'needyhenry'],
+                [-2, 'Gosu'],
+            ]),
+        )
         expect(slugs.get(7)).toBe('needyhenry-1')
         expect(slugs.get(8)).toBe('gosu-1')
     })
@@ -187,8 +240,16 @@ describe('wikiImageUrl', () => {
 })
 
 describe('selectWomenLeaguePlayerIds', () => {
-    test('flags a player with two or more women\'s events regardless of totals', () => {
-        expect(selectWomenLeaguePlayerIds(new Map([[1, 2], [2, 5]]), new Map())).toEqual([1, 2])
+    test("flags a player with two or more women's events regardless of totals", () => {
+        expect(
+            selectWomenLeaguePlayerIds(
+                new Map([
+                    [1, 2],
+                    [2, 5],
+                ]),
+                new Map(),
+            ),
+        ).toEqual([1, 2])
     })
 
     test('flags a single-event player whose whole history is short', () => {
@@ -203,7 +264,16 @@ describe('selectWomenLeaguePlayerIds', () => {
     // Regression: a missing total defaulted to 1, so a failed or partial totals query
     // flagged every single-event player, and the flag is never cleared by a later sync.
     test('skips a single-event player whose total is unknown', () => {
-        expect(selectWomenLeaguePlayerIds(new Map([[1, 1], [2, 1], [3, 3]]), new Map([[2, 4]]))).toEqual([2, 3])
+        expect(
+            selectWomenLeaguePlayerIds(
+                new Map([
+                    [1, 1],
+                    [2, 1],
+                    [3, 3],
+                ]),
+                new Map([[2, 4]]),
+            ),
+        ).toEqual([2, 3])
     })
 })
 
@@ -224,7 +294,9 @@ describe('insertChunked', () => {
 
         expect(saved).toEqual([1, 3])
         expect(count).toBe(2)
-        expect(logged.some((line) => line.startsWith('[Sync:TeamLeagues] 2 failed:') && line.includes('violates foreign key constraint'))).toBe(true)
+        expect(
+            logged.some((line) => line.startsWith('[Sync:TeamLeagues] 2 failed:') && line.includes('violates foreign key constraint')),
+        ).toBe(true)
     })
 
     test('says why a chunk had to be retried row by row, even when every row then saves', async () => {

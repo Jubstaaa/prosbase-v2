@@ -29,7 +29,9 @@ afterEach(() => {
 // The version is cached at module level once it loads, so the failure cases come first.
 describe('getLatestVersion', () => {
     test('does not cache a failed lookup', async () => {
-        respondWith(() => { throw new TypeError('network down') })
+        respondWith(() => {
+            throw new TypeError('network down')
+        })
         await expect(getLatestVersion()).rejects.toThrow('network down')
 
         respondWith(() => Response.json({ error: 'nope' }, { status: 503 }))

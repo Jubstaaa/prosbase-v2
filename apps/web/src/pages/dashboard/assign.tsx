@@ -61,9 +61,11 @@ async function loadRegionOptions({ search }: { search: string }) {
     const normalized = search.trim().toLowerCase()
 
     return {
-        data: SUMMONER_REGIONS
-            .filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(normalized))
-            .map((entry) => ({ value: entry.code, label: entry.code, subtitle: entry.name })),
+        data: SUMMONER_REGIONS.filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(normalized)).map((entry) => ({
+            value: entry.code,
+            label: entry.code,
+            subtitle: entry.name,
+        })),
     }
 }
 
@@ -93,15 +95,22 @@ export function DashboardAssignPage() {
     const [regionFilter, setRegionFilter] = useState('')
     const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
-    const { data, isLoading, isError, error: loadFailure, refetch } = useQuery({
+    const {
+        data,
+        isLoading,
+        isError,
+        error: loadFailure,
+        refetch,
+    } = useQuery({
         queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
-        queryFn: () => adminApi.getSummoners({
-            page,
-            limit: 20,
-            unassigned: showUnassigned,
-            region: regionFilter || undefined,
-            search: debouncedSearchSummoner || undefined,
-        }),
+        queryFn: () =>
+            adminApi.getSummoners({
+                page,
+                limit: 20,
+                unassigned: showUnassigned,
+                region: regionFilter || undefined,
+                search: debouncedSearchSummoner || undefined,
+            }),
         placeholderData: keepPreviousData,
     })
 
@@ -130,40 +139,49 @@ export function DashboardAssignPage() {
         setIsAddModalOpen(true)
     }, [])
 
-    const handleAssign = useCallback(async (playerId: number | null) => {
-        if (!selectedSummoner) return
-        setActionError('')
-        try {
-            await adminApi.assignPlayer(selectedSummoner.id, playerId)
-            closeAssignModal()
-            await refetch()
-        } catch (error) {
-            setActionError(getErrorMessage(error, 'Failed to assign player'))
-        }
-    }, [selectedSummoner, closeAssignModal, refetch])
+    const handleAssign = useCallback(
+        async (playerId: number | null) => {
+            if (!selectedSummoner) return
+            setActionError('')
+            try {
+                await adminApi.assignPlayer(selectedSummoner.id, playerId)
+                closeAssignModal()
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to assign player'))
+            }
+        },
+        [selectedSummoner, closeAssignModal, refetch],
+    )
 
-    const handleUnassign = useCallback(async (summoner: Summoner) => {
-        setActionError('')
-        try {
-            await adminApi.assignPlayer(summoner.id, null)
-            await refetch()
-        } catch (error) {
-            setActionError(getErrorMessage(error, 'Failed to unassign player'))
-        }
-    }, [refetch])
+    const handleUnassign = useCallback(
+        async (summoner: Summoner) => {
+            setActionError('')
+            try {
+                await adminApi.assignPlayer(summoner.id, null)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to unassign player'))
+            }
+        },
+        [refetch],
+    )
 
-    const handleDelete = useCallback(async (summoner: Summoner) => {
-        const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
-        if (!ok) return
+    const handleDelete = useCallback(
+        async (summoner: Summoner) => {
+            const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
+            if (!ok) return
 
-        setActionError('')
-        try {
-            await adminApi.deleteSummoner(summoner.id)
-            await refetch()
-        } catch (error) {
-            setActionError(getErrorMessage(error, 'Failed to delete summoner'))
-        }
-    }, [refetch])
+            setActionError('')
+            try {
+                await adminApi.deleteSummoner(summoner.id)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to delete summoner'))
+            }
+        },
+        [refetch],
+    )
 
     const handleFetch = useCallback(async () => {
         if (!gameName || !tagLine || !region) return
@@ -246,17 +264,18 @@ export function DashboardAssignPage() {
                         />
 
                         <a
-                            href={adminApi.exportSummonersUrl({ unassigned: showUnassigned || undefined, region: regionFilter || undefined, search: debouncedSearchSummoner || undefined })}
+                            href={adminApi.exportSummonersUrl({
+                                unassigned: showUnassigned || undefined,
+                                region: regionFilter || undefined,
+                                search: debouncedSearchSummoner || undefined,
+                            })}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
                         >
                             <Download className="h-4 w-4" />
                             Excel
                         </a>
 
-                        <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            onClick={openAddModal}
-                        >
+                        <Button className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white" onClick={openAddModal}>
                             <Plus className="h-4 w-4" />
                             Add Summoner
                         </Button>
@@ -313,8 +332,15 @@ export function DashboardAssignPage() {
                                         <div className="min-w-0 px-4 py-2.5">
                                             {summoner.player ? (
                                                 <div className="flex items-center gap-2">
-                                                    <img referrerPolicy="no-referrer" src={getPlayerImage(summoner.player.photo)} alt={summoner.player.rosterName} className="h-7 w-7 rounded-md object-cover" />
-                                                    <span className="truncate text-sm font-bold text-brand-500">{summoner.player.rosterName}</span>
+                                                    <img
+                                                        referrerPolicy="no-referrer"
+                                                        src={getPlayerImage(summoner.player.photo)}
+                                                        alt={summoner.player.rosterName}
+                                                        className="h-7 w-7 rounded-md object-cover"
+                                                    />
+                                                    <span className="truncate text-sm font-bold text-brand-500">
+                                                        {summoner.player.rosterName}
+                                                    </span>
                                                 </div>
                                             ) : (
                                                 <span className="text-white/30">&mdash;</span>
@@ -399,7 +425,7 @@ export function DashboardAssignPage() {
                 size="md"
                 title="Add Summoner"
                 description="Fetch from Riot API and save the summoner to the database."
-                footer={(
+                footer={
                     fetchedData ? (
                         <>
                             <Button
@@ -426,7 +452,7 @@ export function DashboardAssignPage() {
                             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
                         </Button>
                     )
-                )}
+                }
             >
                 {!fetchedData ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -504,11 +530,7 @@ export function DashboardAssignPage() {
                     </div>
                 )}
 
-                {error ? (
-                    <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">
-                        {error}
-                    </div>
-                ) : null}
+                {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">{error}</div> : null}
             </DashboardModal>
         </PageContent>
     )

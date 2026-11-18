@@ -20,8 +20,8 @@ export async function processSeasonArchive() {
     }
 
     const now = new Date()
-    const dueWindows = (currentSplit.regionWindows ?? []).filter((window) =>
-        !window.isArchived && window.endAt && new Date(window.endAt) <= now,
+    const dueWindows = (currentSplit.regionWindows ?? []).filter(
+        (window) => !window.isArchived && window.endAt && new Date(window.endAt) <= now,
     )
 
     if (dueWindows.length === 0) {
@@ -41,14 +41,16 @@ export async function processSeasonArchive() {
             for (let index = 0; index < regionSummoners.length; index += INSERT_CHUNK) {
                 await tx
                     .insert(summonerArchives)
-                    .values(regionSummoners.slice(index, index + INSERT_CHUNK).map((summoner) => ({
-                        summonerId: summoner.id,
-                        splitId: currentSplit.id,
-                        rank: summoner.peakedRank ?? summoner.rank,
-                        peakedLp: summoner.peakedLp ?? 0,
-                        region: window.regionCode,
-                        createdAt: now,
-                    })))
+                    .values(
+                        regionSummoners.slice(index, index + INSERT_CHUNK).map((summoner) => ({
+                            summonerId: summoner.id,
+                            splitId: currentSplit.id,
+                            rank: summoner.peakedRank ?? summoner.rank,
+                            peakedLp: summoner.peakedLp ?? 0,
+                            region: window.regionCode,
+                            createdAt: now,
+                        })),
+                    )
                     .onConflictDoNothing()
             }
 
@@ -56,12 +58,14 @@ export async function processSeasonArchive() {
                 await rankArchivedRegion(currentSplit.id, window.regionCode, tx)
 
                 // The archived split owns those peaks now; the next split starts from today's rank.
-                await tx.update(summoners)
+                await tx
+                    .update(summoners)
                     .set({ peakedRank: sql`${summoners.rank}`, peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)` })
                     .where(eq(summoners.region, window.regionCode))
             }
 
-            await tx.update(splitRegionWindows)
+            await tx
+                .update(splitRegionWindows)
                 .set({
                     isArchived: true,
                     archivedAt: now,

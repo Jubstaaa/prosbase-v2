@@ -13,12 +13,9 @@ const cards = [
 
 export function DashboardOverviewPage() {
     return (
-        <PageContent
-            title="Dashboard"
-            subtitle="Admin tools for summoner onboarding, matching, pentakill monitoring, and video management"
-        >
+        <PageContent title="Dashboard" subtitle="Admin tools for summoner onboarding, matching, pentakill monitoring, and video management">
             <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {cards.map(card => (
+                {cards.map((card) => (
                     <Link
                         key={card.to}
                         to={card.to}
@@ -26,9 +23,7 @@ export function DashboardOverviewPage() {
                     >
                         <div className="space-y-2">
                             <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">Dashboard</div>
-                            <h2 className="text-lg font-bold transition-colors group-hover:text-brand-500">
-                                {card.title}
-                            </h2>
+                            <h2 className="text-lg font-bold transition-colors group-hover:text-brand-500">{card.title}</h2>
                         </div>
                         <p className={dashboardHelperClass}>{card.desc}</p>
                     </Link>

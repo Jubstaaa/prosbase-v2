@@ -8,53 +8,157 @@ const UPSERT_CHUNK = 500
 const WIKI_IMAGE_BASE = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
 
 const REGION_MAP: Record<string, string> = {
-    'Korea': 'KR', 'South Korea': 'KR', 'China': 'CN', 'Europe': 'EUW',
-    'North America': 'NA', 'Brazil': 'BR', 'Turkey': 'TR', 'Vietnam': 'VN',
-    'Japan': 'JP', 'Oceania': 'OCE', 'Latin America': 'LATAM', 'CIS': 'CIS',
-    'Asia Pacific': 'APAC', 'EMEA': 'EMEA', 'Americas': 'AM',
-    'LAN': 'LAN', 'LAS': 'LAS', 'LMS': 'LMS', 'International': 'INT',
+    Korea: 'KR',
+    'South Korea': 'KR',
+    China: 'CN',
+    Europe: 'EUW',
+    'North America': 'NA',
+    Brazil: 'BR',
+    Turkey: 'TR',
+    Vietnam: 'VN',
+    Japan: 'JP',
+    Oceania: 'OCE',
+    'Latin America': 'LATAM',
+    CIS: 'CIS',
+    'Asia Pacific': 'APAC',
+    EMEA: 'EMEA',
+    Americas: 'AM',
+    LAN: 'LAN',
+    LAS: 'LAS',
+    LMS: 'LMS',
+    International: 'INT',
 }
 
 const COUNTRY_MAP: Record<string, string> = {
-    'South Korea': 'KR', 'Korea': 'KR', 'China': 'CN',
-    'United States': 'US', 'Canada': 'CA', 'Brazil': 'BR', 'Turkey': 'TR',
-    'Vietnam': 'VN', 'Japan': 'JP', 'Australia': 'AU', 'Taiwan': 'TW',
-    'Hong Kong': 'HK', 'Denmark': 'DK', 'Sweden': 'SE', 'Poland': 'PL',
-    'Germany': 'DE', 'France': 'FR', 'Spain': 'ES', 'United Kingdom': 'GB',
-    'Russia': 'RU', 'Netherlands': 'NL', 'Belgium': 'BE', 'Norway': 'NO',
-    'Finland': 'FI', 'Portugal': 'PT', 'Italy': 'IT', 'Romania': 'RO',
-    'Czech Republic': 'CZ', 'Czechia': 'CZ', 'Hungary': 'HU', 'Greece': 'GR',
-    'Croatia': 'HR', 'Bulgaria': 'BG', 'Serbia': 'RS', 'Slovakia': 'SK',
-    'Slovenia': 'SI', 'Lithuania': 'LT', 'Latvia': 'LV', 'Estonia': 'EE',
-    'Philippines': 'PH', 'Singapore': 'SG', 'Thailand': 'TH', 'Indonesia': 'ID',
-    'Malaysia': 'MY', 'Mexico': 'MX', 'Argentina': 'AR', 'Chile': 'CL',
-    'Colombia': 'CO', 'Peru': 'PE', 'New Zealand': 'NZ', 'Israel': 'IL',
-    'Lebanon': 'LB', 'Morocco': 'MA', 'Egypt': 'EG', 'India': 'IN',
-    'Pakistan': 'PK', 'Macau': 'MO', 'Mongolia': 'MN', 'Ukraine': 'UA',
-    'Belarus': 'BY', 'Iceland': 'IS', 'Ireland': 'IE', 'Austria': 'AT',
-    'Switzerland': 'CH', 'Luxembourg': 'LU',
-    'North Macedonia': 'MK', 'Macedonia': 'MK',
-    'Bosnia and Herzegovina': 'BA', 'Bosnia': 'BA',
-    'Montenegro': 'ME', 'Albania': 'AL', 'Kosovo': 'XK',
-    'Moldova': 'MD', 'Georgia': 'GE', 'Armenia': 'AM', 'Azerbaijan': 'AZ',
-    'Kazakhstan': 'KZ', 'Uzbekistan': 'UZ',
-    'Saudi Arabia': 'SA', 'United Arab Emirates': 'AE', 'UAE': 'AE',
-    'Qatar': 'QA', 'Kuwait': 'KW', 'Bahrain': 'BH', 'Oman': 'OM',
-    'Jordan': 'JO', 'Iraq': 'IQ', 'Iran': 'IR', 'Syria': 'SY',
-    'Tunisia': 'TN', 'Algeria': 'DZ', 'Libya': 'LY',
-    'South Africa': 'ZA', 'Nigeria': 'NG', 'Kenya': 'KE', 'Ghana': 'GH',
-    'Cambodia': 'KH', 'Myanmar': 'MM', 'Laos': 'LA',
-    'Sri Lanka': 'LK', 'Bangladesh': 'BD', 'Nepal': 'NP',
-    'Uruguay': 'UY', 'Paraguay': 'PY', 'Bolivia': 'BO',
-    'Ecuador': 'EC', 'Venezuela': 'VE', 'Costa Rica': 'CR',
-    'Panama': 'PA', 'Guatemala': 'GT', 'Honduras': 'HN',
-    'El Salvador': 'SV', 'Nicaragua': 'NI',
-    'Dominican Republic': 'DO', 'Puerto Rico': 'PR',
-    'Cuba': 'CU', 'Jamaica': 'JM', 'Trinidad and Tobago': 'TT',
-    'Cyprus': 'CY', 'Malta': 'MT',
-    'England': 'GB', 'Scotland': 'GB', 'Wales': 'GB', 'Northern Ireland': 'GB',
-    'Réunion': 'RE', 'Guadeloupe': 'GP', 'Martinique': 'MQ',
-    'French Guiana': 'GF', 'New Caledonia': 'NC',
+    'South Korea': 'KR',
+    Korea: 'KR',
+    China: 'CN',
+    'United States': 'US',
+    Canada: 'CA',
+    Brazil: 'BR',
+    Turkey: 'TR',
+    Vietnam: 'VN',
+    Japan: 'JP',
+    Australia: 'AU',
+    Taiwan: 'TW',
+    'Hong Kong': 'HK',
+    Denmark: 'DK',
+    Sweden: 'SE',
+    Poland: 'PL',
+    Germany: 'DE',
+    France: 'FR',
+    Spain: 'ES',
+    'United Kingdom': 'GB',
+    Russia: 'RU',
+    Netherlands: 'NL',
+    Belgium: 'BE',
+    Norway: 'NO',
+    Finland: 'FI',
+    Portugal: 'PT',
+    Italy: 'IT',
+    Romania: 'RO',
+    'Czech Republic': 'CZ',
+    Czechia: 'CZ',
+    Hungary: 'HU',
+    Greece: 'GR',
+    Croatia: 'HR',
+    Bulgaria: 'BG',
+    Serbia: 'RS',
+    Slovakia: 'SK',
+    Slovenia: 'SI',
+    Lithuania: 'LT',
+    Latvia: 'LV',
+    Estonia: 'EE',
+    Philippines: 'PH',
+    Singapore: 'SG',
+    Thailand: 'TH',
+    Indonesia: 'ID',
+    Malaysia: 'MY',
+    Mexico: 'MX',
+    Argentina: 'AR',
+    Chile: 'CL',
+    Colombia: 'CO',
+    Peru: 'PE',
+    'New Zealand': 'NZ',
+    Israel: 'IL',
+    Lebanon: 'LB',
+    Morocco: 'MA',
+    Egypt: 'EG',
+    India: 'IN',
+    Pakistan: 'PK',
+    Macau: 'MO',
+    Mongolia: 'MN',
+    Ukraine: 'UA',
+    Belarus: 'BY',
+    Iceland: 'IS',
+    Ireland: 'IE',
+    Austria: 'AT',
+    Switzerland: 'CH',
+    Luxembourg: 'LU',
+    'North Macedonia': 'MK',
+    Macedonia: 'MK',
+    'Bosnia and Herzegovina': 'BA',
+    Bosnia: 'BA',
+    Montenegro: 'ME',
+    Albania: 'AL',
+    Kosovo: 'XK',
+    Moldova: 'MD',
+    Georgia: 'GE',
+    Armenia: 'AM',
+    Azerbaijan: 'AZ',
+    Kazakhstan: 'KZ',
+    Uzbekistan: 'UZ',
+    'Saudi Arabia': 'SA',
+    'United Arab Emirates': 'AE',
+    UAE: 'AE',
+    Qatar: 'QA',
+    Kuwait: 'KW',
+    Bahrain: 'BH',
+    Oman: 'OM',
+    Jordan: 'JO',
+    Iraq: 'IQ',
+    Iran: 'IR',
+    Syria: 'SY',
+    Tunisia: 'TN',
+    Algeria: 'DZ',
+    Libya: 'LY',
+    'South Africa': 'ZA',
+    Nigeria: 'NG',
+    Kenya: 'KE',
+    Ghana: 'GH',
+    Cambodia: 'KH',
+    Myanmar: 'MM',
+    Laos: 'LA',
+    'Sri Lanka': 'LK',
+    Bangladesh: 'BD',
+    Nepal: 'NP',
+    Uruguay: 'UY',
+    Paraguay: 'PY',
+    Bolivia: 'BO',
+    Ecuador: 'EC',
+    Venezuela: 'VE',
+    'Costa Rica': 'CR',
+    Panama: 'PA',
+    Guatemala: 'GT',
+    Honduras: 'HN',
+    'El Salvador': 'SV',
+    Nicaragua: 'NI',
+    'Dominican Republic': 'DO',
+    'Puerto Rico': 'PR',
+    Cuba: 'CU',
+    Jamaica: 'JM',
+    'Trinidad and Tobago': 'TT',
+    Cyprus: 'CY',
+    Malta: 'MT',
+    England: 'GB',
+    Scotland: 'GB',
+    Wales: 'GB',
+    'Northern Ireland': 'GB',
+    Réunion: 'RE',
+    Guadeloupe: 'GP',
+    Martinique: 'MQ',
+    'French Guiana': 'GF',
+    'New Caledonia': 'NC',
 }
 
 function getRegionCode(lpRegion: string | null): string | null {
@@ -101,7 +205,7 @@ async function restoreNumericNames(rows: any[]): Promise<void> {
         })
         const res = await wikiFetch(`/api.php?${params}`)
         if (!res.ok) continue
-        const data = await res.json() as { cargoquery?: { title: Record<string, string> }[] }
+        const data = (await res.json()) as { cargoquery?: { title: Record<string, string> }[] }
         const byId = new Map((data.cargoquery ?? []).map(({ title }) => [Number(title.id), title]))
         for (const row of batch) {
             const title = byId.get(Number(row._pageID))
@@ -128,7 +232,7 @@ function isSlugForBase(slug: string, base: string): boolean {
 export function assignPlayerSlugs(rows: any[], existing: Map<number, string>): Map<number, string> {
     const taken = new Set([...existing.values()].map((slug) => slug.toLowerCase()))
     const slugById = new Map<number, string>()
-    const pending: { wikiId: number, base: string }[] = []
+    const pending: { wikiId: number; base: string }[] = []
 
     for (const row of [...rows].sort((a, b) => Number(a._pageID) - Number(b._pageID))) {
         const wikiId = Number(row._pageID)
@@ -209,14 +313,14 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
         const batch = filenames.slice(i, i + batchSize)
         const params = new URLSearchParams({
             action: 'query',
-            titles: batch.map(f => `File:${f}`).join('|'),
+            titles: batch.map((f) => `File:${f}`).join('|'),
             prop: 'imageinfo',
             iiprop: 'url',
             format: 'json',
         })
         try {
             const res = await wikiFetch(`/api.php?${params}`)
-            const data = await res.json() as any
+            const data = (await res.json()) as any
             for (const page of Object.values(data.query?.pages ?? {}) as any[]) {
                 const url = page.imageinfo?.[0]?.url
                 if (url) {
@@ -232,7 +336,8 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
     return result
 }
 
-const PLAYER_IMAGE_FIELDS = 'PlayerImages.FileName=FileName,PlayerImages.Link=Link,PlayerImages.SortDate=SortDate,Tournaments.DateStart=TournamentDate'
+const PLAYER_IMAGE_FIELDS =
+    'PlayerImages.FileName=FileName,PlayerImages.Link=Link,PlayerImages.SortDate=SortDate,Tournaments.DateStart=TournamentDate'
 
 // Mirrors Leaguepedia's infobox, which shows the most recent image: the explicit
 // SortDate, else the date of the tournament the photo is from, else the filename year.
@@ -241,7 +346,7 @@ function photoRecency(row: any, filename: string): string {
 }
 
 export function buildPlayerPhotoMap(imageRows: any[]): Map<string, string> {
-    const playerBest = new Map<string, { filename: string, recency: string }>()
+    const playerBest = new Map<string, { filename: string; recency: string }>()
 
     for (const row of imageRows) {
         const link = normalizeWikiKey(row.Link)
@@ -280,12 +385,10 @@ export function buildPlayerHandleCounts(rows: any[]): Map<string, number> {
 
 export function resolvePlayerPhoto(row: any, photoMap: Map<string, string>, handleCounts: Map<string, number>): string | null {
     const pageKeys = [normalizeWikiKey(row.OverviewPage), normalizeWikiKey(row._pageName)]
-    const handleKeys = handleCounts.get(playerHandle(row)) === 1
-        ? [normalizeWikiKey(row.Player), normalizeWikiKey(row.ID)]
-        : []
+    const handleKeys = handleCounts.get(playerHandle(row)) === 1 ? [normalizeWikiKey(row.Player), normalizeWikiKey(row.ID)] : []
     const keys = [...pageKeys, ...handleKeys].filter(Boolean)
 
-    for (const key of [...keys, ...keys.map(key => slugify(key))]) {
+    for (const key of [...keys, ...keys.map((key) => slugify(key))]) {
         const photo = photoMap.get(key)
         if (photo) return photo
     }
@@ -318,15 +421,33 @@ export function buildSocialLink(raw: unknown, prefix?: string): string | null {
 // Leaguepedia has no women's flag, so lolpros' "League for Women & Marginalized Gender"
 // is rebuilt from the women-only circuits. Mixed events (Game'Her, CatGirls League) are left out.
 const WOMEN_LEAGUES = [
-    'League of Legends Game Changers', 'LCS Game Changers', 'Nova Series', 'League Impact Series',
-    'Equal Esports Cup', 'Equal Esports Festival', 'Coupe des Étoiles', 'Storm Takeover', 'PATHFINDERS',
-    'Liga Valkyria', 'DoomFire Valkyria', 'Red DoomFire Valkyria', 'GIRLGAMER Challenge',
-    'GIRLGAMER Esports Festival', 'Female Legends', 'Female Esports League Elite', "Women's Esports League",
-    'La Coupe Féminine', 'Super Girl Gamer Pro', 'Girls Power Championship', 'LOL Ladies Battle',
-    'HKXP Female Invitational', "Iron Forum Ladies' Night", 'LongZhu Gaming Queen Invitational',
+    'League of Legends Game Changers',
+    'LCS Game Changers',
+    'Nova Series',
+    'League Impact Series',
+    'Equal Esports Cup',
+    'Equal Esports Festival',
+    'Coupe des Étoiles',
+    'Storm Takeover',
+    'PATHFINDERS',
+    'Liga Valkyria',
+    'DoomFire Valkyria',
+    'Red DoomFire Valkyria',
+    'GIRLGAMER Challenge',
+    'GIRLGAMER Esports Festival',
+    'Female Legends',
+    'Female Esports League Elite',
+    "Women's Esports League",
+    'La Coupe Féminine',
+    'Super Girl Gamer Pro',
+    'Girls Power Championship',
+    'LOL Ladies Battle',
+    'HKXP Female Invitational',
+    "Iron Forum Ladies' Night",
+    'LongZhu Gaming Queen Invitational',
 ]
 
-const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }[] = [
+const SOCIAL_FIELDS: { field: string; platform: string | null; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
     { field: 'Instagram', platform: 'INSTAGRAM', prefix: 'https://instagram.com/' },
@@ -342,7 +463,7 @@ const SOCIAL_FIELDS: { field: string, platform: string | null, prefix?: string }
     { field: 'LinkedIn', platform: 'LINKEDIN' },
 ]
 
-const TEAM_SOCIAL_FIELDS: { field: string, platform: string, prefix?: string }[] = [
+const TEAM_SOCIAL_FIELDS: { field: string; platform: string; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Youtube', platform: 'YOUTUBE' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
@@ -370,7 +491,7 @@ async function loadLeagueNameToIdMap() {
 // from its display name when the wiki disambiguates ("LYON (2024 American Team)" vs "LYON").
 // Page names win; display names stay as the fallback so a failed Cargo fetch degrades to
 // matching on display names instead of unlinking every player.
-export function buildTeamIdLookup(dbTeams: { id: number, name: string }[], cargoTeams: any[]) {
+export function buildTeamIdLookup(dbTeams: { id: number; name: string }[], cargoTeams: any[]) {
     const map = new Map<string, number>()
     for (const row of dbTeams) map.set(normalizeWikiKey(row.name), row.id)
     for (const row of cargoTeams) {
@@ -441,24 +562,27 @@ export async function runLeagueSync() {
             const region = l.Region || null
             const level = l.Level || null
             const isOfficial = !!l.IsOfficial
-            await db.insert(leagues).values({
-                name,
-                shortName: short,
-                slug: slugify(short || name),
-                regionCode: getRegionCode(region),
-                level,
-                isOfficial,
-            }).onConflictDoUpdate({
-                target: leagues.name,
-                set: {
+            await db
+                .insert(leagues)
+                .values({
+                    name,
                     shortName: short,
                     slug: slugify(short || name),
                     regionCode: getRegionCode(region),
                     level,
                     isOfficial,
-                    updatedAt: new Date(),
-                },
-            })
+                })
+                .onConflictDoUpdate({
+                    target: leagues.name,
+                    set: {
+                        shortName: short,
+                        slug: slugify(short || name),
+                        regionCode: getRegionCode(region),
+                        level,
+                        isOfficial,
+                        updatedAt: new Date(),
+                    },
+                })
             synced++
         } catch (err: any) {
             console.error(`[Sync:Leagues] League error "${l.League}":`, err.message?.substring(0, 100))
@@ -475,7 +599,7 @@ export async function runTeamSync() {
         fields: '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Youtube,Facebook,Instagram,Bluesky,Discord,Subreddit,Website,KICK',
     })
 
-    const teamImageFilenames = teamRows.map((t: any) => t.Image ? decodeHtmlEntities(t.Image) : null).filter(Boolean) as string[]
+    const teamImageFilenames = teamRows.map((t: any) => (t.Image ? decodeHtmlEntities(t.Image) : null)).filter(Boolean) as string[]
     console.log(`[Sync:Teams] Resolving ${teamImageFilenames.length} team image URLs...`)
     const teamImageUrls = await resolveImageUrls(teamImageFilenames)
     console.log(`[Sync:Teams] Resolved ${teamImageUrls.size} team image URLs`)
@@ -488,7 +612,7 @@ export async function runTeamSync() {
             if (!wikiId) continue
 
             const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
-            const logo = imageFile ? (teamImageUrls.get(imageFile) || wikiImageUrl(imageFile)) : null
+            const logo = imageFile ? teamImageUrls.get(imageFile) || wikiImageUrl(imageFile) : null
             const teamSlug = teamSlugMap.get(wikiId) || slugify(decodeHtmlEntities(t.OverviewPage || t.Name || wikiId))
             const disbanded = !!t.IsDisbanded
             const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
@@ -496,19 +620,10 @@ export async function runTeamSync() {
             const teamName = decodeHtmlEntities(t.Name)
             const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
 
-            await db.insert(teams).values({
-                id: wikiId,
-                name: teamName,
-                shortName: teamShortName,
-                slug: teamSlug,
-                logo,
-                regionCode: getRegionCode(t.Region),
-                isDisbanded: disbanded,
-                isRenamed: renamed,
-                hasOrganization,
-            }).onConflictDoUpdate({
-                target: teams.id,
-                set: {
+            await db
+                .insert(teams)
+                .values({
+                    id: wikiId,
                     name: teamName,
                     shortName: teamShortName,
                     slug: teamSlug,
@@ -517,22 +632,40 @@ export async function runTeamSync() {
                     isDisbanded: disbanded,
                     isRenamed: renamed,
                     hasOrganization,
-                    updatedAt: new Date(),
-                },
-            })
+                })
+                .onConflictDoUpdate({
+                    target: teams.id,
+                    set: {
+                        name: teamName,
+                        shortName: teamShortName,
+                        slug: teamSlug,
+                        logo,
+                        regionCode: getRegionCode(t.Region),
+                        isDisbanded: disbanded,
+                        isRenamed: renamed,
+                        hasOrganization,
+                        updatedAt: new Date(),
+                    },
+                })
 
             const socialLinks = TEAM_SOCIAL_FIELDS.flatMap((sf) => {
                 const link = buildSocialLink(t[sf.field], sf.prefix)
                 return link ? [{ teamId: wikiId, platform: sf.platform, link }] : []
             })
             await insertChunked('Sync:Teams social links', socialLinks, (chunk) =>
-                db.insert(teamSocialLinks).values(chunk).onConflictDoUpdate({
-                    target: [teamSocialLinks.teamId, teamSocialLinks.platform],
-                    set: { link: sql`excluded.link` },
-                }))
+                db
+                    .insert(teamSocialLinks)
+                    .values(chunk)
+                    .onConflictDoUpdate({
+                        target: [teamSocialLinks.teamId, teamSocialLinks.platform],
+                        set: { link: sql`excluded.link` },
+                    }),
+            )
 
             const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
-            await db.insert(teamSocialLinks).values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
+            await db
+                .insert(teamSocialLinks)
+                .values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
                 .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
 
             synced++
@@ -556,7 +689,7 @@ export async function runTeamLeagueSync() {
         joinOn: 'TournamentRosters.OverviewPage=Tournaments.OverviewPage',
     })
 
-    const pairs = new Map<string, { teamId: number, leagueId: number }>()
+    const pairs = new Map<string, { teamId: number; leagueId: number }>()
     const unresolvedTeams = new Map<string, number>()
     for (const r of rosterRows) {
         if (!r.Team || !r.League) continue
@@ -570,7 +703,8 @@ export async function runTeamLeagueSync() {
     }
 
     const linkedCount = await insertChunked('Sync:TeamLeagues', [...pairs.values()], (chunk) =>
-        db.insert(teamLeagues).values(chunk).onConflictDoNothing())
+        db.insert(teamLeagues).values(chunk).onConflictDoNothing(),
+    )
 
     logUnresolvedTeams('Sync:TeamLeagues', unresolvedTeams)
     console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
@@ -601,7 +735,7 @@ export async function runPlayerSync() {
 
     let processed = 0
     const unresolvedTeams = new Map<string, number>()
-    const nationalities: typeof playerNationalities.$inferInsert[] = []
+    const nationalities: (typeof playerNationalities.$inferInsert)[] = []
     // Keyed by player and platform: one statement cannot upsert the same row twice, and
     // a Stream link can resolve to a platform that also has its own field (KICK).
     const socialLinks = new Map<string, typeof playerSocialLinks.$inferInsert>()
@@ -615,7 +749,7 @@ export async function runPlayerSync() {
             if (!wikiId) continue
 
             const teamKey = normalizeWikiKey(p.Team)
-            const teamId = teamKey ? teamIdLookup.get(teamKey) ?? null : null
+            const teamId = teamKey ? (teamIdLookup.get(teamKey) ?? null) : null
             if (teamKey && !teamId) unresolvedTeams.set(teamKey, (unresolvedTeams.get(teamKey) ?? 0) + 1)
             const realName = p.Name ? decodeHtmlEntities(p.Name) : null
             const legacyDisplayName = normalizeWikiKey(p.ID)
@@ -623,25 +757,15 @@ export async function runPlayerSync() {
             const overviewName = normalizeWikiKey(p.OverviewPage)
             const playerFieldName = normalizeWikiKey(p.Player)
             const rosterName = legacyDisplayName || playerFieldName || overviewName
-            const playerSlug = playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
+            const playerSlug =
+                playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId)
             const photo = resolvePlayerPhoto(p, playerPhotoMap, playerHandleCounts)
 
             const retired = !!p.IsRetired
-            await db.insert(players).values({
-                id: wikiId,
-                source: 'fandom',
-                rosterName,
-                realName,
-                slug: playerSlug,
-                role: p.Role?.toUpperCase() || null,
-                photo,
-                teamId,
-                isRetired: retired,
-                birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
-                deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
-            }).onConflictDoUpdate({
-                target: players.id,
-                set: {
+            await db
+                .insert(players)
+                .values({
+                    id: wikiId,
                     source: 'fandom',
                     rosterName,
                     realName,
@@ -652,11 +776,25 @@ export async function runPlayerSync() {
                     isRetired: retired,
                     birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
                     deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
-                    updatedAt: new Date(),
-                },
-            })
+                })
+                .onConflictDoUpdate({
+                    target: players.id,
+                    set: {
+                        source: 'fandom',
+                        rosterName,
+                        realName,
+                        slug: playerSlug,
+                        role: p.Role?.toUpperCase() || null,
+                        photo,
+                        teamId,
+                        isRetired: retired,
+                        birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+                        deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
+                        updatedAt: new Date(),
+                    },
+                })
 
-            const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : (p.Nationality ? [p.Nationality] : [])
+            const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : p.Nationality ? [p.Nationality] : []
             const countryCandidates = [...nationalityValues, p.Country]
                 .filter((value: string) => value && String(value).trim() !== '')
                 .map((value: string) => String(value).trim())
@@ -690,12 +828,17 @@ export async function runPlayerSync() {
     }
 
     await insertChunked('Sync:Players nationalities', nationalities, (chunk) =>
-        db.insert(playerNationalities).values(chunk).onConflictDoNothing())
+        db.insert(playerNationalities).values(chunk).onConflictDoNothing(),
+    )
     await insertChunked('Sync:Players social links', [...socialLinks.values()], (chunk) =>
-        db.insert(playerSocialLinks).values(chunk).onConflictDoUpdate({
-            target: [playerSocialLinks.playerId, playerSocialLinks.platform],
-            set: { link: sql`excluded.link` },
-        }))
+        db
+            .insert(playerSocialLinks)
+            .values(chunk)
+            .onConflictDoUpdate({
+                target: [playerSocialLinks.playerId, playerSocialLinks.platform],
+                set: { link: sql`excluded.link` },
+            }),
+    )
 
     logUnresolvedTeams('Sync:Players', unresolvedTeams)
     console.log(`[Sync:Players] ${processed} players synced`)
@@ -703,7 +846,8 @@ export async function runPlayerSync() {
     await flagWomenLeaguePlayers()
 }
 
-const PLAYER_TOURNAMENT_JOIN = 'TournamentPlayers.OverviewPage=Tournaments.OverviewPage,TournamentPlayers.Link=PlayerRedirects.AllName,PlayerRedirects.OverviewPage=Players.OverviewPage'
+const PLAYER_TOURNAMENT_JOIN =
+    'TournamentPlayers.OverviewPage=Tournaments.OverviewPage,TournamentPlayers.Link=PlayerRedirects.AllName,PlayerRedirects.OverviewPage=Players.OverviewPage'
 const WOMEN_LEAGUE_ID_CHUNK = 100
 // One women's event among this many tournaments reads as a stand-in or a wiki slip
 // (Dragoon: 1 of 91), not a women's league player.
@@ -733,19 +877,23 @@ export async function findWomenLeaguePlayerIds() {
         fields: 'Players._pageID=pageId,TournamentPlayers.Role=Role,TournamentPlayers.OverviewPage=Tournament',
         joinOn: PLAYER_TOURNAMENT_JOIN,
     }
-    const womenCounts = countPlayingTournaments(await cargoExportAll({
-        ...tournamentPlayers,
-        where: `Tournaments.League IN (${WOMEN_LEAGUES.map((league) => JSON.stringify(league)).join(',')})`,
-    }))
+    const womenCounts = countPlayingTournaments(
+        await cargoExportAll({
+            ...tournamentPlayers,
+            where: `Tournaments.League IN (${WOMEN_LEAGUES.map((league) => JSON.stringify(league)).join(',')})`,
+        }),
+    )
 
     const singleEventIds = [...womenCounts].filter(([, count]) => count === 1).map(([id]) => id)
     const totalCounts = new Map<number, number>()
     for (let index = 0; index < singleEventIds.length; index += WOMEN_LEAGUE_ID_CHUNK) {
         const chunk = singleEventIds.slice(index, index + WOMEN_LEAGUE_ID_CHUNK)
-        const counts = countPlayingTournaments(await cargoExportAll({
-            ...tournamentPlayers,
-            where: `Players._pageID IN (${chunk.join(',')})`,
-        }))
+        const counts = countPlayingTournaments(
+            await cargoExportAll({
+                ...tournamentPlayers,
+                where: `Players._pageID IN (${chunk.join(',')})`,
+            }),
+        )
         for (const [id, count] of counts) totalCounts.set(id, count)
     }
 
@@ -757,7 +905,8 @@ export async function flagWomenLeaguePlayers() {
     const playerIds = await findWomenLeaguePlayerIds()
     if (playerIds.length === 0) return
 
-    const flagged = await db.update(players)
+    const flagged = await db
+        .update(players)
         .set({ womenLeague: true })
         .where(and(inArray(players.id, playerIds), isNull(players.womenLeague)))
         .returning({ id: players.id })
@@ -782,12 +931,14 @@ const SYNC_LOOPS = [
 ]
 
 export function startEsportsSyncLoop() {
-    const loops = SYNC_LOOPS.map(({ name, startupDelayMs, run }) => startGuardedLoop({
-        name: `esports-sync:${name}`,
-        intervalMs: SYNC_INTERVAL_MS,
-        startupDelayMs,
-        run,
-    }))
+    const loops = SYNC_LOOPS.map(({ name, startupDelayMs, run }) =>
+        startGuardedLoop({
+            name: `esports-sync:${name}`,
+            intervalMs: SYNC_INTERVAL_MS,
+            startupDelayMs,
+            run,
+        }),
+    )
 
     return {
         async stop() {

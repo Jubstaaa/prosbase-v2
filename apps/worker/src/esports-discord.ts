@@ -27,14 +27,16 @@ export async function announceLiveMatches(live: EsportsEvent[]) {
             headers: { 'Content-Type': 'application/json' },
             signal: AbortSignal.timeout(8000),
             body: JSON.stringify({
-                embeds: [{
-                    title: `🔴 ${matchTitle(event)} is live`,
-                    url,
-                    color: LIVE_COLOR,
-                    description: [event.league.name, event.blockName, `Bo${event.bestOf}`].filter(Boolean).join(' · '),
-                    thumbnail: event.teams[0]?.image ? { url: event.teams[0].image } : undefined,
-                    footer: { text: 'Live score, lineups and stats on Prosbase' },
-                }],
+                embeds: [
+                    {
+                        title: `🔴 ${matchTitle(event)} is live`,
+                        url,
+                        color: LIVE_COLOR,
+                        description: [event.league.name, event.blockName, `Bo${event.bestOf}`].filter(Boolean).join(' · '),
+                        thumbnail: event.teams[0]?.image ? { url: event.teams[0].image } : undefined,
+                        footer: { text: 'Live score, lineups and stats on Prosbase' },
+                    },
+                ],
             }),
         }).catch((err: unknown) => err)
         if (!(res instanceof Response) || !res.ok) {

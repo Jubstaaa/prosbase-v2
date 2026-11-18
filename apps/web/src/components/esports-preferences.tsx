@@ -47,7 +47,11 @@ export function EsportsPreferences({ showSound = false }: EsportsPreferencesProp
                     aria-pressed={sound && !hideScores}
                     aria-label={sound ? 'Turn match sounds off' : 'Turn match sounds on'}
                     title={hideScores ? 'Sounds are off while scores are hidden' : 'Chime on kills, towers, dragons and barons'}
-                    className={cn(TOGGLE_CLASS, sound && !hideScores ? ON_CLASS : OFF_CLASS, 'disabled:cursor-not-allowed disabled:opacity-40')}
+                    className={cn(
+                        TOGGLE_CLASS,
+                        sound && !hideScores ? ON_CLASS : OFF_CLASS,
+                        'disabled:cursor-not-allowed disabled:opacity-40',
+                    )}
                     onClick={handleToggleSound}
                 >
                     {sound && !hideScores ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}

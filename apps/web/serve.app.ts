@@ -49,11 +49,13 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
 
     async function fetchMeta(path: string): Promise<RouteMeta | null> {
         try {
-            const res = await fetchApi(new Request(`${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`, {
-                signal: AbortSignal.timeout(META_TIMEOUT_MS),
-            }))
+            const res = await fetchApi(
+                new Request(`${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`, {
+                    signal: AbortSignal.timeout(META_TIMEOUT_MS),
+                }),
+            )
             if (!res.ok) throw new Error(`status ${res.status}`)
-            const meta = await res.json() as RouteMeta
+            const meta = (await res.json()) as RouteMeta
             rememberMeta(path, meta)
             return meta
         } catch (error) {
@@ -87,14 +89,17 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
     // identify the embedding site by its origin, so keep the browser default explicit.
     // SAMEORIGIN only governs who may frame this site. It does not affect the players
     // the site embeds, nor the overlay, which OBS loads as a top-level page.
-    app.use('*', secureHeaders({
-        referrerPolicy: 'strict-origin-when-cross-origin',
-        strictTransportSecurity: 'max-age=31536000',
-        xFrameOptions: 'SAMEORIGIN',
-        crossOriginResourcePolicy: false,
-        crossOriginOpenerPolicy: false,
-        xDnsPrefetchControl: false,
-    }))
+    app.use(
+        '*',
+        secureHeaders({
+            referrerPolicy: 'strict-origin-when-cross-origin',
+            strictTransportSecurity: 'max-age=31536000',
+            xFrameOptions: 'SAMEORIGIN',
+            crossOriginResourcePolicy: false,
+            crossOriginOpenerPolicy: false,
+            xDnsPrefetchControl: false,
+        }),
+    )
 
     // Cloudflare forwards the original Host, so retired hostnames (beta., www.)
     // arrive here under their own name and would otherwise serve the whole site as
@@ -165,7 +170,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         const path = c.req.path
         const cached = metaCache.get(path)
         const isFresh = cached !== undefined && Date.now() - cached.fetchedAt < META_FRESH_MS
-        const meta = isFresh ? cached.meta : await fetchMeta(path) ?? cached?.meta
+        const meta = isFresh ? cached.meta : ((await fetchMeta(path)) ?? cached?.meta)
         const { status, headers, redirect } = metaResponse(meta)
 
         if (redirect) return c.redirect(redirect, 301)

@@ -44,7 +44,8 @@ export const ChampionIcon = memo(function ChampionIcon({ championId, size = 'md'
     }
 
     return (
-        <img referrerPolicy="no-referrer"
+        <img
+            referrerPolicy="no-referrer"
             src={dd.images.champion(champ.image.full)}
             alt={champ.name}
             width={SIZE_PX[size]}

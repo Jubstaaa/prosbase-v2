@@ -19,10 +19,9 @@ export async function getPopularChampions(limit: number): Promise<{ data: Popula
             share: sql<number>`round(100.0 * count(*) / sum(count(*)) over (), 1)::float8`,
         })
         .from(matchInfo)
-        .where(and(
-            isNotNull(matchInfo.championId),
-            sql`${matchInfo.gameStartTime} > now() - interval '${sql.raw(String(WINDOW_DAYS))} days'`,
-        ))
+        .where(
+            and(isNotNull(matchInfo.championId), sql`${matchInfo.gameStartTime} > now() - interval '${sql.raw(String(WINDOW_DAYS))} days'`),
+        )
         .groupBy(matchInfo.championId)
         .orderBy(desc(sql`count(*)`))
         .limit(limit)
@@ -32,7 +31,7 @@ export async function getPopularChampions(limit: number): Promise<{ data: Popula
     return {
         data: rows
             .filter((row): row is { championId: number; picks: number; share: number } => row.championId !== null)
-            .map(row => ({ championId: row.championId, picks: row.picks, share: row.share })),
+            .map((row) => ({ championId: row.championId, picks: row.picks, share: row.share })),
         freshness: {
             updatedAt: latestMatchEnd ? latestMatchEnd.toISOString() : null,
             patch,

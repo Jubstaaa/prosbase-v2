@@ -26,11 +26,15 @@ describe('createQueryClient', () => {
         await settle()
         expect(session.observer.getCurrentResult().data).toEqual({ authenticated: true })
 
-        await client.fetchQuery({
-            queryKey: ['dashboard-manual-players'],
-            queryFn: async () => { throw new ApiError('Unauthorized', 401) },
-            retry: false,
-        }).catch(() => {})
+        await client
+            .fetchQuery({
+                queryKey: ['dashboard-manual-players'],
+                queryFn: async () => {
+                    throw new ApiError('Unauthorized', 401)
+                },
+                retry: false,
+            })
+            .catch(() => {})
         await settle()
 
         expect(session.checks()).toBe(2)
@@ -43,8 +47,13 @@ describe('createQueryClient', () => {
         const session = watchAdminSession(client)
         await settle()
 
-        await client.getMutationCache()
-            .build(client, { mutationFn: async () => { throw new ApiError('Unauthorized', 401) } })
+        await client
+            .getMutationCache()
+            .build(client, {
+                mutationFn: async () => {
+                    throw new ApiError('Unauthorized', 401)
+                },
+            })
             .execute(undefined)
             .catch(() => {})
         await settle()
@@ -58,11 +67,15 @@ describe('createQueryClient', () => {
         const session = watchAdminSession(client)
         await settle()
 
-        await client.fetchQuery({
-            queryKey: ['dashboard-manual-players'],
-            queryFn: async () => { throw new ApiError('Database unavailable', 500) },
-            retry: false,
-        }).catch(() => {})
+        await client
+            .fetchQuery({
+                queryKey: ['dashboard-manual-players'],
+                queryFn: async () => {
+                    throw new ApiError('Database unavailable', 500)
+                },
+                retry: false,
+            })
+            .catch(() => {})
         await settle()
 
         expect(session.checks()).toBe(1)

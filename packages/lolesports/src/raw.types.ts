@@ -12,8 +12,8 @@ export interface RawEventTeam {
     name?: string
     code?: string
     image?: string
-    result?: { outcome?: string | null, gameWins?: number } | null
-    record?: { wins?: number, losses?: number } | null
+    result?: { outcome?: string | null; gameWins?: number } | null
+    record?: { wins?: number; losses?: number } | null
 }
 
 export interface RawLeague {
@@ -44,7 +44,7 @@ export interface RawScheduleEvent {
 export interface RawScheduleResponse {
     data?: {
         schedule?: {
-            pages?: { older?: string | null, newer?: string | null }
+            pages?: { older?: string | null; newer?: string | null }
             events?: RawScheduleEvent[]
         }
     }
@@ -54,7 +54,7 @@ export interface RawGame {
     id?: string
     number?: number
     state?: string
-    teams?: { id?: string, side?: string }[]
+    teams?: { id?: string; side?: string }[]
     vods?: RawMedia[]
 }
 
@@ -143,13 +143,13 @@ export interface RawDetailsParticipant {
 }
 
 export interface RawDetails {
-    frames?: { rfc460Timestamp?: string, participants?: RawDetailsParticipant[] }[]
+    frames?: { rfc460Timestamp?: string; participants?: RawDetailsParticipant[] }[]
 }
 
 export interface RawTournamentsResponse {
     data?: {
         leagues?: {
-            tournaments?: { id?: string, slug?: string, startDate?: string, endDate?: string }[]
+            tournaments?: { id?: string; slug?: string; startDate?: string; endDate?: string }[]
         }[]
     }
 }
@@ -162,8 +162,8 @@ export interface RawStandingsResponse {
                 slug?: string
                 sections?: {
                     name?: string
-                    matches?: { id?: string, state?: string, teams?: RawEventTeam[] }[]
-                    rankings?: { ordinal?: number, teams?: RawEventTeam[] }[]
+                    matches?: { id?: string; state?: string; teams?: RawEventTeam[] }[]
+                    rankings?: { ordinal?: number; teams?: RawEventTeam[] }[]
                 }[]
             }[]
         }[]

@@ -15,11 +15,7 @@ export function summonerFilter(term: string): SQL {
 
 function playerNameFilter(term: string): SQL {
     const { name } = parseRiotId(term.trim())
-    return or(
-        sql`${players.slug} = lower(${name})`,
-        ilike(players.rosterName, `%${name}%`),
-        ilike(players.realName, `%${name}%`),
-    )!
+    return or(sql`${players.slug} = lower(${name})`, ilike(players.rosterName, `%${name}%`), ilike(players.realName, `%${name}%`))!
 }
 
 export function playerFilter(term: string): SQL {
@@ -38,7 +34,8 @@ export async function findSummonerIds(term: string): Promise<string[]> {
         .from(summoners)
         .where(summonerFilter(term))
         .union(
-            db.select({ id: summoners.id })
+            db
+                .select({ id: summoners.id })
                 .from(summoners)
                 .where(inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerNameFilter(term)))),
         )
@@ -47,18 +44,10 @@ export async function findSummonerIds(term: string): Promise<string[]> {
 
 export function teamFilter(term: string): SQL {
     const query = term.trim()
-    return or(
-        sql`${teams.slug} = lower(${query})`,
-        ilike(teams.name, `%${query}%`),
-        ilike(teams.shortName, `%${query}%`),
-    )!
+    return or(sql`${teams.slug} = lower(${query})`, ilike(teams.name, `%${query}%`), ilike(teams.shortName, `%${query}%`))!
 }
 
 export function leagueFilter(term: string): SQL {
     const query = term.trim()
-    return or(
-        sql`${leagues.slug} = lower(${query})`,
-        ilike(leagues.name, `%${query}%`),
-        ilike(leagues.shortName, `%${query}%`),
-    )!
+    return or(sql`${leagues.slug} = lower(${query})`, ilike(leagues.name, `%${query}%`), ilike(leagues.shortName, `%${query}%`))!
 }

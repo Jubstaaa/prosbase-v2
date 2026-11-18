@@ -32,21 +32,25 @@ import { NotFoundPage } from './pages/not-found/not-found.tsx'
 
 // Admin, overlay and legal screens are not part of the visitor path; loading them
 // lazily keeps the admin UI out of the bundle every visitor downloads.
-const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then(m => ({ default: m.OverlayPage })))
-const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then(m => ({ default: m.DashboardLoginPage })))
-const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then(m => ({ default: m.DashboardGuard })))
-const DashboardLayout = lazy(() => import('./pages/dashboard/layout.tsx').then(m => ({ default: m.DashboardLayout })))
-const DashboardOverviewPage = lazy(() => import('./pages/dashboard/overview.tsx').then(m => ({ default: m.DashboardOverviewPage })))
-const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').then(m => ({ default: m.DashboardAssignPage })))
-const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then(m => ({ default: m.DashboardPlayersPage })))
-const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then(m => ({ default: m.DashboardPentakillsPage })))
-const DashboardPentakillVideosPage = lazy(() => import('./pages/dashboard/pentakill-videos.tsx').then(m => ({ default: m.DashboardPentakillVideosPage })))
-const DashboardProfileRequestsPage = lazy(() => import('./pages/dashboard/profile-requests.tsx').then(m => ({ default: m.DashboardProfileRequestsPage })))
-const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then(m => ({ default: m.DashboardSeasonsPage })))
-const AboutPage = lazy(() => import('./pages/about/about.tsx').then(m => ({ default: m.AboutPage })))
-const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then(m => ({ default: m.PrivacyPolicyPage })))
-const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then(m => ({ default: m.TermsOfServicePage })))
-const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then(m => ({ default: m.CookiesPage })))
+const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then((m) => ({ default: m.OverlayPage })))
+const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then((m) => ({ default: m.DashboardLoginPage })))
+const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then((m) => ({ default: m.DashboardGuard })))
+const DashboardLayout = lazy(() => import('./pages/dashboard/layout.tsx').then((m) => ({ default: m.DashboardLayout })))
+const DashboardOverviewPage = lazy(() => import('./pages/dashboard/overview.tsx').then((m) => ({ default: m.DashboardOverviewPage })))
+const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').then((m) => ({ default: m.DashboardAssignPage })))
+const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then((m) => ({ default: m.DashboardPlayersPage })))
+const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then((m) => ({ default: m.DashboardPentakillsPage })))
+const DashboardPentakillVideosPage = lazy(() =>
+    import('./pages/dashboard/pentakill-videos.tsx').then((m) => ({ default: m.DashboardPentakillVideosPage })),
+)
+const DashboardProfileRequestsPage = lazy(() =>
+    import('./pages/dashboard/profile-requests.tsx').then((m) => ({ default: m.DashboardProfileRequestsPage })),
+)
+const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then((m) => ({ default: m.DashboardSeasonsPage })))
+const AboutPage = lazy(() => import('./pages/about/about.tsx').then((m) => ({ default: m.AboutPage })))
+const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then((m) => ({ default: m.PrivacyPolicyPage })))
+const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then((m) => ({ default: m.TermsOfServicePage })))
+const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then((m) => ({ default: m.CookiesPage })))
 
 function deferred(element: React.ReactNode) {
     return <Suspense fallback={<Loading />}>{element}</Suspense>
@@ -157,7 +161,9 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-  return <div className='bg-background'>
-    <RouterProvider router={router} />
-    </div>
+    return (
+        <div className="bg-background">
+            <RouterProvider router={router} />
+        </div>
+    )
 }

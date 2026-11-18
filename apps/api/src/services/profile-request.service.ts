@@ -20,13 +20,7 @@ export async function listProfileRequests({ status, limit, offset }: { status?: 
     const whereClause = status ? eq(profileRequests.status, status) : undefined
 
     const [rows, [countRow]] = await Promise.all([
-        db
-            .select()
-            .from(profileRequests)
-            .where(whereClause)
-            .orderBy(desc(profileRequests.createdAt))
-            .limit(limit)
-            .offset(offset),
+        db.select().from(profileRequests).where(whereClause).orderBy(desc(profileRequests.createdAt)).limit(limit).offset(offset),
         db
             .select({ total: sql<number>`count(*)` })
             .from(profileRequests)
@@ -37,11 +31,7 @@ export async function listProfileRequests({ status, limit, offset }: { status?: 
 }
 
 export async function updateProfileRequestStatus(id: number, status: ProfileRequestStatus) {
-    const [updated] = await db
-        .update(profileRequests)
-        .set({ status })
-        .where(eq(profileRequests.id, id))
-        .returning()
+    const [updated] = await db.update(profileRequests).set({ status }).where(eq(profileRequests.id, id)).returning()
 
     return updated ?? null
 }
@@ -64,13 +54,15 @@ async function announceProfileRequest(request: ProfileRequest) {
         signal: AbortSignal.timeout(8000),
         body: JSON.stringify({
             allowed_mentions: { parse: [] },
-            embeds: [{
-                title: `New profile request: ${request.rosterName}`,
-                url: `${SITE_URL}/dashboard/profile-requests`,
-                color: REQUEST_COLOR,
-                fields,
-                timestamp: request.createdAt.toISOString(),
-            }],
+            embeds: [
+                {
+                    title: `New profile request: ${request.rosterName}`,
+                    url: `${SITE_URL}/dashboard/profile-requests`,
+                    color: REQUEST_COLOR,
+                    fields,
+                    timestamp: request.createdAt.toISOString(),
+                },
+            ],
         }),
     }).catch((err: unknown) => err)
     if (!(res instanceof Response) || !res.ok) {

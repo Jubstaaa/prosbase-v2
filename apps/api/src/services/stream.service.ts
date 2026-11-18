@@ -17,10 +17,7 @@ export async function getStreams(filters: StreamFilters): Promise<StreamPage> {
     let filtered = await readLiveStreams()
     if (filters.search) {
         const q = filters.search.toLowerCase()
-        filtered = filtered.filter((s) =>
-            s.player.rosterName?.toLowerCase().includes(q) ||
-            s.username.toLowerCase().includes(q)
-        )
+        filtered = filtered.filter((s) => s.player.rosterName?.toLowerCase().includes(q) || s.username.toLowerCase().includes(q))
     }
 
     const total = filtered.length

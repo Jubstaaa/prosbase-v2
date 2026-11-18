@@ -16,7 +16,7 @@ export function WomenLeagueToggle({ active, onClick }: WomenLeagueToggleProps) {
                     onClick={onClick}
                     className={cn(
                         'px-4 h-10 rounded-xl border border-white/5 text-sm font-semibold whitespace-nowrap transition-all',
-                        active ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover'
+                        active ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
                     )}
                 >
                     Women

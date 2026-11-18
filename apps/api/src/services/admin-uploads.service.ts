@@ -9,17 +9,18 @@ const spacesPublicUrl = process.env.DO_SPACES_PUBLIC_URL
 const spacesKey = process.env.DO_SPACES_KEY
 const spacesSecret = process.env.DO_SPACES_SECRET
 
-const spacesClient = spacesBucket && spacesRegion && spacesEndpoint && spacesKey && spacesSecret
-    ? new S3Client({
-        region: spacesRegion,
-        endpoint: spacesEndpoint,
-        forcePathStyle: false,
-        credentials: {
-            accessKeyId: spacesKey,
-            secretAccessKey: spacesSecret,
-        },
-    })
-    : null
+const spacesClient =
+    spacesBucket && spacesRegion && spacesEndpoint && spacesKey && spacesSecret
+        ? new S3Client({
+              region: spacesRegion,
+              endpoint: spacesEndpoint,
+              forcePathStyle: false,
+              credentials: {
+                  accessKeyId: spacesKey,
+                  secretAccessKey: spacesSecret,
+              },
+          })
+        : null
 
 let sharpModulePromise: Promise<any> | null = null
 
@@ -49,9 +50,7 @@ export async function uploadPlayerImage(file: File): Promise<string | null> {
     if (!sharp) return null
 
     const extensionFromName = extname(file.name || '').toLowerCase()
-    const fileNameBase = extensionFromName
-        ? file.name.slice(0, -extensionFromName.length)
-        : file.name || 'player'
+    const fileNameBase = extensionFromName ? file.name.slice(0, -extensionFromName.length) : file.name || 'player'
     const sanitizedBaseName = slugify(fileNameBase) || 'player'
     const bodyBuffer = await sharp(Buffer.from(await file.arrayBuffer()))
         .rotate()
@@ -68,14 +67,16 @@ export async function uploadPlayerImage(file: File): Promise<string | null> {
         .toBuffer()
     const fileName = `players/${Date.now()}-${sanitizedBaseName}.webp`
 
-    await spacesClient.send(new PutObjectCommand({
-        Bucket: spacesBucket,
-        Key: fileName,
-        Body: bodyBuffer,
-        ACL: 'public-read',
-        ContentType: 'image/webp',
-        CacheControl: 'public, max-age=31536000, immutable',
-    }))
+    await spacesClient.send(
+        new PutObjectCommand({
+            Bucket: spacesBucket,
+            Key: fileName,
+            Body: bodyBuffer,
+            ACL: 'public-read',
+            ContentType: 'image/webp',
+            CacheControl: 'public, max-age=31536000, immutable',
+        }),
+    )
 
     return `${spacesPublicUrl.replace(/\/$/, '')}/${fileName}`
 }

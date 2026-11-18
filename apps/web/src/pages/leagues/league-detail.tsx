@@ -16,7 +16,11 @@ import { LeagueEsports } from './league-esports.tsx'
 export function LeagueDetailPage() {
     const { slug } = useParams()
 
-    const { data: league, isLoading, isError } = useQuery({
+    const {
+        data: league,
+        isLoading,
+        isError,
+    } = useQuery({
         queryKey: ['league', slug],
         queryFn: () => api.league(slug!),
         enabled: !!slug,
@@ -64,12 +68,24 @@ export function LeagueDetailPage() {
                     <div className="flex flex-col relative gap-4 w-full">
                         <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Rank</div>
-                                <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Player</div>
-                                <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Region</div>
-                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Rating</div>
-                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">WR</div>
-                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">Team</div>
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    Rank
+                                </div>
+                                <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    Player
+                                </div>
+                                <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    Region
+                                </div>
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    Rating
+                                </div>
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    WR
+                                </div>
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                    Team
+                                </div>
                             </div>
                             <div className="flex flex-col">
                                 {topPlayers.map((row: any, index: number) => (
@@ -78,10 +94,14 @@ export function LeagueDetailPage() {
                                         className={[
                                             'flex items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
                                             index % 2 !== 0 ? 'bg-white/[0.02]' : '',
-                                        ].filter(Boolean).join(' ')}
+                                        ]
+                                            .filter(Boolean)
+                                            .join(' ')}
                                     >
                                         <div className="w-[60px] shrink-0 px-4">
-                                            <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">{index + 1}</span>
+                                            <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">
+                                                {index + 1}
+                                            </span>
                                         </div>
                                         <div className="flex-1 min-w-0 px-4 py-1.5">
                                             <LeaderboardPlayerColumn player={row.player} />
@@ -103,7 +123,10 @@ export function LeagueDetailPage() {
                             </div>
                             <div className="lg:hidden divide-y divide-white/5">
                                 {topPlayers.map((row: any, index: number) => (
-                                    <div key={`mobile-${row.player?.id ?? `${row.player?.slug}-${index}`}`} className="p-4 flex flex-col gap-3">
+                                    <div
+                                        key={`mobile-${row.player?.id ?? `${row.player?.slug}-${index}`}`}
+                                        className="p-4 flex flex-col gap-3"
+                                    >
                                         <div className="flex items-center gap-3">
                                             <div className="w-7 text-sm font-bold text-white/70 tabular-nums">{index + 1}</div>
                                             <div className="min-w-0 flex-1">
@@ -158,9 +181,7 @@ export function LeagueDetailPage() {
                         </div>
                         <div className="flex min-w-0 flex-col">
                             <span className="truncate text-sm font-bold text-white">{team.name}</span>
-                            <span className="text-xs font-medium text-white/45">
-                                {team.shortName || team.regionCode || 'Team'}
-                            </span>
+                            <span className="text-xs font-medium text-white/45">{team.shortName || team.regionCode || 'Team'}</span>
                         </div>
                     </Link>
                 ))}

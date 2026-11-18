@@ -10,7 +10,13 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { CopyButton } from '@/components/copy-button.tsx'
 import { Pagination } from '@/components/pagination.tsx'
-import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import {
+    DashboardError,
+    DashboardSection,
+    dashboardHelperClass,
+    dashboardInsetCardClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
 
 const STATUS_OPTIONS: AsyncSelectOption[] = [
     { value: 'pending', label: 'Pending' },
@@ -104,15 +110,28 @@ export function DashboardProfileRequestsPage() {
                                             <div className="min-w-0 space-y-1">
                                                 <div className="flex flex-wrap items-center gap-2">
                                                     <span className="text-base font-bold text-white">{request.rosterName}</span>
-                                                    {request.role && <span className="text-xs font-semibold text-white/50">{roleLabel(request.role)}</span>}
-                                                    <span className={cn('inline-flex rounded px-2 py-0.5 text-[11px] font-bold uppercase', STATUS_BADGE_CLASS[request.status])}>
+                                                    {request.role && (
+                                                        <span className="text-xs font-semibold text-white/50">
+                                                            {roleLabel(request.role)}
+                                                        </span>
+                                                    )}
+                                                    <span
+                                                        className={cn(
+                                                            'inline-flex rounded px-2 py-0.5 text-[11px] font-bold uppercase',
+                                                            STATUS_BADGE_CLASS[request.status],
+                                                        )}
+                                                    >
                                                         {request.status}
                                                     </span>
                                                 </div>
                                                 {request.ghostName && (
                                                     <div className="flex items-center gap-2 text-sm text-white/60">
                                                         <span className="truncate">{request.ghostName}</span>
-                                                        <CopyButton value={request.ghostName} tooltip="Copy Riot ID" className="text-white/40 hover:text-white">
+                                                        <CopyButton
+                                                            value={request.ghostName}
+                                                            tooltip="Copy Riot ID"
+                                                            className="text-white/40 hover:text-white"
+                                                        >
                                                             <Copy className="h-4 w-4" />
                                                         </CopyButton>
                                                     </div>

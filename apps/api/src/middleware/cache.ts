@@ -13,9 +13,7 @@ export interface CacheStore {
 export function queryKey(prefix: string, allowedParams: readonly string[] = []) {
     return (c: Context) => {
         const query = new URL(c.req.url).searchParams
-        const params = new URLSearchParams(
-            allowedParams.flatMap((name) => query.getAll(name).map((value) => [name, value])),
-        )
+        const params = new URLSearchParams(allowedParams.flatMap((name) => query.getAll(name).map((value) => [name, value])))
         params.sort()
         return `${prefix}:${c.req.path}:${params.toString()}`
     }
@@ -57,9 +55,7 @@ export function createCache(store: CacheStore) {
     ) {
         const edgeTtl = edgeTtlSeconds ?? ttlSeconds
         const isPublic = edgeTtl > 0
-        const cacheControl = isPublic
-            ? `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60`
-            : 'private, no-store'
+        const cacheControl = isPublic ? `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60` : 'private, no-store'
 
         const setCacheHeaders = (c: Context) => {
             c.header('Cache-Control', cacheControl)
@@ -103,7 +99,12 @@ export function createCache(store: CacheStore) {
             }
 
             let settle!: (body: string | null) => void
-            inFlight.set(key, new Promise((resolve) => { settle = resolve }))
+            inFlight.set(
+                key,
+                new Promise((resolve) => {
+                    settle = resolve
+                }),
+            )
 
             let cacheable: string | null = null
             try {
@@ -125,16 +126,7 @@ async function unlinkPattern(client: Redis, pattern: string) {
     }
 }
 
-const PLAYER_CACHE_PATTERNS = [
-    'players:*',
-    'leaderboard:*',
-    'search:*',
-    'meta:*',
-    'live:*',
-    'pentakills:*',
-    'ghosts:*',
-    'game-data:*',
-]
+const PLAYER_CACHE_PATTERNS = ['players:*', 'leaderboard:*', 'search:*', 'meta:*', 'live:*', 'pentakills:*', 'ghosts:*', 'game-data:*']
 
 // Dropping only the leaderboard's `cur` pointer makes the next request rank afresh while
 // scroll sessions pinned to an older snapshot finish undisturbed.

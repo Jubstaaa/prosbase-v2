@@ -45,27 +45,19 @@ export function ProsPage() {
         return f
     }, [role, debouncedSearch, womenOnly])
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['pros', filters],
-        queryFn: ({ pageParam }) => api.players({
-            ...filters,
-            cursor: pageParam,
-            limit: 27,
-        }),
+        queryFn: ({ pageParam }) =>
+            api.players({
+                ...filters,
+                cursor: pageParam,
+                limit: 27,
+            }),
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
     })
 
-    const players = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
+    const players = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     // The API answers 404 for an unknown role, so the page must agree rather than render an
     // empty list under a heading for a role that does not exist.
@@ -88,23 +80,25 @@ export function ProsPage() {
                         onClick={() => navigate(role === r ? '/pros' : `/pros/${r}`)}
                         className={cn(
                             'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                            role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover'
+                            role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
                         )}
                     >
                         <RoleIcon role={r} className="h-4 w-4" />
                     </button>
                 ))}
             </div>
-            <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly(prev => !prev)} />
+            <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly((prev) => !prev)} />
         </>
     )
 
     return (
         <PageContent
             title={role ? `Professional ${ROLE_LABELS[role]} Players` : 'Pros'}
-            subtitle={role
-                ? `Professional League of Legends players who play ${ROLE_LABELS[role]?.toLowerCase()}`
-                : 'Professional League of Legends players'}
+            subtitle={
+                role
+                    ? `Professional League of Legends players who play ${ROLE_LABELS[role]?.toLowerCase()}`
+                    : 'Professional League of Legends players'
+            }
             filters={filterContent}
         >
             {isLoading && players.length === 0 && (
@@ -126,7 +120,8 @@ export function ProsPage() {
                             to={`/player/${player.slug}`}
                             className="flex bg-pb-graymid rounded-xl overflow-hidden border border-white/5 hover:border-white/10 transition-colors h-[88px]"
                         >
-                            <img referrerPolicy="no-referrer"
+                            <img
+                                referrerPolicy="no-referrer"
                                 src={getPlayerImage(player.photo)}
                                 className="object-cover object-top bg-[#151515] w-[88px] h-[88px] flex-shrink-0"
                                 alt={player.rosterName ?? ''}
@@ -140,15 +135,14 @@ export function ProsPage() {
                                     {player.team ? (
                                         <>
                                             {player.team.logo && (
-                                                <img referrerPolicy="no-referrer"
+                                                <img
+                                                    referrerPolicy="no-referrer"
                                                     src={getTeamLogo(player.team.logo)}
                                                     className="w-4 h-4 object-contain flex-shrink-0"
                                                     alt={player.team.name}
                                                 />
                                             )}
-                                            <span className="text-xs text-white/60 truncate min-w-0">
-                                                {player.team.name}
-                                            </span>
+                                            <span className="text-xs text-white/60 truncate min-w-0">{player.team.name}</span>
                                         </>
                                     ) : (
                                         <span className="text-xs text-white/25">Free Agent</span>
@@ -160,9 +154,7 @@ export function ProsPage() {
                 />
             )}
 
-            {players.length === 0 && !isLoading && (
-                <EmptyState message="No players found" icon="pros" />
-            )}
+            {players.length === 0 && !isLoading && <EmptyState message="No players found" icon="pros" />}
 
             <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>

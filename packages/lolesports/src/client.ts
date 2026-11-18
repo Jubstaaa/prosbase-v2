@@ -7,11 +7,7 @@ const TIMEOUT_MS = 8000
 
 // `disabled` is its own outcome because some leagues switch live stats off per game: the
 // feed answers 404 "Stats are disabled" while the match itself is perfectly valid.
-export type FeedResult<T> =
-    | { status: 'ok', data: T }
-    | { status: 'empty' }
-    | { status: 'disabled' }
-    | { status: 'error', reason: string }
+export type FeedResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { status: 'disabled' } | { status: 'error'; reason: string }
 
 type Params = Record<string, string | undefined>
 

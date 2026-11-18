@@ -14,7 +14,11 @@ export function ChampionsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 500)
 
-    const { data: champData, isLoading, isError } = useQuery({
+    const {
+        data: champData,
+        isLoading,
+        isError,
+    } = useQuery({
         queryKey: ['ddragon-champions'],
         queryFn: fetchChampions,
         staleTime: Infinity,
@@ -25,9 +29,9 @@ export function ChampionsPage() {
         const list = Object.values(champData)
         const sorted = [...list].sort((a: any, b: any) => (a.name ?? '').localeCompare(b.name ?? ''))
         if (!debouncedSearch) return sorted
-        return sorted.filter((c: any) =>
-            c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
-            c.id.toLowerCase().includes(debouncedSearch.toLowerCase())
+        return sorted.filter(
+            (c: any) =>
+                c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) || c.id.toLowerCase().includes(debouncedSearch.toLowerCase()),
         )
     }, [champData, debouncedSearch])
 
@@ -42,11 +46,7 @@ export function ChampionsPage() {
     )
 
     return (
-        <PageContent
-            title="Champions"
-            subtitle="Full roster of League of Legends"
-            filters={filterContent}
-        >
+        <PageContent title="Champions" subtitle="Full roster of League of Legends" filters={filterContent}>
             {isLoading && <Loading />}
             {isError && <ErrorMessage />}
 
@@ -60,7 +60,8 @@ export function ChampionsPage() {
                         <Link to={`/champions/${champ.id}`} className="group block">
                             <div className="bg-pb-graymid border border-white/5 p-1.5 flex flex-col items-center gap-1.5 rounded-xl hover:border-brand-500/30 transition-all hover:-translate-y-0.5">
                                 <div className="relative aspect-square w-full rounded-lg overflow-hidden">
-                                    <img referrerPolicy="no-referrer"
+                                    <img
+                                        referrerPolicy="no-referrer"
                                         src={getChampionIcon(champ.image.full)}
                                         className="w-full h-full object-cover transition-all duration-300 grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110"
                                         alt={champ.name}
@@ -68,10 +69,18 @@ export function ChampionsPage() {
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-50 group-hover:opacity-0 transition-opacity" />
                                 </div>
-                                <span className="text-[10px] font-black uppercase tracking-tight text-center truncate w-full px-0.5 leading-tight">{champ.name}</span>
+                                <span className="text-[10px] font-black uppercase tracking-tight text-center truncate w-full px-0.5 leading-tight">
+                                    {champ.name}
+                                </span>
                                 {champ.tags?.[0] && (
                                     <div className="flex items-center gap-1 text-white/60">
-                                        <img referrerPolicy="no-referrer" src={classIcon(champ.tags[0])} className="w-3.5 h-3.5" alt="" loading="lazy" />
+                                        <img
+                                            referrerPolicy="no-referrer"
+                                            src={classIcon(champ.tags[0])}
+                                            className="w-3.5 h-3.5"
+                                            alt=""
+                                            loading="lazy"
+                                        />
                                         <span className="text-[9px] font-medium">{champ.tags[0]}</span>
                                     </div>
                                 )}

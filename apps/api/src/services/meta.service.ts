@@ -25,7 +25,14 @@ import { ESPORTS_ID_PATTERN, getEsportsMatch } from './esports.service.ts'
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
 export interface MetaLoaders {
-    player(slug: string): Promise<{ slug: string; rosterName: string | null; realName: string | null; teamName: string | null; role: string | null; hasSummoners: boolean } | null>
+    player(slug: string): Promise<{
+        slug: string
+        rosterName: string | null
+        realName: string | null
+        teamName: string | null
+        role: string | null
+        hasSummoners: boolean
+    } | null>
     team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
     champion(slug: string): Promise<{ name: string; title: string | null } | null>
@@ -44,7 +51,7 @@ const defaultLoaders: MetaLoaders = {
             shortName: t.shortName ?? null,
             regionCode: t.regionCode ?? null,
             roster: (t.players ?? [])
-                .map(p => p.rosterName ?? p.realName)
+                .map((p) => p.rosterName ?? p.realName)
                 .filter((name): name is string => Boolean(name))
                 .slice(0, 10),
         }
@@ -55,7 +62,7 @@ const defaultLoaders: MetaLoaders = {
         return {
             name: l.name,
             teams: (l.teams ?? [])
-                .map(t => t.name)
+                .map((t) => t.name)
                 .filter((name): name is string => Boolean(name))
                 .slice(0, 12),
         }
@@ -67,17 +74,13 @@ const defaultLoaders: MetaLoaders = {
     esportsMatch: async (matchId) => {
         const m = await getEsportsMatch(matchId)
         if (!m) return null
-        return { teams: m.teams.map(t => t.name), league: m.league.name, blockName: m.blockName, startTime: m.startTime }
+        return { teams: m.teams.map((t) => t.name), league: m.league.name, blockName: m.blockName, startTime: m.startTime }
     },
     playerHasPentakills: (slug) => playerHasPentakills(slug),
     patchExists: (patch) => patchExists(patch),
 }
 
-export async function resolveMeta(
-    siteUrl: string,
-    path: string,
-    loaders: MetaLoaders = defaultLoaders,
-): Promise<RouteMeta> {
+export async function resolveMeta(siteUrl: string, path: string, loaders: MetaLoaders = defaultLoaders): Promise<RouteMeta> {
     try {
         const staticHit = staticMeta(siteUrl, path)
         if (staticHit) return staticHit
@@ -89,9 +92,7 @@ export async function resolveMeta(
 
         if (parts.length === 1 && parts[0]) {
             const legacy = await loaders.player(parts[0])
-            return legacy
-                ? redirectMeta(siteUrl, `/player/${legacy.slug}`)
-                : notFoundMeta(siteUrl, path)
+            return legacy ? redirectMeta(siteUrl, `/player/${legacy.slug}`) : notFoundMeta(siteUrl, path)
         }
 
         if (!slug || parts.length > 3) return notFoundMeta(siteUrl, path)
@@ -106,9 +107,7 @@ export async function resolveMeta(
             if (!PLAYER_TABS.includes(tab as PlayerTab)) return notFoundMeta(siteUrl, path)
 
             const name = p.rosterName || p.realName || 'Player'
-            const hasPentakills = tab === 'pentakills'
-                ? p.hasSummoners && await loaders.playerHasPentakills(slug)
-                : false
+            const hasPentakills = tab === 'pentakills' ? p.hasSummoners && (await loaders.playerHasPentakills(slug)) : false
             return playerTabMeta(siteUrl, canonicalPath, tab as PlayerTab, {
                 name,
                 hasSummoners: p.hasSummoners,
@@ -118,9 +117,7 @@ export async function resolveMeta(
 
         // /probuilds/patch/:patch is the only other three-segment route.
         if (head === '/probuilds' && slug === 'patch' && tab) {
-            return await loaders.patchExists(tab)
-                ? patchProbuildsMeta(siteUrl, path, tab)
-                : notFoundMeta(siteUrl, path)
+            return (await loaders.patchExists(tab)) ? patchProbuildsMeta(siteUrl, path, tab) : notFoundMeta(siteUrl, path)
         }
 
         if (head === '/esports' && slug === 'match' && tab) {
@@ -134,7 +131,7 @@ export async function resolveMeta(
             return roleProsMeta(siteUrl, path, slug) ?? notFoundMeta(siteUrl, path)
         }
         if (head === '/leaderboards') {
-            const region = SUMMONER_REGIONS.find(entry => entry.code.toLowerCase() === slug.toLowerCase())
+            const region = SUMMONER_REGIONS.find((entry) => entry.code.toLowerCase() === slug.toLowerCase())
             return region ? regionLeaderboardMeta(siteUrl, path, region) : notFoundMeta(siteUrl, path)
         }
 

@@ -58,9 +58,7 @@ export async function listPentakills({ search, limit, offset }: PentakillListFil
 }
 
 export async function listPentakillVideos({ search, limit, offset }: PentakillListFilters) {
-    const whereClause = search
-        ? playerFilter(search)
-        : undefined
+    const whereClause = search ? playerFilter(search) : undefined
 
     const [rows, [counted]] = await Promise.all([
         db
@@ -99,7 +97,8 @@ export async function createPentakillVideo(input: PentakillVideoInput) {
 }
 
 export async function updatePentakillVideo(id: number, input: PentakillVideoInput) {
-    const [updated] = await db.update(playerPentakillVideos)
+    const [updated] = await db
+        .update(playerPentakillVideos)
         .set({ ...input, updatedAt: new Date() })
         .where(eq(playerPentakillVideos.id, id))
         .returning()

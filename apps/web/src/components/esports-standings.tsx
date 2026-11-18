@@ -10,11 +10,13 @@ function RankingRow({ row }: EsportsRankingRowProps) {
         <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_4rem] items-center gap-3 px-4 py-2.5 text-sm">
             <span className="text-center font-black tabular-nums text-white/40">{row.ordinal}</span>
             {row.team.prosbaseSlug ? (
-                <Link to={`/teams/${row.team.prosbaseSlug}`} className="min-w-0 transition-colors hover:text-brand-500">{label}</Link>
-            ) : label}
-            <span className="text-right font-bold tabular-nums">
-                {row.record ? `${row.record.wins}–${row.record.losses}` : '–'}
-            </span>
+                <Link to={`/teams/${row.team.prosbaseSlug}`} className="min-w-0 transition-colors hover:text-brand-500">
+                    {label}
+                </Link>
+            ) : (
+                label
+            )}
+            <span className="text-right font-bold tabular-nums">{row.record ? `${row.record.wins}–${row.record.losses}` : '–'}</span>
         </div>
     )
 }
@@ -37,7 +39,9 @@ export function EsportsStandings({ standings }: EsportsStandingsProps) {
     const { hideScores } = useEsportsPrefs()
 
     if (hideScores) return <p className="text-sm text-white/40">Standings are hidden while scores are hidden.</p>
-    const stages = standings.stages.filter((stage) => stage.sections.some((section) => section.rankings.length > 0 || section.matches.length > 0))
+    const stages = standings.stages.filter((stage) =>
+        stage.sections.some((section) => section.rankings.length > 0 || section.matches.length > 0),
+    )
     if (stages.length === 0) return <p className="text-sm text-white/40">Standings are not published for this tournament yet.</p>
 
     return (
@@ -49,7 +53,9 @@ export function EsportsStandings({ standings }: EsportsStandingsProps) {
                         {stage.sections.map((section) => (
                             <div key={section.name} className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                                 {section.name !== stage.name && (
-                                    <div className="border-b border-white/5 px-4 py-2.5 text-xs font-bold text-white/60">{section.name}</div>
+                                    <div className="border-b border-white/5 px-4 py-2.5 text-xs font-bold text-white/60">
+                                        {section.name}
+                                    </div>
                                 )}
                                 <div className="divide-y divide-white/5">
                                     {section.rankings.length > 0

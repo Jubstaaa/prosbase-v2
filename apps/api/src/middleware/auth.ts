@@ -35,20 +35,19 @@ function revokedKey(token: string) {
 }
 
 export async function verifyAdminToken(token: string): Promise<boolean> {
-    if (!await verifyToken(JWT_SECRET, token)) return false
-    return await redis.get(revokedKey(token)) === null
+    if (!(await verifyToken(JWT_SECRET, token))) return false
+    return (await redis.get(revokedKey(token))) === null
 }
 
 // Only tokens we signed are stored, so the list cannot be filled with junk. The entry
 // outlives the token's own expiry, after which it is no longer needed.
 export async function revokeAdminToken(token: string) {
-    if (!await verifyToken(JWT_SECRET, token)) return
+    if (!(await verifyToken(JWT_SECRET, token))) return
     await redis.set(revokedKey(token), '1', 'EX', TOKEN_TTL_SECONDS)
 }
 
 export function adminTokenFrom(c: Context): string | undefined {
-    return getCookie(c, ADMIN_COOKIE)
-        || c.req.header('Authorization')?.replace('Bearer ', '')
+    return getCookie(c, ADMIN_COOKIE) || c.req.header('Authorization')?.replace('Bearer ', '')
 }
 
 export async function adminAuth(c: Context, next: Next) {

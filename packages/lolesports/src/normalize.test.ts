@@ -33,9 +33,13 @@ describe('buildSchedule', () => {
 
     test('getLive overrides a stale schedule entry', () => {
         const staleId = live.data.schedule.events.find((event) => event.type === 'match')!.match!.id
-        const stale = { data: { schedule: { events: [{ ...live.data.schedule.events.find((event) => event.type === 'match')!, state: 'unstarted' }] } } }
+        const stale = {
+            data: { schedule: { events: [{ ...live.data.schedule.events.find((event) => event.type === 'match')!, state: 'unstarted' }] } },
+        }
         const merged = buildSchedule([stale as any, live])
-        expect([...merged.live, ...merged.upcoming].filter((event) => event.matchId === staleId).map((event) => event.state)).toEqual(['inProgress'])
+        expect([...merged.live, ...merged.upcoming].filter((event) => event.matchId === staleId).map((event) => event.state)).toEqual([
+            'inProgress',
+        ])
     })
 
     test('lists the leagues present, in display order', () => {
@@ -44,10 +48,24 @@ describe('buildSchedule', () => {
     })
 
     test('drops untracked leagues and non-match events', () => {
-        const merged = buildSchedule([{ data: { schedule: { events: [
-            { type: 'show', startTime: '2026-10-11T10:00:00Z', league: { slug: 'worlds' } },
-            { type: 'match', startTime: '2026-10-11T10:00:00Z', state: 'unstarted', league: { slug: 'some_cup' }, match: { id: '1', teams: [] } },
-        ] } } }])
+        const merged = buildSchedule([
+            {
+                data: {
+                    schedule: {
+                        events: [
+                            { type: 'show', startTime: '2026-10-11T10:00:00Z', league: { slug: 'worlds' } },
+                            {
+                                type: 'match',
+                                startTime: '2026-10-11T10:00:00Z',
+                                state: 'unstarted',
+                                league: { slug: 'some_cup' },
+                                match: { id: '1', teams: [] },
+                            },
+                        ],
+                    },
+                },
+            },
+        ])
         expect(merged.upcoming).toEqual([])
     })
 })
@@ -89,14 +107,17 @@ describe('normalizeMatch', () => {
 
 describe('normalizeMedia', () => {
     test('keeps every language, one link per provider and language', () => {
-        const media = normalizeMedia([
-            { provider: 'youtube', parameter: 'a', locale: 'ko-KR' },
-            { provider: 'twitch', parameter: 'riotgames', locale: 'en-US' },
-            { provider: 'twitch', parameter: 'riotgames2', locale: 'en-GB' },
-            { provider: 'youtube', parameter: 'b', locale: 'tr-TR' },
-            { provider: 'youtube', parameter: 'c', locale: 'es-MX' },
-            { provider: 'youtube', parameter: 'd', locale: 'de-DE' },
-        ], 'live')
+        const media = normalizeMedia(
+            [
+                { provider: 'youtube', parameter: 'a', locale: 'ko-KR' },
+                { provider: 'twitch', parameter: 'riotgames', locale: 'en-US' },
+                { provider: 'twitch', parameter: 'riotgames2', locale: 'en-GB' },
+                { provider: 'youtube', parameter: 'b', locale: 'tr-TR' },
+                { provider: 'youtube', parameter: 'c', locale: 'es-MX' },
+                { provider: 'youtube', parameter: 'd', locale: 'de-DE' },
+            ],
+            'live',
+        )
         expect(media.map((item) => item.url)).toEqual([
             'https://www.youtube.com/watch?v=a',
             'https://www.twitch.tv/riotgames',
@@ -108,8 +129,9 @@ describe('normalizeMedia', () => {
     })
 
     test('twitch vods link to the video, not the channel', () => {
-        expect(normalizeMedia([{ provider: 'twitch', parameter: '2613709438', locale: 'en-US' }], 'vod')[0]!.url)
-            .toBe('https://www.twitch.tv/videos/2613709438')
+        expect(normalizeMedia([{ provider: 'twitch', parameter: '2613709438', locale: 'en-US' }], 'vod')[0]!.url).toBe(
+            'https://www.twitch.tv/videos/2613709438',
+        )
     })
 })
 

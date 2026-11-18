@@ -58,7 +58,9 @@ function MenuGroupItem({ group }: { group: MenuGroup }) {
             </Disclosure.Heading>
             <Disclosure.Content>
                 <Disclosure.Body className="flex flex-col gap-1 pl-4">
-                    {group.children.map((child) => <MenuItem key={child.to} {...child} />)}
+                    {group.children.map((child) => (
+                        <MenuItem key={child.to} {...child} />
+                    ))}
                 </Disclosure.Body>
             </Disclosure.Content>
         </Disclosure>
@@ -68,9 +70,9 @@ function MenuGroupItem({ group }: { group: MenuGroup }) {
 export function MenuList() {
     return (
         <>
-            {MENUS.map((menu) => ('children' in menu
-                ? <MenuGroupItem key={menu.text} group={menu} />
-                : <MenuItem key={menu.to} {...menu} />))}
+            {MENUS.map((menu) =>
+                'children' in menu ? <MenuGroupItem key={menu.text} group={menu} /> : <MenuItem key={menu.to} {...menu} />,
+            )}
         </>
     )
 }

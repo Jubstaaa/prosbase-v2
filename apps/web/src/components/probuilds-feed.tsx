@@ -72,29 +72,27 @@ export function ProbuildsFeed({
         [champData],
     )
 
-    const handleFilterChange = useCallback((key: ProbuildFilterKey, value: string | string[] | null) => {
-        setFilters((prev) => {
-            const next = { ...baseFilters, ...prev }
-            if (typeof value !== 'string' || value === '') delete next[key]
-            else next[key] = value
-            return next
-        })
-    }, [baseFilters])
+    const handleFilterChange = useCallback(
+        (key: ProbuildFilterKey, value: string | string[] | null) => {
+            setFilters((prev) => {
+                const next = { ...baseFilters, ...prev }
+                if (typeof value !== 'string' || value === '') delete next[key]
+                else next[key] = value
+                return next
+            })
+        },
+        [baseFilters],
+    )
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isPending,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
         queryKey: [queryKey, filters, patch],
-        queryFn: ({ pageParam }) => api.probuilds({
-            ...filters,
-            patch,
-            cursor: pageParam,
-            limit: 20,
-        }),
+        queryFn: ({ pageParam }) =>
+            api.probuilds({
+                ...filters,
+                patch,
+                cursor: pageParam,
+                limit: 20,
+            }),
         enabled: patch !== undefined || !isPatchesPending,
         initialPageParam: undefined as string | undefined,
         getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
@@ -106,11 +104,14 @@ export function ProbuildsFeed({
     // shuffled ("10m ago" above "3m ago"). Sorting the loaded rows by end time here makes
     // the list agree with its own labels.
     const items = useMemo(
-        () => (data?.pages.flatMap(page => page.data) ?? [])
-            .slice()
-            .sort((a, b) =>
-                matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime()
-                - matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime()),
+        () =>
+            (data?.pages.flatMap((page) => page.data) ?? [])
+                .slice()
+                .sort(
+                    (a, b) =>
+                        matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime() -
+                        matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime(),
+                ),
         [data],
     )
 
@@ -234,7 +235,9 @@ export function ProbuildsFeed({
                 >
                     <option value="">All Regions</option>
                     {[...SUMMONER_REGIONS].map((region) => (
-                        <option key={region.code} value={region.code}>{region.name}</option>
+                        <option key={region.code} value={region.code}>
+                            {region.name}
+                        </option>
                     ))}
                 </select>
             </div>
@@ -245,11 +248,11 @@ export function ProbuildsFeed({
         <div className="flex flex-col gap-4">
             {filterVariant === 'card' ? (
                 <div className="flex flex-col items-start rounded-2xl bg-pb-graymid border border-white/5 overflow-hidden">
-                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">
-                        {filterContent}
-                    </div>
+                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">{filterContent}</div>
                 </div>
-            ) : filterContent}
+            ) : (
+                filterContent
+            )}
 
             <DataFreshness freshness={freshness} />
 

@@ -92,13 +92,13 @@ export function overlayStateQuery(key: string, authorized: boolean) {
         queryKey: ['overlay-state', key],
         queryFn: () => request<OverlayState>(`/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' }),
         enabled: authorized,
-        refetchInterval: (query) => query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS,
+        refetchInterval: (query) => (query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS),
     })
 }
 
 async function fetchLiveGame({ region, gameName, tagLine }: SpectateTarget): Promise<any> {
     try {
-        return await api.liveGame(region, gameName, tagLine) ?? null
+        return (await api.liveGame(region, gameName, tagLine)) ?? null
     } catch (error) {
         // 404 is "no such summoner", which for the overlay is the same as "not in a game".
         if (error instanceof ApiError && error.status === 404) return null
@@ -122,6 +122,6 @@ export function overlayGameQuery(target: SpectateTarget | null) {
         enabled: target !== null,
         gcTime: 0,
         refetchInterval: GAME_POLL_MS,
-        structuralSharing: (previous: unknown, next: unknown) => next === null ? previous ?? null : replaceEqualDeep(previous, next),
+        structuralSharing: (previous: unknown, next: unknown) => (next === null ? (previous ?? null) : replaceEqualDeep(previous, next)),
     })
 }

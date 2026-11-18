@@ -46,7 +46,10 @@ export function toQueryString(params?: Record<string, any>) {
 }
 
 export class ApiError extends Error {
-    constructor(message: string, readonly status: number) {
+    constructor(
+        message: string,
+        readonly status: number,
+    ) {
         super(message)
         this.name = 'ApiError'
     }
@@ -150,8 +153,7 @@ export const adminApi = {
     exportSummonersUrl: (params: Omit<AdminSummonersParams, 'page' | 'limit'>) =>
         `${API_URL}/admin/export/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`,
 
-    assignPlayer: (summonerId: string, playerId: number | null) =>
-        adminRequest(`/admin/summoners/${summonerId}`, 'PATCH', { playerId }),
+    assignPlayer: (summonerId: string, playerId: number | null) => adminRequest(`/admin/summoners/${summonerId}`, 'PATCH', { playerId }),
 
     deleteSummoner: (summonerId: string) => adminRequest(`/admin/summoners/${summonerId}`, 'DELETE'),
 
@@ -162,8 +164,7 @@ export const adminApi = {
 
     getManualPlayers: (params: ManualPlayersParams) => adminRequest(withQuery('/admin/manual-players', params)),
 
-    exportPlayersUrl: (params: Omit<ManualPlayersParams, 'page' | 'limit'>) =>
-        `${API_URL}/admin/export/players?${toQueryString(params)}`,
+    exportPlayersUrl: (params: Omit<ManualPlayersParams, 'page' | 'limit'>) => `${API_URL}/admin/export/players?${toQueryString(params)}`,
 
     uploadPlayerImage: (file: File) => {
         const formData = new FormData()
@@ -182,14 +183,12 @@ export const adminApi = {
 
     deleteManualPlayer: (id: number) => adminRequest(`/admin/manual-players/${id}`, 'DELETE'),
 
-    setPlayerWomenLeague: (id: number, womenLeague: boolean) =>
-        adminRequest(`/admin/players/${id}/women-league`, 'PATCH', { womenLeague }),
+    setPlayerWomenLeague: (id: number, womenLeague: boolean) => adminRequest(`/admin/players/${id}/women-league`, 'PATCH', { womenLeague }),
 
     mergeManualPlayer: (id: number, targetPlayerId: number) =>
         adminRequest(`/admin/manual-players/${id}/merge`, 'POST', { targetPlayerId }),
 
-    getPentakills: (params: { page?: number; limit?: number; search?: string }) =>
-        adminRequest(withQuery('/admin/pentakills', params)),
+    getPentakills: (params: { page?: number; limit?: number; search?: string }) => adminRequest(withQuery('/admin/pentakills', params)),
 
     getPentakillVideos: (params: { page?: number; limit?: number; search?: string }) =>
         adminRequest(withQuery('/admin/pentakill-videos', params)),
@@ -206,14 +205,11 @@ export const adminApi = {
 
     createSeason: (data: { name: string; order: number }) => adminRequest('/admin/seasons', 'POST', data),
 
-    updateSeason: (id: number, data: { name: string; order: number }) =>
-        adminRequest(`/admin/seasons/${id}`, 'PATCH', data),
+    updateSeason: (id: number, data: { name: string; order: number }) => adminRequest(`/admin/seasons/${id}`, 'PATCH', data),
 
-    createSplit: (data: { seasonId: number; name?: string | null; order: number }) =>
-        adminRequest('/admin/splits', 'POST', data),
+    createSplit: (data: { seasonId: number; name?: string | null; order: number }) => adminRequest('/admin/splits', 'POST', data),
 
-    updateSplit: (id: number, data: { name?: string | null; order: number }) =>
-        adminRequest(`/admin/splits/${id}`, 'PATCH', data),
+    updateSplit: (id: number, data: { name?: string | null; order: number }) => adminRequest(`/admin/splits/${id}`, 'PATCH', data),
 
     setCurrentSplit: (id: number) => adminRequest(`/admin/splits/${id}/current`, 'POST'),
 
@@ -267,8 +263,7 @@ export const api = {
 
     // Probuilds
     probuilds: (params: ProbuildQuery) => request<CursorResponse<ProbuildListRow>>(withQuery('/probuilds', params)),
-    pentakillVideos: (params: { player?: string; page?: number; limit?: number }) =>
-        request(withQuery('/pentakills/videos', params)),
+    pentakillVideos: (params: { player?: string; page?: number; limit?: number }) => request(withQuery('/pentakills/videos', params)),
     probuildDetail: (matchId: string) => request<ProbuildDetail>(`/probuilds/${matchId}`),
     probuildPatches: () => request<string[]>('/probuilds/patches'),
 

@@ -59,7 +59,7 @@ function identityMaxAge(puuid: string) {
     return IDENTITY_MIN_AGE_MS + (hash % (IDENTITY_MAX_AGE_MS - IDENTITY_MIN_AGE_MS))
 }
 
-function upsertSummoners(db: Database, rows: typeof summoners.$inferInsert[]) {
+function upsertSummoners(db: Database, rows: (typeof summoners.$inferInsert)[]) {
     return db
         .insert(summoners)
         .values(rows)
@@ -93,15 +93,14 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
         db
             .select()
             .from(summoners)
-            .orderBy(
-                sql`${summoners.updatedAt} ASC NULLS FIRST`,
-                desc(summoners.leaguePoints),
-            )
+            .orderBy(sql`${summoners.updatedAt} ASC NULLS FIRST`, desc(summoners.leaguePoints))
             .limit(RANK_BATCH_SIZE),
         db
             .select()
             .from(summoners)
-            .where(sql`${summoners.identityCheckedAt} IS NULL OR ${summoners.identityCheckedAt} < now() - make_interval(secs => ${IDENTITY_MIN_AGE_MS / 1000})`)
+            .where(
+                sql`${summoners.identityCheckedAt} IS NULL OR ${summoners.identityCheckedAt} < now() - make_interval(secs => ${IDENTITY_MIN_AGE_MS / 1000})`,
+            )
             .orderBy(sql`${summoners.identityCheckedAt} ASC NULLS FIRST`)
             .limit(IDENTITY_BATCH_SIZE),
     ])
@@ -134,7 +133,7 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
     let identityChecks = 0
     let errors = 0
 
-    const processSummoner = async (summonerRow: typeof batch[number]): Promise<Row> => {
+    const processSummoner = async (summonerRow: (typeof batch)[number]): Promise<Row> => {
         let region = summonerRow.region
         let entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
         let soloQueue = findSoloQueue(entries)
@@ -213,7 +212,7 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
 
             // Keep a row that cannot be refreshed from blocking the queue head forever:
             // a vanished puuid at once, any other failure after it has kept repeating.
-            if (isRiotNotFound(error) || await bumpStreak(dataRedis, failureStreakKey(summonerRow.id)) >= FAILURES_BEFORE_SKIP) {
+            if (isRiotNotFound(error) || (await bumpStreak(dataRedis, failureStreakKey(summonerRow.id))) >= FAILURES_BEFORE_SKIP) {
                 staleIds.push(summonerRow.id)
                 settledStreakKeys.push(failureStreakKey(summonerRow.id))
             }
@@ -253,13 +252,15 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
         const before = batchById.get(row.id)!
         if (row.gameName === before.gameName && row.tagLine === before.tagLine) return []
 
-        return [{
-            summonerId: row.id,
-            oldGameName: before.gameName,
-            oldTagLine: before.tagLine,
-            newGameName: row.gameName,
-            newTagLine: row.tagLine,
-        }]
+        return [
+            {
+                summonerId: row.id,
+                oldGameName: before.gameName,
+                oldTagLine: before.tagLine,
+                newGameName: row.gameName,
+                newTagLine: row.tagLine,
+            },
+        ]
     })
 
     if (nameChanges.length > 0) {
@@ -270,17 +271,21 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
         // Stamping both columns is what keeps a vanished puuid from pinning the head of
         // either queue: updated_at alone would leave identity_checked_at NULL, and the
         // identity query would hand the same dead rows back every batch.
-        await db
-            .update(summoners)
-            .set({ updatedAt: new Date(), identityCheckedAt: new Date() })
-            .where(inArray(summoners.id, staleIds))
+        await db.update(summoners).set({ updatedAt: new Date(), identityCheckedAt: new Date() }).where(inArray(summoners.id, staleIds))
     }
 
     if (settledStreakKeys.length > 0) await dataRedis.unlink(...settledStreakKeys)
 
-    console.log(`[SummonerRefresh] Batch finished: ${rows.length} updated, ${identityChecks} identity checks, ${nameChanges.length} name changes, ${errors} errors`)
+    console.log(
+        `[SummonerRefresh] Batch finished: ${rows.length} updated, ${identityChecks} identity checks, ${nameChanges.length} name changes, ${errors} errors`,
+    )
 }
 
 export function createSummonerRefreshWorker(connection: ConnectionOptions, deps: Pick<SummonerRefreshDeps, 'dataRedis'>) {
-    return new Worker('summoner-refresh', () => processSummonerRefresh({ ...defaultDeps, ...deps }), { connection, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 })
+    return new Worker('summoner-refresh', () => processSummonerRefresh({ ...defaultDeps, ...deps }), {
+        connection,
+        concurrency: 1,
+        lockDuration: 600000,
+        lockRenewTime: 300000,
+    })
 }

@@ -20,8 +20,8 @@ export function HomeHero({ onOpenSearch }: HomeHeroProps) {
                     Track League of Legends pro players, builds and live games
                 </h1>
                 <p className="max-w-2xl text-sm leading-relaxed text-white/50">
-                    Ranked accounts, match history, item builds, runes, teams and streams from professional
-                    players across every major region — updated continuously.
+                    Ranked accounts, match history, item builds, runes, teams and streams from professional players across every major
+                    region — updated continuously.
                 </p>
             </div>
 
@@ -34,13 +34,11 @@ export function HomeHero({ onOpenSearch }: HomeHeroProps) {
                     <Icon type="search" className="h-5 w-5" />
                 </span>
                 <span className="flex-1 text-sm text-white/40">Search a player, team, league or champion</span>
-                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-white/30 sm:block">
-                    ⌘K
-                </kbd>
+                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-[10px] font-medium text-white/30 sm:block">⌘K</kbd>
             </button>
 
             <div className="flex flex-wrap items-center gap-2">
-                {QUICK_LINKS.map(link => (
+                {QUICK_LINKS.map((link) => (
                     <Link
                         key={link.to}
                         to={link.to}

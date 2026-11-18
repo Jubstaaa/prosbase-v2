@@ -58,7 +58,7 @@ export function filterChampions(list: ChampionEntry[], query: string, limit: num
     if (!needle) return []
 
     return list
-        .filter(champion => champion.name.toLowerCase().includes(needle))
+        .filter((champion) => champion.name.toLowerCase().includes(needle))
         .sort((a, b) => {
             const left = a.name.toLowerCase()
             const right = b.name.toLowerCase()

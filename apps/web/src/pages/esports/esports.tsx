@@ -34,7 +34,7 @@ export function EsportsPage() {
     const activeTab: EsportsTab = tab ?? (schedule?.live.length ? 'live' : 'upcoming')
 
     const filtered = useMemo(() => {
-        const inLeague = <T extends { league: { slug: string }, teams: EsportsEvent['teams'] }>(events: T[]) => {
+        const inLeague = <T extends { league: { slug: string }; teams: EsportsEvent['teams'] }>(events: T[]) => {
             if (league === ALL_LEAGUES) return events
             if (league === FOLLOWING) return events.filter((event) => involvesTeam(event.teams, followedTeams))
             return events.filter((event) => event.league.slug === league)
@@ -59,11 +59,20 @@ export function EsportsPage() {
             title="Esports"
             subtitle="Live scores, schedule and results from the major League of Legends leagues"
             freshness={freshness}
-            filters={<EsportsLeagueFilter selected={league} followingCount={followedTeams.length} leagues={schedule.leagues} onChange={setLeague} />}
+            filters={
+                <EsportsLeagueFilter
+                    selected={league}
+                    followingCount={followedTeams.length}
+                    leagues={schedule.leagues}
+                    onChange={setLeague}
+                />
+            }
         >
             {filtered.live.length > 0 && (
                 <div className="-mx-1 flex gap-3 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-                    {filtered.live.map((event) => <EsportsLiveCard key={event.matchId} event={event} />)}
+                    {filtered.live.map((event) => (
+                        <EsportsLiveCard key={event.matchId} event={event} />
+                    ))}
                 </div>
             )}
 
@@ -95,7 +104,9 @@ export function EsportsPage() {
                     <section key={group.key} className="flex flex-col gap-2">
                         <h2 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{group.label}</h2>
                         <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                            {group.events.map((event) => <EsportsMatchRow key={event.matchId} event={event} />)}
+                            {group.events.map((event) => (
+                                <EsportsMatchRow key={event.matchId} event={event} />
+                            ))}
                         </div>
                     </section>
                 ))

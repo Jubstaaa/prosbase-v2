@@ -4,7 +4,15 @@ import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { isRiotNotFound } from '@prosbase/riot-api'
-import { ADMIN_COOKIE, adminAuth, adminTokenFrom, createAdminToken, isAdminPassword, revokeAdminToken, verifyAdminToken } from '../middleware/auth.ts'
+import {
+    ADMIN_COOKIE,
+    adminAuth,
+    adminTokenFrom,
+    createAdminToken,
+    isAdminPassword,
+    revokeAdminToken,
+    verifyAdminToken,
+} from '../middleware/auth.ts'
 import { ipRateLimit, sharedFailureLimit } from '../middleware/rate-limit.ts'
 import { jsonBody } from '../middleware/validate.ts'
 import {
@@ -156,7 +164,10 @@ adminRoute.post('/summoners/fetch', adminAuth, jsonBody(summonerFetchSchema), as
     } catch (error) {
         console.error('[Admin] Fetch summoner error:', error)
         const notFound = isRiotNotFound(error)
-        return c.json({ error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' }, notFound ? 404 : 502)
+        return c.json(
+            { error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' },
+            notFound ? 404 : 502,
+        )
     }
 })
 
@@ -188,7 +199,7 @@ adminRoute.patch('/summoners/:id', adminAuth, jsonBody(summonerAssignSchema), as
 })
 
 adminRoute.delete('/summoners/:id', adminAuth, async (c) => {
-    if (await deleteSummoner(c.req.param('id')!) === 'referenced') {
+    if ((await deleteSummoner(c.req.param('id')!)) === 'referenced') {
         return c.json({ error: 'This summoner is still referenced by other records and cannot be deleted yet' }, 409)
     }
 
@@ -205,72 +216,87 @@ adminRoute.get('/players', adminAuth, async (c) => {
     return c.json(data)
 })
 
-adminRoute.post(PLAYER_IMAGE_PATH, adminAuth, bodyLimit({
-    maxSize: MAX_IMAGE_BYTES,
-    onError: (c) => c.json({ error: 'Image is too large' }, 413),
-}), async (c) => {
-    if (!isImageStorageConfigured()) {
-        return c.json({ error: 'Object storage is not configured' }, 500)
-    }
+adminRoute.post(
+    PLAYER_IMAGE_PATH,
+    adminAuth,
+    bodyLimit({
+        maxSize: MAX_IMAGE_BYTES,
+        onError: (c) => c.json({ error: 'Image is too large' }, 413),
+    }),
+    async (c) => {
+        if (!isImageStorageConfigured()) {
+            return c.json({ error: 'Object storage is not configured' }, 500)
+        }
 
-    const body = await c.req.parseBody()
-    const file = body.file
+        const body = await c.req.parseBody()
+        const file = body.file
 
-    if (!(file instanceof File)) {
-        return c.json({ error: 'file is required' }, 400)
-    }
+        if (!(file instanceof File)) {
+            return c.json({ error: 'file is required' }, 400)
+        }
 
-    if (!file.type.startsWith('image/')) {
-        return c.json({ error: 'file must be an image' }, 400)
-    }
+        if (!file.type.startsWith('image/')) {
+            return c.json({ error: 'file must be an image' }, 400)
+        }
 
-    if (file.size > MAX_IMAGE_BYTES) {
-        return c.json({ error: 'Image is too large' }, 413)
-    }
+        if (file.size > MAX_IMAGE_BYTES) {
+            return c.json({ error: 'Image is too large' }, 413)
+        }
 
-    const url = await uploadPlayerImage(file)
-    if (!url) {
-        return c.json({ error: 'Image processing is unavailable' }, 503)
-    }
+        const url = await uploadPlayerImage(file)
+        if (!url) {
+            return c.json({ error: 'Image processing is unavailable' }, 503)
+        }
 
-    return c.json({ url }, 201)
-})
+        return c.json({ url }, 201)
+    },
+)
 
 adminRoute.get('/export/summoners', adminAuth, async (c) => {
     const rows = await exportSummoners(c.req.query())
 
-    return xlsxResponse(c, `prosbase-summoners-${new Date().toISOString().slice(0, 10)}.xlsx`, [
-        { header: 'Game name', key: 'gameName', width: 24 },
-        { header: 'Tag', key: 'tagLine', width: 10 },
-        { header: 'Region', key: 'region', width: 8 },
-        { header: 'Rank', key: 'rank', width: 16 },
-        { header: 'LP', key: 'leaguePoints', width: 8 },
-        { header: 'Wins', key: 'wins', width: 8 },
-        { header: 'Losses', key: 'losses', width: 8 },
-        { header: 'Peak rank', key: 'peakedRank', width: 16 },
-        { header: 'Peak LP', key: 'peakedLp', width: 8 },
-        { header: 'Player', key: 'player', width: 20 },
-        { header: 'Player slug', key: 'playerSlug', width: 20 },
-        { header: 'Updated', key: 'updatedAt', width: 20 },
-    ], rows)
+    return xlsxResponse(
+        c,
+        `prosbase-summoners-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        [
+            { header: 'Game name', key: 'gameName', width: 24 },
+            { header: 'Tag', key: 'tagLine', width: 10 },
+            { header: 'Region', key: 'region', width: 8 },
+            { header: 'Rank', key: 'rank', width: 16 },
+            { header: 'LP', key: 'leaguePoints', width: 8 },
+            { header: 'Wins', key: 'wins', width: 8 },
+            { header: 'Losses', key: 'losses', width: 8 },
+            { header: 'Peak rank', key: 'peakedRank', width: 16 },
+            { header: 'Peak LP', key: 'peakedLp', width: 8 },
+            { header: 'Player', key: 'player', width: 20 },
+            { header: 'Player slug', key: 'playerSlug', width: 20 },
+            { header: 'Updated', key: 'updatedAt', width: 20 },
+        ],
+        rows,
+    )
 })
 
 adminRoute.get('/export/players', adminAuth, async (c) => {
     const rows = await exportPlayers(c.req.query())
 
-    return xlsxResponse(c, `prosbase-players-${new Date().toISOString().slice(0, 10)}.xlsx`, [
-        { header: 'Roster name', key: 'rosterName', width: 20 },
-        { header: 'Real name', key: 'realName', width: 24 },
-        { header: 'Slug', key: 'slug', width: 20 },
-        { header: 'Source', key: 'source', width: 10 },
-        { header: 'Role', key: 'role', width: 10 },
-        { header: 'Team', key: 'team', width: 24 },
-        { header: 'Countries', key: 'countries', width: 12 },
-        { header: 'Accounts', key: 'accounts', width: 10 },
-        { header: 'Peak rank', key: 'peakRank', width: 16 },
-        { header: 'Peak LP', key: 'peakLeaguePoints', width: 10 },
-        { header: 'Peak region', key: 'peakRegion', width: 10 },
-    ], rows)
+    return xlsxResponse(
+        c,
+        `prosbase-players-${new Date().toISOString().slice(0, 10)}.xlsx`,
+        [
+            { header: 'Roster name', key: 'rosterName', width: 20 },
+            { header: 'Real name', key: 'realName', width: 24 },
+            { header: 'Slug', key: 'slug', width: 20 },
+            { header: 'Source', key: 'source', width: 10 },
+            { header: 'Role', key: 'role', width: 10 },
+            { header: 'Team', key: 'team', width: 24 },
+            { header: 'Countries', key: 'countries', width: 12 },
+            { header: 'Accounts', key: 'accounts', width: 10 },
+            { header: 'Peak rank', key: 'peakRank', width: 16 },
+            { header: 'Peak LP', key: 'peakLeaguePoints', width: 10 },
+            { header: 'Peak region', key: 'peakRegion', width: 10 },
+        ],
+        rows,
+    )
 })
 
 adminRoute.get('/manual-players', adminAuth, async (c) => {
@@ -307,7 +333,7 @@ adminRoute.delete('/manual-players/:id', adminAuth, async (c) => {
         return c.json({ error: 'Invalid id' }, 400)
     }
 
-    if (!await deleteManualPlayer(id)) {
+    if (!(await deleteManualPlayer(id))) {
         return c.json({ error: 'Manual player not found' }, 404)
     }
 

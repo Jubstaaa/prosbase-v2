@@ -18,7 +18,9 @@ describe('fuzzy matching', () => {
     })
 
     test('still ranks by similarity score', () => {
-        const ordering = playerRelevance('fkaer').map((fragment) => render(fragment).sql).join(', ')
+        const ordering = playerRelevance('fkaer')
+            .map((fragment) => render(fragment).sql)
+            .join(', ')
 
         expect(ordering).toContain('similarity(')
     })

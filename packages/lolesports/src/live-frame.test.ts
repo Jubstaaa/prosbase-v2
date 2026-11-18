@@ -4,7 +4,10 @@ import completedDetails from './fixtures/details-completed-last.json'
 import completedWindow from './fixtures/window-completed-last.json'
 import liveFirstWindow from './fixtures/window-live-first.json'
 
-const codes = new Map([['98767991853197861', 'T1'], ['99566404579461230', 'KT']])
+const codes = new Map([
+    ['98767991853197861', 'T1'],
+    ['99566404579461230', 'KT'],
+])
 
 describe('roundedIso', () => {
     test('floors to a 10 second boundary', () => {

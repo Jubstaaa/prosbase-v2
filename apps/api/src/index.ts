@@ -20,9 +20,7 @@ import { esportsRoute } from './routes/esports.ts'
 import { profileRequestsRoute } from './routes/profile-requests.ts'
 
 export const app = new Hono()
-const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
-    .split(',')
-    .map((o) => o.trim())
+const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(',').map((o) => o.trim())
 allowedOrigins.push('tauri://localhost')
 if (process.env.NODE_ENV !== 'production') allowedOrigins.push('http://localhost:3003')
 
@@ -41,10 +39,13 @@ app.use('*', async (c, next) => {
         c.res.headers.append('Vary', 'Accept-Encoding')
     }
 })
-app.use('*', cors({
-    origin: allowedOrigins,
-    credentials: true,
-}))
+app.use(
+    '*',
+    cors({
+        origin: allowedOrigins,
+        credentials: true,
+    }),
+)
 app.use('*', (c, next) => (c.req.path === `/api/admin${PLAYER_IMAGE_PATH}` ? next() : jsonBodyLimit(c, next)))
 app.onError(errorHandler)
 

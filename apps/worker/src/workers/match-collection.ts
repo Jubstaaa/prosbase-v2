@@ -25,25 +25,29 @@ async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionD
     const pending = await db
         .select({ id: matchList.id, matchId: matchList.matchId })
         .from(matchList)
-        .where(and(
-            or(eq(matchList.isFetchedMatchInfo, false), eq(matchList.isFetchedMatchTimeline, false)),
-            gt(matchList.createdAt, sql`now() - interval '7 days'`),
-        ))
+        .where(
+            and(
+                or(eq(matchList.isFetchedMatchInfo, false), eq(matchList.isFetchedMatchTimeline, false)),
+                gt(matchList.createdAt, sql`now() - interval '7 days'`),
+            ),
+        )
         .orderBy(desc(matchList.id))
         .limit(SWEEP_LIMIT)
 
     if (pending.length > 0) {
-        await matchProcessQueue.addBulk(pending.map((row) => ({
-            name: `process-${row.matchId}`,
-            data: { matchListId: row.id, matchId: row.matchId },
-            opts: {
-                jobId: row.matchId,
-                removeOnComplete: true,
-                removeOnFail: true,
-                attempts: 3,
-                backoff: { type: 'exponential' as const, delay: 30000 },
-            },
-        })))
+        await matchProcessQueue.addBulk(
+            pending.map((row) => ({
+                name: `process-${row.matchId}`,
+                data: { matchListId: row.id, matchId: row.matchId },
+                opts: {
+                    jobId: row.matchId,
+                    removeOnComplete: true,
+                    removeOnFail: true,
+                    attempts: 3,
+                    backoff: { type: 'exponential' as const, delay: 30000 },
+                },
+            })),
+        )
     }
 
     return pending.length
@@ -61,10 +65,12 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 
     for (let index = 0; index < activeSummoners.length; index += RIOT_PARALLEL) {
         const chunk = activeSummoners.slice(index, index + RIOT_PARALLEL)
-        const results = await Promise.allSettled(chunk.map(async (summonerRow) => ({
-            summonerId: summonerRow.id,
-            matchIds: await getMatchIdsByPuuid(summonerRow.id, summonerRow.region),
-        })))
+        const results = await Promise.allSettled(
+            chunk.map(async (summonerRow) => ({
+                summonerId: summonerRow.id,
+                matchIds: await getMatchIdsByPuuid(summonerRow.id, summonerRow.region),
+            })),
+        )
 
         for (const [resultIndex, result] of results.entries()) {
             if (result.status !== 'fulfilled') {
@@ -108,11 +114,14 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
         for (const row of rows) idByMatchId.set(row.matchId, row.id)
     }
 
-    const links = [...new Map(pairs.map((pair) => [
-        `${pair.matchId}:${pair.summonerId}`,
-        { matchListId: idByMatchId.get(pair.matchId), summonerId: pair.summonerId },
-    ])).values()]
-        .filter((link): link is { matchListId: number; summonerId: string } => link.matchListId !== undefined)
+    const links = [
+        ...new Map(
+            pairs.map((pair) => [
+                `${pair.matchId}:${pair.summonerId}`,
+                { matchListId: idByMatchId.get(pair.matchId), summonerId: pair.summonerId },
+            ]),
+        ).values(),
+    ].filter((link): link is { matchListId: number; summonerId: string } => link.matchListId !== undefined)
 
     for (let index = 0; index < links.length; index += INSERT_CHUNK) {
         await db
@@ -127,5 +136,10 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 }
 
 export function createMatchCollectionWorker(connection: ConnectionOptions, deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
-    return new Worker('match-collection', () => processMatchCollection({ ...defaultDeps, ...deps }), { connection, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 })
+    return new Worker('match-collection', () => processMatchCollection({ ...defaultDeps, ...deps }), {
+        connection,
+        concurrency: 1,
+        lockDuration: 600000,
+        lockRenewTime: 300000,
+    })
 }

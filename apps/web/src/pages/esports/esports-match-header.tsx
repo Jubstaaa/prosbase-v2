@@ -32,7 +32,9 @@ function HeaderTeam({ isLoser, align, team }: EsportsHeaderTeamProps) {
     return (
         <div className={cn('flex min-w-0 items-center gap-2', align === 'right' && 'flex-row-reverse')}>
             {team.prosbaseSlug ? (
-                <Link to={`/teams/${team.prosbaseSlug}`} className={cn(className, 'transition-opacity hover:opacity-80')}>{content}</Link>
+                <Link to={`/teams/${team.prosbaseSlug}`} className={cn(className, 'transition-opacity hover:opacity-80')}>
+                    {content}
+                </Link>
             ) : (
                 <div className={className}>{content}</div>
             )}
@@ -51,7 +53,9 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid p-5 lg:p-8">
             <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/40">
-                {match.league.image && <img referrerPolicy="no-referrer" src={match.league.image} alt="" className="h-4 w-4 object-contain" />}
+                {match.league.image && (
+                    <img referrerPolicy="no-referrer" src={match.league.image} alt="" className="h-4 w-4 object-contain" />
+                )}
                 <span className="text-white/70">{match.league.name}</span>
                 {match.blockName && <span>{match.blockName}</span>}
                 <span>Bo{match.bestOf}</span>
@@ -83,9 +87,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                 <HeaderTeam isLoser={showOutcome && away?.outcome === 'loss'} align="right" team={away} />
             </div>
 
-            {match.startTime && (
-                <p className="mt-5 text-center text-xs text-white/30">{kickoffDateTime(match.startTime)}</p>
-            )}
+            {match.startTime && <p className="mt-5 text-center text-xs text-white/30">{kickoffDateTime(match.startTime)}</p>}
         </div>
     )
 }

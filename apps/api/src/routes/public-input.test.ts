@@ -18,7 +18,8 @@ beforeEach(() => {
     database.reset()
     database.query = async () => []
     // Search lists champions from Data Dragon; an empty list keeps that off the network.
-    globalThis.fetch = (async (input: RequestInfo | URL) => Response.json(String(input).endsWith('versions.json') ? ['1.1.1'] : { data: {} })) as typeof fetch
+    globalThis.fetch = (async (input: RequestInfo | URL) =>
+        Response.json(String(input).endsWith('versions.json') ? ['1.1.1'] : { data: {} })) as typeof fetch
 })
 afterEach(() => {
     globalThis.fetch = realFetch
@@ -39,7 +40,9 @@ describe('GET /api/search', () => {
 describe('GET /api/leaderboard', () => {
     // Regression: every filter combination that missed the cache ran the full ranking query.
     test('uncached pages are rate limited', async () => {
-        expect(await isLimitedWithin(200, (attempt) => app.request(`/api/leaderboard?page=${attempt + 1}`, from('198.51.100.22')))).toBe(true)
+        expect(await isLimitedWithin(200, (attempt) => app.request(`/api/leaderboard?page=${attempt + 1}`, from('198.51.100.22')))).toBe(
+            true,
+        )
     })
 
     test('repeating a cached page is not', async () => {

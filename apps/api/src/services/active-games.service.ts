@@ -80,11 +80,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         })
         .from(summoners)
         .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
-        .where(and(
-            isNotNull(summoners.playerId),
-            isNotNull(players.teamId),
-            sql`${summoners.rank} IN ('CHALLENGER I', 'GRANDMASTER I')`,
-        ))
+        .where(and(isNotNull(summoners.playerId), isNotNull(players.teamId), sql`${summoners.rank} IN ('CHALLENGER I', 'GRANDMASTER I')`))
         .orderBy(desc(summoners.leaguePoints))
 
     if (teamSummoners.length === 0) return []
@@ -150,9 +146,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
                         .where(inArray(summoners.id, gamePuuids))
 
-                    const missingNatIds = allGameSummoners
-                        .filter((s) => s.playerId && !natMap.has(s.playerId))
-                        .map((s) => s.playerId!)
+                    const missingNatIds = allGameSummoners.filter((s) => s.playerId && !natMap.has(s.playerId)).map((s) => s.playerId!)
                     if (missingNatIds.length > 0) {
                         const extraNats = await db
                             .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })

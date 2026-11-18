@@ -28,8 +28,8 @@ export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
             </span>
             <span className="text-sm font-bold">
                 {home?.code}{' '}
-                <span className="tabular-nums text-white/60">{hideScores ? 'vs' : `${home?.gameWins ?? 0}–${away?.gameWins ?? 0}`}</span>
-                {' '}{away?.code}
+                <span className="tabular-nums text-white/60">{hideScores ? 'vs' : `${home?.gameWins ?? 0}–${away?.gameWins ?? 0}`}</span>{' '}
+                {away?.code}
             </span>
             <span className="text-xs text-white/40">
                 {event.league.name}

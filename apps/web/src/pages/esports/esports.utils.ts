@@ -1,5 +1,12 @@
 import type { EsportsEvent, EsportsGameEvent, EsportsMatch } from '@prosbase/types'
-import { DRAGON_ALIASES, DRAGON_LABELS, FEED_SETTLED_MS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS, MULTIKILL_LABELS } from './esports.constants.ts'
+import {
+    DRAGON_ALIASES,
+    DRAGON_LABELS,
+    FEED_SETTLED_MS,
+    LIVE_MATCH_REFETCH_MS,
+    PENDING_MATCH_REFETCH_MS,
+    MULTIKILL_LABELS,
+} from './esports.constants.ts'
 import type { EsportsDayGroup } from './esports.types.ts'
 
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -72,14 +79,22 @@ export function eventHeadline(event: EsportsGameEvent, teamCode: string) {
     const names = (players: EsportsGameEvent['killers']) => (players ?? []).map((player) => player.name).join(', ')
     switch (event.type) {
         case 'kill': {
-            const line = event.victims?.length ? `${names(event.killers)} ⚔️ ${names(event.victims)}` : `${names(event.killers)} takes a kill`
+            const line = event.victims?.length
+                ? `${names(event.killers)} ⚔️ ${names(event.victims)}`
+                : `${names(event.killers)} takes a kill`
             return event.isFirstBlood ? `First blood · ${line}` : line
         }
-        case 'multikill': return `${names(event.killers)} · ${MULTIKILL_LABELS[event.multikill ?? 2]}!`
-        case 'ace': return `${teamCode} · Ace!`
-        case 'tower': return `${teamCode} destroys a turret`
-        case 'inhibitor': return `${teamCode} destroys an inhibitor`
-        case 'dragon': return `${teamCode} slays the ${dragonName(event.dragon)}`
-        case 'baron': return `${teamCode} slays Baron Nashor`
+        case 'multikill':
+            return `${names(event.killers)} · ${MULTIKILL_LABELS[event.multikill ?? 2]}!`
+        case 'ace':
+            return `${teamCode} · Ace!`
+        case 'tower':
+            return `${teamCode} destroys a turret`
+        case 'inhibitor':
+            return `${teamCode} destroys an inhibitor`
+        case 'dragon':
+            return `${teamCode} slays the ${dragonName(event.dragon)}`
+        case 'baron':
+            return `${teamCode} slays Baron Nashor`
     }
 }

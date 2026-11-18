@@ -8,10 +8,7 @@ export function NotFoundPage() {
                 <h1 className="text-xl font-bold">Page Not Found</h1>
                 <p className="text-sm opacity-50">The page you are looking for does not exist.</p>
             </div>
-            <Link
-                to="/"
-                className="px-6 py-3 bg-brand-500 rounded-lg text-sm font-bold hover:bg-brand-600 transition-colors"
-            >
+            <Link to="/" className="px-6 py-3 bg-brand-500 rounded-lg text-sm font-bold hover:bg-brand-600 transition-colors">
                 Go Home
             </Link>
         </div>

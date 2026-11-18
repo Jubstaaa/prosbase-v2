@@ -53,21 +53,17 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {rows.map((row: any) => {
-                const champion = championData
-                    ? Object.values(championData).find((item) => Number(item.key) === row.championId)
-                    : null
+                const champion = championData ? Object.values(championData).find((item) => Number(item.key) === row.championId) : null
                 const embedUrl = getYoutubeEmbedUrl(row.url)
 
                 return (
-                    <div
-                        key={row.id}
-                        className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5"
-                    >
+                    <div key={row.id} className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5">
                         <div className="flex h-14 pl-3 pr-4 justify-between items-center w-full">
                             <div className="flex items-center gap-2 min-w-0">
                                 {champion ? (
                                     <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0">
-                                        <img referrerPolicy="no-referrer"
+                                        <img
+                                            referrerPolicy="no-referrer"
                                             src={getChampionIcon(champion.image.full)}
                                             alt={champion.name}
                                             className="flex object-cover w-full h-full"
@@ -88,7 +84,8 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                             to={`/player/${row.playerSlug}`}
                                             className="flex items-center gap-1 text-[11px] text-white/45 hover:text-brand-500 truncate"
                                         >
-                                            <img referrerPolicy="no-referrer"
+                                            <img
+                                                referrerPolicy="no-referrer"
                                                 src={getPlayerImage(row.playerPhoto)}
                                                 alt={row.playerRosterName ?? ''}
                                                 className="w-4 h-4 rounded object-cover bg-[#151515] flex-shrink-0"
@@ -96,9 +93,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                             <span className="truncate">{row.playerRosterName}</span>
                                         </Link>
                                     ) : (
-                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">
-                                            Pentakill Video
-                                        </div>
+                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">Pentakill Video</div>
                                     )}
                                 </div>
                             </div>

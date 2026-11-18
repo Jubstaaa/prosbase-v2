@@ -26,17 +26,25 @@ export async function setupSchedulers() {
 
     console.log('[Scheduler] Triggering immediate jobs...')
 
-    await leaderboardQueue.add('leaderboard-update-immediate', {}, {
-        jobId: 'leaderboard-update-immediate',
-        removeOnComplete: true,
-        removeOnFail: 1000,
-    })
+    await leaderboardQueue.add(
+        'leaderboard-update-immediate',
+        {},
+        {
+            jobId: 'leaderboard-update-immediate',
+            removeOnComplete: true,
+            removeOnFail: 1000,
+        },
+    )
 
-    await summonerRefreshQueue.add('summoner-refresh-immediate', {}, {
-        jobId: 'summoner-refresh-immediate',
-        removeOnComplete: true,
-        removeOnFail: 1000,
-    })
+    await summonerRefreshQueue.add(
+        'summoner-refresh-immediate',
+        {},
+        {
+            jobId: 'summoner-refresh-immediate',
+            removeOnComplete: true,
+            removeOnFail: 1000,
+        },
+    )
 
     console.log('[Scheduler] All job schedules registered and immediate jobs triggered')
 }

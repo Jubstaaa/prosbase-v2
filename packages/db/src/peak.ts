@@ -51,16 +51,20 @@ export const peakHistory = queryBuilder
     })
     .from(summonerArchives)
     .innerJoin(summoners, eq(summonerArchives.summonerId, summoners.id))
-    .unionAll(queryBuilder.select({
-        summonerId: summoners.id,
-        playerId: sql<number | null>`${summoners.playerId}`.as('player_id'),
-        splitId: sql<number | null>`NULL::int`.as('split_id'),
-        region: sql<string>`${summoners.region}`.as('region'),
-        rank: sql<string | null>`${summoners.peakedRank}`.as('rank'),
-        leaguePoints: sql<number>`COALESCE(${summoners.peakedLp}, 0)`.as('league_points'),
-        regionPosition: sql<number | null>`NULL::int`.as('region_position'),
-        score: peakScore(summoners.peakedRank, summoners.peakedLp).as('score'),
-    }).from(summoners))
+    .unionAll(
+        queryBuilder
+            .select({
+                summonerId: summoners.id,
+                playerId: sql<number | null>`${summoners.playerId}`.as('player_id'),
+                splitId: sql<number | null>`NULL::int`.as('split_id'),
+                region: sql<string>`${summoners.region}`.as('region'),
+                rank: sql<string | null>`${summoners.peakedRank}`.as('rank'),
+                leaguePoints: sql<number>`COALESCE(${summoners.peakedLp}, 0)`.as('league_points'),
+                regionPosition: sql<number | null>`NULL::int`.as('region_position'),
+                score: peakScore(summoners.peakedRank, summoners.peakedLp).as('score'),
+            })
+            .from(summoners),
+    )
     .as('peak_history')
 
 // Stores each player's best peak across all accounts and splits; players.peak_lp is its

@@ -12,14 +12,11 @@ const SHELL_NAV = [
     { label: 'Pentakills', href: '/pentakills' },
 ]
 
-const SHELL_STYLE = '<style>#pb-shell{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:Inter,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}</style>'
+const SHELL_STYLE =
+    '<style>#pb-shell{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:Inter,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}</style>'
 
 export function escapeHtml(value: string): string {
-    return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
+    return value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
 const JSON_LD_ESCAPES: Record<string, string> = {
@@ -29,7 +26,7 @@ const JSON_LD_ESCAPES: Record<string, string> = {
 }
 
 function escapeJsonLd(value: string): string {
-    return value.replace(/[<\u2028\u2029]/g, char => JSON_LD_ESCAPES[char] ?? char)
+    return value.replace(/[<\u2028\u2029]/g, (char) => JSON_LD_ESCAPES[char] ?? char)
 }
 
 function jsonLdTags(nodes: JsonLdNode[] | undefined): string {
@@ -62,11 +59,11 @@ export function injectHead(html: string, m: RouteMeta): string {
         `<meta name="twitter:image" content="${escapeHtml(m.ogImage)}">`,
         m.h1 ? SHELL_STYLE : '',
         jsonLdTags(m.jsonLd),
-    ].filter(Boolean).join('\n    ')
+    ]
+        .filter(Boolean)
+        .join('\n    ')
 
-    return html
-        .replace(/<title>.*?<\/title>/is, '')
-        .replace('</head>', () => `    ${tags}\n</head>`)
+    return html.replace(/<title>.*?<\/title>/is, '').replace('</head>', () => `    ${tags}\n</head>`)
 }
 
 // Rendered inside #root so crawlers and social bots get real text in the first
@@ -75,9 +72,7 @@ export function injectHead(html: string, m: RouteMeta): string {
 export function injectShell(html: string, m: RouteMeta): string {
     if (!m.h1) return html
 
-    const nav = SHELL_NAV
-        .map(item => `<a href="${item.href}">${escapeHtml(item.label)}</a>`)
-        .join('')
+    const nav = SHELL_NAV.map((item) => `<a href="${item.href}">${escapeHtml(item.label)}</a>`).join('')
 
     const shell = [
         '<div id="pb-shell">',
@@ -85,7 +80,9 @@ export function injectShell(html: string, m: RouteMeta): string {
         m.intro ? `<p>${escapeHtml(m.intro)}</p>` : '',
         `<nav aria-label="Prosbase sections">${nav}</nav>`,
         '</div>',
-    ].filter(Boolean).join('')
+    ]
+        .filter(Boolean)
+        .join('')
 
     return html.replace('<div id="root"></div>', () => `<div id="root">${shell}</div>`)
 }
@@ -95,10 +92,12 @@ export function injectShell(html: string, m: RouteMeta): string {
 // backslashes browsers read as slashes) are collapsed first: a Location that
 // starts with `//` is a protocol-relative URL pointing at another host.
 export function canonicalPath(pathname: string): string {
-    return pathname
-        .replace(/[\\/]+/g, '/')
-        .replace(/^\/lol(?=\/|$)/, '')
-        .replace(/\/$/, '') || '/'
+    return (
+        pathname
+            .replace(/[\\/]+/g, '/')
+            .replace(/^\/lol(?=\/|$)/, '')
+            .replace(/\/$/, '') || '/'
+    )
 }
 
 export interface MetaResponse {

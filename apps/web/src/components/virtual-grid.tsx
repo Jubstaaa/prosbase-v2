@@ -46,11 +46,7 @@ const GRID_COMPONENTS: GridComponents<GridLayout> = {
             {children}
         </div>
     ),
-    Item: ({ context, children, ...props }) => (
-        <div {...props}>
-            {children}
-        </div>
-    ),
+    Item: ({ context, children, ...props }) => <div {...props}>{children}</div>,
 }
 
 export function VirtualGrid<T>({ items, columns, estimateRowSize, gap = 12, renderItem, className }: VirtualGridProps<T>) {

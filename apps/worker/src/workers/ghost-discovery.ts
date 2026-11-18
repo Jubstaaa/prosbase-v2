@@ -18,7 +18,10 @@ const REGION_BY_PLATFORM = new Map(SUMMONER_REGIONS.map((region) => [region.regi
 
 export interface GhostDiscoveryDeps {
     db: Database
-    getLeagueEntriesByPuuid: (puuid: string, region: string) => Promise<Pick<RiotLeagueEntry, 'queueType' | 'tier' | 'rank' | 'leaguePoints' | 'wins' | 'losses'>[]>
+    getLeagueEntriesByPuuid: (
+        puuid: string,
+        region: string,
+    ) => Promise<Pick<RiotLeagueEntry, 'queueType' | 'tier' | 'rank' | 'leaguePoints' | 'wins' | 'losses'>[]>
 }
 
 const defaultDeps: GhostDiscoveryDeps = { db: defaultDb, getLeagueEntriesByPuuid: defaultGetLeagueEntries }
@@ -39,12 +42,14 @@ export async function processGhostDiscovery({ db, getLeagueEntriesByPuuid }: Gho
         })
         .from(matchInfo)
         .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
-        .where(and(
-            isNull(matchInfo.summonerId),
-            isNotNull(matchInfo.puuid),
-            isNotNull(matchInfo.gameName),
-            gt(matchInfo.gameStartTime, since),
-        ))
+        .where(
+            and(
+                isNull(matchInfo.summonerId),
+                isNotNull(matchInfo.puuid),
+                isNotNull(matchInfo.gameName),
+                gt(matchInfo.gameStartTime, since),
+            ),
+        )
         .groupBy(matchInfo.puuid)
         .having(sql`count(*) >= ${MIN_APPEARANCES}`)
         .orderBy(sql`count(*) DESC`)
@@ -79,35 +84,40 @@ export async function processGhostDiscovery({ db, getLeagueEntriesByPuuid }: Gho
 
     for (let index = 0; index < fresh.length && rows.length < MAX_PROMOTIONS_PER_CYCLE; index += RIOT_PARALLEL) {
         const chunk = fresh.slice(index, index + RIOT_PARALLEL)
-        const results = await Promise.allSettled(chunk.map(async (candidate) => {
-            const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
-            if (!region) return null
+        const results = await Promise.allSettled(
+            chunk.map(async (candidate) => {
+                const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
+                if (!region) return null
 
-            const entries = await getLeagueEntriesByPuuid(candidate.puuid!, region)
-            const soloQueue = entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
+                const entries = await getLeagueEntriesByPuuid(candidate.puuid!, region)
+                const soloQueue = entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
 
-            // A high-elo account is the whole point of the ghost list, and the tier
-            // filter is what keeps it from silting up with ordinary ladder players.
-            if (!soloQueue || !PROMOTABLE_TIERS.has(soloQueue.tier.toUpperCase())) return null
+                // A high-elo account is the whole point of the ghost list, and the tier
+                // filter is what keeps it from silting up with ordinary ladder players.
+                if (!soloQueue || !PROMOTABLE_TIERS.has(soloQueue.tier.toUpperCase())) return null
 
-            return {
-                id: candidate.puuid!,
-                gameName: candidate.gameName,
-                tagLine: candidate.tagLine,
-                region,
-                rank: `${soloQueue.tier} ${soloQueue.rank}`,
-                leaguePoints: soloQueue.leaguePoints,
-                wins: soloQueue.wins,
-                losses: soloQueue.losses,
-                peakedRank: `${soloQueue.tier} ${soloQueue.rank}`,
-                peakedLp: soloQueue.leaguePoints,
-            } satisfies Row
-        }))
+                return {
+                    id: candidate.puuid!,
+                    gameName: candidate.gameName,
+                    tagLine: candidate.tagLine,
+                    region,
+                    rank: `${soloQueue.tier} ${soloQueue.rank}`,
+                    leaguePoints: soloQueue.leaguePoints,
+                    wins: soloQueue.wins,
+                    losses: soloQueue.losses,
+                    peakedRank: `${soloQueue.tier} ${soloQueue.rank}`,
+                    peakedLp: soloQueue.leaguePoints,
+                } satisfies Row
+            }),
+        )
 
         for (const [resultIndex, result] of results.entries()) {
             if (result.status === 'rejected') {
                 errors++
-                console.error(`[GhostDiscovery] ${chunk[resultIndex]!.gameName}#${chunk[resultIndex]!.tagLine} failed:`, (result.reason as Error).message)
+                console.error(
+                    `[GhostDiscovery] ${chunk[resultIndex]!.gameName}#${chunk[resultIndex]!.tagLine} failed:`,
+                    (result.reason as Error).message,
+                )
                 continue
             }
 
@@ -126,9 +136,16 @@ export async function processGhostDiscovery({ db, getLeagueEntriesByPuuid }: Gho
         await db.insert(summoners).values(rows).onConflictDoNothing()
     }
 
-    console.log(`[GhostDiscovery] ${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier} below Master, ${errors} errors`)
+    console.log(
+        `[GhostDiscovery] ${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier} below Master, ${errors} errors`,
+    )
 }
 
 export function createGhostDiscoveryWorker(connection: ConnectionOptions) {
-    return new Worker('ghost-discovery', () => processGhostDiscovery(), { connection, concurrency: 1, lockDuration: 600000, lockRenewTime: 300000 })
+    return new Worker('ghost-discovery', () => processGhostDiscovery(), {
+        connection,
+        concurrency: 1,
+        lockDuration: 600000,
+        lockRenewTime: 300000,
+    })
 }

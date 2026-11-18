@@ -15,10 +15,20 @@ const liveLookupLimit = ipRateLimit(30, 60_000)
 
 // An empty list here is almost always the scan hitting its deadline rather than a genuinely
 // quiet ladder, and caching it made one slow scan show "no active games" for 30 seconds.
-liveGameRoute.get('/active', adminAuth, cache(30, () => 'live:active-games', 0, (body) => body.trim() !== '[]'), async (c) => {
-    const games = await getActiveProGames()
-    return c.json(games)
-})
+liveGameRoute.get(
+    '/active',
+    adminAuth,
+    cache(
+        30,
+        () => 'live:active-games',
+        0,
+        (body) => body.trim() !== '[]',
+    ),
+    async (c) => {
+        const games = await getActiveProGames()
+        return c.json(games)
+    },
+)
 
 liveGameRoute.get('/status', adminAuth, queryParams(riotIdQuerySchema), async (c) => {
     const { region, gameName, tagLine } = c.req.valid('query')
@@ -58,8 +68,13 @@ liveGameRoute.get('/check', queryParams(riotIdQuerySchema), cache(30, liveCheckK
     }
 })
 
-liveGameRoute.get('/player/:slug', cache(30, (c) => `live:player:${c.req.param('slug')}`), liveLookupLimit, async (c) => {
-    const slug = c.req.param('slug')!
-    const game = await checkPlayerLiveGameBySlug(slug)
-    return c.json(game)
-})
+liveGameRoute.get(
+    '/player/:slug',
+    cache(30, (c) => `live:player:${c.req.param('slug')}`),
+    liveLookupLimit,
+    async (c) => {
+        const slug = c.req.param('slug')!
+        const game = await checkPlayerLiveGameBySlug(slug)
+        return c.json(game)
+    },
+)

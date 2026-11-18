@@ -38,11 +38,7 @@ async function buildUniquePlayerSlug(tx: Transaction, baseName: string, excludeP
         columns: { id: true, slug: true },
     })
 
-    const taken = new Set(
-        existing
-            .filter((row) => row.id !== excludePlayerId)
-            .map((row) => row.slug),
-    )
+    const taken = new Set(existing.filter((row) => row.id !== excludePlayerId).map((row) => row.slug))
 
     if (!taken.has(baseSlug)) return baseSlug
 
@@ -54,22 +50,16 @@ async function buildUniquePlayerSlug(tx: Transaction, baseName: string, excludeP
     return `${baseSlug}-${suffix}`
 }
 
-async function syncPlayerRelations(
-    tx: Transaction,
-    playerId: number,
-    data: Pick<ManualPlayerInput, 'nationalities' | 'socialLinks'>,
-) {
+async function syncPlayerRelations(tx: Transaction, playerId: number, data: Pick<ManualPlayerInput, 'nationalities' | 'socialLinks'>) {
     await tx.delete(playerNationalities).where(eq(playerNationalities.playerId, playerId))
     await tx.delete(playerSocialLinks).where(eq(playerSocialLinks.playerId, playerId))
 
-    const nationalityValues = [...new Set((data.nationalities ?? [])
-        .map((value) => value.trim().toUpperCase())
-        .filter((value) => /^[A-Z]{2}$/.test(value)))]
+    const nationalityValues = [
+        ...new Set((data.nationalities ?? []).map((value) => value.trim().toUpperCase()).filter((value) => /^[A-Z]{2}$/.test(value))),
+    ]
 
     if (nationalityValues.length > 0) {
-        await tx.insert(playerNationalities).values(
-            nationalityValues.map((countryCode) => ({ playerId, countryCode })),
-        )
+        await tx.insert(playerNationalities).values(nationalityValues.map((countryCode) => ({ playerId, countryCode })))
     }
 
     const socialValues = (data.socialLinks ?? [])
@@ -175,23 +165,27 @@ export async function listManualPlayers(filters: PlayerListFilters, { limit, off
             offset,
             orderBy: [desc(players.createdAt)],
         }),
-        db.select({ count: sql<number>`count(*)` }).from(players).where(whereClause),
+        db
+            .select({ count: sql<number>`count(*)` })
+            .from(players)
+            .where(whereClause),
     ])
 
     const playerIds = data.map((player) => player.id)
-    const linkedSummoners = playerIds.length > 0
-        ? await db.query.summoners.findMany({
-            where: inArray(summoners.playerId, playerIds),
-            columns: {
-                id: true,
-                gameName: true,
-                tagLine: true,
-                region: true,
-                playerId: true,
-            },
-            orderBy: [asc(summoners.gameName), asc(summoners.tagLine)],
-        })
-        : []
+    const linkedSummoners =
+        playerIds.length > 0
+            ? await db.query.summoners.findMany({
+                  where: inArray(summoners.playerId, playerIds),
+                  columns: {
+                      id: true,
+                      gameName: true,
+                      tagLine: true,
+                      region: true,
+                      playerId: true,
+                  },
+                  orderBy: [asc(summoners.gameName), asc(summoners.tagLine)],
+              })
+            : []
 
     return {
         data: data.map((player) => ({
@@ -212,27 +206,28 @@ export async function createManualPlayer(input: ManualPlayerInput) {
         const id = Number(nextManualId[0]?.nextId ?? -1)
         const slug = await buildUniquePlayerSlug(tx, input.rosterName)
 
-        const [player] = await tx.insert(players).values({
-            id,
-            source: 'manual',
-            rosterName: input.rosterName,
-            realName: input.realName?.trim() || null,
-            slug,
-            role: input.role?.trim().toUpperCase() || null,
-            teamId: input.teamId ?? null,
-            birthdate: input.birthdate || null,
-            photo: input.photo?.trim() || null,
-            updatedAt: new Date(),
-        }).returning()
+        const [player] = await tx
+            .insert(players)
+            .values({
+                id,
+                source: 'manual',
+                rosterName: input.rosterName,
+                realName: input.realName?.trim() || null,
+                slug,
+                role: input.role?.trim().toUpperCase() || null,
+                teamId: input.teamId ?? null,
+                birthdate: input.birthdate || null,
+                photo: input.photo?.trim() || null,
+                updatedAt: new Date(),
+            })
+            .returning()
         if (!player) throw new Error('Manual player insert returned no row')
 
         await syncPlayerRelations(tx, player.id, input)
 
         const summonerIds = [...new Set((input.summonerIds ?? []).filter(Boolean))]
         if (summonerIds.length > 0) {
-            await tx.update(summoners)
-                .set({ playerId: player.id, updatedAt: new Date() })
-                .where(inArray(summoners.id, summonerIds))
+            await tx.update(summoners).set({ playerId: player.id, updatedAt: new Date() }).where(inArray(summoners.id, summonerIds))
         }
 
         return player
@@ -243,13 +238,14 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 }
 
 export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
-    if (!await findManualPlayer(id)) return null
+    if (!(await findManualPlayer(id))) return null
 
     const updated = await db.transaction(async (tx) => {
         await lockManualPlayers(tx)
         const slug = await buildUniquePlayerSlug(tx, input.rosterName, id)
 
-        const [player] = await tx.update(players)
+        const [player] = await tx
+            .update(players)
             .set({
                 rosterName: input.rosterName,
                 realName: input.realName?.trim() || null,
@@ -272,15 +268,11 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
         const currentSummonerIds = currentlyAssigned.map((summoner) => summoner.id)
 
         if (currentSummonerIds.length > 0) {
-            await tx.update(summoners)
-                .set({ playerId: null, updatedAt: new Date() })
-                .where(inArray(summoners.id, currentSummonerIds))
+            await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(inArray(summoners.id, currentSummonerIds))
         }
 
         if (nextSummonerIds.length > 0) {
-            await tx.update(summoners)
-                .set({ playerId: id, updatedAt: new Date() })
-                .where(inArray(summoners.id, nextSummonerIds))
+            await tx.update(summoners).set({ playerId: id, updatedAt: new Date() }).where(inArray(summoners.id, nextSummonerIds))
         }
 
         await syncPlayerRelations(tx, id, input)
@@ -293,12 +285,10 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
 }
 
 export async function deleteManualPlayer(id: number) {
-    if (!await findManualPlayer(id)) return false
+    if (!(await findManualPlayer(id))) return false
 
     await db.transaction(async (tx) => {
-        await tx.update(summoners)
-            .set({ playerId: null, updatedAt: new Date() })
-            .where(eq(summoners.playerId, id))
+        await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(eq(summoners.playerId, id))
         await tx.delete(players).where(and(eq(players.id, id), eq(players.source, 'manual')))
     })
 
@@ -307,7 +297,8 @@ export async function deleteManualPlayer(id: number) {
 }
 
 export async function setWomenLeague(id: number, womenLeague: boolean) {
-    const [player] = await db.update(players)
+    const [player] = await db
+        .update(players)
         .set({ womenLeague, updatedAt: new Date() })
         .where(eq(players.id, id))
         .returning({ id: players.id, womenLeague: players.womenLeague })
@@ -331,11 +322,10 @@ export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: 
     if (!targetPlayer) return 'target-not-found'
 
     await db.transaction(async (tx) => {
-        await tx.update(summoners)
-            .set({ playerId: targetPlayer.id, updatedAt: new Date() })
-            .where(eq(summoners.playerId, manualPlayer.id))
+        await tx.update(summoners).set({ playerId: targetPlayer.id, updatedAt: new Date() }).where(eq(summoners.playerId, manualPlayer.id))
 
-        await tx.update(playerPentakillVideos)
+        await tx
+            .update(playerPentakillVideos)
             .set({ playerId: targetPlayer.id, updatedAt: new Date() })
             .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
 
@@ -350,8 +340,11 @@ export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: 
             SELECT ${targetPlayer.id}, country_code FROM ${playerNationalities} WHERE player_id = ${manualPlayer.id}
             ON CONFLICT (player_id, country_code) DO NOTHING
         `)
-        await tx.update(players)
-            .set({ womenLeague: sql`coalesce(${players.womenLeague}, (select women_league from ${players} where id = ${manualPlayer.id}))` })
+        await tx
+            .update(players)
+            .set({
+                womenLeague: sql`coalesce(${players.womenLeague}, (select women_league from ${players} where id = ${manualPlayer.id}))`,
+            })
             .where(eq(players.id, targetPlayer.id))
 
         await tx.delete(players).where(eq(players.id, manualPlayer.id))

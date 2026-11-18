@@ -5,7 +5,10 @@ import { gameNameSchema, regionSchema, tagLineSchema } from './riot-schemas.ts'
 const id = z.number().int()
 const requiredText = z.string().trim().min(1)
 const optionalText = z.string().nullish()
-const optionalDate = z.string().nullish().refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Invalid date')
+const optionalDate = z
+    .string()
+    .nullish()
+    .refine((value) => !value || !Number.isNaN(Date.parse(value)), 'Invalid date')
 
 export const loginSchema = z.object({
     password: z.string(),
