@@ -232,17 +232,19 @@ export function DashboardAssignPage() {
                             Unassigned only
                         </button>
 
-                        <select
-                            aria-label="Server"
-                            className={`${dashboardInputClass} md:w-44`}
-                            value={regionFilter}
-                            onChange={(e) => setRegionFilter(e.target.value)}
-                        >
-                            <option value="">All servers</option>
-                            {SUMMONER_REGIONS.map((entry) => (
-                                <option key={entry.code} value={entry.code}>{entry.code} · {entry.name}</option>
-                            ))}
-                        </select>
+                        <AsyncSelect
+                            queryKey="dashboard-summoner-regions"
+                            placeholder="All servers"
+                            value={regionFilter || null}
+                            selectedOptions={regionFilter ? [{ value: regionFilter, label: regionFilter }] : []}
+                            onChange={(value) => setRegionFilter(typeof value === 'string' ? value : '')}
+                            className="md:w-52"
+                            loadOptions={async ({ search }) => ({
+                                data: SUMMONER_REGIONS
+                                    .filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(search.toLowerCase()))
+                                    .map((entry) => ({ value: entry.code, label: entry.code, subtitle: entry.name })),
+                            })}
+                        />
 
                         <a
                             href={adminApi.exportSummonersUrl({ unassigned: showUnassigned || undefined, region: regionFilter || undefined, search: debouncedSearchSummoner || undefined })}

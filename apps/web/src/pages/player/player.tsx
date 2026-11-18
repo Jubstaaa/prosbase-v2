@@ -14,6 +14,7 @@ import { SocialLinks } from '@/components/social-links.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
+import { CopyButton } from '@/components/copy-button.tsx'
 
 type PlayerTab = 'overview' | 'stats' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -105,10 +106,6 @@ function PlayerHero({ player }: { player: any }) {
         ? Math.floor((Date.now() - new Date(player.birthdate).getTime()) / 31557600000)
         : null
 
-    const handleCopy = () => {
-        navigator.clipboard.writeText(`https://prosbase.com/player/${player.slug}`)
-    }
-
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(167,242,5,0.18),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.08),transparent_35%)]" />
@@ -136,13 +133,13 @@ function PlayerHero({ player }: { player: any }) {
                             <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
                                 <RoleIcon role={player.role} className="w-4 h-4 lg:w-5 lg:h-5" />
                             </div>
-                            <button
-                                onClick={handleCopy}
+                            <CopyButton
+                                value={`https://prosbase.com/player/${player.slug}`}
+                                tooltip="Copy player link"
                                 className="flex items-center justify-center w-9 h-9 rounded-xl bg-white/5 border border-white/10 hover:bg-white/10 transition-colors"
-                                title="Copy player link"
                             >
                                 <Clipboard className="w-4 h-4" />
-                            </button>
+                            </CopyButton>
                         </div>
 
                         {player.realName && (
