@@ -96,6 +96,8 @@ export const matchInfo = pgTable('summoners_match_info', {
     index('match_info_game_start_idx').on(table.gameStartTime),
     index('match_info_champ_start_idx').on(table.championId, table.gameStartTime),
     index('match_info_patch_start_idx').on(table.patch, table.gameStartTime),
+    // Pentakills are ~0.1% of rows; per-patch counts read only them (8.1s -> 0.3s on prod).
+    index('match_info_penta_patch_idx').on(table.patch, table.gameStartTime).where(sql`penta_kills >= 1`),
     index('match_info_champ_patch_start_idx').on(table.championId, table.patch, table.gameStartTime),
     // Ghost discovery groups unstored participants by puuid over a rolling window. Without
     // this the scan measured 2.3s and tipped into JIT, and it only grows with the table.

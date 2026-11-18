@@ -11,6 +11,7 @@ import { summoners, players, teams, matchInfo, playerPentakillVideos, playerNati
 import { eq, isNull, like, desc, sql, and, or, gte, asc, ne, inArray, exists, not } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { parseRiotId, playerMatches, playerRelevance } from '../services/search.service.ts'
+import { getLatestPatch } from '../services/probuilds.service.ts'
 import { findSummonerIds, playerFilter, summonerFilter } from '../lib/search-filters.ts'
 import { xlsxResponse } from '../lib/xlsx.ts'
 
@@ -782,7 +783,10 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
     const search = c.req.query('search')
 
     try {
+        // Only the current patch is reviewed; older pentakills are never shown here.
+        const patch = await getLatestPatch()
         const conditions = [gte(matchInfo.pentaKills, 1)]
+        if (patch) conditions.push(eq(matchInfo.patch, patch))
         if (search) {
             conditions.push(inArray(matchInfo.summonerId, await findSummonerIds(search)))
         }
@@ -822,6 +826,7 @@ adminRoute.get('/pentakills', adminAuth, async (c) => {
 
         return c.json({
             data: rows,
+            patch,
             pagination: {
                 page,
                 limit,
