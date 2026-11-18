@@ -85,6 +85,38 @@ function normalizeWikiKey(value: string | null | undefined): string {
         .replace(/\s+/g, ' ')
 }
 
+const NAME_FIELDS = ['ID', 'Player', '_pageName', 'OverviewPage'] as const
+
+// CargoExport turns numeric-looking values into JSON numbers, so the page "0909" arrives
+// as 909. The cargoquery API returns strings; re-read the names of just those rows there.
+async function restoreNumericNames(rows: any[]): Promise<void> {
+    const affected = rows.filter((row) => NAME_FIELDS.some((field) => typeof row[field] === 'number'))
+    for (let index = 0; index < affected.length; index += 50) {
+        const batch = affected.slice(index, index + 50)
+        const params = new URLSearchParams({
+            action: 'cargoquery',
+            format: 'json',
+            tables: 'Players',
+            fields: 'Players._pageID=id,Players.ID=ID,Players.Player=Player,Players._pageName=page,Players.OverviewPage=overview',
+            where: `Players._pageID IN (${batch.map((row) => Number(row._pageID)).join(',')})`,
+            limit: '500',
+        })
+        await sleep(REQUEST_DELAY)
+        const res = await fetch(`${WIKI_BASE}/api.php?${params}`, { headers: { 'User-Agent': USER_AGENT } })
+        if (!res.ok) continue
+        const data = await res.json() as { cargoquery?: { title: Record<string, string> }[] }
+        const byId = new Map((data.cargoquery ?? []).map(({ title }) => [Number(title.id), title]))
+        for (const row of batch) {
+            const title = byId.get(Number(row._pageID))
+            if (!title) continue
+            row.ID = title.ID || row.ID
+            row.Player = title.Player || row.Player
+            row._pageName = title.page || row._pageName
+            row.OverviewPage = title.overview || row.OverviewPage
+        }
+    }
+}
+
 function playerBaseSlug(row: any): string {
     return slugify(normalizeWikiKey(row.ID) || normalizeWikiKey(row.Player) || normalizeWikiKey(row.OverviewPage) || row._pageID)
 }
@@ -611,6 +643,7 @@ export async function runPlayerSync() {
         '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     )
     console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
+    await restoreNumericNames(playerRows)
     const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
     const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
@@ -875,6 +908,7 @@ export async function runEsportsSync() {
             '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
         )
         console.log(`[Sync] Processing ${playerRows.length} players...`)
+        await restoreNumericNames(playerRows)
         const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
         const playerHandleCounts = buildPlayerHandleCounts(playerRows)
 
