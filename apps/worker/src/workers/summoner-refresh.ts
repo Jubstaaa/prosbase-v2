@@ -2,8 +2,8 @@ import { Worker } from 'bullmq'
 import { db, summoners, summonerNameChangeLogs } from '@prosbase/db'
 import { desc, inArray, sql } from 'drizzle-orm'
 import { redis } from '../redis.ts'
-import { getAccountByPuuid, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
-import type { RiotLeagueEntry, RiotSummonerResponse } from '@prosbase/types'
+import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
+import type { RiotLeagueEntry } from '@prosbase/types'
 
 const RANK_BATCH_SIZE = 600
 const IDENTITY_BATCH_SIZE = 60
@@ -11,26 +11,6 @@ const RIOT_PARALLEL = 30
 const UPSERT_CHUNK = 200
 const IDENTITY_MIN_AGE_MS = 3 * 60 * 60 * 1000
 const IDENTITY_MAX_AGE_MS = 6 * 60 * 60 * 1000
-
-const REGION_FALLBACKS: Record<string, string[]> = {
-    EUW: ['EUW', 'EUNE', 'TR', 'RU', 'ME'],
-    EUNE: ['EUNE', 'EUW', 'TR', 'RU', 'ME'],
-    TR: ['TR', 'EUW', 'EUNE', 'RU', 'ME'],
-    RU: ['RU', 'EUW', 'EUNE', 'TR', 'ME'],
-    ME: ['ME', 'TR', 'EUW', 'EUNE', 'RU'],
-    KR: ['KR', 'JP'],
-    JP: ['JP', 'KR'],
-    NA: ['NA', 'BR', 'LAN', 'LAS', 'OCE'],
-    BR: ['BR', 'NA', 'LAN', 'LAS', 'OCE'],
-    LAN: ['LAN', 'LAS', 'NA', 'BR', 'OCE'],
-    LAS: ['LAS', 'LAN', 'NA', 'BR', 'OCE'],
-    OCE: ['OCE', 'NA', 'BR', 'LAN', 'LAS'],
-    SG: ['SG', 'PH', 'TH', 'TW', 'VN'],
-    PH: ['PH', 'SG', 'TH', 'TW', 'VN'],
-    TH: ['TH', 'SG', 'PH', 'TW', 'VN'],
-    TW: ['TW', 'SG', 'PH', 'TH', 'VN'],
-    VN: ['VN', 'TW', 'SG', 'PH', 'TH'],
-}
 
 const TIER_SCORES: Record<string, number> = {
     UNRANKED: 0,
@@ -88,11 +68,6 @@ function is404Error(error: unknown) {
     return error.message.includes('404')
 }
 
-function getCandidateRegions(region: string) {
-    const normalized = region.toUpperCase()
-    return REGION_FALLBACKS[normalized] ?? [normalized]
-}
-
 function findSoloQueue(entries: RiotLeagueEntry[]) {
     return entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
 }
@@ -108,24 +83,6 @@ function identityMaxAge(puuid: string) {
     }
 
     return IDENTITY_MIN_AGE_MS + (hash % (IDENTITY_MAX_AGE_MS - IDENTITY_MIN_AGE_MS))
-}
-
-// summoner-v4 is the only endpoint that 404s for a puuid that is not on the platform.
-// league-v4 answers 200 with an empty array instead, so it cannot detect a stale region.
-async function resolveRegion(puuid: string, storedRegion: string) {
-    let lastError: unknown = null
-
-    for (const candidateRegion of getCandidateRegions(storedRegion)) {
-        try {
-            const riotSummoner = await getSummonerByPuuid(puuid, candidateRegion)
-            return { region: candidateRegion, riotSummoner }
-        } catch (error) {
-            lastError = error
-            if (!is404Error(error)) throw error
-        }
-    }
-
-    throw lastError instanceof Error ? lastError : new Error('Unable to resolve summoner region')
 }
 
 function upsertSummoners(rows: typeof summoners.$inferInsert[]) {
@@ -199,16 +156,15 @@ export const summonerRefreshWorker = new Worker(
             let region = summonerRow.region
             let entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
             let soloQueue = findSoloQueue(entries)
-            let riotSummoner: RiotSummonerResponse | null = null
 
-            // An empty result is ambiguous: genuinely unranked, or the stored region moved.
-            // Confirm with summoner-v4 before writing a null rank over real data.
-            if (!soloQueue) {
-                const resolved = await resolveRegion(summonerRow.id, region)
-                riotSummoner = resolved.riotSummoner
+            // An account that had a rank and now has none on its stored platform has
+            // either dropped out of ranked or transferred. summoner-v4 still answers on
+            // the old platform after a transfer, so ask account-v1 where it plays now.
+            if (!soloQueue && summonerRow.rank) {
+                const activeRegion = await getActiveRegion(summonerRow.id, region)
 
-                if (resolved.region !== region) {
-                    region = resolved.region
+                if (activeRegion && activeRegion !== region) {
+                    region = activeRegion
                     entries = await getLeagueEntriesByPuuid(summonerRow.id, region)
                     soloQueue = findSoloQueue(entries)
                 }
@@ -219,7 +175,7 @@ export const summonerRefreshWorker = new Worker(
             if (needsIdentity) {
                 const [account, summoner] = await Promise.all([
                     getAccountByPuuid(summonerRow.id, region),
-                    riotSummoner ? Promise.resolve(riotSummoner) : getSummonerByPuuid(summonerRow.id, region),
+                    getSummonerByPuuid(summonerRow.id, region),
                 ])
 
                 identity = {
