@@ -43,14 +43,12 @@ export class TwitchStreamBot {
     }
 
     async connect(oauthToken: string, channel: string) {
-        if (this.client) {
-            await this.client.disconnect().catch(() => {})
-        }
+        await this.disconnect()
 
         const token = oauthToken.startsWith('oauth:') ? oauthToken : `oauth:${oauthToken}`
         const ch = channel.startsWith('#') ? channel : `#${channel}`
 
-        this.client = new tmi.Client({
+        const client = new tmi.Client({
             options: { debug: false },
             identity: {
                 username: 'prosbase',
@@ -58,30 +56,56 @@ export class TwitchStreamBot {
             },
             channels: [ch],
         })
+        this.client = client
 
-        this.client.on('message', (_ch, tags, message, self) => {
+        client.on('message', (_ch, tags, message, self) => {
             if (self) return
             this.handleMessage(tags, message)
         })
 
-        this.client.on('connected', (addr, port) => {
+        client.on('connected', (addr, port) => {
             this.handler({ type: 'connected', channel: ch })
             this.handler({ type: 'log', message: `Connected to ${addr}:${port}` })
         })
 
-        this.client.on('disconnected', (reason) => {
+        client.on('disconnected', (reason) => {
             this.handler({ type: 'disconnected', reason: reason || 'unknown' })
         })
 
-        await this.client.connect()
+        try {
+            await client.connect()
+        } catch (err) {
+            await this.disconnect()
+            throw err
+        }
     }
 
     async disconnect() {
         this.stopPollTimer()
-        if (this.client) {
-            await this.client.disconnect().catch(() => {})
-            this.client = null
+
+        const client = this.client
+        this.client = null
+        if (!client) return
+
+        const reportFailure = (err: unknown) => {
+            this.handler({ type: 'log', message: `Twitch disconnect failed: ${err}` })
         }
+
+        // tmi.js exposes no way to turn reconnecting off after construction, and keeps no
+        // handle to a reconnect it has already scheduled. Clearing its flag stops new
+        // attempts; the listener below closes the one that may still fire.
+        ;(client as unknown as { reconnect: boolean }).reconnect = false
+
+        if (client.readyState() !== 'CLOSED') {
+            await client.disconnect().catch(reportFailure)
+        }
+
+        client.removeAllListeners('message')
+        client.removeAllListeners('connected')
+        client.removeAllListeners('disconnected')
+        client.on('connecting', () => {
+            client.disconnect().catch(reportFailure)
+        })
     }
 
     async say(message: string) {
@@ -133,7 +157,8 @@ export class TwitchStreamBot {
         this.poll.timeLeft = 0
         this.poll.winner = winner.index
 
-        this.say(`Winner !: Match ${winner.index}`)
+        // say() swallows its own send failures; the result must not wait on chat.
+        void this.say(`Winner !: Match ${winner.index}`)
 
         this.handler({ type: 'poll-ended', poll: { ...this.poll } })
         this.handler({ type: 'log', message: `Poll ended — winner: Match ${winner.index} (${maxVotes} votes)` })

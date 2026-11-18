@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { SITE_URL } from '@prosbase/ui'
 import { TwitchStreamBot } from './lib/twitch-bot.ts'
@@ -6,10 +6,13 @@ import { Login } from './components/login.tsx'
 import { Settings } from './components/settings.tsx'
 import { Dashboard } from './components/dashboard.tsx'
 
+import { EMPTY_CONFIG, isAuthError } from './lib/tauri.ts'
+
 import type { AppConfig } from './lib/tauri.ts'
 import type { PollState, PollOption, BotEvent } from './lib/twitch-bot.ts'
 
 type View = 'dashboard' | 'settings'
+type ScanForGames = (cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => Promise<void>
 
 export function App() {
     const [config, setConfig] = useState<AppConfig | null>(null)
@@ -26,9 +29,20 @@ export function App() {
     const gameMonitorRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const scoreboardCycleRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const postGameTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const pollResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
     const currentGameOptionRef = useRef<PollOption | null>(null)
     const activeGamesRef = useRef<any[]>([])
+    // Timers and in-flight calls outlive the render that started them, so they read the
+    // config from here instead of from the snapshot they closed over.
+    const configRef = useRef<AppConfig | null>(null)
+    // Scanning and the game monitor start each other, so the monitor reaches the scan
+    // through a ref instead of naming a callback that is declared after it.
+    const scanForGamesRef = useRef<ScanForGames | null>(null)
+
+    useLayoutEffect(() => {
+        configRef.current = config
+    }, [config])
 
     const addLog = useCallback((msg: string) => {
         const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
@@ -44,8 +58,11 @@ export function App() {
         invoke<AppConfig>('get_config').then((cfg) => {
             setConfig(cfg)
             if (cfg.auth_token) setToken(cfg.auth_token)
+        }).catch((err) => {
+            addLog(`Config load failed: ${err}`)
+            setConfig(EMPTY_CONFIG)
         })
-    }, [])
+    }, [addLog])
 
     const handleLogin = useCallback(async (password: string) => {
         if (!config) return
@@ -57,7 +74,7 @@ export function App() {
             setConfig(updatedConfig)
             addLog('Authenticated')
         } catch (err: any) {
-            throw new Error(err.message || err)
+            throw new Error(err.message || err, { cause: err })
         }
     }, [config, addLog])
 
@@ -112,11 +129,57 @@ export function App() {
         }
     }, [])
 
+    const stopTimers = useCallback(() => {
+        stopGameMonitor()
+        if (scanIntervalRef.current) {
+            clearInterval(scanIntervalRef.current)
+            scanIntervalRef.current = null
+        }
+        if (pollResetTimerRef.current) {
+            clearTimeout(pollResetTimerRef.current)
+            pollResetTimerRef.current = null
+        }
+    }, [stopGameMonitor])
+
+    // A run is identified by its bot: Start creates one and teardown drops it, so anything
+    // still awaiting can tell that it was cancelled by comparing against botRef.
+    const teardown = useCallback(async () => {
+        const bot = botRef.current
+        botRef.current = null
+
+        setRunning(false)
+        setConnected(false)
+        stopTimers()
+        lastSpectatedRef.current = null
+        currentGameOptionRef.current = null
+        setCurrentGame(null)
+        setPoll(null)
+        syncOverlay({ mode: 'idle' })
+
+        await bot?.disconnect()
+    }, [stopTimers, syncOverlay])
+
+    const handleAuthExpired = useCallback(async () => {
+        addLog('Auth expired')
+        setStatus('Idle')
+        setToken(null)
+
+        const latest = configRef.current
+        if (latest) {
+            const cleared = { ...latest, auth_token: '' }
+            setConfig(cleared)
+            invoke('save_config', { config: cleared }).catch((err) => addLog(`Config save failed: ${err}`))
+        }
+
+        await teardown()
+    }, [addLog, teardown])
+
     const startGameMonitor = useCallback((option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         stopGameMonitor()
         currentGameOptionRef.current = option
 
-        const monitor = setInterval(async () => {
+        let statusCheckFailing = false
+        const checkStatus = async (monitor: ReturnType<typeof setInterval>) => {
             try {
                 const status = await invoke<{ active: boolean; gameLength: number | null }>('check_game_status', {
                     token: authToken,
@@ -145,22 +208,47 @@ export function App() {
                         lastSpectatedRef.current = null
 
                         bot.resetPoll()
-                        scanForGames(cfg, authToken, bot)
+                        scanForGamesRef.current?.(cfg, authToken, bot)
+                            .catch((err) => addLog(`Scan failed: ${err}`))
                     }, 180000)
                 }
-            } catch {
+                statusCheckFailing = false
+            } catch (err) {
+                if (gameMonitorRef.current !== monitor) return
+
+                if (isAuthError(err)) {
+                    await handleAuthExpired()
+                    return
+                }
+
                 // A failed status check says nothing about the game; keep spectating.
+                if (!statusCheckFailing) addLog(`Game status check failed, still spectating: ${err}`)
+                statusCheckFailing = true
             }
+        }
+        const monitor = setInterval(() => {
+            checkStatus(monitor).catch((err) => addLog(`Game status check failed: ${err}`))
         }, 30000)
         gameMonitorRef.current = monitor
 
+        // Both loops repeat for the whole game, so a failure is logged when it starts
+        // rather than on every tick.
+        let lastToggleError: string | null = null
         scoreboardCycleRef.current = setInterval(() => {
-            invoke('toggle_scoreboard').catch(() => {})
+            invoke('toggle_scoreboard')
+                .then(() => {
+                    lastToggleError = null
+                })
+                .catch((err) => {
+                    const message = String(err)
+                    if (message !== lastToggleError) addLog(`Scoreboard toggle skipped: ${message}`)
+                    lastToggleError = message
+                })
         }, 15000)
 
         addLog('Game monitor started (checking every 30s)')
         addLog('Scoreboard auto-toggle started (X every 15s)')
-    }, [stopGameMonitor, addLog, syncOverlay])
+    }, [stopGameMonitor, addLog, syncOverlay, handleAuthExpired])
 
     const spectateGame = useCallback(async (option: PollOption, cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => {
         const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
@@ -176,6 +264,7 @@ export function App() {
                 gameName: option.gameName,
                 tagLine: option.tagLine,
             })
+            if (botRef.current !== bot) return
 
             if (!game?.gameId || !game?.observers?.encryptionKey || !game?.platformId) {
                 addLog('Game not found or ended')
@@ -189,6 +278,7 @@ export function App() {
             // sleep is gone — it was too short and let the next launch start on top of a
             // process that was still shutting down.
             await invoke('kill_league').catch((err) => addLog(`Kill warning: ${err}`))
+            if (botRef.current !== bot) return
 
             addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
             const result = await invoke<string>('launch_spectator', {
@@ -196,6 +286,7 @@ export function App() {
                 encryptionKey: game.observers.encryptionKey,
                 gameId: game.gameId,
             })
+            if (botRef.current !== bot) return
 
             const allProPlayers = (game.participants || [])
                 .filter((p: any) => p.player)
@@ -230,11 +321,14 @@ export function App() {
                     .catch((err: any) => addLog(`Title update failed: ${err}`))
             }
 
-            if (allSlugs.length > 0 && botRef.current) {
+            if (allSlugs.length > 0) {
                 const links = allSlugs.map((s: string) => `${SITE_URL}/player/${s}`).join(', ')
-                botRef.current.say(`Watch The Legends: ${links}`)
+                // say() swallows its own send failures, and awaiting it would hold up the
+                // poll reset that follows this call.
+                void bot.say(`Watch The Legends: ${links}`)
             }
         } catch (err: any) {
+            if (botRef.current !== bot) return
             addLog(`Spectate failed: ${err.message || err}`)
             setStatus('Spectate failed')
             lastSpectatedRef.current = null
@@ -248,6 +342,7 @@ export function App() {
 
         try {
             const games = await invoke<any[]>('fetch_active_games', { token: authToken })
+            if (botRef.current !== bot) return
 
             if (games.length === 0) {
                 setStatus('No active pro games found')
@@ -285,31 +380,19 @@ export function App() {
             addLog(`Starting poll with ${options.length} games`)
             bot.startPoll(options, 45)
         } catch (err: any) {
-            const errStr = typeof err === 'string' ? err : err.message || ''
-            if (errStr.includes('401') || errStr.includes('Unauthorized')) {
-                addLog('Auth expired')
-                setRunning(false)
-                setConnected(false)
-                stopGameMonitor()
-                if (scanIntervalRef.current) {
-                    clearInterval(scanIntervalRef.current)
-                    scanIntervalRef.current = null
-                }
-                if (botRef.current) {
-                    botRef.current.disconnect()
-                    botRef.current = null
-                }
-                setToken(null)
-                if (config) {
-                    const cleared = { ...config, auth_token: '' }
-                    invoke('save_config', { config: cleared })
-                    setConfig(cleared)
-                }
+            if (botRef.current !== bot) return
+
+            if (isAuthError(err)) {
+                await handleAuthExpired()
                 return
             }
-            addLog(`Scan failed: ${errStr}`)
+            addLog(`Scan failed: ${typeof err === 'string' ? err : err.message || ''}`)
         }
-    }, [addLog, spectateGame, stopGameMonitor])
+    }, [addLog, spectateGame, handleAuthExpired])
+
+    useLayoutEffect(() => {
+        scanForGamesRef.current = scanForGames
+    }, [scanForGames])
 
     const handleStart = useCallback(async () => {
         if (!config || !token) return
@@ -327,13 +410,17 @@ export function App() {
 
         const bot = new TwitchStreamBot((event) => {
             handleBotEvent(event)
-            if (event.type !== 'poll-ended') return
+            if (event.type !== 'poll-ended' || botRef.current !== bot) return
 
             const winner = event.poll.options.find((o) => o.index === event.poll.winner)
             if (winner) {
                 spectateGame(winner, config, token, bot).then(() => {
-                    setTimeout(() => bot.resetPoll(), 10000)
-                })
+                    if (botRef.current !== bot) return
+                    pollResetTimerRef.current = setTimeout(() => {
+                        pollResetTimerRef.current = null
+                        bot.resetPoll()
+                    }, 10000)
+                }).catch((err) => addLog(`Spectate failed: ${err}`))
             }
         })
         botRef.current = bot
@@ -341,50 +428,36 @@ export function App() {
         try {
             await bot.connect(config.twitch_oauth, config.twitch_channel)
         } catch (err: any) {
+            if (botRef.current !== bot) return
+            botRef.current = null
             addLog(`Twitch connection failed: ${err.message || err}`)
             setStatus('Connection failed')
             setRunning(false)
             return
         }
+        if (botRef.current !== bot) return
 
-        scanForGames(config, token, bot)
+        scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${err}`))
         scanIntervalRef.current = setInterval(() => {
             if (bot.getPoll().status === 'idle' && !currentGameOptionRef.current) {
-                scanForGames(config, token, bot)
+                scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${err}`))
             }
         }, 60000)
     }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog])
 
     const handleStop = useCallback(async () => {
-        setRunning(false)
-        setConnected(false)
-        stopGameMonitor()
-        if (scanIntervalRef.current) {
-            clearInterval(scanIntervalRef.current)
-            scanIntervalRef.current = null
-        }
-        if (botRef.current) {
-            await botRef.current.disconnect()
-            botRef.current = null
-        }
+        await teardown()
         setStatus('Stopped')
-        setCurrentGame(null)
-        setPoll(null)
-        lastSpectatedRef.current = null
-        syncOverlay({ mode: 'idle' })
-        currentGameOptionRef.current = null
         addLog('Stream manager stopped')
-    }, [addLog, stopGameMonitor, syncOverlay])
+    }, [addLog, teardown])
 
     useEffect(() => {
         return () => {
-            if (scanIntervalRef.current) clearInterval(scanIntervalRef.current)
-            if (gameMonitorRef.current) clearInterval(gameMonitorRef.current)
-            if (scoreboardCycleRef.current) clearInterval(scoreboardCycleRef.current)
-            if (postGameTimerRef.current) clearTimeout(postGameTimerRef.current)
-            botRef.current?.disconnect()
+            stopTimers()
+            // Nothing is left to report to on unmount; disconnect() catches its own failures.
+            void botRef.current?.disconnect()
         }
-    }, [])
+    }, [stopTimers])
 
     if (!config) {
         return (

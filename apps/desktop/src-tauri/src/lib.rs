@@ -19,22 +19,12 @@ struct Http(reqwest::Client);
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 #[serde(default)]
+#[derive(Default)]
 pub struct AppConfig {
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
     pub auth_token: String,
-}
-
-impl Default for AppConfig {
-    fn default() -> Self {
-        Self {
-            twitch_channel: String::new(),
-            twitch_oauth: String::new(),
-            twitch_client_id: String::new(),
-            auth_token: String::new(),
-        }
-    }
 }
 
 #[cfg(target_os = "windows")]
@@ -55,17 +45,20 @@ fn detect_lol_game_dir() -> String {
     paths[0].to_string()
 }
 
-fn config_path(app: &tauri::AppHandle) -> PathBuf {
-    let dir = app.path().app_data_dir().expect("no app data dir");
+fn config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
+    let dir = app
+        .path()
+        .app_data_dir()
+        .map_err(|e| format!("No app data directory: {}", e))?;
     fs::create_dir_all(&dir).ok();
-    dir.join("config.json")
+    Ok(dir.join("config.json"))
 }
 
 #[tauri::command]
-fn get_config(app: tauri::AppHandle) -> AppConfig {
-    let path = config_path(&app);
+fn get_config(app: tauri::AppHandle) -> Result<AppConfig, String> {
+    let path = config_path(&app)?;
     if !path.exists() {
-        return AppConfig::default();
+        return Ok(AppConfig::default());
     }
 
     let parsed = fs::read_to_string(&path)
@@ -74,15 +67,15 @@ fn get_config(app: tauri::AppHandle) -> AppConfig {
 
     // The next save overwrites config.json, so keep a copy of a file we could not read
     // instead of losing the credentials in it.
-    parsed.unwrap_or_else(|| {
+    Ok(parsed.unwrap_or_else(|| {
         fs::copy(&path, path.with_file_name("config.invalid.json")).ok();
         AppConfig::default()
-    })
+    }))
 }
 
 #[tauri::command]
 fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<(), String> {
-    let path = config_path(&app);
+    let path = config_path(&app)?;
     let data = serde_json::to_string_pretty(&config).map_err(|e| e.to_string())?;
     fs::write(&path, data).map_err(|e| e.to_string())?;
     Ok(())
@@ -114,7 +107,11 @@ async fn fetch_live_game(
     let res = http
         .0
         .get(format!("{}/api/live/check", API_URL))
-        .query(&[("region", &region), ("gameName", &game_name), ("tagLine", &tag_line)])
+        .query(&[
+            ("region", &region),
+            ("gameName", &game_name),
+            ("tagLine", &tag_line),
+        ])
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -123,6 +120,12 @@ async fn fetch_live_game(
     }
     let game: LiveGameData = res.json().await.map_err(|e| e.to_string())?;
     Ok(Some(game))
+}
+
+// Cut by characters: a byte offset can land inside a multi-byte character, and slicing
+// there panics.
+fn preview(body: &str) -> String {
+    body.chars().take(200).collect()
 }
 
 #[tauri::command]
@@ -148,12 +151,25 @@ async fn update_twitch_title(
         .await
         .map_err(|e| e.to_string())?;
 
+    let user_status = user_res.status();
     let user_body = user_res.text().await.map_err(|e| e.to_string())?;
-    let user_data: serde_json::Value = serde_json::from_str(&user_body)
-        .map_err(|e| format!("Failed to parse user response: {} body: {}", e, &user_body[..200.min(user_body.len())]))?;
+    if !user_status.is_success() {
+        return Err(format!(
+            "Twitch user lookup failed: {} {}",
+            user_status,
+            preview(&user_body)
+        ));
+    }
+    let user_data: serde_json::Value = serde_json::from_str(&user_body).map_err(|e| {
+        format!(
+            "Failed to parse user response: {} body: {}",
+            e,
+            preview(&user_body)
+        )
+    })?;
     let broadcaster_id = user_data["data"][0]["id"]
         .as_str()
-        .ok_or(format!("Could not get broadcaster ID from: {}", &user_body[..200.min(user_body.len())]))?
+        .ok_or_else(|| format!("Could not get broadcaster ID from: {}", preview(&user_body)))?
         .to_string();
 
     let res = client
@@ -202,13 +218,17 @@ fn launch_spectator(
 
     let spectator_arg = format!(
         "spectator {}:8080 {} {} {}",
-        spectator_host, encryption_key, game_id, platform_id.to_uppercase()
+        spectator_host,
+        encryption_key,
+        game_id,
+        platform_id.to_uppercase()
     );
 
     // macOS: run from Game directory with riot_launched env, UseRads and GameBaseDir
     #[cfg(target_os = "macos")]
     {
-        let game_dir = std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game");
+        let game_dir =
+            std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game");
 
         let result = Command::new("./LeagueofLegends.app/Contents/MacOS/LeagueofLegends")
             .arg(&spectator_arg)
@@ -242,8 +262,14 @@ fn launch_spectator(
             .spawn();
 
         match result {
-            Ok(_) => Ok(format!("Launched: exe={} dir={} arg={}", exe_path, game_dir, spectator_arg)),
-            Err(e) => Err(format!("Failed: exe={} dir={} err={}", exe_path, game_dir, e)),
+            Ok(_) => Ok(format!(
+                "Launched: exe={} dir={} arg={}",
+                exe_path, game_dir, spectator_arg
+            )),
+            Err(e) => Err(format!(
+                "Failed: exe={} dir={} err={}",
+                exe_path, game_dir, e
+            )),
         }
     }
 
@@ -251,6 +277,26 @@ fn launch_spectator(
     {
         Err("Unsupported OS".to_string())
     }
+}
+
+fn login_error(status: reqwest::StatusCode) -> String {
+    match status {
+        reqwest::StatusCode::UNAUTHORIZED => "Invalid password".to_string(),
+        reqwest::StatusCode::TOO_MANY_REQUESTS => {
+            "Too many login attempts. Try again later.".to_string()
+        }
+        _ => format!("Login failed: {}", status),
+    }
+}
+
+fn cookie_value<'a>(
+    set_cookie_headers: impl IntoIterator<Item = &'a str>,
+    name: &str,
+) -> Option<&'a str> {
+    set_cookie_headers.into_iter().find_map(|header| {
+        let (cookie_name, value) = header.split(';').next()?.split_once('=')?;
+        (cookie_name.trim() == name).then_some(value.trim())
+    })
 }
 
 #[tauri::command]
@@ -264,22 +310,23 @@ async fn admin_login(http: tauri::State<'_, Http>, password: String) -> Result<S
         .map_err(|e| e.to_string())?;
 
     if !res.status().is_success() {
-        return Err("Invalid password".to_string());
+        return Err(login_error(res.status()));
     }
 
-    let cookies = res
+    let set_cookie_headers = res
         .headers()
         .get_all("set-cookie")
         .iter()
-        .filter_map(|v| v.to_str().ok())
-        .collect::<Vec<_>>()
-        .join("; ");
+        .filter_map(|v| v.to_str().ok());
 
-    let token = cookies
-        .split("admin_token=")
-        .nth(1)
-        .and_then(|s| s.split(';').next())
-        .map(|s| s.replace("%3D", "=").replace("%2B", "+").replace("%2F", "/"))
+    // The token is base64, a dot and a hex signature, so these three are the only
+    // characters the API percent-encodes in the cookie value.
+    let token = cookie_value(set_cookie_headers, "admin_token")
+        .map(|s| {
+            s.replace("%3D", "=")
+                .replace("%2B", "+")
+                .replace("%2F", "/")
+        })
         .unwrap_or_default();
 
     if token.is_empty() {
@@ -307,7 +354,11 @@ async fn check_game_status(
     let res = http
         .0
         .get(format!("{}/api/live/status", API_URL))
-        .query(&[("region", &region), ("gameName", &game_name), ("tagLine", &tag_line)])
+        .query(&[
+            ("region", &region),
+            ("gameName", &game_name),
+            ("tagLine", &tag_line),
+        ])
         .header("Authorization", format!("Bearer {}", token))
         .send()
         .await
@@ -405,20 +456,26 @@ fn kill_league_and_wait() -> Result<(), String> {
 fn league_is_running() -> bool {
     #[cfg(target_os = "windows")]
     {
-        return Command::new("cmd")
-            .args(["/C", "tasklist", "/FI", "IMAGENAME eq League of Legends.exe", "/NH"])
+        Command::new("cmd")
+            .args([
+                "/C",
+                "tasklist",
+                "/FI",
+                "IMAGENAME eq League of Legends.exe",
+                "/NH",
+            ])
             .output()
             .map(|out| String::from_utf8_lossy(&out.stdout).contains("League of Legends.exe"))
-            .unwrap_or(false);
+            .unwrap_or(false)
     }
 
     #[cfg(target_os = "macos")]
     {
-        return Command::new("pgrep")
+        Command::new("pgrep")
             .args(["-f", MACOS_LEAGUE_PROCESS])
             .output()
             .map(|out| !out.stdout.is_empty())
-            .unwrap_or(false);
+            .unwrap_or(false)
     }
 
     #[cfg(not(any(target_os = "windows", target_os = "macos")))]
@@ -435,36 +492,64 @@ fn league_is_frontmost() -> bool {
     Command::new("lsappinfo")
         .args(["info", "-only", "name", &asn])
         .output()
-        .map(|out| String::from_utf8_lossy(&out.stdout).to_lowercase().contains("league"))
+        .map(|out| {
+            String::from_utf8_lossy(&out.stdout)
+                .to_lowercase()
+                .contains("league")
+        })
         .unwrap_or(false)
 }
 
+// The synthetic key press goes to whichever window has focus, so it may only be sent
+// once League is confirmed to be that window.
+fn send_key_if_focused(
+    league_has_focus: impl FnOnce() -> bool,
+    send_key: impl FnOnce() -> Result<(), String>,
+) -> Result<(), String> {
+    if !league_has_focus() {
+        return Err("League is not the foreground window".to_string());
+    }
+    send_key()
+}
+
 // Sends the "X" key to the League spectator client to cycle the scoreboard
-// between item view and gold view. The key goes to whichever window has focus, so
-// it is only sent once League is confirmed to be that window.
+// between item view and gold view.
 #[tauri::command]
-fn toggle_scoreboard() -> Result<(), String> {
-    #[cfg(target_os = "windows")]
-    {
-        use windows::core::w;
-        use windows::Win32::UI::Input::KeyboardAndMouse::{
-            SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-            KEYEVENTF_KEYUP, KEYEVENTF_SCANCODE, VIRTUAL_KEY,
-        };
-        use windows::Win32::UI::WindowsAndMessaging::{FindWindowW, SetForegroundWindow};
+async fn toggle_scoreboard() -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(send_scoreboard_key)
+        .await
+        .map_err(|e| e.to_string())?
+}
 
-        // Set-1 scan code for the "X" key. Games read raw/DirectInput and ignore
-        // virtual-key-only SendInput events, so we must send the hardware scan code.
-        const SCANCODE_X: u16 = 0x2D;
+#[cfg(target_os = "windows")]
+fn send_scoreboard_key() -> Result<(), String> {
+    use windows::core::w;
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, KEYEVENTF_KEYUP,
+        KEYEVENTF_SCANCODE, VIRTUAL_KEY,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        FindWindowW, GetForegroundWindow, SetForegroundWindow,
+    };
 
-        unsafe {
-            let hwnd = FindWindowW(w!("RiotWindowClass"), None)
-                .ok()
-                .filter(|hwnd| !hwnd.is_invalid())
-                .ok_or("League window not found")?;
+    // Set-1 scan code for the "X" key. Games read raw/DirectInput and ignore
+    // virtual-key-only SendInput events, so we must send the hardware scan code.
+    const SCANCODE_X: u16 = 0x2D;
+
+    let hwnd = unsafe { FindWindowW(w!("RiotWindowClass"), None) }
+        .ok()
+        .filter(|hwnd| !hwnd.is_invalid())
+        .ok_or("League window not found")?;
+
+    send_key_if_focused(
+        || unsafe {
+            // Windows often refuses a foreground request from a background process, and
+            // the return value does not say which window ended up in front. Ask instead.
             let _ = SetForegroundWindow(hwnd);
             std::thread::sleep(Duration::from_millis(100));
-
+            GetForegroundWindow() == hwnd
+        },
+        || {
             let make_input = |flags: KEYBD_EVENT_FLAGS| INPUT {
                 r#type: INPUT_KEYBOARD,
                 Anonymous: INPUT_0 {
@@ -483,23 +568,27 @@ fn toggle_scoreboard() -> Result<(), String> {
                 make_input(KEYEVENTF_SCANCODE | KEYEVENTF_KEYUP),
             ];
 
-            SendInput(&inputs, std::mem::size_of::<INPUT>() as i32);
-        }
+            let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+            if sent as usize != inputs.len() {
+                return Err(format!(
+                    "SendInput delivered {} of {} key events",
+                    sent,
+                    inputs.len()
+                ));
+            }
+            Ok(())
+        },
+    )
+}
 
-        Ok(())
-    }
+#[cfg(target_os = "macos")]
+fn send_scoreboard_key() -> Result<(), String> {
+    use core_graphics::event::{CGEvent, CGEventTapLocation};
+    use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
 
-    #[cfg(target_os = "macos")]
-    {
-        use core_graphics::event::{CGEvent, CGEventTapLocation};
-        use core_graphics::event_source::{CGEventSource, CGEventSourceStateID};
+    const KVK_ANSI_X: u16 = 0x07;
 
-        const KVK_ANSI_X: u16 = 0x07;
-
-        if !league_is_frontmost() {
-            return Err("League is not the frontmost app".to_string());
-        }
-
+    send_key_if_focused(league_is_frontmost, || {
         let source = CGEventSource::new(CGEventSourceStateID::HIDSystemState)
             .map_err(|_| "Failed to create event source".to_string())?;
 
@@ -512,12 +601,12 @@ fn toggle_scoreboard() -> Result<(), String> {
         up.post(CGEventTapLocation::HID);
 
         Ok(())
-    }
+    })
+}
 
-    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
-    {
-        Err("Unsupported OS".to_string())
-    }
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+fn send_scoreboard_key() -> Result<(), String> {
+    Err("Unsupported OS".to_string())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -544,4 +633,82 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::cell::Cell;
+
+    #[test]
+    fn key_is_not_sent_when_league_lacks_focus() {
+        let sent = Cell::new(false);
+
+        let result = send_key_if_focused(
+            || false,
+            || {
+                sent.set(true);
+                Ok(())
+            },
+        );
+
+        assert!(result.is_err());
+        assert!(!sent.get());
+    }
+
+    #[test]
+    fn key_is_sent_when_league_has_focus() {
+        let sent = Cell::new(false);
+
+        let result = send_key_if_focused(
+            || true,
+            || {
+                sent.set(true);
+                Ok(())
+            },
+        );
+
+        assert_eq!(result, Ok(()));
+        assert!(sent.get());
+    }
+
+    #[test]
+    fn a_failed_key_send_reaches_the_caller() {
+        let result = send_key_if_focused(|| true, || Err("blocked".to_string()));
+
+        assert_eq!(result, Err("blocked".to_string()));
+    }
+
+    #[test]
+    fn preview_cuts_inside_multibyte_text_without_panicking() {
+        let body = "ğ".repeat(150);
+
+        assert_eq!(preview(&body), "ğ".repeat(150));
+        assert_eq!(preview(&"ğ".repeat(300)).chars().count(), 200);
+        assert_eq!(preview(&format!("{}ğ", "a".repeat(199))).len(), 201);
+    }
+
+    #[test]
+    fn login_error_only_blames_the_password_on_401() {
+        assert_eq!(
+            login_error(reqwest::StatusCode::UNAUTHORIZED),
+            "Invalid password"
+        );
+        assert!(login_error(reqwest::StatusCode::TOO_MANY_REQUESTS).contains("Too many"));
+        assert_eq!(
+            login_error(reqwest::StatusCode::BAD_GATEWAY),
+            "Login failed: 502 Bad Gateway"
+        );
+    }
+
+    #[test]
+    fn cookie_value_matches_the_whole_cookie_name() {
+        let headers = [
+            "old_admin_token=stale; Path=/",
+            "admin_token=abc%3D.0f; Max-Age=604800; Path=/; HttpOnly",
+        ];
+
+        assert_eq!(cookie_value(headers, "admin_token"), Some("abc%3D.0f"));
+        assert_eq!(cookie_value(["other=1; Path=/"], "admin_token"), None);
+    }
 }
