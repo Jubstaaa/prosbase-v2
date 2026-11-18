@@ -1,13 +1,37 @@
+# Pinned so the project keeps its name (and with it the prosbase_default network the
+# preview stack joins, and the volume names) whatever directory compose is run from.
+name: prosbase
+
+# Rotation for every service. Applies on recreate: datastore changes are only applied
+# through the maintenance step in the README, not by a normal deploy.
+x-logging: &default-logging
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: '3'
+
+# Bun images ship bash but no curl, so probes open a TCP socket and send one request.
+# The request needs a Host header: without one Bun hands the app a bare path, the API and
+# web answer 404 and 500, and the container never reports healthy.
+x-http-probe: &http-probe
+    interval: 10s
+    timeout: 5s
+    retries: 6
+    start_period: 20s
+
 services:
     postgres:
         image: postgres:17
         restart: unless-stopped
+        logging: *default-logging
+        # Postgres flushes on SIGTERM; the 10 s default can cut that short.
+        stop_grace_period: 60s
         command:
             - postgres
             - -c
             - shared_buffers=192MB
             - -c
-            - effective_cache_size=1GB
+            - effective_cache_size=384MB
             - -c
             - max_connections=50
         mem_limit: 512m
@@ -19,10 +43,18 @@ services:
             - '127.0.0.1:5432:5432'
         volumes:
             - postgres_data:/var/lib/postgresql/data
+        healthcheck:
+            test: ['CMD-SHELL', 'pg_isready -U prosbase -d prosbase']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
 
     mongo:
         image: mongo:8
         restart: unless-stopped
+        logging: *default-logging
+        stop_grace_period: 60s
         command:
             - mongod
             - --wiredTigerCacheSizeGB
@@ -33,10 +65,19 @@ services:
             MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
         volumes:
             - mongo_data:/data/db
+        # A bare TCP probe on purpose: mongosh is a Node process of ~100MB and would run
+        # inside this container's 512m limit on every check.
+        healthcheck:
+            test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/27017']
+            interval: 10s
+            timeout: 5s
+            retries: 5
+            start_period: 30s
 
     redis:
         image: redis:7-alpine
         restart: unless-stopped
+        logging: *default-logging
         command:
             - redis-server
             - --maxmemory
@@ -50,12 +91,18 @@ services:
         mem_limit: 256m
         volumes:
             - redis_data:/data
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     # Response cache only. LRU so it evicts under load instead of refusing writes;
     # BullMQ and worker data stay on the noeviction instance above.
     cache-redis:
         image: redis:7-alpine
         restart: unless-stopped
+        logging: *default-logging
         command:
             - redis-server
             - --maxmemory
@@ -67,36 +114,58 @@ services:
             - --appendonly
             - 'no'
         mem_limit: 160m
+        healthcheck:
+            test: ['CMD', 'redis-cli', 'ping']
+            interval: 10s
+            timeout: 5s
+            retries: 5
 
     migrate:
+        image: prosbase/migrate:${RELEASE:-current}
         build:
             context: .
             dockerfile: packages/db/Dockerfile
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
         depends_on:
-            - postgres
+            postgres:
+                condition: service_healthy
         environment:
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
         restart: 'no'
 
     api:
+        image: prosbase/api:${RELEASE:-current}
         build:
             context: .
             dockerfile: apps/api/Dockerfile
         restart: unless-stopped
         init: true
         mem_limit: 384m
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
+        healthcheck:
+            <<: *http-probe
+            test:
+                [
+                    'CMD',
+                    'bash',
+                    '-c',
+                    'exec 3<>/dev/tcp/127.0.0.1/3001 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"',
+                ]
         depends_on:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
             cache-redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             PORT: 3001
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
@@ -114,27 +183,35 @@ services:
             CORS_ORIGIN: ${CORS_ORIGIN}
             OVERLAY_KEY: ${OVERLAY_KEY}
             SITE_URL: ${SITE_URL}
-            PROFILE_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
+            PROFILE_DISCORD_WEBHOOK_URL: ${PROFILE_DISCORD_WEBHOOK_URL:-${ESPORTS_DISCORD_WEBHOOK_URL:-}}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
+    # One image, built once here; match-worker and esports-worker run the same code
+    # with a different entry point.
     worker:
+        image: prosbase/worker:${RELEASE:-current}
         build:
             context: .
             dockerfile: apps/worker/Dockerfile
         restart: unless-stopped
         init: true
+        stop_grace_period: 30s
         mem_limit: 640m
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
         depends_on:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
             cache-redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
@@ -144,53 +221,62 @@ services:
             TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
 
     match-worker:
-        build:
-            context: .
-            dockerfile: apps/worker/Dockerfile
+        image: prosbase/worker:${RELEASE:-current}
+        pull_policy: never
         restart: unless-stopped
         init: true
+        stop_grace_period: 30s
         mem_limit: 256m
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
         command: ['bun', '--smol', 'run', 'apps/worker/src/match.ts']
         depends_on:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             mongo:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
 
     esports-worker:
-        build:
-            context: .
-            dockerfile: apps/worker/Dockerfile
+        image: prosbase/worker:${RELEASE:-current}
+        pull_policy: never
         restart: unless-stopped
         init: true
+        stop_grace_period: 30s
         mem_limit: 192m
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
         depends_on:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_started
+                condition: service_healthy
             redis:
-                condition: service_started
+                condition: service_healthy
         environment:
+            NODE_ENV: production
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
             SITE_URL: ${SITE_URL}
             ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
+            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     web:
+        image: prosbase/web:${RELEASE:-current}
         build:
             context: .
             dockerfile: apps/web/Dockerfile
+            # Build-time sitemap generation reads the database; see README, Deploy.
             network: host
             args:
                 VITE_API_URL: /api
@@ -199,12 +285,44 @@ services:
         restart: unless-stopped
         init: true
         mem_limit: 96m
+        logging: *default-logging
+        security_opt: ['no-new-privileges:true']
         environment:
             SITE_URL: ${SITE_URL}
+        healthcheck:
+            <<: *http-probe
+            # Static file: the probe does not depend on the API being up.
+            test:
+                [
+                    'CMD',
+                    'bash',
+                    '-c',
+                    'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /robots.txt HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"',
+                ]
         depends_on:
             - api
+        # Non-root bun needs this to bind port 80. The published port stays 80 too: the host
+        # firewall (DOCKER-USER) matches port 80 after NAT.
+        sysctls:
+            net.ipv4.ip_unprivileged_port_start: '0'
         ports:
+            # Public port 80 stays published until the tunnel cutover in the README; do not remove it here.
             - '80:80'
+
+    # Step 1 of the tunnel cutover. Behind the `tunnel` profile, so a normal deploy never
+    # starts it and nothing changes until the owner runs `docker compose --profile tunnel up -d cloudflared`
+    # with TUNNEL_TOKEN set. Routes traffic to web's container port directly.
+    cloudflared:
+        profiles: ['tunnel']
+        image: cloudflare/cloudflared:2026.10.3
+        restart: unless-stopped
+        command: tunnel --no-autoupdate run
+        mem_limit: 64m
+        logging: *default-logging
+        depends_on:
+            - web
+        environment:
+            TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
 
 volumes:
     postgres_data:

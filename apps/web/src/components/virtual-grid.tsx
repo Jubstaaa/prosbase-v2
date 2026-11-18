@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { VirtuosoGrid } from 'react-virtuoso'
+import type { GridComponents } from 'react-virtuoso'
 import { useColumns } from '@/hooks/use-columns.ts'
 
 interface BreakpointColumns {
@@ -26,9 +27,32 @@ function getScrollParent() {
     return document.getElementById('scroll-container') ?? document.scrollingElement ?? document.documentElement
 }
 
+interface GridLayout {
+    columnCount: number
+    gap: number
+}
+
+const GRID_COMPONENTS: GridComponents<GridLayout> = {
+    List: ({ context, style, children, ...props }) => (
+        <div
+            {...props}
+            style={{
+                ...style,
+                display: 'grid',
+                gridTemplateColumns: `repeat(${context?.columnCount ?? 1}, minmax(0, 1fr))`,
+                gap: context?.gap,
+            }}
+        >
+            {children}
+        </div>
+    ),
+    Item: ({ context, children, ...props }) => <div {...props}>{children}</div>,
+}
+
 export function VirtualGrid<T>({ items, columns, estimateRowSize, gap = 12, renderItem, className }: VirtualGridProps<T>) {
     const columnCount = useColumns(columns)
     const scrollParent = useMemo(() => getScrollParent(), [])
+    const layout = useMemo<GridLayout>(() => ({ columnCount, gap }), [columnCount, gap])
 
     return (
         <VirtuosoGrid
@@ -40,28 +64,9 @@ export function VirtualGrid<T>({ items, columns, estimateRowSize, gap = 12, rend
             totalCount={items.length}
             listClassName="grid"
             itemClassName="min-w-0"
-            components={{
-                List: ({ style, children, ...props }) => (
-                    <div
-                        {...props}
-                        style={{
-                            ...style,
-                            display: 'grid',
-                            gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
-                            gap,
-                        }}
-                    >
-                        {children}
-                    </div>
-                ),
-                Item: ({ children, ...props }) => (
-                    <div {...props}>
-                        {children}
-                    </div>
-                ),
-            }}
+            context={layout}
+            components={GRID_COMPONENTS}
             itemContent={(index, item) => renderItem(item, index)}
-            defaultItemHeight={estimateRowSize}
         />
     )
 }

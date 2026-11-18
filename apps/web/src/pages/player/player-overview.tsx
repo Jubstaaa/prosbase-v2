@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
+import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
 import { getProfileIconUrl, useDdragonVersion } from '@/lib/ddragon.ts'
 import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
@@ -12,38 +13,44 @@ import { RegionIcon } from '@/components/region-icon.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 import { PlayerPeakContext } from './player-peak-context.tsx'
-import type { PlayerPeak } from './player.types.ts'
+import type { PlayerOverview, PlayerOverviewAccount, PlayerPeak, PlayerProfile, PlayerSummoner } from '@prosbase/types'
 
 export function PlayerOverviewTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
     const { data: overview } = useQuery({ queryKey: ['player-overview', slug], queryFn: () => api.playerOverview(slug!), enabled: !!slug })
 
-    const sortedAccounts = useMemo(() => [...(player?.summoners ?? [])].sort((a: any, b: any) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)), [player?.summoners])
+    const sortedAccounts = useMemo(
+        () => [...(player?.summoners ?? [])].sort((a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)),
+        [player?.summoners],
+    )
     const hasAccounts = sortedAccounts.length > 0
     const streamSource = getStreamSource(player)
     const hasStreamCard = !!streamSource
     const defaultAccountId = overview?.summary?.selectedAccountId ?? sortedAccounts[0]?.id ?? null
     const [selectedAccountId, setSelectedAccountId] = useState<string | null>(defaultAccountId)
 
-    useEffect(() => {
+    const [appliedDefaultAccountId, setAppliedDefaultAccountId] = useState(defaultAccountId)
+    if (appliedDefaultAccountId !== defaultAccountId) {
+        setAppliedDefaultAccountId(defaultAccountId)
         setSelectedAccountId(defaultAccountId)
-    }, [defaultAccountId])
+    }
 
-    const selectedSummoner = sortedAccounts.find((account: any) => account.id === selectedAccountId) ?? sortedAccounts[0] ?? null
-    const selectedAccount = overview?.accounts?.find((account: any) => account.id === selectedAccountId)
-        ?? overview?.accounts?.find((account: any) => account.id === selectedSummoner?.id)
-        ?? overview?.accounts?.[0]
+    const selectedSummoner = sortedAccounts.find((account) => account.id === selectedAccountId) ?? sortedAccounts[0] ?? null
+    const selectedAccount =
+        overview?.accounts?.find((account) => account.id === selectedAccountId) ??
+        overview?.accounts?.find((account) => account.id === selectedSummoner?.id) ??
+        overview?.accounts?.[0]
 
     if (!player) return null
 
     return (
-        <div className={cn(
-            'items-start gap-6',
-            hasAccounts && hasStreamCard
-                ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]'
-                : 'flex flex-col',
-        )}>
+        <div
+            className={cn(
+                'items-start gap-6',
+                hasAccounts && hasStreamCard ? 'grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_340px]' : 'flex flex-col',
+            )}
+        >
             <div className="flex flex-col gap-6">
                 {hasAccounts && (
                     <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
@@ -76,11 +83,11 @@ function OverviewSummaryCard({
     selectedAccount,
     onSelectAccount,
 }: {
-    player: any
-    overview?: any
-    sortedAccounts: any[]
-    selectedSummoner?: any
-    selectedAccount?: any
+    player: PlayerProfile
+    overview?: PlayerOverview
+    sortedAccounts: PlayerSummoner[]
+    selectedSummoner?: PlayerSummoner | null
+    selectedAccount?: PlayerOverviewAccount
     onSelectAccount: (accountId: string) => void
 }) {
     const { data: ddragonVersion } = useDdragonVersion()
@@ -110,9 +117,10 @@ function OverviewSummaryCard({
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
                     {selectedSummoner?.profileIcon ? (
-                        <img referrerPolicy="no-referrer"
+                        <img
+                            referrerPolicy="no-referrer"
                             src={getProfileIconUrl(selectedSummoner.profileIcon, ddragonVersion)}
-                            alt={accountLabel ?? player.rosterName}
+                            alt={accountLabel ?? player.rosterName ?? ''}
                             className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
                         />
                     ) : (
@@ -120,12 +128,8 @@ function OverviewSummaryCard({
                     )}
 
                     <div className="min-w-0">
-                        <div className="text-xl font-bold truncate">
-                            {player.rosterName}
-                        </div>
-                        <div className="text-xs font-medium tracking-wide uppercase text-white/55">
-                            Player Ranked Overview
-                        </div>
+                        <div className="text-xl font-bold truncate">{player.rosterName}</div>
+                        <div className="text-xs font-medium tracking-wide uppercase text-white/55">Player Ranked Overview</div>
                     </div>
                 </div>
             </div>
@@ -150,7 +154,7 @@ function OverviewSummaryCard({
                     <span className="font-bold">Accounts</span>
                     <div className="w-full overflow-hidden" ref={accountsEmblaRef}>
                         <div className="flex items-center gap-3">
-                            {sortedAccounts.map((summoner: any) => (
+                            {sortedAccounts.map((summoner) => (
                                 <button
                                     key={summoner.id}
                                     type="button"
@@ -161,7 +165,8 @@ function OverviewSummaryCard({
                                     )}
                                 >
                                     {summoner.profileIcon ? (
-                                        <img referrerPolicy="no-referrer"
+                                        <img
+                                            referrerPolicy="no-referrer"
                                             src={getProfileIconUrl(summoner.profileIcon, ddragonVersion)}
                                             alt={`${summoner.gameName}#${summoner.tagLine}`}
                                             className="w-4 h-4 rounded-full"
@@ -186,7 +191,11 @@ function OverviewSummaryCard({
                     losses={losses}
                     updatedAt={selectedAccount?.updatedAt ?? summary?.lastUpdated}
                     createdAt={selectedAccount?.createdAt}
-                    opggHref={selectedAccount ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}` : undefined}
+                    opggHref={
+                        selectedAccount
+                            ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}`
+                            : undefined
+                    }
                 />
                 <RankRow
                     title="Season Peak"
@@ -237,7 +246,8 @@ function RankRow({
     return (
         <div className={cn('grid grid-cols-1 lg:grid-cols-2 justify-center items-center w-full p-4', className)}>
             <div className="flex gap-6 items-center">
-                <img referrerPolicy="no-referrer"
+                <img
+                    referrerPolicy="no-referrer"
                     src={getRankImage(rank)}
                     alt={rank ?? 'Unranked'}
                     className="w-[88px] h-[88px] object-contain"
@@ -269,7 +279,9 @@ function RankRow({
                     <>
                         <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
                             <span className="text-brand-500">W/L</span>
-                            <span className="opacity-80">{wins}/{losses}</span>
+                            <span className="opacity-80">
+                                {wins}/{losses}
+                            </span>
                         </div>
                         <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
                             <span className="text-brand-500">WR</span>
@@ -288,13 +300,25 @@ function RankRow({
     )
 }
 
-function PlacementCard({ label, value, showIcon = true, icon, regionCode }: { label: string; value?: number | null; showIcon?: boolean; icon?: string; regionCode?: string }) {
+function PlacementCard({
+    label,
+    value,
+    showIcon = true,
+    icon,
+    regionCode,
+}: {
+    label: string
+    value?: number | null
+    showIcon?: boolean
+    icon?: string
+    regionCode?: string
+}) {
     const normalizedLabel = label.toLowerCase()
     const [rolePart, countryPart] = label.split('/')
     const isCountry = /^[A-Z]{2,3}$/.test(label)
     const isRole = ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(normalizedLabel)
     const isRoleCountry = Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart?.toLowerCase())
-    const isRegion = ['EUW', 'EUNE', 'NA', 'KR', 'TR', 'BR', 'JP', 'LAS', 'LAN', 'OCE', 'RU', 'PH', 'SG', 'TH', 'TW', 'VN'].includes(label.toUpperCase())
+    const isRegion = SUMMONER_REGIONS.some((region) => region.code === label.toUpperCase())
 
     return (
         <div className="flex min-h-6 items-center gap-2 border-r border-white/5 last:border-r-0">
@@ -325,7 +349,7 @@ function PlacementCard({ label, value, showIcon = true, icon, regionCode }: { la
     )
 }
 
-function PlayerStreamCard({ source }: { source: any }) {
+function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSource> }) {
     if (!source) {
         return null
     }
@@ -339,14 +363,14 @@ function PlayerStreamCard({ source }: { source: any }) {
         <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
             <div className="flex items-center justify-between p-4">
                 <div className="flex items-center gap-2">
-                    <div className={cn(
-                        'w-2.5 h-2.5 rounded-full',
-                        stream ? 'bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]' : 'bg-white/25',
-                    )} />
+                    <div
+                        className={cn(
+                            'w-2.5 h-2.5 rounded-full',
+                            stream ? 'bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]' : 'bg-white/25',
+                        )}
+                    />
                     <span className="font-bold text-sm">{stream ? 'Live on Twitch' : 'Twitch'}</span>
-                    {stream?.viewerCount > 0 && (
-                        <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>
-                    )}
+                    {stream && stream.viewerCount > 0 && <span className="text-xs opacity-70">{stream.viewerCount} viewers</span>}
                 </div>
                 <a
                     href={twitchHref}

@@ -1,69 +1,71 @@
 import { Worker } from 'bullmq'
+import type { ConnectionOptions } from 'bullmq'
 import { db, rankArchivedRegion, splits, splitRegionWindows, summoners, summonerArchives } from '@prosbase/db'
-import { eq, and, sql } from 'drizzle-orm'
-import { redis } from '../redis.ts'
+import { eq, sql } from 'drizzle-orm'
 
-export const seasonArchiveWorker = new Worker(
-    'season-archive',
-    async () => {
-        console.log('[SeasonArchive] Starting archive cycle')
-        const currentSplit = await db.query.splits.findFirst({
-            where: eq(splits.isCurrent, true),
-            with: {
-                regionWindows: true,
-            },
-        })
+const INSERT_CHUNK = 500
 
-        if (!currentSplit) {
-            console.log('[SeasonArchive] No current split configured')
-            return
-        }
+export async function processSeasonArchive() {
+    console.log('[SeasonArchive] Starting archive cycle')
+    const currentSplit = await db.query.splits.findFirst({
+        where: eq(splits.isCurrent, true),
+        with: {
+            regionWindows: true,
+        },
+    })
 
-        const now = new Date()
-        const dueWindows = (currentSplit.regionWindows ?? []).filter((window) =>
-            !window.isArchived && window.endAt && new Date(window.endAt) <= now,
-        )
+    if (!currentSplit) {
+        console.log('[SeasonArchive] No current split configured')
+        return
+    }
 
-        if (dueWindows.length === 0) {
-            console.log('[SeasonArchive] No due region windows found')
-            return
-        }
+    const now = new Date()
+    const dueWindows = (currentSplit.regionWindows ?? []).filter(
+        (window) => !window.isArchived && window.endAt && new Date(window.endAt) <= now,
+    )
 
-        for (const window of dueWindows) {
-            const regionSummoners = await db.query.summoners.findMany({
-                where: and(eq(summoners.region, window.regionCode)),
-            })
+    if (dueWindows.length === 0) {
+        console.log('[SeasonArchive] No due region windows found')
+        return
+    }
 
-            if (regionSummoners.length === 0) {
-                await db.update(splitRegionWindows)
-                    .set({
-                        isArchived: true,
-                        archivedAt: now,
-                        updatedAt: now,
-                    })
-                    .where(eq(splitRegionWindows.id, window.id))
-                continue
-            }
-
-            for (const summoner of regionSummoners) {
-                await db.insert(summonerArchives).values({
-                    summonerId: summoner.id,
-                    splitId: currentSplit.id,
-                    rank: summoner.peakedRank ?? summoner.rank,
-                    peakedLp: summoner.peakedLp ?? 0,
-                    region: window.regionCode,
-                    createdAt: now,
-                }).onConflictDoNothing()
-            }
-
-            await rankArchivedRegion(currentSplit.id, window.regionCode)
-
-            // The archived split owns those peaks now; the next split starts from today's rank.
-            await db.update(summoners)
-                .set({ peakedRank: sql`${summoners.rank}`, peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)` })
+    for (const window of dueWindows) {
+        // One transaction per window: a crash between the archive and the peak reset
+        // would otherwise leave the split archived twice over or the peaks unreset.
+        const archived = await db.transaction(async (tx) => {
+            const regionSummoners = await tx
+                .select({ id: summoners.id, rank: summoners.rank, peakedRank: summoners.peakedRank, peakedLp: summoners.peakedLp })
+                .from(summoners)
                 .where(eq(summoners.region, window.regionCode))
 
-            await db.update(splitRegionWindows)
+            for (let index = 0; index < regionSummoners.length; index += INSERT_CHUNK) {
+                await tx
+                    .insert(summonerArchives)
+                    .values(
+                        regionSummoners.slice(index, index + INSERT_CHUNK).map((summoner) => ({
+                            summonerId: summoner.id,
+                            splitId: currentSplit.id,
+                            rank: summoner.peakedRank ?? summoner.rank,
+                            peakedLp: summoner.peakedLp ?? 0,
+                            region: window.regionCode,
+                            createdAt: now,
+                        })),
+                    )
+                    .onConflictDoNothing()
+            }
+
+            if (regionSummoners.length > 0) {
+                await rankArchivedRegion(currentSplit.id, window.regionCode, tx)
+
+                // The archived split owns those peaks now; the next split starts from today's rank.
+                await tx
+                    .update(summoners)
+                    .set({ peakedRank: sql`${summoners.rank}`, peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)` })
+                    .where(eq(summoners.region, window.regionCode))
+            }
+
+            await tx
+                .update(splitRegionWindows)
                 .set({
                     isArchived: true,
                     archivedAt: now,
@@ -71,8 +73,13 @@ export const seasonArchiveWorker = new Worker(
                 })
                 .where(eq(splitRegionWindows.id, window.id))
 
-            console.log(`[SeasonArchive] Archived ${regionSummoners.length} summoners for ${window.regionCode} in split ${currentSplit.id}`)
-        }
-    },
-    { connection: redis, concurrency: 1 },
-)
+            return regionSummoners.length
+        })
+
+        console.log(`[SeasonArchive] Archived ${archived} summoners for ${window.regionCode} in split ${currentSplit.id}`)
+    }
+}
+
+export function createSeasonArchiveWorker(connection: ConnectionOptions) {
+    return new Worker('season-archive', () => processSeasonArchive(), { connection, concurrency: 1 })
+}

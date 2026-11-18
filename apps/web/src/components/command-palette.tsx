@@ -19,7 +19,14 @@ const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     summoners: 'Riot IDs',
 }
 
+// Mounted only while open, so every opening starts from an empty query.
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
+    if (!isOpen) return null
+
+    return <CommandPaletteDialog onClose={onClose} />
+}
+
+function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
     const navigate = useNavigate()
 
     const [query, setQuery] = useState('')
@@ -27,13 +34,18 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     const listRef = useRef<HTMLDivElement | null>(null)
 
     const [debouncedQuery] = useDebounce(query.trim(), DEBOUNCE_MS)
+    const [highlightedQuery, setHighlightedQuery] = useState(debouncedQuery)
+    if (highlightedQuery !== debouncedQuery) {
+        setHighlightedQuery(debouncedQuery)
+        setActiveIndex(0)
+    }
     const isSearchable = debouncedQuery.length >= MIN_QUERY_LENGTH
 
     const { data: results, isFetching } = useQuery({
         queryKey: ['search', debouncedQuery],
         queryFn: () => api.search(debouncedQuery),
-        enabled: isOpen && isSearchable,
-        placeholderData: previous => previous,
+        enabled: isSearchable,
+        placeholderData: (previous) => previous,
     })
 
     const sections = useMemo<CommandPaletteSection[]>(() => {
@@ -43,7 +55,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             {
                 group: 'players',
                 title: GROUP_TITLES.players,
-                items: results.players.map(player => ({
+                items: results.players.map((player) => ({
                     id: `player-${player.id}`,
                     group: 'players' as const,
                     to: `/player/${player.slug}`,
@@ -56,7 +68,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             {
                 group: 'teams',
                 title: GROUP_TITLES.teams,
-                items: results.teams.map(team => ({
+                items: results.teams.map((team) => ({
                     id: `team-${team.id}`,
                     group: 'teams' as const,
                     to: `/teams/${team.slug}`,
@@ -69,7 +81,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             {
                 group: 'leagues',
                 title: GROUP_TITLES.leagues,
-                items: results.leagues.map(league => ({
+                items: results.leagues.map((league) => ({
                     id: `league-${league.id}`,
                     group: 'leagues' as const,
                     to: `/leagues/${league.slug}`,
@@ -82,7 +94,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             {
                 group: 'summoners',
                 title: GROUP_TITLES.summoners,
-                items: results.summoners.map(summoner => ({
+                items: results.summoners.map((summoner) => ({
                     id: `summoner-${summoner.id}`,
                     group: 'summoners' as const,
                     // An account matched to a pro leads to that pro; an unclaimed one leads
@@ -93,7 +105,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                     label: `${summoner.gameName}#${summoner.tagLine}`,
                     hint: summoner.previousName
                         ? `formerly ${summoner.previousName} · ${summoner.region}`
-                        : summoner.player?.rosterName ?? [summoner.rank, summoner.region].filter(Boolean).join(' · '),
+                        : (summoner.player?.rosterName ?? [summoner.rank, summoner.region].filter(Boolean).join(' · ')),
                     image: summoner.profileIcon ? getProfileIconUrl(summoner.profileIcon) : null,
                     fallbackIcon: 'ghosts' as const,
                 })),
@@ -101,7 +113,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             {
                 group: 'champions',
                 title: GROUP_TITLES.champions,
-                items: results.champions.map(champion => ({
+                items: results.champions.map((champion) => ({
                     id: `champion-${champion.id}`,
                     group: 'champions' as const,
                     to: `/champions/${champion.id}`,
@@ -113,65 +125,53 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
             },
         ]
 
-        return built.filter(section => section.items.length > 0)
+        return built.filter((section) => section.items.length > 0)
     }, [results])
 
     // Keyboard navigation walks one flat list, so section boundaries don't matter.
-    const flatItems = useMemo(() => sections.flatMap(section => section.items), [sections])
+    const flatItems = useMemo(() => sections.flatMap((section) => section.items), [sections])
 
-    const handleSelect = useCallback((item: CommandPaletteItem) => {
-        navigate(item.to)
-        onClose()
-    }, [navigate, onClose])
-
-    const handleKeyDown = useCallback((event: React.KeyboardEvent) => {
-        if (event.key === 'Escape') {
-            event.preventDefault()
+    const handleSelect = useCallback(
+        (item: CommandPaletteItem) => {
+            void navigate(item.to)
             onClose()
-            return
-        }
-        if (flatItems.length === 0) return
+        },
+        [navigate, onClose],
+    )
 
-        if (event.key === 'ArrowDown') {
-            event.preventDefault()
-            setActiveIndex(current => (current + 1) % flatItems.length)
-        } else if (event.key === 'ArrowUp') {
-            event.preventDefault()
-            setActiveIndex(current => (current - 1 + flatItems.length) % flatItems.length)
-        } else if (event.key === 'Enter') {
-            event.preventDefault()
-            const item = flatItems[activeIndex]
-            if (item) handleSelect(item)
-        }
-    }, [flatItems, activeIndex, handleSelect, onClose])
+    const handleKeyDown = useCallback(
+        (event: React.KeyboardEvent) => {
+            if (event.key === 'Escape') {
+                event.preventDefault()
+                onClose()
+                return
+            }
+            if (flatItems.length === 0) return
 
-    useEffect(() => {
-        if (!isOpen) {
-            setQuery('')
-            setActiveIndex(0)
-        }
-    }, [isOpen])
-
-    useEffect(() => {
-        setActiveIndex(0)
-    }, [debouncedQuery])
+            if (event.key === 'ArrowDown') {
+                event.preventDefault()
+                setActiveIndex((current) => (current + 1) % flatItems.length)
+            } else if (event.key === 'ArrowUp') {
+                event.preventDefault()
+                setActiveIndex((current) => (current - 1 + flatItems.length) % flatItems.length)
+            } else if (event.key === 'Enter') {
+                event.preventDefault()
+                const item = flatItems[activeIndex]
+                if (item) handleSelect(item)
+            }
+        },
+        [flatItems, activeIndex, handleSelect, onClose],
+    )
 
     useEffect(() => {
         listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
     }, [activeIndex])
 
-    if (!isOpen) return null
-
     const showEmpty = isSearchable && !isFetching && sections.length === 0
 
     return (
         <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh]">
-            <button
-                type="button"
-                aria-label="Close search"
-                className="absolute inset-0 bg-black/70 backdrop-blur-sm"
-                onClick={onClose}
-            />
+            <button type="button" aria-label="Close search" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
 
             <div
                 role="dialog"
@@ -190,11 +190,9 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                         placeholder="Search players, teams, leagues, champions..."
                         className="h-14 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
                         value={query}
-                        onChange={event => setQuery(event.target.value)}
+                        onChange={(event) => setQuery(event.target.value)}
                     />
-                    {isFetching && (
-                        <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />
-                    )}
+                    {isFetching && <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />}
                     <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/30 sm:block">
                         ESC
                     </kbd>
@@ -202,23 +200,17 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 
                 <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2">
                     {!isSearchable && (
-                        <p className="px-3 py-8 text-center text-xs text-white/30">
-                            Type at least {MIN_QUERY_LENGTH} characters to search
-                        </p>
+                        <p className="px-3 py-8 text-center text-xs text-white/30">Type at least {MIN_QUERY_LENGTH} characters to search</p>
                     )}
 
                     {showEmpty && (
-                        <p className="px-3 py-8 text-center text-xs text-white/30">
-                            No results for &ldquo;{debouncedQuery}&rdquo;
-                        </p>
+                        <p className="px-3 py-8 text-center text-xs text-white/30">No results for &ldquo;{debouncedQuery}&rdquo;</p>
                     )}
 
-                    {sections.map(section => (
+                    {sections.map((section) => (
                         <section key={section.group} className="mb-1">
-                            <h3 className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/25">
-                                {section.title}
-                            </h3>
-                            {section.items.map(item => {
+                            <h3 className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/25">{section.title}</h3>
+                            {section.items.map((item) => {
                                 const index = flatItems.indexOf(item)
                                 const isActive = index === activeIndex
 
@@ -246,12 +238,8 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
                                                 <Icon type={item.fallbackIcon} className="h-4 w-4" />
                                             </span>
                                         )}
-                                        <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">
-                                            {item.label}
-                                        </span>
-                                        {item.hint && (
-                                            <span className="shrink-0 truncate text-xs text-white/35">{item.hint}</span>
-                                        )}
+                                        <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{item.label}</span>
+                                        {item.hint && <span className="shrink-0 truncate text-xs text-white/35">{item.hint}</span>}
                                     </button>
                                 )
                             })}

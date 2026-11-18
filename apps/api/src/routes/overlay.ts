@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 import { redis } from '../redis.ts'
 import { adminAuth } from '../middleware/auth.ts'
+import { ipRateLimit } from '../middleware/rate-limit.ts'
 
 import type { Context, Next } from 'hono'
 
@@ -17,7 +18,7 @@ function overlayKeyAuth(c: Context, next: Next) {
 
 export const overlayRoute = new Hono()
 
-overlayRoute.get('/verify', (c) => {
+overlayRoute.get('/verify', ipRateLimit(10, 60_000), (c) => {
     c.header('Cache-Control', 'no-store')
     if (!OVERLAY_KEY) return c.json({ valid: false })
     return c.json({ valid: c.req.query('key') === OVERLAY_KEY })

@@ -1,9 +1,11 @@
-export function getStreamSource(player: any) {
+import type { PlayerProfile } from '@prosbase/types'
+
+export function getStreamSource(player: PlayerProfile | undefined) {
     if (player?.stream) {
         return { type: 'live' as const, stream: player.stream }
     }
 
-    const twitchLink = player?.socialLinks?.find((link: any) => link.platform === 'TWITCH' || link.link?.includes('twitch.tv/'))
+    const twitchLink = player?.socialLinks.find((link) => link.platform === 'TWITCH' || link.link.includes('twitch.tv/'))
     if (twitchLink) {
         return { type: 'social' as const, platform: 'TWITCH', link: twitchLink.link }
     }

@@ -15,20 +15,14 @@ export function LeaguesPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['leagues', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) => api.leagues({
-            page: String(pageParam),
-            limit: '6',
-            ...(debouncedSearch ? { search: debouncedSearch } : {}),
-        }),
+        queryFn: ({ pageParam = 1 }) =>
+            api.leagues({
+                page: String(pageParam),
+                limit: '6',
+                ...(debouncedSearch ? { search: debouncedSearch } : {}),
+            }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage.meta
@@ -36,9 +30,7 @@ export function LeaguesPage() {
         },
     })
 
-    const leagues = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
+    const leagues = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     if (isError) return <ErrorMessage />
 
@@ -53,12 +45,9 @@ export function LeaguesPage() {
     )
 
     return (
-        <PageContent
-            title="Leagues"
-            subtitle="Professional esports leagues and tournaments"
-            filters={filterContent}
-        >
-            {isLoading && leagues.length === 0 &&
+        <PageContent title="Leagues" subtitle="Professional esports leagues and tournaments" filters={filterContent}>
+            {isLoading &&
+                leagues.length === 0 &&
                 Array.from({ length: 6 }).map((_, i) => (
                     <div key={i} className="h-[72px] bg-pb-graymid rounded-2xl border border-white/5 animate-pulse" />
                 ))}
@@ -85,16 +74,20 @@ export function LeaguesPage() {
                                         <span className="text-[10px] text-white/40">Teams</span>
                                     </div>
                                     <div className="hidden lg:flex items-center gap-1">
-                                        {league.teams?.slice(0, 6).map((team: any) => (
-                                            team.logo && (
-                                                <img referrerPolicy="no-referrer"
-                                                    key={team.id}
-                                                    src={getTeamLogo(team.logo)}
-                                                    className="w-5 h-5 object-contain flex-shrink-0"
-                                                    alt={team.name}
-                                                />
-                                            )
-                                        ))}
+                                        {league.teams
+                                            ?.slice(0, 6)
+                                            .map(
+                                                (team: any) =>
+                                                    team.logo && (
+                                                        <img
+                                                            referrerPolicy="no-referrer"
+                                                            key={team.id}
+                                                            src={getTeamLogo(team.logo)}
+                                                            className="w-5 h-5 object-contain flex-shrink-0"
+                                                            alt={team.name}
+                                                        />
+                                                    ),
+                                            )}
                                     </div>
                                     <Icon type="arrow-right" className="w-3.5 h-3.5 text-white/20" />
                                 </div>
@@ -104,9 +97,7 @@ export function LeaguesPage() {
                 />
             )}
 
-            {leagues.length === 0 && !isLoading && (
-                <EmptyState message="No leagues found" icon="leagues" />
-            )}
+            {leagues.length === 0 && !isLoading && <EmptyState message="No leagues found" icon="leagues" />}
 
             <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>

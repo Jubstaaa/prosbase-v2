@@ -8,7 +8,7 @@ import type { EsportsChartMode, EsportsGoldChartProps } from './esports.types.ts
 // Recharts only loads once a finished game's chart is actually shown.
 const EsportsLeadChart = lazy(() => import('./esports-lead-chart.tsx').then((m) => ({ default: m.EsportsLeadChart })))
 
-const CHART_MODES: { id: EsportsChartMode, label: string }[] = [
+const CHART_MODES: { id: EsportsChartMode; label: string }[] = [
     { id: 'gold', label: 'Gold lead' },
     { id: 'win', label: 'Win chance' },
 ]
@@ -37,7 +37,11 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
                 bottomCode,
                 topLabel: `${topCode} 100%`,
                 bottomLabel: `${bottomCode} 100%`,
-                values: points.map((point) => ({ minute: point.minute, value: sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100, point })),
+                values: points.map((point) => ({
+                    minute: point.minute,
+                    value: sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100,
+                    point,
+                })),
             }
         }
         const maxLead = Math.max(1000, ...points.map((point) => Math.abs(point.blue - point.red)))

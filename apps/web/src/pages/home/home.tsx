@@ -36,17 +36,17 @@ export function HomePage() {
 
     const { data: leaderboard, isLoading: isLoadingLeaderboard } = useQuery({
         queryKey: ['home-leaderboard'],
-        queryFn: () => api.leaderboard({ page: '1', limit: String(TOP_PLAYERS) }),
+        queryFn: () => api.leaderboard({ page: 1, limit: TOP_PLAYERS }),
     })
 
     const { data: streams, isLoading: isLoadingStreams } = useQuery({
         queryKey: ['home-streams'],
-        queryFn: () => api.streams({ page: '1', limit: String(LIVE_STREAMS) }),
+        queryFn: () => api.streams({ page: 1, limit: LIVE_STREAMS }),
     })
 
     const { data: builds, isLoading: isLoadingBuilds } = useQuery({
         queryKey: ['home-probuilds'],
-        queryFn: () => api.probuilds({ page: 1, limit: LATEST_BUILDS }),
+        queryFn: () => api.probuilds({ limit: LATEST_BUILDS }),
     })
 
     const { data: pentakills, isLoading: isLoadingPentakills } = useQuery({
@@ -70,11 +70,14 @@ export function HomePage() {
     // Same reason as the probuilds feed: rows come back ordered by kickoff while each row
     // is labelled by when the game ended, so they are re-sorted by end time to match.
     const latestBuilds = useMemo(
-        () => (builds?.data ?? [])
-            .slice()
-            .sort((a: any, b: any) =>
-                matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime()
-                - matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime()),
+        () =>
+            (builds?.data ?? [])
+                .slice()
+                .sort(
+                    (a, b) =>
+                        matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime() -
+                        matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime(),
+                ),
         [builds],
     )
     const pentakillRows = useMemo(() => pentakills?.data ?? [], [pentakills])
@@ -90,7 +93,7 @@ export function HomePage() {
     }, [ddragonChampions])
 
     const popularChampions = useMemo(
-        () => (popular?.data ?? []).map(entry => ({ ...entry, champion: championsById.get(entry.championId) })),
+        () => (popular?.data ?? []).map((entry) => ({ ...entry, champion: championsById.get(entry.championId) })),
         [popular, championsById],
     )
 
@@ -107,7 +110,7 @@ export function HomePage() {
                 )}
                 {liveStreams.length > 0 && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                        {liveStreams.map((stream: any) => (
+                        {liveStreams.map((stream) => (
                             <Link
                                 key={stream.username}
                                 to={`/player/${stream.player?.slug}`}
@@ -139,8 +142,8 @@ export function HomePage() {
                 {isLoadingLeaderboard && <SectionSkeleton rows={TOP_PLAYERS} />}
                 {topPlayers.length > 0 && (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                        {topPlayers.map((row: any, index: number) => (
-                            <LeaderboardRow key={row.id ?? index} row={row} index={index} showLeague />
+                        {topPlayers.map((row, index) => (
+                            <LeaderboardRow key={row.player.id} row={row} index={index} showLeague />
                         ))}
                     </div>
                 )}
@@ -150,7 +153,7 @@ export function HomePage() {
                 {isLoadingBuilds && <SectionSkeleton rows={LATEST_BUILDS} />}
                 {latestBuilds.length > 0 && (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                        {latestBuilds.map((build: any) => (
+                        {latestBuilds.map((build) => (
                             <Link
                                 key={`${build.matchId}-${build.matchInfoId}`}
                                 to={`/player/${build.playerSlug}/probuilds`}
@@ -159,17 +162,15 @@ export function HomePage() {
                                 <ChampionIcon championId={build.championId} size="md" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{build.rosterName}</p>
-                                    <p className="text-[11px] text-white/40">{timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}</p>
+                                    <p className="text-[11px] text-white/40">
+                                        {timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}
+                                    </p>
                                 </div>
-                                {build.teamPosition && (
-                                    <RoleIcon role={build.teamPosition} className="h-4 w-4 shrink-0 fill-white/40" />
-                                )}
+                                {build.teamPosition && <RoleIcon role={build.teamPosition} className="h-4 w-4 shrink-0 fill-white/40" />}
                                 <span className="shrink-0 text-[11px] font-semibold tabular-nums text-white/50">
-                                    {kdaString(build.kills, build.deaths, build.assists)}
+                                    {kdaString(build.kills ?? 0, build.deaths ?? 0, build.assists ?? 0)}
                                 </span>
-                                <span
-                                    className={`shrink-0 text-[11px] font-bold ${build.win ? 'text-emerald-400' : 'text-red-400'}`}
-                                >
+                                <span className={`shrink-0 text-[11px] font-bold ${build.win ? 'text-emerald-400' : 'text-red-400'}`}>
                                     {build.win ? 'W' : 'L'}
                                 </span>
                             </Link>
@@ -183,7 +184,7 @@ export function HomePage() {
                 {popularChampions.length > 0 && (
                     <>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
-                            {popularChampions.map(entry => (
+                            {popularChampions.map((entry) => (
                                 <Link
                                     key={entry.championId}
                                     to={entry.champion ? `/champions/${entry.champion.id}` : '/champions'}
@@ -191,9 +192,7 @@ export function HomePage() {
                                 >
                                     <ChampionIcon championId={entry.championId} size="md" />
                                     <div className="min-w-0 flex-1">
-                                        <p className="truncate text-[13px] font-bold">
-                                            {entry.champion?.name ?? `#${entry.championId}`}
-                                        </p>
+                                        <p className="truncate text-[13px] font-bold">{entry.champion?.name ?? `#${entry.championId}`}</p>
                                         <p className="text-[11px] text-white/40">
                                             {entry.picks.toLocaleString('en-US')} games · {entry.share}%
                                         </p>
@@ -218,8 +217,8 @@ export function HomePage() {
             <section className="flex flex-col items-start gap-3 rounded-2xl border border-white/5 bg-pb-graymid px-6 py-8">
                 <h2 className="text-sm font-black uppercase tracking-[0.15em] text-white">Explore Prosbase</h2>
                 <p className="max-w-2xl text-xs leading-relaxed text-white/45">
-                    Browse every tracked professional player, their teams and the leagues they compete in, or see
-                    how pros build each champion.
+                    Browse every tracked professional player, their teams and the leagues they compete in, or see how pros build each
+                    champion.
                 </p>
                 <div className="flex flex-wrap gap-2">
                     {[
@@ -227,7 +226,7 @@ export function HomePage() {
                         { label: 'Teams', to: '/teams', icon: 'teams' },
                         { label: 'Leagues', to: '/leagues', icon: 'leagues' },
                         { label: 'Champions', to: '/champions', icon: 'champions' },
-                    ].map(link => (
+                    ].map((link) => (
                         <Link
                             key={link.to}
                             to={link.to}

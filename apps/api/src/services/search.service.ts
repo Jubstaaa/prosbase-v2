@@ -12,19 +12,20 @@ import { filterChampions, getChampionList } from '../lib/champions.ts'
 
 export const MIN_QUERY_LENGTH = 2
 const RESULT_LIMIT = 8
-// Measured: Chovy/chovi 0.50, Impact/impakt 0.40, Caps/kaps 0.25,
-// Faker/fkaer 0.20 (letter transposition), LEC/"lee sang" 0.18 (coincidental
-// noise from a short abbreviation). The comparison is >= so transpositions at
-// exactly 0.20 pass while the 0.18 noise band is excluded.
-const SIMILARITY_THRESHOLD = 0.2
-
 // Prefix match catches the common case cheaply; trigram similarity catches
 // misspellings ("fkaer" -> Faker), which matter a lot for esports handles.
+//
+// The fuzzy arm is the `%` operator, not similarity() >= n, because only the operator can
+// use the gin_trgm_ops indexes. Its cut-off is pg_trgm.similarity_threshold, set to 0.2 for
+// the whole database by packages/db/scripts/ensure-extensions.ts; without that setting `%`
+// uses pg_trgm's default of 0.3 and finds fewer misspellings, it does not fail.
+//
+// Why 0.2, measured: Chovy/chovi 0.50, Impact/impakt 0.40, Caps/kaps 0.25, Faker/fkaer
+// 0.20 (letter transposition), LEC/"lee sang" 0.18 (coincidental noise from a short
+// abbreviation). `%` compares with >=, so transpositions at exactly 0.20 pass while the
+// 0.18 noise band is excluded.
 function matches(column: SQLWrapper, query: string) {
-    return or(
-        sql`${column} ILIKE ${`${query}%`}`,
-        sql`similarity(${column}, ${query}) >= ${SIMILARITY_THRESHOLD}`,
-    )
+    return or(sql`${column} ILIKE ${`${query}%`}`, sql`${column} % ${query}`)
 }
 
 // Exact hit first, then prefix hits, then fuzzy by similarity score.
@@ -39,11 +40,7 @@ function relevance(column: SQLWrapper, query: string) {
 // Players are found by roster name, real name, or their exact slug ("ham-1" picks one
 // of several Hams). Shared with the dashboard's player search.
 export function playerMatches(query: string) {
-    return or(
-        sql`${players.slug} = lower(${query})`,
-        matches(players.rosterName, query),
-        matches(players.realName, query),
-    )!
+    return or(sql`${players.slug} = lower(${query})`, matches(players.rosterName, query), matches(players.realName, query))!
 }
 
 export function playerRelevance(query: string) {
@@ -74,10 +71,7 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
         })
         .from(players)
         .leftJoin(teams, and(eq(players.teamId, teams.id), eq(teams.isDisbanded, false)))
-        .where(and(
-            isNull(players.deathdate),
-            playerMatches(query),
-        ))
+        .where(and(isNull(players.deathdate), playerMatches(query)))
         .orderBy(...playerRelevance(query))
         .limit(RESULT_LIMIT)
 
@@ -86,7 +80,12 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
     const nationalities = await db
         .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
         .from(playerNationalities)
-        .where(inArray(playerNationalities.playerId, rows.map(row => row.id)))
+        .where(
+            inArray(
+                playerNationalities.playerId,
+                rows.map((row) => row.id),
+            ),
+        )
 
     const nationalityMap = new Map<number, { code: string }[]>()
     for (const row of nationalities) {
@@ -113,10 +112,7 @@ async function searchTeams(query: string): Promise<SearchTeamResult[]> {
             regionCode: teams.regionCode,
         })
         .from(teams)
-        .where(and(
-            eq(teams.isDisbanded, false),
-            or(matches(teams.name, query), matches(teams.shortName, query)),
-        ))
+        .where(and(eq(teams.isDisbanded, false), or(matches(teams.name, query), matches(teams.shortName, query))))
         .orderBy(
             // Short names are typed as exact abbreviations (T1, G2), so an exact
             // short-name hit should win outright.
@@ -137,10 +133,7 @@ async function searchLeagues(query: string): Promise<SearchLeagueResult[]> {
         })
         .from(leagues)
         .where(or(matches(leagues.name, query), matches(leagues.shortName, query)))
-        .orderBy(
-            sql`(lower(coalesce(${leagues.shortName}, '')) = lower(${query})) desc`,
-            ...relevance(leagues.name, query),
-        )
+        .orderBy(sql`(lower(coalesce(${leagues.shortName}, '')) = lower(${query})) desc`, ...relevance(leagues.name, query))
         .limit(RESULT_LIMIT)
 }
 
@@ -202,7 +195,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
             .limit(RESULT_LIMIT),
     ])
 
-    const toResult = (row: typeof current[number] & { previousName?: string }): SearchSummonerResult => ({
+    const toResult = (row: (typeof current)[number] & { previousName?: string }): SearchSummonerResult => ({
         id: row.id,
         gameName: row.gameName,
         tagLine: row.tagLine,
@@ -211,16 +204,13 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
         leaguePoints: row.leaguePoints,
         profileIcon: row.profileIcon,
         previousName: row.previousName ?? null,
-        player: row.playerSlug
-            ? { slug: row.playerSlug, rosterName: row.playerRosterName, photo: row.playerPhoto }
-            : null,
+        player: row.playerSlug ? { slug: row.playerSlug, rosterName: row.playerRosterName, photo: row.playerPhoto } : null,
     })
 
     // Three tiers, because a former-name hit means someone deliberately typed a name that
     // is no longer in use — it must outrank fuzzy noise on current names. Merging current
     // hits first regardless let 8 loose trigram matches bury the rename hit entirely.
-    const startsWithQuery = (row: { gameName: string }) =>
-        row.gameName.toLowerCase().startsWith(name.toLowerCase())
+    const startsWithQuery = (row: { gameName: string }) => row.gameName.toLowerCase().startsWith(name.toLowerCase())
 
     const merged = new Map<string, SearchSummonerResult>()
     for (const row of current) {

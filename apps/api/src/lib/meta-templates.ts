@@ -3,9 +3,7 @@ import type { JsonLdNode, RouteMeta } from '@prosbase/types'
 const BRAND = 'Prosbase'
 const LEGAL_ENTITY = 'TOGSEL-FZCO'
 
-export const OG_TYPES = [
-    'default', 'probuilds', 'player', 'champion', 'team', 'league', 'pros', 'streams', 'live',
-] as const
+const OG_TYPES = ['default', 'probuilds', 'player', 'champion', 'team', 'league', 'pros', 'streams', 'live'] as const
 
 export function ogImageUrl(siteUrl: string, type: string): string {
     return `${trimSlash(siteUrl)}/og/${type}.png`
@@ -28,11 +26,7 @@ function organizationNode(siteUrl: string): JsonLdNode {
         url: `${trimSlash(siteUrl)}/`,
         logo: `${trimSlash(siteUrl)}/logo.svg`,
         email: 'contact@prosbase.com',
-        sameAs: [
-            'https://x.com/prosbase',
-            'https://instagram.com/prosbase_',
-            'https://discord.gg/XUtyAqXe',
-        ],
+        sameAs: ['https://x.com/prosbase', 'https://instagram.com/prosbase_', 'https://discord.gg/XUtyAqXe'],
     }
 }
 
@@ -87,7 +81,8 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
     },
     '/leaderboards': {
         title: `Leaderboards — Top Ranked LoL Pros | ${BRAND}`,
-        description: 'Solo queue leaderboards for professional League of Legends players, filterable by region, role, country, league and team.',
+        description:
+            'Solo queue leaderboards for professional League of Legends players, filterable by region, role, country, league and team.',
         og: 'default',
         h1: 'LoL Pro Player Leaderboards',
         intro: 'Top ranked professional League of Legends players across all regions, with LP, win rate, team and league. Filter by region, role, country, league or team.',
@@ -143,7 +138,8 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
     },
     '/esports': {
         title: `Esports — Live LoL Esports Scores & Schedule | ${BRAND}`,
-        description: 'Live scores, schedule and results for Worlds, MSI, LCK, LPL, LEC, LCS, TCL and more League of Legends esports leagues.',
+        description:
+            'Live scores, schedule and results for Worlds, MSI, LCK, LPL, LEC, LCS, TCL and more League of Legends esports leagues.',
         og: 'live',
         h1: 'LoL Esports',
         intro: 'Live professional League of Legends matches with in-game stats, upcoming series and recent results across the major leagues and international events.',
@@ -180,7 +176,8 @@ const STATIC_ROUTES: Record<string, StaticEntry> = {
     },
     '/about': {
         title: `How Prosbase Works — Data Sources & Methodology | ${BRAND}`,
-        description: 'Where Prosbase data comes from, how solo queue accounts are matched to professional players, how often each source refreshes, and how to report incorrect data.',
+        description:
+            'Where Prosbase data comes from, how solo queue accounts are matched to professional players, how often each source refreshes, and how to report incorrect data.',
         og: 'default',
         h1: 'How Prosbase Works',
         intro: 'Where Prosbase data comes from, how professional players are matched to their solo queue accounts, how often each source refreshes, what each statistic measures, and how to report something that looks wrong.',
@@ -222,13 +219,11 @@ export function staticMeta(siteUrl: string, path: string): RouteMeta | null {
             noindex: entry.noindex,
             h1: entry.h1,
             intro: entry.intro,
-            jsonLd: path === '/'
-                ? [organizationNode(siteUrl), websiteNode(siteUrl)]
-                : undefined,
+            jsonLd: path === '/' ? [organizationNode(siteUrl), websiteNode(siteUrl)] : undefined,
         }
     }
 
-    if (NOINDEX_PREFIXES.some(prefix => path === prefix || path.startsWith(`${prefix}/`))) {
+    if (NOINDEX_PREFIXES.some((prefix) => path === prefix || path.startsWith(`${prefix}/`))) {
         return {
             title: `${BRAND}`,
             description: '',
@@ -327,9 +322,7 @@ export function teamMeta(
     path: string,
     t: { name: string; shortName: string | null; regionCode?: string | null; roster?: string[] },
 ): RouteMeta {
-    const roster = t.roster?.length
-        ? ` Current roster: ${t.roster.join(', ')}.`
-        : ''
+    const roster = t.roster?.length ? ` Current roster: ${t.roster.join(', ')}.` : ''
     const region = t.regionCode ? ` (${t.regionCode})` : ''
 
     const team: JsonLdNode = {
@@ -340,7 +333,7 @@ export function teamMeta(
     }
     if (t.shortName) team.alternateName = t.shortName
     if (t.roster?.length) {
-        team.athlete = t.roster.map(name => ({ '@type': 'Person', name }))
+        team.athlete = t.roster.map((name) => ({ '@type': 'Person', name }))
     }
 
     return {
@@ -361,11 +354,7 @@ export function teamMeta(
     }
 }
 
-export function leagueMeta(
-    siteUrl: string,
-    path: string,
-    l: { name: string; teams?: string[] },
-): RouteMeta {
+export function leagueMeta(siteUrl: string, path: string, l: { name: string; teams?: string[] }): RouteMeta {
     const teamList = l.teams?.length ? ` Active teams: ${l.teams.join(', ')}.` : ''
 
     return {
@@ -404,7 +393,7 @@ export function esportsMatchMeta(
         name: `${matchup} — ${stage}`,
         url: canonicalUrl(siteUrl, path),
         sport: 'League of Legends',
-        competitor: m.teams.map(name => ({ '@type': 'SportsTeam', name })),
+        competitor: m.teams.map((name) => ({ '@type': 'SportsTeam', name })),
     }
     if (m.startTime) event.startDate = m.startTime
 
@@ -426,11 +415,7 @@ export function esportsMatchMeta(
     }
 }
 
-export function championMeta(
-    siteUrl: string,
-    path: string,
-    c: { name: string; title: string | null },
-): RouteMeta {
+export function championMeta(siteUrl: string, path: string, c: { name: string; title: string | null }): RouteMeta {
     const epithet = c.title ? `, ${c.title},` : ''
 
     return {
@@ -527,7 +512,7 @@ const ROLE_LABELS: Record<string, string> = {
     support: 'Support',
 }
 
-export function isKnownRole(role: string): boolean {
+function isKnownRole(role: string): boolean {
     return role.toLowerCase() in ROLE_LABELS
 }
 
@@ -553,11 +538,7 @@ export function roleProsMeta(siteUrl: string, path: string, role: string): Route
     }
 }
 
-export function regionLeaderboardMeta(
-    siteUrl: string,
-    path: string,
-    region: { code: string; name: string },
-): RouteMeta {
+export function regionLeaderboardMeta(siteUrl: string, path: string, region: { code: string; name: string }): RouteMeta {
     return {
         title: `${region.code} Leaderboard — Top Ranked LoL Pros in ${region.name} | ${BRAND}`,
         description: `Solo queue leaderboard for professional League of Legends players on ${region.name} (${region.code}), ranked by LP with win rate, team and league.`,

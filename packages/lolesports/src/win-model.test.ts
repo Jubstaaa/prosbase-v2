@@ -2,13 +2,20 @@ import { describe, expect, test } from 'bun:test'
 import { blueWinProbability, isTrustworthy, trainWinModel } from './win-model.ts'
 import type { WinSample, WinSide } from './win-model.ts'
 
-const side = (gold: number, towers = 0, barons = 0, dragons: string[] = []): WinSide => ({ gold, kills: 0, towers, inhibitors: 0, barons, dragons })
+const side = (gold: number, towers = 0, barons = 0, dragons: string[] = []): WinSide => ({
+    gold,
+    kills: 0,
+    towers,
+    inhibitors: 0,
+    barons,
+    dragons,
+})
 
 // Synthetic games where the side with the gold lead usually wins, so the fitted weights
 // have a known direction.
 function syntheticGames(count: number): WinSample[] {
     let seed = 1
-    const random = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31)
+    const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
     return Array.from({ length: count }, (_, g) => {
         const lead = (random() - 0.5) * 8000
         const blueWon = random() < 1 / (1 + Math.exp(-lead / 2000))
@@ -24,7 +31,7 @@ function syntheticGames(count: number): WinSample[] {
 describe('trainWinModel', () => {
     const { weights, metrics } = trainWinModel(syntheticGames(400))
 
-    test('a gold lead raises the leading side\'s chances', () => {
+    test("a gold lead raises the leading side's chances", () => {
         expect(blueWinProbability(weights, side(60_000), side(55_000))).toBeGreaterThan(0.6)
         expect(blueWinProbability(weights, side(55_000), side(60_000))).toBeLessThan(0.4)
     })
@@ -41,7 +48,15 @@ describe('trainWinModel', () => {
 })
 
 describe('isTrustworthy', () => {
-    const base = { games: 500, samples: 5000, logLoss: 0.5, baselineLogLoss: 0.55, brier: 0.17, accuracy: 0.72, calibration: [{ predicted: 0.7, observed: 0.68, n: 200 }] }
+    const base = {
+        games: 500,
+        samples: 5000,
+        logLoss: 0.5,
+        baselineLogLoss: 0.55,
+        brier: 0.17,
+        accuracy: 0.72,
+        calibration: [{ predicted: 0.7, observed: 0.68, n: 200 }],
+    }
 
     test('accepts a calibrated model that beats the baseline', () => {
         expect(isTrustworthy(base)).toBe(true)

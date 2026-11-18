@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
 import { Layout } from './components/layout.tsx'
 import { Loading } from './components/loading.tsx'
+import { RouteError } from './components/route-error.tsx'
 import { HomePage } from './pages/home/home.tsx'
 import { LeaderboardPage } from './pages/leaderboard/leaderboard.tsx'
 import { PlayerPage } from './pages/player/player.tsx'
@@ -31,21 +32,25 @@ import { NotFoundPage } from './pages/not-found/not-found.tsx'
 
 // Admin, overlay and legal screens are not part of the visitor path; loading them
 // lazily keeps the admin UI out of the bundle every visitor downloads.
-const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then(m => ({ default: m.OverlayPage })))
-const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then(m => ({ default: m.DashboardLoginPage })))
-const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then(m => ({ default: m.DashboardGuard })))
-const DashboardLayout = lazy(() => import('./pages/dashboard/layout.tsx').then(m => ({ default: m.DashboardLayout })))
-const DashboardOverviewPage = lazy(() => import('./pages/dashboard/overview.tsx').then(m => ({ default: m.DashboardOverviewPage })))
-const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').then(m => ({ default: m.DashboardAssignPage })))
-const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then(m => ({ default: m.DashboardPlayersPage })))
-const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then(m => ({ default: m.DashboardPentakillsPage })))
-const DashboardPentakillVideosPage = lazy(() => import('./pages/dashboard/pentakill-videos.tsx').then(m => ({ default: m.DashboardPentakillVideosPage })))
-const DashboardProfileRequestsPage = lazy(() => import('./pages/dashboard/profile-requests.tsx').then(m => ({ default: m.DashboardProfileRequestsPage })))
-const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then(m => ({ default: m.DashboardSeasonsPage })))
-const AboutPage = lazy(() => import('./pages/about/about.tsx').then(m => ({ default: m.AboutPage })))
-const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then(m => ({ default: m.PrivacyPolicyPage })))
-const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then(m => ({ default: m.TermsOfServicePage })))
-const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then(m => ({ default: m.CookiesPage })))
+const OverlayPage = lazy(() => import('./pages/overlay/overlay.tsx').then((m) => ({ default: m.OverlayPage })))
+const DashboardLoginPage = lazy(() => import('./pages/dashboard/login.tsx').then((m) => ({ default: m.DashboardLoginPage })))
+const DashboardGuard = lazy(() => import('./pages/dashboard/guard.tsx').then((m) => ({ default: m.DashboardGuard })))
+const DashboardLayout = lazy(() => import('./pages/dashboard/layout.tsx').then((m) => ({ default: m.DashboardLayout })))
+const DashboardOverviewPage = lazy(() => import('./pages/dashboard/overview.tsx').then((m) => ({ default: m.DashboardOverviewPage })))
+const DashboardAssignPage = lazy(() => import('./pages/dashboard/assign.tsx').then((m) => ({ default: m.DashboardAssignPage })))
+const DashboardPlayersPage = lazy(() => import('./pages/dashboard/players.tsx').then((m) => ({ default: m.DashboardPlayersPage })))
+const DashboardPentakillsPage = lazy(() => import('./pages/dashboard/pentakills.tsx').then((m) => ({ default: m.DashboardPentakillsPage })))
+const DashboardPentakillVideosPage = lazy(() =>
+    import('./pages/dashboard/pentakill-videos.tsx').then((m) => ({ default: m.DashboardPentakillVideosPage })),
+)
+const DashboardProfileRequestsPage = lazy(() =>
+    import('./pages/dashboard/profile-requests.tsx').then((m) => ({ default: m.DashboardProfileRequestsPage })),
+)
+const DashboardSeasonsPage = lazy(() => import('./pages/dashboard/seasons.tsx').then((m) => ({ default: m.DashboardSeasonsPage })))
+const AboutPage = lazy(() => import('./pages/about/about.tsx').then((m) => ({ default: m.AboutPage })))
+const PrivacyPolicyPage = lazy(() => import('./pages/legal/privacy-policy.tsx').then((m) => ({ default: m.PrivacyPolicyPage })))
+const TermsOfServicePage = lazy(() => import('./pages/legal/terms-of-service.tsx').then((m) => ({ default: m.TermsOfServicePage })))
+const CookiesPage = lazy(() => import('./pages/legal/cookies.tsx').then((m) => ({ default: m.CookiesPage })))
 
 function deferred(element: React.ReactNode) {
     return <Suspense fallback={<Loading />}>{element}</Suspense>
@@ -69,84 +74,86 @@ function LegacyLolPrefixRedirect() {
 const router = createBrowserRouter([
     {
         element: <Layout />,
-        errorElement: (
-            <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
-                <div className="text-6xl font-bold opacity-10">Error</div>
-                <p className="text-sm opacity-50">Something went wrong.</p>
-                <button
-                    onClick={() => window.location.reload()}
-                    className="px-4 py-2 bg-pb-graymid rounded-lg text-sm font-bold hover:bg-pb-grayhover transition-colors"
-                >
-                    Try Again
-                </button>
-            </div>
-        ),
+        errorElement: <RouteError />,
         children: [
-            { index: true, element: <HomePage /> },
-            { path: 'leaderboards', element: <LeaderboardPage /> },
-            { path: 'leaderboards/:region', element: <LeaderboardPage /> },
             {
-                path: 'player/:slug',
-                element: <PlayerPage />,
+                errorElement: <RouteError />,
                 children: [
-                    { index: true, element: <PlayerOverviewTab /> },
-                    { path: 'stats', element: <PlayerStatsTab /> },
-                    { path: 'records', element: <PlayerRecordsTab /> },
-                    { path: 'probuilds', element: <PlayerProbuildsRoute /> },
-                    { path: 'pentakills', element: <PlayerPentakillsTab /> },
-                    { path: 'live', element: <PlayerLiveRoute /> },
+                    { index: true, element: <HomePage /> },
+                    { path: 'leaderboards', element: <LeaderboardPage /> },
+                    { path: 'leaderboards/:region', element: <LeaderboardPage /> },
+                    {
+                        path: 'player/:slug',
+                        element: <PlayerPage />,
+                        children: [
+                            { index: true, element: <PlayerOverviewTab /> },
+                            { path: 'stats', element: <PlayerStatsTab /> },
+                            { path: 'records', element: <PlayerRecordsTab /> },
+                            { path: 'probuilds', element: <PlayerProbuildsRoute /> },
+                            { path: 'pentakills', element: <PlayerPentakillsTab /> },
+                            { path: 'live', element: <PlayerLiveRoute /> },
+                        ],
+                    },
+                    { path: 'probuilds', element: <ProbuildsPage /> },
+                    { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
+                    { path: 'pentakills', element: <PentakillsPage /> },
+                    { path: 'pros', element: <ProsPage /> },
+                    { path: 'pros/:role', element: <ProsPage /> },
+                    { path: 'teams', element: <TeamsPage /> },
+                    { path: 'teams/:slug', element: <TeamDetailPage /> },
+                    { path: 'champions', element: <ChampionsPage /> },
+                    { path: 'champions/:slug', element: <ChampionDetailPage /> },
+                    { path: 'leagues', element: <LeaguesPage /> },
+                    { path: 'leagues/:slug', element: <LeagueDetailPage /> },
+                    { path: 'streams', element: <StreamsPage /> },
+                    { path: 'live', element: <LiveGamePage /> },
+                    { path: 'esports', element: <EsportsPage /> },
+                    { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
+                    { path: 'ghosts', element: <GhostsPage /> },
+                    { path: 'create-profile', element: <CreateProfilePage /> },
+                    { path: 'search', element: <SearchPage /> },
+                    { path: 'about', element: deferred(<AboutPage />) },
+                    { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
+                    { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
+                    { path: 'cookies', element: deferred(<CookiesPage />) },
+                    { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
+                    { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
+                    { path: '*', element: <NotFoundPage /> },
                 ],
             },
-            { path: 'probuilds', element: <ProbuildsPage /> },
-            { path: 'probuilds/patch/:patch', element: <ProbuildsPage /> },
-            { path: 'pentakills', element: <PentakillsPage /> },
-            { path: 'pros', element: <ProsPage /> },
-            { path: 'pros/:role', element: <ProsPage /> },
-            { path: 'teams', element: <TeamsPage /> },
-            { path: 'teams/:slug', element: <TeamDetailPage /> },
-            { path: 'champions', element: <ChampionsPage /> },
-            { path: 'champions/:slug', element: <ChampionDetailPage /> },
-            { path: 'leagues', element: <LeaguesPage /> },
-            { path: 'leagues/:slug', element: <LeagueDetailPage /> },
-            { path: 'streams', element: <StreamsPage /> },
-            { path: 'live', element: <LiveGamePage /> },
-            { path: 'esports', element: <EsportsPage /> },
-            { path: 'esports/match/:matchId', element: <EsportsMatchPage /> },
-            { path: 'ghosts', element: <GhostsPage /> },
-            { path: 'create-profile', element: <CreateProfilePage /> },
-            { path: 'search', element: <SearchPage /> },
-            { path: 'about', element: deferred(<AboutPage />) },
-            { path: 'privacy-policy', element: deferred(<PrivacyPolicyPage />) },
-            { path: 'terms-of-service', element: deferred(<TermsOfServicePage />) },
-            { path: 'cookies', element: deferred(<CookiesPage />) },
-            { path: 'lol/*', element: <LegacyLolPrefixRedirect /> },
-            { path: ':slug', element: <LegacyPlayerSlugRedirect /> },
-            { path: '*', element: <NotFoundPage /> },
         ],
     },
     {
         path: 'stream-overlay',
         element: deferred(<OverlayPage />),
+        errorElement: <RouteError />,
     },
     {
         path: 'dashboard/login',
         element: deferred(<DashboardLoginPage />),
+        errorElement: <RouteError />,
     },
     {
         path: 'dashboard',
         element: deferred(<DashboardGuard />),
+        errorElement: <RouteError />,
         children: [
             {
                 element: deferred(<DashboardLayout />),
                 children: [
-                    { index: true, element: deferred(<DashboardOverviewPage />) },
-                    { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
-                    { path: 'assign', element: deferred(<DashboardAssignPage />) },
-                    { path: 'players', element: deferred(<DashboardPlayersPage />) },
-                    { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
-                    { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
-                    { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
-                    { path: 'profile-requests', element: deferred(<DashboardProfileRequestsPage />) },
+                    {
+                        errorElement: <RouteError />,
+                        children: [
+                            { index: true, element: deferred(<DashboardOverviewPage />) },
+                            { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
+                            { path: 'assign', element: deferred(<DashboardAssignPage />) },
+                            { path: 'players', element: deferred(<DashboardPlayersPage />) },
+                            { path: 'seasons', element: deferred(<DashboardSeasonsPage />) },
+                            { path: 'pentakills', element: deferred(<DashboardPentakillsPage />) },
+                            { path: 'pentakill-videos', element: deferred(<DashboardPentakillVideosPage />) },
+                            { path: 'profile-requests', element: deferred(<DashboardProfileRequestsPage />) },
+                        ],
+                    },
                 ],
             },
         ],
@@ -154,7 +161,9 @@ const router = createBrowserRouter([
 ])
 
 export function App() {
-  return <div className='bg-background'>
-    <RouterProvider router={router} />
-    </div>
+    return (
+        <div className="bg-background">
+            <RouterProvider router={router} />
+        </div>
+    )
 }

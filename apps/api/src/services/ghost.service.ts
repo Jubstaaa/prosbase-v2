@@ -2,16 +2,13 @@ import { db, summoners } from '@prosbase/db'
 import { eq, isNull, desc, count as countFn, and, ilike, or, sql } from 'drizzle-orm'
 import { summonerFilter } from '../lib/search-filters.ts'
 
-export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: string, region?: string } = {}) {
+export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: string; region?: string } = {}) {
     const offset = (Math.max(1, page) - 1) * limit
 
     const conditions = [isNull(summoners.playerId)]
-    
+
     if (filters.search) {
-        conditions.push(or(
-            summonerFilter(filters.search),
-            ilike(summoners.tagLine, `%${filters.search}%`),
-        )!)
+        conditions.push(or(summonerFilter(filters.search), ilike(summoners.tagLine, `%${filters.search}%`))!)
     }
 
     if (filters.region) {
@@ -20,7 +17,7 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
 
     const where = and(...conditions)
 
-    const [rows, [{ total }]] = await Promise.all([
+    const [rows, [counted]] = await Promise.all([
         db
             .select({
                 id: summoners.id,
@@ -54,10 +51,7 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
             )
             .limit(limit)
             .offset(offset),
-        db
-            .select({ total: countFn() })
-            .from(summoners)
-            .where(where),
+        db.select({ total: countFn() }).from(summoners).where(where),
     ])
 
     const data = rows.map((row) => ({
@@ -85,5 +79,5 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
         .orderBy(desc(summoners.updatedAt))
         .limit(1)
 
-    return { data, total: Number(total), lastUpdated: freshest?.updatedAt ?? null }
+    return { data, total: Number(counted?.total ?? 0), lastUpdated: freshest?.updatedAt ?? null }
 }

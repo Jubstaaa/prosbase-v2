@@ -9,7 +9,7 @@ export interface XlsxColumn {
     width?: number
 }
 
-// Streams rows into an .xlsx download so a 65k-row export never sits in memory whole.
+// The rows are already in memory; streaming keeps the encoded workbook from sitting there too.
 export function xlsxResponse(c: Context, fileName: string, columns: XlsxColumn[], rows: Iterable<Record<string, unknown>>) {
     c.header('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
     c.header('Content-Disposition', `attachment; filename="${fileName}"`)

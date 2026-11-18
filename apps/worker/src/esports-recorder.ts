@@ -18,11 +18,18 @@ export async function recordSeries(event: EsportsEvent): Promise<number> {
     const games = (match?.games ?? []).filter((game) => game.id && game.state === 'completed')
     if (games.length === 0) return 0
 
-    const known = await db.select({ gameId: esportsGames.gameId }).from(esportsGames)
-        .where(inArray(esportsGames.gameId, games.map((game) => game.id!)))
+    const known = await db
+        .select({ gameId: esportsGames.gameId })
+        .from(esportsGames)
+        .where(
+            inArray(
+                esportsGames.gameId,
+                games.map((game) => game.id!),
+            ),
+        )
     if (known.length === games.length) return 0
 
-    const records: { gameId: string, record: GameRecord }[] = []
+    const records: { gameId: string; record: GameRecord }[] = []
     for (const game of games) {
         const record = await loadGameRecord(game.id!)
         if (!record) return 0
@@ -43,36 +50,44 @@ export async function recordSeries(event: EsportsEvent): Promise<number> {
     const codeOf = new Map((match?.teams ?? []).map((team) => [team.id ?? '', team.code ?? '']))
     await db.transaction(async (tx) => {
         for (const { gameId, record } of records) {
-            await tx.insert(esportsGames).values({
-                gameId,
-                matchId: event.matchId,
-                leagueSlug: event.league.slug,
-                blueTeamId: record.blueTeamId,
-                redTeamId: record.redTeamId,
-                blueTeamCode: codeOf.get(record.blueTeamId) ?? '',
-                redTeamCode: codeOf.get(record.redTeamId) ?? '',
-                blueWon: record.blueWon,
-                durationMin: record.durationMin,
-                patch: record.patch,
-                playedAt: new Date(record.startedAt),
-            }).onConflictDoNothing()
+            await tx
+                .insert(esportsGames)
+                .values({
+                    gameId,
+                    matchId: event.matchId,
+                    leagueSlug: event.league.slug,
+                    blueTeamId: record.blueTeamId,
+                    redTeamId: record.redTeamId,
+                    blueTeamCode: codeOf.get(record.blueTeamId) ?? '',
+                    redTeamCode: codeOf.get(record.redTeamId) ?? '',
+                    blueWon: record.blueWon,
+                    durationMin: record.durationMin,
+                    patch: record.patch,
+                    playedAt: new Date(record.startedAt),
+                })
+                .onConflictDoNothing()
             if (record.frames.length === 0) continue
-            await tx.insert(esportsGameFrames).values(record.frames.map((frame) => ({
-                gameId,
-                minute: frame.minute,
-                blueGold: frame.blue.gold,
-                redGold: frame.red.gold,
-                blueKills: frame.blue.kills,
-                redKills: frame.red.kills,
-                blueTowers: frame.blue.towers,
-                redTowers: frame.red.towers,
-                blueInhibitors: frame.blue.inhibitors,
-                redInhibitors: frame.red.inhibitors,
-                blueBarons: frame.blue.barons,
-                redBarons: frame.red.barons,
-                blueDragons: frame.blue.dragons,
-                redDragons: frame.red.dragons,
-            }))).onConflictDoNothing()
+            await tx
+                .insert(esportsGameFrames)
+                .values(
+                    record.frames.map((frame) => ({
+                        gameId,
+                        minute: frame.minute,
+                        blueGold: frame.blue.gold,
+                        redGold: frame.red.gold,
+                        blueKills: frame.blue.kills,
+                        redKills: frame.red.kills,
+                        blueTowers: frame.blue.towers,
+                        redTowers: frame.red.towers,
+                        blueInhibitors: frame.blue.inhibitors,
+                        redInhibitors: frame.red.inhibitors,
+                        blueBarons: frame.blue.barons,
+                        redBarons: frame.red.barons,
+                        blueDragons: frame.blue.dragons,
+                        redDragons: frame.red.dragons,
+                    })),
+                )
+                .onConflictDoNothing()
         }
     })
     return records.length
@@ -89,11 +104,16 @@ export async function recordRecentSeries(events: EsportsEvent[], gameBudget: num
 }
 
 export async function retrainWinModel({ force = false } = {}) {
-    const [latest] = await db.select({ trainedAt: esportsWinModels.trainedAt }).from(esportsWinModels)
-        .orderBy(desc(esportsWinModels.trainedAt)).limit(1)
+    const [latest] = await db
+        .select({ trainedAt: esportsWinModels.trainedAt })
+        .from(esportsWinModels)
+        .orderBy(desc(esportsWinModels.trainedAt))
+        .limit(1)
     if (!force && latest && Date.now() - latest.trainedAt.getTime() < RETRAIN_AFTER_MS) return
 
-    const games = await db.select({ gameId: esportsGames.gameId, blueWon: esportsGames.blueWon }).from(esportsGames)
+    const games = await db
+        .select({ gameId: esportsGames.gameId, blueWon: esportsGames.blueWon })
+        .from(esportsGames)
         .where(gte(esportsGames.playedAt, new Date(Date.now() - TRAINING_WINDOW_MS)))
     if (games.length === 0) return
     const blueWon = new Map(games.map((game) => [game.gameId, game.blueWon]))
@@ -107,14 +127,30 @@ export async function retrainWinModel({ force = false } = {}) {
             samples.push({
                 gameId: frame.gameId,
                 blueWon: blueWon.get(frame.gameId) ?? false,
-                blue: { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons },
-                red: { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons },
+                blue: {
+                    gold: frame.blueGold,
+                    kills: frame.blueKills,
+                    towers: frame.blueTowers,
+                    inhibitors: frame.blueInhibitors,
+                    barons: frame.blueBarons,
+                    dragons: frame.blueDragons,
+                },
+                red: {
+                    gold: frame.redGold,
+                    kills: frame.redKills,
+                    towers: frame.redTowers,
+                    inhibitors: frame.redInhibitors,
+                    barons: frame.redBarons,
+                    dragons: frame.redDragons,
+                },
             })
         }
     }
     const { weights, metrics } = trainWinModel(samples)
     if (!isTrustworthy(metrics)) {
-        console.warn(`[Esports:WinModel] not published: ${JSON.stringify({ games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss })}`)
+        console.warn(
+            `[Esports:WinModel] not published: ${JSON.stringify({ games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss })}`,
+        )
         return
     }
     await db.insert(esportsWinModels).values({ weights, metrics, games: metrics.games })

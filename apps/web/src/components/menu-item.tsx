@@ -17,10 +17,10 @@ export function MenuItem({ text, to, icon, badge }: MenuItemProps) {
             to={to}
             className={({ isActive }) =>
                 cn(
-                    "font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full",
+                    'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
                     isActive
-                        ? "opacity-100 bg-pb-graymid text-white"
-                        : "opacity-50 hover:opacity-100 bg-transparent text-gray-400 hover:text-white"
+                        ? 'opacity-100 bg-pb-graymid text-white'
+                        : 'opacity-50 hover:opacity-100 bg-transparent text-gray-400 hover:text-white',
                 )
             }
             end={to === '/'}

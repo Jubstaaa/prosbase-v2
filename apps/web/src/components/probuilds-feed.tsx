@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { api } from '@/lib/api.ts'
@@ -13,6 +13,9 @@ import { RegionIcon } from '@/components/region-icon.tsx'
 import { ProbuildRow, useRunes } from '@/components/probuild-row.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import type { ProbuildQuery } from '@prosbase/types'
+
+type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -30,7 +33,7 @@ const RANKS = [
 ]
 
 interface ProbuildsFeedProps {
-    baseFilters?: Record<string, any>
+    baseFilters?: ProbuildQuery
     queryKey: string
     emptyMessage: string
     showChampionFilter?: boolean
@@ -46,20 +49,16 @@ export function ProbuildsFeed({
     useVirtualList = false,
     filterVariant = 'inline',
 }: ProbuildsFeedProps) {
-    const [filters, setFilters] = useState<Record<string, any>>(baseFilters)
+    const [filters, setFilters] = useState<ProbuildQuery>(baseFilters)
     const { data: runes } = useRunes()
 
-    const { data: patches } = useQuery({
+    const { data: patches, isPending: isPatchesPending } = useQuery({
         queryKey: ['probuild-patches'],
         queryFn: api.probuildPatches,
         staleTime: 1000 * 60 * 60,
     })
 
-    useEffect(() => {
-        if (patches?.length && filters.patch === undefined && baseFilters.patch === undefined) {
-            setFilters((prev) => ({ ...prev, patch: patches[0] }))
-        }
-    }, [patches, filters.patch, baseFilters.patch])
+    const patch = filters.patch ?? patches?.[0]
 
     const { data: champData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -73,30 +72,30 @@ export function ProbuildsFeed({
         [champData],
     )
 
-    const handleFilterChange = useCallback((key: string, value: any) => {
-        setFilters((prev) => {
-            const next = { ...baseFilters, ...prev }
-            if (value === undefined || value === '' || value === null) delete next[key]
-            else next[key] = value
-            return next
-        })
-    }, [baseFilters])
+    const handleFilterChange = useCallback(
+        (key: ProbuildFilterKey, value: string | string[] | null) => {
+            setFilters((prev) => {
+                const next = { ...baseFilters, ...prev }
+                if (typeof value !== 'string' || value === '') delete next[key]
+                else next[key] = value
+                return next
+            })
+        },
+        [baseFilters],
+    )
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-    } = useInfiniteQuery({
-        queryKey: [queryKey, filters],
-        queryFn: ({ pageParam }) => api.probuilds({
-            ...filters,
-            cursor: pageParam,
-            limit: '20',
-        }),
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
+        queryKey: [queryKey, filters, patch],
+        queryFn: ({ pageParam }) =>
+            api.probuilds({
+                ...filters,
+                patch,
+                cursor: pageParam,
+                limit: 20,
+            }),
+        enabled: patch !== undefined || !isPatchesPending,
         initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.meta?.nextCursor ?? undefined,
+        getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
     })
 
     // Rows arrive ordered by kickoff, because that is the indexed column — ordering by end
@@ -105,16 +104,19 @@ export function ProbuildsFeed({
     // shuffled ("10m ago" above "3m ago"). Sorting the loaded rows by end time here makes
     // the list agree with its own labels.
     const items = useMemo(
-        () => (data?.pages.flatMap(page => page.data) ?? [])
-            .slice()
-            .sort((a: any, b: any) =>
-                matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime()
-                - matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime()),
+        () =>
+            (data?.pages.flatMap((page) => page.data) ?? [])
+                .slice()
+                .sort(
+                    (a, b) =>
+                        matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime() -
+                        matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime(),
+                ),
         [data],
     )
 
     // Only the first page reports freshness; later pages walk backwards in time.
-    const freshness = data?.pages[0]?.meta?.freshness ?? null
+    const freshness = data?.pages[0]?.meta.freshness ?? null
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
@@ -154,10 +156,9 @@ export function ProbuildsFeed({
                     className="w-full lg:flex-[1_1_32%]"
                     loadOptions={async ({ search, limit }) => {
                         const result = await api.players({ search, limit })
-                        const list = (result as any)?.data ?? result ?? []
-                        return (list as any[]).map((player) => ({
+                        return result.data.map((player) => ({
                             value: player.slug,
-                            label: player.rosterName,
+                            label: player.rosterName ?? '',
                             imageUrl: getPlayerImage(player.photo),
                         }))
                     }}
@@ -202,7 +203,7 @@ export function ProbuildsFeed({
                 <AsyncSelect
                     queryKey={`${queryKey}-patch-filter`}
                     placeholder="Patch"
-                    value={filters.patch ?? patches?.[0] ?? null}
+                    value={patch ?? null}
                     onChange={(value) => handleFilterChange('patch', value)}
                     startIcon={<Icon type="patch" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
@@ -234,7 +235,9 @@ export function ProbuildsFeed({
                 >
                     <option value="">All Regions</option>
                     {[...SUMMONER_REGIONS].map((region) => (
-                        <option key={region.code} value={region.code}>{region.name}</option>
+                        <option key={region.code} value={region.code}>
+                            {region.name}
+                        </option>
                     ))}
                 </select>
             </div>
@@ -245,15 +248,15 @@ export function ProbuildsFeed({
         <div className="flex flex-col gap-4">
             {filterVariant === 'card' ? (
                 <div className="flex flex-col items-start rounded-2xl bg-pb-graymid border border-white/5 overflow-hidden">
-                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">
-                        {filterContent}
-                    </div>
+                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">{filterContent}</div>
                 </div>
-            ) : filterContent}
+            ) : (
+                filterContent
+            )}
 
             <DataFreshness freshness={freshness} />
 
-            {isLoading && items.length === 0 ? (
+            {isPending && items.length === 0 ? (
                 <div className="flex justify-center py-10">
                     <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
                 </div>
@@ -263,7 +266,7 @@ export function ProbuildsFeed({
                 <VirtualList
                     items={items}
                     estimateSize={72}
-                    renderItem={(build: any) => (
+                    renderItem={(build) => (
                         <div className="pb-2.5">
                             <ProbuildRow build={build} runes={runes ?? []} />
                         </div>
@@ -271,7 +274,7 @@ export function ProbuildsFeed({
                 />
             ) : (
                 <div className="flex flex-col gap-2.5">
-                    {items.map((build: any) => (
+                    {items.map((build) => (
                         <ProbuildRow key={`${build.matchId}-${build.matchInfoId}`} build={build} runes={runes ?? []} />
                     ))}
                 </div>

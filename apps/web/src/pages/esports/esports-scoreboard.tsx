@@ -56,7 +56,9 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
 
             {showStats && <EsportsEventLog blueCode={blueCode} redCode={redCode} events={game.events ?? []} />}
 
-            {game.state === 'completed' && showStats && <EsportsGoldChart isBlueLeft={isBlueLeft} blueCode={blueCode} redCode={redCode} gameId={game.id} />}
+            {game.state === 'completed' && showStats && (
+                <EsportsGoldChart isBlueLeft={isBlueLeft} blueCode={blueCode} redCode={redCode} gameId={game.id} />
+            )}
 
             {snapshot.patch && (
                 <p className="text-right text-[11px] text-white/25">

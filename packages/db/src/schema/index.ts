@@ -1,6 +1,7 @@
 export * from './players.ts'
 export * from './teams.ts'
 export * from './leagues.ts'
+export * from './team-leagues.ts'
 export * from './summoners.ts'
 export * from './matches.ts'
 export * from './archives.ts'

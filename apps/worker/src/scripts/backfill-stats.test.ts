@@ -21,7 +21,7 @@ describe('buildSlices', () => {
 
     test('rolls the year over correctly at the Q4 boundary', () => {
         const slices = buildSlices(2013, new Date('2014-06-01T00:00:00Z'))
-        const q4 = slices.find(s => s.since === '2013-10-01 00:00:00')
+        const q4 = slices.find((s) => s.since === '2013-10-01 00:00:00')
         expect(q4!.until).toBe('2014-01-01 00:00:00')
     })
 
@@ -35,7 +35,7 @@ describe('buildSlices', () => {
 
     test('emits nothing beyond the boundary month', () => {
         const slices = buildSlices(2013, new Date('2024-01-15T00:00:00Z'))
-        expect(slices.every(s => s.since < '2024-02-01 00:00:00')).toBe(true)
+        expect(slices.every((s) => s.since < '2024-02-01 00:00:00')).toBe(true)
     })
 
     test('produces zero-padded, Cargo-compatible timestamps', () => {

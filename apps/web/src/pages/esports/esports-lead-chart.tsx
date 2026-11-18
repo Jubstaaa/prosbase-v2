@@ -16,11 +16,11 @@ function LeadTooltip({ isBlueTop, bottomCode, topCode, value }: EsportsLeadToolt
     const [topText, bottomText] = isBlueTop ? ['text-blue-400', 'text-red-400'] : ['text-red-400', 'text-blue-400']
     const rows = stats
         ? [
-            { label: 'Gold', top: formatNumber(topGold), bottom: formatNumber(bottomGold) },
-            { label: 'Kills', top: stats[0].kills, bottom: stats[1].kills },
-            { label: 'Towers', top: stats[0].towers, bottom: stats[1].towers },
-            { label: 'Dragons', top: stats[0].dragons, bottom: stats[1].dragons },
-        ]
+              { label: 'Gold', top: formatNumber(topGold), bottom: formatNumber(bottomGold) },
+              { label: 'Kills', top: stats[0].kills, bottom: stats[1].kills },
+              { label: 'Towers', top: stats[0].towers, bottom: stats[1].towers },
+              { label: 'Dragons', top: stats[0].dragons, bottom: stats[1].dragons },
+          ]
         : [{ label: 'Gold', top: formatNumber(topGold), bottom: formatNumber(bottomGold) }]
 
     return (
@@ -33,8 +33,12 @@ function LeadTooltip({ isBlueTop, bottomCode, topCode, value }: EsportsLeadToolt
             </div>
             {topWin !== null && (
                 <div className="flex items-center justify-between gap-4 font-bold tabular-nums">
-                    <span className={topText}>{topCode} {Math.round(topWin * 100)}%</span>
-                    <span className={bottomText}>{100 - Math.round(topWin * 100)}% {bottomCode}</span>
+                    <span className={topText}>
+                        {topCode} {Math.round(topWin * 100)}%
+                    </span>
+                    <span className={bottomText}>
+                        {100 - Math.round(topWin * 100)}% {bottomCode}
+                    </span>
                 </div>
             )}
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-0.5 border-t border-white/5 pt-2 tabular-nums">
@@ -67,7 +71,11 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
 
     return (
         <div className="flex flex-col gap-2">
-            <div className="relative h-44" aria-label={`${mode === 'win' ? 'Win probability' : 'Gold lead'} over time, ${topCode} above the line and ${bottomCode} below`} role="img">
+            <div
+                className="relative h-44"
+                aria-label={`${mode === 'win' ? 'Win probability' : 'Gold lead'} over time, ${topCode} above the line and ${bottomCode} below`}
+                role="img"
+            >
                 <ResponsiveContainer width="100%" height="100%">
                     <AreaChart data={values} margin={{ top: 4, right: 0, bottom: 4, left: 0 }}>
                         <defs>
@@ -82,9 +90,16 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                         <Tooltip
                             cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }}
                             isAnimationActive={false}
-                            content={({ active, payload }) => (active && payload?.[0]
-                                ? <LeadTooltip isBlueTop={isBlueTop} bottomCode={bottomCode} topCode={topCode} value={payload[0].payload} />
-                                : null)}
+                            content={({ active, payload }) =>
+                                active && payload?.[0] ? (
+                                    <LeadTooltip
+                                        isBlueTop={isBlueTop}
+                                        bottomCode={bottomCode}
+                                        topCode={topCode}
+                                        value={payload[0].payload}
+                                    />
+                                ) : null
+                            }
                         />
                         <Area
                             type="linear"
@@ -98,12 +113,30 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                         />
                     </AreaChart>
                 </ResponsiveContainer>
-                <span className={cn('pointer-events-none absolute left-2 top-1 text-[11px] font-bold', isBlueTop ? 'text-blue-300' : 'text-red-300')}>{topLabel}</span>
-                <span className={cn('pointer-events-none absolute bottom-1 left-2 text-[11px] font-bold', isBlueTop ? 'text-red-300' : 'text-blue-300')}>{bottomLabel}</span>
+                <span
+                    className={cn(
+                        'pointer-events-none absolute left-2 top-1 text-[11px] font-bold',
+                        isBlueTop ? 'text-blue-300' : 'text-red-300',
+                    )}
+                >
+                    {topLabel}
+                </span>
+                <span
+                    className={cn(
+                        'pointer-events-none absolute bottom-1 left-2 text-[11px] font-bold',
+                        isBlueTop ? 'text-red-300' : 'text-blue-300',
+                    )}
+                >
+                    {bottomLabel}
+                </span>
             </div>
             <div className="relative h-4 text-[11px] font-semibold text-white/30">
                 {chart.ticks.map((minute) => (
-                    <span key={minute} className="absolute -translate-x-1/2 first:translate-x-0" style={{ left: `${(minute / chart.lastMinute) * 100}%` }}>
+                    <span
+                        key={minute}
+                        className="absolute -translate-x-1/2 first:translate-x-0"
+                        style={{ left: `${(minute / chart.lastMinute) * 100}%` }}
+                    >
                         {minute}m
                     </span>
                 ))}

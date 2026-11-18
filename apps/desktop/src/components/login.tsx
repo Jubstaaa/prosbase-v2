@@ -1,5 +1,4 @@
 import { useCallback, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 
 interface LoginProps {
     onLogin: (password: string) => Promise<void>
@@ -10,21 +9,24 @@ export function Login({ onLogin }: LoginProps) {
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
 
-    const handleSubmit = useCallback(async (e: React.FormEvent) => {
-        e.preventDefault()
-        if (!password.trim()) return
+    const handleSubmit = useCallback(
+        async (e: React.FormEvent) => {
+            e.preventDefault()
+            if (!password.trim()) return
 
-        setLoading(true)
-        setError('')
+            setLoading(true)
+            setError('')
 
-        try {
-            await onLogin(password)
-        } catch (err: any) {
-            setError(err.message || 'Login failed')
-        } finally {
-            setLoading(false)
-        }
-    }, [password, onLogin])
+            try {
+                await onLogin(password)
+            } catch (err: any) {
+                setError(err.message || 'Login failed')
+            } finally {
+                setLoading(false)
+            }
+        },
+        [password, onLogin],
+    )
 
     return (
         <div className="min-h-screen flex items-center justify-center bg-main p-6">
@@ -49,9 +51,7 @@ export function Login({ onLogin }: LoginProps) {
                         />
                     </div>
 
-                    <div className="text-[9px] text-white/20 font-medium">
-                        Connecting to prosbase.com
-                    </div>
+                    <div className="text-[9px] text-white/20 font-medium">Connecting to prosbase.com</div>
 
                     {error && (
                         <div className="text-xs font-bold text-pb-red/80 bg-pb-red/10 border border-pb-red/20 rounded-lg px-3 py-2">

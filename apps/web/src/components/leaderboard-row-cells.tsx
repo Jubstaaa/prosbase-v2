@@ -4,8 +4,11 @@ import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
+import type { LeaderboardLeague, LeaderboardPlayer, LeaderboardRow as LeaderboardRowData, LeaderboardTeam } from '@prosbase/types'
 
-export function LeaderboardPlayerColumn({ player }: { player: any }) {
+type LeaderboardRowEntry = Omit<LeaderboardRowData, 'peakedLp' | 'peakedRank'>
+
+export function LeaderboardPlayerColumn({ player }: { player?: LeaderboardPlayer | null }) {
     if (!player) return null
 
     const flagCode = player.nationalities?.[0]?.code
@@ -18,7 +21,7 @@ export function LeaderboardPlayerColumn({ player }: { player: any }) {
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
                     src={getPlayerImage(player.photo)}
-                    alt={player.rosterName}
+                    alt={player.rosterName ?? ''}
                 />
                 {player.role && (
                     <RoleIcon
@@ -32,7 +35,7 @@ export function LeaderboardPlayerColumn({ player }: { player: any }) {
     )
 }
 
-export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
+export function LeaderboardRatingColumn({ summoner }: { summoner?: Pick<LeaderboardRowEntry, 'rank' | 'leaguePoints'> | null }) {
     if (!summoner) return null
     const rankLabel = summoner.rank ? String(summoner.rank).substring(0, 2).toUpperCase() : 'UN'
 
@@ -47,7 +50,7 @@ export function LeaderboardRatingColumn({ summoner }: { summoner: any }) {
     )
 }
 
-export function LeaderboardWRColumn({ summoner }: { summoner: any }) {
+export function LeaderboardWRColumn({ summoner }: { summoner?: Pick<LeaderboardRowEntry, 'wins' | 'losses'> | null }) {
     if (!summoner) return null
 
     const wins = summoner.wins || 0
@@ -65,34 +68,42 @@ export function LeaderboardWRColumn({ summoner }: { summoner: any }) {
                 <div className="w-full h-3.5 bg-pb-graydark rounded-sm overflow-hidden">
                     <div className="h-full bg-[#A7F205] rounded-sm transition-all" style={{ width: `${wr}%` }} />
                 </div>
-                <span className="text-[10px] font-medium text-white/40 tabular-nums">{wins}W {losses}L</span>
+                <span className="text-[10px] font-medium text-white/40 tabular-nums">
+                    {wins}W {losses}L
+                </span>
             </div>
         </div>
     )
 }
 
-export function LeaderboardTeamColumn({ team }: { team: any }) {
+export function LeaderboardTeamColumn({ team }: { team?: Pick<LeaderboardTeam, 'name' | 'logo' | 'slug'> | null }) {
     if (!team) return null
 
     return (
         <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
-            {team.logo && <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />}
+            {team.logo && (
+                <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />
+            )}
         </Link>
     )
 }
 
-export function LeaderboardLeagueColumn({ league }: { league: any }) {
+export function LeaderboardLeagueColumn({ league }: { league?: LeaderboardLeague | null }) {
     if (!league) return null
 
     return (
-        <Link to={`/leagues/${league.slug}`} title={league.name} className="text-xs font-bold text-white/60 truncate hover:text-white transition-colors">
+        <Link
+            to={`/leagues/${league.slug}`}
+            title={league.name}
+            className="text-xs font-bold text-white/60 truncate hover:text-white transition-colors"
+        >
             {league.shortName || league.name}
         </Link>
     )
 }
 
 interface LeaderboardRowProps {
-    row: any
+    row: LeaderboardRowEntry
     index?: number
     showTeam?: boolean
     showLeague?: boolean
@@ -103,8 +114,13 @@ interface LeaderboardRowProps {
 // Every stats column is lg-only, so on a phone the row collapsed to just rank and
 // name — no LP, win rate, region, team or league. This restores them as a compact
 // second line under the name, without touching the desktop column layout.
-function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
-    row: any
+function LeaderboardMobileMeta({
+    row,
+    showStats,
+    showTeam,
+    showLeague,
+}: {
+    row: LeaderboardRowEntry
     showStats: boolean
     showTeam: boolean
     showLeague: boolean
@@ -117,7 +133,7 @@ function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
     const parts: string[] = []
     if (showStats && row.region?.code) parts.push(row.region.code)
     if (showStats && total > 0) parts.push(`${((wins / total) * 100).toFixed(1)}% · ${total}G`)
-    if (showTeam && row.player?.team?.name) parts.push(row.player.team.shortName || row.player.team.name)
+    if (showTeam && row.player?.team?.name) parts.push(row.player.team.name)
     if (showLeague && league) parts.push(league.shortName || league.name)
 
     if (parts.length === 0) return null
@@ -131,10 +147,12 @@ function LeaderboardMobileMeta({ row, showStats, showTeam, showLeague }: {
 
 export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = false, rankLabel, showStats = true }: LeaderboardRowProps) {
     return (
-        <div className={cn(
-            'flex flex-col lg:flex-row lg:items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
-            index % 2 !== 0 && 'bg-white/[0.02]'
-        )}>
+        <div
+            className={cn(
+                'flex flex-col lg:flex-row lg:items-center min-h-[52px] transition-colors hover:bg-white/[0.02]',
+                index % 2 !== 0 && 'bg-white/[0.02]',
+            )}
+        >
             <div className="flex items-center min-w-0 flex-1 py-1.5 lg:py-0">
                 <div className="w-[60px] shrink-0 px-4">
                     <span className="flex items-center justify-center text-sm font-bold text-white/70 tabular-nums">
@@ -145,9 +163,7 @@ export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = f
                     <LeaderboardPlayerColumn player={row.player} />
                 </div>
                 {showStats && row.leaguePoints != null && (
-                    <div className="shrink-0 pr-4 text-[13px] font-bold tabular-nums lg:hidden">
-                        {row.leaguePoints} LP
-                    </div>
+                    <div className="shrink-0 pr-4 text-[13px] font-bold tabular-nums lg:hidden">{row.leaguePoints} LP</div>
                 )}
             </div>
 
@@ -156,9 +172,11 @@ export function LeaderboardRow({ row, index = 0, showTeam = true, showLeague = f
             {showStats && (
                 <>
                     <div className="w-[80px] shrink-0 hidden lg:flex px-4 items-center">
-                        {row.region?.code
-                            ? <RegionIcon region={row.region.code} className="h-6 w-6" />
-                            : <span className="text-xs font-bold text-white/60">-</span>}
+                        {row.region?.code ? (
+                            <RegionIcon region={row.region.code} className="h-6 w-6" />
+                        ) : (
+                            <span className="text-xs font-bold text-white/60">-</span>
+                        )}
                     </div>
                     <div className="w-[150px] shrink-0 hidden lg:flex px-4">
                         <LeaderboardRatingColumn summoner={row} />

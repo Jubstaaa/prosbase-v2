@@ -23,15 +23,25 @@ export interface DdragonChampion {
 let versionPromise: Promise<string> | null = null
 let currentVersion = '15.1.1'
 
-export async function getLatestVersion(): Promise<string> {
+async function fetchJson(url: string): Promise<any> {
+    const res = await fetch(url)
+    if (!res.ok) throw new Error(`Data Dragon request failed with status ${res.status}`)
+    return res.json()
+}
+
+export function getLatestVersion(): Promise<string> {
     if (!versionPromise) {
-        versionPromise = fetch(dd.data.versions())
-            .then((res) => res.json())
+        versionPromise = fetchJson(dd.data.versions())
             .then((versions: string[]) => {
                 const latest = versions[0]!
                 currentVersion = latest
                 dd.configure({ version: latest })
                 return latest
+            })
+            // A cached rejection would fail every later lookup for the rest of the session.
+            .catch((error) => {
+                versionPromise = null
+                throw error
             })
     }
     return versionPromise
@@ -50,23 +60,15 @@ export function useDdragonVersion() {
 // links to duplicate detail pages. Real champion ids never contain an underscore.
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
     await getLatestVersion()
-    const res = await fetch(dd.data.champions())
-    const data = await res.json()
+    const data = await fetchJson(dd.data.champions())
     const champions = (data.data ?? {}) as Record<string, DdragonChampion>
 
-    return Object.fromEntries(
-        Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')),
-    )
+    return Object.fromEntries(Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')))
 }
 
-let runesData: any[] | null = null
 export async function fetchRunes(): Promise<any[]> {
-    if (!runesData) {
-        await getLatestVersion()
-        const res = await fetch(dd.data.runes())
-        runesData = await res.json()
-    }
-    return runesData || []
+    await getLatestVersion()
+    return fetchJson(dd.data.runes())
 }
 
 export function getChampionIcon(full: string): string {
@@ -188,14 +190,13 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-let championDetailCache = new Map<string, any>()
+const championDetailCache = new Map<string, any>()
 
 export async function fetchChampionDetail(championId: string): Promise<any> {
     if (championDetailCache.has(championId)) return championDetailCache.get(championId)
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
-    const res = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`)
-    const data = await res.json()
+    const data = await fetchJson(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`)
     const champ = Object.values(data.data)[0] as any
     championDetailCache.set(championId, champ)
     return champ
@@ -205,7 +206,7 @@ export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: 
     if (!items.length) return []
     const sorted = [...items].sort((a, b) => a.timestamp - b.timestamp)
     const groups: Array<Array<{ itemId: number; timestamp: number; minutes: string; seconds: string }>> = []
-    let current: typeof groups[0] = []
+    let current: (typeof groups)[0] = []
 
     for (const item of sorted) {
         const mins = Math.floor(item.timestamp / 60000)

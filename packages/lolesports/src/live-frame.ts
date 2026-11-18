@@ -14,9 +14,7 @@ const TIMELINE_CONCURRENCY = 6
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support']
 
 export type SnapshotResult =
-    | { status: 'ok', snapshot: EsportsGameSnapshot, window?: RawWindow }
-    | { status: 'empty' }
-    | { status: 'error', reason: string }
+    { status: 'ok'; snapshot: EsportsGameSnapshot; window?: RawWindow } | { status: 'empty' } | { status: 'error'; reason: string }
 
 export function isSettledFrame(frameState: string | null | undefined, frameTime: string | number | null | undefined, now = Date.now()) {
     if (frameState === 'finished') return true
@@ -164,12 +162,14 @@ export async function loadGameSnapshot(gameId: string, teamCodes: Map<string, st
 async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
     const results: R[] = new Array(items.length)
     let next = 0
-    await Promise.all(Array.from({ length: Math.min(limit, items.length) }, async () => {
-        while (next < items.length) {
-            const index = next++
-            results[index] = await fn(items[index]!)
-        }
-    }))
+    await Promise.all(
+        Array.from({ length: Math.min(limit, items.length) }, async () => {
+            while (next < items.length) {
+                const index = next++
+                results[index] = await fn(items[index]!)
+            }
+        }),
+    )
     return results
 }
 
@@ -193,21 +193,22 @@ export interface GoldTimeline {
 // `complete` is false when any minute failed to load, so a curve with holes is never
 // cached as if it were final.
 export async function loadGoldTimeline(gameId: string, now = Date.now()): Promise<GoldTimeline | null> {
-    const [first, last] = await Promise.all([
-        fetchWindow(gameId),
-        fetchLatestWindow(gameId, now),
-    ])
+    const [first, last] = await Promise.all([fetchWindow(gameId), fetchLatestWindow(gameId, now)])
     const start = goldAt(first.status === 'ok' ? first.data : null)
     const end = goldAt(last.status === 'ok' ? last.data : null)
     if (!start || !end || !isSettledFrame(end.state, end.at, now)) return null
 
     const duration = (end.at - start.at) / 60_000
     const minutes = Math.floor(duration)
-    const samples = await mapLimit(Array.from({ length: Math.max(0, minutes) }, (_, i) => i + 1), TIMELINE_CONCURRENCY, async (minute) => {
-        const res = await fetchWindow(gameId, roundedIso(start.at + minute * 60_000))
-        const gold = goldAt(res.status === 'ok' ? res.data : null)
-        return gold ? { minute, blue: gold.blue, red: gold.red } : null
-    })
+    const samples = await mapLimit(
+        Array.from({ length: Math.max(0, minutes) }, (_, i) => i + 1),
+        TIMELINE_CONCURRENCY,
+        async (minute) => {
+            const res = await fetchWindow(gameId, roundedIso(start.at + minute * 60_000))
+            const gold = goldAt(res.status === 'ok' ? res.data : null)
+            return gold ? { minute, blue: gold.blue, red: gold.red } : null
+        },
+    )
 
     const loaded = samples.filter((point): point is EsportsGoldPoint => point !== null)
     return {
@@ -257,10 +258,7 @@ export function inferBlueWon(blue: WinSide, red: WinSide) {
 // One frame per game minute of a settled game, for recording. Null while the feed is still
 // moving or when any minute fails, so a recorded game is always complete.
 export async function loadGameRecord(gameId: string, now = Date.now()): Promise<GameRecord | null> {
-    const [first, last] = await Promise.all([
-        fetchWindow(gameId),
-        fetchLatestWindow(gameId, now),
-    ])
+    const [first, last] = await Promise.all([fetchWindow(gameId), fetchLatestWindow(gameId, now)])
     if (first.status !== 'ok' || last.status !== 'ok') return null
     const start = first.data.frames?.[0]?.rfc460Timestamp
     const end = last.data.frames?.at(-1)

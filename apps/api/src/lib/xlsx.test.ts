@@ -5,10 +5,20 @@ import { xlsxResponse } from './xlsx.ts'
 
 describe('xlsxResponse', () => {
     test('streams a readable workbook with headers and rows', async () => {
-        const app = new Hono().get('/export', (c) => xlsxResponse(c, 'players.xlsx', [
-            { header: 'Roster name', key: 'rosterName' },
-            { header: 'Accounts', key: 'accounts' },
-        ], [{ rosterName: 'Faker', accounts: 2 }, { rosterName: 'Gosu', accounts: 4 }]))
+        const app = new Hono().get('/export', (c) =>
+            xlsxResponse(
+                c,
+                'players.xlsx',
+                [
+                    { header: 'Roster name', key: 'rosterName' },
+                    { header: 'Accounts', key: 'accounts' },
+                ],
+                [
+                    { rosterName: 'Faker', accounts: 2 },
+                    { rosterName: 'Gosu', accounts: 4 },
+                ],
+            ),
+        )
 
         const res = await app.request('/export')
         expect(res.headers.get('content-disposition')).toBe('attachment; filename="players.xlsx"')

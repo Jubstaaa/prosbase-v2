@@ -3,49 +3,181 @@ name: Deploy to Digital Ocean
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'apps/desktop/**'
+      - 'scripts/bump-desktop-version.mjs'
+      - 'scripts/load-test.js'
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: true
+permissions:
+  contents: read
 
 jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+  check:
+    uses: ./.github/workflows/check.yml
 
+  deploy:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment:
+      name: production
+      url: https://prosbase.com
+    # Never cancel a running deploy. A newer pending run replaces an older pending one,
+    # which is right: each run deploys its own commit, and the newest should win.
+    # The droplet's flock serializes this with preview.yml.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          SHA: ${{ needs.check.outputs.sha }}
         with:
           host: ${{ secrets.DO_HOST }}
-          username: root
+          # Set the DEPLOY_SSH_USER variable to "deploy" once the server user exists (README,
+          # Server prerequisites). Until then the deploy keeps using root.
+          username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
-          # Builds on the 2GB droplet can approach the 10m default; a timeout during the
-          # container swap leaves the site down, so give the whole script room.
-          command_timeout: 30m
+          fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
+          envs: SHA
+          command_timeout: 60m
           script: |
             set -euo pipefail
             cd /opt/prosbase
 
-            git fetch origin main
-            git reset --hard origin/main
-            git clean -fd -e .env -e .env.* -e .docker
+            exec 9>/var/lock/prosbase-droplet.lock
+            flock -w 900 9 || { echo "::error::droplet busy for 15 minutes"; exit 1; }
 
-            git rev-parse HEAD
+            APP="api worker match-worker esports-worker web"
+            IMAGES="migrate api worker web"
+            DATASTORES="postgres mongo redis cache-redis"
+            PREVIOUS=$(cat .release 2>/dev/null || true)
 
-            # Build new images while the current stack keeps serving — no downtime during the build.
-            # Sequential builds cap peak RAM; the box's swap absorbs build spikes.
-            docker compose build migrate
-            docker compose build api
-            docker compose build worker
-            docker compose build match-worker
-            docker compose build esports-worker
-            docker compose build web
+            git fetch --quiet origin main
+            if ! git merge-base --is-ancestor "$SHA" origin/main; then
+              echo "::error::$SHA is not on origin/main; refusing to deploy it"; exit 1
+            fi
+            if [ -n "$PREVIOUS" ] && ! git merge-base --is-ancestor "$PREVIOUS" "$SHA"; then
+              echo "::error::$SHA is older than the live release $PREVIOUS. Use rollback.yml to go back."
+              exit 1
+            fi
+            git checkout --force --detach "$SHA"
+            git clean -fd -e .env -e '.env.*' -e .docker -e .release -e .releases
 
-            docker compose run --rm migrate
+            # Datastores are never created, recreated or started by this workflow. If the
+            # running container does not match docker-compose.yml, stop before anything changes.
+            for svc in $DATASTORES; do
+              cid=$(docker compose ps -aq "$svc" | awk 'NR==1')
+              if [ -z "$cid" ]; then
+                echo "::error::$svc has no container on this droplet. Create it by hand (README, Deploy), then re-run."
+                exit 1
+              fi
+              want=$(docker compose config --hash "$svc" | awk '{print $2}')
+              have=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.config-hash" }}' "$cid")
+              if [ "$want" != "$have" ]; then
+                echo "::error::$svc differs from docker-compose.yml. Deploys do not recreate datastores: run the datastore maintenance step (README, Deploy), then re-run this deploy."
+                exit 1
+              fi
+            done
 
-            # Migrations already ran above; --no-deps keeps compose from running them
-            # again while the app containers are stopped.
-            docker compose up -d --no-deps --remove-orphans api worker match-worker esports-worker web
+            # Fail before the builds fill the disk, not in the middle of one.
+            docker_root=$(docker info -f '{{ .DockerRootDir }}')
+            free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
+            if [ "$free_kb" -lt $((8 * 1024 * 1024)) ]; then
+              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 8 GB is needed to build. Run 'docker builder prune' on the droplet, then re-run."
+              exit 1
+            fi
+
+            export RELEASE="$SHA"
+            # Builds run while the current stack keeps serving. Sequential builds cap peak RAM.
+            for image in $IMAGES; do docker compose build "$image"; done
+
+            # With no previous release the dump is the only way back past a migration, so it always
+            # runs and a failure stops the deploy. With one, a failed dump is logged and the migration runs.
+            dump="/var/backups/prosbase/pre-$SHA.dump"
+            if [ -z "$PREVIOUS" ] || ! git diff --quiet "$PREVIOUS" "$SHA" -- packages/db/src/schema; then
+              mkdir -p /var/backups/prosbase && chmod 700 /var/backups/prosbase
+              if ( umask 077; timeout 30m docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase > "$dump" ); then
+                find /var/backups/prosbase -maxdepth 1 -name 'pre-*.dump' -printf '%T@ %p\n' | sort -rn \
+                  | awk 'NR > 2 { sub(/^[^ ]* /, ""); print }' | xargs -r rm --
+              else
+                rm -f "$dump"
+                if [ -z "$PREVIOUS" ]; then
+                  echo "::error::pre-migration dump failed and there is no previous release to roll back to; nothing was migrated"
+                  exit 1
+                fi
+                echo "::warning::pre-migration dump failed; the migration runs without it"
+              fi
+            fi
+
+            # --no-deps: compose must not start or recreate postgres as a side effect.
+            timeout 15m docker compose run --rm --no-deps -T migrate
+
+            have_release() {
+              for image in $IMAGES; do docker image inspect "prosbase/$image:$1" >/dev/null 2>&1 || return 1; done
+            }
+
+            rollback() {
+              echo "::error::release $SHA failed verification"
+              docker compose ps -a $APP || true
+              docker compose logs --tail 80 $APP || true
+              if [ -n "$PREVIOUS" ] && have_release "$PREVIOUS"; then
+                git checkout --force --detach "$PREVIOUS"
+                RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
+                  || echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
+                echo "::error::rolled back to $PREVIOUS. The schema was not rolled back."
+              else
+                echo "::error::no previous release is available to roll back to"
+              fi
+              exit 1
+            }
+
+            # The API and workers first, then web. While the API restarts, web keeps serving static files; /api is briefly unavailable.
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker || rollback
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web || rollback
+
+            # Workers have no healthcheck, so a crash loop shows as restarts in this window. The
+            # baseline is taken after the last recreate: restarts from before this run (the known
+            # worker leak) must not fail a re-run of an unchanged release.
+            baseline=""
+            for container in $(docker compose ps -aq $APP); do
+              baseline="$baseline$container $(docker inspect -f '{{.RestartCount}}' "$container")"$'\n'
+            done
+            sleep 20
+            for container in $(docker compose ps -aq $APP); do
+              want=$(awk -v c="$container" '$1 == c { print $2 }' <<< "$baseline")
+              [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$container")" = "true ${want:-none}" ] || rollback
+            done
+            curl -fsS --retry 5 --retry-delay 2 --retry-all-errors --max-time 5 \
+              http://127.0.0.1/api/health >/dev/null || rollback
+
+            echo "$SHA" > .release.tmp && mv .release.tmp .release
+            grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
+            tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
+            for image in $IMAGES; do docker tag "prosbase/$image:$SHA" "prosbase/$image:current"; done
+            for image in $IMAGES; do
+              for tag in $(docker image ls "prosbase/$image" --format '{{.Tag}}'); do
+                case "$tag" in
+                  current|"$SHA") ;;
+                  *) grep -qxF "$tag" .releases || docker image rm "prosbase/$image:$tag" >/dev/null 2>&1 || true ;;
+                esac
+              done
+            done
             docker image prune -f
+            docker builder prune -f --filter until=72h
+            echo "Live release is $SHA"
+
+      - name: Notify on failure
+        if: failure()
+        env:
+          WEBHOOK: ${{ secrets.DEPLOY_DISCORD_WEBHOOK_URL }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [ -z "$WEBHOOK" ]; then
+            echo "DEPLOY_DISCORD_WEBHOOK_URL is not set; no notification sent"
+            exit 0
+          fi
+          payload=$(printf '{"content":"Production deploy failed for %s: %s"}' "${GITHUB_SHA:0:7}" "$RUN_URL")
+          curl -fsS -H 'Content-Type: application/json' -d "$payload" "$WEBHOOK"

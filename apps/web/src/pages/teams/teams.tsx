@@ -19,21 +19,15 @@ export function TeamsPage() {
     const [league, setLeague] = useState<string | null>(null)
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['teams', debouncedSearch, league],
-        queryFn: ({ pageParam = 1 }) => api.teams({
-            page: String(pageParam),
-            limit: '50',
-            ...(debouncedSearch ? { search: debouncedSearch } : {}),
-            ...(league ? { league } : {}),
-        }),
+        queryFn: ({ pageParam = 1 }) =>
+            api.teams({
+                page: String(pageParam),
+                limit: '50',
+                ...(debouncedSearch ? { search: debouncedSearch } : {}),
+                ...(league ? { league } : {}),
+            }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage.meta
@@ -41,9 +35,7 @@ export function TeamsPage() {
         },
     })
 
-    const teams = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
+    const teams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     if (isError) return <ErrorMessage />
 
@@ -84,11 +76,7 @@ export function TeamsPage() {
     )
 
     return (
-        <PageContent
-            title="Teams"
-            subtitle="Professional esports organizations"
-            filters={filterContent}
-        >
+        <PageContent title="Teams" subtitle="Professional esports organizations" filters={filterContent}>
             {isLoading && teams.length === 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                     {Array.from({ length: 12 }).map((_, i) => (
@@ -117,7 +105,8 @@ export function TeamsPage() {
                         >
                             <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
                                 {team.logo ? (
-                                    <img referrerPolicy="no-referrer"
+                                    <img
+                                        referrerPolicy="no-referrer"
                                         src={getTeamLogo(team.logo)}
                                         className="w-14 h-14 object-contain group-hover:scale-110 transition-transform"
                                         alt={team.name}
@@ -140,9 +129,7 @@ export function TeamsPage() {
                 />
             )}
 
-            {teams.length === 0 && !isLoading && (
-                <EmptyState message="No teams found" icon="teams" />
-            )}
+            {teams.length === 0 && !isLoading && <EmptyState message="No teams found" icon="teams" />}
 
             <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>

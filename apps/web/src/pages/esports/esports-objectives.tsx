@@ -12,7 +12,12 @@ const SIDE_STYLES = {
 // Sides follow the match header, so the team on the left keeps its spot when it swaps to red.
 export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, redCode, blue, red }: EsportsObjectivesProps) {
     const blueSide = { ...SIDE_STYLES.blue, code: blueCode, data: blue, winProbability: blueWinProbability }
-    const redSide = { ...SIDE_STYLES.red, code: redCode, data: red, winProbability: blueWinProbability === null ? null : 1 - blueWinProbability }
+    const redSide = {
+        ...SIDE_STYLES.red,
+        code: redCode,
+        data: red,
+        winProbability: blueWinProbability === null ? null : 1 - blueWinProbability,
+    }
     const [left, right] = isBlueLeft ? [blueSide, redSide] : [redSide, blueSide]
     const totalGold = Math.max(1, blue.gold + red.gold)
     const lead = left.data.gold - right.data.gold
@@ -36,7 +41,10 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
                     <span className={right.text}>{formatNumber(right.data.gold)}</span>
                 </div>
                 <div className="flex h-2 overflow-hidden rounded-full bg-pb-graylight">
-                    <div className={cn('h-full transition-[width] duration-700', left.bar)} style={{ width: `${(left.data.gold / totalGold) * 100}%` }} />
+                    <div
+                        className={cn('h-full transition-[width] duration-700', left.bar)}
+                        style={{ width: `${(left.data.gold / totalGold) * 100}%` }}
+                    />
                     <div className={cn('h-full flex-1', right.bar)} />
                 </div>
             </div>
@@ -44,14 +52,23 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
             {left.winProbability !== null && (
                 <div className="flex flex-col gap-1.5">
                     <div className="flex items-center gap-3 text-xs font-black tabular-nums">
-                        <span className={cn('w-16 whitespace-nowrap', left.text)}>{left.code} {Math.round(left.winProbability * 100)}%</span>
+                        <span className={cn('w-16 whitespace-nowrap', left.text)}>
+                            {left.code} {Math.round(left.winProbability * 100)}%
+                        </span>
                         <div className="flex h-1.5 flex-1 overflow-hidden rounded-full bg-pb-graylight">
-                            <div className={cn('h-full opacity-70 transition-[width] duration-700', left.bar)} style={{ width: `${left.winProbability * 100}%` }} />
+                            <div
+                                className={cn('h-full opacity-70 transition-[width] duration-700', left.bar)}
+                                style={{ width: `${left.winProbability * 100}%` }}
+                            />
                             <div className={cn('h-full flex-1 opacity-70', right.bar)} />
                         </div>
-                        <span className={cn('w-16 whitespace-nowrap text-right', right.text)}>{100 - Math.round(left.winProbability * 100)}% {right.code}</span>
+                        <span className={cn('w-16 whitespace-nowrap text-right', right.text)}>
+                            {100 - Math.round(left.winProbability * 100)}% {right.code}
+                        </span>
                     </div>
-                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">Win probability · estimate</span>
+                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
+                        Win probability · estimate
+                    </span>
                 </div>
             )}
 

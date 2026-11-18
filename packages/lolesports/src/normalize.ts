@@ -107,9 +107,10 @@ export function normalizeEventTeam(raw: RawEventTeam): EsportsEventTeam {
         ...normalizeTeamRef(raw),
         gameWins: raw.result?.gameWins ?? 0,
         outcome: outcome === 'win' || outcome === 'loss' ? outcome : null,
-        record: record && typeof record.wins === 'number' && typeof record.losses === 'number'
-            ? { wins: record.wins, losses: record.losses }
-            : null,
+        record:
+            record && typeof record.wins === 'number' && typeof record.losses === 'number'
+                ? { wins: record.wins, losses: record.losses }
+                : null,
     }
 }
 
@@ -129,9 +130,7 @@ export function normalizeEvent(raw: RawScheduleEvent): EsportsEvent | null {
 }
 
 function eventsOf(payload: RawScheduleResponse | null) {
-    return (payload?.data?.schedule?.events ?? [])
-        .map(normalizeEvent)
-        .filter((event): event is EsportsEvent => event !== null)
+    return (payload?.data?.schedule?.events ?? []).map(normalizeEvent).filter((event): event is EsportsEvent => event !== null)
 }
 
 // Later payloads win: getLive is passed last because its state and streams are fresher
@@ -196,9 +195,8 @@ export function normalizeMatch(payload: RawEventDetailsResponse, scheduled: Espo
 
     return {
         matchId: event.id,
-        state: scheduled?.state === 'completed' || scheduled?.state === 'inProgress'
-            ? scheduled.state
-            : inferMatchState(games, teams, bestOf),
+        state:
+            scheduled?.state === 'completed' || scheduled?.state === 'inProgress' ? scheduled.state : inferMatchState(games, teams, bestOf),
         startTime: scheduled?.startTime ?? null,
         blockName: event.blockName ?? scheduled?.blockName ?? null,
         league: normalizeLeague(event.league),
@@ -240,12 +238,13 @@ export function normalizeStandings(payload: RawStandingsResponse, tournamentId: 
 
 function tournamentLabel(slug: string, leagueName: string) {
     const leagueNames = new Map(TRACKED_LEAGUES.map((league) => [league.name.toLowerCase(), league.name]))
-    return slug
-        .split('_')
-        .filter(Boolean)
-        .map((part) => leagueNames.get(part) ?? part.charAt(0).toUpperCase() + part.slice(1))
-        .join(' ')
-        || leagueName
+    return (
+        slug
+            .split('_')
+            .filter(Boolean)
+            .map((part) => leagueNames.get(part) ?? part.charAt(0).toUpperCase() + part.slice(1))
+            .join(' ') || leagueName
+    )
 }
 
 export function normalizeTournaments(payload: RawTournamentsResponse, leagueSlug: string): EsportsLeagueTournaments | null {

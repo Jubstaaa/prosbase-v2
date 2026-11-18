@@ -1,61 +1,92 @@
 import { db, summoners, players } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
-import { getActiveGame, getAccountByRiotId } from '@prosbase/riot-api'
+import { getActiveGame, getAccountByRiotId, isRiotNotFound } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 import { playerSlugIs } from '../lib/player-slug.ts'
 
-export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
-    try {
-        const account = await getAccountByRiotId(gameName, tagLine, region)
-        const activeGame = await getActiveGame(account.puuid, region)
-        if (!activeGame) return null
-        if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
+export const SUMMONER_NOT_FOUND = 'Summoner not found'
 
-        const puuids = activeGame.participants.map((p: any) => p.puuid)
-        const dbSummoners = await db.query.summoners.findMany({
-            where: inArray(summoners.id, puuids),
-            with: { player: true },
+async function loadLiveGame(puuid: string, region: string) {
+    const activeGame = await getActiveGame(puuid, region)
+    if (!activeGame) return null
+    if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
+
+    const puuids = activeGame.participants.map((p) => p.puuid)
+    const knownSummoners = await db
+        .select({
+            summoner: {
+                id: summoners.id,
+                gameName: summoners.gameName,
+                tagLine: summoners.tagLine,
+                region: summoners.region,
+                rank: summoners.rank,
+                leaguePoints: summoners.leaguePoints,
+                wins: summoners.wins,
+                losses: summoners.losses,
+                playerId: summoners.playerId,
+            },
+            player: {
+                id: players.id,
+                rosterName: players.rosterName,
+                slug: players.slug,
+                photo: players.photo,
+                role: players.role,
+            },
         })
-        const summonerMap = new Map(dbSummoners.map(s => [s.id, s]))
+        .from(summoners)
+        .leftJoin(players, and(eq(summoners.playerId, players.id), isNull(players.deathdate)))
+        .where(inArray(summoners.id, puuids))
+    const summonerMap = new Map(knownSummoners.map((row) => [row.summoner.id, row]))
 
-        const participants = activeGame.participants.map((p: any) => {
-            const dbSummoner = summonerMap.get(p.puuid)
-            return {
-                ...p,
-                summoner: dbSummoner ?? null,
-                player: dbSummoner?.player ?? null,
-            }
-        })
-
+    const participants = activeGame.participants.map((p) => {
+        const known = summonerMap.get(p.puuid)
         return {
-            ...activeGame,
-            participants
+            ...p,
+            summoner: known?.summoner ?? null,
+            player: known?.player ?? null,
         }
-    } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
-        if (message.toLowerCase().includes('404')) {
-            throw new Error('Summoner not found')
-        }
-        return null
+    })
+
+    return {
+        ...activeGame,
+        participants,
     }
 }
 
-export async function checkPlayerLiveGame(playerId: number) {
-    const summonersList = await db.query.summoners.findMany({
-        where: eq(summoners.playerId, playerId)
+export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
+    const account = await getAccountByRiotId(gameName, tagLine, region).catch((error) => {
+        throw isRiotNotFound(error) ? new Error(SUMMONER_NOT_FOUND) : error
     })
 
-    const results = await Promise.all(
-        summonersList.map(s => checkLiveGame(s.region, s.gameName, s.tagLine).catch(() => null))
-    )
+    return loadLiveGame(account.puuid, region)
+}
 
-    return results.find(game => game != null) ?? null
+async function checkPlayerLiveGame(playerId: number) {
+    const accounts = await db
+        .select({ puuid: summoners.id, region: summoners.region })
+        .from(summoners)
+        .where(eq(summoners.playerId, playerId))
+
+    const results = await Promise.allSettled(accounts.map((account) => loadLiveGame(account.puuid, account.region)))
+
+    for (const result of results) {
+        if (result.status === 'fulfilled' && result.value) return result.value
+    }
+
+    // One account failing must not hide a game found on another, but with no game found a
+    // failure is not "not in game": it surfaces so it is never cached as such.
+    const failure = results.find((result) => result.status === 'rejected')
+    if (failure) throw failure.reason
+
+    return null
 }
 
 export async function checkPlayerLiveGameBySlug(slug: string) {
-    const player = await db.query.players.findFirst({
-        where: and(playerSlugIs(slug), isNull(players.deathdate)),
-    })
+    const [player] = await db
+        .select({ id: players.id })
+        .from(players)
+        .where(and(playerSlugIs(slug), isNull(players.deathdate)))
+        .limit(1)
 
     if (!player) return null
 

@@ -9,16 +9,17 @@
         "./schema": "./src/schema/index.ts"
     },
     "scripts": {
-        "db:generate": "drizzle-kit generate",
-        "db:migrate": "drizzle-kit migrate",
+        "type-check": "tsc --noEmit",
+        "test": "bun test",
         "db:push": "drizzle-kit push",
-        "db:studio": "drizzle-kit studio"
+        "db:studio": "drizzle-kit studio",
+        "lint": "eslint ."
     },
     "dependencies": {
-        "drizzle-orm": "^0.45.1",
+        "drizzle-orm": "^0.45.4",
         "postgres": "^3.4.8"
     },
     "devDependencies": {
-        "drizzle-kit": "^0.31.10"
+        "drizzle-kit": "^0.31.11"
     }
 }

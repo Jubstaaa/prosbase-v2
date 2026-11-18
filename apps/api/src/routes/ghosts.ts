@@ -5,18 +5,20 @@ import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
 const ghostsRoute = new Hono()
 
-ghostsRoute.get('/', cache(300, queryKey('ghosts')), async (c) => {
+ghostsRoute.get('/', cache(300, queryKey('ghosts', ['page', 'limit', 'search', 'region'])), async (c) => {
     const { page, limit } = getPagination(c)
     const search = c.req.query('search')
     const region = c.req.query('region')
-    
+
     const { data, total, lastUpdated } = await getGhostPlayers(page, limit, { search, region })
-    return c.json(paginatedResponse(data, total, page, limit, {
-        updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
-        scope: region ? region.toUpperCase() : null,
-        count: total,
-        countLabel: 'accounts',
-    }))
+    return c.json(
+        paginatedResponse(data, total, page, limit, {
+            updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+            scope: region ? region.toUpperCase() : null,
+            count: total,
+            countLabel: 'accounts',
+        }),
+    )
 })
 
 export { ghostsRoute }

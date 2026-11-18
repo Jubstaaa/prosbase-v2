@@ -156,7 +156,7 @@ export interface EsportsGoldPoint {
     blue: number
     red: number
     blueWinProbability?: number
-    stats?: { blue: EsportsMinuteStats, red: EsportsMinuteStats }
+    stats?: { blue: EsportsMinuteStats; red: EsportsMinuteStats }
 }
 
 export interface EsportsStandingRow {

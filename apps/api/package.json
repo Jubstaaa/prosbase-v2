@@ -4,10 +4,13 @@
     "type": "module",
     "scripts": {
         "dev": "bun --watch src/index.ts",
-        "build": "bun build src/index.ts --outdir dist --target bun"
+        "build": "bun build src/index.ts --outdir dist --target bun",
+        "type-check": "tsc --noEmit",
+        "test": "bun test",
+        "lint": "eslint ."
     },
     "dependencies": {
-        "@aws-sdk/client-s3": "^3.1019.0",
+        "@aws-sdk/client-s3": "^3.1171.0",
         "@hono/zod-validator": "^0.9.1",
         "@img/sharp-libvips-linux-x64": "^1.3.4",
         "@img/sharp-linux-x64": "^0.35.5",
@@ -16,9 +19,9 @@
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
-        "drizzle-orm": "^0.45.1",
+        "drizzle-orm": "^0.45.4",
         "exceljs": "^4.4.0",
-        "hono": "^4.12.8",
+        "hono": "^4.13.19",
         "hono-rate-limiter": "0.5.4",
         "ioredis": "^5.10.1",
         "sharp": "^0.35.5",

@@ -4,7 +4,9 @@
     "type": "module",
     "scripts": {
         "dev": "bun --watch src/index.ts",
-        "build": "bun build src/index.ts --outdir dist --target bun"
+        "type-check": "tsc --noEmit",
+        "test": "bun test",
+        "lint": "eslint ."
     },
     "dependencies": {
         "@prosbase/db": "workspace:*",
@@ -13,9 +15,7 @@
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
         "bullmq": "^5.71.0",
-        "drizzle-orm": "^0.45.1",
-        "ioredis": "^5.10.1",
-        "mongodb": "^7.1.0",
-        "mysql2": "^3.20.0"
+        "drizzle-orm": "^0.45.4",
+        "ioredis": "^5.10.1"
     }
 }

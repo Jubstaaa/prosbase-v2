@@ -1,0 +1,69 @@
+name: Rollback Production
+
+# Manual only. Switches the running containers back to an image set that the deploy kept
+# on the droplet (the last five releases). It does not touch the database schema, and it
+# does not change main: revert the bad commit on main afterwards, or the next push ships it again.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full commit SHA from /opt/prosbase/.releases. Empty means the release before the live one.
+        required: false
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: production
+      url: https://prosbase.com
+    # Its own group: a newer pending deploy would otherwise replace a queued rollback. The
+    # droplet's flock serializes the work itself.
+    concurrency:
+      group: rollback-production
+      cancel-in-progress: false
+    steps:
+      - name: Switch release via SSH
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        env:
+          TARGET: ${{ inputs.sha }}
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
+          key: ${{ secrets.DO_SSH_KEY }}
+          fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
+          envs: TARGET
+          command_timeout: 8m
+          script: |
+            set -euo pipefail
+            cd /opt/prosbase
+
+            exec 9>/var/lock/prosbase-droplet.lock
+            flock -w 300 9 || { echo "::error::droplet busy"; exit 1; }
+
+            CUR=$(cat .release)
+            if [ -z "$TARGET" ]; then
+              TARGET=$(awk -v c="$CUR" '$0 == c { print prev; exit } { prev = $0 }' .releases)
+            fi
+            if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept"; cat .releases; exit 1; fi
+            grep -qxF "$TARGET" .releases || { echo "::error::$TARGET is not a kept release"; cat .releases; exit 1; }
+            [ "$TARGET" != "$CUR" ] || { echo "::error::$TARGET is already live"; exit 1; }
+
+            for image in migrate api worker web; do
+              docker image inspect "prosbase/$image:$TARGET" >/dev/null 2>&1 \
+                || { echo "::error::image prosbase/$image:$TARGET is gone; roll forward instead"; exit 1; }
+            done
+
+            git checkout --force --detach "$TARGET"
+            export RELEASE="$TARGET"
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web
+            curl -fsS --retry 5 --retry-delay 2 --retry-all-errors --max-time 5 http://127.0.0.1/api/health >/dev/null
+
+            for image in migrate api worker web; do docker tag "prosbase/$image:$TARGET" "prosbase/$image:current"; done
+            echo "$TARGET" > .release.tmp && mv .release.tmp .release
+            echo "Live release is now $TARGET (was $CUR). Schema not rolled back."

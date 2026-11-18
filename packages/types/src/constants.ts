@@ -19,31 +19,48 @@ export const SUMMONER_REGIONS = [
 ] as const
 
 export const RANKS = [
-    'IRON IV', 'IRON III', 'IRON II', 'IRON I',
-    'BRONZE IV', 'BRONZE III', 'BRONZE II', 'BRONZE I',
-    'SILVER IV', 'SILVER III', 'SILVER II', 'SILVER I',
-    'GOLD IV', 'GOLD III', 'GOLD II', 'GOLD I',
-    'PLATINUM IV', 'PLATINUM III', 'PLATINUM II', 'PLATINUM I',
-    'EMERALD IV', 'EMERALD III', 'EMERALD II', 'EMERALD I',
-    'DIAMOND IV', 'DIAMOND III', 'DIAMOND II', 'DIAMOND I',
-    'MASTER I', 'GRANDMASTER I', 'CHALLENGER I',
+    'IRON IV',
+    'IRON III',
+    'IRON II',
+    'IRON I',
+    'BRONZE IV',
+    'BRONZE III',
+    'BRONZE II',
+    'BRONZE I',
+    'SILVER IV',
+    'SILVER III',
+    'SILVER II',
+    'SILVER I',
+    'GOLD IV',
+    'GOLD III',
+    'GOLD II',
+    'GOLD I',
+    'PLATINUM IV',
+    'PLATINUM III',
+    'PLATINUM II',
+    'PLATINUM I',
+    'EMERALD IV',
+    'EMERALD III',
+    'EMERALD II',
+    'EMERALD I',
+    'DIAMOND IV',
+    'DIAMOND III',
+    'DIAMOND II',
+    'DIAMOND I',
+    'MASTER I',
+    'GRANDMASTER I',
+    'CHALLENGER I',
 ] as const
 
-export const SOCIAL_PLATFORMS = [
-    'TWITTER',
-    'TWITCH',
-    'YOUTUBE',
-    'INSTAGRAM',
-    'FACEBOOK',
-    'WEBSITE',
-] as const
+export const SOCIAL_PLATFORMS = ['TWITTER', 'TWITCH', 'YOUTUBE', 'INSTAGRAM', 'FACEBOOK', 'WEBSITE'] as const
 
 export const RANKED_SOLO_QUEUE_ID = 420
 export const RANKED_FLEX_QUEUE_ID = 440
 export const ARAM_QUEUE_ID = 450
 
-export type SummonerRegionCode = typeof SUMMONER_REGIONS[number]['code']
-export type RankTier = typeof RANKS[number] | 'UNRANKED'
-export type SocialPlatform = typeof SOCIAL_PLATFORMS[number]
+export type SummonerRegionCode = (typeof SUMMONER_REGIONS)[number]['code']
+export type Region = (typeof SUMMONER_REGIONS)[number]['region']
+export type RankTier = (typeof RANKS)[number] | 'UNRANKED'
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]
 export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
 export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'

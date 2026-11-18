@@ -1,79 +1,63 @@
+import { createHash, timingSafeEqual } from 'node:crypto'
 import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
+import { TOKEN_TTL_SECONDS, createToken, verifyToken } from '../lib/admin-token.ts'
+import { redis } from '../redis.ts'
 
-const IS_PRODUCTION = process.env.NODE_ENV === 'production'
+export const ADMIN_COOKIE = 'admin_token'
 
-if (IS_PRODUCTION && !process.env.ADMIN_PASSWORD) {
-    throw new Error('ADMIN_PASSWORD environment variable is required in production')
-}
-if (IS_PRODUCTION && !process.env.JWT_SECRET) {
-    throw new Error('JWT_SECRET environment variable is required in production')
-}
-
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD
-const JWT_SECRET = process.env.JWT_SECRET
-
-export function getAdminPassword(): string {
-    if (!ADMIN_PASSWORD) {
-        throw new Error('ADMIN_PASSWORD environment variable is required')
-    }
-
-    return ADMIN_PASSWORD
+function requiredEnv(name: string): string {
+    const value = process.env[name]
+    if (!value) throw new Error(`${name} environment variable is required`)
+    return value
 }
 
-export function getJwtSecret(): string {
-    if (!JWT_SECRET) {
-        throw new Error('JWT_SECRET environment variable is required')
-    }
+const ADMIN_PASSWORD = requiredEnv('ADMIN_PASSWORD')
+const JWT_SECRET = requiredEnv('JWT_SECRET')
 
-    return JWT_SECRET
+function sha256(value: string) {
+    return createHash('sha256').update(value).digest()
 }
 
-export async function createToken(): Promise<string> {
-    const payload = {
-        role: 'admin',
-        iat: Date.now(),
-        exp: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-    }
-
-    const encoder = new TextEncoder()
-    const data = encoder.encode(JSON.stringify(payload))
-    const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(JWT_SECRET + JSON.stringify(payload)))
-    const hashArray = Array.from(new Uint8Array(hashBuffer))
-    const signature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
-
-    return btoa(JSON.stringify(payload)) + '.' + signature
+// Hashing first gives both sides the same length, which timingSafeEqual requires.
+export function isAdminPassword(candidate: string): boolean {
+    return timingSafeEqual(sha256(candidate), sha256(ADMIN_PASSWORD))
 }
 
-export async function verifyToken(token: string): Promise<boolean> {
-    try {
-        const [payloadB64, signature] = token.split('.')
-        if (!payloadB64 || !signature) return false
+export function createAdminToken(): Promise<string> {
+    return createToken(JWT_SECRET)
+}
 
-        const payload = JSON.parse(atob(payloadB64))
+// Logged-out tokens are remembered on the main Redis, not the cache one: an evicted entry
+// would bring a revoked token back to life.
+function revokedKey(token: string) {
+    return `admin:revoked:${sha256(token).toString('hex')}`
+}
 
-        if (payload.exp < Date.now()) return false
+export async function verifyAdminToken(token: string): Promise<boolean> {
+    if (!(await verifyToken(JWT_SECRET, token))) return false
+    return (await redis.get(revokedKey(token))) === null
+}
 
-        const encoder = new TextEncoder()
-        const hashBuffer = await crypto.subtle.digest('SHA-256', encoder.encode(JWT_SECRET + JSON.stringify(payload)))
-        const hashArray = Array.from(new Uint8Array(hashBuffer))
-        const expectedSignature = hashArray.map(b => b.toString(16).padStart(2, '0')).join('')
+// Only tokens we signed are stored, so the list cannot be filled with junk. The entry
+// outlives the token's own expiry, after which it is no longer needed.
+export async function revokeAdminToken(token: string) {
+    if (!(await verifyToken(JWT_SECRET, token))) return
+    await redis.set(revokedKey(token), '1', 'EX', TOKEN_TTL_SECONDS)
+}
 
-        return signature === expectedSignature
-    } catch {
-        return false
-    }
+export function adminTokenFrom(c: Context): string | undefined {
+    return getCookie(c, ADMIN_COOKIE) || c.req.header('Authorization')?.replace('Bearer ', '')
 }
 
 export async function adminAuth(c: Context, next: Next) {
-    const token = getCookie(c, 'admin_token')
-        || c.req.header('Authorization')?.replace('Bearer ', '')
+    const token = adminTokenFrom(c)
 
     if (!token) {
         return c.json({ error: 'Unauthorized' }, 401)
     }
 
-    const isValid = await verifyToken(token)
+    const isValid = await verifyAdminToken(token)
 
     if (!isValid) {
         return c.json({ error: 'Invalid or expired token' }, 401)

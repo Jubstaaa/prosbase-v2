@@ -1,14 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardHelperClass,
@@ -31,17 +33,6 @@ interface PentakillVideoRow {
     playerPhoto: string | null
 }
 
-function extractYoutubeId(url: string) {
-    try {
-        const parsed = new URL(url)
-        if (parsed.hostname.includes('youtu.be')) return parsed.pathname.replace('/', '')
-        if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] ?? null
-        return parsed.searchParams.get('v')
-    } catch {
-        return null
-    }
-}
-
 const emptyForm = {
     id: null as number | null,
     playerId: null as number | null,
@@ -56,7 +47,7 @@ export function DashboardPentakillVideosPage() {
     const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState(emptyForm)
     const [isModalOpen, setIsModalOpen] = useState(false)
-    const [page, setPage] = useState(1)
+    const [page, setPage] = useFilteredPage(debouncedSearch)
 
     const { data: championData } = useQuery({
         queryKey: ['ddragon-champions'],
@@ -74,32 +65,25 @@ export function DashboardPentakillVideosPage() {
         [championOptions, form.championId],
     )
 
-    const { data, isLoading } = useQuery({
+    const { data, isLoading, isError, error } = useQuery({
         queryKey: ['dashboard-pentakill-videos', page, debouncedSearch],
-        queryFn: () => adminApi.getPentakillVideos({
-            page,
-            limit: 20,
-            search: debouncedSearch || undefined,
-        }),
+        queryFn: () =>
+            adminApi.getPentakillVideos({
+                page,
+                limit: 20,
+                search: debouncedSearch || undefined,
+            }),
         placeholderData: keepPreviousData,
         staleTime: 30_000,
     })
 
     const rows: PentakillVideoRow[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load pentakill videos') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
 
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch])
-
     const invalidateList = async () => {
         await queryClient.invalidateQueries({ queryKey: ['dashboard-pentakill-videos'] })
-    }
-
-    const closeModal = () => {
-        setIsModalOpen(false)
-        setForm(emptyForm)
     }
 
     const createMutation = useMutation({
@@ -123,6 +107,13 @@ export function DashboardPentakillVideosPage() {
         mutationFn: adminApi.deletePentakillVideo,
         onSuccess: invalidateList,
     })
+
+    const closeModal = () => {
+        setIsModalOpen(false)
+        setForm(emptyForm)
+        createMutation.reset()
+        updateMutation.reset()
+    }
 
     const submitDisabled = !form.playerId || !form.championId || !form.url.trim()
 
@@ -151,18 +142,29 @@ export function DashboardPentakillVideosPage() {
                     <span className={dashboardHelperClass}>{total} pentakill videos</span>
                 </div>
 
+                <DashboardError message={deleteMutation.error?.message} />
+                <DashboardError message={loadError} />
+
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : rows.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No pentakill videos found</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No pentakill videos found</div>
                 ) : (
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Player</div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Champion</div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Video</div>
-                                <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">Actions</div>
+                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Player
+                                </div>
+                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Champion
+                                </div>
+                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Video
+                                </div>
+                                <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                    Actions
+                                </div>
                             </div>
                             <VirtualList
                                 items={rows}
@@ -179,9 +181,16 @@ export function DashboardPentakillVideosPage() {
                                         >
                                             <div className="flex-1 min-w-0 py-3">
                                                 <Link to={`/player/${row.playerSlug}`} className="group flex items-center gap-2.5 min-w-0">
-                                                    <img referrerPolicy="no-referrer" src={getPlayerImage(row.playerPhoto)} alt={row.playerRosterName} className="h-9 w-9 flex-shrink-0 rounded-lg bg-[#151515] object-cover" />
+                                                    <img
+                                                        referrerPolicy="no-referrer"
+                                                        src={getPlayerImage(row.playerPhoto)}
+                                                        alt={row.playerRosterName}
+                                                        className="h-9 w-9 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
+                                                    />
                                                     <div className="min-w-0">
-                                                        <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">{row.playerRosterName}</div>
+                                                        <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">
+                                                            {row.playerRosterName}
+                                                        </div>
                                                         <div className="truncate text-xs text-white/45">{row.playerSlug}</div>
                                                     </div>
                                                 </Link>
@@ -190,7 +199,12 @@ export function DashboardPentakillVideosPage() {
                                             <div className="w-[200px] shrink-0 py-3">
                                                 {champion ? (
                                                     <div className="flex items-center gap-2.5">
-                                                        <img referrerPolicy="no-referrer" src={getChampionIcon(champion.image.full)} alt={champion.name} className="w-8 h-8 rounded-lg object-cover" />
+                                                        <img
+                                                            referrerPolicy="no-referrer"
+                                                            src={getChampionIcon(champion.image.full)}
+                                                            alt={champion.name}
+                                                            className="w-8 h-8 rounded-lg object-cover"
+                                                        />
                                                         <div className="truncate text-sm font-bold">{champion.name}</div>
                                                     </div>
                                                 ) : (
@@ -199,7 +213,12 @@ export function DashboardPentakillVideosPage() {
                                             </div>
 
                                             <div className="w-[200px] shrink-0 py-3">
-                                                <a href={row.url} target="_blank" rel="noopener noreferrer" className="block truncate text-sm text-brand-500 hover:text-brand-400">
+                                                <a
+                                                    href={row.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="block truncate text-sm text-brand-500 hover:text-brand-400"
+                                                >
                                                     {youtubeId ?? row.url}
                                                 </a>
                                             </div>
@@ -248,7 +267,7 @@ export function DashboardPentakillVideosPage() {
                 size="md"
                 title={form.id ? 'Edit Entry' : 'Add Entry'}
                 description="Select a player, champion, and YouTube URL."
-                footer={(
+                footer={
                     <>
                         <Button
                             variant="ghost"
@@ -276,7 +295,7 @@ export function DashboardPentakillVideosPage() {
                             {form.id ? 'Save Changes' : 'Create Entry'}
                         </Button>
                     </>
-                )}
+                }
             >
                 <div className="space-y-3">
                     <div className="space-y-2">
@@ -323,7 +342,9 @@ export function DashboardPentakillVideosPage() {
                             onChange={(value) => setForm((prev) => ({ ...prev, championId: typeof value === 'string' ? value : '' }))}
                             loadOptions={async ({ search }) => ({
                                 data: championOptions
-                                    .filter((champion) => !search.trim() || champion.name.toLowerCase().includes(search.trim().toLowerCase()))
+                                    .filter(
+                                        (champion) => !search.trim() || champion.name.toLowerCase().includes(search.trim().toLowerCase()),
+                                    )
                                     .map((champion) => ({
                                         value: champion.key,
                                         label: champion.name,
@@ -344,6 +365,8 @@ export function DashboardPentakillVideosPage() {
                             className={dashboardInputClass}
                         />
                     </div>
+
+                    <DashboardError message={(createMutation.error ?? updateMutation.error)?.message} />
                 </div>
             </DashboardModal>
         </PageContent>

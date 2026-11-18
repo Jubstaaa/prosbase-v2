@@ -17,10 +17,13 @@ interface AsyncSelectProps {
     placeholder: string
     value: string | string[] | null | undefined
     onChange: (value: string | string[] | null, option?: AsyncSelectOption | AsyncSelectOption[] | null) => void
-    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<{
-        data: AsyncSelectOption[]
-        meta?: { hasNextPage?: boolean; page?: number }
-    } | AsyncSelectOption[]>
+    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<
+        | {
+              data: AsyncSelectOption[]
+              meta?: { hasNextPage?: boolean; page?: number }
+          }
+        | AsyncSelectOption[]
+    >
     multiple?: boolean
     limit?: number
     startIcon?: React.ReactNode
@@ -53,10 +56,7 @@ export function AsyncSelect({
     const inputRef = useRef<HTMLInputElement | null>(null)
     const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number; width: number } | null>(null)
 
-    const selectedValues = useMemo(
-        () => Array.isArray(value) ? value : value ? [value] : [],
-        [value],
-    )
+    const selectedValues = useMemo(() => (Array.isArray(value) ? value : value ? [value] : []), [value])
 
     useEffect(() => {
         function onPointerDown(event: MouseEvent) {
@@ -117,23 +117,21 @@ export function AsyncSelect({
             return result
         },
         initialPageParam: 1,
-        getNextPageParam: (lastPage) => lastPage.meta?.hasNextPage ? (lastPage.meta.page ?? 1) + 1 : undefined,
+        getNextPageParam: (lastPage) => (lastPage.meta?.hasNextPage ? (lastPage.meta.page ?? 1) + 1 : undefined),
         enabled: open,
         staleTime: 60_000,
     })
 
-    const options = useMemo(
-        () => query.data?.pages.flatMap((page) => page.data) ?? [],
-        [query.data],
-    )
+    const options = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data])
 
     const optionMap = useMemo(() => {
         const entries = [...selectedOptionsProp, ...options].map((option) => [option.value, option] as const)
         return new Map(entries)
     }, [options, selectedOptionsProp])
 
-    const selectedOptions = selectedValues
-        .map((selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue })
+    const selectedOptions = selectedValues.map(
+        (selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue },
+    )
 
     const isLoadingOptions = query.isLoading || query.isFetchingNextPage
 
@@ -141,10 +139,11 @@ export function AsyncSelect({
         const node = listRef.current
         if (!node) return
 
-        function onScroll() {
+        const onScroll = () => {
             if (!query.hasNextPage || query.isFetchingNextPage) return
             if (node.scrollTop + node.clientHeight >= node.scrollHeight - 120) {
-                query.fetchNextPage()
+                // Resolves even when the fetch fails; the failure lands on the query state.
+                void query.fetchNextPage()
             }
         }
 
@@ -157,8 +156,7 @@ export function AsyncSelect({
             const next = selectedValues.includes(nextValue)
                 ? selectedValues.filter((value) => value !== nextValue)
                 : [...selectedValues, nextValue]
-            const nextOptions = next
-                .map((value) => optionMap.get(value) ?? { value, label: value })
+            const nextOptions = next.map((value) => optionMap.get(value) ?? { value, label: value })
             onChange(next.length > 0 ? next : null, nextOptions.length > 0 ? nextOptions : null)
             return
         }
@@ -182,9 +180,7 @@ export function AsyncSelect({
                 className="w-full min-h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white transition-colors hover:border-white/10"
             >
                 <div className="flex items-center gap-2">
-                    {startIcon && (
-                        <span className="flex-shrink-0 text-white/60">{startIcon}</span>
-                    )}
+                    {startIcon && <span className="flex-shrink-0 text-white/60">{startIcon}</span>}
                     <div className="min-w-0 flex-1">
                         {selectedOptions.length === 0 ? (
                             <span className="text-white/50">{placeholder}</span>
@@ -196,7 +192,12 @@ export function AsyncSelect({
                                         className="flex items-center gap-1 max-w-[120px] rounded-md bg-white/7 px-2 py-1 text-xs font-semibold text-white"
                                     >
                                         {option.imageUrl && (
-                                            <img referrerPolicy="no-referrer" src={option.imageUrl} alt="" className="w-4 h-4 rounded-sm object-cover flex-shrink-0" />
+                                            <img
+                                                referrerPolicy="no-referrer"
+                                                src={option.imageUrl}
+                                                alt=""
+                                                className="w-4 h-4 rounded-sm object-cover flex-shrink-0"
+                                            />
                                         )}
                                         <span className="truncate">{option.label}</span>
                                     </span>
@@ -207,10 +208,17 @@ export function AsyncSelect({
                             </div>
                         ) : (
                             <div className="truncate">
-                                {renderValue ? renderValue(selectedOptions[0]) : (
+                                {renderValue ? (
+                                    renderValue(selectedOptions[0])
+                                ) : (
                                     <span className="flex items-center gap-1.5">
                                         {selectedOptions[0].imageUrl && (
-                                            <img referrerPolicy="no-referrer" src={selectedOptions[0].imageUrl} alt="" className="w-4 h-4 rounded-sm object-cover flex-shrink-0" />
+                                            <img
+                                                referrerPolicy="no-referrer"
+                                                src={selectedOptions[0].imageUrl}
+                                                alt=""
+                                                className="w-4 h-4 rounded-sm object-cover flex-shrink-0"
+                                            />
                                         )}
                                         <span className="truncate">{selectedOptions[0].label}</span>
                                     </span>
@@ -231,69 +239,75 @@ export function AsyncSelect({
                 </div>
             </button>
 
-            {open && popoverStyle && createPortal(
-                <div
-                    ref={popoverRef}
-                    className="fixed z-[220] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
-                    onMouseDown={(event) => event.stopPropagation()}
-                    onClick={(event) => event.stopPropagation()}
-                    style={{
-                        top: popoverStyle.top,
-                        left: popoverStyle.left,
-                        width: popoverStyle.width,
-                    }}
-                >
-                    <div className="border-b border-white/5 p-2.5">
-                        <input
-                            ref={inputRef}
-                            value={search}
-                            onChange={(event) => setSearch(event.target.value)}
-                            placeholder={placeholder}
-                            className="h-10 w-full rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none focus:border-brand-500/50"
-                        />
-                    </div>
+            {open &&
+                popoverStyle &&
+                createPortal(
+                    <div
+                        ref={popoverRef}
+                        className="fixed z-[220] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
+                        onMouseDown={(event) => event.stopPropagation()}
+                        onClick={(event) => event.stopPropagation()}
+                        style={{
+                            top: popoverStyle.top,
+                            left: popoverStyle.left,
+                            width: popoverStyle.width,
+                        }}
+                    >
+                        <div className="border-b border-white/5 p-2.5">
+                            <input
+                                ref={inputRef}
+                                value={search}
+                                onChange={(event) => setSearch(event.target.value)}
+                                placeholder={placeholder}
+                                className="h-10 w-full rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none focus:border-brand-500/50"
+                            />
+                        </div>
 
-                    <div ref={listRef} className="max-h-72 overflow-y-auto p-2">
-                        {options.map((option) => {
-                            const selected = selectedValues.includes(option.value)
-                            return (
-                                <button
-                                    key={option.value}
-                                    type="button"
-                                    onClick={() => toggleValue(option.value)}
-                                    className={cn(
-                                        'mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors last:mb-0',
-                                        selected ? 'bg-brand-500/20 text-white' : 'text-white/85 hover:bg-white/5',
-                                    )}
-                                >
-                                    {renderOption ? renderOption(option, selected) : (
-                                        <>
-                                            {option.imageUrl && (
-                                                <img
-                                                    referrerPolicy="no-referrer"
-                                                    src={option.imageUrl}
-                                                    alt={option.label}
-                                                    className="h-7 w-7 rounded-lg object-cover"
-                                                />
-                                            )}
-                                            <div className="min-w-0 flex-1">
-                                                <div className="truncate text-sm font-semibold">{option.label}</div>
-                                                {option.subtitle && <div className="truncate text-xs text-white/45">{option.subtitle}</div>}
-                                            </div>
-                                            {selected && <Check className="h-4 w-4 text-brand-400" />}
-                                        </>
-                                    )}
-                                </button>
-                            )
-                        })}
+                        <div ref={listRef} className="max-h-72 overflow-y-auto p-2">
+                            {options.map((option) => {
+                                const selected = selectedValues.includes(option.value)
+                                return (
+                                    <button
+                                        key={option.value}
+                                        type="button"
+                                        onClick={() => toggleValue(option.value)}
+                                        className={cn(
+                                            'mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors last:mb-0',
+                                            selected ? 'bg-brand-500/20 text-white' : 'text-white/85 hover:bg-white/5',
+                                        )}
+                                    >
+                                        {renderOption ? (
+                                            renderOption(option, selected)
+                                        ) : (
+                                            <>
+                                                {option.imageUrl && (
+                                                    <img
+                                                        referrerPolicy="no-referrer"
+                                                        src={option.imageUrl}
+                                                        alt={option.label}
+                                                        className="h-7 w-7 rounded-lg object-cover"
+                                                    />
+                                                )}
+                                                <div className="min-w-0 flex-1">
+                                                    <div className="truncate text-sm font-semibold">{option.label}</div>
+                                                    {option.subtitle && (
+                                                        <div className="truncate text-xs text-white/45">{option.subtitle}</div>
+                                                    )}
+                                                </div>
+                                                {selected && <Check className="h-4 w-4 text-brand-400" />}
+                                            </>
+                                        )}
+                                    </button>
+                                )
+                            })}
 
-                        {!query.isLoading && options.length === 0 && (
-                            <div className="px-3 py-6 text-center text-sm text-white/45">No results</div>
-                        )}
-                    </div>
-                </div>,
-                document.body,
-            )}
+                            {!query.isLoading && options.length === 0 && (
+                                <div className="px-3 py-6 text-center text-sm text-white/45">No results</div>
+                            )}
+                        </div>
+                    </div>,
+                    document.body,
+                )}
         </div>
     )
 }

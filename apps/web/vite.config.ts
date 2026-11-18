@@ -6,7 +6,7 @@ import path from 'path'
 export default defineConfig({
     plugins: [react(), tailwindcss()],
     optimizeDeps: {
-        include: ['@heroui/react', 'framer-motion', 'clsx', 'tailwind-merge'],
+        include: ['@heroui/react', 'clsx', 'tailwind-merge'],
     },
     resolve: {
         alias: {

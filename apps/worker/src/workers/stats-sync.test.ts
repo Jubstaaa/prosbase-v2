@@ -4,7 +4,7 @@ import { computeSyncSince } from './stats-sync.ts'
 const OVERLAP_DAYS = 3
 
 describe('computeSyncSince', () => {
-    test('empty table returns null so the first run pulls history', () => {
+    test('empty table returns null: there is nothing to derive a window from', () => {
         expect(computeSyncSince(null)).toBeNull()
         expect(computeSyncSince(undefined)).toBeNull()
     })

@@ -3,7 +3,7 @@ import { stripTeamCode } from './live-frame.ts'
 import type { RawWindow, RawWindowFrame, RawWindowTeam } from './raw.types.ts'
 
 const SIDES = ['blue', 'red'] as const
-type Side = typeof SIDES[number]
+type Side = (typeof SIDES)[number]
 
 // The game's own multikill windows: 10 seconds between kills, 30 before a pentakill.
 const MULTIKILL_GAP_MS = 10_000
@@ -45,7 +45,13 @@ const other = (side: Side): Side => (side === 'blue' ? 'red' : 'blue')
 const teamOf = (frame: RawWindowFrame, side: Side) => (side === 'blue' ? frame.blueTeam : frame.redTeam)
 
 function teamTrack(team: RawWindowTeam | undefined): TeamTrack {
-    return { towers: team?.towers ?? 0, inhibitors: team?.inhibitors ?? 0, barons: team?.barons ?? 0, dragons: team?.dragons?.length ?? 0, isAced: false }
+    return {
+        towers: team?.towers ?? 0,
+        inhibitors: team?.inhibitors ?? 0,
+        barons: team?.barons ?? 0,
+        dragons: team?.dragons?.length ?? 0,
+        isAced: false,
+    }
 }
 
 function readRoster(window: RawWindow, teamCodes: Map<string, string>) {
@@ -93,7 +99,7 @@ function diffFrame(cursor: GameEventCursor, frame: RawWindowFrame, roster: Map<n
             const id = p.participantId ?? 0
             const entry = roster.get(id)
             const player = { name: entry?.name ?? `Player ${id}`, champion: entry?.champion ?? '' }
-            const track = cursor.players[id] ??= { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: null }
+            const track = (cursor.players[id] ??= { kills: p.kills ?? 0, deaths: p.deaths ?? 0, streak: 0, lastKillMs: null })
             const killDelta = (p.kills ?? 0) - track.kills
             const deathDelta = (p.deaths ?? 0) - track.deaths
 
@@ -105,7 +111,8 @@ function diffFrame(cursor: GameEventCursor, frame: RawWindowFrame, roster: Map<n
                     track.streak = track.lastKillMs !== null && gameMs - track.lastKillMs <= gap ? track.streak + 1 : 1
                     track.lastKillMs = gameMs
                 }
-                if (track.streak >= 2 && track.streak <= 5) multikills.push({ type: 'multikill', side, killers: [player], multikill: track.streak })
+                if (track.streak >= 2 && track.streak <= 5)
+                    multikills.push({ type: 'multikill', side, killers: [player], multikill: track.streak })
             }
             if (deathDelta > 0) victims[side].push(player)
             track.kills = p.kills ?? 0
@@ -115,7 +122,13 @@ function diffFrame(cursor: GameEventCursor, frame: RawWindowFrame, roster: Map<n
 
     for (const side of SIDES) {
         if (killers[side].length === 0) continue
-        events.push({ type: 'kill', side, killers: killers[side], victims: victims[other(side)], isFirstBlood: cursor.totalKills === 0 || undefined })
+        events.push({
+            type: 'kill',
+            side,
+            killers: killers[side],
+            victims: victims[other(side)],
+            isFirstBlood: cursor.totalKills === 0 || undefined,
+        })
     }
     cursor.totalKills += newKills
     events.push(...multikills)

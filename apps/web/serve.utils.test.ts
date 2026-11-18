@@ -1,0 +1,118 @@
+import { describe, expect, test } from 'bun:test'
+import type { RouteMeta } from '@prosbase/types'
+
+import { canonicalPath, escapeHtml, injectHead, injectShell, metaResponse } from './serve.utils.ts'
+
+const HTML = '<html><head><title>Old</title></head><body><div id="root"></div></body></html>'
+
+const META: RouteMeta = {
+    title: 'Faker',
+    description: 'Pro player',
+    canonical: 'https://prosbase.com/player/faker',
+    ogImage: 'https://prosbase.com/og/default.png',
+    ogType: 'profile',
+}
+
+describe('canonicalPath', () => {
+    test('never returns a protocol-relative path', () => {
+        expect(canonicalPath('//evil.com/')).toBe('/evil.com')
+        expect(canonicalPath('/lol//evil.com')).toBe('/evil.com')
+        expect(canonicalPath('/\\evil.com/')).toBe('/evil.com')
+        expect(canonicalPath('/lol/\\/evil.com')).toBe('/evil.com')
+    })
+
+    test('strips the retired /lol prefix and trailing slashes', () => {
+        expect(canonicalPath('/lol/')).toBe('/')
+        expect(canonicalPath('/lol')).toBe('/')
+        expect(canonicalPath('/pros/')).toBe('/pros')
+        expect(canonicalPath('/lol/pros/')).toBe('/pros')
+    })
+
+    test('leaves canonical paths alone', () => {
+        expect(canonicalPath('/')).toBe('/')
+        expect(canonicalPath('/player/faker')).toBe('/player/faker')
+        expect(canonicalPath('/lolesports')).toBe('/lolesports')
+    })
+})
+
+describe('escapeHtml', () => {
+    test('escapes markup and attribute delimiters', () => {
+        expect(escapeHtml('<a href="x">T&J</a>')).toBe('&lt;a href=&quot;x&quot;&gt;T&amp;J&lt;/a&gt;')
+    })
+})
+
+describe('injectHead', () => {
+    test('replaces the title and escapes interpolated values', () => {
+        const html = injectHead(HTML, { ...META, title: '"><script>alert(1)</script>' })
+
+        expect(html).not.toContain('<title>Old</title>')
+        expect(html).not.toContain('<script>alert(1)</script>')
+        expect(html).toContain('<title>&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;</title>')
+        expect(html).toContain('<link rel="canonical" href="https://prosbase.com/player/faker">')
+    })
+
+    test('keeps replacement patterns in values literal', () => {
+        const html = injectHead(HTML, { ...META, title: "Win $& earn $$ and $' more" })
+
+        expect(html).toContain("<title>Win $&amp; earn $$ and $' more</title>")
+        expect(html.match(/<\/head>/g)).toHaveLength(1)
+    })
+
+    test('escapes JSON-LD so it cannot close its script tag', () => {
+        const html = injectHead(HTML, { ...META, jsonLd: [{ '@type': 'Person', name: '</script><b>' }] })
+
+        expect(html).toContain('"name":"\\u003c/script>\\u003cb>"')
+    })
+
+    test('marks noindex pages', () => {
+        expect(injectHead(HTML, { ...META, noindex: true })).toContain('content="noindex, follow"')
+        expect(injectHead(HTML, META)).toContain('content="index, follow, max-image-preview:large"')
+    })
+})
+
+describe('injectShell', () => {
+    test('leaves the document alone without a heading', () => {
+        expect(injectShell(HTML, META)).toBe(HTML)
+    })
+
+    test('renders the heading and intro inside #root, keeping replacement patterns literal', () => {
+        const html = injectShell(HTML, { ...META, h1: 'Top $& <Mid>', intro: 'Costs $$5 $`' })
+
+        expect(html).toContain('<div id="root"><div id="pb-shell"><h1>Top $&amp; &lt;Mid&gt;</h1><p>Costs $$5 $`</p>')
+        expect(html.match(/id="root"/g)).toHaveLength(1)
+    })
+})
+
+describe('metaResponse', () => {
+    test('answers 503 without caching when meta is unavailable', () => {
+        expect(metaResponse(undefined)).toEqual({
+            status: 503,
+            headers: { 'Cache-Control': 'no-store', 'Retry-After': '120' },
+        })
+    })
+
+    test('redirects only when a target is present', () => {
+        expect(metaResponse({ ...META, status: 301, redirect: '/player/faker' })).toEqual({
+            status: 301,
+            headers: {},
+            redirect: '/player/faker',
+        })
+        expect(metaResponse({ ...META, status: 301 }).status).toBe(200)
+    })
+
+    test('keeps 404 and 410 with a short edge cache', () => {
+        expect(metaResponse({ ...META, status: 404 })).toEqual({
+            status: 404,
+            headers: { 'Cache-Control': 'public, max-age=0, s-maxage=60' },
+        })
+        expect(metaResponse({ ...META, status: 410 }).status).toBe(410)
+    })
+
+    test('caches regular pages at the edge', () => {
+        const response = metaResponse(META)
+
+        expect(response.status).toBe(200)
+        expect(response.headers['Cache-Control']).toBe('public, max-age=0, s-maxage=300, stale-while-revalidate=60')
+        expect(response.headers['CDN-Cache-Control']).toBe('public, s-maxage=300, stale-while-revalidate=60')
+    })
+})

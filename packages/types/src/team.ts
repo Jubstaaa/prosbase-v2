@@ -12,28 +12,10 @@ export interface Team {
     updatedAt: Date | null
 }
 
-export interface TeamRegion {
-    id: number
-    name: string
-    code: string
-}
-
-export interface TeamSocialMediaLink {
-    id: number
-    platform: string
-    link: string
-    teamId: number
-}
-
 export interface League {
     id: number
     name: string | null
     slug: string
     logo: string | null
     order: number
-}
-
-export interface TeamLeague {
-    teamId: number
-    leagueId: number
 }

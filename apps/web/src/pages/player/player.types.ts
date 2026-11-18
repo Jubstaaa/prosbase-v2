@@ -1,10 +1,4 @@
-export interface PlayerPeak {
-    rank: string | null
-    leaguePoints: number
-    region: string | null
-    split: string | null
-    regionPosition: number | null
-}
+import type { PlayerPeak } from '@prosbase/types'
 
 export interface PlayerPeakContextProps {
     peak?: PlayerPeak | null

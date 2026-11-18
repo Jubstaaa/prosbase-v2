@@ -16,7 +16,7 @@ export function HomeEsports() {
     const events = useMemo(() => {
         if (!schedule) return []
         const next = [...schedule.live, ...schedule.upcoming]
-        const isFollowed = (event: typeof next[number]) => (involvesTeam(event.teams, followedTeams) ? 0 : 1)
+        const isFollowed = (event: (typeof next)[number]) => (involvesTeam(event.teams, followedTeams) ? 0 : 1)
         return next.sort((a, b) => isFollowed(a) - isFollowed(b)).slice(0, ESPORTS_MATCHES)
     }, [schedule, followedTeams])
 
@@ -25,7 +25,9 @@ export function HomeEsports() {
     return (
         <HomeSection icon="leagues" title={schedule?.live.length ? 'Esports Live' : 'Esports Up Next'} viewAllTo="/esports">
             <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                {events.map((event) => <EsportsMatchRow key={event.matchId} showDate event={event} />)}
+                {events.map((event) => (
+                    <EsportsMatchRow key={event.matchId} showDate event={event} />
+                ))}
             </div>
         </HomeSection>
     )

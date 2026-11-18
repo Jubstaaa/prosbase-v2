@@ -1,16 +1,19 @@
 // k6 load test for ad-traffic readiness.
 //
-//   docker run --rm -i -e MODE=edge grafana/k6 run - < scripts/load-test.js
+//   docker run --rm -i -e BASE_URL=https://example.com -e MODE=edge grafana/k6 run - < scripts/load-test.js
 //
 // MODE=edge   (default) real visitor URLs with ad click ids: measures what Cloudflare absorbs.
-// MODE=origin adds a random query param so every API request misses Cloudflare and Redis:
-//             measures what the droplet alone can serve. HTML still hits the edge, since a
-//             Cloudflare rewrite strips query strings from documents. Run it off-peak.
-// BASE_URL, PEAK_VUS and HOLD override the target, peak concurrency and plateau length.
+// MODE=origin adds a random query param so every API request misses Cloudflare. It does NOT
+//             bypass the API's Redis cache any more (cache keys ignore unknown params), so the
+//             numbers include cache hits. HTML still hits the edge, since a Cloudflare rewrite
+//             strips query strings from documents. Run it off-peak.
+// BASE_URL is required: the target is never implied, so a bare run cannot hit production.
+// PEAK_VUS and HOLD override the peak concurrency and plateau length.
 import http from 'k6/http'
 import { check, sleep } from 'k6'
 
-const BASE_URL = __ENV.BASE_URL || 'https://prosbase.com'
+const BASE_URL = __ENV.BASE_URL
+if (!BASE_URL) throw new Error('BASE_URL is required, e.g. -e BASE_URL=https://example.com')
 const MODE = __ENV.MODE || 'edge'
 const PEAK_VUS = Number(__ENV.PEAK_VUS || 100)
 const HOLD = __ENV.HOLD || '3m'
@@ -38,7 +41,7 @@ export const options = {
 
 export function setup() {
     const res = http.get(`${BASE_URL}/api/players?limit=100`)
-    const slugs = (res.json('data') || []).map(p => p.slug).filter(Boolean)
+    const slugs = (res.json('data') || []).map((p) => p.slug).filter(Boolean)
     return { slugs }
 }
 
@@ -59,13 +62,13 @@ function url(path, isPage) {
 export default function (data) {
     const page = Math.random() < 0.3 && data.slugs.length ? `/player/${pick(data.slugs)}` : pick(LANDING_PAGES)
     const html = http.get(url(page, true), { tags: { kind: 'html' } })
-    check(html, { 'html 200': r => r.status === 200 })
+    check(html, { 'html 200': (r) => r.status === 200 })
 
     const apis = page.startsWith('/player/')
         ? [`/api/players/${page.split('/')[2]}`, `/api/players/${page.split('/')[2]}/overview`]
         : [pick(PAGE_APIS)]
-    const responses = http.batch(apis.map(p => ['GET', url(p, false), null, { tags: { kind: 'api' } }]))
-    for (const r of responses) check(r, { 'api 200': res => res.status === 200 })
+    const responses = http.batch(apis.map((p) => ['GET', url(p, false), null, { tags: { kind: 'api' } }]))
+    for (const r of responses) check(r, { 'api 200': (res) => res.status === 200 })
 
     sleep(2 + Math.random() * 6)
 }

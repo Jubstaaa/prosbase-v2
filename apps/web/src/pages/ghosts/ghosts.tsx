@@ -29,20 +29,14 @@ export function GhostsPage() {
         return f
     }, [debouncedSearch, region])
 
-    const {
-        data,
-        fetchNextPage,
-        hasNextPage,
-        isFetchingNextPage,
-        isLoading,
-        isError,
-    } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['ghosts', filters],
-        queryFn: ({ pageParam = 1 }) => api.ghosts({
-            ...filters,
-            page: String(pageParam),
-            limit: '9',
-        }),
+        queryFn: ({ pageParam = 1 }) =>
+            api.ghosts({
+                ...filters,
+                page: String(pageParam),
+                limit: '9',
+            }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage.meta
@@ -50,9 +44,7 @@ export function GhostsPage() {
         },
     })
 
-    const items = useMemo(() =>
-        data?.pages.flatMap(page => page.data) ?? [],
-    [data])
+    const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     if (isError) return <ErrorMessage />
 
@@ -98,7 +90,9 @@ export function GhostsPage() {
                 >
                     <option value="">All Regions</option>
                     {SUMMONER_REGIONS.map((r: any) => (
-                        <option key={r.code} value={r.code}>{r.name}</option>
+                        <option key={r.code} value={r.code}>
+                            {r.name}
+                        </option>
                     ))}
                 </select>
             </div>
@@ -126,15 +120,11 @@ export function GhostsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={160}
                     gap={12}
-                    renderItem={(item: any) => (
-                        <Ghost item={item} />
-                    )}
+                    renderItem={(item: any) => <Ghost item={item} />}
                 />
             )}
 
-            {items.length === 0 && !isLoading && (
-                <EmptyState message="No ghost players found" icon="ghosts" />
-            )}
+            {items.length === 0 && !isLoading && <EmptyState message="No ghost players found" icon="ghosts" />}
 
             <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
         </PageContent>
@@ -155,7 +145,8 @@ function Ghost({ item }: { item: any }) {
             <div className="flex gap-3 pb-3 border-b border-white/5 z-10 items-center min-w-0">
                 <div className="flex gap-3 items-center min-w-0 flex-1">
                     {item.rank ? (
-                        <img referrerPolicy="no-referrer"
+                        <img
+                            referrerPolicy="no-referrer"
                             src={getRankImage(item.rank)}
                             className="w-10 h-10 object-contain flex-shrink-0"
                             alt={item.rank}
@@ -167,14 +158,10 @@ function Ghost({ item }: { item: any }) {
                         <span className="text-sm font-bold truncate">
                             {item.gameName}#{item.tagLine}
                         </span>
-                        <span className="text-[11px] text-white/40">
-                            {formatRank(item.rank)}
-                        </span>
+                        <span className="text-[11px] text-white/40">{formatRank(item.rank)}</span>
                     </div>
                 </div>
-                {item.region?.code && (
-                    <RegionIcon region={item.region.code} className="h-5 w-5 flex-shrink-0" />
-                )}
+                {item.region?.code && <RegionIcon region={item.region.code} className="h-5 w-5 flex-shrink-0" />}
             </div>
 
             <div className="flex pt-3 items-center z-10 gap-3">
@@ -185,13 +172,13 @@ function Ghost({ item }: { item: any }) {
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
                         <span className="text-[10px] text-white/40 uppercase">W/L</span>
-                        <span className="text-xs font-bold tabular-nums">{wins}/{losses}</span>
+                        <span className="text-xs font-bold tabular-nums">
+                            {wins}/{losses}
+                        </span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
                         <span className="text-[10px] text-white/40 uppercase">WR</span>
-                        <span className="text-xs font-bold tabular-nums">
-                            {total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}
-                        </span>
+                        <span className="text-xs font-bold tabular-nums">{total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}</span>
                     </div>
                 </div>
                 <Link

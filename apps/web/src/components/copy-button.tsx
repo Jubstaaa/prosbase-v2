@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Tooltip } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
@@ -16,10 +16,22 @@ export function CopyButton({ value, tooltip, className, children }: CopyButtonPr
     const [copied, setCopied] = useState(false)
     const [isTooltipOpen, setIsTooltipOpen] = useState(false)
 
+    const resetTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
+
+    useEffect(() => () => clearTimeout(resetTimer.current), [])
+
     const handleCopy = useCallback(async () => {
-        await navigator.clipboard.writeText(value)
+        try {
+            await navigator.clipboard.writeText(value)
+        } catch (error) {
+            // Rejects on an insecure origin or when the permission is denied; the missing
+            // "Copied" confirmation is the feedback, there is nothing else to recover.
+            console.warn('Copy to clipboard failed', error)
+            return
+        }
         setCopied(true)
-        setTimeout(() => setCopied(false), 1500)
+        clearTimeout(resetTimer.current)
+        resetTimer.current = setTimeout(() => setCopied(false), 1500)
     }, [value])
 
     return (

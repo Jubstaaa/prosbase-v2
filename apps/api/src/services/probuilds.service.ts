@@ -2,12 +2,18 @@ import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@pr
 import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
-import { redis } from '../redis.ts'
+import { cacheRedis, redis } from '../redis.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
+import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
+
+interface ProbuildDetailResult {
+    timelineFailed: boolean
+    detail: ProbuildDetail
+}
 
 const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
 
-export async function getProbuilds(filters: any) {
+export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResponse<ProbuildListRow<Date>>> {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)
 
@@ -31,78 +37,75 @@ export async function getProbuilds(filters: any) {
     }
     if (cursor) {
         const cd = new Date(cursor.value)
-        const keyset = or(
-            lt(matchInfo.gameStartTime, cd),
-            and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)),
-        )
+        const keyset = or(lt(matchInfo.gameStartTime, cd), and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)))
         if (keyset) listConditions.push(keyset)
     }
 
     const where = and(...listConditions)
 
     const rows = await db
-            .select({
-                matchId: matchList.matchId,
-                matchListId: matchList.id,
-                matchInfoId: matchInfo.id,
-                gameDurationMinutes: matchList.gameDurationMinutes,
-                gameDurationSeconds: matchList.gameDurationSeconds,
-                gameStartTime: matchList.gameStartTime,
-                gameVersion: matchList.gameVersion,
-                championId: matchInfo.championId,
-                champLevel: matchInfo.champLevel,
-                teamId: matchInfo.teamId,
-                teamPosition: matchInfo.teamPosition,
-                kills: matchInfo.kills,
-                deaths: matchInfo.deaths,
-                assists: matchInfo.assists,
-                totalMinionsKilled: matchInfo.totalMinionsKilled,
-                totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
-                totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
-                goldEarned: matchInfo.goldEarned,
-                item0: matchInfo.item0,
-                item1: matchInfo.item1,
-                item2: matchInfo.item2,
-                item3: matchInfo.item3,
-                item4: matchInfo.item4,
-                item5: matchInfo.item5,
-                item6: matchInfo.item6,
-                roleBoundItem: matchInfo.roleBoundItem,
-                summoner1Id: matchInfo.summoner1Id,
-                summoner2Id: matchInfo.summoner2Id,
-                primaryStyle: matchInfo.primaryStyle,
-                primaryPerk1: matchInfo.primaryPerk1,
-                subStyle: matchInfo.subStyle,
-                rosterName: players.rosterName,
-                playerSlug: players.slug,
-                playerPhoto: players.photo,
-                region: summoners.region,
-                win: teamMatchInfo.win,
-            })
-            .from(matchInfo)
-            .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
-            .innerJoin(teamMatchInfo, and(
-                eq(teamMatchInfo.matchListId, matchList.id),
-                eq(teamMatchInfo.teamId, matchInfo.teamId),
-            ))
-            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-            .innerJoin(players, eq(summoners.playerId, players.id))
-            .where(where)
-            .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
-            .limit(limit + 1)
+        .select({
+            matchId: matchList.matchId,
+            matchListId: matchList.id,
+            matchInfoId: matchInfo.id,
+            gameDurationMinutes: matchList.gameDurationMinutes,
+            gameDurationSeconds: matchList.gameDurationSeconds,
+            gameStartTime: matchList.gameStartTime,
+            gameVersion: matchList.gameVersion,
+            championId: matchInfo.championId,
+            champLevel: matchInfo.champLevel,
+            teamId: matchInfo.teamId,
+            teamPosition: matchInfo.teamPosition,
+            kills: matchInfo.kills,
+            deaths: matchInfo.deaths,
+            assists: matchInfo.assists,
+            totalMinionsKilled: matchInfo.totalMinionsKilled,
+            totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
+            totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
+            goldEarned: matchInfo.goldEarned,
+            item0: matchInfo.item0,
+            item1: matchInfo.item1,
+            item2: matchInfo.item2,
+            item3: matchInfo.item3,
+            item4: matchInfo.item4,
+            item5: matchInfo.item5,
+            item6: matchInfo.item6,
+            roleBoundItem: matchInfo.roleBoundItem,
+            summoner1Id: matchInfo.summoner1Id,
+            summoner2Id: matchInfo.summoner2Id,
+            primaryStyle: matchInfo.primaryStyle,
+            primaryPerk1: matchInfo.primaryPerk1,
+            subStyle: matchInfo.subStyle,
+            rosterName: players.rosterName,
+            playerSlug: players.slug,
+            playerPhoto: players.photo,
+            region: summoners.region,
+            win: teamMatchInfo.win,
+        })
+        .from(matchInfo)
+        .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
+        .innerJoin(teamMatchInfo, and(eq(teamMatchInfo.matchListId, matchList.id), eq(teamMatchInfo.teamId, matchInfo.teamId)))
+        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+        .innerJoin(players, eq(summoners.playerId, players.id))
+        .where(where)
+        .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
+        .limit(limit + 1)
 
     // Only the first page carries freshness: later pages walk backwards in time, so their
     // newest row says nothing about how current the list is. The head row is already
     // sorted newest-first here, so this costs no extra query.
     const head = rows[0]
-    const freshness = cursor || !head
-        ? undefined
-        : {
-            updatedAt: head.gameStartTime
-                ? new Date(head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000).toISOString()
-                : null,
-            patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
-        }
+    const freshness =
+        cursor || !head
+            ? undefined
+            : {
+                  updatedAt: head.gameStartTime
+                      ? new Date(
+                            head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000,
+                        ).toISOString()
+                      : null,
+                  patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
+              }
 
     return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId), freshness)
 }
@@ -127,16 +130,6 @@ export async function getLatestMatchEnd(): Promise<Date | null> {
 
     const durationMs = ((row.durationMinutes ?? 0) * 60 + (row.durationSeconds ?? 0)) * 1000
     return new Date(row.gameStartTime.getTime() + durationMs)
-}
-
-export async function getCurrentPatch(): Promise<string | null> {
-    const [row] = await db
-        .select({ patch: matchInfo.patch })
-        .from(matchInfo)
-        .where(and(isNotNull(matchInfo.patch), isNotNull(matchInfo.gameStartTime)))
-        .orderBy(desc(matchInfo.gameStartTime))
-        .limit(1)
-    return row?.patch ?? null
 }
 
 // A plain GROUP BY over patch measured 12.6s on production: Postgres has no skip scan, so
@@ -179,32 +172,31 @@ export async function getLatestPatch(): Promise<string | null> {
     return row?.patch ?? null
 }
 
-// Validating one patch must not cost what listing them all costs. Measured on production:
-// the GROUP BY in getPatches is a 12.6s parallel seq scan over 7.4M rows, while this
-// existence check is an index-only scan at 2ms — and meta resolution sits in the SSR path,
-// where a slow answer is served as a 503.
+const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
+
+// Validating one patch must not cost what listing them all costs: this existence check is
+// an index-only scan at 2ms warm, and meta resolution sits in the SSR path, where a slow
+// answer is served as a 503.
 export async function patchExists(patch: string): Promise<boolean> {
+    if (!PATCH_PATTERN.test(patch)) return false
+
     const cacheKey = `patch-exists:${patch}`
-    const cached = await redis.get(cacheKey).catch(() => null)
+    const cached = await cacheRedis.get(cacheKey).catch(() => null)
     if (cached !== null) return cached === '1'
 
-    const [row] = await db
-        .select({ patch: matchInfo.patch })
-        .from(matchInfo)
-        .where(eq(matchInfo.patch, patch))
-        .limit(1)
+    const [row] = await db.select({ patch: matchInfo.patch }).from(matchInfo).where(eq(matchInfo.patch, patch)).limit(1)
 
     const exists = Boolean(row)
 
     // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
     // production because the index pages come off disk — enough to trip the SSR fetch
     // timeout. Whether a patch exists never stops being true, so cache it for a day.
-    await redis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
+    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
 
     return exists
 }
 
-export async function getProbuildDetail(matchId: string) {
+export async function getProbuildDetail(matchId: string): Promise<ProbuildDetailResult | null> {
     const match = await db.query.matchList.findFirst({
         where: eq(matchList.matchId, matchId),
     })
@@ -258,10 +250,7 @@ export async function getProbuildDetail(matchId: string) {
             .from(matchInfo)
             .leftJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .leftJoin(players, eq(summoners.playerId, players.id))
-            .where(and(
-                eq(matchInfo.matchListId, match.id),
-                sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`,
-            )),
+            .where(and(eq(matchInfo.matchListId, match.id), sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`)),
         db
             .select({
                 teamId: teamMatchInfo.teamId,
@@ -282,53 +271,62 @@ export async function getProbuildDetail(matchId: string) {
             .where(eq(teamMatchInfo.matchListId, match.id)),
     ])
 
-    let timelineMap = new Map<number, { itemPurchases: Array<{ itemId: number; timestamp: number }>; skillLevelUps: Array<{ skillSlot: number; timestamp: number }> }>()
+    let timelineFailed = false
+    const timelineMap = new Map<number, ProbuildTimeline>()
 
     if (allPlayers.length > 0) {
         try {
             const collection = getTimelineCollection()
-            const matchInfoIds = allPlayers.map(p => p.id)
-            const timelineDocs = await collection.find({
-                match_info_id: { $in: matchInfoIds },
-            }).toArray()
+            const matchInfoIds = allPlayers.map((p) => p.id)
+            const timelineDocs = await collection
+                .find({
+                    match_info_id: { $in: matchInfoIds },
+                })
+                .toArray()
 
             for (const doc of timelineDocs) {
                 timelineMap.set(doc.match_info_id, {
-                    itemPurchases: doc.events.item_purchases.map(e => ({ itemId: e.item_id, timestamp: e.timestamp })),
-                    skillLevelUps: doc.events.skill_level_ups.map(e => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
+                    itemPurchases: doc.events.item_purchases.map((e) => ({ itemId: e.item_id, timestamp: e.timestamp })),
+                    skillLevelUps: doc.events.skill_level_ups.map((e) => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
                 })
             }
-        } catch {}
+        } catch (error) {
+            timelineFailed = true
+            console.error(`[Probuilds] Timeline load failed for ${matchId}:`, error)
+        }
     }
 
     const posOrder: Record<string, number> = { top: 0, jungle: 1, middle: 2, bottom: 3, utility: 4 }
 
-    const mapPlayer = (p: typeof allPlayers[0]) => ({
+    const mapPlayer = (p: (typeof allPlayers)[0]) => ({
         ...p,
         timeline: timelineMap.get(p.id) ?? null,
     })
 
     const team100 = allPlayers
-        .filter(p => p.teamId === 100)
+        .filter((p) => p.teamId === 100)
         .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
         .map(mapPlayer)
 
     const team200 = allPlayers
-        .filter(p => p.teamId === 200)
+        .filter((p) => p.teamId === 200)
         .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
         .map(mapPlayer)
 
-    const teamInfo100 = teamRows.find(t => t.teamId === 100)
-    const teamInfo200 = teamRows.find(t => t.teamId === 200)
+    const teamInfo100 = teamRows.find((t) => t.teamId === 100)
+    const teamInfo200 = teamRows.find((t) => t.teamId === 200)
 
     return {
-        matchId: match.matchId,
-        gameDurationMinutes: match.gameDurationMinutes,
-        gameDurationSeconds: match.gameDurationSeconds,
-        gameVersion: match.gameVersion,
-        teams: [
-            { teamId: 100, win: teamInfo100?.win, objectives: teamInfo100, players: team100 },
-            { teamId: 200, win: teamInfo200?.win, objectives: teamInfo200, players: team200 },
-        ],
+        timelineFailed,
+        detail: {
+            matchId: match.matchId,
+            gameDurationMinutes: match.gameDurationMinutes,
+            gameDurationSeconds: match.gameDurationSeconds,
+            gameVersion: match.gameVersion,
+            teams: [
+                { teamId: 100, win: teamInfo100?.win, objectives: teamInfo100, players: team100 },
+                { teamId: 200, win: teamInfo200?.win, objectives: teamInfo200, players: team200 },
+            ],
+        },
     }
 }

@@ -19,10 +19,7 @@ export function HomeSection({ icon, title, viewAllTo, viewAllLabel = 'View all',
                     </span>
                     {title}
                 </h2>
-                <Link
-                    to={viewAllTo}
-                    className="shrink-0 text-xs font-semibold text-white/40 transition-colors hover:text-brand-500"
-                >
+                <Link to={viewAllTo} className="shrink-0 text-xs font-semibold text-white/40 transition-colors hover:text-brand-500">
                     {viewAllLabel} →
                 </Link>
             </div>

@@ -1,7 +1,10 @@
 import { db } from '@prosbase/db'
 import {
-    players, playerNationalities,
-    teams, leagues, teamLeagues,
+    players,
+    playerNationalities,
+    teams,
+    leagues,
+    teamLeagues,
     summoners,
     playerPentakillVideos,
     seasons,
@@ -12,9 +15,11 @@ import {
 } from '@prosbase/db'
 import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
+import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
 import { playerFilter } from '../lib/search-filters.ts'
+import type { CursorResponse, PlayerListFilters, PlayerListRow, PlayerOverview, PlayerPeak, PlayerProfile } from '@prosbase/types'
 
 function visiblePlayerCondition() {
     return isNull(players.deathdate)
@@ -45,7 +50,7 @@ function loadPeakHistory(playerId: number) {
         .orderBy(desc(peakHistory.score), sql`${peakHistory.splitId} DESC NULLS LAST`)
 }
 
-function toPeak(row: PeakRow | undefined) {
+function toPeak(row: PeakRow | undefined): PlayerPeak {
     return {
         rank: row?.rank ?? null,
         leaguePoints: row?.leaguePoints ?? 0,
@@ -54,21 +59,6 @@ function toPeak(row: PeakRow | undefined) {
         regionPosition: row?.regionPosition ?? null,
     }
 }
-
-const LEADERBOARD_RANK_SCORE = sql<number>`CASE
-    WHEN ${summoners.rank} LIKE 'CHALLENGER%' THEN 30
-    WHEN ${summoners.rank} LIKE 'GRANDMASTER%' THEN 29
-    WHEN ${summoners.rank} LIKE 'MASTER%' THEN 28
-    WHEN ${summoners.rank} LIKE 'DIAMOND I' THEN 27
-    WHEN ${summoners.rank} LIKE 'DIAMOND II' THEN 26
-    WHEN ${summoners.rank} LIKE 'DIAMOND III' THEN 25
-    WHEN ${summoners.rank} LIKE 'DIAMOND IV' THEN 24
-    WHEN ${summoners.rank} LIKE 'EMERALD I' THEN 23
-    WHEN ${summoners.rank} LIKE 'EMERALD II' THEN 22
-    WHEN ${summoners.rank} LIKE 'EMERALD III' THEN 21
-    WHEN ${summoners.rank} LIKE 'EMERALD IV' THEN 20
-    ELSE 0
-END`
 
 // Placements are the same for every player, so each overview shares one ranked list per
 // region instead of recomputing all pros on every request.
@@ -98,29 +88,27 @@ async function loadPlacementRows(region?: string | null) {
             playerId: players.id,
             role: players.role,
             region: summoners.region,
-            rankScore: LEADERBOARD_RANK_SCORE,
+            rankScore: summonerRankScore,
             leaguePoints: summoners.leaguePoints,
         })
         .from(summoners)
         .innerJoin(players, eq(summoners.playerId, players.id))
         .where(and(...conditions))
-        .orderBy(summoners.playerId, desc(LEADERBOARD_RANK_SCORE), desc(summoners.leaguePoints))
+        .orderBy(summoners.playerId, desc(summonerRankScore), desc(summoners.leaguePoints))
 
-    rows.sort((a, b) => {
-        if (b.rankScore !== a.rankScore) return b.rankScore - a.rankScore
-        return (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
-    })
+    rows.sort(byRankThenLeaguePoints)
 
-    const playerIds = rows.map(row => row.playerId)
-    const nationalities = playerIds.length > 0
-        ? await db
-            .select({
-                playerId: playerNationalities.playerId,
-                code: playerNationalities.countryCode,
-            })
-            .from(playerNationalities)
-            .where(inArray(playerNationalities.playerId, playerIds))
-        : []
+    const playerIds = rows.map((row) => row.playerId)
+    const nationalities =
+        playerIds.length > 0
+            ? await db
+                  .select({
+                      playerId: playerNationalities.playerId,
+                      code: playerNationalities.countryCode,
+                  })
+                  .from(playerNationalities)
+                  .where(inArray(playerNationalities.playerId, playerIds))
+            : []
 
     const nationalityMap = new Map<number, string[]>()
     for (const nationality of nationalities) {
@@ -153,7 +141,27 @@ function findPlacement(
     return placement === -1 ? null : placement + 1
 }
 
-export async function getPlayerBySlug(slug: string) {
+// What the SSR meta templates read, in one query: the full profile below costs five and
+// runs for every unknown single-segment path a bot probes.
+export async function getPlayerMetaBySlug(slug: string) {
+    const [row] = await db
+        .select({
+            slug: players.slug,
+            rosterName: players.rosterName,
+            realName: players.realName,
+            teamName: teams.name,
+            role: players.role,
+            hasSummoners: sql<boolean>`exists (select 1 from ${summoners} where ${summoners.playerId} = ${players.id})`,
+        })
+        .from(players)
+        .leftJoin(teams, eq(players.teamId, teams.id))
+        .where(and(playerSlugIs(slug), visiblePlayerCondition()))
+        .limit(1)
+
+    return row ?? null
+}
+
+export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date> | null> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -182,23 +190,23 @@ export async function getPlayerBySlug(slug: string) {
             .where(eq(summoners.playerId, player.id)),
         player.teamId
             ? db
-                .select({
-                    id: leagues.id,
-                    name: leagues.name,
-                    slug: leagues.slug,
-                })
-                .from(teamLeagues)
-                .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
-                .where(eq(teamLeagues.teamId, player.teamId))
+                  .select({
+                      id: leagues.id,
+                      name: leagues.name,
+                      slug: leagues.slug,
+                  })
+                  .from(teamLeagues)
+                  .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
+                  .where(eq(teamLeagues.teamId, player.teamId))
             : Promise.resolve([]),
         getStreamByPlayerId(player.id, player.slug),
     ])
 
     return {
         ...player,
-        nationalities: (player.nationalities ?? []).map(n => ({ code: n.countryCode })),
+        nationalities: (player.nationalities ?? []).map((n) => ({ code: n.countryCode })),
         leagues: leagueData,
-        summoners: summonerList.map(s => ({
+        summoners: summonerList.map((s) => ({
             ...s,
             region: { code: s.region, name: s.region },
         })),
@@ -206,7 +214,7 @@ export async function getPlayerBySlug(slug: string) {
     }
 }
 
-export async function getPlayerOverviewBySlug(slug: string) {
+export async function getPlayerOverviewBySlug(slug: string): Promise<PlayerOverview<Date> | null> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -261,41 +269,45 @@ export async function getPlayerOverviewBySlug(slug: string) {
     const totalLosses = accounts.reduce((sum, account) => sum + (account.losses ?? 0), 0)
     const totalGames = totalWins + totalLosses
     const selectedAccount = currentBestAccount ?? accounts[0] ?? null
-    const lastUpdated = accounts
-        .map(account => account.updatedAt)
-        .filter(Boolean)
-        .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
-    const uniqueRegions = [...new Set(accounts.map(a => a.region).filter(Boolean))]
+    const lastUpdated =
+        accounts
+            .map((account) => account.updatedAt)
+            .filter(Boolean)
+            .sort((a, b) => new Date(b!).getTime() - new Date(a!).getTime())[0] ?? null
+    const uniqueRegions = [...new Set(accounts.map((a) => a.region).filter(Boolean))]
     const [globalRows, ...regionalRows] = await Promise.all([
         getPlacementRows(),
-        ...uniqueRegions.map(region => getPlacementRows(region)),
+        ...uniqueRegions.map((region) => getPlacementRows(region)),
     ])
-    const regionalRowsMap = new Map(
-        uniqueRegions.map((region, idx) => [region, regionalRows[idx]])
+    const regionalRowsMap = new Map(uniqueRegions.map((region, idx) => [region, regionalRows[idx]]))
+
+    const placementsByAccount = Object.fromEntries(
+        accounts.map((account) => {
+            const regionRows = regionalRowsMap.get(account.region) ?? []
+            const role = player.role?.toLowerCase() ?? null
+            const countryCode = primaryCountryCode
+
+            return [
+                account.id,
+                {
+                    global: {
+                        label: 'GB',
+                        overall: findPlacement(globalRows, player.id),
+                        role: findPlacement(globalRows, player.id, { role }),
+                        country: findPlacement(globalRows, player.id, { countryCode }),
+                        roleCountry: findPlacement(globalRows, player.id, { role, countryCode }),
+                    },
+                    region: {
+                        label: account.region,
+                        overall: findPlacement(regionRows, player.id),
+                        role: findPlacement(regionRows, player.id, { role }),
+                        country: findPlacement(regionRows, player.id, { countryCode }),
+                        roleCountry: findPlacement(regionRows, player.id, { role, countryCode }),
+                    },
+                },
+            ]
+        }),
     )
-
-    const placementsByAccount = Object.fromEntries(accounts.map((account) => {
-        const regionRows = regionalRowsMap.get(account.region) ?? []
-        const role = player.role?.toLowerCase() ?? null
-        const countryCode = primaryCountryCode
-
-        return [account.id, {
-            global: {
-                label: 'GB',
-                overall: findPlacement(globalRows, player.id),
-                role: findPlacement(globalRows, player.id, { role }),
-                country: findPlacement(globalRows, player.id, { countryCode }),
-                roleCountry: findPlacement(globalRows, player.id, { role, countryCode }),
-            },
-            region: {
-                label: account.region,
-                overall: findPlacement(regionRows, player.id),
-                role: findPlacement(regionRows, player.id, { role }),
-                country: findPlacement(regionRows, player.id, { countryCode }),
-                roleCountry: findPlacement(regionRows, player.id, { role, countryCode }),
-            },
-        }]
-    }))
 
     const currentSplit = await db.query.splits.findFirst({
         where: eq(splits.isCurrent, true),
@@ -307,10 +319,15 @@ export async function getPlayerOverviewBySlug(slug: string) {
     const history = await loadPeakHistory(player.id)
     const inCurrentSeason = (row: PeakRow) => row.splitId === null || (!!currentSplit && row.seasonId === currentSplit.seasonId)
 
-    const peakSummaryByAccount = Object.fromEntries(accounts.map((account) => [account.id, {
-        seasonPeak: toPeak(history.find((row) => row.summonerId === account.id && inCurrentSeason(row))),
-        allTimePeak: toPeak(history.find((row) => row.summonerId === account.id)),
-    }]))
+    const peakSummaryByAccount = Object.fromEntries(
+        accounts.map((account) => [
+            account.id,
+            {
+                seasonPeak: toPeak(history.find((row) => row.summonerId === account.id && inCurrentSeason(row))),
+                allTimePeak: toPeak(history.find((row) => row.summonerId === account.id)),
+            },
+        ]),
+    )
 
     const seasonPeak = toPeak(history.find(inCurrentSeason))
     const allTimePeak = toPeak(history[0])
@@ -366,7 +383,20 @@ interface StatAgg {
 }
 
 function newAgg(): StatAgg {
-    return { games: 0, wins: 0, kills: 0, deaths: 0, assists: 0, cs: 0, vision: 0, gold: 0, damage: 0, teamKills: 0, teamGold: 0, minutes: 0 }
+    return {
+        games: 0,
+        wins: 0,
+        kills: 0,
+        deaths: 0,
+        assists: 0,
+        cs: 0,
+        vision: 0,
+        gold: 0,
+        damage: 0,
+        teamKills: 0,
+        teamGold: 0,
+        minutes: 0,
+    }
 }
 
 function addToAgg(agg: StatAgg, row: any) {
@@ -444,13 +474,16 @@ export async function getPlayerStatsBySlug(slug: string) {
 
     if (rows.length === 0) return { playerId, slug, career: null, tournaments: [] }
 
-    const tournamentMap = new Map<string, {
-        overviewPage: string
-        tournament: string | null
-        latest: number
-        overall: StatAgg
-        champions: Map<string, StatAgg>
-    }>()
+    const tournamentMap = new Map<
+        string,
+        {
+            overviewPage: string
+            tournament: string | null
+            latest: number
+            overall: StatAgg
+            champions: Map<string, StatAgg>
+        }
+    >()
 
     const careerOverall = newAgg()
     const careerChampions = new Map<string, StatAgg>()
@@ -536,7 +569,7 @@ export async function playerHasPentakills(slug: string): Promise<boolean> {
     return rows.length > 0
 }
 
-export async function getPlayers(filters: any) {
+export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
     const limit = Number(filters.limit) || 20
     const cursor = decodeCursor(filters.cursor)
 
@@ -546,16 +579,13 @@ export async function getPlayers(filters: any) {
         conditions.push(eq(sql`LOWER(${players.role})`, filters.role.toLowerCase()))
     }
     if (filters.search) {
-        conditions.push(playerFilter(String(filters.search)))
+        conditions.push(playerFilter(filters.search))
     }
     if (filters.women) {
         conditions.push(eq(players.womenLeague, true))
     }
     if (cursor) {
-        const keyset = or(
-            lt(players.peakLp, cursor.value),
-            and(eq(players.peakLp, cursor.value), lt(players.id, cursor.id)),
-        )
+        const keyset = or(lt(players.peakLp, cursor.value), and(eq(players.peakLp, cursor.value), lt(players.id, cursor.id)))
         if (keyset) conditions.push(keyset)
     }
 
@@ -584,18 +614,19 @@ export async function getPlayers(filters: any) {
     const hasMore = raw.length > limit
     const playerRows = hasMore ? raw.slice(0, limit) : raw
 
-    const playerIds = playerRows.map(p => p.id)
+    const playerIds = playerRows.map((p) => p.id)
 
     const [teamData, natData] = await Promise.all([
         playerIds.length > 0
-            ? db.select().from(teams).where(inArray(teams.id, playerRows.map(p => p.teamId).filter(Boolean) as number[]))
+            ? db
+                  .select()
+                  .from(teams)
+                  .where(inArray(teams.id, playerRows.map((p) => p.teamId).filter(Boolean) as number[]))
             : [],
-        playerIds.length > 0
-            ? db.select().from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds))
-            : [],
+        playerIds.length > 0 ? db.select().from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)) : [],
     ])
 
-    const teamMap = new Map(teamData.map(t => [t.id, t]))
+    const teamMap = new Map(teamData.map((t) => [t.id, t]))
     const natMap = new Map<number, { code: string }[]>()
     for (const n of natData) {
         const arr = natMap.get(n.playerId) ?? []
@@ -603,9 +634,9 @@ export async function getPlayers(filters: any) {
         natMap.set(n.playerId, arr)
     }
 
-    const mapped = playerRows.map(p => ({
+    const mapped = playerRows.map((p) => ({
         ...p,
-        team: p.teamId ? teamMap.get(p.teamId) ?? null : null,
+        team: p.teamId ? (teamMap.get(p.teamId) ?? null) : null,
         nationalities: natMap.get(p.id) ?? [],
     }))
 
@@ -621,13 +652,16 @@ export async function getPlayerRecords(slug: string) {
     if (!player) return null
 
     const archived = (await loadPeakHistory(player.id)).filter((row) => row.splitId !== null)
-    const seasonsById = new Map<number, {
-        seasonId: number
-        seasonName: string
-        seasonOrder: number
-        seasonPeak: ReturnType<typeof toPeak>
-        splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: ReturnType<typeof toPeak> }>
-    }>()
+    const seasonsById = new Map<
+        number,
+        {
+            seasonId: number
+            seasonName: string
+            seasonOrder: number
+            seasonPeak: PlayerPeak
+            splits: Array<{ splitId: number; splitName: string; splitOrder: number; peak: PlayerPeak }>
+        }
+    >()
 
     for (const row of archived) {
         const season = seasonsById.get(row.seasonId!) ?? {

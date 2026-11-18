@@ -1,6 +1,7 @@
 // Esports worker: polls the lolesports feeds and publishes normalized data to Redis for
 // the API. It runs as its own process so this unofficial, traffic-independent polling
-// stays apart from the Riot API workers, and it needs no database.
+// stays apart from the Riot API workers. Polling needs only Redis; the recorder writes
+// finished series to Postgres unless ESPORTS_RECORD is 'false'.
 import {
     ESPORTS_KEYS,
     TRACKED_LEAGUES,
@@ -25,7 +26,9 @@ import type { EsportsGameEvent, EsportsLeagueTournaments, EsportsSchedule } from
 import type { GameEventCursor, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { announceLiveMatches } from './esports-discord.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
+import { startGuardedLoop } from './loop.ts'
 import { redis } from './redis.ts'
+import { shutdownOnSignal } from './shutdown.ts'
 
 const SCHEDULE_INTERVAL_MS = 60_000
 const LIVE_INTERVAL_MS = 10_000
@@ -61,30 +64,36 @@ async function findLiveGames(schedule: EsportsSchedule, now = Date.now()): Promi
         const startMs = new Date(event.startTime).getTime()
         return startMs <= now && now - startMs < STARTED_LOOKBACK_MS
     })
-    const refs = await Promise.all([...schedule.live, ...started].map(async (event) => {
-        const details = await fetchEventDetails(event.matchId)
-        if (details.status !== 'ok') return []
-        const match = details.data.data?.event?.match
-        const teamCodes = Object.fromEntries((match?.teams ?? []).filter((team) => team.id && team.code).map((team) => [team.id!, team.code!]))
-        const games = [...(match?.games ?? [])].filter((game) => game.id).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
-        const running = games.filter((game) => game.state === 'inProgress')
-        if (running.length === 0) {
-            for (const game of games.filter((candidate) => candidate.state === 'unstarted')) {
-                if (await isRunningInFeed(game.id!)) {
-                    running.push(game)
-                    break
+    const refs = await Promise.all(
+        [...schedule.live, ...started].map(async (event) => {
+            const details = await fetchEventDetails(event.matchId)
+            if (details.status !== 'ok') return []
+            const match = details.data.data?.event?.match
+            const teamCodes = Object.fromEntries(
+                (match?.teams ?? []).filter((team) => team.id && team.code).map((team) => [team.id!, team.code!]),
+            )
+            const games = [...(match?.games ?? [])].filter((game) => game.id).sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
+            const running = games.filter((game) => game.state === 'inProgress')
+            if (running.length === 0) {
+                for (const game of games.filter((candidate) => candidate.state === 'unstarted')) {
+                    if (await isRunningInFeed(game.id!)) {
+                        running.push(game)
+                        break
+                    }
                 }
             }
-        }
-        return running.map((game) => ({ gameId: game.id!, matchId: event.matchId, teamCodes }))
-    }))
+            return running.map((game) => ({ gameId: game.id!, matchId: event.matchId, teamCodes }))
+        }),
+    )
     return refs.flat()
 }
 
 // A match whose game the feed shows running is live, whatever the schedule says.
 function withFeedLive(schedule: EsportsSchedule, liveGames: LiveGameRef[]): EsportsSchedule {
     const liveIds = new Set(liveGames.map((ref) => ref.matchId))
-    const promoted = schedule.upcoming.filter((event) => liveIds.has(event.matchId)).map((event) => ({ ...event, state: 'inProgress' as const }))
+    const promoted = schedule.upcoming
+        .filter((event) => liveIds.has(event.matchId))
+        .map((event) => ({ ...event, state: 'inProgress' as const }))
     if (promoted.length === 0) return schedule
     return {
         ...schedule,
@@ -93,7 +102,7 @@ function withFeedLive(schedule: EsportsSchedule, liveGames: LiveGameRef[]): Espo
     }
 }
 
-function reason(result: { status: string, reason?: string }) {
+function reason(result: { status: string; reason?: string }) {
     return result.reason ?? result.status
 }
 
@@ -117,7 +126,7 @@ async function pollSchedule() {
     const built = buildSchedule(
         [first.data, newer?.status === 'ok' ? newer.data : null, live.data],
         new Date(),
-        leagueList.status === 'ok' ? leagueList.data.data?.leagues ?? [] : [],
+        leagueList.status === 'ok' ? (leagueList.data.data?.leagues ?? []) : [],
     )
     const liveGames = await findLiveGames(built)
     const schedule = withFeedLive(built, liveGames)
@@ -125,13 +134,15 @@ async function pollSchedule() {
     await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
 
     await announceLiveMatches(schedule.live)
-    console.log(`[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`)
+    console.log(
+        `[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`,
+    )
 }
 
 // A game's events are recorded until its feed reaches the last frame, which can be minutes
 // after Riot's schedule has already called the game finished.
 async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined) {
-    const latest = window ?? await fetchLatestWindow(ref.gameId).then((res) => (res.status === 'ok' ? res.data : undefined))
+    const latest = window ?? (await fetchLatestWindow(ref.gameId).then((res) => (res.status === 'ok' ? res.data : undefined)))
     const cursorKey = ESPORTS_KEYS.eventCursor(ref.gameId)
     let cursor = await readJson<GameEventCursor>(redis, cursorKey)
     if (!cursor) {
@@ -147,7 +158,7 @@ async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined)
         const result = advanceGameEvents(cursor, latest, new Map(Object.entries(ref.teamCodes)))
         cursor = result.cursor
         if (result.events.length > 0) {
-            const recorded = await readJson<EsportsGameEvent[]>(redis, ESPORTS_KEYS.events(ref.gameId)) ?? []
+            const recorded = (await readJson<EsportsGameEvent[]>(redis, ESPORTS_KEYS.events(ref.gameId))) ?? []
             await writeJson(redis, ESPORTS_KEYS.events(ref.gameId), [...recorded, ...result.events], EVENTS_TTL_S)
         }
     }
@@ -163,29 +174,42 @@ async function pollLiveGames() {
     const liveIds = new Set((liveGames ?? []).map((ref) => ref.gameId))
     const windows = new Map<string, RawWindow>()
 
-    await Promise.all((liveGames ?? []).map(async (ref) => {
-        const result = await loadGameSnapshot(ref.gameId, new Map(Object.entries(ref.teamCodes)))
-        if (result.status === 'ok') {
-            await writeJson(redis, ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
-            if (result.window) windows.set(ref.gameId, result.window)
-        } else if (result.status === 'error') {
-            console.warn(`[Esports:Live] game ${ref.gameId}: ${result.reason}`)
-        }
-    }))
+    await Promise.all(
+        (liveGames ?? []).map(async (ref) => {
+            const result = await loadGameSnapshot(ref.gameId, new Map(Object.entries(ref.teamCodes)))
+            if (result.status === 'ok') {
+                await writeJson(redis, ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
+                if (result.window) windows.set(ref.gameId, result.window)
+            } else if (result.status === 'error') {
+                console.warn(`[Esports:Live] game ${ref.gameId}: ${result.reason}`)
+            }
+        }),
+    )
 
     const following = [...(liveGames ?? []), ...(eventGames ?? []).filter((ref) => !liveIds.has(ref.gameId))]
-    const open = await Promise.all(following.map((ref) => recordGameEvents(ref, windows.get(ref.gameId)).catch((err: unknown) => {
-        console.warn(`[Esports:Events] game ${ref.gameId}: ${err instanceof Error ? err.message : String(err)}`)
-        return true
-    })))
-    await writeJson(redis, ESPORTS_KEYS.eventGames, following.filter((_, i) => open[i]), EVENTS_TTL_S)
+    const open = await Promise.all(
+        following.map((ref) =>
+            recordGameEvents(ref, windows.get(ref.gameId)).catch((err: unknown) => {
+                console.warn(`[Esports:Events] game ${ref.gameId}: ${err instanceof Error ? err.message : String(err)}`)
+                return true
+            }),
+        ),
+    )
+    await writeJson(
+        redis,
+        ESPORTS_KEYS.eventGames,
+        following.filter((_, i) => open[i]),
+        EVENTS_TTL_S,
+    )
 }
 
 async function pollCatalog() {
-    const results = await Promise.all(TRACKED_LEAGUES.map(async (league) => {
-        const res = await fetchTournaments(league.id)
-        return res.status === 'ok' ? normalizeTournaments(res.data, league.slug) : null
-    }))
+    const results = await Promise.all(
+        TRACKED_LEAGUES.map(async (league) => {
+            const res = await fetchTournaments(league.id)
+            return res.status === 'ok' ? normalizeTournaments(res.data, league.slug) : null
+        }),
+    )
     const catalog = results.filter((entry): entry is EsportsLeagueTournaments => entry !== null && entry.tournaments.length > 0)
     if (catalog.length < TRACKED_LEAGUES.length / 2) {
         console.warn(`[Esports:Catalog] only ${catalog.length}/${TRACKED_LEAGUES.length} leagues answered, keeping last good data`)
@@ -200,24 +224,10 @@ async function recordFinishedGames() {
     if (schedule) await recordRecentSeries(schedule.recent, RECORD_GAMES_PER_RUN)
 }
 
-function startLoop(name: string, intervalMs: number, run: () => Promise<void>) {
-    let running = false
-    const tick = async () => {
-        if (running) return
-        running = true
-        try {
-            await run()
-        } catch (err) {
-            console.error(`[Esports:${name}] failed`, err)
-        } finally {
-            running = false
-        }
-    }
-    void tick()
-    return setInterval(tick, intervalMs)
-}
+const startLoop = (name: string, intervalMs: number, run: () => Promise<void>) =>
+    startGuardedLoop({ name: `Esports:${name}`, intervalMs, run })
 
-const timers = [
+const loops = [
     startLoop('Schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
     startLoop('Live', LIVE_INTERVAL_MS, pollLiveGames),
     startLoop('Catalog', CATALOG_INTERVAL_MS, pollCatalog),
@@ -227,8 +237,4 @@ const timers = [
 ]
 console.log('Prosbase esports worker started')
 
-process.on('SIGTERM', () => {
-    timers.forEach(clearInterval)
-    redis.disconnect()
-    process.exit(0)
-})
+shutdownOnSignal([() => Promise.all(loops.map((loop) => loop.stop())), () => redis.quit()])

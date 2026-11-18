@@ -17,8 +17,7 @@ export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
             const code = languageOf(item)
             if (!byCode.has(code)) byCode.set(code, item.languageName ?? item.locale)
         }
-        return [...byCode].map(([value, label]) => ({ value, label }))
-            .sort((a, b) => a.label.localeCompare(b.label))
+        return [...byCode].map(([value, label]) => ({ value, label })).sort((a, b) => a.label.localeCompare(b.label))
     }, [media])
 
     const selected = useMemo(() => {

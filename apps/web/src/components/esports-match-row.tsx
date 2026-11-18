@@ -59,15 +59,17 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                 })}
             </div>
 
-            {showLeague && <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
-                <span className="flex items-center gap-1.5 text-xs font-bold text-white/70">
-                    {event.league.image && (
-                        <img referrerPolicy="no-referrer" src={event.league.image} alt="" className="h-4 w-4 object-contain" />
-                    )}
-                    {event.league.name}
-                </span>
-                {event.blockName && <span className="truncate text-[11px] text-white/30">{event.blockName}</span>}
-            </div>}
+            {showLeague && (
+                <div className="hidden min-w-0 flex-col items-end gap-0.5 text-right sm:flex">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-white/70">
+                        {event.league.image && (
+                            <img referrerPolicy="no-referrer" src={event.league.image} alt="" className="h-4 w-4 object-contain" />
+                        )}
+                        {event.league.name}
+                    </span>
+                    {event.blockName && <span className="truncate text-[11px] text-white/30">{event.blockName}</span>}
+                </div>
+            )}
         </Link>
     )
 }

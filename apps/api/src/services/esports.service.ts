@@ -29,6 +29,9 @@ import type {
 } from '@prosbase/types'
 import { redis } from '../redis.ts'
 
+// Riot's ids are 18 digits; the cap keeps arbitrary long strings out of the Redis key space.
+export const ESPORTS_ID_PATTERN = /^\d{6,20}$/
+
 const ENTITY_INDEX_TTL_MS = 10 * 60_000
 const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // A finished game whose feed has nothing (stats never recorded) is remembered briefly so
@@ -41,17 +44,23 @@ const INCOMPLETE_TTL_S = 5 * 60
 const UNKNOWN_MATCH_TTL_S = 10 * 60
 const NONE = 'none'
 
-let entityIndex: { builtAt: number, index: Promise<EntityIndex> } | null = null
-let winModel: { loadedAt: number, weights: Promise<WinWeights | null> } | null = null
+let entityIndex: { builtAt: number; index: Promise<EntityIndex> } | null = null
+let winModel: { loadedAt: number; weights: Promise<WinWeights | null> } | null = null
 
 // The worker publishes only trustworthy models, so the newest row is the one to use. No row
 // (or no table yet) simply means no win probability is shown.
 function getWinWeights() {
     if (!winModel || Date.now() - winModel.loadedAt > ENTITY_INDEX_TTL_MS) {
-        const weights = db.select({ weights: esportsWinModels.weights }).from(esportsWinModels)
-            .orderBy(desc(esportsWinModels.trainedAt)).limit(1)
+        const weights = db
+            .select({ weights: esportsWinModels.weights })
+            .from(esportsWinModels)
+            .orderBy(desc(esportsWinModels.trainedAt))
+            .limit(1)
             .then(([row]) => row?.weights ?? null)
-            .catch(() => null)
+            .catch((error) => {
+                console.warn('[Esports] Win model could not be loaded:', error)
+                return null
+            })
         winModel = { loadedAt: Date.now(), weights }
     }
     return winModel.weights
@@ -59,31 +68,40 @@ function getWinWeights() {
 
 function withWinProbability(snapshot: EsportsGameSnapshot | null, weights: WinWeights | null) {
     if (!snapshot) return snapshot
-    return { ...snapshot, blueWinProbability: weights && snapshot.hasStats ? blueWinProbability(weights, snapshot.blue, snapshot.red) : null }
+    return {
+        ...snapshot,
+        blueWinProbability: weights && snapshot.hasStats ? blueWinProbability(weights, snapshot.blue, snapshot.red) : null,
+    }
 }
 
 async function buildEntityIndex() {
     const [teamRows, leagueRows, playerRows] = await Promise.all([
-        db.select({
-            id: teams.id,
-            name: teams.name,
-            shortName: teams.shortName,
-            slug: teams.slug,
-            isDisbanded: teams.isDisbanded,
-            isRenamed: teams.isRenamed,
-        }).from(teams),
-        db.select({ teamId: teamLeagues.teamId, slug: leagues.slug })
+        db
+            .select({
+                id: teams.id,
+                name: teams.name,
+                shortName: teams.shortName,
+                slug: teams.slug,
+                isDisbanded: teams.isDisbanded,
+                isRenamed: teams.isRenamed,
+            })
+            .from(teams),
+        db
+            .select({ teamId: teamLeagues.teamId, slug: leagues.slug })
             .from(teamLeagues)
             .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id)),
-        db.select({
-            id: players.id,
-            rosterName: players.rosterName,
-            slug: players.slug,
-            photo: players.photo,
-            role: players.role,
-            teamId: players.teamId,
-            isRetired: players.isRetired,
-        }).from(players).where(isNull(players.deathdate)),
+        db
+            .select({
+                id: players.id,
+                rosterName: players.rosterName,
+                slug: players.slug,
+                photo: players.photo,
+                role: players.role,
+                teamId: players.teamId,
+                isRetired: players.isRetired,
+            })
+            .from(players)
+            .where(isNull(players.deathdate)),
     ])
 
     const leagueSlugsByTeam = new Map<number, string[]>()
@@ -100,7 +118,9 @@ function getEntityIndex() {
     if (!entityIndex || Date.now() - entityIndex.builtAt > ENTITY_INDEX_TTL_MS) {
         const index = buildEntityIndex()
         entityIndex = { builtAt: Date.now(), index }
-        index.catch(() => { entityIndex = null })
+        index.catch(() => {
+            entityIndex = null
+        })
     }
     return entityIndex.index
 }
@@ -131,7 +151,7 @@ async function findScheduled(matchId: string) {
 async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>): Promise<EsportsGameSnapshot | null> {
     const key = ESPORTS_KEYS.finalSnapshot(gameId)
     const cached = await redis.get(key)
-    if (cached) return cached === NONE ? null : JSON.parse(cached) as EsportsGameSnapshot
+    if (cached) return cached === NONE ? null : (JSON.parse(cached) as EsportsGameSnapshot)
 
     const result = await loadGameSnapshot(gameId, teamCodes)
     if (result.status === 'ok' && isSettledFrame(result.snapshot.frameState, result.snapshot.frameTime)) {
@@ -157,8 +177,11 @@ async function withSnapshot(game: EsportsGame, teamCodes: Map<string, string>): 
 // frames from shortly before the end; caching that for hours would freeze a mid-game
 // scoreboard as the result.
 export function isMissingFinalFrames(match: EsportsMatch) {
-    return match.games.some((game) => game.state === 'completed'
-        && (!game.snapshot || (game.snapshot.hasStats && !isSettledFrame(game.snapshot.frameState, game.snapshot.frameTime))))
+    return match.games.some(
+        (game) =>
+            game.state === 'completed' &&
+            (!game.snapshot || (game.snapshot.hasStats && !isSettledFrame(game.snapshot.frameState, game.snapshot.frameTime))),
+    )
 }
 
 async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
@@ -173,7 +196,7 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     }
 
     // The worker spots games running in the feed before Riot's schedule marks them started.
-    const feedLive = new Set((await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames) ?? []).map((ref) => ref.gameId))
+    const feedLive = new Set(((await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames)) ?? []).map((ref) => ref.gameId))
     const baseGames = base.games.map((game) => (feedLive.has(game.id) ? { ...game, state: 'inProgress' as const } : game))
     const teamCodes = new Map(base.teams.filter((team) => team.id).map((team) => [team.id!, team.code]))
     const [withSnapshots, weights] = await Promise.all([
@@ -196,7 +219,7 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
 
 export async function getEsportsMatch(matchId: string): Promise<EsportsMatch | null> {
     const cached = await redis.get(ESPORTS_KEYS.match(matchId))
-    if (cached) return cached === NONE ? null : JSON.parse(cached) as EsportsMatch
+    if (cached) return cached === NONE ? null : (JSON.parse(cached) as EsportsMatch)
     return singleFlight(`match:${matchId}`, () => buildMatch(matchId))
 }
 
@@ -210,14 +233,35 @@ async function buildTimeline(gameId: string): Promise<GoldTimeline> {
 // Recorded games carry every stat per minute, so their curve can include win probability;
 // others fall back to the gold-only curve from the feed.
 async function recordedTimeline(gameId: string, weights: WinWeights | null): Promise<GoldTimeline | null> {
-    const frames = await db.select().from(esportsGameFrames).where(eq(esportsGameFrames.gameId, gameId))
-        .orderBy(asc(esportsGameFrames.minute)).catch(() => [])
+    const frames = await db
+        .select()
+        .from(esportsGameFrames)
+        .where(eq(esportsGameFrames.gameId, gameId))
+        .orderBy(asc(esportsGameFrames.minute))
+        .catch((error) => {
+            console.warn(`[Esports] Recorded frames for game ${gameId} could not be read:`, error)
+            return []
+        })
     if (frames.length < 3) return null
     return {
         complete: true,
         points: frames.map((frame) => {
-            const blue = { gold: frame.blueGold, kills: frame.blueKills, towers: frame.blueTowers, inhibitors: frame.blueInhibitors, barons: frame.blueBarons, dragons: frame.blueDragons }
-            const red = { gold: frame.redGold, kills: frame.redKills, towers: frame.redTowers, inhibitors: frame.redInhibitors, barons: frame.redBarons, dragons: frame.redDragons }
+            const blue = {
+                gold: frame.blueGold,
+                kills: frame.blueKills,
+                towers: frame.blueTowers,
+                inhibitors: frame.blueInhibitors,
+                barons: frame.blueBarons,
+                dragons: frame.blueDragons,
+            }
+            const red = {
+                gold: frame.redGold,
+                kills: frame.redKills,
+                towers: frame.redTowers,
+                inhibitors: frame.redInhibitors,
+                barons: frame.redBarons,
+                dragons: frame.redDragons,
+            }
             return {
                 minute: frame.minute,
                 blue: frame.blueGold,
@@ -240,7 +284,7 @@ export async function getEsportsTimeline(gameId: string): Promise<GoldTimeline> 
 }
 
 export async function getEsportsTournaments(): Promise<EsportsLeagueTournaments[]> {
-    return await readJson<EsportsLeagueTournaments[]>(redis, ESPORTS_KEYS.catalog) ?? []
+    return (await readJson<EsportsLeagueTournaments[]>(redis, ESPORTS_KEYS.catalog)) ?? []
 }
 
 export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings | null> {

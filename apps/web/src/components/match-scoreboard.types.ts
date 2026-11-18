@@ -42,16 +42,16 @@ export interface ScoreboardPlayer {
 
 export interface ScoreboardTeam {
     teamId: number
-    win?: boolean
+    win?: boolean | null
     durationSeconds?: number
     bans?: { championId: number }[]
     objectives?: {
-        towerKills?: number
-        dragonKills?: number
-        baronKills?: number
-        inhibitorKills?: number
-        riftHeraldKills?: number
-        voidMonsterKills?: number
+        towerKills?: number | null
+        dragonKills?: number | null
+        baronKills?: number | null
+        inhibitorKills?: number | null
+        riftHeraldKills?: number | null
+        voidMonsterKills?: number | null
     }
     players: ScoreboardPlayer[]
 }

@@ -21,10 +21,7 @@ export function SocialLinks({ links }: SocialLinksProps) {
                     key={link.id ?? i}
                     className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/5 bg-pb-graydark/35"
                 >
-                    <SocialIcon
-                        platform={link.platform}
-                        link={link.link}
-                    />
+                    <SocialIcon platform={link.platform} link={link.link} />
                 </div>
             ))}
         </div>

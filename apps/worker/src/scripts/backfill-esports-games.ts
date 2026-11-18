@@ -10,7 +10,20 @@ const SERIES_LIMIT = Number(process.argv[2] ?? 300)
 // Each series already fetches its minutes six at a time, so a handful of series in
 // parallel keeps the unofficial feed well clear of rate limits.
 const PARALLEL_SERIES = Number(process.argv[3] ?? 6)
-const LEAGUES = new Set(['worlds', 'msi', 'first_stand', 'lck', 'lpl', 'lec', 'lcs', 'lcp', 'cblol-brazil', 'turkiye-sampiyonluk-ligi', 'vcs', 'emea_masters'])
+const LEAGUES = new Set([
+    'worlds',
+    'msi',
+    'first_stand',
+    'lck',
+    'lpl',
+    'lec',
+    'lcs',
+    'lcp',
+    'cblol-brazil',
+    'turkiye-sampiyonluk-ligi',
+    'vcs',
+    'emea_masters',
+])
 const leagueIds = TRACKED_LEAGUES.filter((league) => LEAGUES.has(league.slug)).map((league) => league.id)
 
 const events: EsportsEvent[] = []
@@ -36,14 +49,19 @@ console.log(`[Backfill] ${events.length} finished series since ${SINCE}, recordi
 let games = 0
 let done = 0
 let next = 0
-await Promise.all(Array.from({ length: PARALLEL_SERIES }, async () => {
-    while (next < sample.length) {
-        const event = sample[next++]!
-        const recorded = await recordSeries(event).catch(() => 0)
-        games += recorded
-        if (++done % 20 === 0) console.log(`[Backfill] ${done}/${sample.length} series, ${games} games`)
-    }
-}))
+await Promise.all(
+    Array.from({ length: PARALLEL_SERIES }, async () => {
+        while (next < sample.length) {
+            const event = sample[next++]!
+            const recorded = await recordSeries(event).catch((error: unknown) => {
+                console.warn(`[Backfill] series ${event.matchId} failed:`, error instanceof Error ? error.message : error)
+                return 0
+            })
+            games += recorded
+            if (++done % 20 === 0) console.log(`[Backfill] ${done}/${sample.length} series, ${games} games`)
+        }
+    }),
+)
 console.log(`[Backfill] recorded ${games} games`)
 
 await retrainWinModel({ force: true })

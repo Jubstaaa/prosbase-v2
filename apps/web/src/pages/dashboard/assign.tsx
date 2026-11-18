@@ -1,15 +1,17 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback } from 'react'
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/components/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardInputClass,
@@ -55,7 +57,17 @@ interface FetchedSummoner {
     losses: number
 }
 
-const REGIONS = ['EUW', 'KR', 'NA', 'TR', 'EUNE', 'BR', 'LAN', 'LAS', 'OCE', 'RU', 'JP', 'PH', 'SG', 'TH', 'TW', 'VN']
+async function loadRegionOptions({ search }: { search: string }) {
+    const normalized = search.trim().toLowerCase()
+
+    return {
+        data: SUMMONER_REGIONS.filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(normalized)).map((entry) => ({
+            value: entry.code,
+            label: entry.code,
+            subtitle: entry.name,
+        })),
+    }
+}
 
 export function DashboardAssignPage() {
     const { data: ddragonVersion } = useQuery({
@@ -79,32 +91,38 @@ export function DashboardAssignPage() {
     const [fetchedData, setFetchedData] = useState<FetchedSummoner | null>(null)
     const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
-    const [page, setPage] = useState(1)
+    const [actionError, setActionError] = useState('')
     const [regionFilter, setRegionFilter] = useState('')
+    const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
-    const { data, isLoading, refetch } = useQuery({
+    const {
+        data,
+        isLoading,
+        isError,
+        error: loadFailure,
+        refetch,
+    } = useQuery({
         queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
-        queryFn: () => adminApi.getSummoners({
-            page,
-            limit: 20,
-            unassigned: showUnassigned,
-            region: regionFilter || undefined,
-            search: debouncedSearchSummoner || undefined,
-        }),
+        queryFn: () =>
+            adminApi.getSummoners({
+                page,
+                limit: 20,
+                unassigned: showUnassigned,
+                region: regionFilter || undefined,
+                search: debouncedSearchSummoner || undefined,
+            }),
         placeholderData: keepPreviousData,
     })
 
     const summoners: Summoner[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearchSummoner, showUnassigned, regionFilter])
 
     const closeAssignModal = useCallback(() => {
         setSelectedSummoner(null)
         setSelectedPlayerLabel('')
+        setActionError('')
     }, [])
 
     const resetAddModal = useCallback(() => {
@@ -114,40 +132,56 @@ export function DashboardAssignPage() {
         setRegion('')
         setFetchedData(null)
         setError('')
-        setSuccess('')
     }, [])
 
-    const handleAssign = useCallback(async (playerId: number | null) => {
-        if (!selectedSummoner) return
-        try {
-            await adminApi.assignPlayer(selectedSummoner.id, playerId)
-            closeAssignModal()
-            await refetch()
-        } catch {
-            // silently fail — admin UI
-        }
-    }, [selectedSummoner, closeAssignModal, refetch])
+    const openAddModal = useCallback(() => {
+        setSuccess('')
+        setIsAddModalOpen(true)
+    }, [])
 
-    const handleUnassign = useCallback(async (summoner: Summoner) => {
-        try {
-            await adminApi.assignPlayer(summoner.id, null)
-            await refetch()
-        } catch {
-            // silently fail — admin UI
-        }
-    }, [refetch])
+    const handleAssign = useCallback(
+        async (playerId: number | null) => {
+            if (!selectedSummoner) return
+            setActionError('')
+            try {
+                await adminApi.assignPlayer(selectedSummoner.id, playerId)
+                closeAssignModal()
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to assign player'))
+            }
+        },
+        [selectedSummoner, closeAssignModal, refetch],
+    )
 
-    const handleDelete = useCallback(async (summoner: Summoner) => {
-        const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
-        if (!ok) return
+    const handleUnassign = useCallback(
+        async (summoner: Summoner) => {
+            setActionError('')
+            try {
+                await adminApi.assignPlayer(summoner.id, null)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to unassign player'))
+            }
+        },
+        [refetch],
+    )
 
-        try {
-            await adminApi.deleteSummoner(summoner.id)
-            await refetch()
-        } catch {
-            // silently fail — admin UI
-        }
-    }, [refetch])
+    const handleDelete = useCallback(
+        async (summoner: Summoner) => {
+            const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
+            if (!ok) return
+
+            setActionError('')
+            try {
+                await adminApi.deleteSummoner(summoner.id)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to delete summoner'))
+            }
+        },
+        [refetch],
+    )
 
     const handleFetch = useCallback(async () => {
         if (!gameName || !tagLine || !region) return
@@ -158,16 +192,9 @@ export function DashboardAssignPage() {
         setIsFetching(true)
 
         try {
-            const result = await adminApi.fetchSummoner({ gameName, tagLine, region })
-
-            if (result.error) {
-                setError(result.error)
-                return
-            }
-
-            setFetchedData(result)
-        } catch {
-            setError('Failed to fetch summoner')
+            setFetchedData(await adminApi.fetchSummoner({ gameName, tagLine, region }))
+        } catch (error) {
+            setError(getErrorMessage(error, 'Failed to fetch summoner'))
         } finally {
             setIsFetching(false)
         }
@@ -181,18 +208,12 @@ export function DashboardAssignPage() {
         setIsSaving(true)
 
         try {
-            const result = await adminApi.createSummoner(fetchedData)
-
-            if (result.error) {
-                setError(result.error)
-                return
-            }
-
+            await adminApi.createSummoner(fetchedData)
+            resetAddModal()
             setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
             await refetch()
-            resetAddModal()
-        } catch {
-            setError('Failed to save summoner')
+        } catch (error) {
+            setError(getErrorMessage(error, 'Failed to save summoner'))
         } finally {
             setIsSaving(false)
         }
@@ -239,31 +260,37 @@ export function DashboardAssignPage() {
                             selectedOptions={regionFilter ? [{ value: regionFilter, label: regionFilter }] : []}
                             onChange={(value) => setRegionFilter(typeof value === 'string' ? value : '')}
                             className="md:w-52"
-                            loadOptions={async ({ search }) => ({
-                                data: SUMMONER_REGIONS
-                                    .filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(search.toLowerCase()))
-                                    .map((entry) => ({ value: entry.code, label: entry.code, subtitle: entry.name })),
-                            })}
+                            loadOptions={loadRegionOptions}
                         />
 
                         <a
-                            href={adminApi.exportSummonersUrl({ unassigned: showUnassigned || undefined, region: regionFilter || undefined, search: debouncedSearchSummoner || undefined })}
+                            href={adminApi.exportSummonersUrl({
+                                unassigned: showUnassigned || undefined,
+                                region: regionFilter || undefined,
+                                search: debouncedSearchSummoner || undefined,
+                            })}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
                         >
                             <Download className="h-4 w-4" />
                             Excel
                         </a>
 
-                        <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            onClick={() => setIsAddModalOpen(true)}
-                        >
+                        <Button className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white" onClick={openAddModal}>
                             <Plus className="h-4 w-4" />
                             Add Summoner
                         </Button>
                     </div>
                     <span className="text-sm text-white/50">{total} summoners</span>
                 </div>
+
+                {!selectedSummoner && <DashboardError message={actionError} />}
+                <DashboardError message={loadError} />
+
+                {success ? (
+                    <div role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
+                        {success}
+                    </div>
+                ) : null}
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
@@ -305,8 +332,15 @@ export function DashboardAssignPage() {
                                         <div className="min-w-0 px-4 py-2.5">
                                             {summoner.player ? (
                                                 <div className="flex items-center gap-2">
-                                                    <img referrerPolicy="no-referrer" src={getPlayerImage(summoner.player.photo)} alt={summoner.player.rosterName} className="h-7 w-7 rounded-md object-cover" />
-                                                    <span className="truncate text-sm font-bold text-brand-500">{summoner.player.rosterName}</span>
+                                                    <img
+                                                        referrerPolicy="no-referrer"
+                                                        src={getPlayerImage(summoner.player.photo)}
+                                                        alt={summoner.player.rosterName}
+                                                        className="h-7 w-7 rounded-md object-cover"
+                                                    />
+                                                    <span className="truncate text-sm font-bold text-brand-500">
+                                                        {summoner.player.rosterName}
+                                                    </span>
                                                 </div>
                                             ) : (
                                                 <span className="text-white/30">&mdash;</span>
@@ -382,6 +416,7 @@ export function DashboardAssignPage() {
                     }}
                     renderValue={() => selectedPlayerLabel || 'Select player'}
                 />
+                <DashboardError message={actionError} />
             </DashboardModal>
 
             <DashboardModal
@@ -390,7 +425,7 @@ export function DashboardAssignPage() {
                 size="md"
                 title="Add Summoner"
                 description="Fetch from Riot API and save the summoner to the database."
-                footer={(
+                footer={
                     fetchedData ? (
                         <>
                             <Button
@@ -417,7 +452,7 @@ export function DashboardAssignPage() {
                             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
                         </Button>
                     )
-                )}
+                }
             >
                 {!fetchedData ? (
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
@@ -450,14 +485,7 @@ export function DashboardAssignPage() {
                                 placeholder="Select region"
                                 value={region || null}
                                 onChange={(value) => setRegion(typeof value === 'string' ? value : '')}
-                                loadOptions={async ({ search }) => {
-                                    const normalized = search.trim().toLowerCase()
-                                    return {
-                                        data: REGIONS
-                                            .filter((item) => !normalized || item.toLowerCase().includes(normalized))
-                                            .map((item) => ({ value: item, label: item })),
-                                    }
-                                }}
+                                loadOptions={loadRegionOptions}
                             />
                         </div>
                     </div>
@@ -502,17 +530,7 @@ export function DashboardAssignPage() {
                     </div>
                 )}
 
-                {error ? (
-                    <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">
-                        {error}
-                    </div>
-                ) : null}
-
-                {success ? (
-                    <div className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">
-                        {success}
-                    </div>
-                ) : null}
+                {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">{error}</div> : null}
             </DashboardModal>
         </PageContent>
     )

@@ -22,7 +22,19 @@
             }
         ],
         "security": {
-            "csp": null
+            "csp": {
+                "default-src": "'self'",
+                "connect-src": "ipc: http://ipc.localhost wss://irc-ws.chat.twitch.tv",
+                "font-src": "https://fonts.gstatic.com",
+                "style-src": "'self' https://fonts.googleapis.com"
+            },
+            "devCsp": {
+                "default-src": "'self'",
+                "connect-src": "ipc: http://ipc.localhost wss://irc-ws.chat.twitch.tv ws://localhost:3003",
+                "font-src": "https://fonts.gstatic.com",
+                "script-src": "'self' 'unsafe-inline'",
+                "style-src": "'self' 'unsafe-inline' https://fonts.googleapis.com"
+            }
         }
     },
     "bundle": {
@@ -39,10 +51,5 @@
             "icons/icon.ico",
             "icons/icon.png"
         ]
-    },
-    "plugins": {
-        "shell": {
-            "open": true
-        }
     }
 }

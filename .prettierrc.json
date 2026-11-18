@@ -1,0 +1,12 @@
+{
+    "tabWidth": 4,
+    "semi": false,
+    "singleQuote": true,
+    "printWidth": 140,
+    "overrides": [
+        {
+            "files": ".github/**/*.yml",
+            "options": { "tabWidth": 2 }
+        }
+    ]
+}

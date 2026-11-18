@@ -3,10 +3,20 @@ import { createEntityIndex } from './entity-index.ts'
 import type { IndexPlayer, IndexTeam } from './entity-index.ts'
 
 const team = (overrides: Partial<IndexTeam> & Pick<IndexTeam, 'id' | 'name'>): IndexTeam => ({
-    shortName: null, slug: overrides.name.toLowerCase().replace(/\W+/g, '-'), isDisbanded: false, isRenamed: false, leagueSlugs: [], ...overrides,
+    shortName: null,
+    slug: overrides.name.toLowerCase().replace(/\W+/g, '-'),
+    isDisbanded: false,
+    isRenamed: false,
+    leagueSlugs: [],
+    ...overrides,
 })
 const player = (overrides: Partial<IndexPlayer> & Pick<IndexPlayer, 'id' | 'rosterName'>): IndexPlayer => ({
-    slug: overrides.rosterName!.toLowerCase(), photo: null, role: null, teamId: null, isRetired: false, ...overrides,
+    slug: overrides.rosterName!.toLowerCase(),
+    photo: null,
+    role: null,
+    teamId: null,
+    isRetired: false,
+    ...overrides,
 })
 
 const teams = [

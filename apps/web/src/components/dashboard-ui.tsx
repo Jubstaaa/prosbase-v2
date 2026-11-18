@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils.ts'
 
 export const dashboardCardClass = 'rounded-2xl border border-white/5 bg-pb-graymid'
 export const dashboardInsetCardClass = 'rounded-xl border border-white/5 bg-pb-graydark'
-export const dashboardInputClass = 'w-full h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand-500/50'
+export const dashboardInputClass =
+    'w-full h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand-500/50'
 export const dashboardSelectClass = dashboardInputClass
 export const dashboardLabelClass = 'block text-[11px] font-black uppercase tracking-[0.18em] text-white/45'
 export const dashboardHelperClass = 'text-sm text-white/50'
@@ -31,6 +32,16 @@ export function DashboardSection({ title, description, className, children }: Da
     )
 }
 
+interface DashboardErrorProps {
+    message?: string | null
+}
+
+export function DashboardError({ message }: DashboardErrorProps) {
+    if (!message) return null
+
+    return <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">{message}</p>
+}
+
 interface DashboardModalProps {
     isOpen: boolean
     onClose: () => void
@@ -41,15 +52,7 @@ interface DashboardModalProps {
     footer?: ReactNode
 }
 
-export function DashboardModal({
-    isOpen,
-    onClose,
-    title,
-    description,
-    size = 'md',
-    children,
-    footer,
-}: DashboardModalProps) {
+export function DashboardModal({ isOpen, onClose, title, description, size = 'md', children, footer }: DashboardModalProps) {
     useEffect(() => {
         if (!isOpen) return
 
@@ -63,13 +66,7 @@ export function DashboardModal({
 
     if (!isOpen) return null
 
-    const maxWidthClass = size === 'sm'
-        ? 'max-w-md'
-        : size === 'md'
-            ? 'max-w-xl'
-            : size === 'lg'
-                ? 'max-w-3xl'
-                : 'max-w-5xl'
+    const maxWidthClass = size === 'sm' ? 'max-w-md' : size === 'md' ? 'max-w-xl' : size === 'lg' ? 'max-w-3xl' : 'max-w-5xl'
 
     return createPortal(
         <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/70 p-4">

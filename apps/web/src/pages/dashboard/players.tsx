@@ -1,12 +1,14 @@
-import { type ChangeEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { Button } from '@heroui/react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload, Venus } from 'lucide-react'
-import { adminApi, api } from '@/lib/api.ts'
+import { adminApi, api, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import {
+    DashboardError,
     DashboardModal,
     DashboardSection,
     dashboardHelperClass,
@@ -60,7 +62,26 @@ const ACCOUNT_OPTIONS = [
 ]
 
 const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
-const SOCIAL_PLATFORM_OPTIONS = ['TWITCH', 'TWITTER', 'INSTAGRAM', 'FACEBOOK', 'YOUTUBE', 'DISCORD', 'LEAGUEPEDIA', 'REDDIT', 'BLUESKY', 'KICK', 'THREADS', 'LINKEDIN', 'WEIBO', 'TIKTOK', 'WEBSITE', 'SOOP', 'CHZZK', 'STREAM']
+const SOCIAL_PLATFORM_OPTIONS = [
+    'TWITCH',
+    'TWITTER',
+    'INSTAGRAM',
+    'FACEBOOK',
+    'YOUTUBE',
+    'DISCORD',
+    'LEAGUEPEDIA',
+    'REDDIT',
+    'BLUESKY',
+    'KICK',
+    'THREADS',
+    'LINKEDIN',
+    'WEIBO',
+    'TIKTOK',
+    'WEBSITE',
+    'SOOP',
+    'CHZZK',
+    'STREAM',
+]
 
 function createEmptyFormState(): PlayerFormState {
     return {
@@ -85,11 +106,13 @@ function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
         role: player.role ?? '',
         birthdate: player.birthdate ?? '',
         teamId: player.team ? String(player.team.id) : null,
-        teamOption: player.team ? {
-            value: String(player.team.id),
-            label: player.team.name,
-            imageUrl: getTeamLogo(player.team.logo),
-        } : null,
+        teamOption: player.team
+            ? {
+                  value: String(player.team.id),
+                  label: player.team.name,
+                  imageUrl: getTeamLogo(player.team.logo),
+              }
+            : null,
         photo: player.photo ?? '',
         nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
         summonerIds: player.summoners.map((entry) => entry.id),
@@ -98,9 +121,10 @@ function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
             label: `${entry.gameName}#${entry.tagLine}`,
             subtitle: entry.region,
         })),
-        socialLinks: player.socialLinks.length > 0
-            ? player.socialLinks.map((entry) => ({ platform: entry.platform, link: entry.link }))
-            : [{ platform: '', link: '' }],
+        socialLinks:
+            player.socialLinks.length > 0
+                ? player.socialLinks.map((entry) => ({ platform: entry.platform, link: entry.link }))
+                : [{ platform: '', link: '' }],
     }
 }
 
@@ -113,48 +137,50 @@ export function DashboardPlayersPage() {
     const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
     const [isSubmitting, setIsSubmitting] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
+    const [actionError, setActionError] = useState('')
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
-    const [page, setPage] = useState(1)
     const [sourceFilter, setSourceFilter] = useState<'manual' | 'fandom' | 'all'>('manual')
     const [accountsFilter, setAccountsFilter] = useState<'' | 'with' | 'without'>('')
+    const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
 
-    const { data, isLoading, refetch } = useQuery({
+    const { data, isLoading, isError, error, refetch } = useQuery({
         queryKey: ['dashboard-manual-players', page, debouncedSearch, sourceFilter, accountsFilter],
-        queryFn: () => adminApi.getManualPlayers({
-            page,
-            limit: 20,
-            search: debouncedSearch || undefined,
-            source: sourceFilter,
-            accounts: accountsFilter || undefined,
-        }),
+        queryFn: () =>
+            adminApi.getManualPlayers({
+                page,
+                limit: 20,
+                search: debouncedSearch || undefined,
+                source: sourceFilter,
+                accounts: accountsFilter || undefined,
+            }),
         placeholderData: keepPreviousData,
     })
 
     const players: ManualPlayer[] = data?.data ?? []
+    const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    useEffect(() => {
-        setPage(1)
-    }, [debouncedSearch, sourceFilter, accountsFilter])
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
         setForm(createEmptyFormState())
         setIsEditorOpen(false)
+        setActionError('')
     }, [])
 
     const openCreateModal = useCallback(() => {
         setEditingPlayer(null)
         setForm(createEmptyFormState())
+        setActionError('')
         setIsEditorOpen(true)
     }, [])
 
     const openEditModal = useCallback((player: ManualPlayer) => {
         setEditingPlayer(player)
         setForm(mapPlayerToFormState(player))
+        setActionError('')
         setIsEditorOpen(true)
     }, [])
 
@@ -162,7 +188,16 @@ export function DashboardPlayersPage() {
         setEditingPlayer(player)
         setMergeTargetId(null)
         setMergeTargetOption(null)
+        setActionError('')
         setIsMergeOpen(true)
+    }, [])
+
+    const closeMergeModal = useCallback(() => {
+        setIsMergeOpen(false)
+        setEditingPlayer(null)
+        setMergeTargetId(null)
+        setMergeTargetOption(null)
+        setActionError('')
     }, [])
 
     const setField = useCallback(<K extends keyof PlayerFormState>(key: K, value: PlayerFormState[K]) => {
@@ -173,6 +208,7 @@ export function DashboardPlayersPage() {
         if (!form.rosterName.trim()) return
 
         setIsSubmitting(true)
+        setActionError('')
 
         try {
             const payload = {
@@ -203,60 +239,87 @@ export function DashboardPlayersPage() {
 
             resetForm()
             await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to save player'))
         } finally {
             setIsSubmitting(false)
         }
     }, [editingPlayer, form, refetch, resetForm])
 
-    const deletePlayer = useCallback(async (player: ManualPlayer) => {
-        const ok = window.confirm(`Delete manual player "${player.rosterName}"?`)
-        if (!ok) return
+    const deletePlayer = useCallback(
+        async (player: ManualPlayer) => {
+            const ok = window.confirm(`Delete manual player "${player.rosterName}"?`)
+            if (!ok) return
 
-        await adminApi.deleteManualPlayer(player.id)
-        await refetch()
-    }, [refetch])
+            setActionError('')
+            try {
+                await adminApi.deleteManualPlayer(player.id)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to delete player'))
+            }
+        },
+        [refetch],
+    )
 
-    const toggleWomenLeague = useCallback(async (player: ManualPlayer) => {
-        await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
-        await refetch()
-    }, [refetch])
+    const toggleWomenLeague = useCallback(
+        async (player: ManualPlayer) => {
+            setActionError('')
+            try {
+                await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
+                await refetch()
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to update player'))
+            }
+        },
+        [refetch],
+    )
 
     const mergePlayer = useCallback(async () => {
         if (!editingPlayer || !mergeTargetId) return
 
         setIsSubmitting(true)
+        setActionError('')
         try {
             await adminApi.mergeManualPlayer(editingPlayer.id, Number(mergeTargetId))
-            setIsMergeOpen(false)
-            setEditingPlayer(null)
-            setMergeTargetId(null)
-            setMergeTargetOption(null)
+            closeMergeModal()
             await refetch()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to merge player'))
         } finally {
             setIsSubmitting(false)
         }
-    }, [editingPlayer, mergeTargetId, refetch])
+    }, [closeMergeModal, editingPlayer, mergeTargetId, refetch])
 
     const handleUploadClick = useCallback(() => {
         fileInputRef.current?.click()
     }, [])
 
-    const handleFileChange = useCallback(async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0]
-        if (!file) return
+    const handleFileChange = useCallback(
+        async (event: ChangeEvent<HTMLInputElement>) => {
+            const file = event.target.files?.[0]
+            if (!file) return
 
-        setIsUploading(true)
-        try {
-            const result = await adminApi.uploadPlayerImage(file)
-            setField('photo', result.url)
-        } finally {
-            event.target.value = ''
-            setIsUploading(false)
-        }
-    }, [setField])
+            setIsUploading(true)
+            setActionError('')
+            try {
+                const result = await adminApi.uploadPlayerImage(file)
+                setField('photo', result.url)
+            } catch (error) {
+                setActionError(getErrorMessage(error, 'Failed to upload image'))
+            } finally {
+                event.target.value = ''
+                setIsUploading(false)
+            }
+        },
+        [setField],
+    )
 
     return (
-        <PageContent title="Players" subtitle="Manage only manual players and merge them into fandom records when automation catches up">
+        <PageContent
+            title="Players"
+            subtitle="Manage manual players, browse Leaguepedia records, and merge manual players into them when automation catches up"
+        >
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
@@ -286,16 +349,17 @@ export function DashboardPlayersPage() {
                             loadOptions={async () => ({ data: ACCOUNT_OPTIONS })}
                         />
                         <a
-                            href={adminApi.exportPlayersUrl({ search: debouncedSearch || undefined, source: sourceFilter, accounts: accountsFilter || undefined })}
+                            href={adminApi.exportPlayersUrl({
+                                search: debouncedSearch || undefined,
+                                source: sourceFilter,
+                                accounts: accountsFilter || undefined,
+                            })}
                             className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
                         >
                             <Download className="h-4 w-4" />
                             Excel
                         </a>
-                        <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
-                            onClick={openCreateModal}
-                        >
+                        <Button className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white" onClick={openCreateModal}>
                             <Plus className="h-4 w-4" />
                             Add Player
                         </Button>
@@ -303,10 +367,13 @@ export function DashboardPlayersPage() {
                     <span className="text-sm text-white/50">{total} players</span>
                 </div>
 
+                {!isEditorOpen && !isMergeOpen && <DashboardError message={actionError} />}
+                <DashboardError message={loadError} />
+
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : players.length === 0 ? (
-                    <div className="py-12 text-center text-white/50">No players match these filters</div>
+                    !loadError && <div className="py-12 text-center text-white/50">No players match these filters</div>
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (
@@ -333,7 +400,9 @@ export function DashboardPlayersPage() {
                                     </div>
                                     <div className="truncate text-xs text-white/35">
                                         {player.summoners.length} summoner{player.summoners.length === 1 ? '' : 's'}
-                                        {player.nationalities.length > 0 ? ` • ${player.nationalities.map((entry) => entry.countryCode).join(', ')}` : ''}
+                                        {player.nationalities.length > 0
+                                            ? ` • ${player.nationalities.map((entry) => entry.countryCode).join(', ')}`
+                                            : ''}
                                     </div>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-2">
@@ -342,9 +411,11 @@ export function DashboardPlayersPage() {
                                         aria-pressed={!!player.womenLeague}
                                         title="Women's league player"
                                         onClick={() => toggleWomenLeague(player)}
-                                        className={player.womenLeague
-                                            ? 'inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15'
-                                            : `inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/40 transition-colors hover:text-white ${dashboardInsetCardClass}`}
+                                        className={
+                                            player.womenLeague
+                                                ? 'inline-flex h-10 items-center gap-2 rounded-xl border border-brand-500/20 bg-brand-500/10 px-3 text-sm font-semibold text-brand-500 transition-colors hover:bg-brand-500/15'
+                                                : `inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/40 transition-colors hover:text-white ${dashboardInsetCardClass}`
+                                        }
                                     >
                                         <Venus className="h-4 w-4" />
                                         Women
@@ -400,39 +471,50 @@ export function DashboardPlayersPage() {
                 isOpen={isEditorOpen}
                 onClose={resetForm}
                 title={editingPlayer ? 'Edit Manual Player' : 'Add Manual Player'}
-                description="Only manual players live here. Fandom players stay out of this screen."
+                description="Manual players are edited here. Leaguepedia records are read-only."
                 size="xl"
-                footer={(
+                footer={
                     <>
-                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={resetForm}>
+                        <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={resetForm}>
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
                             type="submit"
                             form="manual-player-form"
-                            isLoading={isSubmitting}
+                            isPending={isSubmitting}
                         >
-                            {editingPlayer ? 'Save Changes' : 'Create Player'}
+                            {isSubmitting ? 'Saving...' : editingPlayer ? 'Save Changes' : 'Create Player'}
                         </Button>
                     </>
-                )}
+                }
             >
                 <form
                     id="manual-player-form"
                     className="space-y-4"
                     onSubmit={(event) => {
                         event.preventDefault()
-                        savePlayer()
-                    }}>
+                        // savePlayer reports its own failures through actionError.
+                        void savePlayer()
+                    }}
+                >
                     <div className="grid gap-4 lg:grid-cols-2">
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Roster Name</label>
-                            <input required className={dashboardInputClass} value={form.rosterName} onChange={(e) => setField('rosterName', e.target.value)} />
+                            <input
+                                required
+                                className={dashboardInputClass}
+                                value={form.rosterName}
+                                onChange={(e) => setField('rosterName', e.target.value)}
+                            />
                         </div>
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Real Name</label>
-                            <input className={dashboardInputClass} value={form.realName} onChange={(e) => setField('realName', e.target.value)} />
+                            <input
+                                className={dashboardInputClass}
+                                value={form.realName}
+                                onChange={(e) => setField('realName', e.target.value)}
+                            />
                         </div>
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Role</label>
@@ -443,16 +525,21 @@ export function DashboardPlayersPage() {
                                 selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
                                 onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
                                 loadOptions={async ({ search }) => {
-                                    const filtered = ROLE_OPTIONS
-                                        .filter((role) => role.toLowerCase().includes(search.toLowerCase()))
-                                        .map((role) => ({ value: role, label: role }))
+                                    const filtered = ROLE_OPTIONS.filter((role) => role.toLowerCase().includes(search.toLowerCase())).map(
+                                        (role) => ({ value: role, label: role }),
+                                    )
                                     return filtered
                                 }}
                             />
                         </div>
                         <div className="space-y-2">
                             <label className={dashboardLabelClass}>Birthdate</label>
-                            <input type="date" className={dashboardInputClass} value={form.birthdate} onChange={(e) => setField('birthdate', e.target.value)} />
+                            <input
+                                type="date"
+                                className={dashboardInputClass}
+                                value={form.birthdate}
+                                onChange={(e) => setField('birthdate', e.target.value)}
+                            />
                         </div>
                     </div>
 
@@ -466,7 +553,7 @@ export function DashboardPlayersPage() {
                                 selectedOptions={form.teamOption ? [form.teamOption] : []}
                                 onChange={(value, option) => {
                                     setField('teamId', typeof value === 'string' ? value : null)
-                                    setField('teamOption', !Array.isArray(option) ? option ?? null : null)
+                                    setField('teamOption', !Array.isArray(option) ? (option ?? null) : null)
                                 }}
                                 loadOptions={async ({ search: term, page, limit }) => {
                                     const result = await api.teams({ search: term || undefined, page, limit })
@@ -549,9 +636,16 @@ export function DashboardPlayersPage() {
                         <AsyncSelect
                             queryKey="dashboard-manual-player-nationalities"
                             placeholder="Select nationalities"
-                            value={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean)}
+                            value={form.nationalities
+                                .split(',')
+                                .map((value) => value.trim())
+                                .filter(Boolean)}
                             multiple
-                            selectedOptions={form.nationalities.split(',').map((value) => value.trim()).filter(Boolean).map((code) => ({ value: code, label: code }))}
+                            selectedOptions={form.nationalities
+                                .split(',')
+                                .map((value) => value.trim())
+                                .filter(Boolean)
+                                .map((code) => ({ value: code, label: code }))}
                             onChange={(value) => {
                                 const next = Array.isArray(value) ? value : value ? [value] : []
                                 setField('nationalities', next.join(', '))
@@ -560,20 +654,20 @@ export function DashboardPlayersPage() {
                                 const result = await api.countries({ search, page, limit })
                                 return result.data
                                     ? {
-                                        ...result,
-                                        data: result.data.map((country: any) => ({
-                                            value: country.code,
-                                            label: country.name,
-                                            subtitle: country.code,
-                                            imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                        })),
-                                    }
+                                          ...result,
+                                          data: result.data.map((country: any) => ({
+                                              value: country.code,
+                                              label: country.name,
+                                              subtitle: country.code,
+                                              imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                                          })),
+                                      }
                                     : (result as any[]).map((country: any) => ({
-                                        value: country.code,
-                                        label: country.name,
-                                        subtitle: country.code,
-                                        imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                    }))
+                                          value: country.code,
+                                          label: country.name,
+                                          subtitle: country.code,
+                                          imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                                      }))
                             }}
                         />
                     </div>
@@ -604,7 +698,9 @@ export function DashboardPlayersPage() {
                                     >
                                         <option value="">Select platform</option>
                                         {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
-                                            <option key={platform} value={platform}>{platform}</option>
+                                            <option key={platform} value={platform}>
+                                                {platform}
+                                            </option>
                                         ))}
                                     </select>
                                     <input
@@ -621,7 +717,12 @@ export function DashboardPlayersPage() {
                                     />
                                     <button
                                         type="button"
-                                        onClick={() => setField('socialLinks', form.socialLinks.filter((_, itemIndex) => itemIndex !== index))}
+                                        onClick={() =>
+                                            setField(
+                                                'socialLinks',
+                                                form.socialLinks.filter((_, itemIndex) => itemIndex !== index),
+                                            )
+                                        }
                                         className="inline-flex h-10 items-center justify-center rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors hover:text-white"
                                     >
                                         Remove
@@ -630,34 +731,35 @@ export function DashboardPlayersPage() {
                             ))}
                         </div>
                     </div>
+
+                    <DashboardError message={actionError} />
                 </form>
             </DashboardModal>
 
             <DashboardModal
                 isOpen={isMergeOpen}
-                onClose={() => {
-                    setIsMergeOpen(false)
-                    setEditingPlayer(null)
-                    setMergeTargetId(null)
-                    setMergeTargetOption(null)
-                }}
+                onClose={closeMergeModal}
                 title="Merge into Fandom Player"
                 description="Moves summoners to the fandom player and deletes the manual record. The fandom player keeps its own slug and fandom data."
                 size="md"
-                footer={(
+                footer={
                     <>
-                        <Button variant="light" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={() => setIsMergeOpen(false)}>
+                        <Button
+                            variant="ghost"
+                            className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
+                            onClick={closeMergeModal}
+                        >
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            isPending={isSubmitting}
                             onClick={mergePlayer}
-                            isLoading={isSubmitting}
                         >
-                            Merge
+                            {isSubmitting ? 'Merging...' : 'Merge'}
                         </Button>
                     </>
-                )}
+                }
             >
                 <div className="space-y-2">
                     <label className={dashboardLabelClass}>Fandom Player</label>
@@ -668,7 +770,7 @@ export function DashboardPlayersPage() {
                         selectedOptions={mergeTargetOption ? [mergeTargetOption] : []}
                         onChange={(value, option) => {
                             setMergeTargetId(typeof value === 'string' ? value : null)
-                            setMergeTargetOption(!Array.isArray(option) ? option ?? null : null)
+                            setMergeTargetOption(!Array.isArray(option) ? (option ?? null) : null)
                         }}
                         loadOptions={async ({ search: term }) => {
                             const result = await adminApi.searchPlayersBySource(term, 'fandom')
@@ -681,6 +783,8 @@ export function DashboardPlayersPage() {
                         }}
                     />
                 </div>
+
+                <DashboardError message={actionError} />
             </DashboardModal>
         </PageContent>
     )

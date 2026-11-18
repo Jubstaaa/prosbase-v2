@@ -13,7 +13,13 @@ export function Flag({ code, className }: FlagProps) {
         return (
             <Tooltip delay={200}>
                 <Tooltip.Trigger>
-                    <div aria-label="Unknown country" className={cn("inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/40", className)}>
+                    <div
+                        aria-label="Unknown country"
+                        className={cn(
+                            'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/40',
+                            className,
+                        )}
+                    >
                         <Globe className="h-3/4 w-3/4" />
                     </div>
                 </Tooltip.Trigger>
@@ -23,7 +29,12 @@ export function Flag({ code, className }: FlagProps) {
     }
 
     return (
-        <div className={cn("inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5", className)}>
+        <div
+            className={cn(
+                'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5',
+                className,
+            )}
+        >
             <ReactCountryFlag
                 countryCode={code.toUpperCase()}
                 svg

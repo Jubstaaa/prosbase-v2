@@ -5,11 +5,7 @@ import { paginateRows } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
 import { findSummonerIds } from '../lib/search-filters.ts'
 
-export async function getPentakills(filters: {
-    search?: string
-    limit: number
-    offset: number
-}) {
+export async function getPentakills(filters: { search?: string; limit: number; offset: number }) {
     const conditions = [gte(matchInfo.pentaKills, 1), isNull(players.deathdate)]
 
     if (filters.search) {
@@ -43,11 +39,7 @@ export async function getPentakills(filters: {
     return paginateRows(rows, filters.limit, filters.offset)
 }
 
-export async function getPentakillVideos(filters: {
-    playerSlug?: string
-    limit: number
-    offset: number
-}) {
+export async function getPentakillVideos(filters: { playerSlug?: string; limit: number; offset: number }) {
     const conditions = [isNull(players.deathdate)]
 
     if (filters.playerSlug) {

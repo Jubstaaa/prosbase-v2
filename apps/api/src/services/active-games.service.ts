@@ -80,11 +80,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         })
         .from(summoners)
         .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
-        .where(and(
-            isNotNull(summoners.playerId),
-            isNotNull(players.teamId),
-            sql`${summoners.rank} IN ('CHALLENGER I', 'GRANDMASTER I')`,
-        ))
+        .where(and(isNotNull(summoners.playerId), isNotNull(players.teamId), sql`${summoners.rank} IN ('CHALLENGER I', 'GRANDMASTER I')`))
         .orderBy(desc(summoners.leaguePoints))
 
     if (teamSummoners.length === 0) return []
@@ -103,6 +99,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
     }
 
     const scannedPuuids = new Set<string>()
+    const failedLookups: unknown[] = []
     const seenGameIds = new Set<number>()
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
@@ -149,9 +146,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
                         .where(inArray(summoners.id, gamePuuids))
 
-                    const missingNatIds = allGameSummoners
-                        .filter((s) => s.playerId && !natMap.has(s.playerId))
-                        .map((s) => s.playerId!)
+                    const missingNatIds = allGameSummoners.filter((s) => s.playerId && !natMap.has(s.playerId)).map((s) => s.playerId!)
                     if (missingNatIds.length > 0) {
                         const extraNats = await db
                             .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
@@ -189,7 +184,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         region: summoner.region,
                         proPlayers,
                     } satisfies ActiveGameSummary
-                } catch {
+                } catch (error) {
+                    failedLookups.push(error)
                     return null
                 }
             }),
@@ -202,6 +198,11 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         }
 
         if (activeGames.length >= MAX_GAMES) break
+    }
+
+    // One line per scan, not per account: during a Riot outage every lookup fails.
+    if (failedLookups.length > 0) {
+        console.warn(`[Live] ${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed, first:`, failedLookups[0])
     }
 
     return activeGames

@@ -7,7 +7,8 @@ interface SettingsProps {
     onSave: (config: AppConfig) => void
 }
 
-const inputClass = 'mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 focus:bg-pb-graylight transition-colors'
+const inputClass =
+    'mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 focus:bg-pb-graylight transition-colors'
 
 export function Settings({ config, onSave }: SettingsProps) {
     const [form, setForm] = useState<AppConfig>({ ...config })
@@ -25,16 +26,35 @@ export function Settings({ config, onSave }: SettingsProps) {
                 <div className="p-4 space-y-3">
                     <label className="block">
                         <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Channel</span>
-                        <input type="text" value={form.twitch_channel} onChange={(e) => set('twitch_channel', e.target.value)} className={inputClass} placeholder="jubstaaa" />
+                        <input
+                            type="text"
+                            value={form.twitch_channel}
+                            onChange={(e) => set('twitch_channel', e.target.value)}
+                            className={inputClass}
+                            placeholder="jubstaaa"
+                        />
                     </label>
                     <label className="block">
                         <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">OAuth Token</span>
-                        <input type="password" value={form.twitch_oauth} onChange={(e) => set('twitch_oauth', e.target.value)} className={inputClass} placeholder="oauth:..." />
-                        <span className="text-[9px] text-white/20 mt-1 block">twitchtokengenerator.com — chat:read + chat:edit + channel:manage:broadcast</span>
+                        <input
+                            type="password"
+                            value={form.twitch_oauth}
+                            onChange={(e) => set('twitch_oauth', e.target.value)}
+                            className={inputClass}
+                            placeholder="oauth:..."
+                        />
+                        <span className="text-[9px] text-white/20 mt-1 block">
+                            twitchtokengenerator.com — chat:read + chat:edit + channel:manage:broadcast
+                        </span>
                     </label>
                     <label className="block">
                         <span className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Client ID</span>
-                        <input type="text" value={form.twitch_client_id} onChange={(e) => set('twitch_client_id', e.target.value)} className={inputClass} />
+                        <input
+                            type="text"
+                            value={form.twitch_client_id}
+                            onChange={(e) => set('twitch_client_id', e.target.value)}
+                            className={inputClass}
+                        />
                     </label>
                 </div>
             </div>

@@ -46,7 +46,17 @@ export function MatchSummary({ teams, champions }: MatchSummaryProps) {
     )
 }
 
-function TeamSide({ team, champions, isBlue, hasStats }: { team: ScoreboardTeam; champions: Record<string, any>; isBlue: boolean; hasStats: boolean }) {
+function TeamSide({
+    team,
+    champions,
+    isBlue,
+    hasStats,
+}: {
+    team: ScoreboardTeam
+    champions: Record<string, any>
+    isBlue: boolean
+    hasStats: boolean
+}) {
     const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
 
     const totalKills = team.players.reduce((sum, p) => sum + (p.kda?.kills ?? 0), 0)
@@ -60,10 +70,12 @@ function TeamSide({ team, champions, isBlue, hasStats }: { team: ScoreboardTeam;
     return (
         <div className="flex flex-col gap-2">
             {hasStats && (
-                <div className={cn(
-                    'flex justify-between items-start lg:items-center',
-                    isBlue ? 'flex-row pr-1.5 lg:pr-3' : 'flex-row-reverse pl-1.5 lg:pl-3',
-                )}>
+                <div
+                    className={cn(
+                        'flex justify-between items-start lg:items-center',
+                        isBlue ? 'flex-row pr-1.5 lg:pr-3' : 'flex-row-reverse pl-1.5 lg:pl-3',
+                    )}
+                >
                     <div className={cn('flex flex-wrap items-center gap-1', isBlue ? 'justify-start' : 'justify-end')}>
                         {OBJECTIVES.map(({ key, icon }) => (
                             <div key={key} className="flex gap-0.5 items-center">
@@ -87,14 +99,23 @@ function TeamSide({ team, champions, isBlue, hasStats }: { team: ScoreboardTeam;
                         {team.players.map((p, i) => {
                             const champ = getChampById(p.championId)
                             return (
-                                <div key={i} className={cn(
-                                    'w-[18px] lg:w-5 h-[18px] lg:h-5 flex items-center justify-center rounded border overflow-hidden',
-                                    isBlue ? 'border-pb-blue' : 'border-pb-red',
-                                )}>
-                                    {champ
-                                        ? <img referrerPolicy="no-referrer" src={getChampionIcon(champ.image.full)} className="w-full h-full object-cover grayscale" alt="" />
-                                        : <div className="w-full h-full bg-white/5" />
-                                    }
+                                <div
+                                    key={i}
+                                    className={cn(
+                                        'w-[18px] lg:w-5 h-[18px] lg:h-5 flex items-center justify-center rounded border overflow-hidden',
+                                        isBlue ? 'border-pb-blue' : 'border-pb-red',
+                                    )}
+                                >
+                                    {champ ? (
+                                        <img
+                                            referrerPolicy="no-referrer"
+                                            src={getChampionIcon(champ.image.full)}
+                                            className="w-full h-full object-cover grayscale"
+                                            alt=""
+                                        />
+                                    ) : (
+                                        <div className="w-full h-full bg-white/5" />
+                                    )}
                                 </div>
                             )
                         })}
@@ -106,10 +127,12 @@ function TeamSide({ team, champions, isBlue, hasStats }: { team: ScoreboardTeam;
                                 {formatNumber(teamGold)}
                             </div>
                         )}
-                        <div className={cn(
-                            'hidden lg:block w-12 h-4 flex-shrink-0',
-                            isBlue ? 'bg-pb-blue rounded-l' : 'bg-pb-red rounded-r',
-                        )} />
+                        <div
+                            className={cn(
+                                'hidden lg:block w-12 h-4 flex-shrink-0',
+                                isBlue ? 'bg-pb-blue rounded-l' : 'bg-pb-red rounded-r',
+                            )}
+                        />
                     </div>
                 </div>
             </div>

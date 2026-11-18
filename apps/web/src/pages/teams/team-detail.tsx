@@ -30,13 +30,7 @@ function sortByRole(players: any[]) {
     })
 }
 
-function TeamRosterSection({
-    title,
-    players,
-}: {
-    title: string
-    players: any[]
-}) {
+function TeamRosterSection({ title, players }: { title: string; players: any[] }) {
     if (players.length === 0) return null
 
     return (
@@ -70,7 +64,11 @@ function TeamRosterSection({
 export function TeamDetailPage() {
     const { slug } = useParams()
 
-    const { data: team, isLoading, isError } = useQuery({
+    const {
+        data: team,
+        isLoading,
+        isError,
+    } = useQuery({
         queryKey: ['team', slug],
         queryFn: () => api.team(slug!),
         enabled: !!slug,
@@ -91,7 +89,7 @@ export function TeamDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !team || team.error) return <ErrorMessage message="Team not found" />
+    if (isError || !team) return <ErrorMessage message="Team not found" />
 
     return (
         <div className="flex flex-col gap-8">
@@ -99,7 +97,8 @@ export function TeamDetailPage() {
             <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
                 <div className="flex min-w-0 flex-col sm:flex-row gap-8">
                     {team.logo ? (
-                        <img referrerPolicy="no-referrer"
+                        <img
+                            referrerPolicy="no-referrer"
                             className="z-10 h-auto w-32 object-contain"
                             src={getTeamLogo(team.logo)}
                             alt={`${team.name} Logo`}
@@ -110,14 +109,10 @@ export function TeamDetailPage() {
 
                     <div className="flex min-w-0 flex-col justify-between gap-4 items-start">
                         <div className="flex flex-col items-start gap-2 w-full">
-                            <div className="flex items-center justify-center gap-2 text-2xl font-bold">
-                                {team.name}
-                            </div>
+                            <div className="flex items-center justify-center gap-2 text-2xl font-bold">{team.name}</div>
                             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold min-w-0 w-full">
                                 <div className="flex items-center gap-1 shrink-0">
-                                    <span className="opacity-80">
-                                        {team.shortName}
-                                    </span>
+                                    <span className="opacity-80">{team.shortName}</span>
                                 </div>
                                 {team.leagues?.length > 0 && (
                                     <>

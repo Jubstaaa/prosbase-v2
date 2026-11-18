@@ -1,34 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 
 function getYoutubeEmbedUrl(url: string) {
-    try {
-        const parsed = new URL(url)
-        let videoId: string | null = null
+    const videoId = extractYoutubeId(url)
+    if (!videoId) return null
 
-        if (parsed.hostname.includes('youtu.be')) {
-            videoId = parsed.pathname.substring(1)
-        } else if (parsed.pathname.startsWith('/shorts/')) {
-            videoId = parsed.pathname.split('/')[2]
-        } else {
-            videoId = parsed.searchParams.get('v')
-        }
+    const params = new URL(url).searchParams
+    const start = (params.get('t') || params.get('start'))?.replace(/[^0-9]/g, '')
 
-        if (!videoId) return null
-
-        let start = parsed.searchParams.get('t') || parsed.searchParams.get('start')
-        if (start) {
-            start = start.replace(/[^0-9]/g, '')
-        }
-
-        const startQuery = start ? `?start=${start}` : ''
-
-        return `https://www.youtube.com/embed/${videoId}${startQuery}`
-    } catch {
-        return null
-    }
+    return `https://www.youtube.com/embed/${videoId}${start ? `?start=${start}` : ''}`
 }
 
 interface PentakillVideoGridProps {
@@ -71,21 +53,17 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {rows.map((row: any) => {
-                const champion = championData
-                    ? Object.values(championData).find((item) => Number(item.key) === row.championId)
-                    : null
+                const champion = championData ? Object.values(championData).find((item) => Number(item.key) === row.championId) : null
                 const embedUrl = getYoutubeEmbedUrl(row.url)
 
                 return (
-                    <div
-                        key={row.id}
-                        className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5"
-                    >
+                    <div key={row.id} className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5">
                         <div className="flex h-14 pl-3 pr-4 justify-between items-center w-full">
                             <div className="flex items-center gap-2 min-w-0">
                                 {champion ? (
                                     <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0">
-                                        <img referrerPolicy="no-referrer"
+                                        <img
+                                            referrerPolicy="no-referrer"
                                             src={getChampionIcon(champion.image.full)}
                                             alt={champion.name}
                                             className="flex object-cover w-full h-full"
@@ -106,7 +84,8 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                             to={`/player/${row.playerSlug}`}
                                             className="flex items-center gap-1 text-[11px] text-white/45 hover:text-brand-500 truncate"
                                         >
-                                            <img referrerPolicy="no-referrer"
+                                            <img
+                                                referrerPolicy="no-referrer"
                                                 src={getPlayerImage(row.playerPhoto)}
                                                 alt={row.playerRosterName ?? ''}
                                                 className="w-4 h-4 rounded object-cover bg-[#151515] flex-shrink-0"
@@ -114,9 +93,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                             <span className="truncate">{row.playerRosterName}</span>
                                         </Link>
                                     ) : (
-                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">
-                                            Pentakill Video
-                                        </div>
+                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">Pentakill Video</div>
                                     )}
                                 </div>
                             </div>

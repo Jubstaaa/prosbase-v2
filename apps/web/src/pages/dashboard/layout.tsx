@@ -1,7 +1,8 @@
 import { useCallback } from 'react'
 import { Outlet, NavLink, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi, ApiError } from '@/lib/api.ts'
+import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { cn } from '@/lib/utils.ts'
 import { RouterScrollRestoration } from '@/components/router-scroll-restoration.tsx'
 
@@ -10,9 +11,13 @@ export function DashboardLayout() {
     const queryClient = useQueryClient()
 
     const handleLogout = useCallback(async () => {
-        await adminApi.logout()
-        queryClient.removeQueries({ queryKey: ['admin-auth-me'] })
-        navigate('/dashboard/login')
+        try {
+            await adminApi.logout()
+        } catch (error) {
+            if (!(error instanceof ApiError)) throw error
+        }
+        queryClient.removeQueries({ queryKey: ADMIN_SESSION_QUERY_KEY })
+        await navigate('/dashboard/login')
     }, [navigate, queryClient])
 
     const navItems = [
@@ -48,17 +53,19 @@ export function DashboardLayout() {
             <nav className="border-b border-white/5 bg-pb-graymid/40">
                 <div className="container mx-auto px-4">
                     <div className="flex gap-2 py-3">
-                        {navItems.map(item => (
+                        {navItems.map((item) => (
                             <NavLink
                                 key={item.to}
                                 to={item.to}
                                 end={item.end}
-                                className={({ isActive }) => cn(
-                                    'rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors',
-                                    isActive
-                                        ? 'border-brand-500/30 bg-brand-500/15 text-brand-500'
-                                        : 'border-white/5 bg-pb-graydark text-white/60 hover:text-white',
-                                )}
+                                className={({ isActive }) =>
+                                    cn(
+                                        'rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors',
+                                        isActive
+                                            ? 'border-brand-500/30 bg-brand-500/15 text-brand-500'
+                                            : 'border-white/5 bg-pb-graydark text-white/60 hover:text-white',
+                                    )
+                                }
                             >
                                 {item.label}
                             </NavLink>
@@ -66,10 +73,7 @@ export function DashboardLayout() {
                     </div>
                 </div>
             </nav>
-            <main
-                id="scroll-container"
-                className="h-[calc(100vh-133px)] overflow-y-auto overflow-x-hidden"
-            >
+            <main id="scroll-container" className="h-[calc(100vh-133px)] overflow-y-auto overflow-x-hidden">
                 <div className="container mx-auto px-4 py-8">
                     <Outlet />
                 </div>

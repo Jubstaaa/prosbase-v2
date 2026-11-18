@@ -1,6 +1,26 @@
 const REGION_CODES = new Set([
-    'LAS', 'GL', 'PH', 'EUNE', 'TH', 'RU', 'LAN', 'ALL', 'KR', 'GLOBAL',
-    'SG', 'NA', 'ME', 'EUN', 'EUW', 'OCE', 'SN', 'TW', 'JP', 'BR', 'TR', 'VN',
+    'LAS',
+    'GL',
+    'PH',
+    'EUNE',
+    'TH',
+    'RU',
+    'LAN',
+    'ALL',
+    'KR',
+    'GLOBAL',
+    'SG',
+    'NA',
+    'ME',
+    'EUN',
+    'EUW',
+    'OCE',
+    'SN',
+    'TW',
+    'JP',
+    'BR',
+    'TR',
+    'VN',
 ])
 
 interface RegionIconProps {

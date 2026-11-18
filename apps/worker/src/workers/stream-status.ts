@@ -1,13 +1,19 @@
 import { Worker } from 'bullmq'
+import type { ConnectionOptions } from 'bullmq'
 import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
-import { redis } from '../redis.ts'
-import { dataRedis } from '../data-redis.ts'
+import type { Redis } from 'ioredis'
 
-const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID!
-const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN!
+const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID
+const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN
+const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = 'streams:live'
 const REDIS_TTL = 300
+
+const TWITCH_HEADERS = {
+    'Client-ID': TWITCH_CLIENT_ID ?? '',
+    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
+}
 
 async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
     if (usernames.length === 0) return new Map()
@@ -15,15 +21,10 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     const params = usernames.map((u) => `user_login=${u}`).join('&')
 
     try {
-        const response = await fetch(
-            `https://api.twitch.tv/helix/streams?${params}`,
-            {
-                headers: {
-                    'Client-ID': TWITCH_CLIENT_ID,
-                    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
-                },
-            },
-        )
+        const response = await fetch(`https://api.twitch.tv/helix/streams?${params}`, {
+            headers: TWITCH_HEADERS,
+            signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS),
+        })
 
         if (!response.ok) {
             const body = await response.text().catch(() => '')
@@ -31,7 +32,7 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
             return null
         }
 
-        const data = await response.json() as { data: Array<{ user_login: string; viewer_count: number }> }
+        const data = (await response.json()) as { data: Array<{ user_login: string; viewer_count: number }> }
         const result = new Map<string, { isLive: boolean; viewers: number }>()
 
         for (const stream of data.data) {
@@ -48,111 +49,133 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     }
 }
 
-export const streamStatusWorker = new Worker(
-    'stream-status',
-    async () => {
-        console.log('[StreamStatus] Checking stream statuses')
+export async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
+    if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
+        console.warn('[StreamStatus] TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
+        return
+    }
 
-        if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
-            console.error('[StreamStatus] Missing TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN')
-            return
+    console.log('[StreamStatus] Checking stream statuses')
+
+    const twitchLinks = await db
+        .select({
+            playerId: playerSocialLinks.playerId,
+            link: playerSocialLinks.link,
+        })
+        .from(playerSocialLinks)
+        .where(eq(playerSocialLinks.platform, 'TWITCH'))
+
+    if (twitchLinks.length === 0) {
+        console.log('[StreamStatus] No Twitch links found')
+        await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
+        return
+    }
+
+    const usernameMap = new Map<string, number>()
+    for (const link of twitchLinks) {
+        const username = link.link
+            .replace(/https?:\/\/(www\.)?twitch\.tv\//i, '')
+            .replace(/\/$/, '')
+            .replace(/[^a-zA-Z0-9_]/g, '')
+            .toLowerCase()
+        if (username && username.length >= 2) {
+            usernameMap.set(username, link.playerId)
+        }
+    }
+
+    const BATCH_SIZE = 100
+    const usernames = Array.from(usernameMap.keys())
+    const allStatuses = new Map<string, { playerId: number; isOnline: boolean; viewers: number }>()
+    let failedBatches = 0
+
+    for (let i = 0; i < usernames.length; i += BATCH_SIZE) {
+        const batch = usernames.slice(i, i + BATCH_SIZE)
+        const liveStreams = await getTwitchStreams(batch)
+
+        if (liveStreams === null) {
+            failedBatches++
+            console.error(`[StreamStatus] Skipping batch ${i}-${i + batch.length} due to API error`)
+            continue
         }
 
-        const twitchLinks = await db
-            .select({
-                playerId: playerSocialLinks.playerId,
-                link: playerSocialLinks.link,
+        for (const username of batch) {
+            const playerId = usernameMap.get(username)!
+            const status = liveStreams.get(username)
+            allStatuses.set(username, {
+                playerId,
+                isOnline: status?.isLive ?? false,
+                viewers: status?.viewers ?? 0,
             })
-            .from(playerSocialLinks)
-            .where(eq(playerSocialLinks.platform, 'TWITCH'))
-
-        if (twitchLinks.length === 0) {
-            console.log('[StreamStatus] No Twitch links found')
-            await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
-            return
         }
+    }
 
-        const usernameMap = new Map<string, number>()
-        for (const link of twitchLinks) {
-            const username = link.link.replace(/https?:\/\/(www\.)?twitch\.tv\//i, '').replace(/\/$/, '').replace(/[^a-zA-Z0-9_]/g, '').toLowerCase()
-            if (username && username.length >= 2) {
-                usernameMap.set(username, link.playerId)
-            }
-        }
+    // Twitch answering nothing (an expired token, an outage) is not "nobody is live":
+    // the last good list stays until its TTL and the failed job is what raises the alarm.
+    if (failedBatches > 0 && allStatuses.size === 0) {
+        throw new Error(`All ${failedBatches} Twitch batches failed; ${REDIS_KEY} left untouched`)
+    }
 
-        const BATCH_SIZE = 100
-        const usernames = Array.from(usernameMap.keys())
-        const allStatuses = new Map<string, { playerId: number; isOnline: boolean; viewers: number }>()
+    const playerIds = Array.from(allStatuses.values()).map((s) => s.playerId)
+    if (playerIds.length === 0) {
+        await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
+        return
+    }
 
-        for (let i = 0; i < usernames.length; i += BATCH_SIZE) {
-            const batch = usernames.slice(i, i + BATCH_SIZE)
-            const liveStreams = await getTwitchStreams(batch)
-
-            if (liveStreams === null) {
-                console.error(`[StreamStatus] Skipping batch ${i}-${i + batch.length} due to API error`)
-                continue
-            }
-
-            for (const username of batch) {
-                const playerId = usernameMap.get(username)!
-                const status = liveStreams.get(username)
-                allStatuses.set(username, {
-                    playerId,
-                    isOnline: status?.isLive ?? false,
-                    viewers: status?.viewers ?? 0,
-                })
-            }
-        }
-
-        const playerIds = Array.from(allStatuses.values()).map((s) => s.playerId)
-        if (playerIds.length === 0) {
-            await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
-            return
-        }
-
-        const [playerRows, natRows] = await Promise.all([
-            db.select({
+    const [playerRows, natRows] = await Promise.all([
+        db
+            .select({
                 id: players.id,
                 rosterName: players.rosterName,
                 slug: players.slug,
                 photo: players.photo,
                 role: players.role,
-            }).from(players).where(inArray(players.id, playerIds)),
-            db.select({
+            })
+            .from(players)
+            .where(inArray(players.id, playerIds)),
+        db
+            .select({
                 playerId: playerNationalities.playerId,
                 code: playerNationalities.countryCode,
-            }).from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)),
-        ])
+            })
+            .from(playerNationalities)
+            .where(inArray(playerNationalities.playerId, playerIds)),
+    ])
 
-        const playerMap = new Map(playerRows.map((p) => [p.id, p]))
-        const natMap = new Map<number, string[]>()
-        for (const n of natRows) {
-            const arr = natMap.get(n.playerId) ?? []
-            arr.push(n.code)
-            natMap.set(n.playerId, arr)
-        }
+    const playerMap = new Map(playerRows.map((p) => [p.id, p]))
+    const natMap = new Map<number, string[]>()
+    for (const n of natRows) {
+        const arr = natMap.get(n.playerId) ?? []
+        arr.push(n.code)
+        natMap.set(n.playerId, arr)
+    }
 
-        const streamData = Array.from(allStatuses.entries()).map(([username, status]) => {
+    const streamData = Array.from(allStatuses.entries())
+        .map(([username, status]) => {
             const player = playerMap.get(status.playerId)
             return {
                 username,
                 viewerCount: status.viewers,
-                player: player ? {
-                    rosterName: player.rosterName,
-                    slug: player.slug,
-                    photo: player.photo,
-                    role: player.role,
-                    nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
-                } : null,
+                player: player
+                    ? {
+                          rosterName: player.rosterName,
+                          slug: player.slug,
+                          photo: player.photo,
+                          role: player.role,
+                          nationalities: (natMap.get(player.id) ?? []).map((code) => ({ code })),
+                      }
+                    : null,
             }
-        }).filter((s) => s.player !== null && s.viewerCount > 0)
+        })
+        .filter((s) => s.player !== null && s.viewerCount > 0)
 
-        streamData.sort((a, b) => b.viewerCount - a.viewerCount)
+    streamData.sort((a, b) => b.viewerCount - a.viewerCount)
 
-        await dataRedis.set(REDIS_KEY, JSON.stringify(streamData), 'EX', REDIS_TTL)
+    await dataRedis.set(REDIS_KEY, JSON.stringify(streamData), 'EX', REDIS_TTL)
 
-        const liveCount = streamData.filter((s) => s.viewerCount > 0).length
-        console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
-    },
-    { connection: redis, concurrency: 1 },
-)
+    const liveCount = streamData.filter((s) => s.viewerCount > 0).length
+    console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
+}
+
+export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: Pick<Redis, 'set'>) {
+    return new Worker('stream-status', () => processStreamStatus(dataRedis), { connection, concurrency: 1 })
+}

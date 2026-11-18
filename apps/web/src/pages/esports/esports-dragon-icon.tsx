@@ -10,7 +10,12 @@ export function DragonIcon({ dragon, className }: EsportsDragonIconProps) {
     if (!DRAGON_LABELS[type]) return <span className={cn('rounded-full px-2 py-0.5', className)}>{label}</span>
     return (
         <span title={label} className={cn('flex h-7 w-7 items-center justify-center rounded-full', className)}>
-            <img src={`https://raw.communitydragon.org/latest/game/assets/ux/minimap/icons/dragon_${type}.png`} alt={label} className="h-5 w-5" loading="lazy" />
+            <img
+                src={`https://raw.communitydragon.org/latest/game/assets/ux/minimap/icons/dragon_${type}.png`}
+                alt={label}
+                className="h-5 w-5"
+                loading="lazy"
+            />
         </span>
     )
 }

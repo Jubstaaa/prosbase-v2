@@ -9,13 +9,21 @@ export function CookiesPage() {
             <div className="space-y-8 text-sm leading-relaxed text-white/70">
                 <section>
                     <p>
-                        This Cookie Policy explains how PROSBASE uses cookies and similar technologies to recognize you when you visit our website at <a href="https://www.prosbase.com" className="text-brand-500 hover:underline">https://www.prosbase.com</a>. It explains what these technologies are and why we use them, as well as your rights to control our use of them.
+                        This Cookie Policy explains how PROSBASE uses cookies and similar technologies to recognize you when you visit our
+                        website at{' '}
+                        <a href="https://www.prosbase.com" className="text-brand-500 hover:underline">
+                            https://www.prosbase.com
+                        </a>
+                        . It explains what these technologies are and why we use them, as well as your rights to control our use of them.
                     </p>
                 </section>
 
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">What Are Cookies?</h2>
-                    <p>Cookies are small text files stored on your device when you visit a website. They are widely used to make websites work or work more efficiently, as well as to provide information to the website owners.</p>
+                    <p>
+                        Cookies are small text files stored on your device when you visit a website. They are widely used to make websites
+                        work or work more efficiently, as well as to provide information to the website owners.
+                    </p>
                 </section>
 
                 <section>
@@ -32,15 +40,27 @@ export function CookiesPage() {
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">Types of Cookies We Use</h2>
                     <ul className="list-disc list-inside space-y-2 ml-2">
-                        <li><span className="text-white font-medium">Strictly Necessary Cookies:</span> Essential for the website to function. These cookies do not store any personally identifiable information.</li>
-                        <li><span className="text-white font-medium">Performance Cookies:</span> Collect information on how visitors use our website. All information these cookies collect is aggregated and therefore anonymous.</li>
-                        <li><span className="text-white font-medium">Targeting Cookies:</span> Used to deliver ads more relevant to you and your interests. They are usually placed by advertising networks with the website operator's permission.</li>
+                        <li>
+                            <span className="text-white font-medium">Strictly Necessary Cookies:</span> Essential for the website to
+                            function. These cookies do not store any personally identifiable information.
+                        </li>
+                        <li>
+                            <span className="text-white font-medium">Performance Cookies:</span> Collect information on how visitors use our
+                            website. All information these cookies collect is aggregated and therefore anonymous.
+                        </li>
+                        <li>
+                            <span className="text-white font-medium">Targeting Cookies:</span> Used to deliver ads more relevant to you and
+                            your interests. They are usually placed by advertising networks with the website operator's permission.
+                        </li>
                     </ul>
                 </section>
 
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">How to Manage Cookies</h2>
-                    <p>You can manage your cookie preferences within your browser settings. However, disabling cookies may affect your ability to use certain parts of our website.</p>
+                    <p>
+                        You can manage your cookie preferences within your browser settings. However, disabling cookies may affect your
+                        ability to use certain parts of our website.
+                    </p>
                 </section>
 
                 <section>
@@ -50,7 +70,13 @@ export function CookiesPage() {
 
                 <section>
                     <h2 className="text-xl font-semibold mb-3 text-white">Contact Us</h2>
-                    <p>If you have any questions about our use of cookies or this Cookie Policy, please contact us at <a href="mailto:privacy@prosbase.com" className="text-brand-500 hover:underline">privacy@prosbase.com</a>.</p>
+                    <p>
+                        If you have any questions about our use of cookies or this Cookie Policy, please contact us at{' '}
+                        <a href="mailto:privacy@prosbase.com" className="text-brand-500 hover:underline">
+                            privacy@prosbase.com
+                        </a>
+                        .
+                    </p>
                 </section>
             </div>
         </div>

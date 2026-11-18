@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
@@ -15,6 +16,7 @@ import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 import { CopyButton } from '@/components/copy-button.tsx'
+import type { PlayerProfile } from '@prosbase/types'
 
 type PlayerTab = 'overview' | 'stats' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 
@@ -75,18 +77,29 @@ export function PlayerPage() {
                                         </div>
                                     )
                                 }
-                                const to = tab.id === 'overview' ? `/player/${slug}` : `/player/${slug}/${tab.id === 'live-game' ? 'live' : tab.id}`
+                                const to =
+                                    tab.id === 'overview'
+                                        ? `/player/${slug}`
+                                        : `/player/${slug}/${tab.id === 'live-game' ? 'live' : tab.id}`
                                 return (
                                     <NavLink
                                         key={tab.id}
                                         to={to}
                                         end={tab.id === 'overview'}
-                                        className={({ isActive }) => cn(
-                                            'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
-                                            isActive ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
-                                        )}
+                                        className={({ isActive }) =>
+                                            cn(
+                                                'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
+                                                isActive
+                                                    ? 'bg-brand-500 text-white'
+                                                    : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
+                                            )
+                                        }
                                     >
-                                        {tab.id === 'live-game' ? <LivePulse /> : tab.icon ? <Icon type={tab.icon} className="w-4 h-4" /> : null}
+                                        {tab.id === 'live-game' ? (
+                                            <LivePulse />
+                                        ) : tab.icon ? (
+                                            <Icon type={tab.icon} className="w-4 h-4" />
+                                        ) : null}
                                         {tab.label}
                                     </NavLink>
                                 )
@@ -101,19 +114,19 @@ export function PlayerPage() {
     )
 }
 
-function PlayerHero({ player }: { player: any }) {
-    const age = player.birthdate
-        ? Math.floor((Date.now() - new Date(player.birthdate).getTime()) / 31557600000)
-        : null
+function PlayerHero({ player }: { player: PlayerProfile }) {
+    const [openedAt] = useState(() => Date.now())
+    const age = player.birthdate ? Math.floor((openedAt - new Date(player.birthdate).getTime()) / 31557600000) : null
 
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid">
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(167,242,5,0.18),transparent_35%),radial-gradient(circle_at_bottom_right,rgba(255,255,255,0.08),transparent_35%)]" />
             <div className="relative grid grid-cols-1 lg:grid-cols-[220px_minmax(0,1fr)_280px] gap-6 p-6 lg:p-8">
                 <div className="rounded-[28px] overflow-hidden bg-pb-graydark border border-white/5 h-[260px] lg:h-[300px]">
-                    <img referrerPolicy="no-referrer"
+                    <img
+                        referrerPolicy="no-referrer"
                         src={getPlayerImage(player.photo)}
-                        alt={player.rosterName}
+                        alt={player.rosterName ?? ''}
                         className="w-full h-full object-cover object-top"
                     />
                 </div>
@@ -126,9 +139,11 @@ function PlayerHero({ player }: { player: any }) {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-3">
-                            {player.nationalities?.length
-                                ? player.nationalities.map((n: any) => <Flag key={n.code} code={n.code} className="!w-8 !h-5" />)
-                                : <Flag code={null} className="!w-8 !h-5" />}
+                            {player.nationalities?.length ? (
+                                player.nationalities.map((n) => <Flag key={n.code} code={n.code} className="!w-8 !h-5" />)
+                            ) : (
+                                <Flag code={null} className="!w-8 !h-5" />
+                            )}
                             <h1 className="text-3xl lg:text-5xl font-black tracking-tight">{player.rosterName}</h1>
                             <div className="w-9 h-9 rounded-xl bg-brand-500/15 border border-brand-500/30 flex items-center justify-center">
                                 <RoleIcon role={player.role} className="w-4 h-4 lg:w-5 lg:h-5" />
@@ -142,9 +157,7 @@ function PlayerHero({ player }: { player: any }) {
                             </CopyButton>
                         </div>
 
-                        {player.realName && (
-                            <p className="text-lg text-white/70 font-medium">{player.realName}</p>
-                        )}
+                        {player.realName && <p className="text-lg text-white/70 font-medium">{player.realName}</p>}
 
                         <div className="flex flex-wrap gap-2.5">
                             {player.team && (
@@ -153,7 +166,8 @@ function PlayerHero({ player }: { player: any }) {
                                     className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 hover:bg-white/10 transition-colors"
                                 >
                                     {player.team.logo && (
-                                        <img referrerPolicy="no-referrer"
+                                        <img
+                                            referrerPolicy="no-referrer"
                                             src={getTeamLogo(player.team.logo)}
                                             alt={player.team.name}
                                             className="w-5 h-5 object-contain"
@@ -178,7 +192,15 @@ function PlayerHero({ player }: { player: any }) {
                     <InfoCard label="Team" value={player.team?.name ?? 'Free Agent'} />
                     <InfoCard
                         label="Birthday"
-                        value={player.birthdate ? new Date(player.birthdate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-'}
+                        value={
+                            player.birthdate
+                                ? new Date(player.birthdate).toLocaleDateString('en-US', {
+                                      month: 'short',
+                                      day: 'numeric',
+                                      year: 'numeric',
+                                  })
+                                : '-'
+                        }
                     />
                 </div>
             </div>
@@ -194,19 +216,3 @@ function InfoCard({ label, value }: { label: string; value: string }) {
         </div>
     )
 }
-
-function extractYoutubeId(url: string) {
-    try {
-        const parsed = new URL(url)
-        if (parsed.hostname.includes('youtu.be')) {
-            return parsed.pathname.replace('/', '')
-        }
-        if (parsed.pathname.startsWith('/shorts/')) {
-            return parsed.pathname.split('/')[2] ?? null
-        }
-        return parsed.searchParams.get('v')
-    } catch {
-        return null
-    }
-}
-

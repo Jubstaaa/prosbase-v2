@@ -10,8 +10,10 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
-const ROLE_OPTIONS: AsyncSelectOption[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
-    .map((role) => ({ value: role, label: roleLabel(role) }))
+const ROLE_OPTIONS: AsyncSelectOption[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'].map((role) => ({
+    value: role,
+    label: roleLabel(role),
+}))
 
 const textareaClass = `${dashboardInputClass} h-auto min-h-24 resize-y py-2.5`
 
@@ -35,8 +37,12 @@ export function CreateProfilePage() {
     return (
         <div className="flex flex-col gap-8 w-full max-w-4xl mx-auto min-h-[80vh]">
             <div className="flex flex-col gap-2 px-4">
-                <h1 className="text-3xl font-black italic text-white uppercase tracking-tighter">Submit <span className="text-brand-500">Player Profile</span></h1>
-                <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs italic">Help us identify high ELO summoners and build the database</p>
+                <h1 className="text-3xl font-black italic text-white uppercase tracking-tighter">
+                    Submit <span className="text-brand-500">Player Profile</span>
+                </h1>
+                <p className="text-pb-white/40 font-bold uppercase tracking-widest text-xs italic">
+                    Help us identify high ELO summoners and build the database
+                </p>
             </div>
 
             <div className="bg-pb-graymid rounded-[40px] p-6 lg:p-10 border border-white/[0.02] shadow-2xl">
@@ -45,7 +51,9 @@ export function CreateProfilePage() {
                         <CheckCircle2 className="h-12 w-12 text-brand-500" />
                         <h2 className="text-xl font-black text-white">Thanks, we got it</h2>
                         <p className={dashboardHelperClass}>We will review the request and add the profile once it checks out.</p>
-                        <Link to="/ghosts" className="text-sm font-bold text-brand-500 hover:underline">Back to ghosts</Link>
+                        <Link to="/ghosts" className="text-sm font-bold text-brand-500 hover:underline">
+                            Back to ghosts
+                        </Link>
                     </div>
                 ) : (
                     <form
@@ -57,7 +65,9 @@ export function CreateProfilePage() {
                     >
                         <div className="grid gap-5 md:grid-cols-2">
                             <div className="space-y-2">
-                                <label className={dashboardLabelClass} htmlFor="profile-ghost-name">Account (Riot ID)</label>
+                                <label className={dashboardLabelClass} htmlFor="profile-ghost-name">
+                                    Account (Riot ID)
+                                </label>
                                 <input
                                     id="profile-ghost-name"
                                     maxLength={64}
@@ -68,7 +78,9 @@ export function CreateProfilePage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className={dashboardLabelClass} htmlFor="profile-roster-name">Player Name</label>
+                                <label className={dashboardLabelClass} htmlFor="profile-roster-name">
+                                    Player Name
+                                </label>
                                 <input
                                     id="profile-roster-name"
                                     required
@@ -91,7 +103,9 @@ export function CreateProfilePage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className={dashboardLabelClass} htmlFor="profile-discord">Discord</label>
+                                <label className={dashboardLabelClass} htmlFor="profile-discord">
+                                    Discord
+                                </label>
                                 <input
                                     id="profile-discord"
                                     maxLength={64}
@@ -103,7 +117,9 @@ export function CreateProfilePage() {
                             </div>
                         </div>
                         <div className="space-y-2">
-                            <label className={dashboardLabelClass} htmlFor="profile-social-links">Social Media Links</label>
+                            <label className={dashboardLabelClass} htmlFor="profile-social-links">
+                                Social Media Links
+                            </label>
                             <textarea
                                 id="profile-social-links"
                                 maxLength={1000}
@@ -114,7 +130,9 @@ export function CreateProfilePage() {
                             />
                         </div>
                         <div className="space-y-2">
-                            <label className={dashboardLabelClass} htmlFor="profile-note">Anything else?</label>
+                            <label className={dashboardLabelClass} htmlFor="profile-note">
+                                Anything else?
+                            </label>
                             <textarea
                                 id="profile-note"
                                 maxLength={1000}
