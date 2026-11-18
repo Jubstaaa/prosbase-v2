@@ -4,11 +4,12 @@ import { Layout } from './components/layout.tsx'
 import { Loading } from './components/loading.tsx'
 import { RouteError } from './components/route-error.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
+import { HomePage } from './pages/home/home.tsx'
 
 // Every screen is its own chunk so a visitor downloads only the page they opened; on a
 // phone the full set cost seconds of first paint. The layout and NotFoundPage stay in the
-// entry because every route renders them.
-const HomePage = lazy(() => import('./pages/home/home.tsx').then((m) => ({ default: m.HomePage })))
+// entry because every route renders them, and the home page because it is where most
+// visits land: lazy, its chunk only starts loading after the entry has run.
 const LeaderboardPage = lazy(() => import('./pages/leaderboard/leaderboard.tsx').then((m) => ({ default: m.LeaderboardPage })))
 const PlayerPage = lazy(() => import('./pages/player/player.tsx').then((m) => ({ default: m.PlayerPage })))
 const PlayerOverviewTab = lazy(() => import('./pages/player/player-overview.tsx').then((m) => ({ default: m.PlayerOverviewTab })))
@@ -82,7 +83,7 @@ const router = createBrowserRouter([
             {
                 errorElement: <RouteError />,
                 children: [
-                    { index: true, element: deferred(<HomePage />) },
+                    { index: true, element: <HomePage /> },
                     { path: 'leaderboards', element: deferred(<LeaderboardPage />) },
                     { path: 'leaderboards/:region', element: deferred(<LeaderboardPage />) },
                     {
