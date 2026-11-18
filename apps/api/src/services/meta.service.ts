@@ -152,7 +152,8 @@ export async function resolveMeta(
         }
 
         return notFoundMeta(siteUrl, path)
-    } catch {
+    } catch (error) {
+        console.error(`[Meta] Could not resolve ${path}:`, error)
         return unavailableMeta(siteUrl, path)
     }
 }

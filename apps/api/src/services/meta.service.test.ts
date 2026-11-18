@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { resolveMeta, type MetaLoaders } from './meta.service.ts'
 
 const SITE = 'https://prosbase.com'
@@ -26,6 +26,19 @@ const loaders: MetaLoaders = {
 }
 
 describe('resolveMeta', () => {
+    // Regression: the fallback was silent, so a database outage showed up only as generic
+    // titles in search results.
+    test('a failing loader falls back to the unavailable meta and says why', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const outage = new Error('connection refused')
+
+        const meta = await resolveMeta(SITE, '/teams/t1', { ...loaders, team: async () => { throw outage } })
+
+        expect(meta.status).toBe(503)
+        expect(logged).toHaveBeenCalledWith(expect.stringContaining('/teams/t1'), outage)
+        logged.mockRestore()
+    })
+
     test('static route', async () => {
         const meta = await resolveMeta(SITE, '/probuilds', loaders)
         expect(meta.title).toContain('Pro Builds')

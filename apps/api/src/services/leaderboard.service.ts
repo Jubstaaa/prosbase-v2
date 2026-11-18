@@ -5,7 +5,7 @@ import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
 
 import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull } from 'drizzle-orm'
-import { redis } from '../redis.ts'
+import { cacheRedis } from '../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
@@ -52,9 +52,10 @@ function leaderboardFilterHash(filters: LeaderboardFilters): string {
     })).digest('hex').slice(0, 16)
 }
 
-// A Redis outage degrades to ranking from the database on every request.
+// Snapshots are per-request data, so they live on the evictable cache Redis, never on the
+// noeviction one BullMQ needs. An eviction or an outage degrades to ranking from the database.
 function readSnapshot(key: string) {
-    return redis.get(key).catch(() => null)
+    return cacheRedis.get(key).catch(() => null)
 }
 
 export async function getLeaderboard(filters: LeaderboardFilters): Promise<LeaderboardResult> {
@@ -109,12 +110,16 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     let rows: LeaderboardSnapshotRow[]
     let version: string
 
-    const pinned = reqVersion ? await readSnapshot(`lbsnap:${fh}:${reqVersion}`) : null
+    // A free-text search would mint a snapshot per distinct string, and its result fits on
+    // a page or two, so it is ranked per request instead.
+    const snapshots = !filters.search
+
+    const pinned = snapshots && reqVersion ? await readSnapshot(`lbsnap:${fh}:${reqVersion}`) : null
     if (pinned) {
         rows = JSON.parse(pinned)
         version = reqVersion!
     } else {
-        const curVersion = await readSnapshot(`lbsnap:${fh}:cur`)
+        const curVersion = snapshots ? await readSnapshot(`lbsnap:${fh}:cur`) : null
         const curSnap = curVersion ? await readSnapshot(`lbsnap:${fh}:${curVersion}`) : null
         if (curSnap && curVersion) {
             rows = JSON.parse(curSnap)
@@ -149,9 +154,11 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
             rows.sort(byRankThenLeaguePoints)
 
             version = String(Date.now())
-            await redis.set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
-                .then(() => redis.set(`lbsnap:${fh}:cur`, version, 'EX', 120))
-                .catch(() => null)
+            if (snapshots) {
+                await cacheRedis.set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
+                    .then(() => cacheRedis.set(`lbsnap:${fh}:cur`, version, 'EX', 120))
+                    .catch(() => null)
+            }
         }
     }
 

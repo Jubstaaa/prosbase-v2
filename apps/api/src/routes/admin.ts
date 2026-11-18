@@ -3,8 +3,9 @@ import { bodyLimit } from 'hono/body-limit'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
-import { ADMIN_COOKIE, adminAuth, createAdminToken, isAdminPassword, verifyAdminToken } from '../middleware/auth.ts'
-import { ipRateLimit } from '../middleware/rate-limit.ts'
+import { isRiotNotFound } from '@prosbase/riot-api'
+import { ADMIN_COOKIE, adminAuth, adminTokenFrom, createAdminToken, isAdminPassword, revokeAdminToken, verifyAdminToken } from '../middleware/auth.ts'
+import { ipRateLimit, sharedFailureLimit } from '../middleware/rate-limit.ts'
 import { jsonBody } from '../middleware/validate.ts'
 import {
     alreadyAddedMessage,
@@ -97,8 +98,20 @@ adminRoute.use('*', async (c, next) => {
     c.header('Pragma', 'no-cache')
 })
 
-adminRoute.post('/login', ipRateLimit(5, 15 * 60_000, 'Too many login attempts. Please try again later.'), jsonBody(loginSchema), async (c) => {
+const LOGIN_WINDOW_MS = 15 * 60_000
+const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
+
+// Backstop for the day the origin firewall is gone and CF-Connecting-IP can be forged. Kept
+// high on purpose: anyone can spend this allowance, and spending it locks the admin (and the
+// desktop app's re-login) out, so locking it should take at least 20 addresses at 5 each.
+export const SHARED_FAILED_LOGINS = 100
+export const failedLoginLimit = sharedFailureLimit(SHARED_FAILED_LOGINS, LOGIN_WINDOW_MS, TOO_MANY_LOGINS)
+
+// The per-address limit runs first so that one address hammering the form is stopped there
+// and cannot use up the allowance everyone shares.
+adminRoute.post('/login', ipRateLimit(5, LOGIN_WINDOW_MS, TOO_MANY_LOGINS), failedLoginLimit, jsonBody(loginSchema), async (c) => {
     if (!isAdminPassword(c.req.valid('json').password)) {
+        console.warn(`[Admin] Failed login from ${c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'}`)
         return c.json({ error: 'Invalid password' }, 401)
     }
 
@@ -107,8 +120,17 @@ adminRoute.post('/login', ipRateLimit(5, 15 * 60_000, 'Too many login attempts. 
     return c.json({ success: true })
 })
 
-adminRoute.post('/logout', (c) => {
+adminRoute.post('/logout', async (c) => {
+    const token = adminTokenFrom(c)
+    // The cookie is cleared even when revocation fails, so this browser is always logged out;
+    // the error status tells the caller the token itself is still valid elsewhere.
     deleteCookie(c, ADMIN_COOKIE, adminCookieOptions)
+    try {
+        if (token) await revokeAdminToken(token)
+    } catch (error) {
+        console.error('[admin] failed to revoke token on logout', error)
+        return c.json({ error: 'Logged out here, but the session could not be revoked' }, 503)
+    }
     return c.json({ success: true })
 })
 
@@ -133,7 +155,7 @@ adminRoute.post('/summoners/fetch', adminAuth, jsonBody(summonerFetchSchema), as
         return c.json(result.account)
     } catch (error) {
         console.error('[Admin] Fetch summoner error:', error)
-        const notFound = error instanceof Error && error.message.includes('404')
+        const notFound = isRiotNotFound(error)
         return c.json({ error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' }, notFound ? 404 : 502)
     }
 })
@@ -166,7 +188,10 @@ adminRoute.patch('/summoners/:id', adminAuth, jsonBody(summonerAssignSchema), as
 })
 
 adminRoute.delete('/summoners/:id', adminAuth, async (c) => {
-    await deleteSummoner(c.req.param('id')!)
+    if (await deleteSummoner(c.req.param('id')!) === 'referenced') {
+        return c.json({ error: 'This summoner is still referenced by other records and cannot be deleted yet' }, 409)
+    }
+
     return c.json({ success: true })
 })
 

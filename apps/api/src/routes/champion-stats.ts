@@ -1,23 +1,30 @@
 import { Hono } from 'hono'
+import type { Context } from 'hono'
+import { z } from 'zod'
 import { cache } from '../middleware/cache.ts'
 import { getPopularChampions } from '../services/champion-stats.service.ts'
 
 const DEFAULT_LIMIT = 8
 const MAX_LIMIT = 30
 
+// Lenient on purpose: anything unreadable is the default and anything out of range is
+// clamped, so every request maps onto one of MAX_LIMIT cache entries.
+const limitSchema = z.coerce.number()
+    .transform((value) => Math.min(Math.max(Math.trunc(value), 1), MAX_LIMIT))
+    .catch(DEFAULT_LIMIT)
+
+function popularLimit(c: Context) {
+    return limitSchema.parse(c.req.query('limit'))
+}
+
 const championStatsRoute = new Hono()
 
 // 30 minute cache: the aggregate is a ~350ms scan and pick rates move slowly.
 championStatsRoute.get(
     '/popular',
-    cache(1800, (c) => `champions:popular:${c.req.query('limit') ?? DEFAULT_LIMIT}`),
+    cache(1800, (c) => `champions:popular:${popularLimit(c)}`),
     async (c) => {
-        const requested = Number(c.req.query('limit') ?? DEFAULT_LIMIT)
-        const limit = Number.isFinite(requested)
-            ? Math.min(Math.max(Math.trunc(requested), 1), MAX_LIMIT)
-            : DEFAULT_LIMIT
-
-        const { data, freshness } = await getPopularChampions(limit)
+        const { data, freshness } = await getPopularChampions(popularLimit(c))
         return c.json({ data, meta: { freshness } })
     },
 )

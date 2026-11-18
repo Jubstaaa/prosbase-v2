@@ -8,6 +8,9 @@ export { isRiotNotFound, riotErrorStatus } from './errors.ts'
 
 const API_TIMEOUT = 15000
 
+// twisted calls fetch with no signal and exposes no request options, so a timeout cannot be
+// handed to the request itself. Every call is raced against a timer instead, which releases
+// the caller but leaves the abandoned request to end on its own.
 function withTimeout<T>(promise: Promise<T>, ms = API_TIMEOUT): Promise<T> {
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`API timeout after ${ms}ms`)), ms)
@@ -24,7 +27,7 @@ export async function getAccountByRiotId(
     region = 'euw1',
 ): Promise<RiotAccountResponse> {
     const api = getRiotApi()
-    const { response } = await api.Account.getByRiotId(gameName, tagLine, toAccountRegionGroup(region))
+    const { response } = await withTimeout(api.Account.getByRiotId(gameName, tagLine, toAccountRegionGroup(region)))
     return response as RiotAccountResponse
 }
 
@@ -33,7 +36,7 @@ export async function getAccountByPuuid(
     region = 'euw1',
 ): Promise<RiotAccountResponse> {
     const api = getRiotApi()
-    const { response } = await api.Account.getByPUUID(puuid, toAccountRegionGroup(region))
+    const { response } = await withTimeout(api.Account.getByPUUID(puuid, toAccountRegionGroup(region)))
     return response as RiotAccountResponse
 }
 
@@ -41,7 +44,7 @@ export async function getAccountByPuuid(
 // after a region transfer, so it cannot tell where an account moved; this endpoint can.
 export async function getActiveRegion(puuid: string, region: string): Promise<string | null> {
     const api = getRiotApi()
-    const { response } = await api.Account.getActiveRegion(puuid, Constants.Games.LOL, toAccountRegionGroup(region))
+    const { response } = await withTimeout(api.Account.getActiveRegion(puuid, Constants.Games.LOL, toAccountRegionGroup(region)))
     return SUMMONER_REGIONS.find((entry) => entry.region === response.region)?.code ?? null
 }
 
@@ -50,7 +53,7 @@ export async function getSummonerByPuuid(
     region: string,
 ): Promise<RiotSummonerResponse> {
     const api = getLolApi()
-    const { response } = await api.Summoner.getByPUUID(puuid, toRegion(region))
+    const { response } = await withTimeout(api.Summoner.getByPUUID(puuid, toRegion(region)))
     return response as unknown as RiotSummonerResponse
 }
 
@@ -59,7 +62,7 @@ export async function getLeagueEntriesByPuuid(
     region: string,
 ): Promise<RiotLeagueEntry[]> {
     const api = getLolApi()
-    const { response } = await api.League.byPUUID(puuid, toRegion(region))
+    const { response } = await withTimeout(api.League.byPUUID(puuid, toRegion(region)))
     return response as unknown as RiotLeagueEntry[]
 }
 
@@ -67,10 +70,10 @@ export async function getChallengerLeague(
     region: string,
 ): Promise<RiotChallengerLeague> {
     const api = getLolApi()
-    const { response } = await api.League.getChallengerLeaguesByQueue(
+    const { response } = await withTimeout(api.League.getChallengerLeaguesByQueue(
         Constants.Queues.RANKED_SOLO_5x5,
         toRegion(region),
-    )
+    ))
     return response as unknown as RiotChallengerLeague
 }
 
@@ -78,10 +81,10 @@ export async function getGrandmasterLeague(
     region: string,
 ): Promise<RiotChallengerLeague> {
     const api = getLolApi()
-    const { response } = await api.League.getGrandMasterLeagueByQueue(
+    const { response } = await withTimeout(api.League.getGrandMasterLeagueByQueue(
         Constants.Queues.RANKED_SOLO_5x5,
         toRegion(region),
-    )
+    ))
     return response as unknown as RiotChallengerLeague
 }
 
@@ -89,10 +92,10 @@ export async function getMasterLeague(
     region: string,
 ): Promise<RiotChallengerLeague> {
     const api = getLolApi()
-    const { response } = await api.League.getMasterLeagueByQueue(
+    const { response } = await withTimeout(api.League.getMasterLeagueByQueue(
         Constants.Queues.RANKED_SOLO_5x5,
         toRegion(region),
-    )
+    ))
     return response as unknown as RiotChallengerLeague
 }
 
@@ -135,7 +138,7 @@ export async function getActiveGame(
 ): Promise<RiotActiveGame | null> {
     const api = getLolApi()
     try {
-        const result = await api.SpectatorV5.activeGame(puuid, toRegion(region))
+        const result = await withTimeout(api.SpectatorV5.activeGame(puuid, toRegion(region)))
         return 'response' in result ? result.response as unknown as RiotActiveGame : null
     } catch (error) {
         if (isRiotNotFound(error)) return null

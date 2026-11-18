@@ -1,6 +1,6 @@
 import type { Context, Next } from 'hono'
 import type Redis from 'ioredis'
-import { cacheRedis, redis } from '../redis.ts'
+import { cacheRedis } from '../redis.ts'
 
 export interface CacheStore {
     get(key: string): Promise<string | null>
@@ -44,7 +44,8 @@ export function createCache(store: CacheStore) {
 
     // ttlSeconds: origin redis TTL. edgeTtlSeconds: CDN/browser Cache-Control TTL
     // (defaults to ttlSeconds). Decoupled so immutable responses (match detail) can
-    // be edge-cached for days while redis stays lean.
+    // be edge-cached for days while redis stays lean. An edge TTL of 0 is for routes behind
+    // auth: Cloudflare caches a `public` response even when the request carried credentials.
     return function cache(
         ttlSeconds: number,
         keyFn: (c: Context) => string,
@@ -55,11 +56,20 @@ export function createCache(store: CacheStore) {
         shouldCache?: (body: string, c: Context) => boolean,
     ) {
         const edgeTtl = edgeTtlSeconds ?? ttlSeconds
-        const cacheControl = `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60`
+        const isPublic = edgeTtl > 0
+        const cacheControl = isPublic
+            ? `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60`
+            : 'private, no-store'
+
+        const setCacheHeaders = (c: Context) => {
+            c.header('Cache-Control', cacheControl)
+            // Drop `Vary: Origin` (set by CORS) so Cloudflare will edge-cache these
+            // public, origin-independent responses.
+            if (isPublic) c.header('Vary', 'Accept-Encoding')
+        }
 
         const respond = (c: Context, body: string) => {
-            c.header('Cache-Control', cacheControl)
-            c.header('Vary', 'Accept-Encoding')
+            setCacheHeaders(c)
             return c.body(body, 200, { 'Content-Type': 'application/json' })
         }
 
@@ -74,10 +84,7 @@ export function createCache(store: CacheStore) {
             }
 
             await writeCache(key, body, ttlSeconds)
-            c.header('Cache-Control', cacheControl)
-            // Drop `Vary: Origin` (set by CORS) so Cloudflare will edge-cache these
-            // public, origin-independent responses.
-            c.header('Vary', 'Accept-Encoding')
+            setCacheHeaders(c)
             return body
         }
 
@@ -129,11 +136,17 @@ const PLAYER_CACHE_PATTERNS = [
     'game-data:*',
 ]
 
-// Leaderboard snapshots live on the main Redis; dropping the `cur` pointer makes the next
-// request rank afresh while scroll sessions pinned to an older version finish undisturbed.
+// Dropping only the leaderboard's `cur` pointer makes the next request rank afresh while
+// scroll sessions pinned to an older snapshot finish undisturbed.
+const INVALIDATED_PATTERNS = [...PLAYER_CACHE_PATTERNS, 'lbsnap:*:cur']
+
+// Callers run this after their write has committed, so it must not reject: a cache outage
+// would turn a saved change into a 500 and invite a duplicate retry. Stale entries expire
+// on their own TTL.
 export async function invalidatePlayerCaches() {
-    await Promise.all([
-        ...PLAYER_CACHE_PATTERNS.map((pattern) => unlinkPattern(cacheRedis, pattern)),
-        unlinkPattern(redis, 'lbsnap:*:cur'),
-    ])
+    const results = await Promise.allSettled(INVALIDATED_PATTERNS.map((pattern) => unlinkPattern(cacheRedis, pattern)))
+
+    for (const result of results) {
+        if (result.status === 'rejected') console.error('[Cache] Invalidation failed:', result.reason)
+    }
 }

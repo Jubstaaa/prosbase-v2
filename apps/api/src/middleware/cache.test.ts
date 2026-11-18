@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { createCache, queryKey } from './cache.ts'
+import { cacheRedis, redis } from '../test/setup.ts'
+import { createCache, invalidatePlayerCaches, queryKey } from './cache.ts'
 import type { CacheStore } from './cache.ts'
 
 function memoryStore() {
@@ -103,6 +104,23 @@ describe('cache middleware', () => {
         expect(await res.json()).toEqual({ ok: true })
     })
 
+    // Regression: an admin-only response went out as `public`, so the edge could serve it
+    // to an anonymous caller for the whole TTL.
+    test('an edge TTL of 0 caches at the origin but never marks the response public', async () => {
+        const { entries, store } = memoryStore()
+        const cache = createCache(store)
+        let calls = 0
+        const app = new Hono().get('/private', cache(30, () => 'private', 0), (c) => c.json({ calls: ++calls }))
+
+        const miss = await app.request('/private')
+        const hit = await app.request('/private')
+
+        expect(calls).toBe(1)
+        expect(entries.has('private')).toBe(true)
+        expect(miss.headers.get('Cache-Control')).toBe('private, no-store')
+        expect(hit.headers.get('Cache-Control')).toBe('private, no-store')
+    })
+
     test('concurrent misses share one handler run', async () => {
         const { store } = memoryStore()
         const cache = createCache(store)
@@ -147,5 +165,43 @@ describe('queryKey', () => {
 
     test('separates paths under one prefix', async () => {
         expect(await keyOf('/api/players/faker')).not.toBe(await keyOf('/api/players/faker/stats'))
+    })
+})
+
+describe('invalidatePlayerCaches', () => {
+    const scanStream = cacheRedis.scanStream
+
+    beforeEach(() => {
+        redis.entries.clear()
+        cacheRedis.entries.clear()
+    })
+    afterEach(() => {
+        cacheRedis.scanStream = scanStream
+    })
+
+    test('drops player keys and the leaderboard pointers, and nothing else', async () => {
+        cacheRedis.entries.set('players:/api/players/faker:', '{}')
+        cacheRedis.entries.set('lbsnap:abc:cur', '1')
+        cacheRedis.entries.set('lbsnap:abc:1', '[]')
+        cacheRedis.entries.set('probuilds:patches', '[]')
+        redis.entries.set('overlay:state', '{}')
+
+        await invalidatePlayerCaches()
+
+        // The snapshot itself stays so a scroll session pinned to it can finish.
+        expect([...cacheRedis.entries.keys()].sort()).toEqual(['lbsnap:abc:1', 'probuilds:patches'])
+        expect([...redis.entries.keys()]).toEqual(['overlay:state'])
+    })
+
+    // Regression: with the cache Redis down this rejected after the write had committed,
+    // so the dashboard showed a failure and the admin created the same player twice.
+    test('a cache outage is logged and does not reject', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        cacheRedis.scanStream = () => { throw new Error('redis down') }
+
+        await expect(invalidatePlayerCaches()).resolves.toBeUndefined()
+        expect(logged).toHaveBeenCalled()
+
+        logged.mockRestore()
     })
 })

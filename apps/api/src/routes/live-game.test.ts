@@ -1,0 +1,200 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { app } from '../index.ts'
+import { createAdminToken } from '../middleware/auth.ts'
+import { cacheRedis, database } from '../test/setup.ts'
+
+const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
+const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
+const riotError = (status: number, statusText = '') => () => Response.json({ status: { status_code: status } }, { status, statusText })
+
+const realFetch = globalThis.fetch
+let riotRequests: string[] = []
+
+// Riot is the only thing these routes fetch, so answering fetch is answering Riot.
+function riotAnswers(answers: { account: () => Response; spectator?: () => Response }) {
+    globalThis.fetch = (async (input: RequestInfo | URL) => {
+        const url = String(input)
+        riotRequests.push(url)
+        if (url.includes('/riot/account/')) return answers.account()
+        if (url.includes('/spectator/') && answers.spectator) return answers.spectator()
+        throw new Error(`Unexpected request to ${url}`)
+    }) as typeof fetch
+}
+
+async function get(path: string, authenticated = true) {
+    const headers: Record<string, string> = authenticated ? { Authorization: `Bearer ${await createAdminToken()}` } : {}
+    return app.request(path, { headers })
+}
+
+const status = () => get('/api/live/status?gameName=Hide%20on%20bush&tagLine=KR1&region=KR')
+
+beforeEach(() => {
+    riotRequests = []
+    cacheRedis.entries.clear()
+    database.reset()
+    database.query = async () => []
+    spyOn(console, 'error').mockImplementation(() => {})
+})
+afterEach(() => {
+    globalThis.fetch = realFetch
+    ;(console.error as unknown as { mockRestore(): void }).mockRestore()
+})
+
+describe('GET /api/live/status', () => {
+    test('needs an admin token', async () => {
+        expect((await get('/api/live/status?gameName=Hide&tagLine=KR1&region=KR', false)).status).toBe(401)
+    })
+
+    test('a player in a ranked game is active', async () => {
+        riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
+
+        const res = await status()
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ active: true, gameLength: 600 })
+    })
+
+    test('a player who is not in a game is inactive', async () => {
+        riotAnswers({ account, spectator: riotError(404) })
+
+        const res = await status()
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ active: false, gameLength: null })
+    })
+
+    test('an unknown Riot ID is inactive, not an error', async () => {
+        riotAnswers({ account: riotError(404) })
+
+        const res = await status()
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ active: false, gameLength: null })
+    })
+
+    // Regression: every failure answered 200 active:false, so a Riot hiccup made the desktop
+    // log "Game ended" and switch away from a game that was still live. It keeps spectating
+    // on a failed check, which it can only do if the failure is not a 200.
+    test.each([
+        ['the spectator lookup', { account, spectator: riotError(500) }],
+        ['the account lookup', { account: riotError(500) }],
+    ])('a Riot failure in %s is an error, not "game ended"', async (_where, answers) => {
+        riotAnswers(answers)
+
+        const res = await status()
+
+        expect(res.status).toBe(502)
+        expect(await res.json()).not.toHaveProperty('active')
+        expect(console.error).toHaveBeenCalled()
+    })
+
+    test('a database failure is an error too', async () => {
+        riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
+        database.query = async () => { throw new Error('connection refused') }
+
+        expect((await status()).status).toBe(502)
+    })
+
+    // Regression: 404s were detected with message.includes('404'), so any failure whose
+    // text happened to contain those digits was reported as "no such player".
+    test('a failure that merely mentions 404 is not "unknown Riot ID"', async () => {
+        riotAnswers({ account: riotError(500, 'Request failed for match 4041') })
+
+        expect((await status()).status).toBe(502)
+    })
+
+    test('an unknown region is rejected before Riot is asked', async () => {
+        riotAnswers({ account })
+
+        expect((await get('/api/live/status?gameName=Hide&tagLine=KR1&region=atlantis')).status).toBe(400)
+        expect(riotRequests).toEqual([])
+    })
+})
+
+describe('GET /api/live/check', () => {
+    const check = (query: string) => get(`/api/live/check?${query}`, false)
+
+    test('answers with the game', async () => {
+        riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
+
+        const res = await check('gameName=Hide%20on%20bush&tagLine=KR1&region=KR')
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toMatchObject({ gameId: 1, participants: [{ puuid: 'p', summoner: null, player: null }] })
+    })
+
+    test('an unknown Riot ID is a 404', async () => {
+        riotAnswers({ account: riotError(404) })
+
+        expect((await check('gameName=Nobody&tagLine=KR1&region=KR')).status).toBe(404)
+    })
+
+    // Regression: an unknown region silently queried EUW with the server's key.
+    test.each(['atlantis', '', 'EUW/../x'])('rejects region %p', async (region) => {
+        riotAnswers({ account })
+
+        expect((await check(`gameName=Hide&tagLine=KR1&region=${encodeURIComponent(region)}`)).status).toBe(400)
+        expect(riotRequests).toEqual([])
+    })
+
+    // Regression: Riot IDs go into Riot's URL path, where these characters reach other
+    // endpoints with the server's key.
+    test.each([
+        ['tagLine', 'x/../../lol/status/v4'],
+        ['tagLine', 'a?b'],
+        ['tagLine', 'a#b'],
+        ['gameName', '..'],
+        ['gameName', 'a\\b'],
+        ['gameName', 'x'.repeat(33)],
+    ])('rejects %s %p', async (field, value) => {
+        riotAnswers({ account })
+        const query = new URLSearchParams({ gameName: 'Hide', tagLine: 'KR1', region: 'kr', [field]: value })
+
+        expect((await check(query.toString())).status).toBe(400)
+        expect(riotRequests).toEqual([])
+    })
+
+    test('a missing Riot ID is rejected', async () => {
+        expect((await check('region=kr')).status).toBe(400)
+    })
+
+    // Regression: the key was built from the raw query, so EUW, euw1 and any change of
+    // case were separate misses that each spent Riot quota.
+    test('spellings of one lookup share a cache entry', async () => {
+        riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
+
+        await check('gameName=Hide%20on%20bush&tagLine=KR1&region=EUW')
+        const lookups = riotRequests.length
+        const res = await check('gameName=hide%20on%20bush&tagLine=kr1&region=euw1')
+
+        expect(res.status).toBe(200)
+        expect(riotRequests).toHaveLength(lookups)
+    })
+
+    test('the region defaults to EUW', async () => {
+        riotAnswers({ account, spectator: riotError(404) })
+
+        await check('gameName=Hide&tagLine=KR1')
+
+        expect(riotRequests[0]).toStartWith('https://europe.api.riotgames.com/')
+    })
+})
+
+describe('GET /api/live/active', () => {
+    beforeEach(() => {
+        cacheRedis.entries.set('live:active-games', '[{"gameId":1}]')
+    })
+
+    // Regression: this admin-only response went out as `public`, so the edge could serve
+    // it to an anonymous caller for 30 seconds.
+    test('is never marked public', async () => {
+        const res = await get('/api/live/active')
+
+        expect(await res.json()).toEqual([{ gameId: 1 }])
+        expect(res.headers.get('Cache-Control')).toBe('private, no-store')
+    })
+
+    test('a cached answer is not served without a token', async () => {
+        expect((await get('/api/live/active', false)).status).toBe(401)
+    })
+})

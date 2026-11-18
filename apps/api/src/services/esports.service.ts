@@ -54,7 +54,10 @@ function getWinWeights() {
         const weights = db.select({ weights: esportsWinModels.weights }).from(esportsWinModels)
             .orderBy(desc(esportsWinModels.trainedAt)).limit(1)
             .then(([row]) => row?.weights ?? null)
-            .catch(() => null)
+            .catch((error) => {
+                console.warn('[Esports] Win model could not be loaded:', error)
+                return null
+            })
         winModel = { loadedAt: Date.now(), weights }
     }
     return winModel.weights
@@ -214,7 +217,11 @@ async function buildTimeline(gameId: string): Promise<GoldTimeline> {
 // others fall back to the gold-only curve from the feed.
 async function recordedTimeline(gameId: string, weights: WinWeights | null): Promise<GoldTimeline | null> {
     const frames = await db.select().from(esportsGameFrames).where(eq(esportsGameFrames.gameId, gameId))
-        .orderBy(asc(esportsGameFrames.minute)).catch(() => [])
+        .orderBy(asc(esportsGameFrames.minute))
+        .catch((error) => {
+            console.warn(`[Esports] Recorded frames for game ${gameId} could not be read:`, error)
+            return []
+        })
     if (frames.length < 3) return null
     return {
         complete: true,

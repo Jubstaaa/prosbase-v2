@@ -27,7 +27,10 @@ async function getSharpModule() {
     if (!sharpModulePromise) {
         sharpModulePromise = import('sharp')
             .then((module) => module.default)
-            .catch(() => null)
+            .catch((error) => {
+                console.error('[Uploads] sharp could not be loaded, image uploads are unavailable:', error)
+                return null
+            })
     }
 
     return sharpModulePromise

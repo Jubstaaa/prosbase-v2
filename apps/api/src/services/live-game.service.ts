@@ -1,6 +1,6 @@
 import { db, summoners, players } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
-import { getActiveGame, getAccountByRiotId } from '@prosbase/riot-api'
+import { getActiveGame, getAccountByRiotId, isRiotNotFound } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
 import { playerSlugIs } from '../lib/player-slug.ts'
 
@@ -55,8 +55,7 @@ async function loadLiveGame(puuid: string, region: string) {
 
 export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
     const account = await getAccountByRiotId(gameName, tagLine, region).catch((error) => {
-        const message = error instanceof Error ? error.message : String(error)
-        throw message.includes('404') ? new Error(SUMMONER_NOT_FOUND) : error
+        throw isRiotNotFound(error) ? new Error(SUMMONER_NOT_FOUND) : error
     })
 
     return loadLiveGame(account.puuid, region)

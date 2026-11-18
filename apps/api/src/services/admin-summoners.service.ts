@@ -1,5 +1,5 @@
 import { db } from '@prosbase/db'
-import { summoners, players } from '@prosbase/db/schema'
+import { summoners, players, deletedSummoners } from '@prosbase/db/schema'
 import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { invalidatePlayerCaches } from '../middleware/cache.ts'
@@ -167,7 +167,34 @@ export async function assignSummoner(id: string, playerId: number | null) {
     return updated ?? null
 }
 
-export async function deleteSummoner(id: string) {
-    await db.delete(summoners).where(eq(summoners.id, id))
+const FOREIGN_KEY_VIOLATION = '23503'
+
+// drizzle wraps the driver's error, so the Postgres code is on the error or on its cause.
+export function isForeignKeyViolation(error: unknown): boolean {
+    for (let current = error; typeof current === 'object' && current !== null; current = (current as { cause?: unknown }).cause) {
+        if ((current as { code?: unknown }).code === FOREIGN_KEY_VIOLATION) return true
+    }
+    return false
+}
+
+// Every table that references a summoner has a delete rule, so this is expected to succeed.
+// A violation means a database the schema has not been pushed to yet, or a new table without
+// a rule; the caller gets to say so instead of answering 500.
+export async function deleteSummoner(id: string): Promise<'deleted' | 'referenced'> {
+    try {
+        // Same transaction as the delete, so a blocked delete never leaves the account
+        // hidden from ghost discovery while it still exists.
+        await db.transaction(async (tx) => {
+            await tx.insert(deletedSummoners).values({ puuid: id })
+                .onConflictDoUpdate({ target: deletedSummoners.puuid, set: { deletedAt: sql`now()` } })
+            await tx.delete(summoners).where(eq(summoners.id, id))
+        })
+    } catch (error) {
+        if (!isForeignKeyViolation(error)) throw error
+        console.error('[Admin] Summoner delete blocked by a foreign key:', error)
+        return 'referenced'
+    }
+
     await invalidatePlayerCaches()
+    return 'deleted'
 }

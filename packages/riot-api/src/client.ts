@@ -51,8 +51,13 @@ export function getRiotApi(): RiotApi {
     return _riotApi
 }
 
+const REGION_BY_KEY = new Map(Object.entries(REGION_MAP).map(([key, region]) => [key.toLowerCase(), region]))
+
+// No fallback: a region we do not know must fail here, not quietly query another server.
 export function toRegion(region: string) {
-    return REGION_MAP[region] ?? Regions.EU_WEST
+    const mapped = REGION_BY_KEY.get(region.toLowerCase())
+    if (!mapped) throw new Error(`Unknown Riot region "${region}"`)
+    return mapped
 }
 
 export function toRegionGroup(region: string) {

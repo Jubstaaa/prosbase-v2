@@ -19,7 +19,7 @@ import { championStatsRoute } from './routes/champion-stats.ts'
 import { esportsRoute } from './routes/esports.ts'
 import { profileRequestsRoute } from './routes/profile-requests.ts'
 
-const app = new Hono()
+export const app = new Hono()
 const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000')
     .split(',')
     .map((o) => o.trim())

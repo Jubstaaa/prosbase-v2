@@ -103,6 +103,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
     }
 
     const scannedPuuids = new Set<string>()
+    const failedLookups: unknown[] = []
     const seenGameIds = new Set<number>()
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
@@ -189,7 +190,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         region: summoner.region,
                         proPlayers,
                     } satisfies ActiveGameSummary
-                } catch {
+                } catch (error) {
+                    failedLookups.push(error)
                     return null
                 }
             }),
@@ -202,6 +204,11 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         }
 
         if (activeGames.length >= MAX_GAMES) break
+    }
+
+    // One line per scan, not per account: during a Riot outage every lookup fails.
+    if (failedLookups.length > 0) {
+        console.warn(`[Live] ${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed, first:`, failedLookups[0])
     }
 
     return activeGames

@@ -1,5 +1,6 @@
 import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
 import { z } from 'zod'
+import { gameNameSchema, regionSchema, tagLineSchema } from './riot-schemas.ts'
 
 const id = z.number().int()
 const requiredText = z.string().trim().min(1)
@@ -11,9 +12,9 @@ export const loginSchema = z.object({
 })
 
 export const summonerFetchSchema = z.object({
-    gameName: z.string().min(1),
-    tagLine: z.string().min(1),
-    region: z.string().min(1),
+    gameName: gameNameSchema,
+    tagLine: tagLineSchema,
+    region: regionSchema,
 })
 
 export const summonerCreateSchema = z.object({

@@ -12,18 +12,22 @@ import { filterChampions, getChampionList } from '../lib/champions.ts'
 
 export const MIN_QUERY_LENGTH = 2
 const RESULT_LIMIT = 8
-// Measured: Chovy/chovi 0.50, Impact/impakt 0.40, Caps/kaps 0.25,
-// Faker/fkaer 0.20 (letter transposition), LEC/"lee sang" 0.18 (coincidental
-// noise from a short abbreviation). The comparison is >= so transpositions at
-// exactly 0.20 pass while the 0.18 noise band is excluded.
-const SIMILARITY_THRESHOLD = 0.2
-
 // Prefix match catches the common case cheaply; trigram similarity catches
 // misspellings ("fkaer" -> Faker), which matter a lot for esports handles.
+//
+// The fuzzy arm is the `%` operator, not similarity() >= n, because only the operator can
+// use the gin_trgm_ops indexes. Its cut-off is pg_trgm.similarity_threshold, set to 0.2 for
+// the whole database by packages/db/scripts/ensure-extensions.ts; without that setting `%`
+// uses pg_trgm's default of 0.3 and finds fewer misspellings, it does not fail.
+//
+// Why 0.2, measured: Chovy/chovi 0.50, Impact/impakt 0.40, Caps/kaps 0.25, Faker/fkaer
+// 0.20 (letter transposition), LEC/"lee sang" 0.18 (coincidental noise from a short
+// abbreviation). `%` compares with >=, so transpositions at exactly 0.20 pass while the
+// 0.18 noise band is excluded.
 function matches(column: SQLWrapper, query: string) {
     return or(
         sql`${column} ILIKE ${`${query}%`}`,
-        sql`similarity(${column}, ${query}) >= ${SIMILARITY_THRESHOLD}`,
+        sql`${column} % ${query}`,
     )
 }
 

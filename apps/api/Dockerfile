@@ -20,5 +20,7 @@ WORKDIR /app/apps/api
 COPY --from=build /app/node_modules/.bun /app/node_modules/.bun
 COPY --from=build /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
+# The oven/bun images ship an unprivileged "bun" user (uid 1000).
+USER bun
 EXPOSE 3001
 CMD ["bun", "--smol", "run", "dist/index.js"]
