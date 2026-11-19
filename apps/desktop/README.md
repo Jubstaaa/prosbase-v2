@@ -15,7 +15,7 @@ Automatically spectate pro League of Legends games on your stream. Twitch chat v
 
 ### 1. Download
 
-Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
+The repository is private, so the first install comes from the GitHub release (draft or published) by someone with repo access; after that the app updates itself (see [Releases and signing](#releases-and-signing)). Download:
 
 - **Windows**: `.exe` installer or `.msi`
 

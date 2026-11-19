@@ -226,7 +226,7 @@ Run from the repository root.
 | `bun run type-check`      | Type-check every workspace                                                                                |
 | `bun run lint`            | ESLint every workspace and the root scripts                                                               |
 | `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                               |
-| `bun run check`           | What CI runs: lint, format check, type-check, tests. Run it before opening a PR                           |
+| `bun run check`           | What CI runs: format check, lint, type-check, tests, knip. Run it before opening a PR                     |
 | `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                       |
 | `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app)) |
 

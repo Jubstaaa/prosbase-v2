@@ -38,7 +38,7 @@ Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.p
 
 ## Bun version
 
-Bun is pinned to **1.4.4** in `package.json` `packageManager`, and every `FROM oven/bun:` line in the Dockerfiles uses the same version. Newer Bun releases showed a native memory leak in the long-running worker processes, so an upgrade needs a soak test of the workers on the preview environment before it lands.
+Bun is pinned to **1.4.4** in `package.json` `packageManager`, and every `FROM oven/bun:` line in the Dockerfiles uses the same version. Bun 1.3.6 leaked native memory in the long-running worker processes and 1.4.4 fixed it, so a Bun upgrade needs a soak test of the workers (memory over a few hours) on the preview environment before it lands.
 
 - If your global Bun differs, run `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`; a different Bun can rewrite `bun.lock`.
 - To upgrade, bump `packageManager` and every Dockerfile in one PR. CI fails if they disagree; Dependabot's base-image PRs therefore need the `packageManager` bump added.
@@ -57,7 +57,7 @@ Details: [docs/operations.md](docs/operations.md#deploy-rollback-and-restore) an
 ## Code
 
 - Follow the conventions already in the workspace you change; [docs/architecture.md](docs/architecture.md) lists the shared ones (env validation, error shape, logging, caching).
-- **Tests sit next to the code** as `*.test.ts` and run with `bun test`. Behaviour changes come with a test that fails without the change. Tests must not need a running datastore; stub at the module boundary as the existing tests do.
+- **Tests sit next to the code** as `*.test.ts` and run with `bun run test` from the repo root (Turborepo runs each workspace with its own setup) or `bun test` inside a workspace. A plain `bun test` at the root only prints that hint. Behaviour changes come with a test that fails without the change. Tests must not need a running datastore; stub at the module boundary as the existing tests do.
 - **Comments explain why, never what.** No comments that restate the code or narrate the change; the commit message carries the history.
 - Validate external input with zod at the boundary; never swallow an error (rethrow, return a typed failure, or log it with `err`).
 - Group code by feature and keep it next to its only user; move it to a shared package when a second user appears.
@@ -67,7 +67,7 @@ Details: [docs/operations.md](docs/operations.md#deploy-rollback-and-restore) an
 
 Only the desktop app is versioned. A release takes a pull request and a tag:
 
-1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits, writes it to `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json` and `Cargo.toml`, updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
+1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits, writes it to `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
 2. Open a PR with that commit and squash-merge it once CI passes.
 3. Tag the merge commit on `main` and push the tag: `git tag desktop-vX.Y.Z <sha> && git push origin desktop-vX.Y.Z`.
 4. `.github/workflows/desktop-release.yml` runs the checks, verifies that the tag is on `main` and matches `tauri.conf.json`, builds the NSIS and MSI installers on Windows, signs them for the updater, uploads them privately to the `prosbase-desktop-updates` bucket and creates a **draft** GitHub release.

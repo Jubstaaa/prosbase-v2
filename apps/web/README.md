@@ -22,7 +22,7 @@ Use HeroUI components before writing your own. New code goes into the route fold
 | ---------------------- | ------------------------------------------------------------------------------ |
 | `bun run dev`          | Vite dev server on http://localhost:3000, talking to the API at `VITE_API_URL` |
 | `bun run build`        | `generate:seo`, then `vite build` into `dist/`                                 |
-| `bun run generate:seo` | Sitemaps and robots.txt; needs `DATABASE_URL`                                  |
+| `bun run generate:seo` | Sitemaps and robots.txt; without `DATABASE_URL` only static and champion pages |
 | `bun run preview`      | Vite's preview server for a local build                                        |
 | `bun run test`         | `bun test` (components, lib and the production server)                         |
 | `bun run type-check`   | `tsc --noEmit`                                                                 |
