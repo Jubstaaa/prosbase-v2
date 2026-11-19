@@ -17,6 +17,11 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
+    # typescript-eslint supports TypeScript only up to 6.0 (its 7.x tracking issue targets 7.1);
+    # TS 7 breaks lint until then. Drop this once typescript-eslint's peer range includes 7.
+    ignore:
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
     open-pull-requests-limit: 10
 
   # Keep in step with the @tauri-apps packages above: the Tauri CLI refuses mismatched
