@@ -29,4 +29,21 @@ describe('participant insert conflict target', () => {
         expect(sql).toContain(`on conflict ("summoners_match_list_id","puuid") where "summoners_match_info"."puuid" <> 'BOT' do nothing`)
         expect(params).not.toContain('BOT')
     })
+
+    test('the batched insert of a whole match keeps the predicate and returns the row ids', () => {
+        const { sql } = drizzle
+            .mock()
+            .insert(matchInfo)
+            .values([
+                { matchListId: 1, puuid: 'player' },
+                { matchListId: 1, puuid: 'BOT' },
+            ])
+            .onConflictDoNothing(PARTICIPANT_CONFLICT)
+            .returning({ id: matchInfo.id, puuid: matchInfo.puuid })
+            .toSQL()
+
+        expect(sql).toContain(
+            `on conflict ("summoners_match_list_id","puuid") where "summoners_match_info"."puuid" <> 'BOT' do nothing returning "id", "puuid"`,
+        )
+    })
 })

@@ -3,10 +3,10 @@ import type { ConnectionOptions, Job } from 'bullmq'
 import { db, matchList, matchInfo, teamMatchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { eq, sql } from 'drizzle-orm'
+import { eq, inArray, sql } from 'drizzle-orm'
 import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import type { Region, RiotMatchParticipant } from '@prosbase/types'
+import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/types'
 
 const MIN_GAME_DURATION = 300
 
@@ -34,123 +34,182 @@ function computeKda(p: RiotMatchParticipant): number {
     return p.deaths === 0 ? p.kills + p.assists : Math.round(((p.kills + p.assists) / p.deaths) * 100) / 100
 }
 
-// Returns false for a remake, which has nothing worth a timeline. The fetched flag is
-// written last so a job that dies halfway redoes the whole section on its retry.
-async function saveMatchInfo(matchListId: number, matchId: string, region: Region, { db, getMatchById }: MatchProcessDeps) {
+function toTeamRow(team: RiotMatchTeam, matchListId: number) {
+    const bans = team.bans.toSorted((a, b) => a.pickTurn - b.pickTurn).map((b) => b.championId)
+
+    return {
+        teamId: team.teamId,
+        matchListId,
+        win: team.win,
+        baronKills: team.objectives.baron.kills,
+        dragonKills: team.objectives.dragon.kills,
+        towerKills: team.objectives.tower.kills,
+        inhibitorKills: team.objectives.inhibitor.kills,
+        riftHeraldKills: team.objectives.riftHerald.kills,
+        voidMonsterKills: team.objectives.horde?.kills ?? 0,
+        ban1: bans[0] ?? null,
+        ban2: bans[1] ?? null,
+        ban3: bans[2] ?? null,
+        ban4: bans[3] ?? null,
+        ban5: bans[4] ?? null,
+    }
+}
+
+interface ParticipantContext {
+    matchListId: number
+    durationMinutes: number
+    gameStartTime: Date
+    patch: string | null
+}
+
+function perMinute(value: number, durationMinutes: number) {
+    return durationMinutes > 0 ? Math.round((value / durationMinutes) * 100) / 100 : 0
+}
+
+function toParticipantRow(p: RiotMatchParticipant, summonerId: string | null, context: ParticipantContext) {
+    const primaryStyle = p.perks.styles.find((s) => s.description === 'primaryStyle')
+    const subStyle = p.perks.styles.find((s) => s.description === 'subStyle')
+
+    return {
+        gameName: p.riotIdGameName,
+        tagLine: p.riotIdTagline,
+        puuid: p.puuid,
+        champLevel: p.champLevel,
+        championId: p.championId,
+        teamId: p.teamId,
+        teamPosition: p.teamPosition,
+        kills: p.kills,
+        deaths: p.deaths,
+        assists: p.assists,
+        kda: computeKda(p),
+        item0: p.item0,
+        item1: p.item1,
+        item2: p.item2,
+        item3: p.item3,
+        item4: p.item4,
+        item5: p.item5,
+        item6: p.item6,
+        roleBoundItem: p.roleBoundItem ?? null,
+        goldEarned: p.goldEarned,
+        goldPerMinute: perMinute(p.goldEarned, context.durationMinutes),
+        totalMinionsKilled: p.totalMinionsKilled,
+        totalAllyJungleMinionsKilled: p.totalAllyJungleMinionsKilled,
+        totalEnemyJungleMinionsKilled: p.totalEnemyJungleMinionsKilled,
+        totalDamageDealt: p.totalDamageDealt,
+        totalDamageDealtToChampions: p.totalDamageDealtToChampions,
+        totalDamageTaken: p.totalDamageTaken,
+        damagePerMinute: perMinute(p.totalDamageDealtToChampions, context.durationMinutes),
+        wardsKilled: p.wardsKilled,
+        wardsPlaced: p.wardsPlaced,
+        visionScore: p.visionScore,
+        doubleKills: p.doubleKills,
+        tripleKills: p.tripleKills,
+        quadraKills: p.quadraKills,
+        pentaKills: p.pentaKills,
+        summoner1Id: p.summoner1Id,
+        summoner2Id: p.summoner2Id,
+        summoner1Casts: p.summoner1Casts,
+        summoner2Casts: p.summoner2Casts,
+        primaryStyle: primaryStyle?.style ?? null,
+        primaryPerk1: primaryStyle?.selections[0]?.perk ?? null,
+        primaryPerk2: primaryStyle?.selections[1]?.perk ?? null,
+        primaryPerk3: primaryStyle?.selections[2]?.perk ?? null,
+        primaryPerk4: primaryStyle?.selections[3]?.perk ?? null,
+        subStyle: subStyle?.style ?? null,
+        subPerk1: subStyle?.selections[0]?.perk ?? null,
+        subPerk2: subStyle?.selections[1]?.perk ?? null,
+        runeDefense: p.perks.statPerks.defense,
+        runeFlex: p.perks.statPerks.flex,
+        runeOffense: p.perks.statPerks.offense,
+        matchListId: context.matchListId,
+        summonerId,
+        gameStartTime: context.gameStartTime,
+        patch: context.patch,
+    }
+}
+
+// What the timeline step would otherwise read back from Postgres. participantIds is only
+// set when every participant row came back from this insert; after an earlier partial
+// write the conflicting rows are not returned and the timeline reads them instead.
+interface SavedMatch {
+    patch: string | null
+    participantIds?: Map<string | null, number>
+}
+
+// Returns null for a remake, which has nothing worth a timeline. The rows and the fetched
+// flag commit together, so a job that dies halfway leaves nothing behind for its retry.
+async function saveMatchInfo(
+    matchListId: number,
+    matchId: string,
+    region: Region,
+    { db, getMatchById }: MatchProcessDeps,
+): Promise<SavedMatch | null> {
     const data = await getMatchById(matchId, region)
 
     if (data.info.gameDuration < MIN_GAME_DURATION) {
         await db.update(matchList).set({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true }).where(eq(matchList.id, matchListId))
-        return false
+        return null
     }
 
-    const durationMinutes = Math.floor(data.info.gameDuration / 60)
-    const gameStartTime = new Date(data.info.gameStartTimestamp)
+    const context: ParticipantContext = {
+        matchListId,
+        durationMinutes: Math.floor(data.info.gameDuration / 60),
+        gameStartTime: new Date(data.info.gameStartTimestamp),
+        patch: toPatch(data.info.gameVersion),
+    }
 
-    for (const team of data.info.teams) {
-        const bans = team.bans.sort((a, b) => a.pickTurn - b.pickTurn).map((b) => b.championId)
+    const puuids = [...new Set(data.info.participants.map((p) => p.puuid))]
+    const tracked = new Set(
+        puuids.length > 0
+            ? (await db.select({ id: summoners.id }).from(summoners).where(inArray(summoners.id, puuids))).map((row) => row.id)
+            : [],
+    )
 
-        await db
-            .insert(teamMatchInfo)
-            .values({
-                teamId: team.teamId,
-                matchListId,
-                win: team.win,
-                baronKills: team.objectives.baron.kills,
-                dragonKills: team.objectives.dragon.kills,
-                towerKills: team.objectives.tower.kills,
-                inhibitorKills: team.objectives.inhibitor.kills,
-                riftHeraldKills: team.objectives.riftHerald.kills,
-                voidMonsterKills: team.objectives.horde?.kills ?? 0,
-                ban1: bans[0] ?? null,
-                ban2: bans[1] ?? null,
-                ban3: bans[2] ?? null,
-                ban4: bans[3] ?? null,
-                ban5: bans[4] ?? null,
+    const teamRows = data.info.teams.map((team) => toTeamRow(team, matchListId))
+    const participantRows = data.info.participants.map((p) => toParticipantRow(p, tracked.has(p.puuid) ? p.puuid : null, context))
+
+    const inserted = await db.transaction(async (tx) => {
+        if (teamRows.length > 0) await tx.insert(teamMatchInfo).values(teamRows).onConflictDoNothing()
+
+        const rows =
+            participantRows.length > 0
+                ? await tx
+                      .insert(matchInfo)
+                      .values(participantRows)
+                      .onConflictDoNothing(PARTICIPANT_CONFLICT)
+                      .returning({ id: matchInfo.id, puuid: matchInfo.puuid })
+                : []
+
+        await tx
+            .update(matchList)
+            .set({
+                gameStartTime: context.gameStartTime,
+                gameDurationMinutes: context.durationMinutes,
+                gameDurationSeconds: data.info.gameDuration % 60,
+                gameVersion: data.info.gameVersion,
+                isFetchedMatchInfo: true,
+                updatedAt: new Date(),
             })
-            .onConflictDoNothing()
+            .where(eq(matchList.id, matchListId))
+
+        return rows
+    })
+
+    const complete = inserted.length === participantRows.length
+    return {
+        patch: context.patch,
+        participantIds: complete ? new Map(inserted.map((row) => [row.puuid, row.id])) : undefined,
     }
+}
 
-    for (const p of data.info.participants) {
-        const [summoner] = await db.select({ id: summoners.id }).from(summoners).where(eq(summoners.id, p.puuid)).limit(1)
+async function loadPatch(matchListId: number, db: Database) {
+    const [match] = await db.select({ gameVersion: matchList.gameVersion }).from(matchList).where(eq(matchList.id, matchListId)).limit(1)
+    return toPatch(match?.gameVersion ?? null)
+}
 
-        const primaryStyle = p.perks.styles.find((s) => s.description === 'primaryStyle')
-        const subStyle = p.perks.styles.find((s) => s.description === 'subStyle')
-
-        await db
-            .insert(matchInfo)
-            .values({
-                gameName: p.riotIdGameName,
-                tagLine: p.riotIdTagline,
-                puuid: p.puuid,
-                champLevel: p.champLevel,
-                championId: p.championId,
-                teamId: p.teamId,
-                teamPosition: p.teamPosition,
-                kills: p.kills,
-                deaths: p.deaths,
-                assists: p.assists,
-                kda: computeKda(p),
-                item0: p.item0,
-                item1: p.item1,
-                item2: p.item2,
-                item3: p.item3,
-                item4: p.item4,
-                item5: p.item5,
-                item6: p.item6,
-                roleBoundItem: p.roleBoundItem ?? null,
-                goldEarned: p.goldEarned,
-                goldPerMinute: durationMinutes > 0 ? Math.round((p.goldEarned / durationMinutes) * 100) / 100 : 0,
-                totalMinionsKilled: p.totalMinionsKilled,
-                totalAllyJungleMinionsKilled: p.totalAllyJungleMinionsKilled,
-                totalEnemyJungleMinionsKilled: p.totalEnemyJungleMinionsKilled,
-                totalDamageDealt: p.totalDamageDealt,
-                totalDamageDealtToChampions: p.totalDamageDealtToChampions,
-                totalDamageTaken: p.totalDamageTaken,
-                damagePerMinute: durationMinutes > 0 ? Math.round((p.totalDamageDealtToChampions / durationMinutes) * 100) / 100 : 0,
-                wardsKilled: p.wardsKilled,
-                wardsPlaced: p.wardsPlaced,
-                visionScore: p.visionScore,
-                doubleKills: p.doubleKills,
-                tripleKills: p.tripleKills,
-                quadraKills: p.quadraKills,
-                pentaKills: p.pentaKills,
-                summoner1Id: p.summoner1Id,
-                summoner2Id: p.summoner2Id,
-                summoner1Casts: p.summoner1Casts,
-                summoner2Casts: p.summoner2Casts,
-                primaryStyle: primaryStyle?.style ?? null,
-                primaryPerk1: primaryStyle?.selections[0]?.perk ?? null,
-                primaryPerk2: primaryStyle?.selections[1]?.perk ?? null,
-                primaryPerk3: primaryStyle?.selections[2]?.perk ?? null,
-                primaryPerk4: primaryStyle?.selections[3]?.perk ?? null,
-                subStyle: subStyle?.style ?? null,
-                subPerk1: subStyle?.selections[0]?.perk ?? null,
-                subPerk2: subStyle?.selections[1]?.perk ?? null,
-                runeDefense: p.perks.statPerks.defense,
-                runeFlex: p.perks.statPerks.flex,
-                runeOffense: p.perks.statPerks.offense,
-                matchListId,
-                summonerId: summoner?.id ?? null,
-                gameStartTime,
-                patch: toPatch(data.info.gameVersion),
-            })
-            .onConflictDoNothing(PARTICIPANT_CONFLICT)
-    }
-
-    await db
-        .update(matchList)
-        .set({
-            gameStartTime,
-            gameDurationMinutes: durationMinutes,
-            gameDurationSeconds: data.info.gameDuration % 60,
-            gameVersion: data.info.gameVersion,
-            isFetchedMatchInfo: true,
-            updatedAt: new Date(),
-        })
-        .where(eq(matchList.id, matchListId))
-
-    return true
+async function loadParticipantIds(matchListId: number, db: Database) {
+    const rows = await db.select({ id: matchInfo.id, puuid: matchInfo.puuid }).from(matchInfo).where(eq(matchInfo.matchListId, matchListId))
+    return new Map(rows.map((row) => [row.puuid, row.id]))
 }
 
 async function saveTimeline(
@@ -158,17 +217,12 @@ async function saveTimeline(
     matchId: string,
     region: Region,
     { db, getMatchTimeline, getTimelineCollection }: MatchProcessDeps,
+    saved: SavedMatch | undefined,
 ) {
     const timeline = await getMatchTimeline(matchId, region)
 
-    const [match] = await db.select({ gameVersion: matchList.gameVersion }).from(matchList).where(eq(matchList.id, matchListId)).limit(1)
-    const matchInfoRows = await db
-        .select({ id: matchInfo.id, puuid: matchInfo.puuid })
-        .from(matchInfo)
-        .where(eq(matchInfo.matchListId, matchListId))
-
-    const matchInfoIdByPuuid = new Map(matchInfoRows.map((row) => [row.puuid, row.id]))
-    const patch = toPatch(match?.gameVersion ?? null) ?? ''
+    const patch = (saved ? saved.patch : await loadPatch(matchListId, db)) ?? ''
+    const matchInfoIdByPuuid = saved?.participantIds ?? (await loadParticipantIds(matchListId, db))
     const createdAt = new Date()
     const allEvents = timeline.info.frames.flatMap((frame) => frame.events)
 
@@ -234,12 +288,17 @@ export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
     if (!match || (match.isFetchedMatchInfo && match.isFetchedMatchTimeline)) return
 
     // A job re-queued only for its timeline skips the match call it already paid for.
-    if (!match.isFetchedMatchInfo && !(await saveMatchInfo(matchListId, matchId, region, deps))) return
+    let saved: SavedMatch | undefined
+    if (!match.isFetchedMatchInfo) {
+        const result = await saveMatchInfo(matchListId, matchId, region, deps)
+        if (!result) return
+        saved = result
+    }
 
     // The job still succeeds with the info saved; match-collection re-queues matches
     // whose timeline is missing.
     try {
-        await saveTimeline(matchListId, matchId, region, deps)
+        await saveTimeline(matchListId, matchId, region, deps, saved)
     } catch (error) {
         console.error(`[MatchProcess] ${matchId} timeline failed:`, (error as Error).message)
     }

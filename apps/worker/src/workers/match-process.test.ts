@@ -2,7 +2,9 @@ import { describe, expect, test } from 'bun:test'
 import { matchInfo, matchList, summoners, teamMatchInfo } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import type { RiotMatchParticipant, RiotMatchResponse, RiotMatchTeam, RiotMatchTimeline } from '@prosbase/types'
-import { processMatch } from './match-process.ts'
+import { PgDialect } from 'drizzle-orm/pg-core'
+import type { SQL } from 'drizzle-orm'
+import { PARTICIPANT_CONFLICT, processMatch } from './match-process.ts'
 import type { MatchProcessDeps } from './match-process.ts'
 
 const MATCH_LIST_ID = 7
@@ -11,63 +13,138 @@ const job = { data: { matchListId: MATCH_LIST_ID, matchId: MATCH_ID } }
 
 type Row = Record<string, any>
 
-// Stands in for Postgres with the two unique keys the handler leans on: an insert that
-// repeats a key fails unless it was written with ON CONFLICT DO NOTHING.
-function fakeDb(match: Row | null = { isFetchedMatchInfo: false, isFetchedMatchTimeline: false, gameVersion: null }) {
-    const state = { match, participants: [] as Row[], teams: [] as Row[], failNextMatchUpdate: false }
+const dialect = new PgDialect()
+const TABLE_NAMES = new Map<unknown, string>([
+    [matchList, 'match_list'],
+    [matchInfo, 'match_info'],
+    [teamMatchInfo, 'team_match_info'],
+    [summoners, 'summoners'],
+])
 
-    const uniqueKeys = new Map<unknown, { rows: Row[]; key: (row: Row) => string }>([
-        [matchInfo, { rows: state.participants, key: (row) => `${row.matchListId}:${row.puuid}` }],
+// Stands in for Postgres with the two unique keys the handler leans on: an insert that
+// repeats a key fails unless it was written with ON CONFLICT DO NOTHING. Bots share the
+// puuid 'BOT' and fall outside the partial participant index, as in the real schema.
+// Every statement sent is logged so the tests can pin how many round trips a match costs.
+function fakeDb(match: Row | null = { isFetchedMatchInfo: false, isFetchedMatchTimeline: false, gameVersion: null }) {
+    const state = {
+        match,
+        participants: [] as Row[],
+        teams: [] as Row[],
+        summoners: [] as string[],
+        statements: [] as string[],
+        participantConflict: undefined as unknown,
+        failNextMatchUpdate: false,
+    }
+
+    const uniqueKeys = new Map<unknown, { rows: Row[]; key: (row: Row) => string | null }>([
+        [matchInfo, { rows: state.participants, key: (row) => (row.puuid === 'BOT' ? null : `${row.matchListId}:${row.puuid}`) }],
         [teamMatchInfo, { rows: state.teams, key: (row) => `${row.matchListId}:${row.teamId}` }],
     ])
+
+    function statement<T>(label: string, run: () => T) {
+        let result: Promise<T> | undefined
+        const execute = () => {
+            if (!result) {
+                state.statements.push(label)
+                result = new Promise<T>((resolve) => resolve(run()))
+            }
+            return result
+        }
+        return { then: (resolve: (value: T) => unknown, reject: (error: Error) => unknown) => execute().then(resolve, reject) }
+    }
 
     const db = {
         select: () => ({
             from: (table: unknown) => {
-                const rows =
-                    table === matchList
-                        ? state.match
-                            ? [state.match]
-                            : []
-                        : table === matchInfo
-                          ? state.participants.map((row, index) => ({ id: index + 1, puuid: row.puuid }))
-                          : []
-                if (table !== matchList && table !== matchInfo && table !== summoners) throw new Error('unexpected select')
-                const result = Promise.resolve(rows)
-                const where = () => Object.assign(Promise.resolve(rows), { limit: () => result })
-                return { where }
+                if (!TABLE_NAMES.has(table) || table === teamMatchInfo) throw new Error('unexpected select')
+                const rowsFor = (condition: unknown) => {
+                    if (table === matchList) return state.match ? [state.match] : []
+                    if (table === matchInfo) return state.participants.map((row) => ({ id: row.id, puuid: row.puuid }))
+                    const params = dialect.sqlToQuery(condition as SQL).params
+                    return state.summoners.filter((id) => params.includes(id)).map((id) => ({ id }))
+                }
+                const label = `select ${TABLE_NAMES.get(table)}`
+                return {
+                    where: (condition: unknown) =>
+                        Object.assign(
+                            statement(label, () => rowsFor(condition)),
+                            { limit: () => statement(label, () => rowsFor(condition)) },
+                        ),
+                }
             },
         }),
         insert: (table: unknown) => ({
-            values: (row: Row) => {
+            values: (input: Row | Row[]) => {
                 const target = uniqueKeys.get(table)
                 if (!target) throw new Error('unexpected insert')
-                const exists = () => target.rows.some((stored) => target.key(stored) === target.key(row))
+                const rows = Array.isArray(input) ? input : [input]
+                const label = `insert ${TABLE_NAMES.get(table)} x${rows.length}`
 
-                return {
-                    onConflictDoNothing: async () => {
-                        if (!exists()) target.rows.push(row)
-                    },
-                    then: (resolve: () => void, reject: (error: Error) => void) => {
-                        if (exists()) return reject(new Error('duplicate key value violates unique constraint'))
-                        target.rows.push(row)
-                        resolve()
-                    },
+                const write = (skipConflicts: boolean) => {
+                    const written: Row[] = []
+                    for (const row of rows) {
+                        const key = target.key(row)
+                        if (key !== null && target.rows.some((stored) => target.key(stored) === key)) {
+                            if (skipConflicts) continue
+                            throw new Error('duplicate key value violates unique constraint')
+                        }
+                        const stored = { ...row, id: target.rows.length + 1 }
+                        target.rows.push(stored)
+                        written.push(stored)
+                    }
+                    return written
                 }
+
+                const plainInsert = statement(label, () => {
+                    write(false)
+                })
+                return Object.assign(plainInsert, {
+                    onConflictDoNothing: (config?: unknown) => {
+                        if (table === matchInfo) state.participantConflict = config
+                        return Object.assign(
+                            statement(label, () => {
+                                write(true)
+                            }),
+                            {
+                                returning: () =>
+                                    statement(`${label} returning`, () => write(true).map((row) => ({ id: row.id, puuid: row.puuid }))),
+                            },
+                        )
+                    },
+                })
             },
         }),
         update: (table: unknown) => ({
             set: (values: Row) => ({
-                where: async () => {
-                    if (table !== matchList) throw new Error('unexpected update')
-                    if (state.failNextMatchUpdate) {
-                        state.failNextMatchUpdate = false
-                        throw new Error('connection terminated')
-                    }
-                    Object.assign(state.match!, values)
-                },
+                where: () =>
+                    statement(`update ${TABLE_NAMES.get(table)}`, () => {
+                        if (table !== matchList) throw new Error('unexpected update')
+                        if (state.failNextMatchUpdate) {
+                            state.failNextMatchUpdate = false
+                            throw new Error('connection terminated')
+                        }
+                        Object.assign(state.match!, values)
+                    }),
             }),
         }),
+        transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
+            const snapshot = { participants: [...state.participants], teams: [...state.teams], match: state.match && { ...state.match } }
+            state.statements.push('begin')
+            try {
+                const result = await work(db)
+                state.statements.push('commit')
+                return result
+            } catch (error) {
+                state.statements.push('rollback')
+                state.participants.splice(0, state.participants.length, ...snapshot.participants)
+                state.teams.splice(0, state.teams.length, ...snapshot.teams)
+                if (state.match && snapshot.match) {
+                    for (const key of Object.keys(state.match)) delete state.match[key]
+                    Object.assign(state.match, snapshot.match)
+                }
+                throw error
+            }
+        },
     }
 
     return { db: db as unknown as Database, state }
@@ -227,6 +304,78 @@ describe('processMatch', () => {
         expect(state.teams[0]).toMatchObject({ ban1: 10, ban2: 11, ban3: null })
     })
 
+    // P-03: this used to be a lookup and an autocommitted insert per participant, about 27
+    // statements and as many commits per match.
+    test('a match costs one summoner lookup and one transaction of multi-row writes', async () => {
+        const { deps, state } = setup()
+
+        await processMatch(job, deps)
+
+        expect(state.statements).toEqual([
+            'select match_list',
+            'select summoners',
+            'begin',
+            'insert team_match_info x2',
+            'insert match_info x10 returning',
+            'update match_list',
+            'commit',
+            'update match_list',
+        ])
+    })
+
+    test('links only the participants that are tracked summoners, through the partial-index conflict target', async () => {
+        const { deps, state } = setup()
+        state.summoners = ['puuid-3', 'puuid-7', 'someone-else']
+
+        await processMatch(job, deps)
+
+        const linked = Object.fromEntries(state.participants.map((row) => [row.puuid, row.summonerId]))
+        expect(linked).toEqual({
+            'puuid-0': null,
+            'puuid-1': null,
+            'puuid-2': null,
+            'puuid-3': 'puuid-3',
+            'puuid-4': null,
+            'puuid-5': null,
+            'puuid-6': null,
+            'puuid-7': 'puuid-7',
+            'puuid-8': null,
+            'puuid-9': null,
+        })
+        expect(state.participantConflict).toBe(PARTICIPANT_CONFLICT)
+    })
+
+    test('stores every bot participant even though they share the puuid BOT', async () => {
+        const { deps, state } = setup()
+        state.summoners = ['BOT']
+        deps.getMatchById = async () => {
+            const response = matchResponse()
+            response.info.participants[8]!.puuid = 'BOT'
+            response.info.participants[9]!.puuid = 'BOT'
+            return response
+        }
+
+        await processMatch(job, deps)
+
+        expect(state.participants).toHaveLength(10)
+        expect(state.participants.filter((row) => row.puuid === 'BOT')).toHaveLength(2)
+    })
+
+    test('rows left by an earlier partial write are kept, not duplicated, and still get their timeline', async () => {
+        const { deps, state, timelineWrites } = setup()
+        for (let index = 0; index < 4; index++)
+            state.participants.push({ id: index + 1, matchListId: MATCH_LIST_ID, puuid: `puuid-${index}` })
+
+        await processMatch(job, deps)
+
+        expect(state.participants).toHaveLength(10)
+        expect(new Set(state.participants.map((row) => row.puuid)).size).toBe(10)
+        const idByPuuid = new Map(state.participants.map((row) => [row.puuid, row.id]))
+        expect(timelineWrites.map((write) => write.updateOne.filter.match_info_id)).toEqual(
+            timelineResponse.info.participants.map((p) => idByPuuid.get(p.puuid)),
+        )
+    })
+
     // Regression (3c88b03): a job that died after inserting participants used to leave
     // rows behind that its retry then duplicated or tripped over.
     test('a retry after the job died before the fetched flag leaves one row per participant', async () => {
@@ -234,7 +383,8 @@ describe('processMatch', () => {
         state.failNextMatchUpdate = true
 
         await expect(processMatch(job, deps)).rejects.toThrow('connection terminated')
-        expect(state.participants).toHaveLength(10)
+        expect(state.participants).toHaveLength(0)
+        expect(state.teams).toHaveLength(0)
         expect(state.match!.isFetchedMatchInfo).toBe(false)
 
         await processMatch(job, deps)

@@ -305,7 +305,7 @@ adminRoute.get('/export/players', adminAuth, async (c) => {
             { header: 'Roster name', key: 'rosterName', width: 20 },
             { header: 'Real name', key: 'realName', width: 24 },
             { header: 'Slug', key: 'slug', width: 20 },
-            { header: 'Source', key: 'source', width: 10 },
+            { header: 'Source', key: 'source', width: 46 },
             { header: 'Role', key: 'role', width: 10 },
             { header: 'Team', key: 'team', width: 24 },
             { header: 'Countries', key: 'countries', width: 12 },

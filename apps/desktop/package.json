@@ -16,16 +16,16 @@
         "@tauri-apps/api": "~2.12.4",
         "@tauri-apps/plugin-process": "~2.4.0",
         "@tauri-apps/plugin-updater": "~2.14.1",
+        "@twurple/auth": "^8.2.0",
+        "@twurple/chat": "^8.2.0",
         "react": "^19.2.4",
-        "react-dom": "^19.2.4",
-        "tmi.js": "^1.8.5"
+        "react-dom": "^19.2.4"
     },
     "devDependencies": {
         "@tailwindcss/vite": "^4.3.5",
         "@tauri-apps/cli": "~2.12.4",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
-        "@types/tmi.js": "^1.8.6",
         "@vitejs/plugin-react": "^6.0.1",
         "tailwindcss": "^4.2.2",
         "typescript": "^5.9.3",
