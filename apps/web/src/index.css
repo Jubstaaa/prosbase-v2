@@ -12,6 +12,7 @@
 @import 'tw-animate-css';
 
 @import '@heroui/styles/base' layer(base);
+@import '@heroui/styles/base/scrollbar.css' layer(base);
 
 /* close-button: rendered by Drawer.CloseTrigger. */
 @import '@heroui/styles/components/close-button.css' layer(components);
