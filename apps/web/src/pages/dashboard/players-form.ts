@@ -36,7 +36,7 @@ export function createEmptyFormState(): PlayerFormState {
 
 export function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
     return {
-        rosterName: player.rosterName,
+        rosterName: player.rosterName ?? '',
         realName: player.realName ?? '',
         role: player.role ?? '',
         birthdate: player.birthdate ?? '',

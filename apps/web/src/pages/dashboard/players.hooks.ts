@@ -131,7 +131,7 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
 
     const deletePlayer = useCallback(
         async (player: ManualPlayer) => {
-            const ok = window.confirm(`Delete manual player "${player.rosterName}"?`)
+            const ok = window.confirm(`Delete manual player "${player.rosterName ?? player.slug}"?`)
             if (!ok) return
 
             setActionError('')
