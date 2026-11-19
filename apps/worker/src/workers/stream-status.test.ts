@@ -1,0 +1,189 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import type { Mock } from 'bun:test'
+import { playerNationalities, playerSocialLinks, players } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
+import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { processStreamStatus } from './stream-status.ts'
+import type { StreamStatusDeps } from './stream-status.ts'
+
+type Player = { id: number; rosterName: string; slug: string; photo: string | null; role: string | null }
+
+function fakeDb({
+    links,
+    playerRows = [],
+    nationalities = [],
+}: {
+    links: { playerId: number; link: string }[]
+    playerRows?: Player[]
+    nationalities?: { playerId: number; code: string }[]
+}) {
+    const rows = new Map<unknown, unknown[]>([
+        [playerSocialLinks, links],
+        [players, playerRows],
+        [playerNationalities, nationalities],
+    ])
+    const db = {
+        select: () => ({
+            from: (table: unknown) => {
+                if (!rows.has(table)) throw new Error('unexpected select')
+                return { where: async () => rows.get(table) }
+            },
+        }),
+    }
+    return db as unknown as Database
+}
+
+function memoryRedis(initial: Record<string, string> = {}) {
+    const entries = new Map(Object.entries(initial))
+    const ttls = new Map<string, number>()
+    return {
+        entries,
+        ttls,
+        set: async (key: string, value: string, mode: string, ttl: number) => {
+            if (mode !== 'EX') throw new Error('unexpected set mode')
+            entries.set(key, value)
+            ttls.set(key, ttl)
+            return 'OK' as const
+        },
+    }
+}
+
+// Answers like Helix: only the logins that are live come back, with Twitch's own casing.
+function twitch(live: Record<string, number>, { failBatch }: { failBatch?: number } = {}) {
+    const requested: string[][] = []
+    const fetch = async (url: string) => {
+        const logins = new URL(url).searchParams.getAll('user_login')
+        requested.push(logins)
+        if (failBatch === requested.length) return new Response('token expired', { status: 401 })
+        const data = logins
+            .filter((login) => login in live)
+            .map((login) => ({ user_login: login.toUpperCase(), viewer_count: live[login] }))
+        return Response.json({ data })
+    }
+    return { fetch, requested }
+}
+
+const KEY = SHARED_REDIS_KEYS.liveStreams
+const player = (id: number, rosterName: string): Player => ({ id, rosterName, slug: rosterName.toLowerCase(), photo: null, role: 'MID' })
+const credentials = { twitchClientId: 'client', twitchOauthToken: 'token' }
+
+const stored = (redis: ReturnType<typeof memoryRedis>) => JSON.parse(redis.entries.get(KEY)!)
+
+let silenced: Mock<(...args: unknown[]) => void>[] = []
+beforeEach(() => {
+    silenced = [spyOn(console, 'log'), spyOn(console, 'warn'), spyOn(console, 'error')].map((spy) => spy.mockImplementation(() => {}))
+})
+afterEach(() => silenced.forEach((spy) => spy.mockRestore()))
+
+async function run(redis: ReturnType<typeof memoryRedis>, deps: Partial<StreamStatusDeps>) {
+    await processStreamStatus(redis, { ...credentials, ...deps })
+}
+
+describe('processStreamStatus', () => {
+    test('caches the players live right now, most watched first, with their profile', async () => {
+        const redis = memoryRedis()
+        const db = fakeDb({
+            links: [
+                { playerId: 1, link: 'https://www.twitch.tv/Faker' },
+                { playerId: 2, link: 'https://twitch.tv/caps/' },
+                { playerId: 3, link: 'https://www.twitch.tv/offline_one' },
+            ],
+            playerRows: [player(1, 'Faker'), player(2, 'Caps'), player(3, 'Sleepy')],
+            nationalities: [
+                { playerId: 1, code: 'KR' },
+                { playerId: 2, code: 'DK' },
+            ],
+        })
+
+        await run(redis, { db, fetch: twitch({ faker: 1200, caps: 30_000 }).fetch })
+
+        expect(stored(redis)).toEqual([
+            {
+                username: 'caps',
+                viewerCount: 30_000,
+                player: { rosterName: 'Caps', slug: 'caps', photo: null, role: 'MID', nationalities: [{ code: 'DK' }] },
+            },
+            {
+                username: 'faker',
+                viewerCount: 1200,
+                player: { rosterName: 'Faker', slug: 'faker', photo: null, role: 'MID', nationalities: [{ code: 'KR' }] },
+            },
+        ])
+        expect(redis.ttls.get(KEY)).toBe(300)
+    })
+
+    test('leaves out a live channel whose player no longer exists', async () => {
+        const redis = memoryRedis()
+        const db = fakeDb({ links: [{ playerId: 9, link: 'https://www.twitch.tv/ghost' }], playerRows: [] })
+
+        await run(redis, { db, fetch: twitch({ ghost: 50 }).fetch })
+
+        expect(stored(redis)).toEqual([])
+    })
+
+    test('asks Twitch at most 100 channels at a time', async () => {
+        const redis = memoryRedis()
+        const links = Array.from({ length: 250 }, (_, i) => ({ playerId: i, link: `https://www.twitch.tv/streamer_${i}` }))
+        const { fetch, requested } = twitch({ streamer_0: 1, streamer_249: 2 })
+
+        await run(redis, { db: fakeDb({ links, playerRows: [player(0, 'First'), player(249, 'Last')] }), fetch })
+
+        expect(requested.map((batch) => batch.length)).toEqual([100, 100, 50])
+        expect(stored(redis).map((stream: { username: string }) => stream.username)).toEqual(['streamer_249', 'streamer_0'])
+    })
+
+    test('stores an empty list when nobody has a Twitch link', async () => {
+        const redis = memoryRedis({ [KEY]: '[{"username":"stale"}]' })
+        const { fetch, requested } = twitch({})
+
+        await run(redis, { db: fakeDb({ links: [] }), fetch })
+
+        expect(stored(redis)).toEqual([])
+        expect(requested).toEqual([])
+    })
+
+    test('a Twitch outage keeps the last good list and fails the job', async () => {
+        const redis = memoryRedis({ [KEY]: '[{"username":"faker"}]' })
+        const db = fakeDb({ links: [{ playerId: 1, link: 'https://www.twitch.tv/faker' }], playerRows: [player(1, 'Faker')] })
+
+        await expect(run(redis, { db, fetch: twitch({}, { failBatch: 1 }).fetch })).rejects.toThrow('Twitch batches failed')
+
+        expect(redis.entries.get(KEY)).toBe('[{"username":"faker"}]')
+    })
+
+    test('a network error counts as an outage too', async () => {
+        const redis = memoryRedis({ [KEY]: '[]' })
+        const db = fakeDb({ links: [{ playerId: 1, link: 'https://www.twitch.tv/faker' }] })
+        const fetch = async () => {
+            throw new Error('getaddrinfo ENOTFOUND')
+        }
+
+        await expect(run(redis, { db, fetch })).rejects.toThrow()
+        expect(redis.ttls.size).toBe(0)
+    })
+
+    test('one failed batch still publishes the batches that answered', async () => {
+        const redis = memoryRedis()
+        const links = Array.from({ length: 150 }, (_, i) => ({ playerId: i, link: `https://www.twitch.tv/streamer_${i}` }))
+        const db = fakeDb({ links, playerRows: [player(0, 'First'), player(149, 'Last')] })
+
+        await run(redis, { db, fetch: twitch({ streamer_0: 10, streamer_149: 20 }, { failBatch: 1 }).fetch })
+
+        expect(stored(redis).map((stream: { username: string }) => stream.username)).toEqual(['streamer_149'])
+    })
+
+    test('without Twitch credentials it neither calls Twitch nor touches the cache', async () => {
+        const redis = memoryRedis({ [KEY]: '[{"username":"faker"}]' })
+        const { fetch, requested } = twitch({ faker: 1 })
+
+        await processStreamStatus(redis, {
+            db: fakeDb({ links: [{ playerId: 1, link: 'https://www.twitch.tv/faker' }] }),
+            fetch,
+            twitchClientId: undefined,
+            twitchOauthToken: 'token',
+        })
+
+        expect(requested).toEqual([])
+        expect(redis.entries.get(KEY)).toBe('[{"username":"faker"}]')
+    })
+})

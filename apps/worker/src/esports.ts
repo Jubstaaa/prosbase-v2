@@ -133,7 +133,7 @@ async function pollSchedule() {
     await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
     await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
 
-    await announceLiveMatches(schedule.live)
+    await announceLiveMatches(redis, schedule.live)
     console.log(
         `[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`,
     )

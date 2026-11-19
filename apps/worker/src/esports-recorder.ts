@@ -1,6 +1,12 @@
-import { db, esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
+import { db as defaultDb, esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { desc, gte, inArray } from 'drizzle-orm'
-import { fetchEventDetails, isTrustworthy, loadGameRecord, trainWinModel } from '@prosbase/lolesports'
+import {
+    fetchEventDetails as defaultFetchEventDetails,
+    isTrustworthy,
+    loadGameRecord as defaultLoadGameRecord,
+    trainWinModel,
+} from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/types'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
 
@@ -9,9 +15,22 @@ const TRAINING_WINDOW_MS = 365 * 24 * 60 * 60_000
 const RETRAIN_AFTER_MS = 24 * 60 * 60_000
 const FRAME_BATCH_GAMES = 200
 
+export interface RecorderDeps {
+    db: Database
+    fetchEventDetails: typeof defaultFetchEventDetails
+    loadGameRecord: (gameId: string) => Promise<GameRecord | null>
+}
+
+const defaultDeps: RecorderDeps = {
+    db: defaultDb,
+    fetchEventDetails: defaultFetchEventDetails,
+    loadGameRecord: (gameId) => defaultLoadGameRecord(gameId),
+}
+
 // Records every finished game of a series, or none of them: the inferred winners must
 // reproduce the official series score, which is the only check the feed allows.
-export async function recordSeries(event: EsportsEvent): Promise<number> {
+export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDeps> = {}): Promise<number> {
+    const { db, fetchEventDetails, loadGameRecord } = { ...defaultDeps, ...deps }
     const details = await fetchEventDetails(event.matchId)
     if (details.status !== 'ok') return 0
     const match = details.data.data?.event?.match
@@ -93,17 +112,17 @@ export async function recordSeries(event: EsportsEvent): Promise<number> {
     return records.length
 }
 
-export async function recordRecentSeries(events: EsportsEvent[], gameBudget: number) {
+export async function recordRecentSeries(events: EsportsEvent[], gameBudget: number, deps: Partial<RecorderDeps> = {}) {
     let recorded = 0
     for (const event of events) {
         if (recorded >= gameBudget) break
-        recorded += await recordSeries(event)
+        recorded += await recordSeries(event, deps)
     }
     if (recorded > 0) console.log(`[Esports:Recorder] recorded ${recorded} games`)
     return recorded
 }
 
-export async function retrainWinModel({ force = false } = {}) {
+export async function retrainWinModel({ force = false, db = defaultDb }: { force?: boolean; db?: Database } = {}) {
     const [latest] = await db
         .select({ trainedAt: esportsWinModels.trainedAt })
         .from(esportsWinModels)

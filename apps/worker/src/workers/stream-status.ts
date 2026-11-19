@@ -1,29 +1,43 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/db'
+import { db as defaultDb, players, playerSocialLinks, playerNationalities } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
-import type { Redis } from 'ioredis'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 
-const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID
-const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN
 const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
 const REDIS_TTL = 300
 
-const TWITCH_HEADERS = {
-    'Client-ID': TWITCH_CLIENT_ID ?? '',
-    Authorization: `Bearer ${TWITCH_OAUTH_TOKEN}`,
+export interface StreamCache {
+    set(key: string, value: string, mode: 'EX', seconds: number): Promise<unknown>
 }
 
-async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
+export interface StreamStatusDeps {
+    db: Database
+    fetch: (url: string, init: RequestInit) => Promise<Response>
+    twitchClientId: string | undefined
+    twitchOauthToken: string | undefined
+}
+
+const defaultDeps: StreamStatusDeps = {
+    db: defaultDb,
+    fetch: (url, init) => fetch(url, init),
+    twitchClientId: process.env.TWITCH_CLIENT_ID,
+    twitchOauthToken: process.env.TWITCH_OAUTH_TOKEN,
+}
+
+async function getTwitchStreams(
+    usernames: string[],
+    { fetch, twitchClientId, twitchOauthToken }: StreamStatusDeps,
+): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
     if (usernames.length === 0) return new Map()
 
     const params = new URLSearchParams(usernames.map((username) => ['user_login', username]))
 
     try {
         const response = await fetch(`https://api.twitch.tv/helix/streams?${params}`, {
-            headers: TWITCH_HEADERS,
+            headers: { 'Client-ID': twitchClientId ?? '', Authorization: `Bearer ${twitchOauthToken}` },
             signal: AbortSignal.timeout(TWITCH_TIMEOUT_MS),
         })
 
@@ -50,8 +64,10 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     }
 }
 
-async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
-    if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
+export async function processStreamStatus(dataRedis: StreamCache, overrides: Partial<StreamStatusDeps> = {}) {
+    const deps = { ...defaultDeps, ...overrides }
+    const { db } = deps
+    if (!deps.twitchClientId || !deps.twitchOauthToken) {
         console.warn('[StreamStatus] TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
         return
     }
@@ -91,7 +107,7 @@ async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
 
     for (let i = 0; i < usernames.length; i += BATCH_SIZE) {
         const batch = usernames.slice(i, i + BATCH_SIZE)
-        const liveStreams = await getTwitchStreams(batch)
+        const liveStreams = await getTwitchStreams(batch, deps)
 
         if (liveStreams === null) {
             failedBatches++
@@ -177,6 +193,6 @@ async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
     console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
 }
 
-export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: Pick<Redis, 'set'>) {
+export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: StreamCache) {
     return new Worker('stream-status', () => processStreamStatus(dataRedis), { connection, concurrency: 1 })
 }

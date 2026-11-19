@@ -1,0 +1,350 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import type { Mock } from 'bun:test'
+import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
+import type { FeedResult, GameRecord, RawEventDetailsResponse, RecordedFrame, WinSide } from '@prosbase/lolesports'
+import type { EsportsEvent } from '@prosbase/types'
+import { PgDialect } from 'drizzle-orm/pg-core'
+import type { SQL } from 'drizzle-orm'
+import { recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
+import type { RecorderDeps } from './esports-recorder.ts'
+
+type Row = { [column: string]: unknown; gameId?: string; minute?: number; playedAt?: Date; trainedAt?: Date }
+
+const dialect = new PgDialect()
+const paramsOf = (condition: unknown) => dialect.sqlToQuery(condition as SQL).params
+
+// Stands in for Postgres: one transaction is applied whole or not at all, and the two
+// tables keep their primary keys (game id; game id + minute) with ON CONFLICT DO NOTHING.
+function fakeDb({ games = [], frames = [], models = [] }: { games?: Row[]; frames?: Row[]; models?: Row[] } = {}) {
+    const state = { games, frames, models, insertsBeforeFailure: Infinity }
+
+    const reader = {
+        select: () => ({
+            from: (table: unknown) => {
+                if (table === esportsWinModels) {
+                    const latestFirst = () => [...state.models].sort((a, b) => b.trainedAt!.getTime() - a.trainedAt!.getTime())
+                    return { orderBy: () => ({ limit: async (n: number) => latestFirst().slice(0, n) }) }
+                }
+                if (table === esportsGames) {
+                    return {
+                        where: async (condition: unknown) => {
+                            const { sql, params } = dialect.sqlToQuery(condition as SQL)
+                            if (sql.includes('>=')) return state.games.filter((game) => game.playedAt! >= new Date(params[0] as string))
+                            return state.games.filter((game) => params.includes(game.gameId))
+                        },
+                    }
+                }
+                if (table === esportsGameFrames) {
+                    return {
+                        where: async (condition: unknown) => {
+                            const ids = new Set(paramsOf(condition))
+                            return state.frames.filter((frame) => ids.has(frame.gameId))
+                        },
+                    }
+                }
+                throw new Error('unexpected select')
+            },
+        }),
+    }
+
+    const writer = (target: typeof state) => ({
+        insert: (table: unknown) => ({
+            values: (input: Row | Row[]) => {
+                const rows = Array.isArray(input) ? input : [input]
+                const write = async () => {
+                    if (state.insertsBeforeFailure-- <= 0) throw new Error('connection terminated')
+                    if (table === esportsWinModels)
+                        return void target.models.push(...rows.map((row) => ({ ...row, trainedAt: new Date() })))
+                    const [list, key] =
+                        table === esportsGames
+                            ? [target.games, (row: Row) => row.gameId]
+                            : table === esportsGameFrames
+                              ? [target.frames, (row: Row) => `${row.gameId}:${row.minute}`]
+                              : (() => {
+                                    throw new Error('unexpected insert')
+                                })()
+                    for (const row of rows) if (!list.some((stored) => key(stored) === key(row))) list.push(row)
+                }
+                return {
+                    then: (resolve: () => void, reject: (error: Error) => void) => write().then(resolve, reject),
+                    onConflictDoNothing: write,
+                }
+            },
+        }),
+    })
+
+    const db = {
+        ...reader,
+        ...writer(state),
+        transaction: async (work: (tx: unknown) => Promise<void>) => {
+            const working = { ...state, games: [...state.games], frames: [...state.frames] }
+            await work({ ...reader, ...writer(working) })
+            state.games = working.games
+            state.frames = working.frames
+        },
+    }
+    return { db: db as unknown as Database, state }
+}
+
+const side = (gold: number): WinSide => ({ gold, kills: 0, towers: 0, inhibitors: 0, barons: 0, dragons: [] })
+const frame = (minute: number): RecordedFrame => ({ minute, blue: side(1000 * minute), red: side(900 * minute) })
+
+const record = (blueWins: boolean, frames = [frame(1), frame(2)]): GameRecord => ({
+    startedAt: '2026-11-01T10:00:00Z',
+    durationMin: frames.length,
+    patch: '26.21',
+    blueTeamId: 'T1',
+    redTeamId: 'GEN',
+    blueWon: blueWins,
+    frames,
+})
+
+const event = (matchId = 'series-1'): EsportsEvent => ({
+    matchId,
+    startTime: '2026-11-01T10:00:00Z',
+    state: 'completed',
+    blockName: 'Finals',
+    league: { slug: 'lck', name: 'LCK', image: null },
+    bestOf: 3,
+    teams: [],
+    streams: [],
+})
+
+// A best-of-three T1 won 2-1: the feed's games, and the official score per team.
+function feed(gameIds: string[], score: Record<string, number>, state = 'completed') {
+    return async (): Promise<FeedResult<RawEventDetailsResponse>> => ({
+        status: 'ok',
+        data: {
+            data: {
+                event: {
+                    match: {
+                        teams: Object.entries(score).map(([id, gameWins]) => ({ id, code: id, result: { gameWins } })),
+                        games: gameIds.map((id) => ({ id, state })),
+                    },
+                },
+            },
+        },
+    })
+}
+
+function records(byGame: Record<string, GameRecord | null>) {
+    const loaded: string[] = []
+    const loadGameRecord = async (gameId: string) => {
+        loaded.push(gameId)
+        return byGame[gameId] ?? null
+    }
+    return { loadGameRecord, loaded }
+}
+
+const series = { g1: record(true), g2: record(false), g3: record(true) }
+const won2to1 = { T1: 2, GEN: 1 }
+
+let silenced: Mock<(...args: unknown[]) => void>[] = []
+beforeEach(() => {
+    silenced = [spyOn(console, 'log'), spyOn(console, 'warn')].map((spy) => spy.mockImplementation(() => {}))
+})
+afterEach(() => silenced.forEach((spy) => spy.mockRestore()))
+
+describe('recordSeries', () => {
+    test('stores every game of a series whose winners reproduce the official score', async () => {
+        const { db, state } = fakeDb()
+
+        const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), ...records(series) })
+
+        expect(recorded).toBe(3)
+        expect(state.games).toEqual([
+            expect.objectContaining({
+                gameId: 'g1',
+                matchId: 'series-1',
+                leagueSlug: 'lck',
+                blueTeamCode: 'T1',
+                redTeamCode: 'GEN',
+                blueWon: true,
+            }),
+            expect.objectContaining({ gameId: 'g2', blueWon: false }),
+            expect.objectContaining({ gameId: 'g3', blueWon: true }),
+        ])
+        expect(state.games[0]!.playedAt).toEqual(new Date('2026-11-01T10:00:00Z'))
+        expect(state.frames.filter((row) => row.gameId === 'g1')).toEqual([
+            expect.objectContaining({ minute: 1, blueGold: 1000, redGold: 900 }),
+            expect.objectContaining({ minute: 2, blueGold: 2000, redGold: 1800 }),
+        ])
+    })
+
+    test('stores nothing when the inferred winners contradict the score', async () => {
+        const { db, state } = fakeDb()
+
+        const recorded = await recordSeries(event(), {
+            db,
+            fetchEventDetails: feed(['g1', 'g2', 'g3'], { T1: 1, GEN: 2 }),
+            ...records(series),
+        })
+
+        expect(recorded).toBe(0)
+        expect(state.games).toEqual([])
+        expect(state.frames).toEqual([])
+    })
+
+    test('stores nothing when one game of the series cannot be loaded', async () => {
+        const { db, state } = fakeDb()
+
+        const recorded = await recordSeries(event(), {
+            db,
+            fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1),
+            ...records({ ...series, g2: null }),
+        })
+
+        expect(recorded).toBe(0)
+        expect(state.games).toEqual([])
+    })
+
+    test('ignores games that are not finished', async () => {
+        const { db } = fakeDb()
+        const { loadGameRecord, loaded } = records(series)
+
+        const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1'], won2to1, 'inProgress'), loadGameRecord })
+
+        expect(recorded).toBe(0)
+        expect(loaded).toEqual([])
+    })
+
+    test('a series already stored is not loaded again', async () => {
+        const { db } = fakeDb({ games: [{ gameId: 'g1' }, { gameId: 'g2' }, { gameId: 'g3' }] })
+        const { loadGameRecord, loaded } = records(series)
+
+        const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), loadGameRecord })
+
+        expect(recorded).toBe(0)
+        expect(loaded).toEqual([])
+    })
+
+    test('a partly stored series is completed without duplicating what was there', async () => {
+        const { db, state } = fakeDb({ games: [{ gameId: 'g1', blueWon: true }], frames: [{ gameId: 'g1', minute: 1, blueGold: 1000 }] })
+
+        await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), ...records(series) })
+
+        expect(state.games.map((game) => game.gameId)).toEqual(['g1', 'g2', 'g3'])
+        expect(state.frames.filter((row) => row.gameId === 'g1').map((row) => row.minute)).toEqual([1, 2])
+    })
+
+    test('a failed write leaves none of the series behind', async () => {
+        const { db, state } = fakeDb()
+        // The third statement is the second game: the first game and its frames are already written.
+        state.insertsBeforeFailure = 2
+
+        await expect(
+            recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), ...records(series) }),
+        ).rejects.toThrow('connection terminated')
+        expect(state.games).toEqual([])
+        expect(state.frames).toEqual([])
+    })
+
+    test('a feed that does not answer records nothing', async () => {
+        const { db, state } = fakeDb()
+
+        const recorded = await recordSeries(event(), {
+            db,
+            fetchEventDetails: async () => ({ status: 'error', reason: 'HTTP 503' }),
+            ...records(series),
+        })
+
+        expect(recorded).toBe(0)
+        expect(state.games).toEqual([])
+    })
+})
+
+describe('recordRecentSeries', () => {
+    test('stops starting new series once the game budget is spent', async () => {
+        const { db, state } = fakeDb()
+        const fetched: string[] = []
+        const deps: Partial<RecorderDeps> = {
+            db,
+            fetchEventDetails: async (matchId) => {
+                fetched.push(matchId)
+                return feed([`${matchId}-a`, `${matchId}-b`], { T1: 2, GEN: 0 })()
+            },
+            loadGameRecord: async () => record(true),
+        }
+
+        const recorded = await recordRecentSeries([event('s1'), event('s2'), event('s3')], 3, deps)
+
+        expect(fetched).toEqual(['s1', 's2'])
+        expect(recorded).toBe(4)
+        expect(state.games).toHaveLength(4)
+    })
+})
+
+describe('retrainWinModel', () => {
+    // Games where the gold lead and the baron both move the odds, so the full model beats the
+    // gold-only baseline and comes out calibrated: a model the publisher must accept.
+    function learnableGames(count: number) {
+        let seed = 1
+        const random = () => (seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31
+        const games: Row[] = []
+        const frames: Row[] = []
+        for (let g = 0; g < count; g++) {
+            const lead = (random() - 0.5) * 8000
+            const baron = random() < 0.5 ? 1 : 0
+            const blueWon = random() < 1 / (1 + Math.exp(-(lead / 2000 + (baron ? 1.5 : -1.5))))
+            games.push({ gameId: `g${g}`, blueWon, playedAt: new Date() })
+            for (const minute of [10, 20, 30]) {
+                const late = minute >= 20
+                frames.push({
+                    gameId: `g${g}`,
+                    minute,
+                    ...{ blueGold: 20_000 + minute * 1500 + lead * (minute / 30), redGold: 20_000 + minute * 1500 },
+                    ...{ blueKills: 0, redKills: 0, blueTowers: 0, redTowers: 0, blueInhibitors: 0, redInhibitors: 0 },
+                    ...{ blueBarons: late ? baron : 0, redBarons: late ? 1 - baron : 0, blueDragons: [], redDragons: [] },
+                })
+            }
+        }
+        return { games, frames }
+    }
+
+    test('publishes a model trained on the recorded games', async () => {
+        const { db, state } = fakeDb(learnableGames(300))
+
+        await retrainWinModel({ db })
+
+        expect(state.models).toEqual([expect.objectContaining({ games: 300, weights: expect.any(Object) })])
+    })
+
+    test('keeps the current model when it is less than a day old', async () => {
+        const { db, state } = fakeDb({ ...learnableGames(300), models: [{ trainedAt: new Date(Date.now() - 60 * 60_000) }] })
+
+        await retrainWinModel({ db })
+
+        expect(state.models).toHaveLength(1)
+    })
+
+    test('retrains a fresh model anyway when forced', async () => {
+        const { db, state } = fakeDb({ ...learnableGames(300), models: [{ trainedAt: new Date(Date.now() - 60 * 60_000) }] })
+
+        await retrainWinModel({ db, force: true })
+
+        expect(state.models).toHaveLength(2)
+    })
+
+    test('does not publish a model trained on too few games', async () => {
+        const { db, state } = fakeDb(learnableGames(40))
+
+        await retrainWinModel({ db })
+
+        expect(state.models).toEqual([])
+    })
+
+    test('leaves out games older than a year', async () => {
+        const recent = learnableGames(300)
+        const stale = learnableGames(50)
+        const old = new Date(Date.now() - 400 * 24 * 60 * 60_000)
+        const { db, state } = fakeDb({
+            games: [...recent.games, ...stale.games.map((game) => ({ ...game, gameId: `old-${game.gameId}`, playedAt: old }))],
+            frames: [...recent.frames, ...stale.frames.map((row) => ({ ...row, gameId: `old-${row.gameId}` }))],
+        })
+
+        await retrainWinModel({ db })
+
+        expect(state.models).toEqual([expect.objectContaining({ games: 300 })])
+    })
+})
