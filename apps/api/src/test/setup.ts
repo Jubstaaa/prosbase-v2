@@ -13,6 +13,7 @@ process.env.REDIS_URL = 'redis://127.0.0.1:1'
 process.env.CACHE_REDIS_URL = 'redis://127.0.0.1:1'
 delete process.env.PROFILE_DISCORD_WEBHOOK_URL
 delete process.env.ESPORTS_DISCORD_WEBHOOK_URL
+delete process.env.ADMIN_TOTP_SECRET
 
 export function memoryRedis() {
     const entries = new Map<string, string>()
@@ -24,6 +25,12 @@ export function memoryRedis() {
             entries.set(key, value)
             return 'OK'
         },
+        incr: async (key: string) => {
+            const next = Number(entries.get(key) ?? 0) + 1
+            entries.set(key, String(next))
+            return next
+        },
+        expire: async (..._args: unknown[]) => 1,
         unlink: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
         scanStream: ({ match }: { match: string }) =>
             (async function* () {

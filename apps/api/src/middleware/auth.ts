@@ -33,16 +33,34 @@ export function isAdminPassword(candidate: string): boolean {
 // changing the env file and restarting, without a code change. It stays optional so the web
 // panel and the desktop app can learn to send a code before any login requires one.
 function adminAuthenticator(): TOTP | null {
-    const secret = process.env.ADMIN_TOTP_SECRET
-    return secret ? new TOTP({ issuer: 'Prosbase', label: 'admin', secret: Secret.fromBase32(secret) }) : null
+    const value = process.env.ADMIN_TOTP_SECRET
+    if (!value) return null
+
+    // The base32 decoder drops spaces and stray bits, so " " or "A" would quietly become an
+    // empty key that anyone can compute codes for.
+    const secret = Secret.fromBase32(value)
+    if (secret.bytes.length < 16) throw new Error('ADMIN_TOTP_SECRET must decode to at least 16 bytes')
+    return new TOTP({ issuer: 'Prosbase', label: 'admin', secret })
 }
 
 // A malformed secret would fail every login with a 500; failing at startup instead makes
-// the deploy's health check roll the release back.
-adminAuthenticator()
+// the deploy's health check roll the release back. The log line shows a lost env value.
+console.log(`[Admin] Second factor ${adminAuthenticator() ? 'required' : 'off'} for admin login`)
 
 export function isAdminCodeRequired(): boolean {
     return adminAuthenticator() !== null
+}
+
+// Wrong codes only come from someone who already has the password, so a handful is enough
+// to stop guessing: about three codes are valid at any moment, and the 100 shared password
+// failures per window would otherwise give a guesser real odds over a day.
+const WRONG_CODE_LIMIT = 10
+const WRONG_CODE_WINDOW_SECONDS = 15 * 60
+const WRONG_CODES_KEY = 'admin:totp-wrong'
+
+export async function adminCodesLocked(): Promise<boolean> {
+    if (!adminAuthenticator()) return false
+    return Number((await redis.get(WRONG_CODES_KEY)) ?? 0) >= WRONG_CODE_LIMIT
 }
 
 // One period either side covers a phone clock that is slightly off. Each accepted period is
@@ -50,14 +68,16 @@ export function isAdminCodeRequired(): boolean {
 export async function acceptsAdminCode(code: string | undefined): Promise<boolean> {
     const authenticator = adminAuthenticator()
     if (!authenticator) return true
-    if (!code) return false
 
     const now = Date.now()
-    const delta = authenticator.validate({ token: code, timestamp: now, window: 1 })
-    if (delta === null) return false
+    const delta = code ? authenticator.validate({ token: code, timestamp: now, window: 1 }) : null
+    if (delta !== null) {
+        const period = authenticator.counter({ timestamp: now }) + delta
+        if ((await redis.set(`admin:totp-used:${period}`, '1', 'EX', authenticator.period * 3, 'NX')) === 'OK') return true
+    }
 
-    const period = authenticator.counter({ timestamp: now }) + delta
-    return (await redis.set(`admin:totp-used:${period}`, '1', 'EX', authenticator.period * 3, 'NX')) === 'OK'
+    if ((await redis.incr(WRONG_CODES_KEY)) === 1) await redis.expire(WRONG_CODES_KEY, WRONG_CODE_WINDOW_SECONDS)
+    return false
 }
 
 export function createAdminToken(): Promise<string> {

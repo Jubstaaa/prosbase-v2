@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Secret, TOTP } from 'otpauth'
 import { app } from '../index.ts'
-import { createAdminToken } from '../middleware/auth.ts'
+import { createAdminToken, isAdminCodeRequired } from '../middleware/auth.ts'
 import { database, redis } from '../test/setup.ts'
 import { adminRoute, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.ts'
 
@@ -112,6 +112,24 @@ describe('admin auth', () => {
     })
 })
 
+describe('admin second factor secret', () => {
+    afterEach(() => {
+        delete process.env.ADMIN_TOTP_SECRET
+    })
+
+    test('a secret shorter than 16 bytes is refused, since it would be guessable', () => {
+        process.env.ADMIN_TOTP_SECRET = 'A'
+        expect(() => isAdminCodeRequired()).toThrow('at least 16 bytes')
+        process.env.ADMIN_TOTP_SECRET = ' '
+        expect(() => isAdminCodeRequired()).toThrow('at least 16 bytes')
+    })
+
+    test('a 20-byte secret is accepted', () => {
+        process.env.ADMIN_TOTP_SECRET = new Secret({ size: 20 }).base32
+        expect(isAdminCodeRequired()).toBe(true)
+    })
+})
+
 describe('admin second factor', () => {
     const secret = new Secret({ size: 20 })
     const authenticator = new TOTP({ secret })
@@ -166,6 +184,16 @@ describe('admin second factor', () => {
 
         expect((await login('correct horse battery staple', '198.51.100.25', code)).status).toBe(200)
         expect((await login('correct horse battery staple', '198.51.100.26', code)).status).toBe(401)
+    })
+
+    test('after ten wrong codes even the right code is refused for the window, and each is logged', async () => {
+        for (let attempt = 0; attempt < 10; attempt++) {
+            expect((await login('correct horse battery staple', `198.51.101.${attempt}`, '000000')).status).toBe(401)
+        }
+
+        const res = await login('correct horse battery staple', '198.51.101.50', authenticator.generate())
+        expect(res.status).toBe(429)
+        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('right password with a wrong code'))
     })
 
     test('a wrong password does not use up the code', async () => {

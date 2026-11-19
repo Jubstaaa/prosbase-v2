@@ -8,6 +8,7 @@ import {
     ADMIN_COOKIE,
     acceptsAdminCode,
     adminAuth,
+    adminCodesLocked,
     adminTokenFrom,
     createAdminToken,
     isAdminCodeRequired,
@@ -121,11 +122,22 @@ export const failedLoginLimit = sharedFailureLimit(SHARED_FAILED_LOGINS, LOGIN_W
 // and cannot use up the allowance everyone shares.
 adminRoute.post('/login', ipRateLimit(5, LOGIN_WINDOW_MS, TOO_MANY_LOGINS), failedLoginLimit, jsonBody(loginSchema), async (c) => {
     const { password, code } = c.req.valid('json')
+    const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
+
+    // Checked before the password for everyone, so the lock cannot tell a caller whether the
+    // password they sent was right.
+    if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
+
+    if (!isAdminPassword(password)) {
+        console.warn(`[Admin] Failed login from ${address}`)
+        return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
+    }
+
     // The code is only checked, and so only spent, once the password is right. Both failures
     // get the same answer so the response does not confirm a guessed password.
-    if (!isAdminPassword(password) || !(await acceptsAdminCode(code))) {
-        console.warn(`[Admin] Failed login from ${c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'}`)
-        return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
+    if (!(await acceptsAdminCode(code))) {
+        console.error(`[Admin] right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
+        return c.json({ error: 'Invalid password or code' }, 401)
     }
 
     setCookie(c, ADMIN_COOKIE, await createAdminToken(), { ...adminCookieOptions, maxAge: TOKEN_TTL_SECONDS })
