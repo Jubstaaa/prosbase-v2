@@ -7,6 +7,7 @@ import { formatDuration } from '@/lib/utils.ts'
 import type { ApiResult } from '@/lib/api.ts'
 
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
+import { Spinner } from '@heroui/react'
 
 interface LiveGamePanelProps {
     queryKey: readonly unknown[]
@@ -121,7 +122,7 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
-                <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                <Spinner color="current" className="text-brand-500" />
                 <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
             </div>
         )

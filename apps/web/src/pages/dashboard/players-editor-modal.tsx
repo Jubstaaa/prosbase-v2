@@ -1,5 +1,5 @@
 import type { ChangeEvent, RefObject } from 'react'
-import { Button } from '@heroui/react'
+import { Button, Input, Label, TextField } from '@heroui/react'
 import { Upload } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
@@ -79,27 +79,19 @@ export function PlayerEditorModal({
                 }}
             >
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Roster Name</label>
-                        <input
-                            required
-                            className={dashboardInputClass}
-                            value={form.rosterName}
-                            onChange={(e) => setField('rosterName', e.target.value)}
-                        />
-                    </div>
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Real Name</label>
-                        <input
-                            className={dashboardInputClass}
-                            value={form.realName}
-                            onChange={(e) => setField('realName', e.target.value)}
-                        />
-                    </div>
+                    <TextField isRequired value={form.rosterName} onChange={(value) => setField('rosterName', value)} className="gap-2">
+                        <Label className={dashboardLabelClass}>Roster Name</Label>
+                        <Input className={dashboardInputClass} />
+                    </TextField>
+                    <TextField value={form.realName} onChange={(value) => setField('realName', value)} className="gap-2">
+                        <Label className={dashboardLabelClass}>Real Name</Label>
+                        <Input className={dashboardInputClass} />
+                    </TextField>
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Role</label>
                         <AsyncSelect
                             queryKey="dashboard-manual-player-role"
+                            aria-label="Role"
                             placeholder="Select role"
                             value={form.role || null}
                             selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
@@ -115,15 +107,10 @@ export function PlayerEditorModal({
                             }}
                         />
                     </div>
-                    <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Birthdate</label>
-                        <input
-                            type="date"
-                            className={dashboardInputClass}
-                            value={form.birthdate}
-                            onChange={(e) => setField('birthdate', e.target.value)}
-                        />
-                    </div>
+                    <TextField type="date" value={form.birthdate} onChange={(value) => setField('birthdate', value)} className="gap-2">
+                        <Label className={dashboardLabelClass}>Birthdate</Label>
+                        <Input className={dashboardInputClass} />
+                    </TextField>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -131,6 +118,7 @@ export function PlayerEditorModal({
                         <label className={dashboardLabelClass}>Team</label>
                         <AsyncSelect
                             queryKey="dashboard-manual-player-team"
+                            aria-label="Team"
                             placeholder="Search team..."
                             value={form.teamId}
                             selectedOptions={form.teamOption ? [form.teamOption] : []}
@@ -157,25 +145,26 @@ export function PlayerEditorModal({
                             <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
-                                    <button
-                                        type="button"
-                                        onClick={onUploadClick}
-                                        className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
+                                    <Button
+                                        variant="secondary"
+                                        onPress={onUploadClick}
+                                        className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white"
                                     >
                                         <Upload className="h-4 w-4" />
                                         {isUploading ? 'Uploading...' : 'Upload'}
-                                    </button>
+                                    </Button>
                                     {form.photo && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setField('photo', '')}
-                                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                        <Button
+                                            variant="danger-soft"
+                                            onPress={() => setField('photo', '')}
+                                            className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors data-[hovered=true]:bg-red-500/15"
                                         >
                                             Remove
-                                        </button>
+                                        </Button>
                                     )}
                                 </div>
                             </div>
+                            {/* The kit has no file picker; the Upload button above opens this hidden native one. */}
                             <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileChange} />
                         </div>
                     </div>
@@ -185,6 +174,7 @@ export function PlayerEditorModal({
                     <label className={dashboardLabelClass}>Summoners</label>
                     <AsyncSelect
                         queryKey="dashboard-manual-player-summoners"
+                        aria-label="Summoners"
                         placeholder="Search summoners..."
                         value={form.summonerIds}
                         multiple
@@ -217,6 +207,7 @@ export function PlayerEditorModal({
                     <label className={dashboardLabelClass}>Nationalities</label>
                     <AsyncSelect
                         queryKey="dashboard-manual-player-nationalities"
+                        aria-label="Nationalities"
                         placeholder="Select nationalities"
                         value={form.nationalities
                             .split(',')

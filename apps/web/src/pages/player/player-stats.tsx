@@ -5,6 +5,7 @@ import { api, type ApiResult } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { Skeleton } from '@heroui/react'
 
 const COLUMNS = [
     { key: 'g', label: 'G', w: 'w-10' },
@@ -219,7 +220,7 @@ export function PlayerStatsTab() {
         return (
             <div className="flex flex-col gap-4">
                 {Array.from({ length: 2 }).map((_, idx) => (
-                    <div key={idx} className="h-64 rounded-2xl bg-pb-graymid border border-white/5 animate-pulse" />
+                    <Skeleton key={idx} animationType="pulse" className="h-64 rounded-2xl bg-pb-graymid border border-white/5" />
                 ))}
             </div>
         )

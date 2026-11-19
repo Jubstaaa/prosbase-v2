@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
+import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField, Spinner } from '@heroui/react'
 import { api } from '@/lib/api.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { cn, getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
+import { getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
 import { Icon } from '../icons.tsx'
 import type { CommandPaletteItem, CommandPaletteProps, CommandPaletteSection } from './command-palette.types.ts'
 
@@ -19,26 +20,35 @@ const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     summoners: 'Riot IDs',
 }
 
-// Mounted only while open, so every opening starts from an empty query.
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
-    if (!isOpen) return null
-
-    return <CommandPaletteDialog onClose={onClose} />
+    return (
+        <Modal.Backdrop
+            isOpen={isOpen}
+            onOpenChange={(open) => {
+                if (!open) onClose()
+            }}
+            variant="blur"
+            className="bg-black/70 backdrop-blur-sm"
+        >
+            <Modal.Container placement="top" className="px-4 pt-[10vh] sm:w-full sm:px-4 sm:pt-[10vh]">
+                <Modal.Dialog
+                    aria-label="Search Prosbase"
+                    className="max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-pb-graydark p-0 shadow-2xl"
+                >
+                    {/* The dialog's content unmounts on close, so every opening starts from an empty query. */}
+                    <CommandPaletteSearch onClose={onClose} />
+                </Modal.Dialog>
+            </Modal.Container>
+        </Modal.Backdrop>
+    )
 }
 
-function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
+function CommandPaletteSearch({ onClose }: Pick<CommandPaletteProps, 'onClose'>) {
     const navigate = useNavigate()
 
     const [query, setQuery] = useState('')
-    const [activeIndex, setActiveIndex] = useState(0)
-    const listRef = useRef<HTMLDivElement | null>(null)
 
     const [debouncedQuery] = useDebounce(query.trim(), DEBOUNCE_MS)
-    const [highlightedQuery, setHighlightedQuery] = useState(debouncedQuery)
-    if (highlightedQuery !== debouncedQuery) {
-        setHighlightedQuery(debouncedQuery)
-        setActiveIndex(0)
-    }
     const isSearchable = debouncedQuery.length >= MIN_QUERY_LENGTH
 
     const { data: results, isFetching } = useQuery({
@@ -128,125 +138,90 @@ function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
         return built.filter((section) => section.items.length > 0)
     }, [results])
 
-    // Keyboard navigation walks one flat list, so section boundaries don't matter.
-    const flatItems = useMemo(() => sections.flatMap((section) => section.items), [sections])
-
-    const handleSelect = useCallback(
-        (item: CommandPaletteItem) => {
-            void navigate(item.to)
-            onClose()
-        },
-        [navigate, onClose],
+    const itemsById = useMemo(
+        () => new Map(sections.flatMap((section) => section.items).map((item) => [item.id, item] as const)),
+        [sections],
     )
-
-    const handleKeyDown = useCallback(
-        (event: React.KeyboardEvent) => {
-            if (event.key === 'Escape') {
-                event.preventDefault()
-                onClose()
-                return
-            }
-            if (flatItems.length === 0) return
-
-            if (event.key === 'ArrowDown') {
-                event.preventDefault()
-                setActiveIndex((current) => (current + 1) % flatItems.length)
-            } else if (event.key === 'ArrowUp') {
-                event.preventDefault()
-                setActiveIndex((current) => (current - 1 + flatItems.length) % flatItems.length)
-            } else if (event.key === 'Enter') {
-                event.preventDefault()
-                const item = flatItems[activeIndex]
-                if (item) handleSelect(item)
-            }
-        },
-        [flatItems, activeIndex, handleSelect, onClose],
-    )
-
-    useEffect(() => {
-        listRef.current?.querySelector('[data-active="true"]')?.scrollIntoView({ block: 'nearest' })
-    }, [activeIndex])
 
     const showEmpty = isSearchable && !isFetching && sections.length === 0
 
     return (
-        <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[10vh]">
-            <button type="button" aria-label="Close search" className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
-
-            <div
-                role="dialog"
-                aria-modal="true"
+        // React Aria's Autocomplete keeps focus in the field and moves a virtual focus through the list,
+        // which gives arrow keys, Enter and the first-result highlight without our own key handling.
+        <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
+            <SearchField
+                autoFocus
                 aria-label="Search Prosbase"
-                className="relative w-full max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-pb-graydark shadow-2xl"
-                onKeyDown={handleKeyDown}
+                className="border-b border-white/5 px-4"
+                onKeyDown={(event) => {
+                    // The field would otherwise spend the first Escape on clearing itself.
+                    if (event.key === 'Escape') onClose()
+                }}
             >
-                <div className="flex items-center gap-3 border-b border-white/5 px-4">
-                    <span className="text-white/30">
-                        <Icon type="search" className="h-5 w-5" />
-                    </span>
-                    <input
-                        autoFocus
-                        type="text"
+                <SearchField.Group className="h-14 gap-3 overflow-visible rounded-none border-0 bg-transparent shadow-none focus-within:ring-0">
+                    <SearchField.SearchIcon className="size-5 shrink-0 text-white/30" />
+                    <SearchField.Input
                         placeholder="Search players, teams, leagues, champions..."
-                        className="h-14 flex-1 bg-transparent text-sm text-white outline-none placeholder:text-white/30"
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
+                        className="h-full p-0 ps-0 text-sm text-white placeholder:text-white/30"
                     />
-                    {isFetching && <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />}
-                    <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-3xs font-medium text-white/50 sm:block">
+                    {isFetching && <Spinner size="sm" color="current" className="text-brand-500" />}
+                    <Kbd className="hidden h-auto rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-3xs text-white/50 sm:inline-flex">
                         ESC
-                    </kbd>
-                </div>
+                    </Kbd>
+                </SearchField.Group>
+            </SearchField>
 
-                <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2">
-                    {!isSearchable && (
-                        <p className="px-3 py-8 text-center text-xs text-white/50">Type at least {MIN_QUERY_LENGTH} characters to search</p>
+            <div className="max-h-[60vh] overflow-y-auto p-2">
+                {!isSearchable && (
+                    <p className="px-3 py-8 text-center text-xs text-white/50">Type at least {MIN_QUERY_LENGTH} characters to search</p>
+                )}
+
+                <ListBox
+                    aria-label="Search results"
+                    className="p-0"
+                    items={sections}
+                    onAction={(key) => {
+                        const item = itemsById.get(String(key))
+                        if (!item) return
+                        void navigate(item.to)
+                        onClose()
+                    }}
+                    renderEmptyState={() =>
+                        showEmpty ? (
+                            <p className="px-3 py-8 text-center text-xs text-white/50">No results for &ldquo;{debouncedQuery}&rdquo;</p>
+                        ) : null
+                    }
+                >
+                    {(section) => (
+                        <ListBox.Section id={section.group} className="mb-1">
+                            <Header className="px-3 py-2 text-3xs font-black uppercase tracking-[0.2em] text-white/50">
+                                {section.title}
+                            </Header>
+                            <Collection items={section.items}>{(item) => <CommandPaletteOption item={item} />}</Collection>
+                        </ListBox.Section>
                     )}
-
-                    {showEmpty && (
-                        <p className="px-3 py-8 text-center text-xs text-white/50">No results for &ldquo;{debouncedQuery}&rdquo;</p>
-                    )}
-
-                    {sections.map((section) => (
-                        <section key={section.group} className="mb-1">
-                            <h3 className="px-3 py-2 text-3xs font-black uppercase tracking-[0.2em] text-white/50">{section.title}</h3>
-                            {section.items.map((item) => {
-                                const index = flatItems.indexOf(item)
-                                const isActive = index === activeIndex
-
-                                return (
-                                    <button
-                                        key={item.id}
-                                        type="button"
-                                        data-active={isActive}
-                                        className={cn(
-                                            'flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors',
-                                            isActive ? 'bg-brand-500/15' : 'hover:bg-white/5',
-                                        )}
-                                        onClick={() => handleSelect(item)}
-                                        onMouseEnter={() => setActiveIndex(index)}
-                                    >
-                                        {item.image ? (
-                                            <img
-                                                referrerPolicy="no-referrer"
-                                                src={item.image}
-                                                alt=""
-                                                className="h-8 w-8 shrink-0 rounded-lg object-cover object-top"
-                                            />
-                                        ) : (
-                                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/25">
-                                                <Icon type={item.fallbackIcon} className="h-4 w-4" />
-                                            </span>
-                                        )}
-                                        <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{item.label}</span>
-                                        {item.hint && <span className="shrink-0 truncate text-xs text-white/50">{item.hint}</span>}
-                                    </button>
-                                )
-                            })}
-                        </section>
-                    ))}
-                </div>
+                </ListBox>
             </div>
-        </div>
+        </Autocomplete.Filter>
+    )
+}
+
+function CommandPaletteOption({ item }: { item: CommandPaletteItem }) {
+    return (
+        <ListBox.Item
+            id={item.id}
+            textValue={item.label}
+            className="gap-3 rounded-xl px-3 py-2 transition-colors data-[focus-visible=true]:ring-0 data-[focus-visible=true]:ring-offset-0 data-[focused=true]:bg-brand-500/15 data-[hovered=true]:bg-white/5 data-[focused=true]:data-[hovered=true]:bg-brand-500/15"
+        >
+            {item.image ? (
+                <img referrerPolicy="no-referrer" src={item.image} alt="" className="h-8 w-8 shrink-0 rounded-lg object-cover object-top" />
+            ) : (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/25">
+                    <Icon type={item.fallbackIcon} className="h-4 w-4" />
+                </span>
+            )}
+            <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{item.label}</span>
+            {item.hint && <span className="shrink-0 truncate text-xs text-white/50">{item.hint}</span>}
+        </ListBox.Item>
     )
 }

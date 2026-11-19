@@ -21,6 +21,7 @@ import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 import type { ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/types'
+import { Spinner } from '@heroui/react'
 
 type ListingPerks = Pick<ProbuildListRow, 'primaryStyle' | 'primaryPerk1' | 'subStyle'>
 
@@ -279,7 +280,7 @@ function MatchDetail({
     if (isLoading) {
         return (
             <div className="flex justify-center py-6 border-t border-white/5">
-                <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                <Spinner color="current" className="size-5 text-brand-500" />
             </div>
         )
     }
