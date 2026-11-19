@@ -13,8 +13,11 @@ const tauriDir = fileURLToPath(new URL('../apps/desktop/src-tauri/', import.meta
 
 function update(file, edit) {
     const path = tauriDir + file
-    const after = edit(readFileSync(path, 'utf8'))
-    if (!after.includes(`"${version}"`)) throw new Error(`No version found to update in ${path}`)
+    const before = readFileSync(path, 'utf8')
+    const after = edit(before)
+    // Comparing with the original catches an edit that matched nothing, which a search for the new
+    // version string would miss when another entry (e.g. in Cargo.lock) already carries it.
+    if (after === before) throw new Error(`No version found to update in ${path}`)
     writeFileSync(path, after)
     console.log(`Updated ${path} → ${version}`)
 }

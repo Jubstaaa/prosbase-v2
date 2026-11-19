@@ -3,7 +3,8 @@
         "commitMessage": "chore: release desktop v${version}",
         "tag": false,
         "push": false,
-        "tagName": "desktop-v${version}"
+        "tagName": "desktop-v${version}",
+        "requireUpstream": false
     },
     "github": {
         "release": false
