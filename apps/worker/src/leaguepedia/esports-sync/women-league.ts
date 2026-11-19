@@ -2,8 +2,8 @@ import { players } from '@prosbase/db'
 import { and, inArray, isNull } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
-import { cargoText, cargoValue } from '../../cargo.ts'
-import { createLogger } from '../../logger.ts'
+import { cargoText, cargoValue } from '../cargo.ts'
+import { createLogger } from '../../runtime/logger.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 
 const log = createLogger('esports-sync-players')

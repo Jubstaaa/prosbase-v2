@@ -1,8 +1,8 @@
 import { teams } from '@prosbase/db'
 import type { Logger } from '@prosbase/types/logger'
 import { z } from 'zod'
-import { cargoValue } from '../../cargo.ts'
-import { createLogger } from '../../logger.ts'
+import { cargoValue } from '../cargo.ts'
+import { createLogger } from '../../runtime/logger.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 

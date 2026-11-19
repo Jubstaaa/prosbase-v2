@@ -13,7 +13,7 @@ import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('leaderboard-update')
 

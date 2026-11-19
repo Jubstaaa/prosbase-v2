@@ -5,7 +5,7 @@ import type { Database } from '@prosbase/db'
 import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 import type { MatchProcessPayload } from './match-process.ts'
 
 const log = createLogger('match-collection')

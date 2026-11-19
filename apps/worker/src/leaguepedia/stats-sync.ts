@@ -2,9 +2,9 @@ import { db as defaultDb, scoreboardPlayers } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows } from '../cargo.ts'
-import { createLogger } from '../logger.ts'
-import { startGuardedLoop } from '../loop.ts'
+import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows } from './cargo.ts'
+import { createLogger } from '../runtime/logger.ts'
+import { startGuardedLoop } from '../runtime/loop.ts'
 
 const log = createLogger('stats-sync')
 

@@ -11,7 +11,7 @@ import {
 import type { Database } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('season-archive')
 

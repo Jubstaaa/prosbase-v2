@@ -14,7 +14,7 @@ import { chunk } from 'es-toolkit'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('ghost-discovery')
 

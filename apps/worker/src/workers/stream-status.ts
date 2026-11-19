@@ -5,8 +5,8 @@ import type { Database } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { z } from 'zod'
-import { env } from '../env.ts'
-import { createLogger } from '../logger.ts'
+import { env } from '../runtime/env.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('stream-status')
 

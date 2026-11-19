@@ -8,7 +8,7 @@ import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/types'
 import { z } from 'zod'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('match-process')
 

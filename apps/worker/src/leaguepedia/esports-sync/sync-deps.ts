@@ -1,6 +1,6 @@
 import { db } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { cargoExportAll, wikiFetch } from '../../cargo.ts'
+import { cargoExportAll, wikiFetch } from '../cargo.ts'
 
 export interface EsportsSyncDeps {
     db: Database

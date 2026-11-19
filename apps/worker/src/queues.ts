@@ -1,6 +1,6 @@
 import { Queue, type JobsOptions } from 'bullmq'
 import type Redis from 'ioredis'
-import { createLogger } from '../logger.ts'
+import { createLogger } from './runtime/logger.ts'
 
 const log = createLogger('scheduler')
 

@@ -9,7 +9,7 @@ import {
 } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/types'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
-import { createLogger } from './logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 // Named like the loops that run these, so a loop's failures and its own lines share a module.
 const recorderLog = createLogger('esports-recorder')

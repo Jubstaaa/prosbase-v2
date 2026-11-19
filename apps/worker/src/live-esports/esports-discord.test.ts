@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import type { EsportsEvent } from '@prosbase/types'
 import { announceLiveMatches } from './esports-discord.ts'
-import { createLogger } from './logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const WEBHOOK = 'https://discord.test/api/webhooks/1/secret'
 const site = { siteUrl: 'https://prosbase.com' }

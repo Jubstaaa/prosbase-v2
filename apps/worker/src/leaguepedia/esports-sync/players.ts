@@ -2,7 +2,7 @@ import { players, playerSocialLinks, playerNationalities } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
-import { cargoText, cargoValue } from '../../cargo.ts'
+import { cargoText, cargoValue } from '../cargo.ts'
 import { getCountryCode } from './codes.ts'
 import { fromExcluded, insertChunked } from './insert-chunked.ts'
 import { buildPlayerHandleCounts, buildPlayerPhotoMap, PLAYER_IMAGE_FIELDS, playerImageRow, resolvePlayerPhoto } from './player-photos.ts'
@@ -11,7 +11,7 @@ import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey } from './wiki-text.ts'
 import { flagWomenLeaguePlayers } from './women-league.ts'
-import { createLogger } from '../../logger.ts'
+import { createLogger } from '../../runtime/logger.ts'
 
 const log = createLogger('esports-sync-players')
 

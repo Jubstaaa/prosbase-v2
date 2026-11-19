@@ -29,14 +29,14 @@ import {
 import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
 import type { LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { z } from 'zod'
-import { announceLiveMatches } from './esports-discord.ts'
-import { esportsWorkerEnvSchema, parseWorkerEnv } from './env.ts'
-import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
-import { startHeartbeat } from './heartbeat.ts'
-import { createLogger } from './logger.ts'
-import { startGuardedLoop } from './loop.ts'
-import { redis } from './redis.ts'
-import { shutdownOnSignal } from './shutdown.ts'
+import { announceLiveMatches } from './live-esports/esports-discord.ts'
+import { esportsWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
+import { recordRecentSeries, retrainWinModel } from './live-esports/esports-recorder.ts'
+import { startHeartbeat } from './runtime/heartbeat.ts'
+import { createLogger } from './runtime/logger.ts'
+import { startGuardedLoop } from './runtime/loop.ts'
+import { redis } from './runtime/redis.ts'
+import { shutdownOnSignal } from './runtime/shutdown.ts'
 
 // Named like the loops below, so a loop's failures and its own lines share a module.
 const scheduleLog = createLogger('esports-schedule')

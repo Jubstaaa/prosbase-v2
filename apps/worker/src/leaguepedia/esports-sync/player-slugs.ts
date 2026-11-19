@@ -1,7 +1,7 @@
 import { players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
-import type { CargoValue } from '../../cargo.ts'
+import type { CargoValue } from '../cargo.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 
 type SlugSource = Partial<Record<'_pageID' | 'ID' | 'Player' | 'OverviewPage', CargoValue>>

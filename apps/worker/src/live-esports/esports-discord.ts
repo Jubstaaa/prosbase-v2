@@ -1,7 +1,7 @@
 import { postDiscordWebhook } from '@prosbase/types'
 import type { EsportsEvent } from '@prosbase/types'
-import { env } from './env.ts'
-import { createLogger } from './logger.ts'
+import { env } from '../runtime/env.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('esports-discord')
 

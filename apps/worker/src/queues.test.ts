@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { JobsOptions } from 'bullmq'
-import { setupSchedulers } from './index.ts'
+import { setupSchedulers } from './queues.ts'
 
 // Models the part of BullMQ that matters here: an add whose jobId is still stored, in any
 // state, is ignored, and a failed job stays stored unless removeOnFail says otherwise.

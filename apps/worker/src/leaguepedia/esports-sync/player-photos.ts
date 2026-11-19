@@ -1,6 +1,6 @@
 import { slugify } from '@prosbase/types'
 import { z } from 'zod'
-import { cargoValue, type CargoValue } from '../../cargo.ts'
+import { cargoValue, type CargoValue } from '../cargo.ts'
 import { decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } from './wiki-text.ts'
 
 export const PLAYER_IMAGE_FIELDS =

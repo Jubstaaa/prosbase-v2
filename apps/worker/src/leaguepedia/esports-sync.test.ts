@@ -11,7 +11,7 @@ import {
     resolvePlayerPhoto,
     selectWomenLeaguePlayerIds,
 } from './esports-sync.ts'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 describe('buildSocialLink', () => {
     // Regression: Cargo sends fully numeric handles as JSON numbers, which crashed
