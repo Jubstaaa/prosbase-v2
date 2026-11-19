@@ -14,17 +14,12 @@ function fakeUpdate(overrides: Partial<PendingUpdate> = {}) {
 }
 
 function setup(update: PendingUpdate | null, streaming = false) {
-    const state = { streaming }
     const logs: string[] = []
     const relaunch = mock(async () => {})
     const check = mock(async () => update)
-    const updater = new AutoUpdater({
-        check,
-        relaunch,
-        isStreaming: () => state.streaming,
-        log: (message) => logs.push(message),
-    })
-    return { updater, state, logs, relaunch, check }
+    const updater = new AutoUpdater({ check, relaunch, log: (message) => logs.push(message) })
+    if (streaming) updater.streamStarted()
+    return { updater, logs, relaunch, check }
 }
 
 describe('AutoUpdater', () => {
@@ -39,22 +34,43 @@ describe('AutoUpdater', () => {
         expect(relaunch).toHaveBeenCalledTimes(1)
     })
 
-    test('downloads during a stream but waits for it to stop before installing', async () => {
+    test('downloads during a stream but installs only after the operator presses Stop', async () => {
         const update = fakeUpdate()
-        const { updater, state, logs, relaunch } = setup(update, true)
+        const { updater, logs, relaunch } = setup(update, true)
 
         await updater.checkForUpdate()
-        await updater.installWhenIdle()
 
         expect(update.download).toHaveBeenCalledTimes(1)
         expect(update.install).not.toHaveBeenCalled()
-        expect(logs.filter((l) => l.includes('after the stream manager stops'))).toHaveLength(1)
+        expect(logs.filter((l) => l.includes('after you press Stop'))).toHaveLength(1)
 
-        state.streaming = false
-        await updater.installWhenIdle()
+        await updater.runEnded('stopped')
 
         expect(update.install).toHaveBeenCalledTimes(1)
         expect(relaunch).toHaveBeenCalledTimes(1)
+    })
+
+    test.each(['auth-expired', 'connect-failed'] as const)('keeps waiting when the run ends by %s', async (reason) => {
+        const update = fakeUpdate()
+        const { updater, relaunch } = setup(update, true)
+
+        await updater.checkForUpdate()
+        await updater.runEnded(reason)
+        await updater.checkForUpdate()
+
+        expect(update.install).not.toHaveBeenCalled()
+        expect(relaunch).not.toHaveBeenCalled()
+    })
+
+    test('an update found after Stop installs at once', async () => {
+        const update = fakeUpdate()
+        const { updater, check } = setup(null, true)
+        await updater.runEnded('stopped')
+
+        check.mockImplementation(async () => update)
+        await updater.checkForUpdate()
+
+        expect(update.install).toHaveBeenCalledTimes(1)
     })
 
     test('does not check again while a downloaded update waits', async () => {

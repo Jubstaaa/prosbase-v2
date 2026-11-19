@@ -5,10 +5,11 @@ export type PendingUpdate = Pick<Update, 'version' | 'download' | 'install'>
 interface UpdaterDeps {
     check: () => Promise<PendingUpdate | null>
     relaunch: () => Promise<void>
-    // Installing closes the app, so it must wait while a stream is on air.
-    isStreaming: () => boolean
     log: (message: string) => void
 }
+
+// How a stream manager run ended. Only an operator Stop means nobody expects it back up.
+export type RunEnd = 'stopped' | 'auth-expired' | 'connect-failed'
 
 export const UPDATE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 
@@ -16,14 +17,27 @@ function formatMegabytes(bytes: number): string {
     return `${(bytes / 1024 / 1024).toFixed(1)} MB`
 }
 
-// Downloads as soon as an update appears, but installs only between streams.
+// Installing closes the app, so it may only happen before the first Start of the session
+// or after the operator pressed Stop. After a run that ended on its own (expired login,
+// failed Twitch connection) the operator expects to start it again, not a restart.
 export class AutoUpdater {
     private ready: PendingUpdate | null = null
     private checking = false
     private installing = false
+    private installAllowed = true
     private deferralLogged = false
 
     constructor(private readonly deps: UpdaterDeps) {}
+
+    streamStarted(): void {
+        this.installAllowed = false
+    }
+
+    async runEnded(reason: RunEnd): Promise<void> {
+        if (reason !== 'stopped') return
+        this.installAllowed = true
+        await this.installIfAllowed()
+    }
 
     async checkForUpdate(): Promise<void> {
         if (this.ready || this.checking) return
@@ -45,15 +59,15 @@ export class AutoUpdater {
         } finally {
             this.checking = false
         }
-        await this.installWhenIdle()
+        await this.installIfAllowed()
     }
 
-    async installWhenIdle(): Promise<void> {
+    private async installIfAllowed(): Promise<void> {
         const update = this.ready
         if (!update || this.installing) return
 
-        if (this.deps.isStreaming()) {
-            if (!this.deferralLogged) this.deps.log(`Update ${update.version} will install after the stream manager stops`)
+        if (!this.installAllowed) {
+            if (!this.deferralLogged) this.deps.log(`Update ${update.version} will install after you press Stop`)
             this.deferralLogged = true
             return
         }
