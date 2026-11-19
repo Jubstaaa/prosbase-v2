@@ -25,6 +25,7 @@ class Emitter<Args extends unknown[]> {
 class FakeChat implements TwitchChat {
     static instances: FakeChat[] = []
 
+    readonly socketOpened = new Emitter<[]>()
     readonly authSuccess = new Emitter<[]>()
     readonly authFailure = new Emitter<[text: string, retryCount: number]>()
     readonly tokenFailure = new Emitter<[error: Error]>()
@@ -43,6 +44,7 @@ class FakeChat implements TwitchChat {
         FakeChat.instances.push(this)
     }
 
+    onConnect = this.socketOpened.bind
     onAuthenticationSuccess = this.authSuccess.bind
     onAuthenticationFailure = this.authFailure.bind
     onTokenFetchFailure = this.tokenFailure.bind
@@ -234,6 +236,52 @@ describe('TwitchStreamBot connection lifecycle', () => {
 
         chat.authSuccess.emit()
         expect(eventsOf(events, 'connected')).toHaveLength(2)
+    })
+
+    test('failed reconnect attempts after a mid-stream drop leave the client retrying', async () => {
+        const { bot, events, chat } = await connected()
+
+        chat.disconnected.emit(false, new Error('ping timeout'))
+        chat.disconnected.emit(false, new Error('retry socket failed'))
+        chat.tokenFailure.emit(new Error('validate endpoint unreachable'))
+        chat.authFailure.emit('Login authentication failed', 1)
+
+        expect(chat.quitCalls).toBe(0)
+        expect(chat.listenerCount).toBeGreaterThan(0)
+
+        chat.authSuccess.emit()
+        expect(eventsOf(events, 'connected')).toHaveLength(2)
+
+        bot.startPoll([option('a')])
+        chat.chat('1', '!vote1')
+        expect(bot.getPoll().totalVotes).toBe(1)
+    })
+
+    test('a client abandoned after a refused login is quit again when twurple reconnects it', async () => {
+        const { bot } = createBot()
+
+        const { connecting } = await startConnect(bot, 'token', 'channel')
+        const chat = lastChat()
+        chat.authFailure.emit('Login authentication failed', 1)
+        await expect(connecting).rejects.toThrow('Login authentication failed')
+        expect(chat.quitCalls).toBe(1)
+
+        // twurple's own retry after the failure handler: IrcClient.reconnect() is quit() + connect().
+        chat.socketOpened.emit()
+        expect(chat.quitCalls).toBe(2)
+        expect(chat.socketOpened.size).toBe(0)
+    })
+
+    test('a client closed by disconnect is quit again if a pending twurple retry reopens it', async () => {
+        const { bot, chat } = await connected()
+
+        chat.disconnected.emit(false, new Error('ping timeout'))
+        await bot.disconnect()
+        expect(chat.quitCalls).toBe(1)
+
+        chat.socketOpened.emit()
+        expect(chat.quitCalls).toBe(2)
+        expect(chat.socketOpened.size).toBe(0)
     })
 })
 

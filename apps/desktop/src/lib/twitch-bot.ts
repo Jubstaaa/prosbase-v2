@@ -44,6 +44,7 @@ export interface ChatSender {
 
 // The slice of @twurple/chat's ChatClient the bot relies on, so tests can drive it without a socket.
 export interface TwitchChat {
+    onConnect(handler: () => void): Subscription
     onAuthenticationSuccess(handler: () => void): Subscription
     onAuthenticationFailure(handler: (text: string, retryCount: number) => void): Subscription
     onTokenFetchFailure(handler: (error: Error) => void): Subscription
@@ -90,10 +91,20 @@ export class TwitchStreamBot {
         this.channel = channelName
 
         await new Promise<void>((resolve, reject) => {
-            this.abortConnect = reject
+            let settled = false
+            this.abortConnect = (reason) => {
+                settled = true
+                reject(reason)
+            }
 
+            // Only the first connect can fail: once it has settled, twurple's own retries are what
+            // keep the bot alive through a Twitch hiccup mid-stream, so errors there must not stop it.
             const fail = (reason: Error) => {
-                if (this.client !== client || this.loggedIn) return
+                if (settled) {
+                    this.handler({ type: 'log', message: `Twitch reconnect attempt failed: ${reason.message}` })
+                    return
+                }
+                settled = true
                 this.abortConnect = null
                 reject(reason)
                 void this.disconnect()
@@ -102,22 +113,22 @@ export class TwitchStreamBot {
             this.subscriptions = [
                 client.onAuthenticationSuccess(() => {
                     this.loggedIn = true
-                    this.abortConnect = null
                     this.handler({ type: 'connected', channel: `#${channelName}` })
                     this.handler({ type: 'log', message: 'Connected to Twitch chat' })
+                    if (settled) return
+                    settled = true
+                    this.abortConnect = null
                     resolve()
                 }),
-                // Only a rejected first login is fatal: after that twurple keeps retrying on its own,
-                // which is what lets the bot survive a Twitch hiccup mid-stream.
                 client.onAuthenticationFailure((text) => fail(new Error(text))),
                 client.onTokenFetchFailure((error) => fail(error)),
                 client.onDisconnect((_manually, reason) => {
-                    if (!this.loggedIn) {
-                        fail(reason ?? new Error('Unable to connect.'))
+                    if (this.loggedIn) {
+                        this.loggedIn = false
+                        this.handler({ type: 'disconnected', reason: reason?.message || 'unknown' })
                         return
                     }
-                    this.loggedIn = false
-                    this.handler({ type: 'disconnected', reason: reason?.message || 'unknown' })
+                    fail(reason ?? new Error('Unable to connect.'))
                 }),
                 client.onMessage((_channel, user, text, msg) => this.handleMessage(msg.userInfo, user, text)),
             ]
@@ -136,12 +147,22 @@ export class TwitchStreamBot {
         for (const subscription of this.subscriptions) subscription.unbind()
         this.subscriptions = []
 
-        // quit() marks the close as intentional, which is what stops twurple from reconnecting.
-        try {
-            client.quit()
-        } catch (err) {
-            this.handler({ type: 'log', message: `Twitch disconnect failed: ${err}` })
+        const quit = () => {
+            try {
+                client.quit()
+            } catch (err) {
+                this.handler({ type: 'log', message: `Twitch disconnect failed: ${err}` })
+            }
         }
+
+        // quit() marks the close as intentional, which stops new reconnects. A retry twurple has
+        // already scheduled (after a refused login it reconnects once its handlers return) is not
+        // cancelled by it, so a socket that still opens on this client is closed straight away.
+        const reaper = client.onConnect(() => {
+            reaper.unbind()
+            quit()
+        })
+        quit()
 
         if (this.loggedIn) {
             this.loggedIn = false
