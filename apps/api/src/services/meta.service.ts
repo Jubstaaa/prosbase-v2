@@ -21,6 +21,9 @@ import { getPlayerMetaBySlug, playerHasPentakills } from './player.service.ts'
 import { patchExists } from './probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from './game-data.service.ts'
 import { ESPORTS_ID_PATTERN, getEsportsMatch } from './esports.service.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('meta')
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
@@ -156,7 +159,7 @@ export async function resolveMeta(siteUrl: string, path: string, loaders: MetaLo
 
         return notFoundMeta(siteUrl, path)
     } catch (error) {
-        console.error(`[Meta] Could not resolve ${path}:`, error)
+        log.error({ err: error, path }, `Could not resolve ${path}`)
         return unavailableMeta(siteUrl, path)
     }
 }

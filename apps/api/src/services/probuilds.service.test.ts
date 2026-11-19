@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as matchDb from '@prosbase/match-db'
+import { createLogger } from '../logger.ts'
 import { answerByTable, cacheRedis, database, redis, renderedWhere } from '../test/setup.ts'
 import { getLatestMatchEnd, getLatestPatch, getPatches, getProbuildDetail, getProbuilds, patchExists } from './probuilds.service.ts'
 
@@ -187,12 +188,12 @@ describe('getProbuildDetail', () => {
         return spyOn(matchDb, 'getTimelineCollection').mockImplementation(() => collection as never)
     }
 
-    let consoleError: ReturnType<typeof spyOn>
+    let errorLog: ReturnType<typeof spyOn>
     beforeEach(() => {
-        consoleError = spyOn(console, 'error').mockImplementation(() => {})
+        errorLog = spyOn(createLogger('probuilds'), 'error')
     })
     afterEach(() => {
-        consoleError.mockRestore()
+        errorLog.mockRestore()
         ;(matchDb.getTimelineCollection as unknown as { mockRestore?(): void }).mockRestore?.()
     })
 
@@ -236,7 +237,7 @@ describe('getProbuildDetail', () => {
 
         expect(result.timelineFailed).toBe(true)
         expect(result.detail.teams.flatMap((t) => t.players).every((p) => p.timeline === null)).toBe(true)
-        expect(console.error).toHaveBeenCalled()
+        expect(errorLog).toHaveBeenCalled()
     })
 
     test('a match without stored players does not touch the timeline store', async () => {

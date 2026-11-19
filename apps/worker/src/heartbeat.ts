@@ -1,5 +1,8 @@
 import { writeFile } from 'node:fs/promises'
 import { withTimeout } from 'es-toolkit'
+import { createLogger } from './logger.ts'
+
+const log = createLogger('heartbeat')
 
 // Read by the compose healthcheck, which fails once the file is older than STALE_AFTER_MS.
 export const HEARTBEAT_FILE = '/tmp/worker-heartbeat'
@@ -33,7 +36,7 @@ export async function beat({ redis, isRunning = () => true, file = HEARTBEAT_FIL
 export function startHeartbeat(options: HeartbeatOptions) {
     const tick = () => {
         beat(options).catch((error: unknown) => {
-            console.error('[heartbeat] could not write the heartbeat file', error)
+            log.error({ err: error }, 'Could not write the heartbeat file')
         })
     }
     tick()

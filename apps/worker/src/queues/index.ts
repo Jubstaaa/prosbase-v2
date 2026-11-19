@@ -1,5 +1,8 @@
 import { Queue } from 'bullmq'
+import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
+
+const log = createLogger('scheduler')
 
 const connection = redis
 
@@ -24,7 +27,7 @@ export async function setupSchedulers() {
     await streamStatusQueue.upsertJobScheduler('stream-status-cron', { every: 2 * 60 * 1000 }, { name: 'stream-status' })
     await seasonArchiveQueue.upsertJobScheduler('season-archive-cron', { every: 6 * 60 * 60 * 1000 }, { name: 'season-archive' })
 
-    console.log('[Scheduler] Triggering immediate jobs...')
+    log.info('Triggering immediate jobs')
 
     await leaderboardQueue.add(
         'leaderboard-update-immediate',
@@ -46,5 +49,5 @@ export async function setupSchedulers() {
         },
     )
 
-    console.log('[Scheduler] All job schedules registered and immediate jobs triggered')
+    log.info('All job schedules registered and immediate jobs triggered')
 }

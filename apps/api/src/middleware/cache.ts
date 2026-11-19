@@ -1,7 +1,10 @@
 import type { Context, Next } from 'hono'
 import type Redis from 'ioredis'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
 import { cacheRedis } from '../redis.ts'
+
+const log = createLogger('cache')
 
 export interface CacheStore {
     get(key: string): Promise<string | null>
@@ -32,13 +35,13 @@ export function createCache(store: CacheStore) {
     function storeFailed(operation: string, key: string, error: unknown) {
         if (storeFailing) return
         storeFailing = true
-        console.error(`[Cache] ${operation} failed for ${key}, serving uncached until the store recovers:`, error)
+        log.error({ err: error, operation, key }, `${operation} failed for ${key}, serving uncached until the store recovers`)
     }
 
     function storeWorked() {
         if (!storeFailing) return
         storeFailing = false
-        console.info('[Cache] Store reachable again')
+        log.info('Store reachable again')
     }
 
     async function readCache(key: string): Promise<string | null> {
@@ -171,6 +174,6 @@ export async function invalidatePlayerCaches() {
     const results = await Promise.allSettled(INVALIDATED_PATTERNS.map((pattern) => unlinkPattern(cacheRedis, pattern)))
 
     for (const result of results) {
-        if (result.status === 'rejected') console.error('[Cache] Invalidation failed:', result.reason)
+        if (result.status === 'rejected') log.error({ err: result.reason }, 'Invalidation failed')
     }
 }

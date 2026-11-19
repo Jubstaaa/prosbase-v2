@@ -9,6 +9,9 @@ import type {
 import { db, leagues, playerNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
 import { and, eq, inArray, isNull, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../lib/champions.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('search')
 
 export const MIN_QUERY_LENGTH = 2
 const RESULT_LIMIT = 8
@@ -244,7 +247,7 @@ export async function search(rawQuery: string): Promise<SearchResults> {
         searchLeagues(query),
         // ddragon is a third party; a fetch failure must not take the whole search down.
         searchChampions(query).catch((error: unknown): SearchChampionResult[] => {
-            console.warn('[Search] Champion list unavailable, searching without champions:', error)
+            log.warn({ err: error }, 'Champion list unavailable, searching without champions')
             return []
         }),
         searchSummoners(query),

@@ -28,9 +28,15 @@ import { announceLiveMatches } from './esports-discord.ts'
 import { esportsWorkerEnvSchema, parseWorkerEnv } from './env.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
 import { startHeartbeat } from './heartbeat.ts'
+import { createLogger } from './logger.ts'
 import { startGuardedLoop } from './loop.ts'
 import { redis } from './redis.ts'
 import { shutdownOnSignal } from './shutdown.ts'
+
+// Named like the loops below, so a loop's failures and its own lines share a module.
+const scheduleLog = createLogger('esports-schedule')
+const liveLog = createLogger('esports-live')
+const catalogLog = createLogger('esports-catalog')
 
 const SCHEDULE_INTERVAL_MS = 60_000
 const LIVE_INTERVAL_MS = 10_000
@@ -113,14 +119,14 @@ function reason(result: { status: string; reason?: string }) {
 async function pollSchedule() {
     const [first, live] = await Promise.all([fetchSchedule(TRACKED_LEAGUE_IDS), fetchLive()])
     if (first.status !== 'ok' || live.status !== 'ok') {
-        console.warn(`[Esports:Schedule] schedule ${reason(first)}, live ${reason(live)}; keeping last good data`)
+        scheduleLog.warn(`Schedule ${reason(first)}, live ${reason(live)}; keeping last good data`)
         return
     }
 
     const newerToken = first.data.data?.schedule?.pages?.newer
     const newer = newerToken ? await fetchSchedule(TRACKED_LEAGUE_IDS, newerToken) : null
     if (newer && newer.status !== 'ok') {
-        console.warn(`[Esports:Schedule] newer page ${reason(newer)}; keeping last good data`)
+        scheduleLog.warn(`Newer page ${reason(newer)}; keeping last good data`)
         return
     }
 
@@ -136,8 +142,9 @@ async function pollSchedule() {
     await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
 
     await announceLiveMatches(redis, schedule.live)
-    console.log(
-        `[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`,
+    // Every minute, so debug like the other per-run lines.
+    scheduleLog.debug(
+        `${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`,
     )
 }
 
@@ -183,7 +190,7 @@ async function pollLiveGames() {
                 await writeJson(redis, ESPORTS_KEYS.liveSnapshot(ref.gameId), result.snapshot, LIVE_SNAPSHOT_TTL_S)
                 if (result.window) windows.set(ref.gameId, result.window)
             } else if (result.status === 'error') {
-                console.warn(`[Esports:Live] game ${ref.gameId}: ${result.reason}`)
+                liveLog.warn({ gameId: ref.gameId }, `Game ${ref.gameId}: ${result.reason}`)
             }
         }),
     )
@@ -192,7 +199,7 @@ async function pollLiveGames() {
     const open = await Promise.all(
         following.map((ref) =>
             recordGameEvents(ref, windows.get(ref.gameId)).catch((err: unknown) => {
-                console.warn(`[Esports:Events] game ${ref.gameId}: ${err instanceof Error ? err.message : String(err)}`)
+                liveLog.warn({ err, gameId: ref.gameId }, `Recording events for game ${ref.gameId} failed`)
                 return true
             }),
         ),
@@ -214,11 +221,11 @@ async function pollCatalog() {
     )
     const catalog = results.filter((entry): entry is EsportsLeagueTournaments => entry !== null && entry.tournaments.length > 0)
     if (catalog.length < TRACKED_LEAGUES.length / 2) {
-        console.warn(`[Esports:Catalog] only ${catalog.length}/${TRACKED_LEAGUES.length} leagues answered, keeping last good data`)
+        catalogLog.warn(`Only ${catalog.length}/${TRACKED_LEAGUES.length} leagues answered, keeping last good data`)
         return
     }
     await writeJson(redis, ESPORTS_KEYS.catalog, catalog, CATALOG_TTL_S)
-    console.log(`[Esports:Catalog] ${catalog.length} leagues`)
+    catalogLog.info(`${catalog.length} leagues`)
 }
 
 async function recordFinishedGames() {
@@ -227,17 +234,17 @@ async function recordFinishedGames() {
 }
 
 const startLoop = (name: string, intervalMs: number, run: () => Promise<void>) =>
-    startGuardedLoop({ name: `Esports:${name}`, intervalMs, run })
+    startGuardedLoop({ name: `esports-${name}`, intervalMs, run })
 
 const loops = [
-    startLoop('Schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
-    startLoop('Live', LIVE_INTERVAL_MS, pollLiveGames),
-    startLoop('Catalog', CATALOG_INTERVAL_MS, pollCatalog),
+    startLoop('schedule', SCHEDULE_INTERVAL_MS, pollSchedule),
+    startLoop('live', LIVE_INTERVAL_MS, pollLiveGames),
+    startLoop('catalog', CATALOG_INTERVAL_MS, pollCatalog),
     ...(RECORDING_ENABLED
-        ? [startLoop('Recorder', RECORD_INTERVAL_MS, recordFinishedGames), startLoop('WinModel', RETRAIN_CHECK_MS, retrainWinModel)]
+        ? [startLoop('recorder', RECORD_INTERVAL_MS, recordFinishedGames), startLoop('win-model', RETRAIN_CHECK_MS, retrainWinModel)]
         : []),
 ]
 startHeartbeat({ redis })
-console.log('Prosbase esports worker started')
+createLogger('esports-worker').info('Prosbase esports worker started')
 
 shutdownOnSignal([() => Promise.all(loops.map((loop) => loop.stop())), () => redis.quit()])

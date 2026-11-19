@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { createLogger } from './logger.ts'
 import { runShutdown } from './shutdown.ts'
 
 describe('runShutdown', () => {
     let errorLog: ReturnType<typeof spyOn>
 
     beforeEach(() => {
-        errorLog = spyOn(console, 'error').mockImplementation(() => {})
+        errorLog = spyOn(createLogger('shutdown'), 'error')
     })
 
     afterEach(() => {
@@ -37,7 +38,7 @@ describe('runShutdown', () => {
         ])
 
         expect(closed).toBe(true)
-        expect(errorLog.mock.calls[0]![0]).toBe('Shutdown step failed')
+        expect(errorLog.mock.calls[0]![1]).toBe('Shutdown step failed')
     })
 
     test('gives up on a step that hangs once the time limit passes', async () => {
@@ -46,6 +47,6 @@ describe('runShutdown', () => {
         await runShutdown([() => new Promise(() => {})], 20)
 
         expect(Date.now() - started).toBeLessThan(1000)
-        expect(errorLog.mock.calls[0]![0]).toContain('Shutdown did not finish within 20ms')
+        expect(errorLog.mock.calls[0]![1]).toContain('Shutdown did not finish within 20ms')
     })
 })

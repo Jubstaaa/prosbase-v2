@@ -1,6 +1,9 @@
 import { redis } from '../redis.ts'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import type { LiveStream, StreamFilters } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('streams')
 
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
 
@@ -13,7 +16,7 @@ async function readLiveStreams(): Promise<LiveStream[]> {
     // Live streams are an extra on the player page and the streams list, so a Redis failure
     // shows none rather than failing those pages, but it must not pass for "nobody is live".
     const raw = await redis.get(REDIS_KEY).catch((error: unknown) => {
-        console.error('[Streams] Reading live streams failed, showing none:', error)
+        log.error({ err: error }, 'Reading live streams failed, showing none')
         return null
     })
     return raw ? JSON.parse(raw) : []

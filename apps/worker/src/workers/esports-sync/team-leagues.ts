@@ -1,8 +1,11 @@
 import { db, leagues, teamLeagues } from '@prosbase/db'
 import { cargoExportAll } from '../../cargo.ts'
+import { createLogger } from '../../logger.ts'
 import { insertChunked } from './insert-chunked.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
+
+const log = createLogger('esports-sync-team-leagues')
 
 async function loadLeagueNameToIdMap() {
     const rows = await db.select({ id: leagues.id, name: leagues.name }).from(leagues)
@@ -12,7 +15,7 @@ async function loadLeagueNameToIdMap() {
 }
 
 export async function runTeamLeagueSync() {
-    console.log('[Sync:TeamLeagues] START')
+    log.debug('Start')
     const leagueNameToId = await loadLeagueNameToIdMap()
     const teamIdLookup = await loadTeamIdLookup()
     const rosterRows = await cargoExportAll({
@@ -34,10 +37,10 @@ export async function runTeamLeagueSync() {
         pairs.set(`${teamId}-${leagueId}`, { teamId, leagueId })
     }
 
-    const linkedCount = await insertChunked('Sync:TeamLeagues', [...pairs.values()], (batch) =>
+    const linkedCount = await insertChunked(log, 'Team leagues', [...pairs.values()], (batch) =>
         db.insert(teamLeagues).values(batch).onConflictDoNothing(),
     )
 
-    logUnresolvedTeams('Sync:TeamLeagues', unresolvedTeams)
-    console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
+    logUnresolvedTeams(log, unresolvedTeams)
+    log.info({ synced: linkedCount }, `${linkedCount} team-league relationships synced`)
 }

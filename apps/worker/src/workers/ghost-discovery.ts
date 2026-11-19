@@ -14,6 +14,9 @@ import { chunk } from 'es-toolkit'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
 import { SUMMONER_REGIONS } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('ghost-discovery')
 
 const LOOKBACK_DAYS = 7
 const MIN_APPEARANCES = 8
@@ -70,7 +73,7 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
         .limit(MAX_PROMOTIONS_PER_CYCLE * 4)
 
     if (candidates.length === 0) {
-        console.log('[GhostDiscovery] No candidates above threshold')
+        log.info('No candidates above threshold')
         return
     }
 
@@ -86,7 +89,7 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
     const fresh = candidates.filter((candidate) => candidate.puuid && !known.has(candidate.puuid))
 
     if (fresh.length === 0) {
-        console.log(`[GhostDiscovery] ${candidates.length} candidates, all already stored or deleted`)
+        log.info({ candidates: candidates.length }, `${candidates.length} candidates, all already stored or deleted`)
         return
     }
 
@@ -128,10 +131,8 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
         for (const [resultIndex, result] of results.entries()) {
             if (result.status === 'rejected') {
                 errors++
-                console.error(
-                    `[GhostDiscovery] ${group[resultIndex]!.gameName}#${group[resultIndex]!.tagLine} failed:`,
-                    (result.reason as Error).message,
-                )
+                const candidate = group[resultIndex]!
+                log.warn({ err: result.reason, puuid: candidate.puuid }, `${candidate.gameName}#${candidate.tagLine} failed`)
                 continue
             }
 
@@ -154,8 +155,9 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
         )
     }
 
-    console.log(
-        `[GhostDiscovery] ${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier} below Master, ${errors} errors`,
+    log.info(
+        { candidates: candidates.length, new: fresh.length, promoted: rows.length, belowTier, errors },
+        `${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier} below Master, ${errors} errors`,
     )
 }
 

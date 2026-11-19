@@ -185,6 +185,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             PORT: 3001
             DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
@@ -233,6 +234,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
@@ -263,6 +265,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis:6379
@@ -288,6 +291,7 @@ services:
                 condition: service_healthy
         environment:
             NODE_ENV: production
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
             REDIS_URL: redis://redis:6379
             SITE_URL: ${SITE_URL}

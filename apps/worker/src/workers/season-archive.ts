@@ -11,6 +11,9 @@ import {
 import type { Database } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('season-archive')
 
 const INSERT_CHUNK = 500
 
@@ -23,7 +26,7 @@ const defaultDeps: SeasonArchiveDeps = { db: defaultDb, rankArchivedRegion: defa
 
 export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}) {
     const { db, rankArchivedRegion } = { ...defaultDeps, ...deps }
-    console.log('[SeasonArchive] Starting archive cycle')
+    log.debug('Starting archive cycle')
     const currentSplit = await db.query.splits.findFirst({
         where: eq(splits.isCurrent, true),
         with: {
@@ -32,7 +35,7 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
     })
 
     if (!currentSplit) {
-        console.log('[SeasonArchive] No current split configured')
+        log.info('No current split configured')
         return
     }
 
@@ -42,7 +45,7 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
     )
 
     if (dueWindows.length === 0) {
-        console.log('[SeasonArchive] No due region windows found')
+        log.debug('No due region windows found')
         return
     }
 
@@ -93,7 +96,10 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
             return regionSummoners.length
         })
 
-        console.log(`[SeasonArchive] Archived ${archived} summoners for ${window.regionCode} in split ${currentSplit.id}`)
+        log.info(
+            { archived, region: window.regionCode, splitId: currentSplit.id },
+            `Archived ${archived} summoners for ${window.regionCode} in split ${currentSplit.id}`,
+        )
     }
 }
 

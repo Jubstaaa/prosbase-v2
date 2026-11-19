@@ -1,3 +1,7 @@
+import { createLogger } from './logger.ts'
+
+const log = createLogger('cargo')
+
 const WIKI_BASE = 'https://lol.fandom.com'
 const USER_AGENT = 'ProsbaseV2/1.0 (esports-stats-platform; github.com/prosbase)'
 const REQUEST_SPACING_MS = 3000
@@ -39,12 +43,10 @@ export function wikiFetch(path: string): Promise<Response> {
     return request
 }
 
+// Warn, not error: the attempt is retried, and only running out of attempts fails the sync.
 function logResponse(label: string, path: string, res: Response, body: string) {
     const preview = body.slice(0, 500).replace(/\s+/g, ' ').trim()
-    console.error(`[Cargo] ${label}`)
-    console.error(`[Cargo] URL: ${WIKI_BASE}${path}`)
-    console.error(`[Cargo] Content-Type: ${res.headers.get('content-type') || 'unknown'}`)
-    if (preview) console.error(`[Cargo] Body preview: ${preview}`)
+    log.warn({ url: `${WIKI_BASE}${path}`, status: res.status, contentType: res.headers.get('content-type') || 'unknown', preview }, label)
 }
 
 // Throws once the attempts run out. An empty array only ever means Cargo answered with
@@ -71,7 +73,7 @@ export async function cargoExport(query: CargoQuery, limit: number, offset: numb
 
             if (res.status === 429) {
                 const delay = Math.min(30000 * Math.pow(2, attempt), 300000)
-                console.warn(`[Cargo] 429 rate limited, backing off ${Math.round(delay / 1000)}s`)
+                log.warn({ tables: query.tables, delayMs: delay }, `429 rate limited, backing off ${Math.round(delay / 1000)}s`)
                 await sleep(delay)
                 continue
             }
@@ -93,8 +95,7 @@ export async function cargoExport(query: CargoQuery, limit: number, offset: numb
                 await sleep(5000)
             }
         } catch (error) {
-            console.error(`[Cargo] Fetch error for ${query.tables} ${attemptLabel}: ${(error as Error).message}`)
-            console.error(`[Cargo] URL: ${WIKI_BASE}${path}`)
+            log.warn({ err: error, url: `${WIKI_BASE}${path}` }, `Fetch error for ${query.tables} ${attemptLabel}`)
             await sleep(Math.min(5000 * Math.pow(2, attempt), 60000))
         }
     }
@@ -105,12 +106,12 @@ export async function cargoExport(query: CargoQuery, limit: number, offset: numb
 export async function cargoExportAll(query: CargoQuery): Promise<any[]> {
     const results: CargoRow[] = []
 
-    console.log(`[Cargo] Fetching ${query.tables}...`)
+    log.debug({ tables: query.tables }, `Fetching ${query.tables}`)
 
     for (let offset = 0; ; offset += PAGE_LIMIT) {
         const batch = await cargoExport(query, PAGE_LIMIT, offset)
         results.push(...batch)
-        console.log(`[Cargo] Got ${batch.length} from ${query.tables} (Total: ${results.length})`)
+        log.debug({ tables: query.tables, rows: batch.length, total: results.length }, `Got ${batch.length} from ${query.tables}`)
 
         if (batch.length < PAGE_LIMIT) return results
     }

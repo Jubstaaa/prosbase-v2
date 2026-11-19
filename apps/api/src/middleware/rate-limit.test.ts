@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import type Redis from 'ioredis'
 import { RedisStore, type Store } from 'hono-rate-limiter'
+import { createLogger } from '../logger.ts'
 import { memoryRedis, redis } from '../test/setup.ts'
 import { createRateLimits, ioredisClient, ipRateLimit, type StoreFactory } from './rate-limit.ts'
 
@@ -110,15 +111,19 @@ describe('when the store is unreachable', () => {
         }
     }
 
+    const log = createLogger('rate-limit')
+    let errorLog: ReturnType<typeof spyOn>
+    let infoLog: ReturnType<typeof spyOn>
+
     beforeEach(() => {
         failing = true
         decrementFailing = true
-        spyOn(console, 'error').mockImplementation(() => {})
-        spyOn(console, 'info').mockImplementation(() => {})
+        errorLog = spyOn(log, 'error')
+        infoLog = spyOn(log, 'info')
     })
     afterEach(() => {
-        ;(console.error as unknown as { mockRestore(): void }).mockRestore()
-        ;(console.info as unknown as { mockRestore(): void }).mockRestore()
+        errorLog.mockRestore()
+        infoLog.mockRestore()
     })
 
     test('requests go through unlimited and the outage is logged once', async () => {
@@ -128,7 +133,7 @@ describe('when the store is unreachable', () => {
         for (let i = 0; i < 4; i++) statuses.push((await app.request('/items', from('198.51.100.6'))).status)
 
         expect(statuses).toEqual([200, 200, 200, 200])
-        expect(console.error).toHaveBeenCalledTimes(1)
+        expect(errorLog).toHaveBeenCalledTimes(1)
     })
 
     test('a fail-closed limiter refuses every request with its usual 429', async () => {
@@ -143,7 +148,7 @@ describe('when the store is unreachable', () => {
         expect(res.status).toBe(429)
         expect(await res.json()).toEqual({ error: 'Slow down.' })
         expect((await publicApp.request('/items', from('198.51.100.8'))).status).toBe(200)
-        expect(console.error).toHaveBeenCalledTimes(1)
+        expect(errorLog).toHaveBeenCalledTimes(1)
     })
 
     test('the shared failure lock fails closed', async () => {
@@ -180,6 +185,6 @@ describe('when the store is unreachable', () => {
         for (let i = 0; i < 3; i++) statuses.push((await app.request('/items', from('198.51.100.7'))).status)
 
         expect(statuses).toEqual([200, 429, 429])
-        expect(console.info).toHaveBeenCalledTimes(1)
+        expect(infoLog).toHaveBeenCalledTimes(1)
     })
 })

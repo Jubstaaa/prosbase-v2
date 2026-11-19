@@ -2,9 +2,12 @@ import { db, teams, teamSocialLinks } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { sql } from 'drizzle-orm'
 import { cargoExportAll, wikiFetch } from '../../cargo.ts'
+import { createLogger } from '../../logger.ts'
 import { getRegionCode } from './codes.ts'
 import { insertChunked } from './insert-chunked.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } from './wiki-text.ts'
+
+const log = createLogger('esports-sync-teams')
 
 function buildUniqueTeamSlugMap(rows: any[]) {
     const rowsByBaseSlug = new Map<string, number[]>()
@@ -56,7 +59,7 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
                 }
             }
         } catch (error) {
-            console.warn(`[Sync:Teams] Image lookup failed, using hashed URLs for ${batch.length} files:`, (error as Error).message)
+            log.warn({ err: error, files: batch.length }, `Image lookup failed, using hashed URLs for ${batch.length} files`)
         }
     }
     return result
@@ -75,16 +78,16 @@ const TEAM_SOCIAL_FIELDS: { field: string; platform: string; prefix?: string }[]
 ]
 
 export async function runTeamSync() {
-    console.log('[Sync:Teams] START')
+    log.debug('Start')
     const teamRows = await cargoExportAll({
         tables: 'Teams',
         fields: '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Youtube,Facebook,Instagram,Bluesky,Discord,Subreddit,Website,KICK',
     })
 
     const teamImageFilenames = teamRows.map((t: any) => (t.Image ? decodeHtmlEntities(t.Image) : null)).filter(Boolean) as string[]
-    console.log(`[Sync:Teams] Resolving ${teamImageFilenames.length} team image URLs...`)
+    log.debug(`Resolving ${teamImageFilenames.length} team image URLs`)
     const teamImageUrls = await resolveImageUrls(teamImageFilenames)
-    console.log(`[Sync:Teams] Resolved ${teamImageUrls.size} team image URLs`)
+    log.debug(`Resolved ${teamImageUrls.size} team image URLs`)
     const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
 
     let synced = 0
@@ -134,7 +137,7 @@ export async function runTeamSync() {
                 const link = buildSocialLink(t[sf.field], sf.prefix)
                 return link ? [{ teamId: wikiId, platform: sf.platform, link }] : []
             })
-            await insertChunked('Sync:Teams social links', socialLinks, (batch) =>
+            await insertChunked(log, 'Team social links', socialLinks, (batch) =>
                 db
                     .insert(teamSocialLinks)
                     .values(batch)
@@ -151,12 +154,10 @@ export async function runTeamSync() {
                 .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
 
             synced++
-        } catch (err: any) {
-            console.error(`[Sync:Teams] Team error "${t.Name}"`)
-            console.error(err?.stack || err?.message || err)
-            if (err?.cause) console.error('[Sync:Teams] Team error cause:', err.cause)
+        } catch (err) {
+            log.error({ err, team: t.Name }, `Team "${t.Name}" failed`)
         }
     }
 
-    console.log(`[Sync:Teams] ${synced} teams synced`)
+    log.info({ synced }, `${synced} teams synced`)
 }

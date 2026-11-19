@@ -5,6 +5,9 @@ import type { Database } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { env } from '../env.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('stream-status')
 
 const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
@@ -58,7 +61,7 @@ async function getTwitchStreams(
         if (!response.ok) {
             // The body is only detail for the log line below, which already carries the status.
             const body = await response.text().catch(() => '')
-            console.error(`[StreamStatus] Twitch API error ${response.status}: ${body.substring(0, 200)}`)
+            log.warn({ status: response.status, body: body.substring(0, 200) }, `Twitch API error ${response.status}`)
             return null
         }
 
@@ -74,7 +77,7 @@ async function getTwitchStreams(
 
         return result
     } catch (err) {
-        console.error(`[StreamStatus] Twitch API fetch failed:`, (err as Error).message)
+        log.warn({ err }, 'Twitch API fetch failed')
         return null
     }
 }
@@ -83,11 +86,11 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
     const deps = { ...defaultDeps, ...overrides }
     const { db } = deps
     if (!deps.twitchClientId || !deps.twitchOauthToken) {
-        console.warn('[StreamStatus] TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
+        log.warn('TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
         return
     }
 
-    console.log('[StreamStatus] Checking stream statuses')
+    log.debug('Checking stream statuses')
 
     const twitchLinks = await db
         .select({
@@ -98,7 +101,7 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
         .where(eq(playerSocialLinks.platform, 'TWITCH'))
 
     if (twitchLinks.length === 0) {
-        console.log('[StreamStatus] No Twitch links found')
+        log.info('No Twitch links found')
         await dataRedis.set(REDIS_KEY, JSON.stringify([]), 'EX', REDIS_TTL)
         return
     }
@@ -120,7 +123,7 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
 
         if (liveStreams === null) {
             failedBatches++
-            console.error(`[StreamStatus] Skipping batch ${i}-${i + batch.length} due to API error`)
+            log.error({ from: i, to: i + batch.length }, `Skipping batch ${i}-${i + batch.length} due to API error`)
             continue
         }
 
@@ -199,7 +202,7 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
     await dataRedis.set(REDIS_KEY, JSON.stringify(streamData), 'EX', REDIS_TTL)
 
     const liveCount = streamData.filter((s) => s.viewerCount > 0).length
-    console.log(`[StreamStatus] Cached ${streamData.length} streams (${liveCount} live) → Redis TTL ${REDIS_TTL}s`)
+    log.info({ streams: streamData.length, live: liveCount }, `Cached ${streamData.length} streams (${liveCount} live), TTL ${REDIS_TTL}s`)
 }
 
 export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: StreamCache) {

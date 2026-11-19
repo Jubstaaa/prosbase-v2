@@ -27,7 +27,10 @@ import type {
     EsportsSchedule,
     EsportsStandings,
 } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
+
+const log = createLogger('esports')
 
 // Riot's ids are 18 digits; the cap keeps arbitrary long strings out of the Redis key space.
 export const ESPORTS_ID_PATTERN = /^\d{6,20}$/
@@ -58,7 +61,7 @@ function getWinWeights() {
             .limit(1)
             .then(([row]) => row?.weights ?? null)
             .catch((error) => {
-                console.warn('[Esports] Win model could not be loaded:', error)
+                log.warn({ err: error }, 'Win model could not be loaded')
                 return null
             })
         winModel = { loadedAt: Date.now(), weights }
@@ -241,7 +244,7 @@ async function recordedTimeline(gameId: string, weights: WinWeights | null): Pro
         .where(eq(esportsGameFrames.gameId, gameId))
         .orderBy(asc(esportsGameFrames.minute))
         .catch((error) => {
-            console.warn(`[Esports] Recorded frames for game ${gameId} could not be read:`, error)
+            log.warn({ err: error, gameId }, `Recorded frames for game ${gameId} could not be read`)
             return []
         })
     if (frames.length < 3) return null

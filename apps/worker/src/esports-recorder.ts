@@ -9,6 +9,11 @@ import {
 } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/types'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
+import { createLogger } from './logger.ts'
+
+// Named like the loops that run these, so a loop's failures and its own lines share a module.
+const recorderLog = createLogger('esports-recorder')
+const winModelLog = createLogger('esports-win-model')
 
 // A year spans enough patches to calibrate well while still dropping stale metas.
 const TRAINING_WINDOW_MS = 365 * 24 * 60 * 60_000
@@ -67,7 +72,7 @@ export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDe
     const consistent =
         scoredGames === records.length && teams.every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
     if (!consistent) {
-        console.warn(`[Esports:Recorder] series ${event.matchId} winners do not match the score, skipped`)
+        recorderLog.warn({ matchId: event.matchId }, `Series ${event.matchId} winners do not match the score, skipped`)
         return 0
     }
 
@@ -123,7 +128,7 @@ export async function recordRecentSeries(events: EsportsEvent[], gameBudget: num
         if (recorded >= gameBudget) break
         recorded += await recordSeries(event, deps)
     }
-    if (recorded > 0) console.log(`[Esports:Recorder] recorded ${recorded} games`)
+    if (recorded > 0) recorderLog.info({ recorded }, `Recorded ${recorded} games`)
     return recorded
 }
 
@@ -172,11 +177,15 @@ export async function retrainWinModel({ force = false, db = defaultDb }: { force
     }
     const { weights, metrics } = trainWinModel(samples)
     if (!isTrustworthy(metrics)) {
-        console.warn(
-            `[Esports:WinModel] not published: ${JSON.stringify({ games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss })}`,
+        winModelLog.warn(
+            { games: metrics.games, logLoss: metrics.logLoss, baseline: metrics.baselineLogLoss },
+            'Model not published: too few games, no better than the baseline, or poorly calibrated',
         )
         return
     }
     await db.insert(esportsWinModels).values({ weights, metrics, games: metrics.games })
-    console.log(`[Esports:WinModel] published model on ${metrics.games} games, accuracy ${metrics.accuracy}`)
+    winModelLog.info(
+        { games: metrics.games, accuracy: metrics.accuracy },
+        `Published model on ${metrics.games} games, accuracy ${metrics.accuracy}`,
+    )
 }

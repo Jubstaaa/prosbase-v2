@@ -1,6 +1,10 @@
 import { db, teams } from '@prosbase/db'
+import type { Logger } from '@prosbase/types/logger'
 import { cargoExportAll } from '../../cargo.ts'
+import { createLogger } from '../../logger.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
+
+const log = createLogger('esports-sync')
 
 // Players.Team and TournamentRosters.Team hold the team's wiki page name, which differs
 // from its display name when the wiki disambiguates ("LYON (2024 American Team)" vs "LYON").
@@ -23,13 +27,16 @@ export async function loadTeamIdLookup() {
     try {
         return buildTeamIdLookup(dbTeams, await cargoExportAll({ tables: 'Teams', fields: '_pageID,OverviewPage' }))
     } catch (error) {
-        console.warn('[Sync] Team page names unavailable, falling back to display names:', (error as Error).message)
+        log.warn({ err: error }, 'Team page names unavailable, falling back to display names')
         return buildTeamIdLookup(dbTeams, [])
     }
 }
 
-export function logUnresolvedTeams(label: string, unresolved: Map<string, number>) {
+export function logUnresolvedTeams(syncLog: Logger, unresolved: Map<string, number>) {
     if (unresolved.size === 0) return
     const top = [...unresolved.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
-    console.warn(`[${label}] ${unresolved.size} team names did not resolve: ${top.map(([name, n]) => `${name} (${n})`).join(', ')}`)
+    syncLog.warn(
+        { unresolved: unresolved.size },
+        `${unresolved.size} team names did not resolve: ${top.map(([name, n]) => `${name} (${n})`).join(', ')}`,
+    )
 }

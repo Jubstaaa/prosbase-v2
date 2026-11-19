@@ -8,6 +8,9 @@ import { redis } from './redis.ts'
 import { shutdownOnSignal } from './shutdown.ts'
 import { createMatchProcessWorker } from './workers/match-process.ts'
 import { superviseWorkers } from './worker-events.ts'
+import { createLogger } from './logger.ts'
+
+const log = createLogger('match-worker')
 
 snapshotHeapOnSignal('match-worker')
 
@@ -15,8 +18,7 @@ try {
     parseWorkerEnv(matchWorkerEnvSchema, process.env)
     await ensureIndexes()
 } catch (error) {
-    console.error('Prosbase match worker failed to start')
-    console.error(error)
+    log.fatal({ err: error }, 'Prosbase match worker failed to start')
     process.exit(1)
 }
 
@@ -27,4 +29,4 @@ startHeartbeat({ redis, isRunning: () => matchProcessWorker.isRunning() })
 
 shutdownOnSignal([() => matchProcessWorker.close(), () => Promise.all([redis.quit(), mongo.client.close()])])
 
-console.log('Prosbase match worker running')
+log.info('Prosbase match worker running')

@@ -6,6 +6,9 @@ import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('leaderboard-update')
 
 const LOOKUP_CHUNK = 1000
 const UPSERT_CHUNK = 200
@@ -56,7 +59,7 @@ async function upsertRows(rows: SummonerRow[]) {
 }
 
 async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
-    console.log('[Leaderboard] Starting update cycle')
+    log.debug('Starting update cycle')
 
     const failedRegions: string[] = []
 
@@ -146,9 +149,9 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
                     }
 
                     errors++
-                    console.error(
-                        `[Leaderboard] ${region.code}: new account ${group[resultIndex]!.puuid} failed:`,
-                        (result.reason as Error).message,
+                    log.warn(
+                        { err: result.reason, region: region.code, puuid: group[resultIndex]!.puuid },
+                        `${region.code}: new account ${group[resultIndex]!.puuid} failed`,
                     )
                 }
             }
@@ -156,12 +159,13 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
             await upsertRows(rows)
             await linkEarlierMatches(db, newIds)
 
-            console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
+            log.info(
+                { region: region.code, upserted: rows.length, new: newEntries.length - errors, errors },
+                `${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`,
+            )
         } catch (err) {
             failedRegions.push(region.code)
-            const error = err as Error
-            const causeMessage = error.cause instanceof Error ? error.cause.message : undefined
-            console.error(`[Leaderboard] Error for ${region.code}:`, causeMessage ?? error.message)
+            log.error({ err, region: region.code }, `Update for ${region.code} failed`)
         }
     }
 

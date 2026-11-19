@@ -4,7 +4,10 @@ import { getCookie } from 'hono/cookie'
 import { Secret, TOTP } from 'otpauth'
 import { env } from '../env.ts'
 import { TOKEN_TTL_SECONDS, createToken, verifyToken } from '../lib/admin-token.ts'
+import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
+
+const log = createLogger('admin')
 
 export const ADMIN_COOKIE = 'admin_token'
 
@@ -39,7 +42,7 @@ function adminAuthenticator(): TOTP | null {
 
 // A malformed secret would fail every login with a 500; failing at startup instead makes
 // the deploy's health check roll the release back. The log line shows a lost env value.
-console.log(`[Admin] Second factor ${adminAuthenticator() ? 'required' : 'off'} for admin login`)
+log.info(`Second factor ${adminAuthenticator() ? 'required' : 'off'} for admin login`)
 
 export function isAdminCodeRequired(): boolean {
     return adminAuthenticator() !== null

@@ -1,0 +1,55 @@
+import pino, { type DestinationStream, type Logger } from 'pino'
+
+export type { Logger }
+
+export const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const
+export type LogLevel = (typeof LOG_LEVELS)[number]
+
+export const DEFAULT_LOG_LEVEL: LogLevel = 'info'
+
+function isLogLevel(value: string | undefined): value is LogLevel {
+    return (LOG_LEVELS as readonly (string | undefined)[]).includes(value)
+}
+
+// The apps' env schemas reject a bad LOG_LEVEL at startup; falling back here keeps a module
+// that is imported before that check from crashing with pino's less helpful error.
+export function resolveLogLevel(value: string | undefined): LogLevel {
+    return isLogLevel(value) ? value : DEFAULT_LOG_LEVEL
+}
+
+interface ServiceLoggerOptions {
+    level?: string
+    destination?: DestinationStream
+}
+
+// Plain JSON on stdout, written synchronously: no transport, so no worker thread, and Docker's
+// json-file driver keeps every line even when the process exits right after logging. pid and
+// hostname are left out because the container name already identifies the process.
+export function createServiceLogger(service: string, options: ServiceLoggerOptions = {}): Logger {
+    return pino(
+        {
+            level: resolveLogLevel(options.level ?? process.env.LOG_LEVEL),
+            base: { service },
+            timestamp: pino.stdTimeFunctions.isoTime,
+            // Keeps a cause (drizzle wraps the Postgres error in one) as its own object with its
+            // code and stack, instead of folding it into the outer message.
+            serializers: { err: pino.stdSerializers.errWithCause },
+        },
+        options.destination ?? pino.destination({ dest: 1, sync: true }),
+    )
+}
+
+// One child per module name, so a test can reach the very logger a module writes to with
+// `createLogger('cache')` and spy on it.
+export function createLoggerFactory(service: string, options: ServiceLoggerOptions = {}): (module: string) => Logger {
+    const root = createServiceLogger(service, options)
+    const modules = new Map<string, Logger>()
+    return (module) => {
+        let logger = modules.get(module)
+        if (!logger) {
+            logger = root.child({ module })
+            modules.set(module, logger)
+        }
+        return logger
+    }
+}
