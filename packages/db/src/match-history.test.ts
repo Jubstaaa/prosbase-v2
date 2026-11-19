@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pg-proxy'
+import { sharedLogger } from '@prosbase/types/logger'
 import type { Database } from './connection.ts'
 
 delete process.env.DATABASE_URL
@@ -22,7 +23,7 @@ function recordingDb(fail = false) {
 }
 
 afterEach(() => {
-    ;(console.error as unknown as { mockRestore?: () => void }).mockRestore?.()
+    ;(sharedLogger('match-history').error as unknown as { mockRestore?: () => void }).mockRestore?.()
 })
 
 describe('linkEarlierMatches', () => {
@@ -75,7 +76,7 @@ describe('linkEarlierMatches', () => {
     // The accounts are already stored when this runs, so a failed link must not fail the
     // caller's write or job; it is logged and the next chunk still runs.
     test('logs a failed chunk and carries on', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const logged = spyOn(sharedLogger('match-history'), 'error').mockImplementation(() => {})
         const { db, statements } = recordingDb(true)
 
         await linkEarlierMatches(
@@ -86,5 +87,6 @@ describe('linkEarlierMatches', () => {
 
         expect(statements).toHaveLength(2)
         expect(logged).toHaveBeenCalledTimes(2)
+        expect(logged).toHaveBeenCalledWith({ err: expect.any(Error), accounts: LINK_CHUNK }, 'linking earlier games failed')
     })
 })

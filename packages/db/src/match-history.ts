@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
+import { sharedLogger } from '@prosbase/types/logger'
 import type { Database } from './connection.ts'
 import { matchInfo } from './schema/matches.ts'
 import { deletedSummoners } from './schema/summoners.ts'
@@ -41,7 +42,7 @@ export async function linkEarlierMatches(db: Database, puuids: string[], now = n
                     ),
                 )
         } catch (error) {
-            console.error(`[MatchHistory] Linking earlier games of ${group.length} accounts failed:`, error)
+            sharedLogger('match-history').error({ err: error, accounts: group.length }, 'linking earlier games failed')
         }
     }
 }
