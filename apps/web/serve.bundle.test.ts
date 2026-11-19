@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 // The image runs a bundle of the server, not the source, built by the Bun the repo pins.
-// Bun 1.3.6 bundled Hono's Bun static adapter into a function that called itself, so every
-// static file answered 500 while the source and its tests were fine. This builds the same
-// bundle with the Bun running the tests (the pinned one in CI) and asks it for real files.
+// Bun 1.3.6 bundled Hono's Bun static adapter (hono/bun) into a function that called itself,
+// so every static file answered 500 while the source and its tests were fine; 1.4.4 bundles it
+// correctly. This builds the same bundle with the Bun running the tests (the pinned one in CI)
+// and asks it for real files, so a Bun or Hono upgrade that brings the bug back fails here.
 describe('bundled web server', () => {
     let dir: string
     let originalCwd: string

@@ -1,7 +1,5 @@
 import { Hono } from 'hono'
-import { serveStatic } from 'hono/serve-static'
-import { stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
 import type { RouteMeta } from '@prosbase/types'
@@ -143,17 +141,8 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         }
     })
 
-    // Hono's core static middleware with Bun's file reader, which is all `hono/bun`'s adapter
-    // does. The adapter itself is not used: Bun 1.3.6 (pinned) bundles it into a function that
-    // calls itself, and every static file answered 500 (serve.bundle.test.ts).
     const staticFiles = serveStatic({
         root: './dist',
-        join,
-        getContent: async (path) => {
-            const file = Bun.file(path)
-            return (await file.exists()) ? file : null
-        },
-        isDir: async (path) => (await stat(path).catch(() => null))?.isDirectory() ?? false,
         onFound: (_path, c) => {
             if (c.req.path.startsWith('/assets/')) {
                 c.header('Cache-Control', 'public, max-age=31536000, immutable')
