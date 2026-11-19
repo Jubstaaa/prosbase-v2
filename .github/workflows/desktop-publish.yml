@@ -1,0 +1,40 @@
+name: Desktop Publish
+
+# The installed apps poll desktop/latest.json. It moves only when a person publishes the
+# draft release that desktop-release.yml created, so an untested build never auto-installs.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: desktop-latest-json
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: startsWith(github.event.release.tag_name, 'desktop-v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    name: Offer the update
+    timeout-minutes: 5
+
+    steps:
+      - name: Point desktop/latest.json at this version
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.DESKTOP_SPACES_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_SPACES_SECRET }}
+          AWS_DEFAULT_REGION: fra1
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          set -euo pipefail
+          version=${TAG#desktop-v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+            || { echo "::error::$TAG is not a desktop-v<major>.<minor>.<patch> tag"; exit 1; }
+
+          aws s3 cp "s3://prosbasev2/desktop/$version/latest.json" s3://prosbasev2/desktop/latest.json \
+            --endpoint-url https://fra1.digitaloceanspaces.com --acl public-read \
+            --metadata-directive REPLACE --content-type application/json --cache-control no-cache \
+            --only-show-errors \
+            || { echo "::error::desktop/$version/latest.json is missing; was $TAG built with updater artifacts?"; exit 1; }

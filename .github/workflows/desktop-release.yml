@@ -71,13 +71,58 @@ jobs:
 
       - name: Build Tauri app
         working-directory: apps/desktop
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: bun run tauri build
 
       - name: Checksums
         working-directory: apps/desktop/src-tauri/target/release/bundle
         run: sha256sum nsis/*-setup.exe msi/*.msi > SHA256SUMS.txt
 
-      # Draft: a person installs the build and publishes it. Until then it is not "Latest".
+      # Staged next to the installers; desktop-publish.yml promotes it to desktop/latest.json
+      # once the draft release is published, which is what the installed apps poll.
+      - name: Updater manifest
+        working-directory: apps/desktop/src-tauri/target/release/bundle
+        env:
+          TAG: ${{ github.ref_name }}
+          BASE_URL: https://prosbasev2.fra1.digitaloceanspaces.com/desktop
+        run: |
+          set -euo pipefail
+          version=${TAG#desktop-v}
+          shopt -s nullglob
+          nsis_files=(nsis/*_"$version"_*-setup.exe)
+          msi_files=(msi/*_"$version"_*.msi)
+          [ "${#nsis_files[@]}" = 1 ] && [ "${#msi_files[@]}" = 1 ] \
+            || { echo "::error::expected one NSIS and one MSI installer for $version"; exit 1; }
+          nsis=${nsis_files[0]}
+          msi=${msi_files[0]}
+          nsis_entry=$(jq -n --arg url "$BASE_URL/$version/$(basename "$nsis")" --rawfile sig "$nsis.sig" '{url: $url, signature: $sig}')
+          msi_entry=$(jq -n --arg url "$BASE_URL/$version/$(basename "$msi")" --rawfile sig "$msi.sig" '{url: $url, signature: $sig}')
+          jq -n --arg version "$version" --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            --argjson nsis "$nsis_entry" --argjson msi "$msi_entry" \
+            '{version: $version, pub_date: $date, platforms: {
+              "windows-x86_64": $nsis, "windows-x86_64-nsis": $nsis, "windows-x86_64-msi": $msi
+            }}' > latest.json
+
+      - name: Upload to Spaces
+        working-directory: apps/desktop/src-tauri/target/release/bundle
+        env:
+          TAG: ${{ github.ref_name }}
+          AWS_ACCESS_KEY_ID: ${{ secrets.DESKTOP_SPACES_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_SPACES_SECRET }}
+          AWS_DEFAULT_REGION: fra1
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          set -euo pipefail
+          version=${TAG#desktop-v}
+          for file in nsis/*_"$version"_*-setup.exe* msi/*_"$version"_*.msi* SHA256SUMS.txt latest.json; do
+            aws s3 cp "$file" "s3://prosbasev2/desktop/$version/$(basename "$file")" \
+              --endpoint-url https://fra1.digitaloceanspaces.com --acl public-read --only-show-errors
+          done
+
+      # Draft: a person installs the build and publishes it. Until then it is not "Latest" and
+      # the installed apps are not offered the update (see desktop-publish.yml).
       - name: Create Release
         uses: softprops/action-gh-release@3bb12739c298aeb8a4eeaf626c5b8d85266b0e65 # v2.6.2
         with:
@@ -92,7 +137,12 @@ jobs:
             - **Windows MSI (.msi)**: For administrators
 
             Verify the download with SHA256SUMS.txt.
+
+            Publishing this release offers it to installed apps as an automatic update.
           files: |
             apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe
             apps/desktop/src-tauri/target/release/bundle/msi/*.msi
+            apps/desktop/src-tauri/target/release/bundle/nsis/*-setup.exe.sig
+            apps/desktop/src-tauri/target/release/bundle/msi/*.msi.sig
+            apps/desktop/src-tauri/target/release/bundle/latest.json
             apps/desktop/src-tauri/target/release/bundle/SHA256SUMS.txt
