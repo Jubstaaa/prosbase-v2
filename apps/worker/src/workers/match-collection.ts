@@ -6,6 +6,7 @@ import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
 import { createLogger } from '../logger.ts'
+import type { MatchProcessPayload } from './match-process.ts'
 
 const log = createLogger('match-collection')
 
@@ -42,7 +43,7 @@ async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionD
         await matchProcessQueue.addBulk(
             pending.map((row) => ({
                 name: `process-${row.matchId}`,
-                data: { matchListId: row.id, matchId: row.matchId },
+                data: { matchListId: row.id, matchId: row.matchId } satisfies MatchProcessPayload,
                 opts: {
                     jobId: row.matchId,
                     removeOnComplete: true,

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { advanceGameEvents, startGameEvents } from './game-events.ts'
-import type { RawWindow, RawWindowFrame, RawWindowParticipant, RawWindowTeam } from './raw.types.ts'
+import type { RawWindow, RawWindowFrame, RawWindowParticipant, RawWindowTeam } from './raw-schemas.ts'
 
 const START = Date.parse('2026-10-13T16:00:00.000Z')
 const TEAM_CODES = new Map([

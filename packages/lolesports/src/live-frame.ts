@@ -1,6 +1,6 @@
 import type { EsportsFrameState, EsportsGameSnapshot, EsportsGoldPoint, EsportsPlayerLine, EsportsSide } from '@prosbase/types'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
-import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw.types.ts'
+import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw-schemas.ts'
 import type { WinSide } from './win-model.ts'
 
 // The feed publishes about a minute behind the broadcast and refuses windows that end in

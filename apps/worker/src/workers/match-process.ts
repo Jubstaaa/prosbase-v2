@@ -7,11 +7,16 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/types'
+import { z } from 'zod'
 import { createLogger } from '../logger.ts'
 
 const log = createLogger('match-process')
 
 const MIN_GAME_DURATION = 300
+
+// Shared with the producer (match-collection) so both sides of the queue agree on the shape.
+export const matchProcessPayload = z.object({ matchListId: z.number().int().positive(), matchId: z.string().min(1) })
+export type MatchProcessPayload = z.infer<typeof matchProcessPayload>
 
 export interface MatchProcessDeps {
     db: Database
@@ -279,7 +284,13 @@ export const PARTICIPANT_CONFLICT = {
 
 export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
     const { db } = deps
-    const { matchListId, matchId } = job.data as { matchListId: number; matchId: string }
+    const payload = matchProcessPayload.safeParse(job.data)
+    // A malformed job can never succeed, so it is dropped instead of retried.
+    if (!payload.success) {
+        log.error({ data: job.data, issue: z.prettifyError(payload.error) }, 'Dropping match-process job with an invalid payload')
+        return
+    }
+    const { matchListId, matchId } = payload.data
     const region = extractRegion(matchId)
 
     const [match] = await db
