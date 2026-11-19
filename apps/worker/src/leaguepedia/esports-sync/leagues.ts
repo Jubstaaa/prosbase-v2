@@ -1,7 +1,7 @@
 import { leagues } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { z } from 'zod'
-import { cargoText, cargoValue } from '../cargo.ts'
+import { cargoText } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
 import { getRegionCode } from './codes.ts'
 import { fromExcluded, insertChunked } from './insert-chunked.ts'
@@ -9,13 +9,29 @@ import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 
 const log = createLogger('esports-sync-leagues')
 
+// Cargo answers "Yes"/"No" for this flag (older exports gave 1/0), so plain truthiness
+// would read "No" as official.
+const cargoFlag = z
+    .union([z.string(), z.number(), z.boolean()])
+    .nullish()
+    .transform(
+        (value) =>
+            value === true ||
+            value === 1 ||
+            ['yes', '1'].includes(
+                String(value ?? '')
+                    .trim()
+                    .toLowerCase(),
+            ),
+    )
+
 // Cargo names the column after the field with its underscore turned into a space.
 const leagueRow = z.object({
     League: cargoText.pipe(z.string()),
     'League Short': cargoText,
     Region: cargoText,
     Level: cargoText,
-    IsOfficial: cargoValue,
+    IsOfficial: cargoFlag,
 })
 
 export async function runLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
@@ -41,7 +57,7 @@ export async function runLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
             slug: slugify(short || name),
             regionCode: getRegionCode(l.Region || null),
             level: l.Level || null,
-            isOfficial: !!l.IsOfficial,
+            isOfficial: l.IsOfficial,
         })
     }
 

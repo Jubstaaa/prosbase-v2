@@ -53,6 +53,40 @@ describe('runLeagueSync', () => {
             ['LEC', 'Primary'],
         ])
     })
+
+    // "No" is a truthy string, so plain truthiness would mark every league official.
+    test('stores IsOfficial as true only for "Yes", "1" or true', async () => {
+        const { db, rowsOf } = fakeDb()
+        await runLeagueSync(
+            syncDeps(db, {
+                Leagues: [
+                    { League: 'Yes', IsOfficial: 'Yes' },
+                    { League: 'No', IsOfficial: 'No' },
+                    { League: 'One', IsOfficial: '1' },
+                    { League: 'Zero', IsOfficial: '0' },
+                    { League: 'NumericOne', IsOfficial: 1 },
+                    { League: 'NumericZero', IsOfficial: 0 },
+                    { League: 'True', IsOfficial: true },
+                    { League: 'Empty', IsOfficial: '' },
+                    { League: 'Null', IsOfficial: null },
+                    { League: 'Missing' },
+                ],
+            }),
+        )
+
+        expect(Object.fromEntries(rowsOf(leagues).map((row) => [row.name, row.isOfficial]))).toEqual({
+            Yes: true,
+            No: false,
+            One: true,
+            Zero: false,
+            NumericOne: true,
+            NumericZero: false,
+            True: true,
+            Empty: false,
+            Null: false,
+            Missing: false,
+        })
+    })
 })
 
 describe('runTeamSync', () => {
