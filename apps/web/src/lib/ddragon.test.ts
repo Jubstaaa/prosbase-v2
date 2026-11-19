@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { fetchChampions, fetchRunes, getLatestVersion } from './ddragon.ts'
+import { fetchChampions, fetchRunes, getLatestVersion, getPerkIcon, type DdragonRuneTree } from './ddragon.ts'
 
 const realFetch = globalThis.fetch
 
@@ -60,6 +60,26 @@ describe('fetchChampions', () => {
         ddragon()
 
         expect(Object.keys(await fetchChampions())).toEqual(['Ahri'])
+    })
+})
+
+describe('getPerkIcon', () => {
+    function tree(id: number, perkId: number): DdragonRuneTree {
+        const perk = { id: perkId, key: `perk${perkId}`, icon: `perk-images/${perkId}.png`, name: `Perk ${perkId}` }
+        return { id, key: `tree${id}`, icon: `perk-images/${id}.png`, name: `Tree ${id}`, slots: [{ runes: [perk] }] }
+    }
+
+    test('finds a perk in the trees it is given, whatever was looked up before', () => {
+        const precision = tree(8000, 8005)
+        const domination = tree(8100, 8112)
+
+        expect(getPerkIcon(8005, [precision])).toContain('8005.png')
+        expect(getPerkIcon(8112, [precision, domination])).toContain('8112.png')
+        expect(getPerkIcon(8112, [domination])).toContain('8112.png')
+    })
+
+    test('returns an empty string for a perk the trees do not contain', () => {
+        expect(getPerkIcon(9999, [tree(8000, 8005)])).toBe('')
     })
 })
 

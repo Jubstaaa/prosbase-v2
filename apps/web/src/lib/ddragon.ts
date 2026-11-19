@@ -92,29 +92,27 @@ export function getChampionSplash(id: string): string {
     return dd.images.splash(id, 0)
 }
 
-let perkIconCache: Map<number, string> | null = null
+const perkIconsByRunes = new WeakMap<DdragonRuneTree[], Map<number, string>>()
 
-function buildPerkCache(runes: DdragonRuneTree[]): Map<number, string> {
-    if (runes.length === 0) return new Map()
-    if (perkIconCache?.size) return perkIconCache
+function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
+    const cached = perkIconsByRunes.get(runes)
+    if (cached) return cached
 
-    const nextCache = new Map<number, string>()
+    const icons = new Map<number, string>()
     for (const style of runes) {
-        nextCache.set(style.id, dd.images.rune(style.icon))
+        icons.set(style.id, dd.images.rune(style.icon))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                nextCache.set(perk.id, dd.images.rune(perk.icon))
+                icons.set(perk.id, dd.images.rune(perk.icon))
             }
         }
     }
-
-    perkIconCache = nextCache
-    return nextCache
+    perkIconsByRunes.set(runes, icons)
+    return icons
 }
 
 export function getPerkIcon(perkId: number, runes: DdragonRuneTree[]): string {
-    const cache = buildPerkCache(runes)
-    return cache.get(perkId) ?? ''
+    return perkIcons(runes).get(perkId) ?? ''
 }
 
 const SUMMONER_SPELL_MAP: Record<number, string> = {
