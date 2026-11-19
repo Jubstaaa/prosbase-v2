@@ -102,8 +102,6 @@ function OverviewSummaryCard({
     const allTimePeak: PlayerPeak | undefined = selectedAccount ? accountPeakSummary?.allTimePeak : summary?.allTimePeak
     const wins = selectedAccount ? (selectedAccount.wins ?? 0) : 0
     const losses = selectedAccount ? (selectedAccount.losses ?? 0) : 0
-    const totalGames = wins + losses
-    const winRate = totalGames > 0 ? Math.floor((wins / totalGames) * 100) : 0
     const placements = selectedAccount ? overview?.placementsByAccount?.[selectedAccount.id] : null
     const roleLabel = selectedAccount?.role ? String(selectedAccount.role).toLowerCase() : String(player.role ?? '-').toLowerCase()
     const countryLabel = selectedAccount?.countryCode ?? player.nationalities?.[0]?.code ?? '-'

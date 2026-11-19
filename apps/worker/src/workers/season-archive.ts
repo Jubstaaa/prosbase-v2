@@ -6,7 +6,7 @@ import { chunk } from 'es-toolkit'
 
 const INSERT_CHUNK = 500
 
-export async function processSeasonArchive() {
+async function processSeasonArchive() {
     console.log('[SeasonArchive] Starting archive cycle')
     const currentSplit = await db.query.splits.findFirst({
         where: eq(splits.isCurrent, true),

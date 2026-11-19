@@ -6,8 +6,6 @@ const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/
 const ANNOUNCED_TTL_S = 24 * 60 * 60
 const LIVE_COLOR = 0xef4444
 
-export const discordEnabled = Boolean(WEBHOOK_URL)
-
 function matchTitle(event: EsportsEvent) {
     const [home, away] = event.teams
     return `${home?.name ?? 'TBD'} vs ${away?.name ?? 'TBD'}`

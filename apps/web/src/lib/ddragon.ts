@@ -83,14 +83,6 @@ export function getChampionSplash(id: string): string {
     return dd.images.splash(id, 0)
 }
 
-export function getChampionLoading(id: string): string {
-    return dd.images.loading(id, 0)
-}
-
-export function getRuneIcon(path: string): string {
-    return dd.images.rune(path)
-}
-
 let perkIconCache: Map<number, string> | null = null
 
 function buildPerkCache(runes: any[]): Map<number, string> {

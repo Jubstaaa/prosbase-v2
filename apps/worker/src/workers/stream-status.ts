@@ -50,7 +50,7 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
     }
 }
 
-export async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
+async function processStreamStatus(dataRedis: Pick<Redis, 'set'>) {
     if (!TWITCH_CLIENT_ID || !TWITCH_OAUTH_TOKEN) {
         console.warn('[StreamStatus] TWITCH_CLIENT_ID or TWITCH_OAUTH_TOKEN is not set, skipping')
         return

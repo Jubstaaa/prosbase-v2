@@ -13,7 +13,7 @@ export interface CargoQuery {
     orderBy?: string
 }
 
-export function sleep(ms: number) {
+function sleep(ms: number) {
     return new Promise((resolve) => setTimeout(resolve, ms))
 }
 
