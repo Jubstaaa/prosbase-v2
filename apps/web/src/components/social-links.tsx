@@ -1,4 +1,4 @@
-import { hasSocialIcon, SocialIcon } from './icons.tsx'
+import { hasSocialIcon, SocialIcon } from './social-icons.tsx'
 
 interface SocialLink {
     id?: number
