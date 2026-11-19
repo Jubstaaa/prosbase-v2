@@ -16,7 +16,6 @@ import {
     fetchTournaments,
     fetchWindow,
     gameEventCursorSchema,
-    gameEventSchema,
     isSettledFrame,
     liveGameRefSchema,
     loadGameSnapshot,
@@ -32,6 +31,7 @@ import { z } from 'zod'
 import { announceLiveMatches } from './live-esports/esports-discord.ts'
 import { esportsWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
 import { recordRecentSeries, retrainWinModel } from './live-esports/esports-recorder.ts'
+import { appendGameEvents } from './live-esports/recorded-events.ts'
 import { startHeartbeat } from './runtime/heartbeat.ts'
 import { createLogger } from './runtime/logger.ts'
 import { startGuardedLoop } from './runtime/loop.ts'
@@ -62,7 +62,6 @@ const CATALOG_TTL_S = 7 * 24 * 60 * 60
 const EVENTS_TTL_S = 14 * 24 * 60 * 60
 
 const liveGameRefs = z.array(liveGameRefSchema)
-const gameEvents = z.array(gameEventSchema)
 
 // Whether the feed already carries a game that is still running. With stats switched off
 // only the game's first window answers, which is enough to know it has begun.
@@ -174,10 +173,9 @@ async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined)
     if (latest) {
         const result = advanceGameEvents(cursor, latest, new Map(Object.entries(ref.teamCodes)))
         cursor = result.cursor
-        if (result.events.length > 0) {
-            const recorded = (await readValidJson(redis, ESPORTS_KEYS.events(ref.gameId), gameEvents)) ?? []
-            await writeJson(redis, ESPORTS_KEYS.events(ref.gameId), [...recorded, ...result.events], EVENTS_TTL_S)
-        }
+        // The cursor stays where it was when the history could not be read, so these frames
+        // are diffed again next poll instead of their events being lost.
+        if (result.events.length > 0 && !(await appendGameEvents(redis, ref.gameId, result.events, EVENTS_TTL_S))) return true
     }
     await writeJson(redis, cursorKey, cursor, EVENTS_TTL_S)
     return !isSettledFrame(cursor.frameState, cursor.frameAt)

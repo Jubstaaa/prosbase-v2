@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { fetchEventDetails, fetchWindow } from './endpoints.ts'
+import { fetchDetails, fetchEventDetails, fetchWindow } from './endpoints.ts'
 
 const realFetch = globalThis.fetch
 
@@ -27,6 +27,31 @@ describe('feed payload validation', () => {
         expect(result.data.esportsGameId).toBeUndefined()
         expect(result.data.frames?.[0]?.blueTeam?.totalGold).toBeUndefined()
         expect(result.data.frames?.[0]?.blueTeam?.towers).toBe(3)
+    })
+
+    test('drops only the malformed elements of a list and keeps the valid ones', async () => {
+        respondWith(
+            JSON.stringify({
+                data: {
+                    event: {
+                        streams: [null, { provider: 'twitch', parameter: 'lck' }, 'oops'],
+                        match: { games: [{ id: 'g1', number: 1 }, null, { id: 'g2', number: 2 }] },
+                    },
+                },
+            }),
+        )
+        const result = await fetchEventDetails('m1')
+        expect(result.status).toBe('ok')
+        if (result.status !== 'ok') return
+        expect(result.data.data?.event?.streams).toEqual([{ provider: 'twitch', parameter: 'lck' }])
+        expect(result.data.data?.event?.match?.games?.map((game) => game.id)).toEqual(['g1', 'g2'])
+    })
+
+    test('drops a wrong-typed entry inside a number list', async () => {
+        respondWith(JSON.stringify({ frames: [{ participants: [{ participantId: 1, items: [3031, null, '3006', 1055] }] }] }))
+        const result = await fetchDetails('g1', '2026-11-20T10:00:00.000Z')
+        if (result.status !== 'ok') throw new Error(result.status)
+        expect(result.data.frames?.[0]?.participants?.[0]?.items).toEqual([3031, 1055])
     })
 
     test('reports a payload that is not an object as an error', async () => {

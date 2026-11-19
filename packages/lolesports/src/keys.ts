@@ -91,25 +91,31 @@ export async function readJson<T>(store: JsonStore, key: string): Promise<T | nu
     return raw ? (JSON.parse(raw) as T) : null
 }
 
-// A copy that no longer matches its schema (an older writer, a hand edit) reads as missing,
-// which every reader already handles: the next write replaces it.
-export async function readValidJson<T>(store: JsonStore, key: string, schema: z.ZodType<T>): Promise<T | null> {
+export type StoredJson<T> = { status: 'ok'; data: T } | { status: 'missing' } | { status: 'invalid' }
+
+// For a reader that appends to the stored value and must not mistake a copy it cannot
+// read for an empty one. Invalid copies are logged here, with their key.
+export async function readStoredJson<T>(store: JsonStore, key: string, schema: z.ZodType<T>): Promise<StoredJson<T>> {
     const raw = await store.get(key)
-    if (!raw) return null
+    if (!raw) return { status: 'missing' }
     let json: unknown
     try {
         json = JSON.parse(raw)
     } catch (error) {
-        sharedLogger('lolesports').warn({ err: error, key }, `${key} is not JSON, treating it as missing`)
-        return null
+        sharedLogger('lolesports').warn({ err: error, key }, `${key} is not JSON`)
+        return { status: 'invalid' }
     }
     const result = schema.safeParse(json)
-    if (result.success) return result.data
-    sharedLogger('lolesports').warn(
-        { key, issue: z.prettifyError(result.error) },
-        `${key} does not match its schema, treating it as missing`,
-    )
-    return null
+    if (result.success) return { status: 'ok', data: result.data }
+    sharedLogger('lolesports').warn({ key, issue: z.prettifyError(result.error) }, `${key} does not match its schema`)
+    return { status: 'invalid' }
+}
+
+// A copy that no longer matches its schema (an older writer, a hand edit) reads as missing,
+// which suits readers whose next write replaces the whole value anyway.
+export async function readValidJson<T>(store: JsonStore, key: string, schema: z.ZodType<T>): Promise<T | null> {
+    const stored = await readStoredJson(store, key, schema)
+    return stored.status === 'ok' ? stored.data : null
 }
 
 export async function writeJson(store: JsonStore, key: string, value: unknown, ttlSeconds: number) {

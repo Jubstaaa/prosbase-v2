@@ -1,3 +1,4 @@
+import { sharedLogger } from '@prosbase/types/logger'
 import { z } from 'zod'
 
 // Upstream payload shapes, trimmed to the fields the normalizers read. The feed is
@@ -8,7 +9,23 @@ const optional = <T extends z.ZodType>(schema: T) => schema.optional().catch(und
 const text = optional(z.string())
 const nullableText = optional(z.string().nullable())
 const count = optional(z.number())
-const list = <T extends z.ZodType>(item: T) => optional(z.array(item))
+// One malformed element (a null stream, a string where a team was) must not cost its
+// valid siblings, so elements are checked one by one and only the bad ones are dropped.
+// Debug, not warn: the live feed is polled every 10 s and would repeat the same line.
+const list = <T extends z.ZodType>(item: T) =>
+    optional(
+        z.array(z.unknown()).transform((elements) => {
+            const valid: z.output<T>[] = []
+            for (const element of elements) {
+                const result = item.safeParse(element)
+                if (result.success) valid.push(result.data)
+            }
+            const dropped = elements.length - valid.length
+            if (dropped > 0)
+                sharedLogger('lolesports').debug({ dropped, kept: valid.length }, `Dropped ${dropped} malformed feed list elements`)
+            return valid
+        }),
+    )
 
 const rawMedia = z.looseObject({ provider: text, parameter: text, locale: text })
 export type RawMedia = z.infer<typeof rawMedia>
