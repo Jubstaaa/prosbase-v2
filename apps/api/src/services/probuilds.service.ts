@@ -151,10 +151,12 @@ export async function getPatches(): Promise<string[]> {
     return [...rows].map((row) => String((row as { patch: string }).patch))
 }
 
+const LATEST_PATCH_KEY = 'latest-patch'
+
 // The patch of the newest recorded game, via the game_start_time index (~60ms). Cached
 // briefly: it changes once every two weeks.
 export async function getLatestPatch(): Promise<string | null> {
-    const cached = await redis.get('latest-patch').catch(() => null)
+    const cached = await redis.get(LATEST_PATCH_KEY).catch(() => null)
     if (cached) return cached
 
     const [row] = await db
@@ -164,7 +166,7 @@ export async function getLatestPatch(): Promise<string | null> {
         .orderBy(desc(matchInfo.gameStartTime))
         .limit(1)
 
-    if (row?.patch) await redis.set('latest-patch', row.patch, 'EX', 600).catch(() => null)
+    if (row?.patch) await redis.set(LATEST_PATCH_KEY, row.patch, 'EX', 600).catch(() => null)
     return row?.patch ?? null
 }
 

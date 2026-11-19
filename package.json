@@ -36,6 +36,7 @@
     },
     "version": "0.1.17",
     "overrides": {
+        "ioredis": "^5.10.1",
         "ip-address": "^10.7.6",
         "mysql2": "^3.24.6",
         "source-map-js": "^1.2.2",
