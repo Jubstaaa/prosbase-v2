@@ -1,4 +1,5 @@
 import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLeagues, playerNationalities } from '@prosbase/db'
+import { slugify } from '@prosbase/types'
 import { and, inArray, isNull, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
 import { cargoExportAll, wikiFetch } from '../cargo.ts'
@@ -169,15 +170,6 @@ function getRegionCode(lpRegion: string | null): string | null {
 function getCountryCode(country: string | null): string | null {
     if (!country) return null
     return COUNTRY_MAP[country] || null
-}
-
-function slugify(name: string | number): string {
-    return String(name)
-        .normalize('NFKC')
-        .toLowerCase()
-        .replace(/&/g, '-and-')
-        .replace(/[^\p{L}\p{N}]+/gu, '-')
-        .replace(/^-+|-+$/g, '')
 }
 
 function normalizeWikiKey(value: string | null | undefined): string {
