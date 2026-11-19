@@ -22,9 +22,9 @@ async function asAdmin(path: string, init: RequestInit = {}) {
 
 const realFetch = globalThis.fetch
 
-beforeEach(() => {
+beforeEach(async () => {
     // The failed-login bucket is shared by every caller, so one test would lock out the next.
-    failedLoginLimit.reset()
+    await failedLoginLimit.reset()
     redis.entries.clear()
     database.reset()
     spyOn(console, 'warn').mockImplementation(() => {})

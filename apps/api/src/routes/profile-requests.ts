@@ -8,7 +8,7 @@ export const profileRequestsRoute = new Hono()
 
 profileRequestsRoute.post(
     '/',
-    ipRateLimit(5, 60 * 60 * 1000, 'Too many requests. Please try again in an hour.'),
+    ipRateLimit('profile-requests', 5, 60 * 60 * 1000, 'Too many requests. Please try again in an hour.'),
     zValidator('json', profileRequestSchema, (result, c) => {
         if (!result.success) return c.json({ error: 'Please check the form fields and try again.' }, 400)
     }),

@@ -25,7 +25,7 @@ const LEADERBOARD_PARAMS = [
 const leaderboard = new Hono().get(
     '/',
     cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
-    ipRateLimit(60, 60_000),
+    ipRateLimit('leaderboard', 60, 60_000),
     declaredQuery(LEADERBOARD_PARAMS),
     async (c) => {
         const { page, limit, offset } = getPagination(c)

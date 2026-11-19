@@ -2,15 +2,22 @@ import Redis, { type RedisOptions } from 'ioredis'
 
 const DEFAULT_REDIS_URL = 'redis://localhost:6379'
 
-export type RedisRole = 'data' | 'queue' | 'response-cache' | 'cache-invalidation'
+export type RedisRole = 'data' | 'queue' | 'response-cache' | 'cache-invalidation' | 'rate-limit'
+
+// For clients that sit in the request path and have a fallback: a dead Redis must fail the
+// command at once instead of holding every request in the offline queue until it reconnects.
+const FAIL_FAST: RedisOptions = { enableOfflineQueue: false, maxRetriesPerRequest: 1 }
 
 const ROLE_OPTIONS: Record<RedisRole, RedisOptions> = {
     data: {},
     // BullMQ blocks on its connection and refuses one that gives up on a command.
     queue: { maxRetriesPerRequest: null },
-    // Request handlers fall back to the database on a cache miss, so a dead cache must fail
-    // fast instead of holding every request in the offline queue until it reconnects.
-    'response-cache': { enableOfflineQueue: false, maxRetriesPerRequest: 1 },
+    // Request handlers fall back to the database on a cache miss.
+    'response-cache': FAIL_FAST,
+    // Limiters let the request through when the store is unreachable. Counters stay on the
+    // main noeviction Redis: on the LRU cache instance a traffic spike would evict them and
+    // hand every client a fresh allowance exactly when limits matter most.
+    'rate-limit': FAIL_FAST,
     // Invalidation runs inside a background job that can wait out a reconnect.
     'cache-invalidation': {},
 }

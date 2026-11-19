@@ -11,7 +11,7 @@ import { getActiveProGames } from '../services/active-games.service.ts'
 export const liveGameRoute = new Hono()
 
 // Sits behind the cache so only requests that spend Riot quota count against the limit.
-const liveLookupLimit = ipRateLimit(30, 60_000)
+const liveLookupLimit = ipRateLimit('live-game', 30, 60_000)
 
 // An empty list here is almost always the scan hitting its deadline rather than a genuinely
 // quiet ladder, and caching it made one slow scan show "no active games" for 30 seconds.
