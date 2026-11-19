@@ -1,4 +1,5 @@
 import { normalizeSiteUrl } from '@prosbase/types'
+import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/types/logger'
 import { z } from 'zod'
 
 // What any module of the worker may read. The three entry points need different datastores
@@ -11,6 +12,8 @@ const workerEnvSchema = z.object({
     MONGODB_URL: z.string().optional(),
     RIOT_API_KEY: z.string().optional(),
     SITE_URL: z.string().optional().transform(normalizeSiteUrl),
+    // debug adds a line per BullMQ job and per scheduler skip.
+    LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
     // Without them the stream-status job logs a warning and skips its run.
     TWITCH_CLIENT_ID: z.string().optional(),
     TWITCH_OAUTH_TOKEN: z.string().optional(),

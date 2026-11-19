@@ -44,6 +44,12 @@ describe('parseApiEnv', () => {
         expect(env.OVERLAY_KEY).toBeUndefined()
         expect(env.DO_SPACES_KEY).toBeUndefined()
         expect(env.PROFILE_DISCORD_WEBHOOK_URL).toBeUndefined()
+        expect(env.LOG_LEVEL).toBe('info')
+    })
+
+    test('accepts a pino level for LOG_LEVEL and names anything else', () => {
+        expect(parseApiEnv({ ...required, LOG_LEVEL: 'warn' }).LOG_LEVEL).toBe('warn')
+        expect(() => parseApiEnv({ ...required, LOG_LEVEL: 'verbose' })).toThrow('LOG_LEVEL')
     })
 
     test('normalises the values the app reads', () => {

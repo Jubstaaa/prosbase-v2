@@ -1,3 +1,7 @@
+import { createLogger } from './logger.ts'
+
+const log = createLogger('shutdown')
+
 // Compose gives workers a 30 second stop_grace_period before SIGKILL; finishing well inside it
 // keeps the exit clean while leaving room for a slow Redis quit.
 const SHUTDOWN_TIMEOUT_MS = 8000
@@ -11,7 +15,7 @@ export async function runShutdown(steps: ShutdownStep[], timeoutMs = SHUTDOWN_TI
 
     const timedOut = new Promise<void>((resolve) => {
         timer = setTimeout(() => {
-            console.error(`Shutdown did not finish within ${timeoutMs}ms, exiting anyway`)
+            log.error({ timeoutMs }, `Shutdown did not finish within ${timeoutMs}ms, exiting anyway`)
             resolve()
         }, timeoutMs)
     })
@@ -21,7 +25,7 @@ export async function runShutdown(steps: ShutdownStep[], timeoutMs = SHUTDOWN_TI
             try {
                 await step()
             } catch (error) {
-                console.error('Shutdown step failed', error)
+                log.error({ err: error }, 'Shutdown step failed')
             }
         }
     }
@@ -33,7 +37,7 @@ export async function runShutdown(steps: ShutdownStep[], timeoutMs = SHUTDOWN_TI
 export function shutdownOnSignal(steps: ShutdownStep[]) {
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
         process.once(signal, () => {
-            console.log(`${signal} received, shutting down...`)
+            log.info({ signal }, `${signal} received, shutting down`)
             void runShutdown(steps).then(() => process.exit(0))
         })
     }

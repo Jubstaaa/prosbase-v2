@@ -4,6 +4,9 @@ import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { postDiscordWebhook } from '@prosbase/types'
 import { desc, eq, sql } from 'drizzle-orm'
 import { env } from '../env.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('profile-requests')
 
 type ProfileRequest = typeof profileRequests.$inferSelect
 
@@ -60,6 +63,6 @@ async function announceProfileRequest(request: ProfileRequest) {
             },
         ],
     }).catch((err: unknown) => {
-        console.warn(`[ProfileRequests:Discord] announcing ${request.id} failed: ${err instanceof Error ? err.message : String(err)}`)
+        log.warn({ err, requestId: request.id }, `Discord announcement for ${request.id} failed`)
     })
 }

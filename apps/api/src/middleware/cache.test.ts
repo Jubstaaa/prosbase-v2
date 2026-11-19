@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { createLogger } from '../logger.ts'
 import { cacheRedis, redis } from '../test/setup.ts'
 import { createCache, invalidatePlayerCaches, queryKey } from './cache.ts'
 import type { CacheStore } from './cache.ts'
+
+const log = createLogger('cache')
 
 function memoryStore() {
     const entries = new Map<string, { value: string; ttlSeconds: number }>()
@@ -130,7 +133,7 @@ describe('cache middleware', () => {
     })
 
     test('a store outage degrades to uncached responses and is logged once, not per request', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const logged = spyOn(log, 'error')
         const cache = createCache(failingStore())
         const app = new Hono().get(
             '/items',
@@ -144,13 +147,13 @@ describe('cache middleware', () => {
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ ok: true })
         expect(logged).toHaveBeenCalledTimes(1)
-        expect(String(logged.mock.calls[0]?.[0])).toContain('[Cache] Read failed for items')
+        expect(String(logged.mock.calls[0]?.[1])).toContain('Read failed for items')
         logged.mockRestore()
     })
 
     test('a store that recovers is reported, and a later outage is logged again', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
-        const recovered = spyOn(console, 'info').mockImplementation(() => {})
+        const logged = spyOn(log, 'error')
+        const recovered = spyOn(log, 'info')
         let down = true
         const store: CacheStore = {
             get: async () => {
@@ -174,7 +177,7 @@ describe('cache middleware', () => {
         down = true
         await app.request('/items')
 
-        expect(recovered).toHaveBeenCalledWith('[Cache] Store reachable again')
+        expect(recovered).toHaveBeenCalledWith('Store reachable again')
         expect(logged).toHaveBeenCalledTimes(2)
         logged.mockRestore()
         recovered.mockRestore()
@@ -313,7 +316,7 @@ describe('invalidatePlayerCaches', () => {
     })
 
     test('one failing pattern does not stop the others from being dropped', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const logged = spyOn(log, 'error')
         cacheRedis.entries.set('players:/api/players/faker:', '{}')
         cacheRedis.entries.set('search:faker', '[]')
         cacheRedis.scanStream = (options: { match: string }) => {
@@ -331,7 +334,7 @@ describe('invalidatePlayerCaches', () => {
     // Regression: with the cache Redis down this rejected after the write had committed,
     // so the dashboard showed a failure and the admin created the same player twice.
     test('a cache outage is logged and does not reject', async () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const logged = spyOn(log, 'error')
         cacheRedis.scanStream = () => {
             throw new Error('redis down')
         }

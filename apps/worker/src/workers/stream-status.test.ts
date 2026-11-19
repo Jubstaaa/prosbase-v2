@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import type { Mock } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { playerNationalities, playerSocialLinks, players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
@@ -68,12 +67,6 @@ const player = (id: number, rosterName: string): Player => ({ id, rosterName, sl
 const credentials = { twitchClientId: 'client', twitchOauthToken: 'token' }
 
 const stored = (redis: ReturnType<typeof memoryRedis>) => JSON.parse(redis.entries.get(KEY)!)
-
-let silenced: Mock<(...args: unknown[]) => void>[] = []
-beforeEach(() => {
-    silenced = [spyOn(console, 'log'), spyOn(console, 'warn'), spyOn(console, 'error')].map((spy) => spy.mockImplementation(() => {}))
-})
-afterEach(() => silenced.forEach((spy) => spy.mockRestore()))
 
 async function run(redis: ReturnType<typeof memoryRedis>, deps: Partial<StreamStatusDeps>) {
     await processStreamStatus(redis, { ...credentials, ...deps })

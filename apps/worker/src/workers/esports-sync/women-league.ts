@@ -2,6 +2,9 @@ import { db, players } from '@prosbase/db'
 import { and, inArray, isNull } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { cargoExportAll } from '../../cargo.ts'
+import { createLogger } from '../../logger.ts'
+
+const log = createLogger('esports-sync-players')
 
 // Leaguepedia has no women's flag, so lolpros' "League for Women & Marginalized Gender"
 // is rebuilt from the women-only circuits. Mixed events (Game'Her, CatGirls League) are left out.
@@ -95,5 +98,8 @@ export async function flagWomenLeaguePlayers() {
         .set({ womenLeague: true })
         .where(and(inArray(players.id, playerIds), isNull(players.womenLeague)))
         .returning({ id: players.id })
-    console.log(`[Sync:Players] ${playerIds.length} women's league players, ${flagged.length} newly flagged`)
+    log.info(
+        { players: playerIds.length, flagged: flagged.length },
+        `${playerIds.length} women's league players, ${flagged.length} newly flagged`,
+    )
 }

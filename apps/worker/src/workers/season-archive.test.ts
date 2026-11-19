@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { splitRegionWindows, summonerArchives, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
@@ -130,12 +130,7 @@ const summoner = (id: string, region: string, current: [string, number], peak: [
 const ranked: SeasonArchiveDeps['rankArchivedRegion'] = async () => {}
 
 async function archive(db: Database, rankArchivedRegion = ranked) {
-    const log = spyOn(console, 'log').mockImplementation(() => {})
-    try {
-        await processSeasonArchive({ db, rankArchivedRegion })
-    } finally {
-        log.mockRestore()
-    }
+    await processSeasonArchive({ db, rankArchivedRegion })
 }
 
 describe('processSeasonArchive', () => {

@@ -10,6 +10,9 @@ import { assignPlayerSlugs, loadPlayerSlugs } from './player-slugs.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey } from './wiki-text.ts'
 import { flagWomenLeaguePlayers } from './women-league.ts'
+import { createLogger } from '../../logger.ts'
+
+const log = createLogger('esports-sync-players')
 
 const NAME_FIELDS = ['ID', 'Player', '_pageName', 'OverviewPage'] as const
 
@@ -69,7 +72,7 @@ const SOCIAL_FIELDS: { field: string; platform: string | null; prefix?: string }
 ]
 
 export async function runPlayerSync() {
-    console.log('[Sync:Players] START')
+    log.debug('Start')
     const teamIdLookup = await loadTeamIdLookup()
 
     const playerImageRows = await cargoExportAll({
@@ -78,15 +81,15 @@ export async function runPlayerSync() {
         where: 'PlayerImages.IsProfileImage=1',
         joinOn: 'PlayerImages.Tournament=Tournaments.OverviewPage',
     })
-    console.log(`[Sync:Players] Processing ${playerImageRows.length} player image rows...`)
+    log.debug(`Processing ${playerImageRows.length} player image rows`)
     const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
-    console.log(`[Sync:Players] ${playerPhotoMap.size} player photo URLs generated`)
+    log.debug(`${playerPhotoMap.size} player photo URLs generated`)
 
     const playerRows = await cargoExportAll({
         tables: 'Players',
         fields: '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
     })
-    console.log(`[Sync:Players] Processing ${playerRows.length} players...`)
+    log.debug(`Processing ${playerRows.length} players`)
     await restoreNumericNames(playerRows)
     const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
     const playerHandleCounts = buildPlayerHandleCounts(playerRows)
@@ -100,7 +103,7 @@ export async function runPlayerSync() {
     for (let index = 0; index < playerRows.length; index++) {
         const p = playerRows[index]
         if (index > 0 && index % 1000 === 0) {
-            console.log(`[Sync:Players] Progress ${index}/${playerRows.length}, ${processed} synced`)
+            log.debug(`Progress ${index}/${playerRows.length}, ${processed} synced`)
         }
         try {
             const wikiId = Number(p._pageID)
@@ -178,17 +181,15 @@ export async function runPlayerSync() {
             }
 
             processed++
-        } catch (err: any) {
-            console.error(`[Sync:Players] Player error "${p.Player}"`)
-            console.error(err?.stack || err?.message || err)
-            if (err?.cause) console.error('[Sync:Players] Player error cause:', err.cause)
+        } catch (err) {
+            log.error({ err, player: p.Player }, `Player "${p.Player}" failed`)
         }
     }
 
-    await insertChunked('Sync:Players nationalities', nationalities, (batch) =>
+    await insertChunked(log, 'Player nationalities', nationalities, (batch) =>
         db.insert(playerNationalities).values(batch).onConflictDoNothing(),
     )
-    await insertChunked('Sync:Players social links', [...socialLinks.values()], (batch) =>
+    await insertChunked(log, 'Player social links', [...socialLinks.values()], (batch) =>
         db
             .insert(playerSocialLinks)
             .values(batch)
@@ -198,8 +199,8 @@ export async function runPlayerSync() {
             }),
     )
 
-    logUnresolvedTeams('Sync:Players', unresolvedTeams)
-    console.log(`[Sync:Players] ${processed} players synced`)
+    logUnresolvedTeams(log, unresolvedTeams)
+    log.info({ synced: processed }, `${processed} players synced`)
 
     await flagWomenLeaguePlayers()
 }

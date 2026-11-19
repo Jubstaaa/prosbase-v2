@@ -1,6 +1,9 @@
 import { postDiscordWebhook } from '@prosbase/types'
 import type { EsportsEvent } from '@prosbase/types'
 import { env } from './env.ts'
+import { createLogger } from './logger.ts'
+
+const log = createLogger('esports-discord')
 
 const ANNOUNCED_TTL_S = 24 * 60 * 60
 const LIVE_COLOR = 0xef4444
@@ -52,7 +55,10 @@ export async function announceLiveMatches(markers: AnnouncedMarkers, live: Espor
             },
             fetch,
         ).catch((err: unknown) => {
-            console.warn(`[Esports:Discord] announcing ${event.matchId} failed: ${err instanceof Error ? err.message : String(err)}`)
+            log.warn(
+                { err, matchId: event.matchId },
+                `Announcing ${event.matchId} failed: ${err instanceof Error ? err.message : String(err)}`,
+            )
         })
     }
 }

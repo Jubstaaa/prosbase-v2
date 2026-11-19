@@ -40,6 +40,7 @@ services:
             - readonly
         environment:
             NODE_ENV: production
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             PORT: 3001
             DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@postgres:5432/prosbase
             MONGODB_URL: mongodb://prosbase_ro:${MONGO_RO_PASSWORD}@mongo:27017/prosbase?authSource=admin
@@ -64,6 +65,7 @@ services:
                 condition: service_healthy
         environment:
             ESPORTS_RECORD: 'false'
+            LOG_LEVEL: ${LOG_LEVEL:-info}
             REDIS_URL: redis://redis-preview:6379
             SITE_URL: ${SITE_URL}
             ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}

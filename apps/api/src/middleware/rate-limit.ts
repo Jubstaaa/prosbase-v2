@@ -1,7 +1,10 @@
 import type { Context } from 'hono'
 import type Redis from 'ioredis'
 import { RedisStore, rateLimiter, type ClientRateLimitInfo, type RedisClient, type Store } from 'hono-rate-limiter'
+import { createLogger } from '../logger.ts'
 import { rateLimitRedis } from '../redis.ts'
+
+const log = createLogger('rate-limit')
 
 // Only Cloudflare's header is trusted: x-forwarded-for is whatever the client sent, so
 // requests that bypass the edge all share one bucket instead of picking their own.
@@ -34,16 +37,16 @@ export function createRateLimits(storeFor: StoreFactory) {
     function storeFailed(operation: string, name: string, error: unknown) {
         if (storeFailing) return
         storeFailing = true
-        console.error(
-            `[RateLimit] ${operation} failed for ${name}; until the store recovers, fail-open limits are lifted and fail-closed ones refuse every request:`,
-            error,
+        log.error(
+            { err: error, operation, limiter: name },
+            `${operation} failed for ${name}; until the store recovers, fail-open limits are lifted and fail-closed ones refuse every request`,
         )
     }
 
     function storeWorked() {
         if (!storeFailing) return
         storeFailing = false
-        console.info('[RateLimit] Store reachable again')
+        log.info('Store reachable again')
     }
 
     function guarded(name: string, store: Store, { failClosed = false }: LimitOptions): Store {
