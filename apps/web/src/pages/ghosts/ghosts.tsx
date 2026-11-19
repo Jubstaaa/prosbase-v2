@@ -14,6 +14,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/types'
+import { Skeleton } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, md: 3 }
 
@@ -195,7 +196,10 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
 
 function GhostSkeleton() {
     return (
-        <div className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden animate-pulse">
+        <Skeleton
+            animationType="pulse"
+            className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden"
+        >
             <div className="flex gap-3 pb-3 border-b border-white/5 items-center">
                 <div className="w-10 h-10 rounded bg-white/5" />
                 <div className="flex flex-col gap-1.5 flex-1">
@@ -214,6 +218,6 @@ function GhostSkeleton() {
                 </div>
                 <div className="w-8 h-8 bg-brand-500/50 rounded-lg" />
             </div>
-        </div>
+        </Skeleton>
     )
 }

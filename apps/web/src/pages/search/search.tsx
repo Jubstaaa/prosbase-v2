@@ -10,6 +10,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { formatRank, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { Spinner } from '@heroui/react'
 
 const MIN_QUERY_LENGTH = 2
 const DEBOUNCE_MS = 250
@@ -67,11 +68,7 @@ export function SearchPage() {
                 onChange={(event) => setSearch(event.target.value)}
             />
             <div className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30">
-                {isFetching ? (
-                    <div className="w-4 h-4 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                ) : (
-                    <Icon type="search" className="w-4 h-4" />
-                )}
+                {isFetching ? <Spinner size="sm" color="current" className="text-brand-500" /> : <Icon type="search" className="w-4 h-4" />}
             </div>
         </div>
     )
@@ -84,7 +81,7 @@ export function SearchPage() {
 
             {isSearchable && isFetching && !hasResults && (
                 <div className="flex justify-center py-12">
-                    <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                    <Spinner color="current" className="text-brand-500" />
                 </div>
             )}
 
