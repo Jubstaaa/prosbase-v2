@@ -62,9 +62,9 @@ export function PlayerMergeModal({
                     }}
                     loadOptions={async ({ search: term }) => {
                         const result = await adminApi.searchPlayersBySource(term, 'fandom')
-                        return (result ?? []).map((player: any) => ({
+                        return result.map((player) => ({
                             value: String(player.id),
-                            label: player.rosterName,
+                            label: player.rosterName ?? player.slug,
                             subtitle: player.team?.name ?? player.slug,
                             imageUrl: getPlayerImage(player.photo),
                         }))

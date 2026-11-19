@@ -102,13 +102,6 @@ async function call<R extends ClientResponse<unknown>>(response: Promise<R>): Pr
     return parseBody<SuccessBody<R>>(await response)
 }
 
-// pages/dashboard/players.tsx is being split elsewhere and still reads these responses in shapes
-// they do not have (`pagination` on /teams, which sends `meta`). Other callers annotate with the
-// exported response types; drop this once that page reads the typed responses.
-function untypedForPlayersPage<T>(response: Promise<T>): Promise<any> {
-    return response
-}
-
 interface ListParams {
     page?: number
     limit?: number
@@ -197,8 +190,7 @@ export const adminApi = {
     searchPlayersBySource: (search: string, source: 'manual' | 'fandom') =>
         call(adminClient.players.$get({ query: queryParams({ search, limit: 20, source }) })),
 
-    getManualPlayers: (params: ManualPlayersParams) =>
-        untypedForPlayersPage(call(adminClient['manual-players'].$get({ query: queryParams(params) }))),
+    getManualPlayers: (params: ManualPlayersParams) => call(adminClient['manual-players'].$get({ query: queryParams(params) })),
 
     exportPlayersUrl: (params: Omit<ManualPlayersParams, 'page' | 'limit'>) => `${API_URL}/admin/export/players?${toQueryString(params)}`,
 
@@ -284,9 +276,8 @@ export const api = {
     // Teams & Leagues
     leagues: (params: ListParams = {}) => call(client.leagues.$get({ query: queryParams(params) })),
     league: (slug: string) => call(client.leagues[':slug'].$get({ param: { slug: segment(slug) } })),
-    teams: (params: ListParams & { league?: string } = {}) =>
-        untypedForPlayersPage(call(client.teams.$get({ query: queryParams(params) }))),
-    countries: (params: ListParams = {}) => untypedForPlayersPage(call(client.countries.$get({ query: queryParams(params) }))),
+    teams: (params: ListParams & { league?: string } = {}) => call(client.teams.$get({ query: queryParams(params) })),
+    countries: (params: ListParams = {}) => call(client.countries.$get({ query: queryParams(params) })),
     team: (slug: string) => call(client.teams[':slug'].$get({ param: { slug: segment(slug) } })),
 
     // Live Game
@@ -321,4 +312,5 @@ export const api = {
 export type ApiResult<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>
 export type AdminApiResult<K extends keyof typeof adminApi> = Awaited<ReturnType<(typeof adminApi)[K]>>
 export type TeamListPage = InferResponseType<typeof client.teams.$get, 200>
+export type ManualPlayerListPage = InferResponseType<(typeof adminClient)['manual-players']['$get'], 200>
 export type CountryList = InferResponseType<typeof client.countries.$get, 200>

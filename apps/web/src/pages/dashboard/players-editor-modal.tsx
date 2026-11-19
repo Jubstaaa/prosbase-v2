@@ -141,15 +141,12 @@ export function PlayerEditorModal({
                             loadOptions={async ({ search: term, page, limit }) => {
                                 const result = await api.teams({ search: term || undefined, page, limit })
                                 return {
-                                    data: (result?.data ?? []).map((team: any) => ({
+                                    data: result.data.map((team) => ({
                                         value: String(team.id),
                                         label: team.name,
                                         imageUrl: getTeamLogo(team.logo),
                                     })),
-                                    meta: {
-                                        page: result?.pagination?.page ?? page,
-                                        hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
-                                    },
+                                    meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
                                 }
                             }}
                         />
@@ -199,7 +196,7 @@ export function PlayerEditorModal({
                         loadOptions={async ({ search: term, page, limit }) => {
                             const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
                             return {
-                                data: (result?.data ?? []).map((summoner: any) => ({
+                                data: result.data.map((summoner) => ({
                                     value: summoner.id,
                                     label: `${summoner.gameName}#${summoner.tagLine}`,
                                     subtitle: summoner.player ? `Assigned to ${summoner.player.rosterName}` : summoner.region,
@@ -235,22 +232,19 @@ export function PlayerEditorModal({
                         }}
                         loadOptions={async ({ search, page, limit }) => {
                             const result = await api.countries({ search, page, limit })
-                            return result.data
-                                ? {
-                                      ...result,
-                                      data: result.data.map((country: any) => ({
-                                          value: country.code,
-                                          label: country.name,
-                                          subtitle: country.code,
-                                          imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                      })),
-                                  }
-                                : (result as any[]).map((country: any) => ({
-                                      value: country.code,
-                                      label: country.name,
-                                      subtitle: country.code,
-                                      imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                                  }))
+                            // Without a search the API returns every country at once, not a page.
+                            const countries = Array.isArray(result) ? result : result.data
+                            return {
+                                data: countries.map((country) => ({
+                                    value: country.code,
+                                    label: country.name,
+                                    subtitle: country.code,
+                                    imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                                })),
+                                meta: Array.isArray(result)
+                                    ? { page: 1, hasNextPage: false }
+                                    : { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
+                            }
                         }}
                     />
                 </div>
