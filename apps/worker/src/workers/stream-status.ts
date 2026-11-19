@@ -28,6 +28,7 @@ async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLi
         })
 
         if (!response.ok) {
+            // The body is only detail for the log line below, which already carries the status.
             const body = await response.text().catch(() => '')
             console.error(`[StreamStatus] Twitch API error ${response.status}: ${body.substring(0, 200)}`)
             return null

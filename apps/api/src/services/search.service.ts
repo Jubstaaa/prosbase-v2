@@ -243,7 +243,10 @@ export async function search(rawQuery: string): Promise<SearchResults> {
         searchTeams(query),
         searchLeagues(query),
         // ddragon is a third party; a fetch failure must not take the whole search down.
-        searchChampions(query).catch(() => [] as SearchChampionResult[]),
+        searchChampions(query).catch((error: unknown): SearchChampionResult[] => {
+            console.warn('[Search] Champion list unavailable, searching without champions:', error)
+            return []
+        }),
         searchSummoners(query),
     ])
 

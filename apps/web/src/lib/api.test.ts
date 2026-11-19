@@ -60,6 +60,17 @@ describe('request', () => {
         expect(error.message).toBe('Request failed with status 502')
         expect(error.status).toBe(502)
     })
+
+    test('rejects a success response whose body is not JSON instead of returning null', async () => {
+        mockFetch(new Response('<!doctype html><html></html>', { status: 200 }))
+
+        const error = await request('/players').catch((caught) => caught)
+
+        expect(error).toBeInstanceOf(ApiError)
+        expect(error.message).toBe('The server sent a response that could not be read')
+        expect(error.status).toBe(200)
+        expect(error.cause).toBeInstanceOf(SyntaxError)
+    })
 })
 
 describe('adminApi', () => {

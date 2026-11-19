@@ -30,6 +30,8 @@ export function wikiFetch(path: string): Promise<Response> {
             signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         })
     })
+    // The caller handles this request's failure; the queue only waits for it to settle, so
+    // one failed request does not fail every request queued behind it.
     lastRequest = request.catch(() => undefined)
     return request
 }

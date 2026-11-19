@@ -43,25 +43,40 @@ fn config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .path()
         .app_data_dir()
         .map_err(|e| format!("No app data directory: {}", e))?;
+    // Reading needs no directory, and a missing one fails the next save with its own error.
     fs::create_dir_all(&dir).ok();
     Ok(dir.join("config.json"))
 }
 
-fn read_config_file(path: &Path) -> AppConfig {
+// The next save overwrites config.json, so a file we could not read is copied aside instead
+// of losing the credentials in it, and the warning tells the user why the settings are empty.
+fn read_config_file(path: &Path) -> (AppConfig, Option<String>) {
     if !path.exists() {
-        return AppConfig::default();
+        return (AppConfig::default(), None);
     }
 
     let parsed = fs::read_to_string(path)
-        .ok()
-        .and_then(|data| serde_json::from_str(&data).ok());
+        .map_err(|e| e.to_string())
+        .and_then(|data| serde_json::from_str(&data).map_err(|e| e.to_string()));
 
-    // The next save overwrites config.json, so keep a copy of a file we could not read
-    // instead of losing the credentials in it.
-    parsed.unwrap_or_else(|| {
-        fs::copy(path, path.with_file_name("config.invalid.json")).ok();
-        AppConfig::default()
-    })
+    match parsed {
+        Ok(config) => (config, None),
+        Err(reason) => {
+            let backup = path.with_file_name("config.invalid.json");
+            let warning = match fs::copy(path, &backup) {
+                Ok(_) => format!(
+                    "config.json could not be read ({}), so settings start empty; the old file was kept as {}",
+                    reason,
+                    backup.display()
+                ),
+                Err(e) => format!(
+                    "config.json could not be read ({}) or copied aside ({}), so settings start empty and the next save replaces it",
+                    reason, e
+                ),
+            };
+            (AppConfig::default(), Some(warning))
+        }
+    }
 }
 
 fn write_config_file(path: &Path, config: &AppConfig) -> Result<(), String> {
@@ -74,7 +89,9 @@ fn write_config_file(path: &Path, config: &AppConfig) -> Result<(), String> {
 #[tauri::command]
 fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, String> {
     let path = config_path(&app)?;
-    let mut loaded = config::load(read_config_file(&path), &KeyringStore);
+    let (on_disk, read_warning) = read_config_file(&path);
+    let mut loaded = config::load(on_disk, &KeyringStore);
+    loaded.warnings.extend(read_warning);
 
     if let Some(on_disk) = &loaded.rewrite {
         if let Err(e) = write_config_file(&path, on_disk) {
@@ -453,6 +470,8 @@ async fn kill_league() -> Result<(), String> {
 fn kill_league_and_wait() -> Result<(), String> {
     #[cfg(target_os = "macos")]
     {
+        // Nothing to kill is the usual case, and a kill that did fail shows up below as a
+        // process that is still running.
         Command::new("pkill")
             .args(["-f", MACOS_LEAGUE_PROCESS])
             .output()
@@ -461,6 +480,7 @@ fn kill_league_and_wait() -> Result<(), String> {
 
     #[cfg(target_os = "windows")]
     {
+        // Same as pkill: the wait below is what reports a kill that failed.
         Command::new("cmd")
             .args(["/C", "taskkill", "/F", "/IM", "League of Legends.exe"])
             .output()
@@ -714,6 +734,42 @@ mod tests {
         let result = send_key_if_focused(|| true, || Err("blocked".to_string()));
 
         assert_eq!(result, Err("blocked".to_string()));
+    }
+
+    fn temp_config_dir(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("prosbase-{}-{}", name, std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_missing_config_file_loads_empty_without_a_warning() {
+        let dir = temp_config_dir("config-missing");
+
+        let (config, warning) = read_config_file(&dir.join("config.json"));
+
+        assert_eq!(config.twitch_channel, "");
+        assert_eq!(warning, None);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn an_unreadable_config_file_is_kept_aside_and_reported() {
+        let dir = temp_config_dir("config-invalid");
+        let path = dir.join("config.json");
+        fs::write(&path, "{ not json").unwrap();
+
+        let (config, warning) = read_config_file(&path);
+
+        assert_eq!(config.twitch_channel, "");
+        let warning = warning.expect("an unreadable config must be reported");
+        assert!(warning.contains("config.invalid.json"), "{}", warning);
+        assert_eq!(
+            fs::read_to_string(dir.join("config.invalid.json")).unwrap(),
+            "{ not json"
+        );
+        fs::remove_dir_all(&dir).unwrap();
     }
 
     #[test]

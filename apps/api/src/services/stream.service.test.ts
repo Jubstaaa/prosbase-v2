@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { redis } from '../test/setup.ts'
 import { getStreams } from './stream.service.ts'
@@ -20,5 +20,19 @@ describe('getStreams', () => {
         redis.entries.set(SHARED_REDIS_KEYS.liveStreams, JSON.stringify([STREAM]))
 
         expect(await getStreams({ limit: 10, offset: 0 })).toEqual({ data: [STREAM], total: 1 })
+    })
+
+    test('a Redis failure shows no streams and is logged', async () => {
+        const failure = new Error('redis down')
+        const get = spyOn(redis, 'get').mockImplementation(async () => {
+            throw failure
+        })
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+
+        expect(await getStreams({ limit: 10, offset: 0 })).toEqual({ data: [], total: 0 })
+        expect(logged).toHaveBeenCalledWith('[Streams] Reading live streams failed, showing none:', failure)
+
+        get.mockRestore()
+        logged.mockRestore()
     })
 })

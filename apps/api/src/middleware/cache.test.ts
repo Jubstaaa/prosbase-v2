@@ -129,7 +129,8 @@ describe('cache middleware', () => {
         expect(entries.size).toBe(0)
     })
 
-    test('a store outage degrades to uncached responses', async () => {
+    test('a store outage degrades to uncached responses and is logged once, not per request', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
         const cache = createCache(failingStore())
         const app = new Hono().get(
             '/items',
@@ -138,9 +139,45 @@ describe('cache middleware', () => {
         )
 
         const res = await app.request('/items')
+        await app.request('/items')
 
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ ok: true })
+        expect(logged).toHaveBeenCalledTimes(1)
+        expect(String(logged.mock.calls[0]?.[0])).toContain('[Cache] Read failed for items')
+        logged.mockRestore()
+    })
+
+    test('a store that recovers is reported, and a later outage is logged again', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const recovered = spyOn(console, 'info').mockImplementation(() => {})
+        let down = true
+        const store: CacheStore = {
+            get: async () => {
+                if (down) throw new Error('redis down')
+                return null
+            },
+            set: async () => {
+                if (down) throw new Error('redis down')
+            },
+        }
+        const cache = createCache(store)
+        const app = new Hono().get(
+            '/items',
+            cache(60, () => 'items'),
+            (c) => c.json({ ok: true }),
+        )
+
+        await app.request('/items')
+        down = false
+        await app.request('/items')
+        down = true
+        await app.request('/items')
+
+        expect(recovered).toHaveBeenCalledWith('[Cache] Store reachable again')
+        expect(logged).toHaveBeenCalledTimes(2)
+        logged.mockRestore()
+        recovered.mockRestore()
     })
 
     // Regression: an admin-only response went out as `public`, so the edge could serve it

@@ -25,10 +25,29 @@ export function createCache(store: CacheStore) {
     // the query — without this an expiring hot key sends every in-flight request to the DB.
     const inFlight = new Map<string, Promise<string | null>>()
 
+    // A cache outage must degrade to uncached responses, not 500s. Every request would hit
+    // the same failure, so it is logged once when the outage starts and once when it ends.
+    let storeFailing = false
+
+    function storeFailed(operation: string, key: string, error: unknown) {
+        if (storeFailing) return
+        storeFailing = true
+        console.error(`[Cache] ${operation} failed for ${key}, serving uncached until the store recovers:`, error)
+    }
+
+    function storeWorked() {
+        if (!storeFailing) return
+        storeFailing = false
+        console.info('[Cache] Store reachable again')
+    }
+
     async function readCache(key: string): Promise<string | null> {
         try {
-            return await store.get(key)
-        } catch {
+            const value = await store.get(key)
+            storeWorked()
+            return value
+        } catch (error) {
+            storeFailed('Read', key, error)
             return null
         }
     }
@@ -36,8 +55,9 @@ export function createCache(store: CacheStore) {
     async function writeCache(key: string, body: string, ttlSeconds: number) {
         try {
             await store.set(key, body, 'EX', ttlSeconds)
-        } catch {
-            // A cache outage must degrade to uncached responses, not 500s.
+            storeWorked()
+        } catch (error) {
+            storeFailed('Write', key, error)
         }
     }
 
