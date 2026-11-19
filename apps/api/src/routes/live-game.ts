@@ -9,7 +9,7 @@ import { SUMMONER_NOT_FOUND, checkLiveGame, checkPlayerLiveGameBySlug } from '..
 import { getActiveProGames } from '../services/active-games.service.ts'
 
 // Sits behind the cache so only requests that spend Riot quota count against the limit.
-const liveLookupLimit = ipRateLimit(30, 60_000)
+const liveLookupLimit = ipRateLimit('live-game', 30, 60_000)
 
 // Built from the validated lookup, so every spelling of one Riot ID and region shares an entry.
 function liveCheckKey(c: Context) {

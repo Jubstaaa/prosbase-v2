@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { app } from '../index.ts'
 import { createAdminToken } from '../middleware/auth.ts'
 import { redis } from '../test/setup.ts'
@@ -118,5 +118,24 @@ describe('overlay key', () => {
         const verify = async (key: string) => (await (await app.request(`/api/overlay/verify?key=${key}`)).json()).valid
         expect(await verify('overlay-key')).toBe(true)
         expect(await verify('overlay')).toBe(false)
+    })
+
+    // verify is an oracle for the overlay key, so an outage of the rate-limit store must not
+    // open it to unlimited guessing.
+    test('verify is refused while the rate-limit store is unreachable', async () => {
+        const outage = spyOn(redis, 'evalsha').mockRejectedValue(new Error('redis down'))
+        const error = spyOn(console, 'error').mockImplementation(() => {})
+        const info = spyOn(console, 'info').mockImplementation(() => {})
+        try {
+            const res = await app.request('/api/overlay/verify?key=overlay-key')
+
+            expect(res.status).toBe(429)
+            expect(await res.json()).toEqual({ error: 'Too many requests. Please try again later.' })
+        } finally {
+            outage.mockRestore()
+            await app.request('/api/overlay/verify?key=overlay-key')
+            error.mockRestore()
+            info.mockRestore()
+        }
     })
 })

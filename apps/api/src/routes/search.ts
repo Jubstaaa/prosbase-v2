@@ -18,7 +18,7 @@ const searchRoute = new Hono().get(
     cache(60, (c) => `search:${searchQuery(c).toLowerCase()}`),
     // Behind the cache, so only searches that reach the database count. Every distinct
     // string is a miss; a person typing in the command palette stays well under this.
-    ipRateLimit(60, 60_000),
+    ipRateLimit('search', 60, 60_000),
     declaredQuery(['q']),
     async (c) => {
         const q = searchQuery(c)

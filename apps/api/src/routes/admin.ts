@@ -108,7 +108,7 @@ const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
 // high on purpose: anyone can spend this allowance, and spending it locks the admin (and the
 // desktop app's re-login) out, so locking it should take at least 20 addresses at 5 each.
 export const SHARED_FAILED_LOGINS = 100
-export const failedLoginLimit = sharedFailureLimit(SHARED_FAILED_LOGINS, LOGIN_WINDOW_MS, TOO_MANY_LOGINS)
+export const failedLoginLimit = sharedFailureLimit('admin-login-failures', SHARED_FAILED_LOGINS, LOGIN_WINDOW_MS, TOO_MANY_LOGINS)
 
 const SUMMONER_LIST_PARAMS = ['page', 'limit', 'search', 'unassigned', 'region'] as const
 const PLAYER_SEARCH_PARAMS = ['search', 'source', 'limit'] as const
@@ -125,7 +125,7 @@ export const adminRoute = new Hono()
     })
     // The per-address limit runs first so that one address hammering the form is stopped there
     // and cannot use up the allowance everyone shares.
-    .post('/login', ipRateLimit(5, LOGIN_WINDOW_MS, TOO_MANY_LOGINS), failedLoginLimit, jsonBody(loginSchema), async (c) => {
+    .post('/login', ipRateLimit('admin-login', 5, LOGIN_WINDOW_MS, { message: TOO_MANY_LOGINS, failClosed: true }), failedLoginLimit, jsonBody(loginSchema), async (c) => {
         const { password, code } = c.req.valid('json')
         const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
 
