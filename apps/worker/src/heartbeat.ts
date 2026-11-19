@@ -17,7 +17,8 @@ interface HeartbeatOptions {
 }
 
 // One beat: writes the current time only when Redis answers and every consumer runs. A process
-// that is up but cannot reach Redis is as useless as a crashed one, and a restart reconnects it.
+// that is up but cannot reach Redis is as useless as a crashed one. Docker does not restart an
+// unhealthy container by itself: the status gates the deploy's `--wait` and shows in `docker ps`.
 export async function beat({ redis, isRunning = () => true, file = HEARTBEAT_FILE, write = writeFile }: HeartbeatOptions) {
     if (!isRunning()) return false
     try {
