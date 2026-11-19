@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test'
-import { getPagination } from './utils.ts'
+import { decodeCursor, encodeCursor, flag, idList, optionalText, pageOffset, paginationQuery, textList } from './utils.ts'
 
 function paginate(query: Record<string, string>, defaultLimit?: number) {
-    return getPagination({ req: { query: (key) => query[key] } }, defaultLimit)
+    const { page, limit } = paginationQuery(defaultLimit).parse(query)
+    return { page, limit, offset: pageOffset({ page, limit }) }
 }
 
-describe('getPagination', () => {
+describe('paginationQuery', () => {
     test('defaults to the first page of 50', () => {
         expect(paginate({})).toEqual({ page: 1, limit: 50, offset: 0 })
     })
@@ -42,5 +43,42 @@ describe('getPagination', () => {
 
     test('ignores a page too large to be an exact integer', () => {
         expect(paginate({ page: '1e300' }).page).toBe(1)
+    })
+})
+
+describe('list params', () => {
+    test('split on commas, trimmed, without empty parts', () => {
+        expect(textList.parse('EUW, KR,,')).toEqual(['EUW', 'KR'])
+        expect(textList.parse(undefined)).toEqual([])
+    })
+
+    test('id lists keep only positive integers', () => {
+        expect(idList.parse('3,abc,0,-2,1.5,7')).toEqual([3, 7])
+        expect(idList.parse(['1', '2'])).toEqual([])
+    })
+
+    test('blank text is the same as no text', () => {
+        expect(optionalText.parse('')).toBeUndefined()
+        expect(optionalText.parse(['a', 'b'])).toBeUndefined()
+        expect(optionalText.parse('faker')).toBe('faker')
+    })
+
+    test('a flag is false unless it reads as true', () => {
+        expect(flag.parse('true')).toBe(true)
+        expect(flag.parse('false')).toBe(false)
+        expect(flag.parse('maybe')).toBe(false)
+        expect(flag.parse(undefined)).toBe(false)
+    })
+})
+
+describe('cursor', () => {
+    test('round-trips a date and an id', () => {
+        const at = new Date('2026-01-01T00:00:00Z')
+        expect(decodeCursor(encodeCursor(at, 42))).toEqual({ value: at.getTime(), id: 42 })
+    })
+
+    // Both halves are bound to integer columns, where anything else fails the whole query.
+    test('refuses halves that are not integers', () => {
+        for (const cursor of ['1.5_2', '1_2.5', 'abc_1', '1e400_1']) expect(decodeCursor(cursor)).toBeNull()
     })
 })

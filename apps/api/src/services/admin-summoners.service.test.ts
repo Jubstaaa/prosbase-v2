@@ -32,7 +32,7 @@ describe('createSummoner', () => {
         tagLine: 'KR1',
         profileIcon: 1,
         summonerLevel: 500,
-        region: 'KR',
+        region: 'KR' as const,
         rank: 'CHALLENGER I',
         leaguePoints: 1000,
         wins: 10,

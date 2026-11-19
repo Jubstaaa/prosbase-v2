@@ -13,6 +13,7 @@ import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 import type { PlayerListFilters } from '@prosbase/types'
+import { Skeleton } from '@heroui/react'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
@@ -106,7 +107,7 @@ export function ProsPage() {
             {isLoading && players.length === 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {Array.from({ length: 9 }).map((_, i) => (
-                        <div key={i} className="h-[88px] bg-pb-graymid rounded-xl animate-pulse" />
+                        <Skeleton key={i} animationType="pulse" className="h-[88px] bg-pb-graymid rounded-xl" />
                     ))}
                 </div>
             )}

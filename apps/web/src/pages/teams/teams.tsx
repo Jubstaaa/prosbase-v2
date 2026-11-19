@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { Skeleton } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { api, type TeamListPage } from '@/lib/api.ts'
@@ -80,14 +81,15 @@ export function TeamsPage() {
             {isLoading && teams.length === 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
                     {Array.from({ length: 12 }).map((_, i) => (
-                        <div
+                        <Skeleton
                             key={i}
-                            className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4 animate-pulse"
+                            animationType="pulse"
+                            className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4"
                         >
                             <div className="w-14 h-14 rounded-xl bg-white/5" />
                             <div className="h-4 w-20 rounded bg-white/5" />
                             <div className="h-3 w-16 rounded bg-white/5 mt-auto" />
-                        </div>
+                        </Skeleton>
                     ))}
                 </div>
             )}

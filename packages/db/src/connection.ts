@@ -5,7 +5,7 @@ import * as schema from './schema/index.ts'
 
 let _db: PostgresJsDatabase<typeof schema> | null = null
 
-export function getDb() {
+function getDb() {
     if (!_db) {
         const connectionString = process.env.DATABASE_URL
         if (!connectionString) throw new Error('DATABASE_URL is not set')

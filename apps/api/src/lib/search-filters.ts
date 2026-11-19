@@ -1,5 +1,6 @@
 import { db, leagues, players, summoners, teams } from '@prosbase/db'
 import { and, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
+import { containsPattern } from './like-pattern.ts'
 import { parseRiotId } from '../services/search.service.ts'
 
 // One definition of "matches the search box" for every list filter, so the dashboard,
@@ -8,14 +9,18 @@ import { parseRiotId } from '../services/search.service.ts'
 
 export function summonerFilter(term: string): SQL {
     const { name, tagLine } = parseRiotId(term.trim())
-    const conditions = [ilike(summoners.gameName, `%${name}%`)]
-    if (tagLine) conditions.push(ilike(summoners.tagLine, `%${tagLine}%`))
+    const conditions = [ilike(summoners.gameName, containsPattern(name))]
+    if (tagLine) conditions.push(ilike(summoners.tagLine, containsPattern(tagLine)))
     return and(...conditions)!
 }
 
 function playerNameFilter(term: string): SQL {
     const { name } = parseRiotId(term.trim())
-    return or(sql`${players.slug} = lower(${name})`, ilike(players.rosterName, `%${name}%`), ilike(players.realName, `%${name}%`))!
+    return or(
+        sql`${players.slug} = lower(${name})`,
+        ilike(players.rosterName, containsPattern(name)),
+        ilike(players.realName, containsPattern(name)),
+    )!
 }
 
 export function playerFilter(term: string): SQL {
@@ -44,10 +49,18 @@ export async function findSummonerIds(term: string): Promise<string[]> {
 
 export function teamFilter(term: string): SQL {
     const query = term.trim()
-    return or(sql`${teams.slug} = lower(${query})`, ilike(teams.name, `%${query}%`), ilike(teams.shortName, `%${query}%`))!
+    return or(
+        sql`${teams.slug} = lower(${query})`,
+        ilike(teams.name, containsPattern(query)),
+        ilike(teams.shortName, containsPattern(query)),
+    )!
 }
 
 export function leagueFilter(term: string): SQL {
     const query = term.trim()
-    return or(sql`${leagues.slug} = lower(${query})`, ilike(leagues.name, `%${query}%`), ilike(leagues.shortName, `%${query}%`))!
+    return or(
+        sql`${leagues.slug} = lower(${query})`,
+        ilike(leagues.name, containsPattern(query)),
+        ilike(leagues.shortName, containsPattern(query)),
+    )!
 }

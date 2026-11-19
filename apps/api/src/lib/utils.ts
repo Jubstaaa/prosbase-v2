@@ -1,17 +1,5 @@
+import { z } from 'zod'
 import type { CursorResponse, DataFreshness, PaginatedResponse } from '@prosbase/types'
-
-export function parseArrayParam(value: string | undefined): number[] {
-    if (!value) return []
-    return value.split(',').map(Number).filter(Boolean)
-}
-
-export function parseStringArrayParam(value: string | undefined): string[] {
-    if (!value) return []
-    return value
-        .split(',')
-        .map((part) => part.trim())
-        .filter(Boolean)
-}
 
 export function fixRole(role: string | undefined): string | undefined {
     if (!role) return undefined
@@ -27,17 +15,48 @@ export function fixRole(role: string | undefined): string | undefined {
 
 const MAX_PAGE_SIZE = 200
 
-function toInt(value: string | undefined, fallback: number) {
-    const parsed = Math.trunc(Number(value))
-    return Number.isSafeInteger(parsed) && parsed !== 0 ? parsed : fallback
+// Query params are read leniently: a value that cannot be used falls back to the default
+// instead of answering 400, so an old or hand-edited link still renders a page. Each one
+// has .default() as well as .catch(): only .default() tells the typed client (hono/client)
+// that the param may be left out.
+export function lenientInt(fallback: number, max = Number.MAX_SAFE_INTEGER) {
+    return z.coerce
+        .number()
+        .transform(Math.trunc)
+        .pipe(z.int().refine((value) => value !== 0))
+        .transform((value) => Math.min(max, Math.max(1, value)))
+        .default(fallback)
+        .catch(fallback)
 }
 
-export function getPagination(c: { req: { query: (key: string) => string | undefined } }, defaultLimit = 50) {
-    const page = Math.max(1, toInt(c.req.query('page'), 1))
-    const limit = Math.min(MAX_PAGE_SIZE, Math.max(1, toInt(c.req.query('limit'), defaultLimit)))
-    const offset = (page - 1) * limit
-    return { page, limit, offset }
+export function paginationQuery(defaultLimit = 50) {
+    return z.object({ page: lenientInt(1), limit: lenientInt(defaultLimit, MAX_PAGE_SIZE) })
 }
+
+export function pageOffset({ page, limit }: { page: number; limit: number }) {
+    return (page - 1) * limit
+}
+
+export const optionalText = z
+    .string()
+    .transform((value) => value || undefined)
+    .optional()
+    .catch(undefined)
+
+export const textList = z
+    .string()
+    .transform((value) =>
+        value
+            .split(',')
+            .map((part) => part.trim())
+            .filter(Boolean),
+    )
+    .default([])
+    .catch([])
+
+export const idList = textList.transform((parts) => parts.map(Number).filter((id) => Number.isSafeInteger(id) && id > 0))
+
+export const flag = z.stringbool().default(false).catch(false)
 
 export function paginatedResponse<T>(
     data: T[],
@@ -81,7 +100,9 @@ export function decodeCursor(cursor?: string | null): { value: number; id: numbe
     const [v, id] = cursor.split('_')
     const nv = Number(v)
     const nid = Number(id)
-    if (Number.isNaN(nv) || Number.isNaN(nid)) return null
+    // Both halves are compared with integer columns, where a fraction or an out-of-range
+    // number makes Postgres reject the whole query.
+    if (!Number.isSafeInteger(nv) || !Number.isSafeInteger(nid)) return null
     return { value: nv, id: nid }
 }
 

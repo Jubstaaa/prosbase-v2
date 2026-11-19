@@ -4,26 +4,32 @@
         "build": {
             "dependsOn": ["^build"],
             "env": ["DATABASE_URL", "SITE_URL", "TAURI_ENV_DEBUG"],
-            "outputs": ["dist/**", "public/sitemap.xml", "public/sitemaps/**"]
+            "outputs": ["dist/**", "public/robots.txt", "public/sitemap.xml", "public/sitemaps/**"]
         },
         "dev": {
             "cache": false,
             "persistent": true
         },
+        // Workspaces import each other's TypeScript source, so lint, type-check and test need
+        // nothing to run first. Depending on this no-op task still folds the dependencies'
+        // hashes into the cache key, so editing a package re-checks its dependents in parallel.
+        "transit": {
+            "dependsOn": ["^transit"]
+        },
         "lint": {
-            "dependsOn": ["^lint"],
+            "dependsOn": ["transit"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs", "$TURBO_ROOT$/tsconfig.json"]
         },
         "//#lint:root": {
             "inputs": ["scripts/**", "eslint.config.mjs"]
         },
         "type-check": {
-            "dependsOn": ["^type-check"],
+            "dependsOn": ["transit"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
         },
         "test": {
-            "dependsOn": ["^test"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/bunfig.toml", "$TURBO_ROOT$/tsconfig.json"]
+            "dependsOn": ["transit"],
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
         }
     }
 }

@@ -9,6 +9,7 @@ import type {
 import { db, leagues, playerNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
 import { and, eq, inArray, isNull, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../lib/champions.ts'
+import { prefixPattern } from '../lib/like-pattern.ts'
 import { createLogger } from '../logger.ts'
 
 const log = createLogger('search')
@@ -28,14 +29,14 @@ const RESULT_LIMIT = 8
 // abbreviation). `%` compares with >=, so transpositions at exactly 0.20 pass while the
 // 0.18 noise band is excluded.
 function matches(column: SQLWrapper, query: string) {
-    return or(sql`${column} ILIKE ${`${query}%`}`, sql`${column} % ${query}`)
+    return or(sql`${column} ILIKE ${prefixPattern(query)}`, sql`${column} % ${query}`)
 }
 
 // Exact hit first, then prefix hits, then fuzzy by similarity score.
 function relevance(column: SQLWrapper, query: string) {
     return [
         sql`(lower(${column}) = lower(${query})) desc`,
-        sql`(${column} ILIKE ${`${query}%`}) desc`,
+        sql`(${column} ILIKE ${prefixPattern(query)}) desc`,
         sql`similarity(${column}, ${query}) desc`,
     ]
 }
@@ -53,7 +54,7 @@ export function playerRelevance(query: string) {
         // Scoring by similarity first lets a fuzzy hit ("tt1") beat a prefix hit
         // ("T1SO") for the query "t1", which is never what the user meant.
         sql`(lower(coalesce(${players.rosterName}, '')) = lower(${query}) or lower(coalesce(${players.realName}, '')) = lower(${query})) desc`,
-        sql`(coalesce(${players.rosterName}, '') ILIKE ${`${query}%`} or coalesce(${players.realName}, '') ILIKE ${`${query}%`}) desc`,
+        sql`(coalesce(${players.rosterName}, '') ILIKE ${prefixPattern(query)} or coalesce(${players.realName}, '') ILIKE ${prefixPattern(query)}) desc`,
         sql`greatest(similarity(coalesce(${players.rosterName}, ''), ${query}), similarity(coalesce(${players.realName}, ''), ${query})) desc`,
     ]
 }
@@ -156,7 +157,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
     if (name.length < MIN_QUERY_LENGTH) return []
 
     const nameCondition = tagLine
-        ? and(matches(summoners.gameName, name), sql`${summoners.tagLine} ILIKE ${`${tagLine}%`}`)
+        ? and(matches(summoners.gameName, name), sql`${summoners.tagLine} ILIKE ${prefixPattern(tagLine)}`)
         : matches(summoners.gameName, name)
 
     const columns = {
@@ -183,7 +184,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
             .where(nameCondition)
             .orderBy(
                 sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
-                sql`(${summoners.gameName} ILIKE ${`${name}%`}) desc`,
+                sql`(${summoners.gameName} ILIKE ${prefixPattern(name)}) desc`,
                 sql`(${summoners.playerId} is not null) desc`,
                 sql`similarity(${summoners.gameName}, ${name}) desc`,
             )
@@ -193,7 +194,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
             .from(summonerNameChangeLogs)
             .innerJoin(summoners, eq(summonerNameChangeLogs.summonerId, summoners.id))
             .leftJoin(players, and(eq(summoners.playerId, players.id), isNull(players.deathdate)))
-            .where(sql`${summonerNameChangeLogs.oldGameName} ILIKE ${`${name}%`}`)
+            .where(sql`${summonerNameChangeLogs.oldGameName} ILIKE ${prefixPattern(name)}`)
             .orderBy(summoners.id, sql`${summonerNameChangeLogs.createdAt} desc`)
             .limit(RESULT_LIMIT),
     ])

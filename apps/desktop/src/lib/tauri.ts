@@ -38,7 +38,7 @@ export const EMPTY_CONFIG: AppConfig = {
 // CommandError in src-tauri/src/error.rs.
 const COMMAND_ERROR_KINDS = ['unauthorized', 'http', 'network', 'invalid', 'platform'] as const
 
-export type CommandErrorKind = (typeof COMMAND_ERROR_KINDS)[number]
+type CommandErrorKind = (typeof COMMAND_ERROR_KINDS)[number]
 
 export interface CommandError {
     kind: CommandErrorKind

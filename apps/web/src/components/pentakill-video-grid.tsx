@@ -5,6 +5,7 @@ import LiteYouTubeEmbed from 'react-lite-youtube-embed'
 import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 import type { ApiResult } from '@/lib/api.ts'
+import { Skeleton } from '@heroui/react'
 
 // A thumbnail stands in for each player until it is clicked: the home page shows four videos,
 // and four YouTube iframes cost seconds of script and set cookies before anyone presses play.
@@ -43,9 +44,9 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {Array.from({ length: 4 }).map((_, idx) => (
                     <div key={idx} className="rounded-[28px] border border-white/5 bg-pb-graymid p-5">
-                        <div className="aspect-video rounded-2xl bg-white/5 animate-pulse" />
-                        <div className="mt-4 h-4 w-40 rounded bg-white/5 animate-pulse" />
-                        <div className="mt-2 h-3 w-24 rounded bg-white/5 animate-pulse" />
+                        <Skeleton animationType="pulse" className="aspect-video rounded-2xl bg-white/5" />
+                        <Skeleton animationType="pulse" className="mt-4 h-4 w-40 rounded bg-white/5" />
+                        <Skeleton animationType="pulse" className="mt-2 h-3 w-24 rounded bg-white/5" />
                     </div>
                 ))}
             </div>

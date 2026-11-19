@@ -1,0 +1,27 @@
+{
+    "git": {
+        "commitMessage": "chore: release desktop v${version}",
+        "tag": false,
+        "push": false,
+        "tagName": "desktop-v${version}",
+        "requireUpstream": false
+    },
+    "github": {
+        "release": false
+    },
+    "npm": {
+        "publish": false
+    },
+    "hooks": {
+        "before:bump": "node ../../scripts/bump-desktop-version.mjs ${version}"
+    },
+    "plugins": {
+        "@release-it/conventional-changelog": {
+            "preset": "conventionalcommits",
+            "infile": "CHANGELOG.md",
+            "gitRawCommitsOpts": {
+                "path": "."
+            }
+        }
+    }
+}

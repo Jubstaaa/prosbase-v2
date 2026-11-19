@@ -1,3 +1,5 @@
+export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
+
 const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
 const FANDOM_IMAGE_HOST = 'static.wikia.nocookie.net'

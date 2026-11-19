@@ -287,6 +287,19 @@ function setup(match?: Row | null) {
 }
 
 describe('processMatch', () => {
+    test('drops a job whose payload is malformed without touching the database or Riot', async () => {
+        const { deps, calls } = setup()
+        const db = new Proxy(deps.db, {
+            get: () => {
+                throw new Error('database touched')
+            },
+        })
+
+        await processMatch({ data: { matchListId: 'x', matchId: MATCH_ID } }, { ...deps, db })
+
+        expect(calls.match).toBe(0)
+    })
+
     test('stores one row per participant and team, then marks the match fetched', async () => {
         const { deps, state } = setup()
 

@@ -4,6 +4,7 @@ import { api } from '@/lib/api.ts'
 import { formatRank, getRankImage } from '@/lib/utils.ts'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 import { PlayerPeakContext } from './player-peak-context.tsx'
+import { Skeleton } from '@heroui/react'
 
 export function PlayerRecordsTab() {
     const { slug } = useParams()
@@ -18,8 +19,8 @@ export function PlayerRecordsTab() {
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {Array.from({ length: 3 }).map((_, idx) => (
                     <div key={idx} className="rounded-[20px] bg-pb-graymid p-5 border border-white/5">
-                        <div className="h-24 rounded-2xl bg-white/5 animate-pulse" />
-                        <div className="mt-4 h-20 rounded-2xl bg-white/5 animate-pulse" />
+                        <Skeleton animationType="pulse" className="h-24 rounded-2xl bg-white/5" />
+                        <Skeleton animationType="pulse" className="mt-4 h-20 rounded-2xl bg-white/5" />
                     </div>
                 ))}
             </div>

@@ -17,7 +17,13 @@ export interface CacheStore {
 export function queryKey(prefix: string, allowedParams: readonly string[] = []) {
     return (c: Context) => {
         const query = new URL(c.req.url).searchParams
-        const params = new URLSearchParams(allowedParams.flatMap((name) => query.getAll(name).map((value) => [name, value])))
+        // First value only, the same one the handlers validate: repeating a param must not mint keys.
+        const params = new URLSearchParams(
+            allowedParams.flatMap((name) => {
+                const value = query.get(name)
+                return value === null ? [] : [[name, value]]
+            }),
+        )
         params.sort()
         return `${prefix}:${c.req.path}:${params.toString()}`
     }
