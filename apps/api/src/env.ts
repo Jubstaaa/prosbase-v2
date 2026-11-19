@@ -6,7 +6,9 @@ import { z } from 'zod'
 // itself off when its keys are missing, and the preview stack runs without them.
 const apiEnvSchema = z.object({
     ADMIN_PASSWORD: z.string(),
-    JWT_SECRET: z.string(),
+    // HS256 tokens can be brute-forced offline against a short secret; 32 is the floor for the
+    // `openssl rand -base64 48` the setup docs suggest.
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
     DATABASE_URL: z.string(),
     MONGODB_URL: z.string(),
     REDIS_URL: z.string().default('redis://localhost:6379'),

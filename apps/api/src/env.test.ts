@@ -3,7 +3,7 @@ import { parseApiEnv } from './env.ts'
 
 const required = {
     ADMIN_PASSWORD: 'password',
-    JWT_SECRET: 'secret',
+    JWT_SECRET: 'a-test-secret-of-at-least-32-characters',
     DATABASE_URL: 'postgres://localhost/test',
     MONGODB_URL: 'mongodb://localhost/test',
 }
@@ -17,6 +17,7 @@ describe('parseApiEnv', () => {
 
     test('treats an empty value as missing, as compose passes an unset variable', () => {
         expect(() => parseApiEnv({ ...required, JWT_SECRET: '' })).toThrow('JWT_SECRET')
+        expect(() => parseApiEnv({ ...required, JWT_SECRET: 'your-jwt-secret-key' })).toThrow('JWT_SECRET')
     })
 
     test('lists every missing key at once', () => {

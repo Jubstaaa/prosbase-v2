@@ -11,7 +11,8 @@ const log = createLogger('admin')
 
 export const ADMIN_COOKIE = 'admin_token'
 
-const { ADMIN_PASSWORD, JWT_SECRET } = env
+const { ADMIN_PASSWORD, JWT_SECRET, SITE_URL } = env
+const TOKEN_KEY = { secret: JWT_SECRET, audience: SITE_URL }
 
 function sha256(value: string) {
     return createHash('sha256').update(value).digest()
@@ -84,7 +85,7 @@ export async function acceptsAdminCode(code: string | undefined): Promise<boolea
 }
 
 export function createAdminToken(): Promise<string> {
-    return createToken(JWT_SECRET)
+    return createToken(TOKEN_KEY)
 }
 
 // Logged-out tokens are remembered on the main Redis, not the cache one: an evicted entry
@@ -94,7 +95,7 @@ function revokedKey(jti: string) {
 }
 
 export async function verifyAdminToken(token: string): Promise<boolean> {
-    const claims = await verifyToken(JWT_SECRET, token)
+    const claims = await verifyToken(TOKEN_KEY, token)
     if (!claims) return false
     return (await redis.get(revokedKey(claims.jti))) === null
 }
@@ -102,7 +103,7 @@ export async function verifyAdminToken(token: string): Promise<boolean> {
 // Only tokens we signed are stored, so the list cannot be filled with junk. Each entry
 // lasts as long as its token would have, after which it is no longer needed.
 export async function revokeAdminToken(token: string) {
-    const claims = await verifyToken(JWT_SECRET, token)
+    const claims = await verifyToken(TOKEN_KEY, token)
     if (!claims) return
     const remainingSeconds = Math.max(1, claims.exp - Math.floor(Date.now() / 1000))
     await redis.set(revokedKey(claims.jti), '1', 'EX', remainingSeconds)

@@ -6,7 +6,7 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 // reach a real service is overwritten here, with closed ports so that a test which forgets
 // to stub something fails fast instead of talking to it.
 process.env.ADMIN_PASSWORD = 'correct horse battery staple'
-process.env.JWT_SECRET = 'test-secret'
+process.env.JWT_SECRET = 'test-secret-that-is-at-least-32-characters'
 process.env.OVERLAY_KEY = 'overlay-key'
 process.env.RIOT_API_KEY = 'RGAPI-test'
 process.env.DATABASE_URL = 'postgres://test:test@127.0.0.1:1/test'
