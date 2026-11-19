@@ -12,7 +12,7 @@
     },
     "workspaces": {
         ".": {
-            "entry": ["scripts/*.{js,mjs}"],
+            "entry": ["scripts/*.{js,mjs}", "scripts/test-guard/*.test.ts"],
             "ignoreDependencies": ["k6"]
         },
         "apps/api": {
