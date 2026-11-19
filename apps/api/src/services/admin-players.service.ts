@@ -4,6 +4,7 @@ import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle
 import { invalidatePlayerCaches } from '../middleware/cache.ts'
 import { playerFilter } from '../lib/search-filters.ts'
 import { slugify } from '@prosbase/types'
+import { playerSourceCell } from '../lib/fandom.ts'
 import { parseRiotId, playerMatches, playerRelevance } from './search.service.ts'
 import type { ManualPlayerInput } from '../lib/admin-schemas.ts'
 
@@ -127,9 +128,10 @@ function playerListWhere(query: PlayerListFilters) {
     return conditions.length > 0 ? and(...conditions) : undefined
 }
 
-export function exportPlayers(filters: PlayerListFilters) {
-    return db
+export async function exportPlayers(filters: PlayerListFilters) {
+    const rows = await db
         .select({
+            id: players.id,
             rosterName: players.rosterName,
             realName: players.realName,
             slug: players.slug,
@@ -146,6 +148,8 @@ export function exportPlayers(filters: PlayerListFilters) {
         .leftJoin(teams, eq(players.teamId, teams.id))
         .where(playerListWhere(filters))
         .orderBy(desc(players.peakLp), asc(players.slug))
+
+    return rows.map(({ id, source, ...row }) => ({ ...row, source: playerSourceCell(source, id) }))
 }
 
 export async function listManualPlayers(filters: PlayerListFilters, { limit, offset }: Page) {
