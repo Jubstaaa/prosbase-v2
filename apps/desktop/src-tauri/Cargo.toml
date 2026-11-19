@@ -14,7 +14,7 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-reqwest = { version = "0.13", features = ["json"] }
+reqwest = { version = "0.13", features = ["json", "query"] }
 # v1 picks the native store per target: Credential Manager on Windows, Keychain on macOS.
 keyring = { version = "4.2", default-features = false, features = ["v1"] }
 
