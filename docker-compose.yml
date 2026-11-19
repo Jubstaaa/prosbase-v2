@@ -13,6 +13,21 @@ x-logging: &default-logging
 # Bun images ship bash but no curl, so probes open a TCP socket and send one request.
 # The request needs a Host header: without one Bun hands the app a bare path, the API and
 # web answer 404 and 500, and the container never reports healthy.
+# Workers serve no HTTP. Each process writes the time to a file while Redis answers and its
+# consumers run (apps/worker/src/heartbeat.ts); 90 s matches STALE_AFTER_MS there.
+x-worker-heartbeat: &worker-heartbeat
+    test:
+        [
+            'CMD',
+            'bun',
+            '-e',
+            "const t = Number(await Bun.file('/tmp/worker-heartbeat').text().catch(() => 0)); process.exit(Date.now() - t < 90000 ? 0 : 1)",
+        ]
+    interval: 30s
+    timeout: 10s
+    retries: 3
+    start_period: 60s
+
 x-http-probe: &http-probe
     interval: 10s
     timeout: 5s
@@ -202,6 +217,7 @@ services:
         init: true
         stop_grace_period: 30s
         mem_limit: 640m
+        healthcheck: *worker-heartbeat
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         depends_on:
@@ -232,6 +248,7 @@ services:
         init: true
         stop_grace_period: 30s
         mem_limit: 256m
+        healthcheck: *worker-heartbeat
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         command: ['bun', '--smol', 'run', 'apps/worker/src/match.ts']
@@ -258,6 +275,7 @@ services:
         init: true
         stop_grace_period: 30s
         mem_limit: 192m
+        healthcheck: *worker-heartbeat
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
