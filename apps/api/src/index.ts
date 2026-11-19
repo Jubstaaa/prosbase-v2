@@ -49,24 +49,30 @@ app.use(
 app.use('*', (c, next) => (c.req.path === `/api/admin${PLAYER_IMAGE_PATH}` ? next() : jsonBodyLimit(c, next)))
 app.onError(errorHandler)
 
-app.get('/', (c) => c.json({ name: 'Prosbase API', version: '2.0.0' }))
-app.get('/api/health', (c) => c.json({ status: 'ok' }))
+// One chain so its type carries every route: the web's typed client (hono/client) is built
+// from AppType, and routes registered as separate statements would be invisible to it.
+const api = new Hono()
+    .get('/health', (c) => c.json({ status: 'ok' }))
+    .route('/leaderboard', leaderboard)
+    .route('/players', playersRoute)
+    .route('/streams', streamsRoute)
+    .route('/pentakills', pentakillsRoute)
+    .route('/search', searchRoute)
+    .route('/', gameDataRoute)
+    .route('/probuilds', probuildsRoute)
+    .route('/live', liveGameRoute)
+    .route('/ghosts', ghostsRoute)
+    .route('/champion-stats', championStatsRoute)
+    .route('/admin', adminRoute)
+    .route('/overlay', overlayRoute)
+    .route('/meta', metaRoute)
+    .route('/esports', esportsRoute)
+    .route('/profile-requests', profileRequestsRoute)
 
-app.route('/api/leaderboard', leaderboard)
-app.route('/api/players', playersRoute)
-app.route('/api/streams', streamsRoute)
-app.route('/api/pentakills', pentakillsRoute)
-app.route('/api/search', searchRoute)
-app.route('/api', gameDataRoute)
-app.route('/api/probuilds', probuildsRoute)
-app.route('/api/live', liveGameRoute)
-app.route('/api/ghosts', ghostsRoute)
-app.route('/api/champion-stats', championStatsRoute)
-app.route('/api/admin', adminRoute)
-app.route('/api/overlay', overlayRoute)
-app.route('/api/meta', metaRoute)
-app.route('/api/esports', esportsRoute)
-app.route('/api/profile-requests', profileRequestsRoute)
+export type AppType = typeof api
+
+app.get('/', (c) => c.json({ name: 'Prosbase API', version: '2.0.0' }))
+app.route('/api', api)
 
 export default {
     port: process.env.PORT ?? 3001,
