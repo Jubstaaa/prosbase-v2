@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check } from '@tauri-apps/plugin-updater'
 import { SITE_URL } from '@prosbase/ui'
 import { TwitchStreamBot } from './lib/twitch-bot.ts'
 import { Login } from './components/login.tsx'
@@ -7,6 +9,7 @@ import { Settings } from './components/settings.tsx'
 import { Dashboard } from './components/dashboard.tsx'
 
 import { EMPTY_CONFIG, isAuthError } from './lib/tauri.ts'
+import { AutoUpdater, UPDATE_CHECK_INTERVAL_MS } from './lib/updater.ts'
 
 import type { AppConfig, LoadedConfig } from './lib/tauri.ts'
 import type { PollState, PollOption, BotEvent } from './lib/twitch-bot.ts'
@@ -39,15 +42,34 @@ export function App() {
     // Scanning and the game monitor start each other, so the monitor reaches the scan
     // through a ref instead of naming a callback that is declared after it.
     const scanForGamesRef = useRef<ScanForGames | null>(null)
+    const runningRef = useRef(false)
+    const updaterRef = useRef<AutoUpdater | null>(null)
 
     useLayoutEffect(() => {
         configRef.current = config
     }, [config])
 
+    useLayoutEffect(() => {
+        runningRef.current = running
+    }, [running])
+
     const addLog = useCallback((msg: string) => {
         const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
         setLogs((prev) => [`[${time}] ${msg}`, ...prev].slice(0, 200))
     }, [])
+
+    useEffect(() => {
+        const updater = new AutoUpdater({ check, relaunch, isStreaming: () => runningRef.current, log: addLog })
+        updaterRef.current = updater
+        // AutoUpdater logs its own failures, so these calls never reject.
+        void updater.checkForUpdate()
+        const interval = setInterval(() => void updater.checkForUpdate(), UPDATE_CHECK_INTERVAL_MS)
+        return () => clearInterval(interval)
+    }, [addLog])
+
+    useEffect(() => {
+        if (!running) void updaterRef.current?.installWhenIdle()
+    }, [running])
 
     const syncOverlay = useCallback(
         (data: Record<string, any>) => {
