@@ -12,6 +12,7 @@ const optionalDate = z
 
 export const loginSchema = z.object({
     password: z.string(),
+    code: z.string().max(10).optional(),
 })
 
 export const summonerFetchSchema = z.object({

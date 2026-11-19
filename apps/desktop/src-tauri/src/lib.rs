@@ -299,7 +299,7 @@ fn launch_spectator(
 
 fn login_error(status: reqwest::StatusCode) -> String {
     match status {
-        reqwest::StatusCode::UNAUTHORIZED => "Invalid password".to_string(),
+        reqwest::StatusCode::UNAUTHORIZED => "Invalid password or code".to_string(),
         reqwest::StatusCode::TOO_MANY_REQUESTS => {
             "Too many login attempts. Try again later.".to_string()
         }
@@ -317,12 +317,25 @@ fn cookie_value<'a>(
     })
 }
 
+// The code field is optional on the form because the API only asks for one once a second
+// factor is configured; a blank field must not be sent as an empty code.
+fn login_body(password: &str, code: Option<&str>) -> serde_json::Value {
+    match code.map(str::trim).filter(|code| !code.is_empty()) {
+        Some(code) => serde_json::json!({ "password": password, "code": code }),
+        None => serde_json::json!({ "password": password }),
+    }
+}
+
 #[tauri::command]
-async fn admin_login(http: tauri::State<'_, Http>, password: String) -> Result<String, String> {
+async fn admin_login(
+    http: tauri::State<'_, Http>,
+    password: String,
+    code: Option<String>,
+) -> Result<String, String> {
     let res = http
         .0
         .post(format!("{}/api/admin/login", API_URL))
-        .json(&serde_json::json!({ "password": password }))
+        .json(&login_body(&password, code.as_deref()))
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -707,10 +720,26 @@ mod tests {
     }
 
     #[test]
-    fn login_error_only_blames_the_password_on_401() {
+    fn login_body_sends_the_code_only_when_one_was_typed() {
+        assert_eq!(
+            login_body("secret", Some("123456")),
+            serde_json::json!({ "password": "secret", "code": "123456" })
+        );
+        assert_eq!(
+            login_body("secret", Some("  ")),
+            serde_json::json!({ "password": "secret" })
+        );
+        assert_eq!(
+            login_body("secret", None),
+            serde_json::json!({ "password": "secret" })
+        );
+    }
+
+    #[test]
+    fn login_error_only_blames_the_credentials_on_401() {
         assert_eq!(
             login_error(reqwest::StatusCode::UNAUTHORIZED),
-            "Invalid password"
+            "Invalid password or code"
         );
         assert!(login_error(reqwest::StatusCode::TOO_MANY_REQUESTS).contains("Too many"));
         assert_eq!(

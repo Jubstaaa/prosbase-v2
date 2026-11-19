@@ -46,6 +46,7 @@ services:
             REDIS_URL: redis://redis-preview:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
             ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+            ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
             JWT_SECRET: ${JWT_SECRET}
             CORS_ORIGIN: ${SITE_URL}
             SITE_URL: ${SITE_URL}

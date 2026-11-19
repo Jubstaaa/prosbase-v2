@@ -71,10 +71,10 @@ export function App() {
     }, [addLog])
 
     const handleLogin = useCallback(
-        async (password: string) => {
+        async (password: string, code: string) => {
             if (!config) return
             try {
-                const t = await invoke<string>('admin_login', { password })
+                const t = await invoke<string>('admin_login', { password, code: code || null })
                 setToken(t)
                 const updatedConfig = { ...config, auth_token: t }
                 const warnings = await invoke<string[]>('save_config', { config: updatedConfig })

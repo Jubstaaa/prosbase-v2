@@ -6,9 +6,12 @@ import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { isRiotNotFound } from '@prosbase/riot-api'
 import {
     ADMIN_COOKIE,
+    acceptsAdminCode,
     adminAuth,
+    adminCodesLocked,
     adminTokenFrom,
     createAdminToken,
+    isAdminCodeRequired,
     isAdminPassword,
     revokeAdminToken,
     verifyAdminToken,
@@ -118,9 +121,23 @@ export const failedLoginLimit = sharedFailureLimit(SHARED_FAILED_LOGINS, LOGIN_W
 // The per-address limit runs first so that one address hammering the form is stopped there
 // and cannot use up the allowance everyone shares.
 adminRoute.post('/login', ipRateLimit(5, LOGIN_WINDOW_MS, TOO_MANY_LOGINS), failedLoginLimit, jsonBody(loginSchema), async (c) => {
-    if (!isAdminPassword(c.req.valid('json').password)) {
-        console.warn(`[Admin] Failed login from ${c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'}`)
-        return c.json({ error: 'Invalid password' }, 401)
+    const { password, code } = c.req.valid('json')
+    const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
+
+    // Checked before the password for everyone, so the lock cannot tell a caller whether the
+    // password they sent was right.
+    if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
+
+    if (!isAdminPassword(password)) {
+        console.warn(`[Admin] Failed login from ${address}`)
+        return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
+    }
+
+    // The code is only checked, and so only spent, once the password is right. Both failures
+    // get the same answer so the response does not confirm a guessed password.
+    if (!(await acceptsAdminCode(code))) {
+        console.error(`[Admin] right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
+        return c.json({ error: 'Invalid password or code' }, 401)
     }
 
     setCookie(c, ADMIN_COOKIE, await createAdminToken(), { ...adminCookieOptions, maxAge: TOKEN_TTL_SECONDS })
@@ -145,12 +162,14 @@ adminRoute.post('/logout', async (c) => {
 adminRoute.get('/me', async (c) => {
     const token = getCookie(c, ADMIN_COOKIE)
 
+    const codeRequired = isAdminCodeRequired()
+
     if (!token) {
-        return c.json({ authenticated: false })
+        return c.json({ authenticated: false, codeRequired })
     }
 
     const isValid = await verifyAdminToken(token)
-    return c.json({ authenticated: isValid })
+    return c.json({ authenticated: isValid, codeRequired })
 })
 
 adminRoute.post('/summoners/fetch', adminAuth, jsonBody(summonerFetchSchema), async (c) => {
