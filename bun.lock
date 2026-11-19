@@ -46,7 +46,6 @@
       "name": "@prosbase/desktop",
       "dependencies": {
         "@prosbase/types": "workspace:*",
-        "@prosbase/ui": "workspace:*",
         "@tauri-apps/api": "~2.12.4",
         "@tauri-apps/plugin-process": "~2.4.0",
         "@tauri-apps/plugin-updater": "~2.14.1",
@@ -76,7 +75,6 @@
         "@heroui/styles": "^3.2.7",
         "@lolmath/ddragon": "^2.0.4",
         "@prosbase/types": "workspace:*",
-        "@prosbase/ui": "workspace:*",
         "@tanstack/react-query": "5.106.1",
         "clsx": "^2.1.1",
         "embla-carousel-react": "^8.6.0",
@@ -162,9 +160,6 @@
       "dependencies": {
         "pino": "10.4.0",
       },
-    },
-    "packages/ui": {
-      "name": "@prosbase/ui",
     },
   },
   "overrides": {
@@ -553,8 +548,6 @@
     "@prosbase/riot-api": ["@prosbase/riot-api@workspace:packages/riot-api"],
 
     "@prosbase/types": ["@prosbase/types@workspace:packages/types"],
-
-    "@prosbase/ui": ["@prosbase/ui@workspace:packages/ui"],
 
     "@prosbase/web": ["@prosbase/web@workspace:apps/web"],
 

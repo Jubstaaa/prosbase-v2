@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/types'
-import { CDN_URL } from '@prosbase/ui'
+import { CDN_URL } from './images.ts'
 
 export const dd = createDdragon({ language: 'en_US' })
 

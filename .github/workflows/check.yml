@@ -52,7 +52,7 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE" "$HEAD")
           files=$(git diff --name-only "$base" "$HEAD")
-          if grep -Eq '^(apps/desktop/|packages/ui/|bun\.lock$|\.github/workflows/(check|desktop-).*)' <<< "$files"; then
+          if grep -Eq '^(apps/desktop/|packages/types/|bun\.lock$|\.github/workflows/(check|desktop-).*)' <<< "$files"; then
             echo "desktop=true" >> "$GITHUB_OUTPUT"
           else
             echo "desktop=false" >> "$GITHUB_OUTPUT"
