@@ -1,48 +1,45 @@
+import type { AppType } from '@prosbase/api'
 import type {
-    CursorResponse,
-    DataFreshness,
     EsportsGoldPoint,
     EsportsLeagueTournaments,
     EsportsMatch,
     EsportsSchedule,
     EsportsStandings,
     LeaderboardQuery,
-    LeaderboardResponse,
-    LiveStream,
-    PaginatedResponse,
     PlayerListFilters,
-    PlayerListRow,
-    PlayerOverview,
-    PlayerProfile,
-    PopularChampion,
-    ProbuildDetail,
-    ProbuildListRow,
     ProbuildQuery,
-    RouteMeta,
-    SearchResults,
     StreamQuery,
 } from '@prosbase/types'
+import { hc } from 'hono/client'
+import type { ClientResponse, parseResponse } from 'hono/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
-export function toQueryString(params?: Record<string, any>) {
-    if (!params) return ''
-
-    const queryParams = new URLSearchParams()
+// Query values as the API reads them: empty values left out, arrays joined with commas.
+function compactQuery(params: object = {}) {
+    const query: Record<string, string> = {}
 
     for (const [key, value] of Object.entries(params)) {
         if (value === undefined || value === null || value === '') continue
 
         if (Array.isArray(value)) {
             if (value.length === 0) continue
-            queryParams.set(key, value.join(','))
+            query[key] = value.join(',')
             continue
         }
 
-        queryParams.set(key, String(value))
+        query[key] = String(value)
     }
 
-    return queryParams.toString()
+    return query
+}
+
+function queryParams<T extends object>(params?: T) {
+    return compactQuery(params) as { [K in keyof T]?: string }
+}
+
+export function toQueryString(params?: Record<string, any>) {
+    return new URLSearchParams(compactQuery(params)).toString()
 }
 
 export class ApiError extends Error {
@@ -59,13 +56,25 @@ export function getErrorMessage(error: unknown, fallback: string) {
     return error instanceof ApiError ? error.message : fallback
 }
 
-export async function request<T = any>(path: string, init?: RequestInit): Promise<T> {
-    const res = await fetch(`${API_URL}${path}`, init)
+async function parseBody<T>(res: Pick<Response, 'ok' | 'status' | 'json'>): Promise<T> {
     const body = await res.json().catch(() => null)
 
     if (!res.ok) throw new ApiError(body?.error || `Request failed with status ${res.status}`, res.status)
 
     return body as T
+}
+
+export async function request<T = any>(path: string, init?: RequestInit): Promise<T> {
+    return parseBody<T>(await fetch(`${API_URL}${path}`, init))
+}
+
+const client = hc<AppType>(API_URL)
+
+// The body of the call's success responses, as the API route declares it.
+type SuccessBody<R extends ClientResponse<unknown>> = Awaited<ReturnType<typeof parseResponse<R>>>
+
+async function call<R extends ClientResponse<unknown>>(response: Promise<R>): Promise<SuccessBody<R>> {
+    return parseBody<SuccessBody<R>>(await response)
 }
 
 function adminRequest<T = any>(path: string, method = 'GET', data?: unknown): Promise<T> {
@@ -239,12 +248,12 @@ export const api = {
         }),
 
     // Pro Players
-    players: (params: PlayerListFilters) => request<CursorResponse<PlayerListRow>>(withQuery('/players', params)),
-    player: (slug: string) => request<PlayerProfile>(`/players/${slug}`),
-    playerOverview: (slug: string) => request<PlayerOverview>(`/players/${slug}/overview`),
-    playerPentakills: (slug: string) => request(`/players/${slug}/pentakills`),
-    playerRecords: (slug: string) => request(`/players/${slug}/records`),
-    playerStats: (slug: string) => request(`/players/${slug}/stats`),
+    players: (params: PlayerListFilters) => call(client.players.$get({ query: queryParams(params) })),
+    player: (slug: string) => call(client.players[':slug'].$get({ param: { slug } })),
+    playerOverview: (slug: string) => call(client.players[':slug'].overview.$get({ param: { slug } })),
+    playerPentakills: (slug: string) => call(client.players[':slug'].pentakills.$get({ param: { slug } })),
+    playerRecords: (slug: string) => call(client.players[':slug'].records.$get({ param: { slug } })),
+    playerStats: (slug: string) => call(client.players[':slug'].stats.$get({ param: { slug } })),
 
     // Teams & Leagues
     leagues: (params?: any) => request(withQuery('/leagues', params)),
@@ -259,18 +268,17 @@ export const api = {
     playerLiveGame: (slug: string) => request(`/live/player/${slug}`),
 
     // Leaderboard & Search
-    leaderboard: (params: LeaderboardQuery) => request<LeaderboardResponse>(withQuery('/leaderboard', params)),
+    leaderboard: (params: LeaderboardQuery) => call(client.leaderboard.$get({ query: queryParams(params) })),
     ghosts: (params: any) => request(`/ghosts?${new URLSearchParams(params)}`),
-    streams: (params?: StreamQuery) => request<PaginatedResponse<LiveStream>>(withQuery('/streams', params)),
-    search: (query: string) => request<SearchResults>(`/search?q=${encodeURIComponent(query)}`),
-    popularChampions: (limit: number) =>
-        request<{ data: PopularChampion[]; meta?: { freshness?: DataFreshness } }>(`/champion-stats/popular?limit=${limit}`),
+    streams: (params?: StreamQuery) => call(client.streams.$get({ query: queryParams(params) })),
+    search: (query: string) => call(client.search.$get({ query: { q: query } })),
+    popularChampions: (limit: number) => call(client['champion-stats'].popular.$get({ query: queryParams({ limit }) })),
 
     // Probuilds
-    probuilds: (params: ProbuildQuery) => request<CursorResponse<ProbuildListRow>>(withQuery('/probuilds', params)),
+    probuilds: (params: ProbuildQuery) => call(client.probuilds.$get({ query: queryParams(params) })),
     pentakillVideos: (params: { player?: string; page?: number; limit?: number }) => request(withQuery('/pentakills/videos', params)),
-    probuildDetail: (matchId: string) => request<ProbuildDetail>(`/probuilds/${matchId}`),
-    probuildPatches: () => request<string[]>('/probuilds/patches'),
+    probuildDetail: (matchId: string) => call(client.probuilds[':matchId'].$get({ param: { matchId } })),
+    probuildPatches: () => call(client.probuilds.patches.$get()),
 
     // Esports
     esportsSchedule: () => request<EsportsSchedule>('/esports/schedule'),
@@ -279,5 +287,5 @@ export const api = {
     esportsTournaments: () => request<EsportsLeagueTournaments[]>('/esports/tournaments'),
     esportsStandings: (tournamentId: string) => request<EsportsStandings>(`/esports/tournaments/${tournamentId}/standings`),
 
-    getMeta: (path: string) => request<RouteMeta>(`/meta?path=${encodeURIComponent(path)}`),
+    getMeta: (path: string) => call(client.meta.$get({ query: { path } })),
 }

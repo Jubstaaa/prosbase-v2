@@ -1,14 +1,14 @@
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
+import { declaredQuery } from '../middleware/validate.ts'
 import { resolveMeta } from '../services/meta.service.ts'
 
 const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
 
-const metaRoute = new Hono()
-
-metaRoute.get(
+const metaRoute = new Hono().get(
     '/',
     cache(300, (c) => `meta:${c.req.query('path') ?? '/'}`),
+    declaredQuery(['path']),
     async (c) => {
         const raw = c.req.query('path') ?? '/'
         const path = raw.startsWith('/') ? raw : `/${raw}`

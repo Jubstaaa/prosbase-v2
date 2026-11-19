@@ -1,20 +1,32 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
 import { ipRateLimit } from '../middleware/rate-limit.ts'
+import { declaredQuery } from '../middleware/validate.ts'
 import { getLeaderboard } from '../services/leaderboard.service.ts'
 import { getPagination, paginatedResponse, parseArrayParam, parseStringArrayParam } from '../lib/utils.ts'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import type { LeaderboardResponse } from '@prosbase/types'
 
-const LEADERBOARD_PARAMS = ['page', 'limit', 'search', 'region', 'role', 'hasTeam', 'league', 'country', 'team', 'women', 'version']
-
-const leaderboard = new Hono()
+const LEADERBOARD_PARAMS = [
+    'page',
+    'limit',
+    'search',
+    'region',
+    'role',
+    'hasTeam',
+    'league',
+    'country',
+    'team',
+    'women',
+    'version',
+] as const
 
 // The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
-leaderboard.get(
+const leaderboard = new Hono().get(
     '/',
     cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
     ipRateLimit(60, 60_000),
+    declaredQuery(LEADERBOARD_PARAMS),
     async (c) => {
         const { page, limit, offset } = getPagination(c)
 

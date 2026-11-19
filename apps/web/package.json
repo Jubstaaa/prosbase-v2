@@ -34,6 +34,7 @@
         "use-debounce": "^10.1.0"
     },
     "devDependencies": {
+        "@prosbase/api": "workspace:*",
         "@tailwindcss/vite": "^4.3.5",
         "@types/react": "^19.2.14",
         "@types/react-dom": "^19.2.3",
