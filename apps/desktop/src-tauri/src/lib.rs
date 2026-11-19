@@ -208,31 +208,28 @@ async fn update_twitch_title(
     Ok(())
 }
 
+// Riot names every spectator server after its platform id; the list keeps an unknown
+// platform from being turned into a hostname.
+const SPECTATOR_PLATFORMS: &[&str] = &[
+    "euw1", "eun1", "na1", "kr", "br1", "la1", "la2", "oc1", "tr1", "ru", "jp1", "ph2", "sg2",
+    "th2", "tw2", "vn2", "me1",
+];
+
+fn spectator_host(platform_id: &str) -> Option<String> {
+    let platform = platform_id.to_lowercase();
+    SPECTATOR_PLATFORMS
+        .contains(&platform.as_str())
+        .then(|| format!("spectator.{platform}.lol.pvp.net"))
+}
+
 #[tauri::command]
 fn launch_spectator(
     platform_id: String,
     encryption_key: String,
     game_id: u64,
 ) -> Result<String, String> {
-    let spectator_host = match platform_id.to_lowercase().as_str() {
-        "euw1" => "spectator.euw1.lol.pvp.net",
-        "eun1" => "spectator.eun1.lol.pvp.net",
-        "na1" => "spectator.na1.lol.pvp.net",
-        "kr" => "spectator.kr.lol.pvp.net",
-        "br1" => "spectator.br1.lol.pvp.net",
-        "la1" => "spectator.la1.lol.pvp.net",
-        "la2" => "spectator.la2.lol.pvp.net",
-        "oc1" => "spectator.oc1.lol.pvp.net",
-        "tr1" => "spectator.tr1.lol.pvp.net",
-        "ru" => "spectator.ru.lol.pvp.net",
-        "jp1" => "spectator.jp1.lol.pvp.net",
-        "ph2" => "spectator.ph2.lol.pvp.net",
-        "sg2" => "spectator.sg2.lol.pvp.net",
-        "th2" => "spectator.th2.lol.pvp.net",
-        "tw2" => "spectator.tw2.lol.pvp.net",
-        "vn2" => "spectator.vn2.lol.pvp.net",
-        _ => return Err(format!("Unsupported platform: {}", platform_id)),
-    };
+    let spectator_host = spectator_host(&platform_id)
+        .ok_or_else(|| format!("Unsupported platform: {}", platform_id))?;
 
     let spectator_arg = format!(
         "spectator {}:8080 {} {} {}",
@@ -726,6 +723,24 @@ mod tests {
         assert_eq!(preview(&body), "ğ".repeat(150));
         assert_eq!(preview(&"ğ".repeat(300)).chars().count(), 200);
         assert_eq!(preview(&format!("{}ğ", "a".repeat(199))).len(), 201);
+    }
+
+    #[test]
+    fn every_supported_region_has_a_spectator_host() {
+        for platform in [
+            "euw1", "eun1", "na1", "kr", "br1", "la1", "la2", "oc1", "tr1", "ru", "jp1", "ph2",
+            "sg2", "th2", "tw2", "vn2", "me1",
+        ] {
+            assert_eq!(
+                spectator_host(platform).as_deref(),
+                Some(format!("spectator.{platform}.lol.pvp.net").as_str())
+            );
+        }
+        assert_eq!(
+            spectator_host("ME1").as_deref(),
+            Some("spectator.me1.lol.pvp.net")
+        );
+        assert_eq!(spectator_host("pbe1"), None);
     }
 
     #[test]
