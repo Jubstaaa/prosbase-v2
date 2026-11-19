@@ -18,7 +18,7 @@ export function PlayerRow({ player, index, onToggleWomenLeague, onEdit, onMerge,
             <img
                 referrerPolicy="no-referrer"
                 src={getPlayerImage(player.photo)}
-                alt={player.rosterName}
+                alt={player.rosterName ?? ''}
                 className="h-12 w-12 rounded-xl object-cover"
             />
             <div className="min-w-0 flex-1">
