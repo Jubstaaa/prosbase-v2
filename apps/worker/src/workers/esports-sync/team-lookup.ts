@@ -1,16 +1,19 @@
 import { db, teams } from '@prosbase/db'
 import type { Logger } from '@prosbase/types/logger'
-import { cargoExportAll } from '../../cargo.ts'
+import { z } from 'zod'
+import { cargoExportAll, cargoValue } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 
 const log = createLogger('esports-sync')
 
+const teamPageRow = z.object({ _pageID: cargoValue, OverviewPage: cargoValue })
+
 // Players.Team and TournamentRosters.Team hold the team's wiki page name, which differs
 // from its display name when the wiki disambiguates ("LYON (2024 American Team)" vs "LYON").
 // Page names win; display names stay as the fallback so a failed Cargo fetch degrades to
 // matching on display names instead of unlinking every player.
-export function buildTeamIdLookup(dbTeams: { id: number; name: string }[], cargoTeams: any[]) {
+export function buildTeamIdLookup(dbTeams: { id: number; name: string }[], cargoTeams: z.infer<typeof teamPageRow>[]) {
     const map = new Map<string, number>()
     for (const row of dbTeams) map.set(normalizeWikiKey(row.name), row.id)
     for (const row of cargoTeams) {
@@ -25,7 +28,7 @@ export async function loadTeamIdLookup() {
     const dbTeams = await db.select({ id: teams.id, name: teams.name }).from(teams)
 
     try {
-        return buildTeamIdLookup(dbTeams, await cargoExportAll({ tables: 'Teams', fields: '_pageID,OverviewPage' }))
+        return buildTeamIdLookup(dbTeams, await cargoExportAll({ tables: 'Teams', fields: '_pageID,OverviewPage' }, teamPageRow))
     } catch (error) {
         log.warn({ err: error }, 'Team page names unavailable, falling back to display names')
         return buildTeamIdLookup(dbTeams, [])

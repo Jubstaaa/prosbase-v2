@@ -3,14 +3,11 @@ import { decodeHTML } from 'entities'
 
 const WIKI_IMAGE_BASE = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
 
-export function normalizeWikiKey(value: string | null | undefined): string {
-    return decodeHtmlEntities(value ?? '')
-        .trim()
-        .replace(/_/g, ' ')
-        .replace(/\s+/g, ' ')
+export function normalizeWikiKey(value: unknown): string {
+    return decodeHtmlEntities(value).trim().replace(/_/g, ' ').replace(/\s+/g, ' ')
 }
 
-export function decodeHtmlEntities(str: any): string {
+export function decodeHtmlEntities(str: unknown): string {
     if (str == null) return ''
     // A non-breaking space stays a plain space, as before, so names and the slugs built from them do not change.
     return decodeHTML(String(str)).replaceAll(' ', ' ')

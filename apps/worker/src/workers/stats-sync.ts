@@ -1,6 +1,7 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
-import { cargoExport } from '../cargo.ts'
+import { z } from 'zod'
+import { cargoExport, cargoValue, parseCargoRows } from '../cargo.ts'
 import { createLogger } from '../logger.ts'
 import { startGuardedLoop } from '../loop.ts'
 
@@ -31,6 +32,29 @@ const FIELDS = [
     'SG.Gamelength_Number=GameLength',
     'SG.DateTime_UTC=PlayedAt',
 ].join(',')
+
+const scoreboardRow = z.object({
+    UniqueLine: cargoValue,
+    PlayerId: cargoValue,
+    Link: cargoValue,
+    Champion: cargoValue,
+    Role: cargoValue,
+    Kills: cargoValue,
+    Deaths: cargoValue,
+    Assists: cargoValue,
+    Gold: cargoValue,
+    CS: cargoValue,
+    DamageToChampions: cargoValue,
+    VisionScore: cargoValue,
+    TeamKills: cargoValue,
+    TeamGold: cargoValue,
+    PlayerWin: cargoValue,
+    Team: cargoValue,
+    OverviewPage: cargoValue,
+    Tournament: cargoValue,
+    GameLength: cargoValue,
+    PlayedAt: cargoValue,
+})
 
 function toNumber(value: unknown): number {
     const n = Number(value)
@@ -85,7 +109,7 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
         const batch = await cargoExport(query, PAGE_LIMIT, offset)
         if (batch.length === 0) break
 
-        const values = batch
+        const values = parseCargoRows(query.tables, scoreboardRow, batch)
             .filter((r) => r.PlayerId && r.UniqueLine)
             .map((r) => ({
                 uniqueLine: String(r.UniqueLine),

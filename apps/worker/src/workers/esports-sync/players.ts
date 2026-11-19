@@ -2,10 +2,11 @@ import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/d
 import { slugify } from '@prosbase/types'
 import { sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { cargoExportAll, wikiFetch } from '../../cargo.ts'
+import { z } from 'zod'
+import { cargoExportAll, cargoText, cargoValue, wikiFetch } from '../../cargo.ts'
 import { getCountryCode } from './codes.ts'
 import { insertChunked } from './insert-chunked.ts'
-import { buildPlayerHandleCounts, buildPlayerPhotoMap, PLAYER_IMAGE_FIELDS, resolvePlayerPhoto } from './player-photos.ts'
+import { buildPlayerHandleCounts, buildPlayerPhotoMap, PLAYER_IMAGE_FIELDS, playerImageRow, resolvePlayerPhoto } from './player-photos.ts'
 import { assignPlayerSlugs, loadPlayerSlugs } from './player-slugs.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey } from './wiki-text.ts'
@@ -14,11 +15,53 @@ import { createLogger } from '../../logger.ts'
 
 const log = createLogger('esports-sync-players')
 
+// Name fields stay raw: restoreNumericNames needs to see which of them arrived as numbers.
+const playerRow = z.object({
+    _pageID: cargoValue,
+    ID: cargoValue,
+    _pageName: cargoValue,
+    OverviewPage: cargoValue,
+    Player: cargoValue,
+    Name: cargoValue,
+    Team: cargoValue,
+    Role: cargoText,
+    Image: cargoValue,
+    IsRetired: cargoValue,
+    Nationality: z.union([cargoValue, z.array(cargoValue)]),
+    Country: cargoValue,
+    Birthdate: cargoText,
+    Deathdate: cargoText,
+    Twitter: cargoValue,
+    Facebook: cargoValue,
+    Instagram: cargoValue,
+    Stream: cargoValue,
+    Youtube: cargoValue,
+    Weibo: cargoValue,
+    Discord: cargoValue,
+    Reddit: cargoValue,
+    Website: cargoValue,
+    Bluesky: cargoValue,
+    KICK: cargoValue,
+    Threads: cargoValue,
+    LinkedIn: cargoValue,
+})
+type PlayerRow = z.infer<typeof playerRow>
+
 const NAME_FIELDS = ['ID', 'Player', '_pageName', 'OverviewPage'] as const
+
+const cargoQueryNames = z.object({
+    cargoquery: z
+        .array(
+            z.object({
+                title: z.object({ id: cargoValue, ID: cargoText, Player: cargoText, page: cargoText, overview: cargoText }),
+            }),
+        )
+        .default([]),
+})
 
 // CargoExport turns numeric-looking values into JSON numbers, so the page "0909" arrives
 // as 909. The cargoquery API returns strings; re-read the names of just those rows there.
-async function restoreNumericNames(rows: any[]): Promise<void> {
+async function restoreNumericNames(rows: PlayerRow[]): Promise<void> {
     const affected = rows.filter((row) => NAME_FIELDS.some((field) => typeof row[field] === 'number'))
     for (const batch of chunk(affected, 50)) {
         const params = new URLSearchParams({
@@ -30,9 +73,16 @@ async function restoreNumericNames(rows: any[]): Promise<void> {
             limit: '500',
         })
         const res = await wikiFetch(`/api.php?${params}`)
-        if (!res.ok) continue
-        const data = (await res.json()) as { cargoquery?: { title: Record<string, string> }[] }
-        const byId = new Map((data.cargoquery ?? []).map(({ title }) => [Number(title.id), title]))
+        if (!res.ok) {
+            log.warn({ status: res.status, rows: batch.length }, `Numeric name lookup failed, keeping ${batch.length} names as numbers`)
+            continue
+        }
+        const data = cargoQueryNames.safeParse(await res.json())
+        if (!data.success) {
+            log.warn({ issue: z.prettifyError(data.error), rows: batch.length }, `Numeric name lookup answered an unexpected shape`)
+            continue
+        }
+        const byId = new Map(data.data.cargoquery.map(({ title }) => [Number(title.id), title]))
         for (const row of batch) {
             const title = byId.get(Number(row._pageID))
             if (!title) continue
@@ -55,7 +105,7 @@ function detectStreamPlatform(url: string): string {
     return 'STREAM'
 }
 
-const SOCIAL_FIELDS: { field: string; platform: string | null; prefix?: string }[] = [
+const SOCIAL_FIELDS: { field: keyof PlayerRow; platform: string | null; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
     { field: 'Instagram', platform: 'INSTAGRAM', prefix: 'https://instagram.com/' },
@@ -75,20 +125,20 @@ export async function runPlayerSync() {
     log.debug('Start')
     const teamIdLookup = await loadTeamIdLookup()
 
-    const playerImageRows = await cargoExportAll({
-        tables: 'PlayerImages,Tournaments',
-        fields: PLAYER_IMAGE_FIELDS,
-        where: 'PlayerImages.IsProfileImage=1',
-        joinOn: 'PlayerImages.Tournament=Tournaments.OverviewPage',
-    })
+    const playerImageRows = await cargoExportAll(
+        {
+            tables: 'PlayerImages,Tournaments',
+            fields: PLAYER_IMAGE_FIELDS,
+            where: 'PlayerImages.IsProfileImage=1',
+            joinOn: 'PlayerImages.Tournament=Tournaments.OverviewPage',
+        },
+        playerImageRow,
+    )
     log.debug(`Processing ${playerImageRows.length} player image rows`)
     const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
     log.debug(`${playerPhotoMap.size} player photo URLs generated`)
 
-    const playerRows = await cargoExportAll({
-        tables: 'Players',
-        fields: '_pageID,ID,_pageName,OverviewPage,Player,Name,Team,Role,Image,IsRetired,Nationality,Country,Birthdate,Deathdate,Twitter,Facebook,Instagram,Stream,Youtube,Weibo,Discord,Reddit,Website,Bluesky,KICK,Threads,LinkedIn',
-    })
+    const playerRows = await cargoExportAll({ tables: 'Players', fields: Object.keys(playerRow.shape).join(',') }, playerRow)
     log.debug(`Processing ${playerRows.length} players`)
     await restoreNumericNames(playerRows)
     const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs())
@@ -100,8 +150,7 @@ export async function runPlayerSync() {
     // Keyed by player and platform: one statement cannot upsert the same row twice, and
     // a Stream link can resolve to a platform that also has its own field (KICK).
     const socialLinks = new Map<string, typeof playerSocialLinks.$inferInsert>()
-    for (let index = 0; index < playerRows.length; index++) {
-        const p = playerRows[index]
+    for (const [index, p] of playerRows.entries()) {
         if (index > 0 && index % 1000 === 0) {
             log.debug(`Progress ${index}/${playerRows.length}, ${processed} synced`)
         }
@@ -156,9 +205,7 @@ export async function runPlayerSync() {
                 })
 
             const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : p.Nationality ? [p.Nationality] : []
-            const countryCandidates = [...nationalityValues, p.Country]
-                .filter((value: string) => value && String(value).trim() !== '')
-                .map((value: string) => String(value).trim())
+            const countryCandidates = [...nationalityValues, p.Country].map((value) => String(value ?? '').trim()).filter(Boolean)
 
             const uniqueCountryCodes = new Set<string>()
             for (const country of countryCandidates) {

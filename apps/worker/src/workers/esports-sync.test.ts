@@ -127,20 +127,20 @@ describe('resolvePlayerPhoto', () => {
     const handleCounts = buildPlayerHandleCounts(rows)
 
     test("uses the player's own page image", () => {
-        expect(resolvePlayerPhoto(rows[0], photoMap, handleCounts)).toBe('ray.png')
-        expect(resolvePlayerPhoto(rows[2], photoMap, handleCounts)).toBe('ray-hsieh.png')
+        expect(resolvePlayerPhoto(rows[0]!, photoMap, handleCounts)).toBe('ray.png')
+        expect(resolvePlayerPhoto(rows[2]!, photoMap, handleCounts)).toBe('ray-hsieh.png')
     })
 
     test("does not borrow a namesake's photo through the shared handle", () => {
-        expect(resolvePlayerPhoto(rows[1], photoMap, handleCounts)).toBeNull()
+        expect(resolvePlayerPhoto(rows[1]!, photoMap, handleCounts)).toBeNull()
     })
 
     test('falls back to the bare handle when no one else shares it', () => {
-        expect(resolvePlayerPhoto(rows[3], photoMap, handleCounts)).toBe('faker.png')
+        expect(resolvePlayerPhoto(rows[3]!, photoMap, handleCounts)).toBe('faker.png')
     })
 
     test("falls back to the player's own infobox image", () => {
-        expect(resolvePlayerPhoto(rows[4], photoMap, handleCounts)).toContain('Ray_Nuno_2024.png')
+        expect(resolvePlayerPhoto(rows[4]!, photoMap, handleCounts)).toContain('Ray_Nuno_2024.png')
     })
 })
 

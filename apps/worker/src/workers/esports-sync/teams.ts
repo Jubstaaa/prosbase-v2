@@ -1,7 +1,8 @@
 import { db, teams, teamSocialLinks } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { sql } from 'drizzle-orm'
-import { cargoExportAll, wikiFetch } from '../../cargo.ts'
+import { z } from 'zod'
+import { cargoExportAll, cargoText, cargoValue, wikiFetch } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
 import { getRegionCode } from './codes.ts'
 import { insertChunked } from './insert-chunked.ts'
@@ -9,24 +10,53 @@ import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } f
 
 const log = createLogger('esports-sync-teams')
 
-function buildUniqueTeamSlugMap(rows: any[]) {
-    const rowsByBaseSlug = new Map<string, number[]>()
+const teamRow = z.object({
+    _pageID: cargoValue,
+    _pageName: cargoValue,
+    OverviewPage: cargoValue,
+    Name: cargoValue,
+    Short: cargoValue,
+    Image: cargoValue,
+    Region: cargoText,
+    IsDisbanded: cargoValue,
+    RenamedTo: cargoText,
+    OrganizationPage: cargoText,
+    Twitter: cargoValue,
+    Youtube: cargoValue,
+    Facebook: cargoValue,
+    Instagram: cargoValue,
+    Bluesky: cargoValue,
+    Discord: cargoValue,
+    Subreddit: cargoValue,
+    Website: cargoValue,
+    KICK: cargoValue,
+})
+type TeamRow = z.infer<typeof teamRow>
 
-    rows.forEach((row, index) => {
+const imageInfoResponse = z.object({
+    query: z
+        .object({
+            pages: z.record(z.string(), z.object({ title: z.string(), imageinfo: z.array(z.object({ url: z.string() })).optional() })),
+        })
+        .optional(),
+})
+
+function buildUniqueTeamSlugMap(rows: TeamRow[]) {
+    const idsByBaseSlug = new Map<string, number[]>()
+
+    for (const row of rows) {
         const overviewName = normalizeWikiKey(row.OverviewPage)
         const teamName = normalizeWikiKey(row.Name)
-        const baseSlug = slugify(overviewName || teamName || row._pageID)
-        const indexes = rowsByBaseSlug.get(baseSlug) ?? []
-        indexes.push(index)
-        rowsByBaseSlug.set(baseSlug, indexes)
-    })
+        const baseSlug = slugify(overviewName || teamName || (row._pageID ?? ''))
+        const ids = idsByBaseSlug.get(baseSlug) ?? []
+        ids.push(Number(row._pageID))
+        idsByBaseSlug.set(baseSlug, ids)
+    }
 
     const slugById = new Map<number, string>()
 
-    for (const [baseSlug, indexes] of rowsByBaseSlug.entries()) {
-        const sortedIndexes = [...indexes].sort((a, b) => Number(rows[a]._pageID) - Number(rows[b]._pageID))
-        sortedIndexes.forEach((rowIndex, duplicateIndex) => {
-            const wikiId = Number(rows[rowIndex]._pageID)
+    for (const [baseSlug, ids] of idsByBaseSlug.entries()) {
+        ids.toSorted((a, b) => a - b).forEach((wikiId, duplicateIndex) => {
             if (!wikiId) return
             slugById.set(wikiId, duplicateIndex === 0 ? baseSlug : `${baseSlug}-${duplicateIndex}`)
         })
@@ -49,8 +79,15 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
         })
         try {
             const res = await wikiFetch(`/api.php?${params}`)
-            const data = (await res.json()) as any
-            for (const page of Object.values(data.query?.pages ?? {}) as any[]) {
+            const data = imageInfoResponse.safeParse(await res.json())
+            if (!data.success) {
+                log.warn(
+                    { issue: z.prettifyError(data.error), files: batch.length },
+                    `Image lookup answered an unexpected shape, using hashed URLs for ${batch.length} files`,
+                )
+                continue
+            }
+            for (const page of Object.values(data.data.query?.pages ?? {})) {
                 const url = page.imageinfo?.[0]?.url
                 if (url) {
                     const title = page.title.replace(/^File:/i, '').replace(/_/g, ' ')
@@ -65,7 +102,7 @@ async function resolveImageUrls(filenames: string[]): Promise<Map<string, string
     return result
 }
 
-const TEAM_SOCIAL_FIELDS: { field: string; platform: string; prefix?: string }[] = [
+const TEAM_SOCIAL_FIELDS: { field: keyof TeamRow; platform: string; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Youtube', platform: 'YOUTUBE' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
@@ -79,12 +116,9 @@ const TEAM_SOCIAL_FIELDS: { field: string; platform: string; prefix?: string }[]
 
 export async function runTeamSync() {
     log.debug('Start')
-    const teamRows = await cargoExportAll({
-        tables: 'Teams',
-        fields: '_pageID,_pageName,OverviewPage,Name,Short,Image,Region,IsDisbanded,RenamedTo,OrganizationPage,Twitter,Youtube,Facebook,Instagram,Bluesky,Discord,Subreddit,Website,KICK',
-    })
+    const teamRows = await cargoExportAll({ tables: 'Teams', fields: Object.keys(teamRow.shape).join(',') }, teamRow)
 
-    const teamImageFilenames = teamRows.map((t: any) => (t.Image ? decodeHtmlEntities(t.Image) : null)).filter(Boolean) as string[]
+    const teamImageFilenames = teamRows.flatMap((t) => (t.Image ? [decodeHtmlEntities(t.Image)] : []))
     log.debug(`Resolving ${teamImageFilenames.length} team image URLs`)
     const teamImageUrls = await resolveImageUrls(teamImageFilenames)
     log.debug(`Resolved ${teamImageUrls.size} team image URLs`)
