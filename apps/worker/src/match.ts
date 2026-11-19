@@ -2,6 +2,7 @@
 // memory-hungry job elsewhere in the main worker cannot stall it into BullMQ lock expiry.
 import { ensureIndexes, mongo } from '@prosbase/match-db'
 import { snapshotHeapOnSignal } from './heap-snapshot.ts'
+import { startHeartbeat } from './heartbeat.ts'
 import { redis } from './redis.ts'
 import { shutdownOnSignal } from './shutdown.ts'
 import { createMatchProcessWorker } from './workers/match-process.ts'
@@ -20,6 +21,7 @@ try {
 const matchProcessWorker = createMatchProcessWorker(redis)
 
 superviseWorkers([matchProcessWorker])
+startHeartbeat({ redis, isRunning: () => matchProcessWorker.isRunning() })
 
 shutdownOnSignal([() => matchProcessWorker.close(), () => Promise.all([redis.quit(), mongo.client.close()])])
 

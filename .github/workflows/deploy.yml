@@ -36,8 +36,8 @@ jobs:
           SHA: ${{ needs.check.outputs.sha }}
         with:
           host: ${{ secrets.DO_HOST }}
-          # Set the DEPLOY_SSH_USER variable to "deploy" once the server user exists (README,
-          # Server prerequisites). Until then the deploy keeps using root.
+          # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
+          # falls back to root.
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
@@ -148,7 +148,8 @@ jobs:
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker || rollback
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web || rollback
 
-            # Workers have no healthcheck, so a crash loop shows as restarts in this window. The
+            # `--wait` above covers the workers' heartbeat healthcheck; a crash loop that restarts
+            # faster than the healthcheck notices still shows as restarts in this window. The
             # baseline is taken after the last recreate: restarts from before this run (the known
             # worker leak) must not fail a re-run of an unchanged release.
             baseline=""
