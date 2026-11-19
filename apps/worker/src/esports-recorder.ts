@@ -60,13 +60,18 @@ export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDe
         const winner = record.blueWon ? record.blueTeamId : record.redTeamId
         wins.set(winner, (wins.get(winner) ?? 0) + 1)
     }
-    const consistent = (match?.teams ?? []).every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
+    const teams = match?.teams ?? []
+    // The score must account for every recorded game, or a missing team (or no teams at all)
+    // would pass the per-team comparison unchecked.
+    const scoredGames = teams.reduce((sum, team) => sum + (team.result?.gameWins ?? 0), 0)
+    const consistent =
+        scoredGames === records.length && teams.every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
     if (!consistent) {
         console.warn(`[Esports:Recorder] series ${event.matchId} winners do not match the score, skipped`)
         return 0
     }
 
-    const codeOf = new Map((match?.teams ?? []).map((team) => [team.id ?? '', team.code ?? '']))
+    const codeOf = new Map(teams.map((team) => [team.id ?? '', team.code ?? '']))
     await db.transaction(async (tx) => {
         for (const { gameId, record } of records) {
             await tx

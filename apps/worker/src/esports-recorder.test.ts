@@ -186,6 +186,31 @@ describe('recordSeries', () => {
         expect(state.frames).toEqual([])
     })
 
+    // Regression: with no teams in the feed, `every` over an empty list passed the score
+    // check, so unverified winners were stored and trained on.
+    test('stores nothing when the feed carries no official score', async () => {
+        const { db, state } = fakeDb()
+
+        const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], {}), ...records(series) })
+
+        expect(recorded).toBe(0)
+        expect(state.games).toEqual([])
+    })
+
+    test('stores nothing when a game was won by a team the score does not list', async () => {
+        const { db, state } = fakeDb()
+        const withStranger = { ...series, g3: { ...record(true), blueTeamId: 'DK' } }
+
+        const recorded = await recordSeries(event(), {
+            db,
+            fetchEventDetails: feed(['g1', 'g2', 'g3'], { T1: 1, GEN: 1 }),
+            ...records(withStranger),
+        })
+
+        expect(recorded).toBe(0)
+        expect(state.games).toEqual([])
+    })
+
     test('stores nothing when one game of the series cannot be loaded', async () => {
         const { db, state } = fakeDb()
 
