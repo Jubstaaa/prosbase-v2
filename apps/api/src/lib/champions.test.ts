@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { filterChampions, getChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
+import { clearChampionCache, filterChampions, getChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -76,6 +76,8 @@ describe('champion data cache', () => {
     })
     // Every test starts after the previous test's copy has expired.
     beforeEach(() => {
+        // Another test file in the same run may have filled the cache on the real clock.
+        clearChampionCache()
         jest.advanceTimersByTime(DAY_MS + 1)
         ddragonUp = true
         requests = 0

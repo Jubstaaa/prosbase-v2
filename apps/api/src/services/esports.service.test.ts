@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'b
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { EsportsSchedule } from '@prosbase/types'
 import { answerByTable, database, queriedTable, redis, type RecordedQuery } from '../test/setup.ts'
-import { getEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
+import { clearEsportsCaches, getEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
 
 const TEN_MINUTES = 10 * 60_000
 const SCHEDULE: EsportsSchedule = { leagues: [], live: [], upcoming: [], recent: [], updatedAt: '2026-01-01T00:00:00Z' }
@@ -16,6 +16,8 @@ beforeAll(() => {
 })
 // Every test starts after the previous test's cached copies have expired.
 beforeEach(() => {
+    // Another test file in the same run may have filled these caches on the real clock.
+    clearEsportsCaches()
     jest.advanceTimersByTime(TEN_MINUTES + 1)
     database.reset()
     redis.entries.clear()
