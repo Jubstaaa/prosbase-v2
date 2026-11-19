@@ -72,12 +72,19 @@ export interface RiotActiveGame {
     gameType: string
     gameQueueConfigId: number
     participants: RiotActiveGameParticipant[]
+    bannedChampions: RiotBannedChampion[]
     observers: {
         encryptionKey: string
     }
     platformId: string
     gameStartTime: number
     gameLength: number
+}
+
+export interface RiotBannedChampion {
+    championId: number
+    teamId: number
+    pickTurn: number
 }
 
 export interface RiotActiveGameParticipant {
