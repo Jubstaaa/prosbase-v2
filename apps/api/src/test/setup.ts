@@ -1,4 +1,6 @@
 import { mock } from 'bun:test'
+import { getTableName, is, sql, Subquery, Table, type SQL } from 'drizzle-orm'
+import { PgDialect } from 'drizzle-orm/pg-core'
 
 // `bun test` loads the repo's .env before this file runs. Everything a test could use to
 // reach a real service is overwritten here, with closed ports so that a test which forgets
@@ -58,11 +60,21 @@ async function unstubbedQuery(): Promise<unknown[]> {
     throw new Error('This test reached the database without stubbing database.query')
 }
 
-// Stands in for drizzle. Every builder call returns the same chain and awaiting the chain
-// asks `query` for the rows, so a test decides what the database answers and can count how
-// often it was asked. Left alone it rejects: a test must not pass because of an accidental [].
+export interface RecordedQuery {
+    // Every builder property read, in order: ['select', 'from', 'where'] or
+    // ['query', 'players', 'findFirst'].
+    path: PropertyKey[]
+    // Every builder call with its arguments, so a test can tell queries apart by their
+    // table and render the SQL a service built.
+    calls: Array<{ method: PropertyKey; args: unknown[] }>
+}
+
+// Stands in for drizzle. Each query gets its own builder chain, and awaiting the chain
+// hands what was built to `query`, so a test decides what the database answers, can tell
+// concurrent queries apart and can count how often it was asked. Left alone it rejects: a
+// test must not pass because of an accidental [].
 export const database = {
-    query: unstubbedQuery,
+    query: unstubbedQuery as (query: RecordedQuery) => Promise<unknown>,
     queries: 0,
     reset() {
         database.query = unstubbedQuery
@@ -70,18 +82,67 @@ export const database = {
     },
 }
 
-const chain: any = new Proxy(() => chain, {
-    get: (_target, prop) => {
-        if (prop !== 'then') return chain
-        return (resolve: (rows: unknown[]) => void, reject: (reason: unknown) => void) => {
-            database.queries++
-            return database.query().then(resolve, reject)
-        }
-    },
-    apply: () => chain,
-})
+function queryChain(first: PropertyKey) {
+    const recorded: RecordedQuery = { path: [first], calls: [] }
+    const chain: any = new Proxy(() => chain, {
+        get: (_target, prop) => {
+            // A query nested in another one's condition (inArray(col, db.select()...)) renders
+            // as a placeholder instead of recursing through the chain forever.
+            if (prop === 'getSQL') return () => sql.raw(`(subquery ${recorded.path.join('.')})`)
+            if (prop !== 'then') {
+                recorded.path.push(prop)
+                return chain
+            }
+            return (resolve: (rows: unknown) => void, reject: (reason: unknown) => void) => {
+                database.queries++
+                return database.query(recorded).then(resolve, reject)
+            }
+        },
+        // A property read is always followed synchronously by its call.
+        apply: (_target, _this, args) => {
+            recorded.calls.push({ method: recorded.path.at(-1)!, args })
+            return chain
+        },
+    })
+    return chain
+}
+
+// The table a recorded query reads: the SQL name for db.select().from(table), the alias
+// for a subquery, and the schema key for db.query.<key>.findFirst().
+export function queriedTable(query: RecordedQuery): string {
+    if (query.path[0] === 'query') return String(query.path[1])
+    const source = query.calls.find((call) => call.method === 'from')?.args[0]
+    if (is(source, Table)) return getTableName(source)
+    if (is(source, Subquery)) return source._.alias
+    return ''
+}
+
+// The WHERE condition a recorded query was built with, as Postgres would receive it.
+export function renderedWhere(query: RecordedQuery) {
+    const where =
+        query.path[0] === 'query'
+            ? (query.calls.at(-1)?.args[0] as { where?: SQL })?.where
+            : query.calls.find((call) => call.method === 'where')?.args[0]
+    if (!where) return null
+    return new PgDialect().sqlToQuery(where as SQL)
+}
+
+// Answers each query by the table it reads (or by the builder method, e.g. `execute`, for
+// raw SQL). A query the test did not expect fails loudly. Returns every query asked.
+export function answerByTable(answers: Record<string, (query: RecordedQuery) => unknown>) {
+    const asked: RecordedQuery[] = []
+    database.query = async (query) => {
+        asked.push(query)
+        const table = queriedTable(query) || String(query.path[0])
+        const answer = answers[table]
+        if (!answer) throw new Error(`Unexpected query on "${table}"`)
+        return answer(query)
+    }
+    return asked
+}
+
 // Not thenable itself, so importing or returning `db` never runs a query.
-const db = new Proxy({}, { get: (_target, prop) => (prop === 'then' ? undefined : chain) })
+const db = new Proxy({}, { get: (_target, prop) => (prop === 'then' ? undefined : queryChain(prop)) })
 
 // mock.module is process-wide in `bun test`, which is why these live in the preload and not
 // in individual test files.
