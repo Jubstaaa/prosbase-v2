@@ -15,23 +15,28 @@ import {
     fetchSchedule,
     fetchTournaments,
     fetchWindow,
+    gameEventCursorSchema,
     isSettledFrame,
+    liveGameRefSchema,
     loadGameSnapshot,
     normalizeTournaments,
-    readJson,
+    readValidJson,
+    scheduleSchema,
     startGameEvents,
     writeJson,
 } from '@prosbase/lolesports'
-import type { EsportsGameEvent, EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
-import type { GameEventCursor, LiveGameRef, RawWindow } from '@prosbase/lolesports'
-import { announceLiveMatches } from './esports-discord.ts'
-import { esportsWorkerEnvSchema, parseWorkerEnv } from './env.ts'
-import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
-import { startHeartbeat } from './heartbeat.ts'
-import { createLogger } from './logger.ts'
-import { startGuardedLoop } from './loop.ts'
-import { redis } from './redis.ts'
-import { shutdownOnSignal } from './shutdown.ts'
+import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
+import type { LiveGameRef, RawWindow } from '@prosbase/lolesports'
+import { z } from 'zod'
+import { announceLiveMatches } from './live-esports/esports-discord.ts'
+import { esportsWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
+import { recordRecentSeries, retrainWinModel } from './live-esports/esports-recorder.ts'
+import { appendGameEvents } from './live-esports/recorded-events.ts'
+import { startHeartbeat } from './runtime/heartbeat.ts'
+import { createLogger } from './runtime/logger.ts'
+import { startGuardedLoop } from './runtime/loop.ts'
+import { redis } from './runtime/redis.ts'
+import { shutdownOnSignal } from './runtime/shutdown.ts'
 
 // Named like the loops below, so a loop's failures and its own lines share a module.
 const scheduleLog = createLogger('esports-schedule')
@@ -55,6 +60,8 @@ const LIVE_GAMES_TTL_S = 5 * 60
 const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const CATALOG_TTL_S = 7 * 24 * 60 * 60
 const EVENTS_TTL_S = 14 * 24 * 60 * 60
+
+const liveGameRefs = z.array(liveGameRefSchema)
 
 // Whether the feed already carries a game that is still running. With stats switched off
 // only the game's first window answers, which is enough to know it has begun.
@@ -153,7 +160,7 @@ async function pollSchedule() {
 async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined) {
     const latest = window ?? (await fetchLatestWindow(ref.gameId).then((res) => (res.status === 'ok' ? res.data : undefined)))
     const cursorKey = ESPORTS_KEYS.eventCursor(ref.gameId)
-    let cursor = await readJson<GameEventCursor>(redis, cursorKey)
+    let cursor = await readValidJson(redis, cursorKey, gameEventCursorSchema)
     if (!cursor) {
         const first = await fetchWindow(ref.gameId)
         const startedAt = first.status === 'ok' ? first.data.frames?.[0]?.rfc460Timestamp : undefined
@@ -166,10 +173,9 @@ async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined)
     if (latest) {
         const result = advanceGameEvents(cursor, latest, new Map(Object.entries(ref.teamCodes)))
         cursor = result.cursor
-        if (result.events.length > 0) {
-            const recorded = (await readJson<EsportsGameEvent[]>(redis, ESPORTS_KEYS.events(ref.gameId))) ?? []
-            await writeJson(redis, ESPORTS_KEYS.events(ref.gameId), [...recorded, ...result.events], EVENTS_TTL_S)
-        }
+        // The cursor stays where it was when the history could not be read, so these frames
+        // are diffed again next poll instead of their events being lost.
+        if (result.events.length > 0 && !(await appendGameEvents(redis, ref.gameId, result.events, EVENTS_TTL_S))) return true
     }
     await writeJson(redis, cursorKey, cursor, EVENTS_TTL_S)
     return !isSettledFrame(cursor.frameState, cursor.frameAt)
@@ -177,8 +183,8 @@ async function recordGameEvents(ref: LiveGameRef, window: RawWindow | undefined)
 
 async function pollLiveGames() {
     const [liveGames, eventGames] = await Promise.all([
-        readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames),
-        readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.eventGames),
+        readValidJson(redis, ESPORTS_KEYS.liveGames, liveGameRefs),
+        readValidJson(redis, ESPORTS_KEYS.eventGames, liveGameRefs),
     ])
     const liveIds = new Set((liveGames ?? []).map((ref) => ref.gameId))
     const windows = new Map<string, RawWindow>()
@@ -229,7 +235,7 @@ async function pollCatalog() {
 }
 
 async function recordFinishedGames() {
-    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
+    const schedule = await readValidJson(redis, ESPORTS_KEYS.schedule, scheduleSchema)
     if (schedule) await recordRecentSeries(schedule.recent, RECORD_GAMES_PER_RUN)
 }
 

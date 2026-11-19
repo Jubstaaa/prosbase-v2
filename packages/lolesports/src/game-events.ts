@@ -1,6 +1,7 @@
+import { z } from 'zod'
 import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/types'
 import { stripTeamCode } from './live-frame.ts'
-import type { RawWindow, RawWindowFrame, RawWindowTeam } from './raw.types.ts'
+import type { RawWindow, RawWindowFrame, RawWindowTeam } from './raw-schemas.ts'
 
 const SIDES = ['blue', 'red'] as const
 type Side = (typeof SIDES)[number]
@@ -11,31 +12,35 @@ const PENTAKILL_GAP_MS = 30_000
 // Before minions spawn every champion can briefly read as dead.
 const ACE_EARLIEST_MS = 60_000
 
-interface PlayerTrack {
-    kills: number
-    deaths: number
-    streak: number
-    lastKillMs: number | null
-}
+const playerTrackSchema = z.object({
+    kills: z.number(),
+    deaths: z.number(),
+    streak: z.number(),
+    lastKillMs: z.number().nullable(),
+})
+type PlayerTrack = z.infer<typeof playerTrackSchema>
 
-interface TeamTrack {
-    towers: number
-    inhibitors: number
-    barons: number
-    dragons: number
-    isAced: boolean
-}
+const teamTrackSchema = z.object({
+    towers: z.number(),
+    inhibitors: z.number(),
+    barons: z.number(),
+    dragons: z.number(),
+    isAced: z.boolean(),
+})
+type TeamTrack = z.infer<typeof teamTrackSchema>
 
-export interface GameEventCursor {
-    startedAt: string
-    frameAt: string
-    frameState: string | null
-    pausedMs: number
-    nextId: number
-    totalKills: number
-    players: Record<string, PlayerTrack>
-    teams: Record<Side, TeamTrack>
-}
+// The cursor is stored in Redis between polls, so it is read back through this schema.
+export const gameEventCursorSchema = z.object({
+    startedAt: z.string(),
+    frameAt: z.string(),
+    frameState: z.string().nullable(),
+    pausedMs: z.number(),
+    nextId: z.number(),
+    totalKills: z.number(),
+    players: z.record(z.string(), playerTrackSchema),
+    teams: z.object({ blue: teamTrackSchema, red: teamTrackSchema }),
+})
+export type GameEventCursor = z.infer<typeof gameEventCursorSchema>
 
 interface RosterEntry extends EsportsEventPlayer {
     side: Side

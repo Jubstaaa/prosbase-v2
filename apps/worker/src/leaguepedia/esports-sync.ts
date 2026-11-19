@@ -1,4 +1,4 @@
-import { startGuardedLoop } from '../loop.ts'
+import { startGuardedLoop } from '../runtime/loop.ts'
 import { runLeagueSync } from './esports-sync/leagues.ts'
 import { runPlayerSync } from './esports-sync/players.ts'
 import { runTeamLeagueSync } from './esports-sync/team-leagues.ts'

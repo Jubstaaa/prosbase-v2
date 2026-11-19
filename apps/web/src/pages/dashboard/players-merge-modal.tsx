@@ -53,6 +53,7 @@ export function PlayerMergeModal({
                 <label className={dashboardLabelClass}>Fandom Player</label>
                 <AsyncSelect
                     queryKey="dashboard-manual-player-merge-target"
+                    aria-label="Fandom Player"
                     placeholder="Find fandom player..."
                     value={targetId}
                     selectedOptions={targetOption ? [targetOption] : []}

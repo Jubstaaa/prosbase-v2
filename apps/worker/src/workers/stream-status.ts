@@ -4,8 +4,9 @@ import { db as defaultDb, players, playerSocialLinks, playerNationalities } from
 import type { Database } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
-import { env } from '../env.ts'
-import { createLogger } from '../logger.ts'
+import { z } from 'zod'
+import { env } from '../runtime/env.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('stream-status')
 
@@ -30,6 +31,8 @@ const defaultDeps: StreamStatusDeps = {
     twitchClientId: env.TWITCH_CLIENT_ID,
     twitchOauthToken: env.TWITCH_OAUTH_TOKEN,
 }
+
+const twitchStreams = z.object({ data: z.array(z.object({ user_login: z.string(), viewer_count: z.number() })) })
 
 const TWITCH_LOGIN = /^\w{2,25}$/
 
@@ -65,10 +68,14 @@ async function getTwitchStreams(
             return null
         }
 
-        const data = (await response.json()) as { data: Array<{ user_login: string; viewer_count: number }> }
+        const data = twitchStreams.safeParse(await response.json())
+        if (!data.success) {
+            log.warn({ issue: z.prettifyError(data.error), logins: usernames.length }, 'Twitch API answered an unexpected shape')
+            return null
+        }
         const result = new Map<string, { isLive: boolean; viewers: number }>()
 
-        for (const stream of data.data) {
+        for (const stream of data.data.data) {
             result.set(stream.user_login.toLowerCase(), {
                 isLive: true,
                 viewers: stream.viewer_count,

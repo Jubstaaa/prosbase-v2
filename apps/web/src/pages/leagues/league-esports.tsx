@@ -7,6 +7,7 @@ import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { api } from '@/lib/api.ts'
 import { cn } from '@/lib/utils.ts'
 import type { LeagueEsportsProps } from './league-esports.types.ts'
+import { Skeleton } from '@heroui/react'
 
 const MATCH_LIMIT = 5
 const TOURNAMENT_LIMIT = 4
@@ -105,7 +106,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                     {standings ? (
                         <EsportsStandings standings={standings} />
                     ) : (
-                        <div className="h-40 animate-pulse rounded-2xl bg-pb-graymid" />
+                        <Skeleton animationType="pulse" className="h-40 rounded-2xl bg-pb-graymid" />
                     )}
                 </div>
             )}

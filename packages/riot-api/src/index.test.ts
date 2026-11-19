@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { TimeoutError } from 'es-toolkit'
 import * as riot from './index.ts'
 
 // Set before the first call builds the lazy twisted client, so no real key is ever used.
@@ -54,13 +55,13 @@ describe('when Riot never answers', () => {
         const outcome = await Promise.race([
             call().then(
                 () => 'resolved',
-                (error: Error) => error.message,
+                (error: unknown) => (error instanceof TimeoutError ? 'timeout' : String(error)),
             ),
             new Promise((resolve) => realSetTimeout(() => resolve('still pending'), 50)),
         ])
 
         expect(requested).toHaveLength(1)
-        expect(outcome).toMatch(/timeout/i)
+        expect(outcome).toBe('timeout')
     })
 })
 

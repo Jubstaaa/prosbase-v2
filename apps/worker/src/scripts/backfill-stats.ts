@@ -1,6 +1,6 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
-import { runStatsSync } from '../workers/stats-sync.ts'
+import { runStatsSync } from '../leaguepedia/stats-sync.ts'
 
 // Leaguepedia's Cargo endpoint answers 503 for an unbounded
 // ScoreboardPlayers+ScoreboardGames+Players query, so history can only be pulled

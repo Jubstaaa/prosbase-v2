@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import type { RouteMeta } from '@prosbase/types'
 
 import { createApp } from './serve.app.ts'
@@ -182,27 +182,6 @@ describe('pages', () => {
         errors.mockRestore()
     })
 
-    test('replay the last good meta when the API goes away', async () => {
-        const errors = silenceErrors()
-        let healthy = true
-        const now = spyOn(Date, 'now')
-        const { app } = appWith(async () => {
-            if (!healthy) throw new TypeError('connection refused')
-            return Response.json(META)
-        })
-
-        now.mockReturnValue(1_000_000)
-        await app.request('http://prosbase.com/player/faker')
-        healthy = false
-        now.mockReturnValue(1_000_000 + 5 * 60_000)
-        const res = await app.request('http://prosbase.com/player/faker')
-
-        expect(res.status).toBe(200)
-        expect(await res.text()).toContain('<title>Faker</title>')
-        now.mockRestore()
-        errors.mockRestore()
-    })
-
     test('collapse trailing slashes with a redirect', async () => {
         const { app } = appWith()
 
@@ -210,5 +189,97 @@ describe('pages', () => {
 
         expect(res.status).toBe(301)
         expect(res.headers.get('Location')).toBe('/pros')
+    })
+})
+
+describe('meta cache', () => {
+    const PAGE = 'http://prosbase.com/player/faker'
+
+    // The cache reads performance.now(), which only Bun's fake timers move. The fake clock
+    // starts at 0, which lru-cache takes as "no TTL", so it is moved off zero first.
+    beforeEach(() => {
+        jest.useFakeTimers()
+        jest.advanceTimersByTime(1)
+    })
+    afterEach(() => {
+        jest.useRealTimers()
+    })
+
+    test('serves a path from memory for a minute, then asks the API again', async () => {
+        const { app, requests } = appWith()
+
+        await app.request(PAGE)
+        jest.advanceTimersByTime(59_000)
+        await app.request(PAGE)
+        expect(requests).toHaveLength(1)
+
+        jest.advanceTimersByTime(2_000)
+        const res = await app.request(PAGE)
+        expect(requests).toHaveLength(2)
+        expect(await res.text()).toContain('<title>Faker</title>')
+    })
+
+    test('concurrent requests for a path share one lookup', async () => {
+        const { app, requests } = appWith()
+
+        const pages = await Promise.all([app.request(PAGE), app.request(PAGE), app.request(PAGE)])
+
+        expect(pages.map((res) => res.status)).toEqual([200, 200, 200])
+        expect(requests).toHaveLength(1)
+    })
+
+    test('replays the last good meta for as long as the API stays away', async () => {
+        const errors = silenceErrors()
+        let healthy = true
+        const { app, requests } = appWith(async () => {
+            if (!healthy) throw new TypeError('connection refused')
+            return Response.json(META)
+        })
+
+        await app.request(PAGE)
+        healthy = false
+        jest.advanceTimersByTime(5 * 60_000)
+
+        for (const attempt of [1, 2]) {
+            const res = await app.request(PAGE)
+            expect(res.status).toBe(200)
+            expect(await res.text()).toContain('<title>Faker</title>')
+            expect(requests).toHaveLength(1 + attempt)
+        }
+        expect(errors).toHaveBeenCalledTimes(2)
+        errors.mockRestore()
+    })
+
+    test('never caches a redirect or a 404, nor lets one replace the last good meta', async () => {
+        const errors = silenceErrors()
+        let answer: () => Response = () => Response.json(META)
+        const { app, requests } = appWith(async () => answer())
+
+        await app.request(PAGE)
+        jest.advanceTimersByTime(61_000)
+        answer = () => Response.json({ ...META, status: 404 })
+        expect((await app.request(PAGE)).status).toBe(404)
+        expect((await app.request(PAGE)).status).toBe(404)
+        expect(requests).toHaveLength(3)
+
+        answer = () => {
+            throw new TypeError('connection refused')
+        }
+        const res = await app.request(PAGE)
+        expect(res.status).toBe(200)
+        expect(await res.text()).toContain('<title>Faker</title>')
+        errors.mockRestore()
+    })
+
+    test('holds at most 5000 paths, dropping the least recently used', async () => {
+        const { app, requests } = appWith()
+
+        for (let i = 0; i <= 5000; i++) await app.request(`http://prosbase.com/player/p${i}`)
+        expect(requests).toHaveLength(5001)
+
+        await app.request('http://prosbase.com/player/p5000')
+        expect(requests).toHaveLength(5001)
+        await app.request('http://prosbase.com/player/p0')
+        expect(requests).toHaveLength(5002)
     })
 })

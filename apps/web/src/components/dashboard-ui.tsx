@@ -1,7 +1,7 @@
-import { type ReactNode, useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { X } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { AlertDialog, Button, Modal } from '@heroui/react'
 import { cn } from '@/lib/utils.ts'
+import type { ConfirmRequest } from '@/components/use-confirm-dialog.ts'
 
 export const dashboardCardClass = 'rounded-2xl border border-white/5 bg-pb-graymid'
 export const dashboardInsetCardClass = 'rounded-xl border border-white/5 bg-pb-graydark'
@@ -51,59 +51,88 @@ interface DashboardModalProps {
     footer?: ReactNode
 }
 
+const MODAL_MAX_WIDTH: Record<NonNullable<DashboardModalProps['size']>, string> = {
+    sm: 'max-w-md',
+    md: 'max-w-xl',
+    lg: 'max-w-3xl',
+    xl: 'max-w-5xl',
+}
+
 export function DashboardModal({ isOpen, onClose, title, description, size = 'md', children, footer }: DashboardModalProps) {
-    useEffect(() => {
-        if (!isOpen) return
-
-        function onKeyDown(event: KeyboardEvent) {
-            if (event.key === 'Escape') onClose()
-        }
-
-        document.addEventListener('keydown', onKeyDown)
-        return () => document.removeEventListener('keydown', onKeyDown)
-    }, [isOpen, onClose])
-
-    if (!isOpen) return null
-
-    const maxWidthClass = size === 'sm' ? 'max-w-md' : size === 'md' ? 'max-w-xl' : size === 'lg' ? 'max-w-3xl' : 'max-w-5xl'
-
-    return createPortal(
-        <div className="fixed inset-0 z-[140] flex items-center justify-center bg-black/70 p-4">
-            <div
-                className={cn(
-                    'relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl',
-                    maxWidthClass,
-                )}
-                onMouseDown={(event) => event.stopPropagation()}
-                onClick={(event) => event.stopPropagation()}
-            >
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-                    aria-label="Close modal"
+    return (
+        // An outside click must not close it: the editors reset their form on close, and a misclick
+        // on the dimmed area would throw away a half-done edit. Escape, the X and Cancel still close.
+        <Modal.Backdrop
+            isDismissable={false}
+            isOpen={isOpen}
+            onOpenChange={(open) => {
+                if (!open) onClose()
+            }}
+            className="bg-black/70"
+        >
+            {/* The kit's container shrinks to its content from sm up; the dialog's max width sizes it instead. */}
+            <Modal.Container placement="center" scroll="inside" className="sm:w-full sm:p-4">
+                <Modal.Dialog
+                    className={cn(
+                        'max-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid p-0 shadow-2xl',
+                        MODAL_MAX_WIDTH[size],
+                    )}
                 >
-                    <X className="h-4 w-4" />
-                </button>
+                    <Modal.CloseTrigger
+                        aria-label="Close modal"
+                        className="right-4 top-4 z-10 size-9 rounded-xl bg-white/5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
+                    />
 
-                <div className="border-b border-white/5 px-6 py-5 pr-16">
-                    <div className="space-y-1">
-                        <h2 className="text-lg font-bold text-white">{title}</h2>
+                    <Modal.Header className="gap-1 border-b border-white/5 px-6 py-5 pr-16">
+                        <Modal.Heading className="text-lg font-bold text-white">{title}</Modal.Heading>
                         {description && <p className={dashboardHelperClass}>{description}</p>}
-                    </div>
-                </div>
+                    </Modal.Header>
 
-                <div className="flex-1 overflow-y-auto px-6 py-5">
-                    <div className="space-y-4">{children}</div>
-                </div>
+                    <Modal.Body className="m-0 mt-0 space-y-4 px-6 py-5 text-base leading-normal text-white">{children}</Modal.Body>
 
-                {footer ? (
-                    <div className="border-t border-white/5 px-6 py-4">
-                        <div className="flex items-center justify-end gap-2">{footer}</div>
-                    </div>
-                ) : null}
-            </div>
-        </div>,
-        document.body,
+                    {footer ? <Modal.Footer className="mt-0 border-t border-white/5 px-6 py-4">{footer}</Modal.Footer> : null}
+                </Modal.Dialog>
+            </Modal.Container>
+        </Modal.Backdrop>
+    )
+}
+
+interface DashboardConfirmDialogProps {
+    request: ConfirmRequest | null
+    onSettle: (confirmed: boolean) => void
+}
+
+export function DashboardConfirmDialog({ request, onSettle }: DashboardConfirmDialogProps) {
+    return (
+        <AlertDialog.Backdrop
+            isOpen={request !== null}
+            // Escape cancels, as it did with the window.confirm prompt this replaces.
+            isKeyboardDismissDisabled={false}
+            onOpenChange={(open) => {
+                if (!open) onSettle(false)
+            }}
+            className="bg-black/70"
+        >
+            <AlertDialog.Container placement="center" size="sm">
+                <AlertDialog.Dialog className="rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
+                    <AlertDialog.Header>
+                        <AlertDialog.Heading className="text-lg font-bold text-white">{request?.title}</AlertDialog.Heading>
+                    </AlertDialog.Header>
+                    <AlertDialog.Body className={dashboardHelperClass}>{request?.message}</AlertDialog.Body>
+                    <AlertDialog.Footer>
+                        <Button
+                            variant="ghost"
+                            className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
+                            onPress={() => onSettle(false)}
+                        >
+                            Cancel
+                        </Button>
+                        <Button variant="danger" className="h-10 rounded-xl px-4 text-sm font-bold" onPress={() => onSettle(true)}>
+                            {request?.confirmLabel ?? 'Delete'}
+                        </Button>
+                    </AlertDialog.Footer>
+                </AlertDialog.Dialog>
+            </AlertDialog.Container>
+        </AlertDialog.Backdrop>
     )
 }

@@ -21,7 +21,7 @@ import type {
     RawScheduleResponse,
     RawStandingsResponse,
     RawTournamentsResponse,
-} from './raw.types.ts'
+} from './raw-schemas.ts'
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' })
 const PROVIDER_LABEL: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', afreecatv: 'SOOP' }

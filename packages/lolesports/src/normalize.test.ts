@@ -7,7 +7,7 @@ import schedule from './fixtures/get-schedule.json'
 import leagueStandings from './fixtures/get-standings-league.json'
 import worldsStandings from './fixtures/get-standings.json'
 import tournaments from './fixtures/get-tournaments-for-league.json'
-import type { RawScheduleResponse } from './raw.types.ts'
+import type { RawScheduleResponse } from './raw-schemas.ts'
 
 describe('buildSchedule', () => {
     const board = buildSchedule([schedule, live], new Date('2026-10-11T12:00:00Z'))

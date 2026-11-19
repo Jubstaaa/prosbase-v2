@@ -1,4 +1,4 @@
-import { afterAll, beforeEach, describe, expect, setSystemTime, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { answerByTable, database, queriedTable, redis, renderedWhere } from '../test/setup.ts'
 import {
@@ -15,16 +15,19 @@ import {
 const FAKER = { id: 1, slug: 'faker', rosterName: 'Faker', realName: 'Lee Sang-hyeok', role: 'MID', teamId: 10, deathdate: null }
 
 // The placement list is shared between requests for a minute, so every test starts later
-// than the last one's cached copy can live.
-let clock = Date.UTC(2026, 0, 1)
+// than the last one's cached copy can live. The cache reads performance.now(), which only
+// Bun's fake timers move.
+beforeAll(() => {
+    jest.useFakeTimers()
+    jest.setSystemTime(Date.UTC(2026, 0, 1))
+})
 beforeEach(() => {
-    clock += 3_600_000
-    setSystemTime(clock)
+    jest.advanceTimersByTime(3_600_000)
     database.reset()
     redis.entries.clear()
 })
 afterAll(() => {
-    setSystemTime()
+    jest.useRealTimers()
 })
 
 describe('slug resolution', () => {
@@ -227,13 +230,22 @@ describe('getPlayerOverviewBySlug', () => {
         // Global plus one region.
         expect(placementQueries()).toBe(2)
 
-        setSystemTime(clock + 59_000)
+        jest.advanceTimersByTime(59_000)
         await getPlayerOverviewBySlug('faker')
         expect(placementQueries()).toBe(2)
 
-        setSystemTime(clock + 61_000)
+        jest.advanceTimersByTime(2_000)
         await getPlayerOverviewBySlug('faker')
         expect(placementQueries()).toBe(4)
+    })
+
+    test('concurrent overviews share one placement load', async () => {
+        const asked = overviewAnswers()
+
+        await Promise.all([getPlayerOverviewBySlug('faker'), getPlayerOverviewBySlug('faker')])
+
+        // Global plus one region, once.
+        expect(asked.filter((query) => query.path.includes('selectDistinctOn')).length).toBe(2)
     })
 
     test('a failed placement load is not kept for the next request', async () => {

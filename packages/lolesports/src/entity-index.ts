@@ -1,3 +1,4 @@
+import leven from 'leven'
 import type { EsportsMatch, EsportsSchedule, EsportsSide, EsportsStandings, EsportsTeamRef } from '@prosbase/types'
 import { trackedLeague } from './leagues.ts'
 
@@ -41,26 +42,12 @@ function confusable(value: string) {
     return normalizeName(value).replace(/[il1]/g, 'l').replace(/0/g, 'o')
 }
 
-function editDistance(a: string, b: string) {
-    const row = Array.from({ length: b.length + 1 }, (_, j) => j)
-    for (let i = 1; i <= a.length; i++) {
-        let previous = row[0]!
-        row[0] = i
-        for (let j = 1; j <= b.length; j++) {
-            const current = row[j]!
-            row[j] = Math.min(row[j]! + 1, row[j - 1]! + 1, previous + (a[i - 1] === b[j - 1] ? 0 : 1))
-            previous = current
-        }
-    }
-    return row[b.length]!
-}
-
 function nearlyEqual(a: string, b: string) {
     const na = normalizeName(a)
     const nb = normalizeName(b)
     if (confusable(a) === confusable(b)) return true
     if (Math.min(na.length, nb.length) >= 3 && (na.includes(nb) || nb.includes(na))) return true
-    return editDistance(confusable(a), confusable(b)) <= 1
+    return leven(confusable(a), confusable(b)) <= 1
 }
 
 function single<T>(items: T[]) {

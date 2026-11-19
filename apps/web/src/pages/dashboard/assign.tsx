@@ -10,7 +10,9 @@ import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
+import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import {
+    DashboardConfirmDialog,
     DashboardError,
     DashboardModal,
     DashboardSection,
@@ -61,6 +63,7 @@ export function DashboardAssignPage() {
     const [success, setSuccess] = useState('')
     const [actionError, setActionError] = useState('')
     const [regionFilter, setRegionFilter] = useState('')
+    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
     const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
     const {
@@ -137,7 +140,10 @@ export function DashboardAssignPage() {
 
     const handleDelete = useCallback(
         async (summoner: Summoner) => {
-            const ok = window.confirm(`Delete ${summoner.gameName}#${summoner.tagLine} from database?`)
+            const ok = await confirm({
+                title: 'Delete summoner',
+                message: `Delete ${summoner.gameName}#${summoner.tagLine} from database?`,
+            })
             if (!ok) return
 
             setActionError('')
@@ -148,7 +154,7 @@ export function DashboardAssignPage() {
                 setActionError(getErrorMessage(error, 'Failed to delete summoner'))
             }
         },
-        [refetch],
+        [confirm, refetch],
     )
 
     const handleFetch = useCallback(async () => {
@@ -500,6 +506,8 @@ export function DashboardAssignPage() {
 
                 {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">{error}</div> : null}
             </DashboardModal>
+
+            <DashboardConfirmDialog {...confirmDialogProps} />
         </PageContent>
     )
 }

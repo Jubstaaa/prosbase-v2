@@ -14,7 +14,7 @@ x-logging: &default-logging
 # The request needs a Host header: without one Bun hands the app a bare path, the API and
 # web answer 404 and 500, and the container never reports healthy.
 # Workers serve no HTTP. Each process writes the time to a file while Redis answers and its
-# consumers run (apps/worker/src/heartbeat.ts); 90 s matches STALE_AFTER_MS there.
+# consumers run (apps/worker/src/runtime/heartbeat.ts); 90 s matches STALE_AFTER_MS there.
 x-worker-heartbeat: &worker-heartbeat
     test:
         [
