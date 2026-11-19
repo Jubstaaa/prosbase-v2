@@ -18,6 +18,7 @@ function load(): EsportsPrefs {
         const raw = localStorage.getItem(STORAGE_KEY)
         return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<EsportsPrefs>) } : DEFAULTS
     } catch {
+        // Blocked storage or a value mangled by hand: the defaults are a full set of choices.
         return DEFAULTS
     }
 }

@@ -414,11 +414,12 @@ describe('TwitchStreamBot say', () => {
         expect(chat.sent).toEqual([{ channel: 'channel', text: 'hello' }])
     })
 
-    test('swallows send failures', async () => {
-        const { bot, chat } = await connected()
+    test('reports a send failure in the log instead of rejecting', async () => {
+        const { bot, chat, events } = await connected()
         chat.sayResult = () => Promise.reject(new Error('msg_ratelimit'))
 
         await expect(bot.say('hello')).resolves.toBeUndefined()
+        expect(eventsOf(events, 'log').map((event) => event.message)).toContain('Twitch chat message failed: msg_ratelimit')
     })
 
     test('does nothing without a connection', async () => {

@@ -118,6 +118,8 @@ function getEntityIndex() {
     if (!entityIndex || Date.now() - entityIndex.builtAt > ENTITY_INDEX_TTL_MS) {
         const index = buildEntityIndex()
         entityIndex = { builtAt: Date.now(), index }
+        // Callers get the rejection through `index`; this only drops the failed build so the
+        // next request retries it.
         index.catch(() => {
             entityIndex = null
         })

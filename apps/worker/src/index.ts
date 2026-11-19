@@ -11,6 +11,7 @@ import { startStatsSyncLoop } from './workers/stats-sync.ts'
 import { cacheRedis, dataRedis } from './data-redis.ts'
 import { redis } from './redis.ts'
 import { snapshotHeapOnSignal } from './heap-snapshot.ts'
+import { startHeartbeat } from './heartbeat.ts'
 import { shutdownOnSignal } from './shutdown.ts'
 import { superviseWorkers } from './worker-events.ts'
 
@@ -30,6 +31,7 @@ async function main() {
     ]
 
     superviseWorkers(workers)
+    startHeartbeat({ redis, isRunning: () => workers.every((worker) => worker.isRunning()) })
 
     const loops = [startEsportsSyncLoop(), startStatsSyncLoop()]
 

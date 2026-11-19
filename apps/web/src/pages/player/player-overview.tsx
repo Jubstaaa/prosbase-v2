@@ -406,6 +406,7 @@ function getTwitchUsername(link?: string | null) {
         const username = url.pathname.replace(/^\/+/, '').split('/')[0]
         return username || null
     } catch {
+        // Stream links are stored as free text; one that is not a URL has no username.
         return null
     }
 }

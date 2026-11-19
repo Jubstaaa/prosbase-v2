@@ -46,8 +46,9 @@ export class ApiError extends Error {
     constructor(
         message: string,
         readonly status: number,
+        options?: ErrorOptions,
     ) {
-        super(message)
+        super(message, options)
         this.name = 'ApiError'
     }
 }
@@ -57,9 +58,17 @@ export function getErrorMessage(error: unknown, fallback: string) {
 }
 
 async function parseBody<T>(res: Pick<Response, 'ok' | 'status' | 'json'>): Promise<T> {
-    const body = await res.json().catch(() => null)
+    let body: unknown
+    try {
+        body = await res.json()
+    } catch (error) {
+        // An error page from a proxy is not JSON, and its status already says what failed. A
+        // success that is not JSON is a broken response, not an empty result.
+        if (!res.ok) throw new ApiError(`Request failed with status ${res.status}`, res.status, { cause: error })
+        throw new ApiError('The server sent a response that could not be read', res.status, { cause: error })
+    }
 
-    if (!res.ok) throw new ApiError(body?.error || `Request failed with status ${res.status}`, res.status)
+    if (!res.ok) throw new ApiError((body as { error?: string } | null)?.error || `Request failed with status ${res.status}`, res.status)
 
     return body as T
 }

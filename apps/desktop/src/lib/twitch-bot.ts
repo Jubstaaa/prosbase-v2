@@ -176,7 +176,11 @@ export class TwitchStreamBot {
 
     async say(message: string) {
         if (!this.client) return
-        await this.client.say(this.channel, message).catch(() => {})
+        // A chat message is a courtesy: a failed send must not stop the poll or spectating that
+        // follow it, so it is reported in the log instead of rejecting.
+        await this.client.say(this.channel, message).catch((err: unknown) => {
+            this.handler({ type: 'log', message: `Twitch chat message failed: ${err instanceof Error ? err.message : String(err)}` })
+        })
     }
 
     startPoll(options: PollOption[], duration = 45) {
