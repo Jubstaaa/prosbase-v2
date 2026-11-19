@@ -13,7 +13,7 @@ import {
     peakHistory,
     peakScore,
 } from '@prosbase/db'
-import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
+import { eq, and, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'

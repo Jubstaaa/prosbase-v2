@@ -8,13 +8,13 @@ const defaultJobOptions = {
     removeOnFail: { age: 24 * 3600, count: 100 },
 }
 
-export const leaderboardQueue = new Queue('leaderboard-update', { connection, defaultJobOptions })
-export const matchCollectionQueue = new Queue('match-collection', { connection, defaultJobOptions })
+const leaderboardQueue = new Queue('leaderboard-update', { connection, defaultJobOptions })
+const matchCollectionQueue = new Queue('match-collection', { connection, defaultJobOptions })
 export const matchProcessQueue = new Queue('match-process', { connection, defaultJobOptions })
-export const ghostDiscoveryQueue = new Queue('ghost-discovery', { connection, defaultJobOptions })
-export const summonerRefreshQueue = new Queue('summoner-refresh', { connection, defaultJobOptions })
-export const streamStatusQueue = new Queue('stream-status', { connection, defaultJobOptions })
-export const seasonArchiveQueue = new Queue('season-archive', { connection, defaultJobOptions })
+const ghostDiscoveryQueue = new Queue('ghost-discovery', { connection, defaultJobOptions })
+const summonerRefreshQueue = new Queue('summoner-refresh', { connection, defaultJobOptions })
+const streamStatusQueue = new Queue('stream-status', { connection, defaultJobOptions })
+const seasonArchiveQueue = new Queue('season-archive', { connection, defaultJobOptions })
 
 export async function setupSchedulers() {
     await leaderboardQueue.upsertJobScheduler('leaderboard-cron', { every: 5 * 60 * 1000 }, { name: 'leaderboard-update' })

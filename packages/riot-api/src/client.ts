@@ -1,6 +1,6 @@
 import { LolApi, RiotApi, Constants } from 'twisted'
 
-const { Regions, RegionGroups, regionToRegionGroup, regionToRegionGroupForAccountAPI } = Constants
+const { Regions, regionToRegionGroup, regionToRegionGroupForAccountAPI } = Constants
 
 type TwistedRegion = (typeof Regions)[keyof typeof Regions]
 

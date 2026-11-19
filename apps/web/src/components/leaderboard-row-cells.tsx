@@ -88,7 +88,7 @@ export function LeaderboardTeamColumn({ team }: { team?: Pick<LeaderboardTeam, '
     )
 }
 
-export function LeaderboardLeagueColumn({ league }: { league?: LeaderboardLeague | null }) {
+function LeaderboardLeagueColumn({ league }: { league?: LeaderboardLeague | null }) {
     if (!league) return null
 
     return (

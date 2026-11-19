@@ -144,8 +144,8 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
     })
 
     // Hono's core static middleware with Bun's file reader, which is all `hono/bun`'s adapter
-    // does. The adapter itself is not used: Bun 1.3.6 (pinned) bundles it into a function that
-    // calls itself, and every static file answered 500 (serve.bundle.test.ts).
+    // does. The adapter itself is not used: Bun 1.3.6 bundled it into a function that called
+    // itself, and every static file answered 500 (serve.bundle.test.ts).
     const staticFiles = serveStatic({
         root: './dist',
         join,

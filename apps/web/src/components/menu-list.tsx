@@ -17,7 +17,7 @@ interface MenuGroup {
     children: MenuLink[]
 }
 
-export const MENUS: Array<MenuLink | MenuGroup> = [
+const MENUS: Array<MenuLink | MenuGroup> = [
     { text: 'Home', to: '/', icon: 'world' },
     { text: 'Leaderboards', to: '/leaderboards', icon: 'leaderboard' },
     { text: 'Streams', to: '/streams', icon: 'streams', badge: 'Live' },

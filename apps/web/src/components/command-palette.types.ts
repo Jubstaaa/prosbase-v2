@@ -1,5 +1,3 @@
-import type { SearchResults } from '@prosbase/types'
-
 export interface CommandPaletteProps {
     isOpen: boolean
     onClose: () => void
@@ -22,5 +20,3 @@ export interface CommandPaletteSection {
     title: string
     items: CommandPaletteItem[]
 }
-
-export type CommandPaletteResults = SearchResults

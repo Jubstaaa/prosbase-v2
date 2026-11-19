@@ -4,7 +4,7 @@ import { players, playerNationalities } from '@prosbase/db'
 import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
 
-import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull } from 'drizzle-orm'
+import { eq, and, isNotNull, inArray, desc, sql, type SQL, isNull } from 'drizzle-orm'
 import { cacheRedis } from '../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../lib/search-filters.ts'
