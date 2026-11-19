@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react'
 
+import { errorMessage } from '../lib/tauri.ts'
 import type { AppConfig } from '../lib/tauri.ts'
 
 interface SettingsProps {
     config: AppConfig
-    onSave: (config: AppConfig) => void
+    onSave: (config: AppConfig) => Promise<void>
 }
 
 const inputClass =
@@ -12,10 +13,24 @@ const inputClass =
 
 export function Settings({ config, onSave }: SettingsProps) {
     const [form, setForm] = useState<AppConfig>({ ...config })
+    const [error, setError] = useState('')
+    const [saving, setSaving] = useState(false)
 
     const set = useCallback(<K extends keyof AppConfig>(key: K, value: AppConfig[K]) => {
         setForm((prev) => ({ ...prev, [key]: value }))
     }, [])
+
+    const handleSave = useCallback(async () => {
+        setSaving(true)
+        setError('')
+        try {
+            await onSave(form)
+        } catch (err) {
+            setError(errorMessage(err) || 'Saving the settings failed')
+        } finally {
+            setSaving(false)
+        }
+    }, [form, onSave])
 
     return (
         <div className="max-w-xl mx-auto p-6 space-y-5">
@@ -59,9 +74,16 @@ export function Settings({ config, onSave }: SettingsProps) {
                 </div>
             </div>
 
+            {error && (
+                <div role="alert" className="text-xs font-bold text-pb-red/80 bg-pb-red/10 border border-pb-red/20 rounded-lg px-3 py-2">
+                    {error}
+                </div>
+            )}
+
             <button
-                onClick={() => onSave(form)}
-                className="w-full py-3 bg-brand-500 hover:bg-brand-600 rounded-xl text-sm font-black uppercase tracking-wider transition-all shadow-lg shadow-brand-500/20 hover:shadow-brand-500/30"
+                onClick={() => void handleSave()}
+                disabled={saving}
+                className="w-full py-3 bg-brand-500 hover:bg-brand-600 disabled:bg-brand-500/30 disabled:cursor-not-allowed rounded-xl text-sm font-black uppercase tracking-wider transition-all shadow-lg shadow-brand-500/20 hover:shadow-brand-500/30"
             >
                 Save Settings
             </button>
