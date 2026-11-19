@@ -14,6 +14,7 @@ import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
 import { HomeEsports } from './home-esports.tsx'
 import { HomeHero } from './home-hero.tsx'
 import { HomeSection } from './home-section.tsx'
+import { Skeleton } from '@heroui/react'
 
 const TOP_PLAYERS = 5
 const LIVE_STREAMS = 6
@@ -25,7 +26,7 @@ function SectionSkeleton({ rows }: { rows: number }) {
     return (
         <div className="flex flex-col gap-2">
             {Array.from({ length: rows }).map((_, index) => (
-                <div key={index} className="h-14 animate-pulse rounded-xl bg-white/5" />
+                <Skeleton key={index} animationType="pulse" className="h-14 rounded-xl bg-white/5" />
             ))}
         </div>
     )

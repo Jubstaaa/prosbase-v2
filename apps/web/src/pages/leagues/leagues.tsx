@@ -10,6 +10,7 @@ import { EmptyState } from '@/components/empty-state.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import { Skeleton } from '@heroui/react'
 
 export function LeaguesPage() {
     const [search, setSearch] = useState('')
@@ -49,7 +50,7 @@ export function LeaguesPage() {
             {isLoading &&
                 leagues.length === 0 &&
                 Array.from({ length: 6 }).map((_, i) => (
-                    <div key={i} className="h-[72px] bg-pb-graymid rounded-2xl border border-white/5 animate-pulse" />
+                    <Skeleton key={i} animationType="pulse" className="h-[72px] bg-pb-graymid rounded-2xl border border-white/5" />
                 ))}
 
             {leagues.length > 0 && (

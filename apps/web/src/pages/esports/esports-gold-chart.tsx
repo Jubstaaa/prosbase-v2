@@ -4,6 +4,7 @@ import { api } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import type { EsportsChartMode, EsportsGoldChartProps } from './esports.types.ts'
+import { Skeleton } from '@heroui/react'
 
 // Recharts only loads once a finished game's chart is actually shown.
 const EsportsLeadChart = lazy(() => import('./esports-lead-chart.tsx').then((m) => ({ default: m.EsportsLeadChart })))
@@ -55,7 +56,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
         }
     }, [points, showWin, isBlueLeft, blueCode, redCode])
 
-    if (isLoading) return <div className="h-48 animate-pulse rounded-2xl bg-pb-graymid" />
+    if (isLoading) return <Skeleton animationType="pulse" className="h-48 rounded-2xl bg-pb-graymid" />
     if (!points || points.length < 3 || !plot) return null
 
     return (
@@ -83,7 +84,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
                     </div>
                 )}
             </div>
-            <Suspense fallback={<div className="h-50 animate-pulse rounded-xl bg-pb-graydark/60" />}>
+            <Suspense fallback={<Skeleton animationType="pulse" className="h-50 rounded-xl bg-pb-graydark/60" />}>
                 <EsportsLeadChart
                     isBlueTop={isBlueLeft}
                     mode={showWin ? 'win' : 'gold'}

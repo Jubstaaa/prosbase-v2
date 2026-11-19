@@ -1,8 +1,7 @@
-import { useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
 import ReactGA from 'react-ga4'
-import { CommandPalette } from './command-palette.tsx'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
@@ -10,6 +9,12 @@ import { MobileMenu } from './mobile-menu.tsx'
 import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
 import RouteMeta from './route-meta.tsx'
 import type { LayoutOutletContext } from './layout.types.ts'
+
+// The palette is its own chunk so its code stays out of the main bundle; most of the HeroUI pieces
+// it builds on load with the first page anyway.
+// It is rendered closed from the start, so the chunk loads in the background and the first ⌘K
+// does not wait on it (or on React's Suspense reveal throttle) while keys are being typed.
+const CommandPalette = lazy(() => import('./command-palette.tsx').then((m) => ({ default: m.CommandPalette })))
 
 export function Layout() {
     const menuState = useOverlayState()
@@ -67,7 +72,9 @@ export function Layout() {
             </div>
 
             <MobileMenu state={menuState} onOpenSearch={handleOpenSearchFromMenu} />
-            <CommandPalette isOpen={isSearchOpen} onClose={closeSearch} />
+            <Suspense fallback={null}>
+                <CommandPalette isOpen={isSearchOpen} onClose={closeSearch} />
+            </Suspense>
         </div>
     )
 }

@@ -1,41 +1,41 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { createPortal } from 'react-dom'
-import { Check, ChevronDown, LoaderCircle, X } from 'lucide-react'
+import { Autocomplete, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
+import { Check } from 'lucide-react'
 import { useDebounce } from 'use-debounce'
 import { cn } from '@/lib/utils.ts'
+import {
+    nextAsyncSelectPage,
+    resolveOption,
+    selectedValuesOf,
+    toAsyncSelectPage,
+    type AsyncSelectLoadResult,
+    type AsyncSelectOption,
+} from '@/components/async-select.utils.ts'
 
-export interface AsyncSelectOption {
-    value: string
-    label: string
-    subtitle?: string | null
-    imageUrl?: string | null
-}
+export type { AsyncSelectOption } from '@/components/async-select.utils.ts'
 
 interface AsyncSelectProps {
     queryKey: string
     placeholder: string
+    /** Accessible name; the placeholder when left out, since callers' visible labels are not linked to the field. */
+    'aria-label'?: string
     value: string | string[] | null | undefined
     onChange: (value: string | string[] | null, option?: AsyncSelectOption | AsyncSelectOption[] | null) => void
-    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<
-        | {
-              data: AsyncSelectOption[]
-              meta?: { hasNextPage?: boolean; page?: number }
-          }
-        | AsyncSelectOption[]
-    >
+    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<AsyncSelectLoadResult>
     multiple?: boolean
     limit?: number
-    startIcon?: React.ReactNode
+    startIcon?: ReactNode
     className?: string
     selectedOptions?: AsyncSelectOption[]
-    renderOption?: (option: AsyncSelectOption, selected: boolean) => React.ReactNode
-    renderValue?: (option: AsyncSelectOption) => React.ReactNode
+    renderOption?: (option: AsyncSelectOption, selected: boolean) => ReactNode
+    renderValue?: (option: AsyncSelectOption) => ReactNode
 }
 
 export function AsyncSelect({
     queryKey,
     placeholder,
+    'aria-label': ariaLabel,
     value,
     onChange,
     loadOptions,
@@ -47,267 +47,180 @@ export function AsyncSelect({
     renderOption,
     renderValue,
 }: AsyncSelectProps) {
-    const [open, setOpen] = useState(false)
+    const [isOpen, setIsOpen] = useState(false)
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 300)
-    const rootRef = useRef<HTMLDivElement | null>(null)
-    const popoverRef = useRef<HTMLDivElement | null>(null)
-    const listRef = useRef<HTMLDivElement | null>(null)
-    const inputRef = useRef<HTMLInputElement | null>(null)
-    const [popoverStyle, setPopoverStyle] = useState<{ top: number; left: number; width: number } | null>(null)
 
-    const selectedValues = useMemo(() => (Array.isArray(value) ? value : value ? [value] : []), [value])
-
-    useEffect(() => {
-        function onPointerDown(event: MouseEvent) {
-            const target = event.target as Node
-            const clickedTrigger = rootRef.current?.contains(target)
-            const clickedPopover = popoverRef.current?.contains(target)
-
-            if (!clickedTrigger && !clickedPopover) {
-                setOpen(false)
-            }
-        }
-
-        document.addEventListener('mousedown', onPointerDown)
-        return () => document.removeEventListener('mousedown', onPointerDown)
-    }, [])
-
-    useEffect(() => {
-        if (open) inputRef.current?.focus()
-    }, [open])
-
-    useLayoutEffect(() => {
-        if (!open) return
-
-        function updatePosition() {
-            const rect = rootRef.current?.getBoundingClientRect()
-            if (!rect) return
-
-            setPopoverStyle({
-                top: rect.bottom + 8,
-                left: rect.left,
-                width: rect.width,
-            })
-        }
-
-        updatePosition()
-        window.addEventListener('resize', updatePosition)
-        window.addEventListener('scroll', updatePosition, true)
-
-        return () => {
-            window.removeEventListener('resize', updatePosition)
-            window.removeEventListener('scroll', updatePosition, true)
-        }
-    }, [open])
+    const selectedValues = useMemo(() => selectedValuesOf(value), [value])
 
     const query = useInfiniteQuery({
         queryKey: [queryKey, debouncedSearch],
-        queryFn: async ({ pageParam = 1 }) => {
-            const result = await loadOptions({ search: debouncedSearch, page: Number(pageParam), limit })
-            if (Array.isArray(result)) {
-                return {
-                    data: result,
-                    meta: {
-                        hasNextPage: false,
-                        page: Number(pageParam),
-                    },
-                }
-            }
-            return result
-        },
+        queryFn: async ({ pageParam }) =>
+            toAsyncSelectPage(await loadOptions({ search: debouncedSearch, page: pageParam, limit }), pageParam),
         initialPageParam: 1,
-        getNextPageParam: (lastPage) => (lastPage.meta?.hasNextPage ? (lastPage.meta.page ?? 1) + 1 : undefined),
-        enabled: open,
+        getNextPageParam: nextAsyncSelectPage,
+        enabled: isOpen,
         staleTime: 60_000,
     })
 
     const options = useMemo(() => query.data?.pages.flatMap((page) => page.data) ?? [], [query.data])
 
-    const optionMap = useMemo(() => {
-        const entries = [...selectedOptionsProp, ...options].map((option) => [option.value, option] as const)
-        return new Map(entries)
-    }, [options, selectedOptionsProp])
-
-    const selectedOptions = selectedValues.map(
-        (selectedValue) => optionMap.get(selectedValue) ?? { value: selectedValue, label: selectedValue },
+    const optionMap = useMemo(
+        () => new Map([...selectedOptionsProp, ...options].map((option) => [option.value, option] as const)),
+        [options, selectedOptionsProp],
     )
 
-    const isLoadingOptions = query.isLoading || query.isFetchingNextPage
+    const selectedOptions = selectedValues.map((selectedValue) => resolveOption(optionMap, selectedValue))
 
-    useEffect(() => {
-        const node = listRef.current
-        if (!node) return
-
-        const onScroll = () => {
-            if (!query.hasNextPage || query.isFetchingNextPage) return
-            if (node.scrollTop + node.clientHeight >= node.scrollHeight - 120) {
-                // Resolves even when the fetch fails; the failure lands on the query state.
-                void query.fetchNextPage()
-            }
-        }
-
-        node.addEventListener('scroll', onScroll)
-        return () => node.removeEventListener('scroll', onScroll)
-    }, [query])
-
-    function toggleValue(nextValue: string) {
+    function handleChange(next: Key | Key[] | null) {
         if (multiple) {
-            const next = selectedValues.includes(nextValue)
-                ? selectedValues.filter((value) => value !== nextValue)
-                : [...selectedValues, nextValue]
-            const nextOptions = next.map((value) => optionMap.get(value) ?? { value, label: value })
-            onChange(next.length > 0 ? next : null, nextOptions.length > 0 ? nextOptions : null)
+            const values = Array.isArray(next) ? next.map(String) : []
+            const nextOptions = values.map((nextValue) => resolveOption(optionMap, nextValue))
+            onChange(values.length > 0 ? values : null, nextOptions.length > 0 ? nextOptions : null)
             return
         }
 
-        const nextSelection = nextValue === selectedValues[0] ? null : nextValue
-        onChange(nextSelection, nextSelection ? (optionMap.get(nextSelection) ?? { value: nextSelection, label: nextSelection }) : null)
-        setOpen(false)
-    }
-
-    function clearSelection(event: React.MouseEvent) {
-        event.stopPropagation()
-        onChange(null, null)
-        setSearch('')
+        const nextValue = next === null || Array.isArray(next) ? null : String(next)
+        onChange(nextValue, nextValue ? resolveOption(optionMap, nextValue) : null)
     }
 
     return (
-        <div ref={rootRef} className={cn('relative w-full self-start', className)}>
-            <button
-                type="button"
-                onClick={() => setOpen((prev) => !prev)}
-                className="w-full min-h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white transition-colors hover:border-white/10"
-            >
-                <div className="flex items-center gap-2">
-                    {startIcon && <span className="flex-shrink-0 text-white/60">{startIcon}</span>}
-                    <div className="min-w-0 flex-1">
-                        {selectedOptions.length === 0 ? (
-                            <span className="text-white/50">{placeholder}</span>
-                        ) : multiple ? (
-                            <div className="flex items-center gap-1.5 overflow-hidden">
-                                {selectedOptions.slice(0, 2).map((option) => (
-                                    <span
-                                        key={option.value}
-                                        className="flex items-center gap-1 max-w-[120px] rounded-md bg-white/7 px-2 py-1 text-xs font-semibold text-white"
-                                    >
-                                        {option.imageUrl && (
-                                            <img
-                                                referrerPolicy="no-referrer"
-                                                src={option.imageUrl}
-                                                alt=""
-                                                className="w-4 h-4 rounded-sm object-cover flex-shrink-0"
-                                            />
-                                        )}
-                                        <span className="truncate">{option.label}</span>
-                                    </span>
-                                ))}
-                                {selectedOptions.length > 2 && (
-                                    <span className="text-xs font-semibold text-white/60">+{selectedOptions.length - 2}</span>
-                                )}
-                            </div>
-                        ) : (
-                            <div className="truncate">
-                                {renderValue ? (
-                                    renderValue(selectedOptions[0])
-                                ) : (
-                                    <span className="flex items-center gap-1.5">
-                                        {selectedOptions[0].imageUrl && (
-                                            <img
-                                                referrerPolicy="no-referrer"
-                                                src={selectedOptions[0].imageUrl}
-                                                alt=""
-                                                className="w-4 h-4 rounded-sm object-cover flex-shrink-0"
-                                            />
-                                        )}
-                                        <span className="truncate">{selectedOptions[0].label}</span>
-                                    </span>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                    {selectedOptions.length > 0 && (
-                        <span onClick={clearSelection} className="cursor-pointer text-white/50 transition-colors hover:text-white">
-                            <X className="h-4 w-4" />
-                        </span>
+        <Autocomplete
+            aria-label={ariaLabel ?? placeholder}
+            placeholder={placeholder}
+            selectionMode={multiple ? 'multiple' : 'single'}
+            value={multiple ? selectedValues : (selectedValues[0] ?? null)}
+            onChange={handleChange}
+            onClear={() => setSearch('')}
+            isOpen={isOpen}
+            onOpenChange={setIsOpen}
+            allowsEmptyCollection
+            className={cn('w-full self-start', className)}
+        >
+            <Autocomplete.Trigger className="min-h-10 w-full items-center gap-2 rounded-xl border-white/5 bg-pb-graydark py-0 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] data-[hovered=true]:border-white/10 data-[hovered=true]:bg-pb-graydark">
+                {startIcon && <span className="flex-shrink-0 text-white/60">{startIcon}</span>}
+                {/* Drawn from our own option map: the kit's selected items only cover options already loaded. */}
+                <Autocomplete.Value className="min-w-0 text-sm text-current">
+                    {() => (
+                        <SelectedValue
+                            placeholder={placeholder}
+                            multiple={multiple}
+                            selectedOptions={selectedOptions}
+                            renderValue={renderValue}
+                        />
                     )}
-                    {isLoadingOptions ? (
-                        <LoaderCircle className="h-4 w-4 animate-spin text-brand-500" />
-                    ) : (
-                        <ChevronDown className={cn('h-4 w-4 text-white/50 transition-transform', open && 'rotate-180')} />
-                    )}
-                </div>
-            </button>
+                </Autocomplete.Value>
+                <Autocomplete.ClearButton className="size-4 rounded-none p-0 text-white/50 hover:bg-transparent hover:text-white" />
+                <Autocomplete.Indicator className="text-white/50" />
+            </Autocomplete.Trigger>
 
-            {open &&
-                popoverStyle &&
-                createPortal(
-                    <div
-                        ref={popoverRef}
-                        className="fixed z-[220] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl"
-                        onMouseDown={(event) => event.stopPropagation()}
-                        onClick={(event) => event.stopPropagation()}
-                        style={{
-                            top: popoverStyle.top,
-                            left: popoverStyle.left,
-                            width: popoverStyle.width,
-                        }}
-                    >
-                        <div className="border-b border-white/5 p-2.5">
-                            <input
-                                ref={inputRef}
-                                value={search}
-                                onChange={(event) => setSearch(event.target.value)}
+            <Autocomplete.Popover className="rounded-2xl border border-white/10 bg-pb-graymid p-0 shadow-2xl [--focus:var(--color-brand-500)]">
+                <Autocomplete.Filter inputValue={search} onInputChange={setSearch}>
+                    <SearchField autoFocus aria-label={ariaLabel ?? placeholder} className="border-b border-white/5 p-2.5">
+                        <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none">
+                            <SearchField.Input
                                 placeholder={placeholder}
-                                className="h-10 w-full rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none focus:border-brand-500/50"
+                                className="px-3 text-sm font-semibold text-white placeholder:text-white/30"
                             />
-                        </div>
+                            {query.isLoading && <Spinner size="sm" color="current" className="me-3 text-brand-500" />}
+                        </SearchField.Group>
+                    </SearchField>
 
-                        <div ref={listRef} className="max-h-72 overflow-y-auto p-2">
-                            {options.map((option) => {
-                                const selected = selectedValues.includes(option.value)
-                                return (
-                                    <button
-                                        key={option.value}
-                                        type="button"
-                                        onClick={() => toggleValue(option.value)}
-                                        className={cn(
-                                            'mb-1 flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left transition-colors last:mb-0',
-                                            selected ? 'bg-brand-500/20 text-white' : 'text-white/85 hover:bg-white/5',
-                                        )}
-                                    >
-                                        {renderOption ? (
-                                            renderOption(option, selected)
+                    <ListBox
+                        className="max-h-72 overflow-y-auto p-2"
+                        renderEmptyState={() =>
+                            query.isLoading ? null : <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
+                        }
+                    >
+                        <Collection items={options}>
+                            {(option) => (
+                                <ListBox.Item
+                                    id={option.value}
+                                    textValue={option.label}
+                                    className="mb-1 gap-3 rounded-xl px-3 py-2 text-white/85 last:mb-0 data-[focused=true]:bg-white/5 data-[hovered=true]:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
+                                >
+                                    {({ isSelected }) =>
+                                        renderOption ? (
+                                            renderOption(option, isSelected)
                                         ) : (
-                                            <>
-                                                {option.imageUrl && (
-                                                    <img
-                                                        referrerPolicy="no-referrer"
-                                                        src={option.imageUrl}
-                                                        alt={option.label}
-                                                        className="h-7 w-7 rounded-lg object-cover"
-                                                    />
-                                                )}
-                                                <div className="min-w-0 flex-1">
-                                                    <div className="truncate text-sm font-semibold">{option.label}</div>
-                                                    {option.subtitle && (
-                                                        <div className="truncate text-xs text-white/50">{option.subtitle}</div>
-                                                    )}
-                                                </div>
-                                                {selected && <Check className="h-4 w-4 text-brand-400" />}
-                                            </>
-                                        )}
-                                    </button>
-                                )
-                            })}
-
-                            {!query.isLoading && options.length === 0 && (
-                                <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
+                                            <OptionRow option={option} selected={isSelected} />
+                                        )
+                                    }
+                                </ListBox.Item>
                             )}
-                        </div>
-                    </div>,
-                    document.body,
-                )}
-        </div>
+                        </Collection>
+                        <ListBoxLoadMoreItem
+                            isLoading={query.isFetchingNextPage}
+                            onLoadMore={() => {
+                                // Resolves even when the fetch fails; the failure lands on the query state.
+                                if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
+                            }}
+                            className="flex justify-center py-2"
+                        >
+                            <Spinner size="sm" color="current" className="text-brand-500" />
+                        </ListBoxLoadMoreItem>
+                    </ListBox>
+                </Autocomplete.Filter>
+            </Autocomplete.Popover>
+        </Autocomplete>
     )
+}
+
+interface SelectedValueProps {
+    placeholder: string
+    multiple: boolean
+    selectedOptions: AsyncSelectOption[]
+    renderValue?: (option: AsyncSelectOption) => ReactNode
+}
+
+function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: SelectedValueProps) {
+    if (selectedOptions.length === 0) return <span className="text-white/50">{placeholder}</span>
+
+    if (multiple) {
+        return (
+            <span className="flex items-center gap-1.5 overflow-hidden text-white">
+                {selectedOptions.slice(0, 2).map((option) => (
+                    <Chip
+                        key={option.value}
+                        className="max-w-[120px] gap-1 rounded-md bg-white/7 px-2 py-1 text-xs leading-4 font-semibold text-white"
+                    >
+                        {option.imageUrl && <OptionImage src={option.imageUrl} className="h-4 w-4 flex-shrink-0 rounded-sm" />}
+                        <span className="truncate">{option.label}</span>
+                    </Chip>
+                ))}
+                {selectedOptions.length > 2 && <span className="text-xs font-semibold text-white/60">+{selectedOptions.length - 2}</span>}
+            </span>
+        )
+    }
+
+    const [option] = selectedOptions
+    return (
+        <span className="block truncate text-white">
+            {renderValue ? (
+                renderValue(option)
+            ) : (
+                <span className="flex items-center gap-1.5">
+                    {option.imageUrl && <OptionImage src={option.imageUrl} className="h-4 w-4 flex-shrink-0 rounded-sm" />}
+                    <span className="truncate">{option.label}</span>
+                </span>
+            )}
+        </span>
+    )
+}
+
+function OptionRow({ option, selected }: { option: AsyncSelectOption; selected: boolean }) {
+    return (
+        <>
+            {option.imageUrl && <OptionImage src={option.imageUrl} className="h-7 w-7 rounded-lg" />}
+            <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-semibold">{option.label}</div>
+                {option.subtitle && <div className="truncate text-xs text-white/50">{option.subtitle}</div>}
+            </div>
+            {selected && <Check className="h-4 w-4 text-brand-400" aria-hidden="true" />}
+        </>
+    )
+}
+
+function OptionImage({ src, className }: { src: string; className: string }) {
+    return <img referrerPolicy="no-referrer" src={src} alt="" className={cn('object-cover', className)} />
 }

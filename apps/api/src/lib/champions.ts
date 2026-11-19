@@ -1,4 +1,5 @@
 import { fetchDdragonChampions, fetchLatestDdragonVersion } from '@prosbase/types'
+import { ttlLoader } from './ttl-loader.ts'
 
 export interface ChampionEntry {
     id: string
@@ -7,8 +8,6 @@ export interface ChampionEntry {
 }
 
 const TTL_MS = 24 * 60 * 60 * 1000
-
-let cache: { at: number; bySlug: Record<string, ChampionEntry>; list: ChampionEntry[] } | null = null
 
 async function load() {
     const champions = await fetchDdragonChampions<{ id: string; name: string; title: string }>(await fetchLatestDdragonVersion())
@@ -21,22 +20,18 @@ async function load() {
         list.push(entry)
     }
 
-    cache = { at: Date.now(), bySlug, list }
-    return cache
+    return { bySlug, list }
 }
 
-async function ensure() {
-    if (cache && Date.now() - cache.at < TTL_MS) return cache
-    return load()
-}
+const loadChampions = ttlLoader(TTL_MS, load)
 
 export async function getChampionBySlug(slug: string): Promise<ChampionEntry | null> {
-    const { bySlug } = await ensure()
+    const { bySlug } = await loadChampions()
     return bySlug[slug.toLowerCase()] ?? null
 }
 
 export async function getChampionList(): Promise<ChampionEntry[]> {
-    const { list } = await ensure()
+    const { list } = await loadChampions()
     return list
 }
 
