@@ -65,7 +65,7 @@ function TeamSide({
     const teamGold = team.players.reduce((sum, p) => sum + (p.goldEarned ?? 0), 0)
     const objectives = team.objectives
 
-    const color = isBlue ? 'text-pb-blue' : 'text-pb-red'
+    const color = isBlue ? 'text-pb-blue' : 'text-pb-redlight'
 
     return (
         <div className="flex flex-col gap-2">

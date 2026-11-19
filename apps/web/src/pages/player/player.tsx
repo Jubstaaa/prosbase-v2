@@ -90,7 +90,7 @@ export function PlayerPage() {
                                             cn(
                                                 'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
                                                 isActive
-                                                    ? 'bg-brand-500 text-white'
+                                                    ? 'bg-brand-700 text-white'
                                                     : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
                                             )
                                         }

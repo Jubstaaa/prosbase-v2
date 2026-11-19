@@ -146,7 +146,7 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
                 <div className="bg-pb-graymid rounded-[28px] p-4 border border-white/[0.02] shadow-2xl">
                     <div className="bg-[#1a1a1a] rounded-2xl h-16 px-4 lg:px-6 flex items-center justify-between border border-white/5">
                         <div className="flex items-center gap-4 lg:gap-6">
-                            <div className="bg-brand-500 px-4 lg:px-6 py-1.5 rounded-xl text-xs font-black text-white uppercase tracking-widest shadow-lg">
+                            <div className="bg-brand-700 px-4 lg:px-6 py-1.5 rounded-xl text-xs font-black text-white uppercase tracking-widest shadow-lg">
                                 {region}
                             </div>
                             <div className="flex flex-col text-left">

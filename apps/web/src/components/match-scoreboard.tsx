@@ -62,7 +62,7 @@ function TeamCard({
                     <span
                         className={cn(
                             'text-[10px] font-black uppercase tracking-widest italic',
-                            team.win ? 'text-pb-green' : 'text-pb-red',
+                            team.win ? 'text-pb-green' : 'text-pb-redlight',
                         )}
                     >
                         {team.win ? 'Victory' : 'Lose'}
@@ -281,7 +281,7 @@ function PlayerRow({
                                 <span
                                     className={cn(
                                         'text-xs font-black italic uppercase',
-                                        parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-red',
+                                        parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-redlight',
                                     )}
                                 >
                                     {wr} WR
@@ -304,9 +304,9 @@ function PlayerRow({
                             <div className="flex flex-col items-center gap-0.5">
                                 <span className="text-xs font-bold tabular-nums">
                                     {p.kda.kills}
-                                    <span className="text-pb-red">/</span>
+                                    <span className="text-pb-redlight">/</span>
                                     {p.kda.deaths}
-                                    <span className="text-pb-red">/</span>
+                                    <span className="text-pb-redlight">/</span>
                                     {p.kda.assists}
                                 </span>
                                 <span className="text-[10px] font-medium text-white/50 tabular-nums">
@@ -486,7 +486,7 @@ function MobilePlayerRow({
                             {p.rank.tier} {p.rank.division}
                         </span>
                         <span className="text-[9px] text-white/50">{p.rank.lp} LP</span>
-                        <span className={cn('text-[9px] font-bold', parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-red')}>
+                        <span className={cn('text-[9px] font-bold', parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-redlight')}>
                             {wr}
                         </span>
                     </div>

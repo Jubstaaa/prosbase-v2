@@ -90,7 +90,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                             placeholder="Faker"
                             className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
                         />
-                        <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
+                        <FieldError className="text-pb-redlight text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
                     <TextField isRequired name="tag_line" className="flex flex-col gap-2">
@@ -102,7 +102,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                                 className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full"
                             />
                         </div>
-                        <FieldError className="text-pb-red text-[10px] font-black uppercase italic mt-1 px-1" />
+                        <FieldError className="text-pb-redlight text-[10px] font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
                     <div className="flex flex-col gap-2">
@@ -131,7 +131,7 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                 <Button
                     type="submit"
                     isDisabled={isSubmitting || !region}
-                    className="w-full h-10 bg-brand-500 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all"
+                    className="w-full h-10 bg-brand-700 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all"
                 >
                     {isSubmitting ? 'Checking...' : 'Check Live Game'}
                 </Button>

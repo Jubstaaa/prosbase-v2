@@ -50,7 +50,7 @@ export function Pagination({ page, totalPages, onChange, className }: Pagination
                         className={cn(
                             'h-9 w-9 rounded-lg text-sm font-bold transition-colors',
                             item === page
-                                ? 'bg-brand-500 text-white'
+                                ? 'bg-brand-700 text-white'
                                 : 'bg-pb-graymid border border-white/5 text-white/70 hover:text-white',
                         )}
                     >

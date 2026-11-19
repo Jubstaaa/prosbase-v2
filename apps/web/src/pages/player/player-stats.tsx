@@ -244,7 +244,7 @@ export function PlayerStatsTab() {
                         onClick={() => setActiveTab(tab)}
                         className={cn(
                             'px-3.5 h-8 text-xs font-bold rounded-lg transition-colors flex items-center justify-center text-white/70',
-                            currentTab === tab ? 'bg-brand-500 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
+                            currentTab === tab ? 'bg-brand-700 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
                         )}
                     >
                         {tab === 'career' ? 'Career' : tab}

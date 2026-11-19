@@ -144,7 +144,7 @@ export function LeaderboardPage() {
                         onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
-                            hasTeam === 'true' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
+                            hasTeam === 'true' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
                         )}
                     >
                         Team
@@ -153,7 +153,7 @@ export function LeaderboardPage() {
                         onClick={() => setHasTeam(hasTeam === 'false' ? null : 'false')}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
-                            hasTeam === 'false' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
+                            hasTeam === 'false' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
                         )}
                     >
                         No Team

@@ -151,7 +151,7 @@ export function CreateProfilePage() {
 
                         <div className="flex justify-end">
                             <Button
-                                className="h-10 rounded-xl bg-brand-500 px-6 text-sm font-bold text-white"
+                                className="h-10 rounded-xl bg-brand-700 px-6 text-sm font-bold text-white"
                                 type="submit"
                                 isPending={submit.isPending}
                             >

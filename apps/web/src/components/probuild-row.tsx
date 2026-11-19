@@ -111,7 +111,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
 
                 <div className="flex flex-col items-start min-w-0 w-[90px] lg:w-[110px] flex-shrink-0">
                     <span className="font-bold text-sm truncate max-w-full">{build.rosterName}</span>
-                    <span className={cn('text-[11px] font-semibold', build.win ? 'text-pb-green' : 'text-pb-red')}>
+                    <span className={cn('text-[11px] font-semibold', build.win ? 'text-pb-green' : 'text-pb-redlight')}>
                         {build.win ? 'Victory' : 'Defeat'}
                     </span>
                 </div>
@@ -119,7 +119,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 <div className="flex items-center gap-0.5 text-sm font-bold flex-shrink-0 tabular-nums">
                     <span>{build.kills}</span>
                     <span className="text-white/50">/</span>
-                    <span className="text-pb-red">{build.deaths}</span>
+                    <span className="text-pb-redlight">{build.deaths}</span>
                     <span className="text-white/50">/</span>
                     <span>{build.assists}</span>
                 </div>
@@ -295,7 +295,7 @@ function MatchDetail({
                         onClick={() => setTab('build')}
                         className={cn(
                             'flex-1 h-10 flex items-center justify-center text-sm font-semibold rounded-xl transition-colors',
-                            tab === 'build' ? 'bg-brand-500 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
+                            tab === 'build' ? 'bg-brand-700 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
                         )}
                     >
                         Build
@@ -304,7 +304,7 @@ function MatchDetail({
                         onClick={() => setTab('summary')}
                         className={cn(
                             'flex-1 h-10 flex items-center justify-center text-sm font-semibold rounded-xl transition-colors',
-                            tab === 'summary' ? 'bg-brand-500 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
+                            tab === 'summary' ? 'bg-brand-700 text-white' : 'bg-pb-grayhover text-white/50 hover:text-white/80',
                         )}
                     >
                         Summary

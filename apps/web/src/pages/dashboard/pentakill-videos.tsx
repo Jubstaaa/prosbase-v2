@@ -130,7 +130,7 @@ export function DashboardPentakillVideosPage() {
                             onChange={(e) => setSearch(e.target.value)}
                         />
                         <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             onClick={() => {
                                 setForm(emptyForm)
                                 setIsModalOpen(true)
@@ -277,7 +277,7 @@ export function DashboardPentakillVideosPage() {
                             Cancel
                         </Button>
                         <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             isDisabled={submitDisabled || createMutation.isPending || updateMutation.isPending}
                             onClick={() => {
                                 const payload = {

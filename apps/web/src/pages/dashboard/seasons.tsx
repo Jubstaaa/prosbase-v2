@@ -100,7 +100,7 @@ export function DashboardSeasonsPage() {
                         </div>
 
                         <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             onClick={() => setIsCreateModalOpen(true)}
                         >
                             <Plus className="h-4 w-4" />
@@ -171,7 +171,7 @@ export function DashboardSeasonsPage() {
                                                         }
                                                     />
                                                     <Button
-                                                        className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                                                        className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                                                         isDisabled={!splitDrafts[season.id]?.order || createSplit.isPending}
                                                         onClick={() =>
                                                             createSplit.mutate({
@@ -215,7 +215,7 @@ export function DashboardSeasonsPage() {
                                                                         size="sm"
                                                                         className={
                                                                             split.isCurrent
-                                                                                ? 'h-9 rounded-xl bg-brand-500 text-white'
+                                                                                ? 'h-9 rounded-xl bg-brand-700 text-white'
                                                                                 : 'h-9 rounded-xl bg-pb-graymid text-white'
                                                                         }
                                                                         onClick={(e) => {
@@ -310,7 +310,7 @@ export function DashboardSeasonsPage() {
                             Cancel
                         </Button>
                         <Button
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             isDisabled={!seasonName.trim() || !seasonOrder || createSeason.isPending}
                             onClick={() => createSeason.mutate({ name: seasonName.trim(), order: Number(seasonOrder) })}
                         >
