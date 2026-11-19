@@ -1,6 +1,6 @@
 import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { slugify } from '../lib/slugify.ts'
+import { slugify } from '@prosbase/types'
 
 const spacesBucket = process.env.DO_SPACES_BUCKET
 const spacesRegion = process.env.DO_SPACES_REGION

@@ -26,10 +26,12 @@ const REGION_CODES = new Set([
 interface RegionIconProps {
     region?: string | null
     className?: string
+    /** Pass '' when the region code is already written next to the icon. */
+    alt?: string
 }
 
-export function RegionIcon({ region, className }: RegionIconProps) {
+export function RegionIcon({ region, className, alt }: RegionIconProps) {
     const code = (region ?? '').toUpperCase()
     if (!REGION_CODES.has(code)) return null
-    return <img src={`/regions/${code}.svg`} alt={code} className={className} />
+    return <img src={`/regions/${code}.svg`} alt={alt ?? code} className={className} />
 }

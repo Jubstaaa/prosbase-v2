@@ -59,7 +59,7 @@ export function EsportsMatchPage() {
     return (
         <div className="flex flex-col gap-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <Link to="/esports" className="w-fit text-xs font-semibold text-white/40 transition-colors hover:text-brand-500">
+                <Link to="/esports" className="w-fit text-xs font-semibold text-white/50 transition-colors hover:text-brand-500">
                     ← All matches
                 </Link>
                 <EsportsPreferences showSound={match.state === 'inProgress'} />

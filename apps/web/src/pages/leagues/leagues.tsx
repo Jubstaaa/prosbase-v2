@@ -71,7 +71,7 @@ export function LeaguesPage() {
                                 <div className="flex items-center gap-4 flex-shrink-0">
                                     <div className="flex flex-col items-center leading-tight">
                                         <span className="text-sm font-bold tabular-nums">{league.teams?.length ?? 0}</span>
-                                        <span className="text-[10px] text-white/40">Teams</span>
+                                        <span className="text-[10px] text-white/50">Teams</span>
                                     </div>
                                     <div className="hidden lg:flex items-center gap-1">
                                         {league.teams

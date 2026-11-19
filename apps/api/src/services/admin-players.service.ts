@@ -3,7 +3,7 @@ import { summoners, players, teams, playerPentakillVideos, playerNationalities, 
 import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../middleware/cache.ts'
 import { playerFilter } from '../lib/search-filters.ts'
-import { slugify } from '../lib/slugify.ts'
+import { slugify } from '@prosbase/types'
 import { parseRiotId, playerMatches, playerRelevance } from './search.service.ts'
 import type { ManualPlayerInput } from '../lib/admin-schemas.ts'
 

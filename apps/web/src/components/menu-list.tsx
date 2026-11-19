@@ -48,7 +48,7 @@ function MenuGroupItem({ group }: { group: MenuGroup }) {
                 <Disclosure.Trigger
                     className={cn(
                         'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
-                        isActive ? 'text-white' : 'opacity-50 hover:opacity-100 text-gray-400 hover:text-white',
+                        isActive ? 'text-white' : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white',
                     )}
                 >
                     <Icon type={group.icon} className="w-5 h-5 flex-shrink-0" />

@@ -275,7 +275,7 @@ export function DashboardAssignPage() {
                             Excel
                         </a>
 
-                        <Button className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white" onClick={openAddModal}>
+                        <Button className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white" onClick={openAddModal}>
                             <Plus className="h-4 w-4" />
                             Add Summoner
                         </Button>
@@ -438,7 +438,7 @@ export function DashboardAssignPage() {
                             <Button
                                 onClick={handleSave}
                                 isDisabled={isSaving}
-                                className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                                className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             >
                                 {isSaving ? 'Saving...' : 'Save to Database'}
                             </Button>
@@ -447,7 +447,7 @@ export function DashboardAssignPage() {
                         <Button
                             onClick={handleFetch}
                             isDisabled={isFetching || !gameName || !tagLine || !region}
-                            className="h-10 rounded-xl bg-brand-500 px-4 text-sm font-bold text-white"
+                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                         >
                             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
                         </Button>

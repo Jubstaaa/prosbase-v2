@@ -227,14 +227,14 @@ export function AsyncSelect({
                         )}
                     </div>
                     {selectedOptions.length > 0 && (
-                        <span onClick={clearSelection} className="cursor-pointer text-white/40 transition-colors hover:text-white">
+                        <span onClick={clearSelection} className="cursor-pointer text-white/50 transition-colors hover:text-white">
                             <X className="h-4 w-4" />
                         </span>
                     )}
                     {isLoadingOptions ? (
                         <LoaderCircle className="h-4 w-4 animate-spin text-brand-500" />
                     ) : (
-                        <ChevronDown className={cn('h-4 w-4 text-white/40 transition-transform', open && 'rotate-180')} />
+                        <ChevronDown className={cn('h-4 w-4 text-white/50 transition-transform', open && 'rotate-180')} />
                     )}
                 </div>
             </button>
@@ -291,7 +291,7 @@ export function AsyncSelect({
                                                 <div className="min-w-0 flex-1">
                                                     <div className="truncate text-sm font-semibold">{option.label}</div>
                                                     {option.subtitle && (
-                                                        <div className="truncate text-xs text-white/45">{option.subtitle}</div>
+                                                        <div className="truncate text-xs text-white/50">{option.subtitle}</div>
                                                     )}
                                                 </div>
                                                 {selected && <Check className="h-4 w-4 text-brand-400" />}
@@ -302,7 +302,7 @@ export function AsyncSelect({
                             })}
 
                             {!query.isLoading && options.length === 0 && (
-                                <div className="px-3 py-6 text-center text-sm text-white/45">No results</div>
+                                <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
                             )}
                         </div>
                     </div>,

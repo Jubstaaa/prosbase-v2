@@ -142,7 +142,7 @@ export function DashboardProfileRequestsPage() {
                                                 {request.status !== 'done' && (
                                                     <Button
                                                         size="sm"
-                                                        className="h-9 rounded-xl bg-brand-500 px-3 text-sm font-bold text-white"
+                                                        className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
                                                         isDisabled={isUpdating}
                                                         onClick={() => updateStatus.mutate({ id: request.id, status: 'done' })}
                                                     >

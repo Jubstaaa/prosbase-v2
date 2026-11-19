@@ -44,7 +44,7 @@ export function AboutPage() {
                             <div key={source.name} className="rounded-xl border border-white/5 bg-pb-graymid p-4">
                                 <p className="text-[13px] font-bold text-white">{source.name}</p>
                                 <p className="mt-1 text-[13px]">{source.provides}</p>
-                                <p className="mt-2 text-xs text-white/40">{source.refresh}</p>
+                                <p className="mt-2 text-xs text-white/50">{source.refresh}</p>
                             </div>
                         ))}
                     </div>

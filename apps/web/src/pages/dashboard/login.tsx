@@ -103,7 +103,7 @@ export function DashboardLoginPage() {
                     <Button
                         type="submit"
                         isDisabled={loginMutation.isPending || !password || (codeRequired && code.length !== 6)}
-                        className="h-10 w-full rounded-xl bg-brand-500 text-sm font-bold text-white"
+                        className="h-10 w-full rounded-xl bg-brand-700 text-sm font-bold text-white"
                     >
                         {loginMutation.isPending ? 'Logging in...' : 'Login'}
                     </Button>

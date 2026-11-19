@@ -106,7 +106,7 @@ export function HomePage() {
             <HomeSection icon="streams" title="Live Now" viewAllTo="/streams">
                 {isLoadingStreams && <SectionSkeleton rows={2} />}
                 {!isLoadingStreams && liveStreams.length === 0 && (
-                    <p className="text-xs text-white/30">No pro players are streaming right now.</p>
+                    <p className="text-xs text-white/50">No pro players are streaming right now.</p>
                 )}
                 {liveStreams.length > 0 && (
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -119,12 +119,12 @@ export function HomePage() {
                                 <img
                                     referrerPolicy="no-referrer"
                                     src={getPlayerImage(stream.player?.photo)}
-                                    alt={stream.player?.rosterName ?? ''}
+                                    alt=""
                                     className="h-9 w-9 shrink-0 rounded-full bg-[#151515] object-cover object-top"
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{stream.player?.rosterName}</p>
-                                    <p className="truncate text-[11px] text-white/40">{stream.username}</p>
+                                    <p className="truncate text-[11px] text-white/50">{stream.username}</p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1.5">
                                     <span className="h-2 w-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
@@ -162,7 +162,7 @@ export function HomePage() {
                                 <ChampionIcon championId={build.championId} size="md" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{build.rosterName}</p>
-                                    <p className="text-[11px] text-white/40">
+                                    <p className="text-[11px] text-white/50">
                                         {timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}
                                     </p>
                                 </div>
@@ -193,7 +193,7 @@ export function HomePage() {
                                     <ChampionIcon championId={entry.championId} size="md" />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-[13px] font-bold">{entry.champion?.name ?? `#${entry.championId}`}</p>
-                                        <p className="text-[11px] text-white/40">
+                                        <p className="text-[11px] text-white/50">
                                             {entry.picks.toLocaleString('en-US')} games · {entry.share}%
                                         </p>
                                     </div>
@@ -216,7 +216,7 @@ export function HomePage() {
 
             <section className="flex flex-col items-start gap-3 rounded-2xl border border-white/5 bg-pb-graymid px-6 py-8">
                 <h2 className="text-sm font-black uppercase tracking-[0.15em] text-white">Explore Prosbase</h2>
-                <p className="max-w-2xl text-xs leading-relaxed text-white/45">
+                <p className="max-w-2xl text-xs leading-relaxed text-white/50">
                     Browse every tracked professional player, their teams and the leagues they compete in, or see how pros build each
                     champion.
                 </p>

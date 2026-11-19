@@ -193,23 +193,23 @@ function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
                         onChange={(event) => setQuery(event.target.value)}
                     />
                     {isFetching && <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />}
-                    <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/30 sm:block">
+                    <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/50 sm:block">
                         ESC
                     </kbd>
                 </div>
 
                 <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2">
                     {!isSearchable && (
-                        <p className="px-3 py-8 text-center text-xs text-white/30">Type at least {MIN_QUERY_LENGTH} characters to search</p>
+                        <p className="px-3 py-8 text-center text-xs text-white/50">Type at least {MIN_QUERY_LENGTH} characters to search</p>
                     )}
 
                     {showEmpty && (
-                        <p className="px-3 py-8 text-center text-xs text-white/30">No results for &ldquo;{debouncedQuery}&rdquo;</p>
+                        <p className="px-3 py-8 text-center text-xs text-white/50">No results for &ldquo;{debouncedQuery}&rdquo;</p>
                     )}
 
                     {sections.map((section) => (
                         <section key={section.group} className="mb-1">
-                            <h3 className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/25">{section.title}</h3>
+                            <h3 className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/50">{section.title}</h3>
                             {section.items.map((item) => {
                                 const index = flatItems.indexOf(item)
                                 const isActive = index === activeIndex
@@ -239,7 +239,7 @@ function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
                                             </span>
                                         )}
                                         <span className="min-w-0 flex-1 truncate text-sm font-bold text-white">{item.label}</span>
-                                        {item.hint && <span className="shrink-0 truncate text-xs text-white/35">{item.hint}</span>}
+                                        {item.hint && <span className="shrink-0 truncate text-xs text-white/50">{item.hint}</span>}
                                     </button>
                                 )
                             })}

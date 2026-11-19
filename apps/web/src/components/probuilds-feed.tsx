@@ -140,7 +140,7 @@ export function ProbuildsFeed({
                             filters.region === region.code && 'text-brand-500 !opacity-100',
                         )}
                     >
-                        <RegionIcon region={region.code} className="h-5 w-5" />
+                        <RegionIcon region={region.code} alt="" className="h-5 w-5" />
                         {region.code}
                     </button>
                 ))}
@@ -190,6 +190,8 @@ export function ProbuildsFeed({
                         <button
                             key={role}
                             onClick={() => handleFilterChange('role', filters.role === role ? null : role)}
+                            aria-label={role}
+                            aria-pressed={filters.role === role}
                             className={cn(
                                 'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
                                 filters.role === role ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
@@ -229,6 +231,7 @@ export function ProbuildsFeed({
                 />
 
                 <select
+                    aria-label="Region"
                     value={filters.region ?? ''}
                     onChange={(e) => handleFilterChange('region', e.target.value)}
                     className="lg:hidden w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"

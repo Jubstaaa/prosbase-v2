@@ -115,7 +115,7 @@ export function LeaderboardPage() {
                             selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100',
                         )}
                     >
-                        <RegionIcon region={r.code} className="h-5 w-5" />
+                        <RegionIcon region={r.code} alt="" className="h-5 w-5" />
                         {r.code}
                     </button>
                 ))}
@@ -127,6 +127,8 @@ export function LeaderboardPage() {
                         <button
                             key={role}
                             onClick={() => handleRoleToggle(role)}
+                            aria-label={role}
+                            aria-pressed={selectedRoles.includes(role)}
                             className={cn(
                                 'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
                                 selectedRoles.includes(role) ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
@@ -142,7 +144,7 @@ export function LeaderboardPage() {
                         onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
-                            hasTeam === 'true' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
+                            hasTeam === 'true' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
                         )}
                     >
                         Team
@@ -151,7 +153,7 @@ export function LeaderboardPage() {
                         onClick={() => setHasTeam(hasTeam === 'false' ? null : 'false')}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
-                            hasTeam === 'false' ? 'bg-brand-500 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
+                            hasTeam === 'false' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
                         )}
                     >
                         No Team
@@ -214,7 +216,7 @@ export function LeaderboardPage() {
                         <Flag code={option.value} className="!w-6 !h-4 rounded object-cover" />
                         <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-semibold">{option.label}</div>
-                            <div className="truncate text-xs text-white/45">{option.value}</div>
+                            <div className="truncate text-xs text-white/50">{option.value}</div>
                         </div>
                         {selected && (
                             <span className="text-brand-400" aria-hidden="true">

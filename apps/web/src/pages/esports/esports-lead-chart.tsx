@@ -44,7 +44,7 @@ function LeadTooltip({ isBlueTop, bottomCode, topCode, value }: EsportsLeadToolt
             <div className="grid grid-cols-[1fr_auto_auto] gap-x-3 gap-y-0.5 border-t border-white/5 pt-2 tabular-nums">
                 {rows.map((row) => (
                     <div key={row.label} className="contents">
-                        <span className="text-white/40">{row.label}</span>
+                        <span className="text-white/50">{row.label}</span>
                         <span className={cn('text-right font-bold', topText)}>{row.top}</span>
                         <span className={cn('text-right font-bold', bottomText)}>{row.bottom}</span>
                     </div>
@@ -130,7 +130,7 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                     {bottomLabel}
                 </span>
             </div>
-            <div className="relative h-4 text-[11px] font-semibold text-white/30">
+            <div className="relative h-4 text-[11px] font-semibold text-white/50">
                 {chart.ticks.map((minute) => (
                     <span
                         key={minute}

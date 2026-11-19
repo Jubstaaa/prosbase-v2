@@ -119,14 +119,14 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
                 <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
-                <span className="text-xs font-black text-white/40 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
+                <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
             </div>
         )
     }
 
     if (isError || !match) {
         return (
-            <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/40">
+            <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50">
                 {isError ? (error as Error)?.message || emptyMessage : emptyMessage}
             </div>
         )
@@ -146,12 +146,12 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
                 <div className="bg-pb-graymid rounded-[28px] p-4 border border-white/[0.02] shadow-2xl">
                     <div className="bg-[#1a1a1a] rounded-2xl h-16 px-4 lg:px-6 flex items-center justify-between border border-white/5">
                         <div className="flex items-center gap-4 lg:gap-6">
-                            <div className="bg-brand-500 px-4 lg:px-6 py-1.5 rounded-xl text-xs font-black text-white uppercase tracking-widest shadow-lg">
+                            <div className="bg-brand-700 px-4 lg:px-6 py-1.5 rounded-xl text-xs font-black text-white uppercase tracking-widest shadow-lg">
                                 {region}
                             </div>
                             <div className="flex flex-col text-left">
                                 <span className="text-sm font-black text-white uppercase tracking-tight">Ranked Solo/Duo</span>
-                                <span className="text-[10px] font-bold text-white/20 uppercase tracking-widest mt-1 hidden lg:inline">
+                                <span className="text-[10px] font-bold text-white/50 uppercase tracking-widest mt-1 hidden lg:inline">
                                     Summoners Rift • Classic
                                 </span>
                             </div>

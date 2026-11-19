@@ -15,7 +15,7 @@ export function PageContent({ title, subtitle, freshness, filters, children }: P
         <div className="flex flex-col gap-5">
             <div className="flex flex-col gap-1">
                 <h1 className="text-xl font-bold tracking-tight">{title}</h1>
-                {subtitle && <p className="text-xs text-white/40">{subtitle}</p>}
+                {subtitle && <p className="text-xs text-white/50">{subtitle}</p>}
                 <DataFreshness freshness={freshness} />
             </div>
 

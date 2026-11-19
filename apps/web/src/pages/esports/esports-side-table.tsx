@@ -57,7 +57,7 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
             </div>
 
             {hasStats && (
-                <div className="hidden grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_11rem] gap-3 px-5 pt-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/20 lg:grid">
+                <div className="hidden grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_11rem] gap-3 px-5 pt-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/50 lg:grid">
                     <span>Player</span>
                     <span className="text-center">KDA</span>
                     <span className="text-center">CS</span>
@@ -109,7 +109,7 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                             />
                                         </div>
                                     ) : (
-                                        <span className="truncate text-[11px] text-white/30">
+                                        <span className="truncate text-[11px] text-white/50">
                                             {player.champion}
                                             {kp && ` · KP ${kp}`}
                                             {damage && ` · DMG ${damage}`}
@@ -122,9 +122,9 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                 <>
                                     <span className="text-right text-sm font-black tabular-nums lg:text-center">
                                         {player.kills}
-                                        <span className="text-white/25">/</span>
+                                        <span className="text-white/50">/</span>
                                         <span className="text-red-400">{player.deaths}</span>
-                                        <span className="text-white/25">/</span>
+                                        <span className="text-white/50">/</span>
                                         {player.assists}
                                     </span>
                                     <span className="hidden text-center text-sm font-semibold tabular-nums text-white/70 lg:block">
@@ -137,7 +137,7 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                         {player.items.slice(0, 7).map((item, index) => (
                                             <img key={`${item}-${index}`} src={itemIcon(item)} alt="" className="h-6 w-6 rounded-md" />
                                         ))}
-                                        <span className="ml-auto text-[11px] font-semibold tabular-nums text-white/40 lg:hidden">
+                                        <span className="ml-auto text-[11px] font-semibold tabular-nums text-white/50 lg:hidden">
                                             {player.cs} CS · {formatNumber(player.gold)}
                                         </span>
                                     </div>

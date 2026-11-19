@@ -8,7 +8,7 @@ export const dashboardInsetCardClass = 'rounded-xl border border-white/5 bg-pb-g
 export const dashboardInputClass =
     'w-full h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand-500/50'
 export const dashboardSelectClass = dashboardInputClass
-export const dashboardLabelClass = 'block text-[11px] font-black uppercase tracking-[0.18em] text-white/45'
+export const dashboardLabelClass = 'block text-[11px] font-black uppercase tracking-[0.18em] text-white/50'
 export const dashboardHelperClass = 'text-sm text-white/50'
 
 interface DashboardSectionProps {
@@ -81,7 +81,7 @@ export function DashboardModal({ isOpen, onClose, title, description, size = 'md
                 <button
                     type="button"
                     onClick={onClose}
-                    className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/45 transition-colors hover:bg-white/10 hover:text-white"
+                    className="absolute right-4 top-4 z-10 inline-flex h-9 w-9 items-center justify-center rounded-xl bg-white/5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
                     aria-label="Close modal"
                 >
                     <X className="h-4 w-4" />

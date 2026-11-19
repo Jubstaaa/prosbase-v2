@@ -40,7 +40,7 @@ export function Footer() {
                     </a>
                 </div>
                 <div className="h-[1px] bg-white/5" />
-                <div className="flex flex-col md:flex-row md:items-center items-start md:justify-between justify-start md:gap-0 gap-6 text-[10px] md:text-xs text-pb-white/40 font-medium">
+                <div className="flex flex-col md:flex-row md:items-center items-start md:justify-between justify-start md:gap-0 gap-6 text-[10px] md:text-xs text-pb-white/50 font-medium">
                     <div>Copyright © {yearRange} TOGSEL-FZCO. All rights reserved.</div>
                     <div className="flex flex-row gap-10 underline underline-offset-4 decoration-white/10">
                         <Link to="/about">About</Link>

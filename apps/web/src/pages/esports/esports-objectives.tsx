@@ -34,7 +34,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
             <div className="flex flex-col gap-2">
                 <div className="flex items-end justify-between text-sm font-black tabular-nums">
                     <span className={left.text}>{formatNumber(left.data.gold)}</span>
-                    <span className="flex items-center gap-1.5 text-xs font-bold text-white/40">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-white/50">
                         <Icon type="gold" className="h-3.5 w-3.5" />
                         {lead === 0 ? 'Even' : `${(lead > 0 ? left : right).code} +${formatNumber(Math.abs(lead))}`}
                     </span>
@@ -66,7 +66,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
                             {100 - Math.round(left.winProbability * 100)}% {right.code}
                         </span>
                     </div>
-                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/30">
+                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
                         Win probability · estimate
                     </span>
                 </div>
@@ -78,7 +78,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
                         <Icon type={stat.icon} className="h-4 w-4 text-white/40" aria-label={stat.label} />
                         <span className="whitespace-nowrap text-xs font-black tabular-nums sm:text-sm">
                             <span className={left.text}>{stat.left}</span>
-                            <span className="px-0.5 text-white/20 sm:px-1">–</span>
+                            <span className="px-0.5 text-white/50 sm:px-1">–</span>
                             <span className={right.text}>{stat.right}</span>
                         </span>
                     </div>

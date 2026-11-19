@@ -21,8 +21,8 @@ export function Sidebar({ onOpenSearch }: SidebarProps) {
                     onClick={onOpenSearch}
                     className="flex w-full bg-pb-graydark rounded-xl border border-white/5 p-4 items-center gap-3 text-left group hover:border-brand-500/30 transition-colors"
                 >
-                    <span className="text-sm text-white/30 flex-1">Search...</span>
-                    <kbd className="text-[10px] font-medium text-white/25 border border-white/10 rounded-md px-1.5 py-0.5">⌘K</kbd>
+                    <span className="text-sm text-white/50 flex-1">Search...</span>
+                    <kbd className="text-[10px] font-medium text-white/50 border border-white/10 rounded-md px-1.5 py-0.5">⌘K</kbd>
                     <span className="text-white/50 group-hover:text-brand-500 transition-colors">
                         <Icon type="search" className="w-5 h-5" />
                     </span>
