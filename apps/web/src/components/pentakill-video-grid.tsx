@@ -10,7 +10,8 @@ function getYoutubeEmbedUrl(url: string) {
     const params = new URL(url).searchParams
     const start = (params.get('t') || params.get('start'))?.replace(/[^0-9]/g, '')
 
-    return `https://www.youtube.com/embed/${videoId}${start ? `?start=${start}` : ''}`
+    // youtube-nocookie sets no cookies until the visitor plays the video.
+    return `https://www.youtube-nocookie.com/embed/${videoId}${start ? `?start=${start}` : ''}`
 }
 
 interface PentakillVideoGridProps {
