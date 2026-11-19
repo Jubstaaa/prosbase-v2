@@ -95,7 +95,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         '*',
         secureHeaders({
             referrerPolicy: 'strict-origin-when-cross-origin',
-            strictTransportSecurity: 'max-age=31536000',
+            strictTransportSecurity: 'max-age=31536000; includeSubDomains',
             xFrameOptions: 'SAMEORIGIN',
             crossOriginResourcePolicy: false,
             crossOriginOpenerPolicy: false,
