@@ -1,3 +1,5 @@
+mod file;
+
 use serde::{Deserialize, Serialize};
 
 const KEYRING_SERVICE: &str = "com.prosbase.stream-manager";
@@ -172,6 +174,38 @@ pub fn save(config: &AppConfig, store: &impl SecretStore) -> (AppConfig, Vec<Str
     }
 
     (on_disk, warnings)
+}
+
+// Credential store problems come back as warnings rather than errors: the settings are
+// still usable, and the front end shows the warnings in its log.
+#[tauri::command]
+pub(crate) fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, String> {
+    let path = file::config_path(&app)?;
+    let (on_disk, read_warning) = file::read_config_file(&path);
+    let mut loaded = load(on_disk, &KeyringStore);
+    loaded.warnings.extend(read_warning);
+
+    if let Some(on_disk) = &loaded.rewrite {
+        if let Err(e) = file::write_config_file(&path, on_disk) {
+            loaded.warnings.push(format!(
+                "Secrets are in the credential store, but config.json still has a copy: {}",
+                e
+            ));
+        }
+    }
+
+    Ok(LoadedConfig {
+        config: loaded.config,
+        warnings: loaded.warnings,
+    })
+}
+
+#[tauri::command]
+pub(crate) fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<Vec<String>, String> {
+    let path = file::config_path(&app)?;
+    let (on_disk, warnings) = save(&config, &KeyringStore);
+    file::write_config_file(&path, &on_disk)?;
+    Ok(warnings)
 }
 
 #[cfg(test)]
