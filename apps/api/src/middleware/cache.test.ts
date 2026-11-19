@@ -345,3 +345,19 @@ describe('invalidatePlayerCaches', () => {
         logged.mockRestore()
     })
 })
+
+describe('queryKey with repeated params', () => {
+    test('uses only the first value, so repeating a param cannot mint new keys', async () => {
+        const keys: string[] = []
+        const app = new Hono().get('/list', (c) => {
+            keys.push(queryKey('list', ['page'])(c))
+            return c.text('ok')
+        })
+
+        await app.request('/list?page=1')
+        await app.request('/list?page=1&page=1')
+        await app.request('/list?page=1&page=2&page=3')
+
+        expect(new Set(keys).size).toBe(1)
+    })
+})

@@ -1,24 +1,29 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { cache, queryKey } from '../middleware/cache.ts'
-import { declaredQuery } from '../middleware/validate.ts'
+import { queryParams } from '../middleware/validate.ts'
+import { lenientInt, optionalText } from '../lib/utils.ts'
 import { getProbuilds, getProbuildDetail, getLatestPatch, getPatches } from '../services/probuilds.service.ts'
 
 const PROBUILD_PARAMS = ['championId', 'playerSlug', 'rank', 'role', 'region', 'cursor', 'limit', 'patch'] as const
 
-export const probuildsRoute = new Hono<{ Variables: { timelineFailed: boolean } }>()
-    .get('/', cache(60, queryKey('probuilds', PROBUILD_PARAMS)), declaredQuery(PROBUILD_PARAMS), async (c) => {
-        const championId = c.req.query('championId') ? Number(c.req.query('championId')) : undefined
-        const playerSlug = c.req.query('playerSlug') || undefined
-        const rank = c.req.query('rank') || undefined
-        const role = c.req.query('role') || undefined
-        const region = c.req.query('region') || undefined
-        const cursor = c.req.query('cursor') || undefined
-        const limit = Math.min(200, Math.max(1, Number(c.req.query('limit') || '20')))
+const probuildQuery = z.object({
+    championId: z.coerce.number().int().positive().optional().catch(undefined),
+    playerSlug: optionalText,
+    rank: optionalText,
+    role: optionalText,
+    region: optionalText,
+    cursor: optionalText,
+    limit: lenientInt(20, 200),
+    patch: optionalText,
+})
 
-        const patchParam = c.req.query('patch')
+export const probuildsRoute = new Hono<{ Variables: { timelineFailed: boolean } }>()
+    .get('/', cache(60, queryKey('probuilds', PROBUILD_PARAMS)), queryParams(probuildQuery), async (c) => {
+        const { patch: patchParam, ...filters } = c.req.valid('query')
         const patch = patchParam === 'all' ? undefined : patchParam || (await getLatestPatch()) || undefined
 
-        const result = await getProbuilds({ championId, playerSlug, rank, role, region, patch, cursor, limit })
+        const result = await getProbuilds({ ...filters, patch })
         return c.json(result)
     })
     .get(

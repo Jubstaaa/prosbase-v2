@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { cache, queryKey } from '../middleware/cache.ts'
-import { declaredQuery } from '../middleware/validate.ts'
+import { queryParams } from '../middleware/validate.ts'
+import { flag, lenientInt, optionalText } from '../lib/utils.ts'
 import {
     getPlayers,
     getPlayerBySlug,
@@ -13,17 +15,17 @@ import {
 const PLAYER_LIST_PARAMS = ['search', 'role', 'women', 'cursor', 'limit'] as const
 const playerKey = queryKey('players')
 
+const playerListQuery = z.object({
+    search: optionalText,
+    role: optionalText,
+    women: flag,
+    cursor: optionalText,
+    limit: lenientInt(27, 200),
+})
+
 const playersRoute = new Hono()
-    .get('/', cache(120, queryKey('players', PLAYER_LIST_PARAMS)), declaredQuery(PLAYER_LIST_PARAMS), async (c) => {
-        const limit = Math.min(200, Math.max(1, Number(c.req.query('limit')) || 27))
-        const result = await getPlayers({
-            search: c.req.query('search'),
-            role: c.req.query('role'),
-            women: c.req.query('women') === 'true',
-            cursor: c.req.query('cursor'),
-            limit,
-        })
-        return c.json(result)
+    .get('/', cache(120, queryKey('players', PLAYER_LIST_PARAMS)), queryParams(playerListQuery), async (c) => {
+        return c.json(await getPlayers(c.req.valid('query')))
     })
     .get('/:slug', cache(120, playerKey), async (c) => {
         const slug = c.req.param('slug')

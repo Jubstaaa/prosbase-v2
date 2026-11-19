@@ -36,7 +36,7 @@ describe('season and split schemas', () => {
 })
 
 describe('summoner schemas', () => {
-    const summoner = { puuid: 'p'.repeat(78), gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }
+    const summoner = { puuid: 'p'.repeat(78), gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' as const }
 
     test('an unranked account is accepted', () => {
         expect(summonerCreateSchema.safeParse({ ...summoner, rank: null, leaguePoints: 0, wins: 0, losses: 0 }).success).toBe(true)
@@ -51,6 +51,15 @@ describe('summoner schemas', () => {
         expect(summonerCreateSchema.safeParse({ ...summoner, puuid: undefined }).success).toBe(false)
         expect(summonerCreateSchema.safeParse({ ...summoner, leaguePoints: '12' }).success).toBe(false)
         expect(summonerCreateSchema.safeParse({ ...summoner, tagLine: 'x'.repeat(21) }).success).toBe(false)
+    })
+
+    // Regression: any string up to 10 characters was stored, so a typo made an account no
+    // region filter or Riot lookup could find.
+    test('only accepts a real region, stored as its code', () => {
+        expect(summonerCreateSchema.safeParse({ ...summoner, region: 'XX' }).success).toBe(false)
+        expect(summonerCreateSchema.safeParse({ ...summoner, region: '' }).success).toBe(false)
+        expect(summonerCreateSchema.parse({ ...summoner, region: 'euw1' }).region).toBe('EUW')
+        expect(summonerCreateSchema.parse({ ...summoner, region: 'eune' }).region).toBe('EUNE')
     })
 
     test('rejects bodies that are not objects', () => {

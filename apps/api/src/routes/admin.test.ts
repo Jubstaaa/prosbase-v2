@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
+import { decode } from 'hono/jwt'
 import { Secret, TOTP } from 'otpauth'
 import { app } from '../index.ts'
+import { TOKEN_TTL_SECONDS } from '../lib/admin-token.ts'
 import { createLogger } from '../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../middleware/auth.ts'
 import { database, redis } from '../test/setup.ts'
@@ -295,12 +297,39 @@ describe('admin logout', () => {
 
     test('other sessions stay logged in', async () => {
         const first = await createAdminToken()
-        await Bun.sleep(2)
         const second = await createAdminToken()
 
         await logout({ Cookie: `admin_token=${first}` })
 
         expect((await seasons(second)).status).toBe(200)
+    })
+
+    test('revocation is keyed by the token id and lasts as long as the token would have', async () => {
+        const token = await createAdminToken()
+        const { jti, exp } = decode(token).payload as { jti: string; exp: number }
+        const set = spyOn(redis, 'set')
+
+        await logout({ Authorization: `Bearer ${token}` })
+
+        const calls = [...set.mock.calls]
+        set.mockRestore()
+        expect(calls).toEqual([[`admin:revoked:${jti}`, '1', 'EX', expect.any(Number)]])
+        const ttl = calls[0]![3] as number
+        expect(ttl).toBeGreaterThan(0)
+        expect(ttl).toBeLessThanOrEqual(exp - Math.floor(Date.now() / 1000))
+    })
+
+    test('an expired token is refused', async () => {
+        const token = await createAdminToken()
+        setSystemTime(Date.now() + (TOKEN_TTL_SECONDS + 1) * 1000)
+        try {
+            const res = await seasons(token)
+
+            expect(res.status).toBe(401)
+            expect(await res.json()).toEqual({ error: 'Invalid or expired token' })
+        } finally {
+            setSystemTime()
+        }
     })
 
     // The revocation list is on the Redis that must never fill up, so only tokens we
@@ -379,5 +408,49 @@ describe('DELETE /api/admin/summoners/:id', () => {
         }
 
         expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(500)
+    })
+})
+
+describe('admin input validation', () => {
+    beforeEach(() => {
+        database.query = async () => []
+    })
+
+    // Regression: a non-numeric id became 0 and the profile request update answered 404, and
+    // the other routes each repeated their own check.
+    test('a numeric id that is not a positive integer is a 400 before the database is asked', async () => {
+        const requests = [
+            ['PATCH', '/profile-requests/abc', { status: 'done' }],
+            ['DELETE', '/manual-players/1.5', undefined],
+            ['DELETE', '/pentakill-videos/0', undefined],
+            ['POST', '/splits/-2/current', undefined],
+        ] as const
+
+        for (const [method, path, body] of requests) {
+            const res = await asAdmin(path, { method, body: body && JSON.stringify(body) })
+
+            expect([path, res.status]).toEqual([path, 400])
+            expect(await res.json()).toEqual({ error: 'Invalid id' })
+        }
+        expect(database.queries).toBe(0)
+    })
+
+    test('a malformed list query is answered with the default page, not an error', async () => {
+        database.query = async (query) => (query.path.includes('select') ? [{ count: 0 }] : [])
+
+        const res = await asAdmin('/profile-requests?page=abc&limit=1.5&status=nonsense')
+
+        expect(res.status).toBe(200)
+        expect(((await res.json()) as { pagination: unknown }).pagination).toEqual({ page: 1, limit: 1, total: 0, totalPages: 0 })
+    })
+
+    test('adding a summoner in a region that does not exist is a 400', async () => {
+        const res = await asAdmin('/summoners', {
+            method: 'POST',
+            body: JSON.stringify({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1', region: 'XX' }),
+        })
+
+        expect(res.status).toBe(400)
+        expect(database.queries).toBe(0)
     })
 })

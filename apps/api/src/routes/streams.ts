@@ -1,19 +1,16 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
-import { declaredQuery } from '../middleware/validate.ts'
+import { queryParams } from '../middleware/validate.ts'
 import { getStreams } from '../services/stream.service.ts'
-import { getPagination, paginatedResponse } from '../lib/utils.ts'
+import { optionalText, pageOffset, paginatedResponse, paginationQuery } from '../lib/utils.ts'
 import type { LiveStream, PaginatedResponse } from '@prosbase/types'
 
 const STREAM_PARAMS = ['page', 'limit', 'search'] as const
+const streamQuery = paginationQuery().extend({ search: optionalText })
 
-const streamsRoute = new Hono().get('/', cache(30, queryKey('streams', STREAM_PARAMS)), declaredQuery(STREAM_PARAMS), async (c) => {
-    const { page, limit, offset } = getPagination(c)
-    const { data, total } = await getStreams({
-        search: c.req.query('search'),
-        limit,
-        offset,
-    })
+const streamsRoute = new Hono().get('/', cache(30, queryKey('streams', STREAM_PARAMS)), queryParams(streamQuery), async (c) => {
+    const { page, limit, search } = c.req.valid('query')
+    const { data, total } = await getStreams({ search, limit, offset: pageOffset({ page, limit }) })
     const body: PaginatedResponse<LiveStream> = paginatedResponse(data, total, page, limit)
     return c.json(body)
 })

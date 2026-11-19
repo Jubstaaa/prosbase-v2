@@ -1,15 +1,18 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { env } from '../env.ts'
 import { cache } from '../middleware/cache.ts'
-import { declaredQuery } from '../middleware/validate.ts'
+import { queryParams } from '../middleware/validate.ts'
 import { resolveMeta } from '../services/meta.service.ts'
+
+const metaQuery = z.object({ path: z.string().catch('/') })
 
 const metaRoute = new Hono().get(
     '/',
     cache(300, (c) => `meta:${c.req.query('path') ?? '/'}`),
-    declaredQuery(['path']),
+    queryParams(metaQuery),
     async (c) => {
-        const raw = c.req.query('path') ?? '/'
+        const raw = c.req.valid('query').path
         const path = raw.startsWith('/') ? raw : `/${raw}`
         const meta = await resolveMeta(env.SITE_URL, path)
 
