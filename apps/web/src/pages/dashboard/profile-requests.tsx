@@ -4,7 +4,7 @@ import { Button } from '@heroui/react'
 import { Copy } from 'lucide-react'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { ProfileRequest, ProfileRequestStatus } from '@/lib/api.ts'
-import { cn, roleLabel } from '@/lib/utils.ts'
+import { cn, formatDateTime, roleLabel } from '@/lib/utils.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
@@ -28,16 +28,6 @@ const STATUS_BADGE_CLASS: Record<ProfileRequestStatus, string> = {
     pending: 'bg-yellow-500/20 text-yellow-400',
     done: 'bg-green-500/20 text-green-400',
     rejected: 'bg-red-500/20 text-red-300',
-}
-
-function formatDate(value: string) {
-    return new Date(value).toLocaleDateString('en-US', {
-        year: 'numeric',
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    })
 }
 
 function RequestField({ label, value }: { label: string; value: string | null }) {
@@ -136,7 +126,7 @@ export function DashboardProfileRequestsPage() {
                                                         </CopyButton>
                                                     </div>
                                                 )}
-                                                <div className="text-xs text-white/40">{formatDate(request.createdAt)}</div>
+                                                <div className="text-xs text-white/40">{formatDateTime(request.createdAt)}</div>
                                             </div>
                                             <div className="flex shrink-0 gap-2">
                                                 {request.status !== 'done' && (

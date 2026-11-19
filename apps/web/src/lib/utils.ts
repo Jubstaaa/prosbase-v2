@@ -17,16 +17,22 @@ export function formatNumber(n: number): string {
     return n.toString()
 }
 
-export function timeAgo(date: string | Date): string {
-    const now = Date.now()
-    const then = new Date(date).getTime()
-    const diff = Math.floor((now - then) / 1000)
+const relativeTime = new Intl.RelativeTimeFormat('en', { style: 'narrow' })
+
+export function timeAgo(date: string | Date, now: Date = new Date()): string {
+    const diff = Math.floor((now.getTime() - new Date(date).getTime()) / 1000)
 
     if (diff < 60) return 'just now'
-    if (diff < 3600) return `${Math.floor(diff / 60)}m ago`
-    if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-    if (diff < 604800) return `${Math.floor(diff / 86400)}d ago`
+    if (diff < 3600) return relativeTime.format(-Math.floor(diff / 60), 'minute')
+    if (diff < 86400) return relativeTime.format(-Math.floor(diff / 3600), 'hour')
+    if (diff < 604800) return relativeTime.format(-Math.floor(diff / 86400), 'day')
     return new Date(date).toLocaleDateString()
+}
+
+const dateTime = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+
+export function formatDateTime(value: string | number | Date): string {
+    return dateTime.format(new Date(value))
 }
 
 // Matches are timestamped by kickoff, but a game runs 15-35 minutes, so measuring age

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { fetchChampions, fetchRunes } from '@/lib/ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
+import { formatDuration } from '@/lib/utils.ts'
 
 import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
 
@@ -132,8 +133,6 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
         )
     }
 
-    const minutes = Math.floor(timer / 60)
-    const seconds = timer % 60
     const region = (regionLabel ?? match.platformId ?? '').toUpperCase()
 
     return (
@@ -158,9 +157,7 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
                         </div>
                         <div className="flex items-center gap-3 bg-pb-grayhover px-4 lg:px-5 py-2 rounded-xl border border-white/5 shadow-inner">
                             <Icon type="clock" className="w-5 h-5 text-brand-500" />
-                            <span className="text-lg font-black text-white tabular-nums">
-                                {minutes}:{seconds.toString().padStart(2, '0')}
-                            </span>
+                            <span className="text-lg font-black text-white tabular-nums">{formatDuration(timer)}</span>
                         </div>
                     </div>
                 </div>

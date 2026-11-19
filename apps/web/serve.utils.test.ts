@@ -39,6 +39,10 @@ describe('escapeHtml', () => {
     test('escapes markup and attribute delimiters', () => {
         expect(escapeHtml('<a href="x">T&J</a>')).toBe('&lt;a href=&quot;x&quot;&gt;T&amp;J&lt;/a&gt;')
     })
+
+    test('escapes single quotes too, so a value is safe in either attribute quoting', () => {
+        expect(escapeHtml("Ki'Sa")).toBe('Ki&#x27;Sa')
+    })
 })
 
 describe('injectHead', () => {
@@ -52,9 +56,9 @@ describe('injectHead', () => {
     })
 
     test('keeps replacement patterns in values literal', () => {
-        const html = injectHead(HTML, { ...META, title: "Win $& earn $$ and $' more" })
+        const html = injectHead(HTML, { ...META, title: 'Win $& earn $$ and $` more' })
 
-        expect(html).toContain("<title>Win $&amp; earn $$ and $' more</title>")
+        expect(html).toContain('<title>Win $&amp; earn $$ and $` more</title>')
         expect(html.match(/<\/head>/g)).toHaveLength(1)
     })
 
