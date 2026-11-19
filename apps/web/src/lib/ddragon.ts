@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
+import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/types'
 import { CDN_URL } from '@prosbase/ui'
 
 export const dd = createDdragon({ language: 'en_US' })
@@ -23,17 +24,10 @@ export interface DdragonChampion {
 let versionPromise: Promise<string> | null = null
 let currentVersion = '15.1.1'
 
-async function fetchJson(url: string): Promise<any> {
-    const res = await fetch(url)
-    if (!res.ok) throw new Error(`Data Dragon request failed with status ${res.status}`)
-    return res.json()
-}
-
 export function getLatestVersion(): Promise<string> {
     if (!versionPromise) {
-        versionPromise = fetchJson(dd.data.versions())
-            .then((versions: string[]) => {
-                const latest = versions[0]!
+        versionPromise = fetchLatestDdragonVersion()
+            .then((latest) => {
                 currentVersion = latest
                 dd.configure({ version: latest })
                 return latest
@@ -55,20 +49,13 @@ export function useDdragonVersion() {
     })
 }
 
-// ddragon ships cosmetic variants (Jade_Ahri, Jade_Lux, ...) that reuse the base
-// champion's display name. Listing them duplicates every affected champion and
-// links to duplicate detail pages. Real champion ids never contain an underscore.
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
-    await getLatestVersion()
-    const data = await fetchJson(dd.data.champions())
-    const champions = (data.data ?? {}) as Record<string, DdragonChampion>
-
-    return Object.fromEntries(Object.entries(champions).filter(([, champion]) => !champion.id.includes('_')))
+    return fetchDdragonChampions<DdragonChampion>(await getLatestVersion())
 }
 
 export async function fetchRunes(): Promise<any[]> {
     await getLatestVersion()
-    return fetchJson(dd.data.runes())
+    return fetchDdragonJson(dd.data.runes())
 }
 
 export function getChampionIcon(full: string): string {
@@ -188,7 +175,9 @@ export async function fetchChampionDetail(championId: string): Promise<any> {
     if (championDetailCache.has(championId)) return championDetailCache.get(championId)
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
-    const data = await fetchJson(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`)
+    const data = await fetchDdragonJson<{ data: Record<string, unknown> }>(
+        `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`,
+    )
     const champ = Object.values(data.data)[0] as any
     championDetailCache.set(championId, champ)
     return champ

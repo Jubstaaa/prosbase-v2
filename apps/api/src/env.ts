@@ -1,3 +1,4 @@
+import { normalizeSiteUrl } from '@prosbase/types'
 import { z } from 'zod'
 
 // Optional features (overlay, image uploads, Discord posts) stay optional: each one switches
@@ -15,10 +16,7 @@ const apiEnvSchema = z.object({
         .string()
         .default('http://localhost:3000')
         .transform((value) => value.split(',').map((origin) => origin.trim())),
-    SITE_URL: z
-        .string()
-        .default('https://prosbase.com')
-        .transform((value) => value.replace(/\/+$/, '')),
+    SITE_URL: z.string().optional().transform(normalizeSiteUrl),
     OVERLAY_KEY: z.string().optional(),
     PROFILE_DISCORD_WEBHOOK_URL: z.string().optional(),
     DO_SPACES_BUCKET: z.string().optional(),

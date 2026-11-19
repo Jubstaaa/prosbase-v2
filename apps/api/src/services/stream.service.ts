@@ -10,7 +10,12 @@ interface StreamPage {
 }
 
 async function readLiveStreams(): Promise<LiveStream[]> {
-    const raw = await redis.get(REDIS_KEY).catch(() => null)
+    // Live streams are an extra on the player page and the streams list, so a Redis failure
+    // shows none rather than failing those pages, but it must not pass for "nobody is live".
+    const raw = await redis.get(REDIS_KEY).catch((error: unknown) => {
+        console.error('[Streams] Reading live streams failed, showing none:', error)
+        return null
+    })
     return raw ? JSON.parse(raw) : []
 }
 

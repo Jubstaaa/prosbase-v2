@@ -151,10 +151,13 @@ export async function getPatches(): Promise<string[]> {
     return [...rows].map((row) => String((row as { patch: string }).patch))
 }
 
+const LATEST_PATCH_KEY = 'latest-patch'
+
 // The patch of the newest recorded game, via the game_start_time index (~60ms). Cached
-// briefly: it changes once every two weeks.
+// briefly: it changes once every two weeks. The cache only saves that query, so a Redis
+// failure on either side falls back to running it.
 export async function getLatestPatch(): Promise<string | null> {
-    const cached = await redis.get('latest-patch').catch(() => null)
+    const cached = await redis.get(LATEST_PATCH_KEY).catch(() => null)
     if (cached) return cached
 
     const [row] = await db
@@ -164,7 +167,7 @@ export async function getLatestPatch(): Promise<string | null> {
         .orderBy(desc(matchInfo.gameStartTime))
         .limit(1)
 
-    if (row?.patch) await redis.set('latest-patch', row.patch, 'EX', 600).catch(() => null)
+    if (row?.patch) await redis.set(LATEST_PATCH_KEY, row.patch, 'EX', 600).catch(() => null)
     return row?.patch ?? null
 }
 
@@ -177,6 +180,7 @@ export async function patchExists(patch: string): Promise<boolean> {
     if (!PATCH_PATTERN.test(patch)) return false
 
     const cacheKey = `patch-exists:${patch}`
+    // A cache failure only costs the index scan; the cache middleware logs an outage of this Redis.
     const cached = await cacheRedis.get(cacheKey).catch(() => null)
     if (cached !== null) return cached === '1'
 
@@ -186,8 +190,10 @@ export async function patchExists(patch: string): Promise<boolean> {
 
     // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
     // production because the index pages come off disk — enough to trip the SSR fetch
-    // timeout. Whether a patch exists never stops being true, so cache it for a day.
-    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
+    // timeout. Whether a patch exists never stops being true, so cache it for a day. That it
+    // does not exist stops being true when its first game is stored: a day-long "no" taken
+    // on patch day kept the new patch's page a 404 until the next day.
+    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', exists ? 86400 : 300).catch(() => null)
 
     return exists
 }

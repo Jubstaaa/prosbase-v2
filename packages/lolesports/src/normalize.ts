@@ -51,6 +51,7 @@ function mediaLanguage(locale: string) {
     try {
         return new Intl.Locale(locale).language
     } catch {
+        // Not a BCP 47 tag: the raw value still groups the links, it just stays unlocalised.
         return locale
     }
 }

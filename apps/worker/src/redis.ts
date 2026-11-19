@@ -1,9 +1,6 @@
-import IORedis from 'ioredis'
-import { env } from './env.ts'
+import { createRedisClient } from '@prosbase/db/redis'
 import { logConnectionErrors } from './worker-events.ts'
 
-export const redis = new IORedis(env.REDIS_URL, {
-    maxRetriesPerRequest: null,
-}) as any
+export const redis = createRedisClient('queue')
 
 logConnectionErrors('queue', redis)

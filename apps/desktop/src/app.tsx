@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check } from '@tauri-apps/plugin-updater'
@@ -10,8 +10,9 @@ import { Dashboard } from './components/dashboard.tsx'
 
 import { EMPTY_CONFIG, isAuthError } from './lib/tauri.ts'
 import { AutoUpdater, UPDATE_CHECK_INTERVAL_MS } from './lib/updater.ts'
+import { createFailureStreak } from './lib/failure-streak.ts'
 
-import type { AppConfig, LoadedConfig } from './lib/tauri.ts'
+import type { ActiveGame, AppConfig, LiveGame, LoadedConfig } from './lib/tauri.ts'
 import type { PollState, PollOption, BotEvent } from './lib/twitch-bot.ts'
 
 type View = 'dashboard' | 'settings'
@@ -35,7 +36,7 @@ export function App() {
     const pollResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const lastSpectatedRef = useRef<string | null>(null)
     const currentGameOptionRef = useRef<PollOption | null>(null)
-    const activeGamesRef = useRef<any[]>([])
+    const activeGamesRef = useRef<ActiveGame[]>([])
     // Timers and in-flight calls outlive the render that started them, so they read the
     // config from here instead of from the snapshot they closed over.
     const configRef = useRef<AppConfig | null>(null)
@@ -62,12 +63,15 @@ export function App() {
         return () => clearInterval(interval)
     }, [addLog])
 
+    // Every vote pushes a poll update, so an overlay that is down would otherwise log once per vote.
+    const overlayFailures = useMemo(() => createFailureStreak(addLog, 'Overlay update failed'), [addLog])
+
     const syncOverlay = useCallback(
-        (data: Record<string, any>) => {
+        (data: Record<string, unknown>) => {
             if (!config || !token) return
-            invoke('set_overlay_state', { token, state: data }).catch(() => {})
+            invoke('set_overlay_state', { token, state: data }).then(overlayFailures.succeeded, overlayFailures.failed)
         },
-        [config, token],
+        [config, token, overlayFailures],
     )
 
     useEffect(() => {
@@ -264,19 +268,9 @@ export function App() {
             }, 30000)
             gameMonitorRef.current = monitor
 
-            // Both loops repeat for the whole game, so a failure is logged when it starts
-            // rather than on every tick.
-            let lastToggleError: string | null = null
+            const toggleFailures = createFailureStreak(addLog, 'Scoreboard toggle skipped')
             scoreboardCycleRef.current = setInterval(() => {
-                invoke('toggle_scoreboard')
-                    .then(() => {
-                        lastToggleError = null
-                    })
-                    .catch((err) => {
-                        const message = String(err)
-                        if (message !== lastToggleError) addLog(`Scoreboard toggle skipped: ${message}`)
-                        lastToggleError = message
-                    })
+                invoke('toggle_scoreboard').then(toggleFailures.succeeded, toggleFailures.failed)
             }, 15000)
 
             addLog('Game monitor started (checking every 30s)')
@@ -295,7 +289,7 @@ export function App() {
             addLog(`Fetching live game: ${option.label}`)
 
             try {
-                const game = await invoke<any>('fetch_live_game', {
+                const game = await invoke<LiveGame | null>('fetch_live_game', {
                     region: option.region,
                     gameName: option.gameName,
                     tagLine: option.tagLine,
@@ -324,14 +318,9 @@ export function App() {
                 })
                 if (botRef.current !== bot) return
 
-                const allProPlayers = (game.participants || [])
-                    .filter((p: any) => p.player)
-                    .map((p: any) => ({
-                        name: p.player.rosterName || p.player.name,
-                        slug: p.player.slug,
-                    }))
-                const allNames = allProPlayers.map((p: any) => p.name)
-                const allSlugs = allProPlayers.map((p: any) => p.slug)
+                const allProPlayers = (game.participants ?? []).flatMap((p) => (p.player ? [p.player] : []))
+                const allNames = allProPlayers.map((p) => p.rosterName)
+                const allSlugs = allProPlayers.map((p) => p.slug)
 
                 setCurrentGame(allNames.length > 0 ? `${game.platformId} — ${allNames.join(', ')}` : option.label)
                 setStatus('Spectating')
@@ -355,12 +344,12 @@ export function App() {
                         title,
                     })
                         .then(() => addLog(`Title updated: ${title}`))
-                        .catch((err: any) => addLog(`Title update failed: ${err}`))
+                        .catch((err) => addLog(`Title update failed: ${err}`))
                 }
 
                 if (allSlugs.length > 0) {
-                    const links = allSlugs.map((s: string) => `${SITE_URL}/player/${s}`).join(', ')
-                    // say() swallows its own send failures, and awaiting it would hold up the
+                    const links = allSlugs.map((s) => `${SITE_URL}/player/${s}`).join(', ')
+                    // say() logs its own send failures, and awaiting it would hold up the
                     // poll reset that follows this call.
                     void bot.say(`Watch The Legends: ${links}`)
                 }
@@ -381,7 +370,7 @@ export function App() {
             setStatus('Scanning for pro games...')
 
             try {
-                const games = await invoke<any[]>('fetch_active_games', { token: authToken })
+                const games = await invoke<ActiveGame[]>('fetch_active_games', { token: authToken })
                 if (botRef.current !== bot) return
 
                 if (games.length === 0) {
@@ -393,8 +382,8 @@ export function App() {
                 activeGamesRef.current = games
 
                 const options: PollOption[] = games.slice(0, 4).map((game, i) => {
-                    const playerNames = game.proPlayers.map((p: any) => p.rosterName)
-                    const playerSlugs = game.proPlayers.map((p: any) => p.slug)
+                    const playerNames = game.proPlayers.map((p) => p.rosterName)
+                    const playerSlugs = game.proPlayers.map((p) => p.slug)
                     const firstPro = game.proPlayers[0]
                     return {
                         index: i + 1,

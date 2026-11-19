@@ -1,6 +1,7 @@
 import { db } from '@prosbase/db'
 import { profileRequests } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
+import { postDiscordWebhook } from '@prosbase/types'
 import { desc, eq, sql } from 'drizzle-orm'
 import { env } from '../env.ts'
 
@@ -48,24 +49,17 @@ async function announceProfileRequest(request: ProfileRequest) {
         .filter((field): field is { name: string; value: string } => Boolean(field.value))
         .map((field) => ({ ...field, value: field.value.slice(0, 1024), inline: field.name === 'Role' }))
 
-    const res = await fetch(WEBHOOK_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({
-            allowed_mentions: { parse: [] },
-            embeds: [
-                {
-                    title: `New profile request: ${request.rosterName}`,
-                    url: `${SITE_URL}/dashboard/profile-requests`,
-                    color: REQUEST_COLOR,
-                    fields,
-                    timestamp: request.createdAt.toISOString(),
-                },
-            ],
-        }),
-    }).catch((err: unknown) => err)
-    if (!(res instanceof Response) || !res.ok) {
-        console.warn(`[ProfileRequests:Discord] announcing ${request.id} failed: ${res instanceof Response ? res.status : String(res)}`)
-    }
+    await postDiscordWebhook(WEBHOOK_URL, {
+        embeds: [
+            {
+                title: `New profile request: ${request.rosterName}`,
+                url: `${SITE_URL}/dashboard/profile-requests`,
+                color: REQUEST_COLOR,
+                fields,
+                timestamp: request.createdAt.toISOString(),
+            },
+        ],
+    }).catch((err: unknown) => {
+        console.warn(`[ProfileRequests:Discord] announcing ${request.id} failed: ${err instanceof Error ? err.message : String(err)}`)
+    })
 }

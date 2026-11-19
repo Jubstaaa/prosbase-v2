@@ -1,3 +1,4 @@
+import { normalizeSiteUrl } from '@prosbase/types'
 import { z } from 'zod'
 
 // What any module of the worker may read. The three entry points need different datastores
@@ -9,10 +10,7 @@ const workerEnvSchema = z.object({
     DATABASE_URL: z.string().optional(),
     MONGODB_URL: z.string().optional(),
     RIOT_API_KEY: z.string().optional(),
-    SITE_URL: z
-        .string()
-        .default('https://prosbase.com')
-        .transform((value) => value.replace(/\/+$/, '')),
+    SITE_URL: z.string().optional().transform(normalizeSiteUrl),
     // Without them the stream-status job logs a warning and skips its run.
     TWITCH_CLIENT_ID: z.string().optional(),
     TWITCH_OAUTH_TOKEN: z.string().optional(),

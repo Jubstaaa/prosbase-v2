@@ -72,6 +72,8 @@ function getPlacementRows(region?: string | null) {
 
     const rows = loadPlacementRows(region)
     placementCache.set(key, { expiresAt: Date.now() + PLACEMENT_TTL_MS, rows })
+    // Callers get the rejection through `rows`; this only drops the failed load so the next
+    // request retries instead of sharing the failure for the whole TTL.
     rows.catch(() => placementCache.delete(key))
     return rows
 }
