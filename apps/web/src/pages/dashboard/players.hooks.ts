@@ -2,6 +2,7 @@ import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players-form.ts'
 import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players.types.ts'
 
@@ -45,6 +46,7 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
     const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
+    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -131,7 +133,10 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
 
     const deletePlayer = useCallback(
         async (player: ManualPlayer) => {
-            const ok = window.confirm(`Delete manual player "${player.rosterName ?? player.slug}"?`)
+            const ok = await confirm({
+                title: 'Delete manual player',
+                message: `Delete manual player "${player.rosterName ?? player.slug}"?`,
+            })
             if (!ok) return
 
             setActionError('')
@@ -142,7 +147,7 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
                 setActionError(getErrorMessage(error, 'Failed to delete player'))
             }
         },
-        [refetch],
+        [confirm, refetch],
     )
 
     const toggleWomenLeague = useCallback(
@@ -223,5 +228,6 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
         mergePlayer,
         handleUploadClick,
         handleFileChange,
+        confirmDialogProps,
     }
 }
