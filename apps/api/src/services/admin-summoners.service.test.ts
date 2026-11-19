@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'bun:test'
 import { database } from '../test/setup.ts'
 import { createSummoner, isForeignKeyViolation } from './admin-summoners.service.ts'
 
@@ -22,7 +22,9 @@ describe('isForeignKeyViolation', () => {
 })
 
 describe('createSummoner', () => {
-    afterEach(() => database.reset())
+    // The stub's query counter is process-wide: other test files run before this one in an
+    // order that differs between machines, so it is cleared before each test, not after.
+    beforeEach(() => database.reset())
 
     const input = {
         puuid: 'new-puuid',
