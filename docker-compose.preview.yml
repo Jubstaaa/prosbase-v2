@@ -89,7 +89,7 @@ services:
             API_ORIGIN: http://api-preview:3001
 
     cloudflared:
-        image: cloudflare/cloudflared:2026.10.3
+        image: cloudflare/cloudflared:2026.10.7
         restart: unless-stopped
         # Tunnel was created from the CLI, so the origin is passed here instead of
         # in a dashboard-managed ingress config.
