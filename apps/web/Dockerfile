@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.6 AS build
+FROM oven/bun:1.4.4 AS build
 WORKDIR /app
 ARG VITE_API_URL=/api
 ARG VITE_GA_MEASUREMENT_ID
@@ -22,7 +22,7 @@ COPY . .
 RUN cd apps/web && bun run build
 RUN cd apps/web && bun build serve.ts --target bun --outfile server.js
 
-FROM oven/bun:1.3.6-slim
+FROM oven/bun:1.4.4-slim
 WORKDIR /app
 COPY --from=build /app/apps/web/dist ./dist
 COPY --from=build /app/apps/web/server.js ./server.js

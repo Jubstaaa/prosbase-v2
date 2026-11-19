@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.6 AS deps
+FROM oven/bun:1.4.4 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY apps/api/package.json ./apps/api/
@@ -17,7 +17,7 @@ RUN bun install --frozen-lockfile --production --filter @prosbase/worker
 
 # Runs from TypeScript source, so the workspace packages ship as source next to their
 # node_modules links into the store.
-FROM oven/bun:1.3.6
+FROM oven/bun:1.4.4
 WORKDIR /app
 COPY --from=deps /app ./
 COPY tsconfig.json ./
