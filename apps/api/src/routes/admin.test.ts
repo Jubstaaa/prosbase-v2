@@ -1,6 +1,8 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
+import { decode } from 'hono/jwt'
 import { Secret, TOTP } from 'otpauth'
 import { app } from '../index.ts'
+import { TOKEN_TTL_SECONDS } from '../lib/admin-token.ts'
 import { createLogger } from '../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../middleware/auth.ts'
 import { database, redis } from '../test/setup.ts'
@@ -295,12 +297,39 @@ describe('admin logout', () => {
 
     test('other sessions stay logged in', async () => {
         const first = await createAdminToken()
-        await Bun.sleep(2)
         const second = await createAdminToken()
 
         await logout({ Cookie: `admin_token=${first}` })
 
         expect((await seasons(second)).status).toBe(200)
+    })
+
+    test('revocation is keyed by the token id and lasts as long as the token would have', async () => {
+        const token = await createAdminToken()
+        const { jti, exp } = decode(token).payload as { jti: string; exp: number }
+        const set = spyOn(redis, 'set')
+
+        await logout({ Authorization: `Bearer ${token}` })
+
+        const calls = [...set.mock.calls]
+        set.mockRestore()
+        expect(calls).toEqual([[`admin:revoked:${jti}`, '1', 'EX', expect.any(Number)]])
+        const ttl = calls[0]![3] as number
+        expect(ttl).toBeGreaterThan(0)
+        expect(ttl).toBeLessThanOrEqual(exp - Math.floor(Date.now() / 1000))
+    })
+
+    test('an expired token is refused', async () => {
+        const token = await createAdminToken()
+        setSystemTime(Date.now() + (TOKEN_TTL_SECONDS + 1) * 1000)
+        try {
+            const res = await seasons(token)
+
+            expect(res.status).toBe(401)
+            expect(await res.json()).toEqual({ error: 'Invalid or expired token' })
+        } finally {
+            setSystemTime()
+        }
     })
 
     // The revocation list is on the Redis that must never fill up, so only tokens we
