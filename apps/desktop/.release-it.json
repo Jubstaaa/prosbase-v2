@@ -1,10 +1,9 @@
 {
     "git": {
-        "requireBranch": "main",
-        "requireUpstream": true,
         "commitMessage": "chore: release desktop v${version}",
-        "tagName": "desktop-v${version}",
-        "tagAnnotation": "PROSBASE Stream Manager v${version}"
+        "tag": false,
+        "push": false,
+        "tagName": "desktop-v${version}"
     },
     "github": {
         "release": false
@@ -13,14 +12,14 @@
         "publish": false
     },
     "hooks": {
-        "before:bump": "node scripts/bump-desktop-version.mjs ${version}"
+        "before:bump": "node ../../scripts/bump-desktop-version.mjs ${version}"
     },
     "plugins": {
         "@release-it/conventional-changelog": {
             "preset": "conventionalcommits",
-            "infile": "apps/desktop/CHANGELOG.md",
+            "infile": "CHANGELOG.md",
             "gitRawCommitsOpts": {
-                "path": "apps/desktop"
+                "path": "."
             }
         }
     }
