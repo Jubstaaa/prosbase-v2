@@ -1,4 +1,5 @@
 import postgres from 'postgres'
+import { chunk } from 'es-toolkit'
 
 // Run once before the schema that adds match_info_match_puuid_idx is pushed: the old
 // key could not see untracked participants (summoner_id NULL), so every job retry wrote
@@ -32,10 +33,9 @@ try {
 
     console.log(`[dedupe-match-info] ${ids.length} duplicate rows${APPLY ? '' : ' (dry run, pass --apply to delete)'}`)
 
-    for (let index = 0; index < ids.length; index += CHUNK) {
-        const chunk = ids.slice(index, index + CHUNK)
-        console.log(`db.match_timeline_events.deleteMany({ match_info_id: { $in: [${chunk.join(',')}] } })`)
-        if (APPLY) await sql`delete from summoners_match_info where id in ${sql(chunk)}`
+    for (const group of chunk(ids, CHUNK)) {
+        console.log(`db.match_timeline_events.deleteMany({ match_info_id: { $in: [${group.join(',')}] } })`)
+        if (APPLY) await sql`delete from summoners_match_info where id in ${sql(group)}`
     }
 
     if (APPLY) console.log(`[dedupe-match-info] deleted ${ids.length} rows`)

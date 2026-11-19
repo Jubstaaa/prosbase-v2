@@ -4,6 +4,7 @@ import {
     assignPlayerSlugs,
     buildPlayerHandleCounts,
     buildPlayerPhotoMap,
+    decodeHtmlEntities,
     wikiImageUrl,
     buildSocialLink,
     buildTeamIdLookup,
@@ -224,6 +225,30 @@ describe('assignPlayerSlugs', () => {
         )
         expect(slugs.get(7)).toBe('needyhenry-1')
         expect(slugs.get(8)).toBe('gosu-1')
+    })
+})
+
+describe('decodeHtmlEntities', () => {
+    test('decodes the entities Cargo escapes', () => {
+        expect(decodeHtmlEntities('Fnatic &amp; Co &lt;3 &quot;x&quot; it&#039;s')).toBe('Fnatic & Co <3 "x" it\'s')
+    })
+
+    test('decodes numeric and named entities beyond the basic five', () => {
+        expect(decodeHtmlEntities('it&#39;s &#x27;Pok&eacute;mon&#x27; &#x17D;')).toBe("it's 'Pokémon' Ž")
+    })
+
+    test('decodes once, so an escaped entity stays literal', () => {
+        expect(decodeHtmlEntities('&amp;lt;b&amp;gt;')).toBe('&lt;b&gt;')
+    })
+
+    test('turns a non-breaking space into a plain space so names and slugs keep matching', () => {
+        expect(decodeHtmlEntities('Team&nbsp;Liquid')).toBe('Team Liquid')
+    })
+
+    test('stringifies numbers and treats a missing value as empty', () => {
+        expect(decodeHtmlEntities(5287052)).toBe('5287052')
+        expect(decodeHtmlEntities(null)).toBe('')
+        expect(decodeHtmlEntities(undefined)).toBe('')
     })
 })
 

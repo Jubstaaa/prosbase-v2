@@ -19,7 +19,7 @@ const TWITCH_HEADERS = {
 async function getTwitchStreams(usernames: string[]): Promise<Map<string, { isLive: boolean; viewers: number }> | null> {
     if (usernames.length === 0) return new Map()
 
-    const params = usernames.map((u) => `user_login=${u}`).join('&')
+    const params = new URLSearchParams(usernames.map((username) => ['user_login', username]))
 
     try {
         const response = await fetch(`https://api.twitch.tv/helix/streams?${params}`, {

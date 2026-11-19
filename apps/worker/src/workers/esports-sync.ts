@@ -2,6 +2,8 @@ import { db, teams, players, playerSocialLinks, teamSocialLinks, leagues, teamLe
 import { slugify } from '@prosbase/types'
 import { and, inArray, isNull, sql } from 'drizzle-orm'
 import { createHash } from 'crypto'
+import { decodeHTML } from 'entities'
+import { chunk } from 'es-toolkit'
 import { cargoExportAll, wikiFetch } from '../cargo.ts'
 import { startGuardedLoop } from '../loop.ts'
 
@@ -185,8 +187,7 @@ const NAME_FIELDS = ['ID', 'Player', '_pageName', 'OverviewPage'] as const
 // as 909. The cargoquery API returns strings; re-read the names of just those rows there.
 async function restoreNumericNames(rows: any[]): Promise<void> {
     const affected = rows.filter((row) => NAME_FIELDS.some((field) => typeof row[field] === 'number'))
-    for (let index = 0; index < affected.length; index += 50) {
-        const batch = affected.slice(index, index + 50)
+    for (const batch of chunk(affected, 50)) {
         const params = new URLSearchParams({
             action: 'cargoquery',
             format: 'json',
@@ -278,15 +279,10 @@ function buildUniqueTeamSlugMap(rows: any[]) {
     return slugById
 }
 
-function decodeHtmlEntities(str: any): string {
+export function decodeHtmlEntities(str: any): string {
     if (str == null) return ''
-    return String(str)
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#039;/g, "'")
-        .replace(/&nbsp;/g, ' ')
+    // A non-breaking space stays a plain space, as before, so names and the slugs built from them do not change.
+    return decodeHTML(String(str)).replaceAll(' ', ' ')
 }
 
 // MediaWiki stores file names with an upper-case first letter, and the hashed path is
@@ -513,19 +509,17 @@ function logUnresolvedTeams(label: string, unresolved: Map<string, number>) {
 
 // One bad row must not cost the whole chunk, so a failed chunk is retried row by row.
 // Returns how many rows were saved.
-export async function insertChunked<T>(label: string, rows: T[], insert: (chunk: T[]) => Promise<unknown>) {
+export async function insertChunked<T>(label: string, rows: T[], insert: (batch: T[]) => Promise<unknown>) {
     let saved = 0
 
-    for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
-        const chunk = rows.slice(index, index + UPSERT_CHUNK)
-
+    for (const batch of chunk(rows, UPSERT_CHUNK)) {
         try {
-            await insert(chunk)
-            saved += chunk.length
+            await insert(batch)
+            saved += batch.length
         } catch (chunkError) {
-            console.error(`[${label}] Chunk of ${chunk.length} failed, saving row by row:`, (chunkError as Error).message)
+            console.error(`[${label}] Chunk of ${batch.length} failed, saving row by row:`, (chunkError as Error).message)
 
-            for (const row of chunk) {
+            for (const row of batch) {
                 try {
                     await insert([row])
                     saved++
@@ -644,10 +638,10 @@ async function runTeamSync() {
                 const link = buildSocialLink(t[sf.field], sf.prefix)
                 return link ? [{ teamId: wikiId, platform: sf.platform, link }] : []
             })
-            await insertChunked('Sync:Teams social links', socialLinks, (chunk) =>
+            await insertChunked('Sync:Teams social links', socialLinks, (batch) =>
                 db
                     .insert(teamSocialLinks)
-                    .values(chunk)
+                    .values(batch)
                     .onConflictDoUpdate({
                         target: [teamSocialLinks.teamId, teamSocialLinks.platform],
                         set: { link: sql`excluded.link` },
@@ -694,8 +688,8 @@ async function runTeamLeagueSync() {
         pairs.set(`${teamId}-${leagueId}`, { teamId, leagueId })
     }
 
-    const linkedCount = await insertChunked('Sync:TeamLeagues', [...pairs.values()], (chunk) =>
-        db.insert(teamLeagues).values(chunk).onConflictDoNothing(),
+    const linkedCount = await insertChunked('Sync:TeamLeagues', [...pairs.values()], (batch) =>
+        db.insert(teamLeagues).values(batch).onConflictDoNothing(),
     )
 
     logUnresolvedTeams('Sync:TeamLeagues', unresolvedTeams)
@@ -819,13 +813,13 @@ async function runPlayerSync() {
         }
     }
 
-    await insertChunked('Sync:Players nationalities', nationalities, (chunk) =>
-        db.insert(playerNationalities).values(chunk).onConflictDoNothing(),
+    await insertChunked('Sync:Players nationalities', nationalities, (batch) =>
+        db.insert(playerNationalities).values(batch).onConflictDoNothing(),
     )
-    await insertChunked('Sync:Players social links', [...socialLinks.values()], (chunk) =>
+    await insertChunked('Sync:Players social links', [...socialLinks.values()], (batch) =>
         db
             .insert(playerSocialLinks)
-            .values(chunk)
+            .values(batch)
             .onConflictDoUpdate({
                 target: [playerSocialLinks.playerId, playerSocialLinks.platform],
                 set: { link: sql`excluded.link` },
@@ -878,12 +872,11 @@ async function findWomenLeaguePlayerIds() {
 
     const singleEventIds = [...womenCounts].filter(([, count]) => count === 1).map(([id]) => id)
     const totalCounts = new Map<number, number>()
-    for (let index = 0; index < singleEventIds.length; index += WOMEN_LEAGUE_ID_CHUNK) {
-        const chunk = singleEventIds.slice(index, index + WOMEN_LEAGUE_ID_CHUNK)
+    for (const ids of chunk(singleEventIds, WOMEN_LEAGUE_ID_CHUNK)) {
         const counts = countPlayingTournaments(
             await cargoExportAll({
                 ...tournamentPlayers,
-                where: `Players._pageID IN (${chunk.join(',')})`,
+                where: `Players._pageID IN (${ids.join(',')})`,
             }),
         )
         for (const [id, count] of counts) totalCounts.set(id, count)

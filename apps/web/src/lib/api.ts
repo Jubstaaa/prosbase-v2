@@ -64,6 +64,20 @@ async function parseBody<T>(res: Pick<Response, 'ok' | 'status' | 'json'>): Prom
     return body as T
 }
 
+// Slugs and ids come from the address bar already decoded, so a crafted link could carry
+// `/`, `?` or `..` and point the request at another API route. Encoding keeps each value in
+// its own segment; `.`, `..` and an empty value cannot be encoded away (browsers resolve
+// dot segments in any spelling), and no resource lives there, so they are a 404 up front.
+function segment(value: string | number): string {
+    const text = String(value)
+    if (text === '' || text === '.' || text === '..') throw new ApiError('Not found', 404)
+    return encodeURIComponent(text)
+}
+
+function apiPath(parts: TemplateStringsArray, ...values: (string | number)[]): string {
+    return parts.reduce((path, part, index) => path + part + (index < values.length ? segment(values[index]) : ''), '')
+}
+
 export async function request<T = any>(path: string, init?: RequestInit): Promise<T> {
     return parseBody<T>(await fetch(`${API_URL}${path}`, init))
 }
@@ -167,9 +181,10 @@ export const adminApi = {
     exportSummonersUrl: (params: Omit<AdminSummonersParams, 'page' | 'limit'>) =>
         `${API_URL}/admin/export/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`,
 
-    assignPlayer: (summonerId: string, playerId: number | null) => adminRequest(`/admin/summoners/${summonerId}`, 'PATCH', { playerId }),
+    assignPlayer: (summonerId: string, playerId: number | null) =>
+        adminRequest(apiPath`/admin/summoners/${summonerId}`, 'PATCH', { playerId }),
 
-    deleteSummoner: (summonerId: string) => adminRequest(`/admin/summoners/${summonerId}`, 'DELETE'),
+    deleteSummoner: (summonerId: string) => adminRequest(apiPath`/admin/summoners/${summonerId}`, 'DELETE'),
 
     searchPlayers: (search: string) => adminRequest(withQuery('/admin/players', { search, limit: 20 })),
 
@@ -193,14 +208,15 @@ export const adminApi = {
 
     createManualPlayer: (data: any) => adminRequest('/admin/manual-players', 'POST', data),
 
-    updateManualPlayer: (id: number, data: any) => adminRequest(`/admin/manual-players/${id}`, 'PATCH', data),
+    updateManualPlayer: (id: number, data: any) => adminRequest(apiPath`/admin/manual-players/${id}`, 'PATCH', data),
 
-    deleteManualPlayer: (id: number) => adminRequest(`/admin/manual-players/${id}`, 'DELETE'),
+    deleteManualPlayer: (id: number) => adminRequest(apiPath`/admin/manual-players/${id}`, 'DELETE'),
 
-    setPlayerWomenLeague: (id: number, womenLeague: boolean) => adminRequest(`/admin/players/${id}/women-league`, 'PATCH', { womenLeague }),
+    setPlayerWomenLeague: (id: number, womenLeague: boolean) =>
+        adminRequest(apiPath`/admin/players/${id}/women-league`, 'PATCH', { womenLeague }),
 
     mergeManualPlayer: (id: number, targetPlayerId: number) =>
-        adminRequest(`/admin/manual-players/${id}/merge`, 'POST', { targetPlayerId }),
+        adminRequest(apiPath`/admin/manual-players/${id}/merge`, 'POST', { targetPlayerId }),
 
     getPentakills: (params: { page?: number; limit?: number; search?: string }) => adminRequest(withQuery('/admin/pentakills', params)),
 
@@ -211,21 +227,21 @@ export const adminApi = {
         adminRequest('/admin/pentakill-videos', 'POST', data),
 
     updatePentakillVideo: (id: number, data: { playerId: number; championId: number; url: string }) =>
-        adminRequest(`/admin/pentakill-videos/${id}`, 'PATCH', data),
+        adminRequest(apiPath`/admin/pentakill-videos/${id}`, 'PATCH', data),
 
-    deletePentakillVideo: (id: number) => adminRequest(`/admin/pentakill-videos/${id}`, 'DELETE'),
+    deletePentakillVideo: (id: number) => adminRequest(apiPath`/admin/pentakill-videos/${id}`, 'DELETE'),
 
     getSeasons: () => adminRequest('/admin/seasons'),
 
     createSeason: (data: { name: string; order: number }) => adminRequest('/admin/seasons', 'POST', data),
 
-    updateSeason: (id: number, data: { name: string; order: number }) => adminRequest(`/admin/seasons/${id}`, 'PATCH', data),
+    updateSeason: (id: number, data: { name: string; order: number }) => adminRequest(apiPath`/admin/seasons/${id}`, 'PATCH', data),
 
     createSplit: (data: { seasonId: number; name?: string | null; order: number }) => adminRequest('/admin/splits', 'POST', data),
 
-    updateSplit: (id: number, data: { name?: string | null; order: number }) => adminRequest(`/admin/splits/${id}`, 'PATCH', data),
+    updateSplit: (id: number, data: { name?: string | null; order: number }) => adminRequest(apiPath`/admin/splits/${id}`, 'PATCH', data),
 
-    setCurrentSplit: (id: number) => adminRequest(`/admin/splits/${id}/current`, 'POST'),
+    setCurrentSplit: (id: number) => adminRequest(apiPath`/admin/splits/${id}/current`, 'POST'),
 
     upsertSplitRegionWindow: (data: { splitId: number; regionCode: string; endAt?: string | null }) =>
         adminRequest('/admin/split-region-windows', 'POST', data),
@@ -236,7 +252,7 @@ export const adminApi = {
         ),
 
     updateProfileRequestStatus: (id: number, status: ProfileRequestStatus) =>
-        adminRequest<ProfileRequest>(`/admin/profile-requests/${id}`, 'PATCH', { status }),
+        adminRequest<ProfileRequest>(apiPath`/admin/profile-requests/${id}`, 'PATCH', { status }),
 }
 
 export const api = {
@@ -249,23 +265,22 @@ export const api = {
 
     // Pro Players
     players: (params: PlayerListFilters) => call(client.players.$get({ query: queryParams(params) })),
-    player: (slug: string) => call(client.players[':slug'].$get({ param: { slug } })),
-    playerOverview: (slug: string) => call(client.players[':slug'].overview.$get({ param: { slug } })),
-    playerPentakills: (slug: string) => call(client.players[':slug'].pentakills.$get({ param: { slug } })),
-    playerRecords: (slug: string) => call(client.players[':slug'].records.$get({ param: { slug } })),
-    playerStats: (slug: string) => call(client.players[':slug'].stats.$get({ param: { slug } })),
+    player: (slug: string) => call(client.players[':slug'].$get({ param: { slug: segment(slug) } })),
+    playerOverview: (slug: string) => call(client.players[':slug'].overview.$get({ param: { slug: segment(slug) } })),
+    playerPentakills: (slug: string) => call(client.players[':slug'].pentakills.$get({ param: { slug: segment(slug) } })),
+    playerRecords: (slug: string) => call(client.players[':slug'].records.$get({ param: { slug: segment(slug) } })),
+    playerStats: (slug: string) => call(client.players[':slug'].stats.$get({ param: { slug: segment(slug) } })),
 
     // Teams & Leagues
     leagues: (params?: any) => request(withQuery('/leagues', params)),
-    league: (slug: string) => request(`/leagues/${slug}`),
+    league: (slug: string) => request(apiPath`/leagues/${slug}`),
     teams: (params?: any) => request(withQuery('/teams', params)),
     countries: (params?: any) => request(withQuery('/countries', params)),
-    team: (slug: string) => request(`/teams/${slug}`),
+    team: (slug: string) => request(apiPath`/teams/${slug}`),
 
     // Live Game
-    liveGame: (region: string, gameName: string, tagLine: string) =>
-        request(`/live/check?gameName=${encodeURIComponent(gameName)}&tagLine=${encodeURIComponent(tagLine)}&region=${region}`),
-    playerLiveGame: (slug: string) => request(`/live/player/${slug}`),
+    liveGame: (region: string, gameName: string, tagLine: string) => request(withQuery('/live/check', { gameName, tagLine, region })),
+    playerLiveGame: (slug: string) => request(apiPath`/live/player/${slug}`),
 
     // Leaderboard & Search
     leaderboard: (params: LeaderboardQuery) => call(client.leaderboard.$get({ query: queryParams(params) })),
@@ -277,15 +292,15 @@ export const api = {
     // Probuilds
     probuilds: (params: ProbuildQuery) => call(client.probuilds.$get({ query: queryParams(params) })),
     pentakillVideos: (params: { player?: string; page?: number; limit?: number }) => request(withQuery('/pentakills/videos', params)),
-    probuildDetail: (matchId: string) => call(client.probuilds[':matchId'].$get({ param: { matchId } })),
+    probuildDetail: (matchId: string) => call(client.probuilds[':matchId'].$get({ param: { matchId: segment(matchId) } })),
     probuildPatches: () => call(client.probuilds.patches.$get()),
 
     // Esports
     esportsSchedule: () => request<EsportsSchedule>('/esports/schedule'),
-    esportsMatch: (matchId: string) => request<EsportsMatch>(`/esports/matches/${matchId}`),
-    esportsTimeline: (gameId: string) => request<EsportsGoldPoint[]>(`/esports/games/${gameId}/timeline`),
+    esportsMatch: (matchId: string) => request<EsportsMatch>(apiPath`/esports/matches/${matchId}`),
+    esportsTimeline: (gameId: string) => request<EsportsGoldPoint[]>(apiPath`/esports/games/${gameId}/timeline`),
     esportsTournaments: () => request<EsportsLeagueTournaments[]>('/esports/tournaments'),
-    esportsStandings: (tournamentId: string) => request<EsportsStandings>(`/esports/tournaments/${tournamentId}/standings`),
+    esportsStandings: (tournamentId: string) => request<EsportsStandings>(apiPath`/esports/tournaments/${tournamentId}/standings`),
 
     getMeta: (path: string) => call(client.meta.$get({ query: { path } })),
 }

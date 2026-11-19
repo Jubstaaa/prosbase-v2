@@ -4,6 +4,7 @@ import type { Redis } from 'ioredis'
 import { db, keepHigherPeak, summoners, summonerNameChangeLogs } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { desc, inArray, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid, isRiotNotFound } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
 import { nextRankState } from './summoner-refresh.utils.ts'
@@ -194,12 +195,11 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
         }
     }
 
-    for (let index = 0; index < batch.length; index += RIOT_PARALLEL) {
-        const chunk = batch.slice(index, index + RIOT_PARALLEL)
-        const results = await Promise.allSettled(chunk.map(processSummoner))
+    for (const group of chunk(batch, RIOT_PARALLEL)) {
+        const results = await Promise.allSettled(group.map(processSummoner))
 
         for (const [resultIndex, result] of results.entries()) {
-            const summonerRow = chunk[resultIndex]!
+            const summonerRow = group[resultIndex]!
 
             if (result.status === 'fulfilled') {
                 rows.push(result.value)
@@ -223,18 +223,16 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
 
     const saved: Row[] = []
 
-    for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
-        const chunk = rows.slice(index, index + UPSERT_CHUNK)
-
+    for (const group of chunk(rows, UPSERT_CHUNK)) {
         try {
-            await upsertSummoners(db, chunk)
-            saved.push(...chunk)
+            await upsertSummoners(db, group)
+            saved.push(...group)
         } catch (chunkError) {
-            console.error(`[SummonerRefresh] Chunk of ${chunk.length} failed, saving row by row:`, (chunkError as Error).message)
+            console.error(`[SummonerRefresh] Chunk of ${group.length} failed, saving row by row:`, (chunkError as Error).message)
 
             // One bad row must not throw away the whole chunk, or the same rows stay
             // at the head of the queue and fail every batch.
-            for (const row of chunk) {
+            for (const row of group) {
                 try {
                     await upsertSummoners(db, [row])
                     saved.push(row)

@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { chunk } from 'es-toolkit'
 import postgres from 'postgres'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 
@@ -68,14 +69,6 @@ ${entries.join('\n')}
 `
 }
 
-function chunkEntries(entries: string[], chunkSize: number) {
-    const chunks: string[][] = []
-    for (let index = 0; index < entries.length; index += chunkSize) {
-        chunks.push(entries.slice(index, index + chunkSize))
-    }
-    return chunks
-}
-
 async function fetchChampionUrls(lastmod: string) {
     const versionsRes = await fetch(DDRAGON_VERSIONS_URL)
     const versions = (await versionsRes.json()) as string[]
@@ -95,9 +88,9 @@ async function fetchChampionUrls(lastmod: string) {
 }
 
 function createChunkedSitemaps(baseName: string, entries: string[], lastmod: string, chunkSize = SITEMAP_CHUNK_SIZE) {
-    return chunkEntries(entries, chunkSize).map((chunk, index) => ({
+    return chunk(entries, chunkSize).map((group, index) => ({
         path: `sitemaps/${baseName}-${index}.xml`,
-        entries: chunk,
+        entries: group,
         lastmod,
     }))
 }

@@ -61,6 +61,9 @@ jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      # Explicit, so the Turbo cache step and turbo agree on the directory.
+      TURBO_CACHE_DIR: .turbo/cache
     outputs:
       sha: ${{ steps.rev.outputs.sha }}
     steps:
@@ -80,6 +83,25 @@ jobs:
 
       - name: Install dependencies
         run: bun install --frozen-lockfile
+
+      # The images must run the Bun these checks ran on. Dependabot bumps the base images on
+      # their own, so this is what makes such a PR bump packageManager too.
+      - name: Images use the checked Bun version
+        run: |
+          set -euo pipefail
+          want=$(jq -r '.packageManager | ltrimstr("bun@")' package.json)
+          stale=$(grep -H '^FROM oven/bun:' apps/*/Dockerfile packages/*/Dockerfile \
+            | grep -Ev "oven/bun:${want//./\\.}(-[a-z]+)?( |$)" || true)
+          [ -z "$stale" ] || { echo "::error::Dockerfiles not on oven/bun:$want"; echo "$stale"; exit 1; }
+
+      # Turbo replays lint and type-check for workspaces whose inputs (and dependencies'
+      # hashes) did not change. Keyed per commit so every run saves, restored from the newest.
+      - name: Turbo cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .turbo/cache
+          key: turbo-${{ runner.os }}-${{ steps.rev.outputs.sha }}
+          restore-keys: turbo-${{ runner.os }}-
 
       - name: Lint
         run: bun run lint
@@ -141,9 +163,20 @@ jobs:
         with:
           workspaces: apps/desktop/src-tauri
 
+      - name: Install cargo-audit
+        uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+        with:
+          tool: cargo-audit
+
       - name: Rust checks
         working-directory: apps/desktop/src-tauri
         run: |
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
           cargo test --locked
+
+      # The Rust side ships to users' machines and bun audit does not see it. Vulnerabilities
+      # fail the job; unmaintained and unsound notices (gtk/zbus via Tauri) are only printed.
+      - name: Rust dependency audit
+        working-directory: apps/desktop/src-tauri
+        run: cargo audit

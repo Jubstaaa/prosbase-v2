@@ -2,6 +2,7 @@ import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
 import { db, rankArchivedRegion, splits, splitRegionWindows, summoners, summonerArchives } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 
 const INSERT_CHUNK = 500
 
@@ -38,11 +39,11 @@ async function processSeasonArchive() {
                 .from(summoners)
                 .where(eq(summoners.region, window.regionCode))
 
-            for (let index = 0; index < regionSummoners.length; index += INSERT_CHUNK) {
+            for (const group of chunk(regionSummoners, INSERT_CHUNK)) {
                 await tx
                     .insert(summonerArchives)
                     .values(
-                        regionSummoners.slice(index, index + INSERT_CHUNK).map((summoner) => ({
+                        group.map((summoner) => ({
                             summonerId: summoner.id,
                             splitId: currentSplit.id,
                             rank: summoner.peakedRank ?? summoner.rank,
