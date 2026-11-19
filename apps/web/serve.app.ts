@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
+import { LRUCache } from 'lru-cache'
 import type { RouteMeta } from '@prosbase/types'
 import { canonicalPath, injectHead, injectShell, metaResponse } from './serve.utils.ts'
 
@@ -19,48 +20,50 @@ export interface AppOptions {
     fetchApi?: (request: Request) => Promise<Response>
 }
 
-interface CachedMeta {
-    meta: RouteMeta
-    fetchedAt: number
+// A redirect or 404 is passed to the page but never cached, so it cannot replace the last
+// good meta for a path. Throwing it out of the fetch is how a load skips the cache.
+class UncachedMeta extends Error {
+    constructor(readonly meta: RouteMeta) {
+        super(`meta status ${meta.status}`)
+    }
 }
 
 export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: AppOptions): Hono {
     const canonicalHost = URL.canParse(siteUrl) ? new URL(siteUrl).host.toLowerCase() : 'prosbase.com'
 
     // Last known-good meta per path. Entries younger than META_FRESH_MS are served
-    // without asking the API again. Older ones are replayed only when /api/meta is
-    // unreachable, so a backend blip never becomes an indexable "Failed to load
-    // data" page.
-    const metaCache = new Map<string, CachedMeta>()
+    // without asking the API again. Older ones are kept until evicted and replayed only
+    // when /api/meta is unreachable, so a backend blip never becomes an indexable
+    // "Failed to load data" page. Concurrent requests for a path share one lookup.
+    const metaCache = new LRUCache<string, RouteMeta>({
+        max: META_CACHE_LIMIT,
+        ttl: META_FRESH_MS,
+        noDeleteOnFetchRejection: true,
+        noDeleteOnStaleGet: true,
+        fetchMethod: async (path, _stale, { signal }) => {
+            const res = await fetchApi(
+                new Request(`${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`, {
+                    signal: AbortSignal.any([signal, AbortSignal.timeout(META_TIMEOUT_MS)]),
+                }),
+            )
+            if (!res.ok) throw new Error(`status ${res.status}`)
+            const meta = (await res.json()) as RouteMeta
+            if (meta.status && meta.status !== 200) throw new UncachedMeta(meta)
+            return meta
+        },
+    })
 
     function render(m: RouteMeta): string {
         return injectShell(injectHead(indexHtml, m), m)
     }
 
-    function rememberMeta(path: string, meta: RouteMeta): void {
-        if (meta.status && meta.status !== 200) return
-        metaCache.delete(path)
-        if (metaCache.size >= META_CACHE_LIMIT) {
-            const oldest = metaCache.keys().next().value
-            if (oldest !== undefined) metaCache.delete(oldest)
-        }
-        metaCache.set(path, { meta, fetchedAt: Date.now() })
-    }
-
-    async function fetchMeta(path: string): Promise<RouteMeta | null> {
+    async function lookupMeta(path: string): Promise<RouteMeta | undefined> {
         try {
-            const res = await fetchApi(
-                new Request(`${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`, {
-                    signal: AbortSignal.timeout(META_TIMEOUT_MS),
-                }),
-            )
-            if (!res.ok) throw new Error(`status ${res.status}`)
-            const meta = (await res.json()) as RouteMeta
-            rememberMeta(path, meta)
-            return meta
+            return await metaCache.fetch(path)
         } catch (error) {
+            if (error instanceof UncachedMeta) return error.meta
             console.error(`[web] meta lookup failed for ${path}:`, error)
-            return null
+            return metaCache.get(path, { allowStale: true })
         }
     }
 
@@ -168,9 +171,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
 
     app.get('*', async (c) => {
         const path = c.req.path
-        const cached = metaCache.get(path)
-        const isFresh = cached !== undefined && Date.now() - cached.fetchedAt < META_FRESH_MS
-        const meta = isFresh ? cached.meta : ((await fetchMeta(path)) ?? cached?.meta)
+        const meta = await lookupMeta(path)
         const { status, headers, redirect } = metaResponse(meta)
 
         if (redirect) return c.redirect(redirect, 301)
