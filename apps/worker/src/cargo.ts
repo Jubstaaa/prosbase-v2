@@ -5,6 +5,9 @@ const REQUEST_TIMEOUT_MS = 60_000
 const MAX_ATTEMPTS = 5
 const PAGE_LIMIT = 5000
 
+// Cargo answers with one object per row, keyed by the requested field aliases.
+export type CargoRow = Record<string, unknown>
+
 export interface CargoQuery {
     tables: string
     fields: string
@@ -46,7 +49,7 @@ function logResponse(label: string, path: string, res: Response, body: string) {
 
 // Throws once the attempts run out. An empty array only ever means Cargo answered with
 // no rows, so callers can tell "nothing there" from "could not ask".
-export async function cargoExport(query: CargoQuery, limit: number, offset: number): Promise<any[]> {
+export async function cargoExport(query: CargoQuery, limit: number, offset: number): Promise<CargoRow[]> {
     const params = new URLSearchParams({
         tables: query.tables,
         fields: query.fields,
@@ -100,7 +103,7 @@ export async function cargoExport(query: CargoQuery, limit: number, offset: numb
 }
 
 export async function cargoExportAll(query: CargoQuery): Promise<any[]> {
-    const results: any[] = []
+    const results: CargoRow[] = []
 
     console.log(`[Cargo] Fetching ${query.tables}...`)
 

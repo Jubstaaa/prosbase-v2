@@ -88,7 +88,7 @@ export function LeagueDetailPage() {
                                 </div>
                             </div>
                             <div className="flex flex-col">
-                                {topPlayers.map((row: any, index: number) => (
+                                {topPlayers.map((row, index) => (
                                     <div
                                         key={row.player?.id ?? `${row.player?.slug}-${index}`}
                                         className={[
@@ -122,7 +122,7 @@ export function LeagueDetailPage() {
                                 ))}
                             </div>
                             <div className="lg:hidden divide-y divide-white/5">
-                                {topPlayers.map((row: any, index: number) => (
+                                {topPlayers.map((row, index) => (
                                     <div
                                         key={`mobile-${row.player?.id ?? `${row.player?.slug}-${index}`}`}
                                         className="p-4 flex flex-col gap-3"
@@ -161,7 +161,7 @@ export function LeagueDetailPage() {
 
             <h1 className="text-pb-white text-xl sm:text-[32px] font-bold">Teams</h1>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
-                {league.teams?.map((team: any) => (
+                {league.teams?.map((team) => (
                     <Link
                         key={team.id}
                         to={`/teams/${team.slug}`}

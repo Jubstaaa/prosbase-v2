@@ -41,7 +41,20 @@ export function LiveGamePage() {
     )
 }
 
-function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: any) => Promise<void> }) {
+// A type alias, not an interface, so it can go straight into setSearchParams.
+type LiveGameSearch = {
+    game_name: string
+    tag_line: string
+    region: string
+}
+
+function LiveGameForm({
+    regions,
+    onSearch,
+}: {
+    regions: (typeof SUMMONER_REGIONS)[number][]
+    onSearch: (data: LiveGameSearch) => Promise<void>
+}) {
     const [region, setRegion] = useState<string | null>(null)
     const [submitError, setSubmitError] = useState('')
     const [isSubmitting, setIsSubmitting] = useState(false)
@@ -49,7 +62,12 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
     const onSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
         e.preventDefault()
         setSubmitError('')
-        const data = Object.fromEntries(new FormData(e.currentTarget))
+        const form = new FormData(e.currentTarget)
+        const field = (name: keyof LiveGameSearch) => {
+            const value = form.get(name)
+            return typeof value === 'string' ? value : ''
+        }
+        const data: LiveGameSearch = { game_name: field('game_name'), tag_line: field('tag_line'), region: field('region') }
         if (data.game_name && data.tag_line && data.region) {
             setIsSubmitting(true)
             try {

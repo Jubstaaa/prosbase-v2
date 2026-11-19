@@ -11,7 +11,7 @@ import type {
     StreamQuery,
 } from '@prosbase/types'
 import { hc } from 'hono/client'
-import type { ClientResponse, parseResponse } from 'hono/client'
+import type { ClientResponse, InferRequestType, InferResponseType, parseResponse } from 'hono/client'
 
 const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
@@ -38,7 +38,7 @@ function queryParams<T extends object>(params?: T) {
     return compactQuery(params) as { [K in keyof T]?: string }
 }
 
-export function toQueryString(params?: Record<string, any>) {
+export function toQueryString(params?: object) {
     return new URLSearchParams(compactQuery(params)).toString()
 }
 
@@ -87,11 +87,13 @@ function apiPath(parts: TemplateStringsArray, ...values: (string | number)[]): s
     return parts.reduce((path, part, index) => path + part + (index < values.length ? segment(values[index]) : ''), '')
 }
 
-export async function request<T = any>(path: string, init?: RequestInit): Promise<T> {
+export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     return parseBody<T>(await fetch(`${API_URL}${path}`, init))
 }
 
 const client = hc<AppType>(API_URL)
+// The admin session lives in a cookie, which a cross-origin fetch only sends when asked to.
+const adminClient = hc<AppType>(API_URL, { init: { credentials: 'include' } }).admin
 
 // The body of the call's success responses, as the API route declares it.
 type SuccessBody<R extends ClientResponse<unknown>> = Awaited<ReturnType<typeof parseResponse<R>>>
@@ -100,20 +102,17 @@ async function call<R extends ClientResponse<unknown>>(response: Promise<R>): Pr
     return parseBody<SuccessBody<R>>(await response)
 }
 
-function adminRequest<T = any>(path: string, method = 'GET', data?: unknown): Promise<T> {
-    return request<T>(path, {
-        method,
-        credentials: 'include',
-        ...(data !== undefined && {
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
-        }),
-    })
+// pages/dashboard/players.tsx is being split elsewhere and still reads these responses in shapes
+// they do not have (`pagination` on /teams, which sends `meta`). Other callers annotate with the
+// exported response types; drop this once that page reads the typed responses.
+function untypedForPlayersPage<T>(response: Promise<T>): Promise<any> {
+    return response
 }
 
-function withQuery(path: string, params?: Record<string, any>) {
-    const query = toQueryString(params)
-    return query ? `${path}?${query}` : path
+interface ListParams {
+    page?: number
+    limit?: number
+    search?: string
 }
 
 interface AdminSummonersParams {
@@ -124,12 +123,6 @@ interface AdminSummonersParams {
     region?: string
 }
 
-interface FetchSummonerData {
-    gameName: string
-    tagLine: string
-    region: string
-}
-
 interface ManualPlayersParams {
     page?: number
     limit?: number
@@ -137,6 +130,8 @@ interface ManualPlayersParams {
     source?: 'manual' | 'fandom' | 'all'
     accounts?: 'with' | 'without'
 }
+
+type ManualPlayerInput = InferRequestType<(typeof adminClient)['manual-players']['$post']>['json']
 
 export type ProfileRequestStatus = 'pending' | 'done' | 'rejected'
 
@@ -167,9 +162,9 @@ export interface AdminSession {
 }
 
 export const adminApi = {
-    login: (password: string, code?: string) => adminRequest('/admin/login', 'POST', code ? { password, code } : { password }),
+    login: (password: string, code?: string) => call(adminClient.login.$post({ json: code ? { password, code } : { password } })),
 
-    logout: () => adminRequest('/admin/logout', 'POST'),
+    logout: () => call(adminClient.logout.$post()),
 
     me: (): Promise<AdminSession> =>
         request<AdminSession>(`/admin/me?_=${Date.now()}`, {
@@ -180,88 +175,94 @@ export const adminApi = {
             throw error
         }),
 
-    fetchSummoner: (data: FetchSummonerData) => adminRequest('/admin/summoners/fetch', 'POST', data),
+    fetchSummoner: (data: InferRequestType<typeof adminClient.summoners.fetch.$post>['json']) =>
+        call(adminClient.summoners.fetch.$post({ json: data })),
 
-    createSummoner: (data: any) => adminRequest('/admin/summoners', 'POST', data),
+    createSummoner: (data: InferRequestType<typeof adminClient.summoners.$post>['json']) =>
+        call(adminClient.summoners.$post({ json: data })),
 
     getSummoners: (params: AdminSummonersParams) =>
-        adminRequest(withQuery('/admin/summoners', { ...params, search: params.search?.trim() })),
+        call(adminClient.summoners.$get({ query: queryParams({ ...params, search: params.search?.trim() }) })),
 
     exportSummonersUrl: (params: Omit<AdminSummonersParams, 'page' | 'limit'>) =>
         `${API_URL}/admin/export/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`,
 
     assignPlayer: (summonerId: string, playerId: number | null) =>
-        adminRequest(apiPath`/admin/summoners/${summonerId}`, 'PATCH', { playerId }),
+        call(adminClient.summoners[':id'].$patch({ param: { id: segment(summonerId) }, json: { playerId } })),
 
-    deleteSummoner: (summonerId: string) => adminRequest(apiPath`/admin/summoners/${summonerId}`, 'DELETE'),
+    deleteSummoner: (summonerId: string) => call(adminClient.summoners[':id'].$delete({ param: { id: segment(summonerId) } })),
 
-    searchPlayers: (search: string) => adminRequest(withQuery('/admin/players', { search, limit: 20 })),
+    searchPlayers: (search: string) => call(adminClient.players.$get({ query: queryParams({ search, limit: 20 }) })),
 
     searchPlayersBySource: (search: string, source: 'manual' | 'fandom') =>
-        adminRequest(withQuery('/admin/players', { search, limit: 20, source })),
+        call(adminClient.players.$get({ query: queryParams({ search, limit: 20, source }) })),
 
-    getManualPlayers: (params: ManualPlayersParams) => adminRequest(withQuery('/admin/manual-players', params)),
+    getManualPlayers: (params: ManualPlayersParams) =>
+        untypedForPlayersPage(call(adminClient['manual-players'].$get({ query: queryParams(params) }))),
 
     exportPlayersUrl: (params: Omit<ManualPlayersParams, 'page' | 'limit'>) => `${API_URL}/admin/export/players?${toQueryString(params)}`,
 
+    // Multipart: the typed client only builds a form body for routes that validate one.
     uploadPlayerImage: (file: File) => {
         const formData = new FormData()
         formData.append('file', file)
 
-        return request('/admin/player-images', {
+        return request<InferResponseType<(typeof adminClient)['player-images']['$post'], 201>>('/admin/player-images', {
             method: 'POST',
             credentials: 'include',
             body: formData,
         })
     },
 
-    createManualPlayer: (data: any) => adminRequest('/admin/manual-players', 'POST', data),
+    createManualPlayer: (data: ManualPlayerInput) => call(adminClient['manual-players'].$post({ json: data })),
 
-    updateManualPlayer: (id: number, data: any) => adminRequest(apiPath`/admin/manual-players/${id}`, 'PATCH', data),
+    updateManualPlayer: (id: number, data: ManualPlayerInput) =>
+        call(adminClient['manual-players'][':id'].$patch({ param: { id: segment(id) }, json: data })),
 
-    deleteManualPlayer: (id: number) => adminRequest(apiPath`/admin/manual-players/${id}`, 'DELETE'),
+    deleteManualPlayer: (id: number) => call(adminClient['manual-players'][':id'].$delete({ param: { id: segment(id) } })),
 
     setPlayerWomenLeague: (id: number, womenLeague: boolean) =>
-        adminRequest(apiPath`/admin/players/${id}/women-league`, 'PATCH', { womenLeague }),
+        call(adminClient.players[':id']['women-league'].$patch({ param: { id: segment(id) }, json: { womenLeague } })),
 
     mergeManualPlayer: (id: number, targetPlayerId: number) =>
-        adminRequest(apiPath`/admin/manual-players/${id}/merge`, 'POST', { targetPlayerId }),
+        call(adminClient['manual-players'][':id'].merge.$post({ param: { id: segment(id) }, json: { targetPlayerId } })),
 
-    getPentakills: (params: { page?: number; limit?: number; search?: string }) => adminRequest(withQuery('/admin/pentakills', params)),
+    getPentakills: (params: { page?: number; limit?: number; search?: string }) =>
+        call(adminClient.pentakills.$get({ query: queryParams(params) })),
 
     getPentakillVideos: (params: { page?: number; limit?: number; search?: string }) =>
-        adminRequest(withQuery('/admin/pentakill-videos', params)),
+        call(adminClient['pentakill-videos'].$get({ query: queryParams(params) })),
 
     createPentakillVideo: (data: { playerId: number; championId: number; url: string }) =>
-        adminRequest('/admin/pentakill-videos', 'POST', data),
+        call(adminClient['pentakill-videos'].$post({ json: data })),
 
     updatePentakillVideo: (id: number, data: { playerId: number; championId: number; url: string }) =>
-        adminRequest(apiPath`/admin/pentakill-videos/${id}`, 'PATCH', data),
+        call(adminClient['pentakill-videos'][':id'].$patch({ param: { id: segment(id) }, json: data })),
 
-    deletePentakillVideo: (id: number) => adminRequest(apiPath`/admin/pentakill-videos/${id}`, 'DELETE'),
+    deletePentakillVideo: (id: number) => call(adminClient['pentakill-videos'][':id'].$delete({ param: { id: segment(id) } })),
 
-    getSeasons: () => adminRequest('/admin/seasons'),
+    getSeasons: () => call(adminClient.seasons.$get()),
 
-    createSeason: (data: { name: string; order: number }) => adminRequest('/admin/seasons', 'POST', data),
+    createSeason: (data: { name: string; order: number }) => call(adminClient.seasons.$post({ json: data })),
 
-    updateSeason: (id: number, data: { name: string; order: number }) => adminRequest(apiPath`/admin/seasons/${id}`, 'PATCH', data),
+    updateSeason: (id: number, data: { name: string; order: number }) =>
+        call(adminClient.seasons[':id'].$patch({ param: { id: segment(id) }, json: data })),
 
-    createSplit: (data: { seasonId: number; name?: string | null; order: number }) => adminRequest('/admin/splits', 'POST', data),
+    createSplit: (data: { seasonId: number; name?: string | null; order: number }) => call(adminClient.splits.$post({ json: data })),
 
-    updateSplit: (id: number, data: { name?: string | null; order: number }) => adminRequest(apiPath`/admin/splits/${id}`, 'PATCH', data),
+    updateSplit: (id: number, data: { name?: string | null; order: number }) =>
+        call(adminClient.splits[':id'].$patch({ param: { id: segment(id) }, json: data })),
 
-    setCurrentSplit: (id: number) => adminRequest(apiPath`/admin/splits/${id}/current`, 'POST'),
+    setCurrentSplit: (id: number) => call(adminClient.splits[':id'].current.$post({ param: { id: segment(id) } })),
 
     upsertSplitRegionWindow: (data: { splitId: number; regionCode: string; endAt?: string | null }) =>
-        adminRequest('/admin/split-region-windows', 'POST', data),
+        call(adminClient['split-region-windows'].$post({ json: data })),
 
     getProfileRequests: (params: { page?: number; limit?: number; status?: ProfileRequestStatus }) =>
-        adminRequest<{ data: ProfileRequest[]; pagination: { total: number; totalPages: number } }>(
-            withQuery('/admin/profile-requests', params),
-        ),
+        call(adminClient['profile-requests'].$get({ query: queryParams(params) })),
 
     updateProfileRequestStatus: (id: number, status: ProfileRequestStatus) =>
-        adminRequest<ProfileRequest>(apiPath`/admin/profile-requests/${id}`, 'PATCH', { status }),
+        call(adminClient['profile-requests'][':id'].$patch({ param: { id: segment(id) }, json: { status } })),
 }
 
 export const api = {
@@ -281,26 +282,28 @@ export const api = {
     playerStats: (slug: string) => call(client.players[':slug'].stats.$get({ param: { slug: segment(slug) } })),
 
     // Teams & Leagues
-    leagues: (params?: any) => request(withQuery('/leagues', params)),
-    league: (slug: string) => request(apiPath`/leagues/${slug}`),
-    teams: (params?: any) => request(withQuery('/teams', params)),
-    countries: (params?: any) => request(withQuery('/countries', params)),
-    team: (slug: string) => request(apiPath`/teams/${slug}`),
+    leagues: (params: ListParams = {}) => call(client.leagues.$get({ query: queryParams(params) })),
+    league: (slug: string) => call(client.leagues[':slug'].$get({ param: { slug: segment(slug) } })),
+    teams: (params: ListParams & { league?: string } = {}) =>
+        untypedForPlayersPage(call(client.teams.$get({ query: queryParams(params) }))),
+    countries: (params: ListParams = {}) => untypedForPlayersPage(call(client.countries.$get({ query: queryParams(params) }))),
+    team: (slug: string) => call(client.teams[':slug'].$get({ param: { slug: segment(slug) } })),
 
     // Live Game
-    liveGame: (region: string, gameName: string, tagLine: string) => request(withQuery('/live/check', { gameName, tagLine, region })),
-    playerLiveGame: (slug: string) => request(apiPath`/live/player/${slug}`),
+    liveGame: (region: string, gameName: string, tagLine: string) => call(client.live.check.$get({ query: { gameName, tagLine, region } })),
+    playerLiveGame: (slug: string) => call(client.live.player[':slug'].$get({ param: { slug: segment(slug) } })),
 
     // Leaderboard & Search
     leaderboard: (params: LeaderboardQuery) => call(client.leaderboard.$get({ query: queryParams(params) })),
-    ghosts: (params: any) => request(`/ghosts?${new URLSearchParams(params)}`),
+    ghosts: (params: ListParams & { region?: string }) => call(client.ghosts.$get({ query: queryParams(params) })),
     streams: (params?: StreamQuery) => call(client.streams.$get({ query: queryParams(params) })),
     search: (query: string) => call(client.search.$get({ query: { q: query } })),
     popularChampions: (limit: number) => call(client['champion-stats'].popular.$get({ query: queryParams({ limit }) })),
 
     // Probuilds
     probuilds: (params: ProbuildQuery) => call(client.probuilds.$get({ query: queryParams(params) })),
-    pentakillVideos: (params: { player?: string; page?: number; limit?: number }) => request(withQuery('/pentakills/videos', params)),
+    pentakillVideos: (params: { player?: string; page?: number; limit?: number }) =>
+        call(client.pentakills.videos.$get({ query: queryParams(params) })),
     probuildDetail: (matchId: string) => call(client.probuilds[':matchId'].$get({ param: { matchId: segment(matchId) } })),
     probuildPatches: () => call(client.probuilds.patches.$get()),
 
@@ -313,3 +316,9 @@ export const api = {
 
     getMeta: (path: string) => call(client.meta.$get({ query: { path } })),
 }
+
+// What a call resolves to, for components that keep a response in state or pass it down.
+export type ApiResult<K extends keyof typeof api> = Awaited<ReturnType<(typeof api)[K]>>
+export type AdminApiResult<K extends keyof typeof adminApi> = Awaited<ReturnType<(typeof adminApi)[K]>>
+export type TeamListPage = InferResponseType<typeof client.teams.$get, 200>
+export type CountryList = InferResponseType<typeof client.countries.$get, 200>

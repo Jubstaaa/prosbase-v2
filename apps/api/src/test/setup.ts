@@ -112,7 +112,7 @@ export const database = {
 
 function queryChain(first: PropertyKey) {
     const recorded: RecordedQuery = { path: [first], calls: [] }
-    const chain: any = new Proxy(() => chain, {
+    const chain: () => unknown = new Proxy(() => chain, {
         get: (_target, prop) => {
             // A query nested in another one's condition (inArray(col, db.select()...)) renders
             // as a placeholder instead of recursing through the chain forever.

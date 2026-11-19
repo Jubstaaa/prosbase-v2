@@ -65,7 +65,7 @@ export function DashboardSeasonsPage() {
     const seasonStats = useMemo(
         () => ({
             seasons: seasons.length,
-            splits: seasons.reduce((sum: number, season: any) => sum + (season.splits?.length ?? 0), 0),
+            splits: seasons.reduce((sum, season) => sum + (season.splits?.length ?? 0), 0),
         }),
         [seasons],
     )
@@ -116,7 +116,7 @@ export function DashboardSeasonsPage() {
                     <div className="py-12 text-center text-white/50">Loading...</div>
                 ) : (
                     <div className="space-y-4">
-                        {seasons.map((season: any) => {
+                        {seasons.map((season) => {
                             const isOpen = openSeasonIds.includes(season.id)
 
                             return (
@@ -191,7 +191,7 @@ export function DashboardSeasonsPage() {
                                             </div>
 
                                             <div className="space-y-3">
-                                                {season.splits?.map((split: any) => {
+                                                {season.splits?.map((split) => {
                                                     const splitOpen = openSplitIds.includes(split.id)
 
                                                     return (
@@ -238,7 +238,7 @@ export function DashboardSeasonsPage() {
                                                                 <div className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">
                                                                     {SUMMONER_REGIONS.map(({ code: region }) => {
                                                                         const existing = split.regionWindows?.find(
-                                                                            (window: any) => window.regionCode === region,
+                                                                            (window) => window.regionCode === region,
                                                                         )
 
                                                                         return (

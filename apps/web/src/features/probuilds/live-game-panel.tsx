@@ -4,12 +4,14 @@ import { fetchChampions, fetchRunes } from '@/lib/ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/utils.ts'
+import type { ApiResult } from '@/lib/api.ts'
 
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 
 interface LiveGamePanelProps {
     queryKey: readonly unknown[]
-    queryFn: () => Promise<any>
+    // /live/check and /live/player/:slug answer with the same game, or null when there is none.
+    queryFn: () => Promise<ApiResult<'playerLiveGame'>>
     regionLabel?: string
     emptyMessage?: string
 }
@@ -55,13 +57,13 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
     const teams = useMemo<ScoreboardTeam[]>(() => {
         if (!match?.participants) return []
 
-        const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
+        const getChampById = (key: number) => Object.values(champions ?? {}).find((c) => Number(c.key) === key)
 
-        const mapParticipants = (participants: any[]) =>
-            participants.map((p: any) => {
+        const mapParticipants = (participants: typeof match.participants) =>
+            participants.map((p) => {
                 const champ = getChampById(p.championId)
-                const gameName = p.riotIdGameName || p.gameName || p.summoner?.gameName || p.riotId || ''
-                const tagLine = p.riotIdTagline || p.tagLine || p.summoner?.tagLine || null
+                const gameName = p.summoner?.gameName || p.riotId || ''
+                const tagLine = p.summoner?.tagLine || null
                 const normalizedName = gameName.toLowerCase()
                 const isGhost =
                     !p.player &&
@@ -71,17 +73,17 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
 
                 return {
                     championId: p.championId,
-                    spell1Id: p.spell1Id ?? p.summoner1Id,
-                    spell2Id: p.spell2Id ?? p.summoner2Id,
-                    mainRuneId: p.perks?.perkIds?.[0] ?? p.runes?.perks?.[0],
-                    subStyleId: p.perks?.perkSubStyle ?? p.runes?.subStyle,
+                    spell1Id: p.spell1Id,
+                    spell2Id: p.spell2Id,
+                    mainRuneId: p.perks?.perkIds?.[0],
+                    subStyleId: p.perks?.perkSubStyle,
                     gameName,
                     tagLine,
                     role: p.player?.role,
                     isGhost,
                     pro: p.player
                         ? {
-                              name: p.player.rosterName ?? p.player.name ?? gameName,
+                              name: p.player.rosterName ?? gameName,
                               slug: p.player.slug,
                               role: p.player.role,
                               photo: p.player.photo,
@@ -99,18 +101,18 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
                 }
             })
 
-        const blueTeam = match.participants.filter((p: any) => p.teamId === 200)
-        const redTeam = match.participants.filter((p: any) => p.teamId === 100)
+        const blueTeam = match.participants.filter((p) => p.teamId === 200)
+        const redTeam = match.participants.filter((p) => p.teamId === 100)
 
         return [
             {
                 teamId: 200,
-                bans: match.bannedChampions?.filter((b: any) => b.teamId === 200),
+                bans: match.bannedChampions?.filter((b) => b.teamId === 200),
                 players: mapParticipants(blueTeam.length ? blueTeam : match.participants.slice(0, 5)),
             },
             {
                 teamId: 100,
-                bans: match.bannedChampions?.filter((b: any) => b.teamId === 100),
+                bans: match.bannedChampions?.filter((b) => b.teamId === 100),
                 players: mapParticipants(redTeam.length ? redTeam : match.participants.slice(5, 10)),
             },
         ]

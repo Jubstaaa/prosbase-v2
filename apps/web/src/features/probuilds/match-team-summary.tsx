@@ -1,4 +1,4 @@
-import { getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon, type DdragonChampion } from '@/lib/ddragon.ts'
 import { cn, formatNumber, formatDuration } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 
@@ -6,7 +6,7 @@ import type { ScoreboardTeam } from './match-scoreboard.types.ts'
 
 interface MatchSummaryProps {
     teams: ScoreboardTeam[]
-    champions: Record<string, any>
+    champions: Record<string, DdragonChampion>
 }
 
 const OBJECTIVES: { key: keyof NonNullable<ScoreboardTeam['objectives']>; icon: string }[] = [
@@ -53,11 +53,11 @@ function TeamSide({
     hasStats,
 }: {
     team: ScoreboardTeam
-    champions: Record<string, any>
+    champions: Record<string, DdragonChampion>
     isBlue: boolean
     hasStats: boolean
 }) {
-    const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
+    const getChampById = (key: number) => Object.values(champions ?? {}).find((c) => Number(c.key) === key)
 
     const totalKills = team.players.reduce((sum, p) => sum + (p.kda?.kills ?? 0), 0)
     const totalDeaths = team.players.reduce((sum, p) => sum + (p.kda?.deaths ?? 0), 0)

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import type { DdragonChampion, DdragonRuneTree } from '@/lib/ddragon.ts'
 
 export interface ScoreboardPlayer {
     championId: number
@@ -9,11 +10,11 @@ export interface ScoreboardPlayer {
     gameName: string
     tagLine?: string | null
     champLevel?: number
-    role?: string
+    role?: string | null
     pro?: {
         name: string
         slug: string
-        role: string
+        role: string | null
         photo?: string | null
     }
     rank?: {
@@ -59,7 +60,7 @@ export interface ScoreboardTeam {
 export interface MatchScoreboardProps {
     teams: ScoreboardTeam[]
     mode: 'live' | 'completed'
-    champions: Record<string, any>
-    runes: any[]
+    champions: Record<string, DdragonChampion>
+    runes: DdragonRuneTree[]
     header?: ReactNode
 }

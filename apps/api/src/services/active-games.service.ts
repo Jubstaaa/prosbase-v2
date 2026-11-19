@@ -126,7 +126,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         scannedPuuids.add(p.puuid)
                     }
 
-                    const gamePuuids = game.participants.map((p: any) => p.puuid)
+                    const gamePuuids = game.participants.map((p) => p.puuid)
 
                     const allGameSummoners = await db
                         .select({
@@ -165,8 +165,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         role: s.playerRole,
                         photo: s.playerPhoto,
                         nationalities: natMap.get(s.playerId!) ?? [],
-                        championId: game.participants.find((p: any) => p.puuid === s.id)?.championId ?? 0,
-                        teamId: game.participants.find((p: any) => p.puuid === s.id)?.teamId ?? 0,
+                        championId: game.participants.find((p) => p.puuid === s.id)?.championId ?? 0,
+                        teamId: game.participants.find((p) => p.puuid === s.id)?.teamId ?? 0,
                         gameName: s.gameName,
                         tagLine: s.tagLine,
                         rank: s.rank,

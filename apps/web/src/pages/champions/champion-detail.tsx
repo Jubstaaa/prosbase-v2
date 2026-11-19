@@ -34,7 +34,7 @@ export function ChampionDetailPage() {
     const skills = detail
         ? [
               { key: 'P', icon: passiveIcon(detail.passive.image.full) },
-              ...detail.spells.map((spell: any, index: number) => ({
+              ...detail.spells.map((spell, index) => ({
                   key: ['Q', 'W', 'E', 'R'][index] ?? '',
                   icon: spellIcon(spell.image.full),
               })),

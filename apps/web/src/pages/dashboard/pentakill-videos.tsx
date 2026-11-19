@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tansta
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
@@ -21,17 +21,7 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
-interface PentakillVideoRow {
-    id: number
-    url: string
-    championId: number
-    createdAt: string
-    updatedAt: string | null
-    playerId: number
-    playerSlug: string
-    playerRosterName: string
-    playerPhoto: string | null
-}
+type PentakillVideoRow = AdminApiResult<'getPentakillVideos'>['data'][number]
 
 const emptyForm = {
     id: null as number | null,
@@ -184,7 +174,7 @@ export function DashboardPentakillVideosPage() {
                                                     <img
                                                         referrerPolicy="no-referrer"
                                                         src={getPlayerImage(row.playerPhoto)}
-                                                        alt={row.playerRosterName}
+                                                        alt={row.playerRosterName ?? undefined}
                                                         className="h-9 w-9 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
                                                     />
                                                     <div className="min-w-0">
@@ -232,7 +222,7 @@ export function DashboardPentakillVideosPage() {
                                                         setForm({
                                                             id: row.id,
                                                             playerId: row.playerId,
-                                                            playerLabel: row.playerRosterName,
+                                                            playerLabel: row.playerRosterName ?? '',
                                                             championId: String(row.championId),
                                                             url: row.url,
                                                         })
@@ -321,9 +311,9 @@ export function DashboardPentakillVideosPage() {
                                 if (search.trim().length < 2) return { data: [] }
                                 const players = await adminApi.searchPlayers(search.trim())
                                 return {
-                                    data: players.map((player: any) => ({
+                                    data: players.map((player) => ({
                                         value: String(player.id),
-                                        label: player.rosterName,
+                                        label: player.rosterName ?? '',
                                         subtitle: player.slug,
                                         imageUrl: getPlayerImage(player.photo),
                                     })),

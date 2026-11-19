@@ -1,4 +1,4 @@
-import { db, summoners, players } from '@prosbase/db'
+import { db, summoners, players, playerNationalities } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
 import { getActiveGame, getAccountByRiotId, isRiotNotFound } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
@@ -38,12 +38,24 @@ async function loadLiveGame(puuid: string, region: string) {
         .where(inArray(summoners.id, puuids))
     const summonerMap = new Map(knownSummoners.map((row) => [row.summoner.id, row]))
 
+    const playerIds = knownSummoners.flatMap((row) => (row.player ? [row.player.id] : []))
+    const nationalityRows =
+        playerIds.length > 0
+            ? await db
+                  .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
+                  .from(playerNationalities)
+                  .where(inArray(playerNationalities.playerId, playerIds))
+            : []
+    const nationalitiesByPlayer = Map.groupBy(nationalityRows, (row) => row.playerId)
+
     const participants = activeGame.participants.map((p) => {
         const known = summonerMap.get(p.puuid)
         return {
             ...p,
             summoner: known?.summoner ?? null,
-            player: known?.player ?? null,
+            player: known?.player
+                ? { ...known.player, nationalities: (nationalitiesByPlayer.get(known.player.id) ?? []).map(({ code }) => ({ code })) }
+                : null,
         }
     })
 

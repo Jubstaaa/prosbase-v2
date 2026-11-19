@@ -1,24 +1,18 @@
 import { StaticAuthProvider } from '@twurple/auth'
 import { ChatClient } from '@twurple/chat'
+import type { OverlayPoll, OverlayPollOption } from '@prosbase/types'
 
-export interface PollOption {
-    index: number
-    label: string
-    players: string[]
+// The poll the bot runs is the one posted to /api/overlay/state; the bot always knows the
+// game behind an option and the poll length, which the overlay type leaves optional.
+export interface PollOption extends OverlayPollOption {
     playerSlugs: string[]
     region: string
     gameName: string
     tagLine: string
-    votes: number
 }
 
-export interface PollState {
-    status: 'idle' | 'active' | 'ended'
+export interface PollState extends OverlayPoll {
     options: PollOption[]
-    winner?: number
-    timeLeft?: number
-    totalVotes: number
-    startedAt?: number
     duration: number
 }
 

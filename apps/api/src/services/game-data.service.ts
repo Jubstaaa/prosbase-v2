@@ -12,9 +12,19 @@ import {
     splits,
 } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
-import { eq, and, asc, desc, inArray, sql, count, isNull } from 'drizzle-orm'
+import { eq, and, asc, desc, inArray, sql, count, isNull, type SQL } from 'drizzle-orm'
 import { leagueFilter, teamFilter } from '../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
+
+interface ListFilters {
+    search?: string
+    limit?: number
+    offset?: number
+}
+
+interface TeamListFilters extends ListFilters {
+    league?: string
+}
 
 export async function getRanks() {
     return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
@@ -40,11 +50,11 @@ export async function getCountries() {
     }))
 }
 
-export async function getLeagues(filters: any) {
+export async function getLeagues(filters: ListFilters) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
-    const conditions: any[] = [eq(leagues.isOfficial, true)]
+    const conditions: SQL[] = [eq(leagues.isOfficial, true)]
     if (filters.search) {
         conditions.push(leagueFilter(filters.search))
     }
@@ -70,7 +80,7 @@ export async function getLeagues(filters: any) {
                   .where(and(inArray(teamLeagues.leagueId, leagueIds), eq(teams.isDisbanded, false), eq(teams.isRenamed, false)))
             : []
 
-    const teamMap = new Map<number, any[]>()
+    const teamMap = new Map<number, Pick<typeof teams.$inferSelect, 'id' | 'name' | 'logo' | 'slug'>[]>()
     for (const t of teamData) {
         const arr = teamMap.get(t.leagueId) ?? []
         arr.push({ id: t.teamId, name: t.teamName, logo: t.teamLogo, slug: t.teamSlug })
@@ -87,7 +97,7 @@ export async function getLeagues(filters: any) {
     return { data, total: Number(counted?.total ?? 0) }
 }
 
-export async function getTeams(filters: any) {
+export async function getTeams(filters: TeamListFilters) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
 
@@ -135,7 +145,7 @@ export async function getTeams(filters: any) {
                   .where(inArray(teamLeagues.teamId, teamIds))
             : []
 
-    const leagueMap = new Map<number, any[]>()
+    const leagueMap = new Map<number, Pick<typeof leagues.$inferSelect, 'name' | 'slug'>[]>()
     for (const l of leagueData) {
         const arr = leagueMap.get(l.teamId) ?? []
         arr.push({ name: l.leagueName, slug: l.leagueSlug })
@@ -152,7 +162,7 @@ export async function getTeams(filters: any) {
     return { data, total: Number(counted?.total ?? 0) }
 }
 
-export async function getCountriesPaginated(filters: any) {
+export async function getCountriesPaginated(filters: ListFilters) {
     const limit = Number(filters.limit) || 50
     const offset = Number(filters.offset) || 0
     const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null

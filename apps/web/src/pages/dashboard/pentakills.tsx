@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime, getPlayerImage } from '@/lib/utils.ts'
@@ -12,20 +12,7 @@ import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputC
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
-interface PentakillRow {
-    summonerId: string
-    summonerGameName: string
-    summonerTagLine: string
-    playerRosterName: string | null
-    playerPhoto: string | null
-    playerSlug: string | null
-    championId: number
-    pentaKills: number
-    kills: number
-    deaths: number
-    assists: number
-    createdAt: string
-}
+type PentakillRow = AdminApiResult<'getPentakills'>['data'][number]
 
 export function DashboardPentakillsPage() {
     const [search, setSearch] = useState('')
@@ -56,7 +43,7 @@ export function DashboardPentakillsPage() {
     const totalPages = data?.pagination?.totalPages ?? 1
 
     const getChampion = useCallback(
-        (championId: number): DdragonChampion | null => {
+        (championId: number | null): DdragonChampion | null => {
             if (!championData) return null
             return Object.values(championData).find((champion) => Number(champion.key) === championId) ?? null
         },
@@ -171,7 +158,9 @@ export function DashboardPentakillsPage() {
                                                     {row.pentaKills}x
                                                 </span>
                                             </div>
-                                            <div className="w-[190px] shrink-0 text-xs text-white/50">{formatDateTime(row.createdAt)}</div>
+                                            <div className="w-[190px] shrink-0 text-xs text-white/50">
+                                                {formatDateTime(row.createdAt ?? 0)}
+                                            </div>
                                         </div>
                                     )
                                 }}
