@@ -125,7 +125,7 @@ jobs:
     if: >-
       always() && (inputs.desktop ||
       (github.event_name == 'pull_request' && needs.changes.outputs.desktop == 'true'))
-    # Windows on purpose: the cfg(target_os = "windows") blocks in src-tauri/src/lib.rs are
+    # Windows on purpose: the cfg(target_os = "windows") blocks in src-tauri/src are
     # what ships, and Linux would skip them. Linux would need the webkit2gtk system packages
     # and would still leave those blocks uncompiled.
     runs-on: windows-2025
