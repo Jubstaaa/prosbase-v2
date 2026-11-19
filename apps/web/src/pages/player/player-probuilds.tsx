@@ -1,4 +1,4 @@
-import { ProbuildsFeed } from '@/components/probuilds-feed.tsx'
+import { ProbuildsFeed } from '@/features/probuilds/probuilds-feed.tsx'
 
 interface PlayerProbuildsProps {
     playerSlug: string

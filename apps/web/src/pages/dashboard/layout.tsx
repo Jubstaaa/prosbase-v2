@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { adminApi, ApiError } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { cn } from '@/lib/utils.ts'
-import { RouterScrollRestoration } from '@/components/router-scroll-restoration.tsx'
+import { RouterScrollRestoration } from '@/components/layout/router-scroll-restoration.tsx'
 
 export function DashboardLayout() {
     const navigate = useNavigate()

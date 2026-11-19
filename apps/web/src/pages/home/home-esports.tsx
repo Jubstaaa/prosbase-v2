@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
-import { EsportsMatchRow } from '@/components/esports-match-row.tsx'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
-import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
-import { involvesTeam } from '@/lib/esports.ts'
+import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
+import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
+import { involvesTeam } from '@/features/esports/esports.ts'
 import { HomeSection } from './home-section.tsx'
 
 const ESPORTS_MATCHES = 4

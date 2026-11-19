@@ -11,7 +11,7 @@ import {
 } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { ChampionProbuilds } from '@/components/champion-probuilds.tsx'
+import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
 
 export function ChampionDetailPage() {
     const { slug } = useParams()

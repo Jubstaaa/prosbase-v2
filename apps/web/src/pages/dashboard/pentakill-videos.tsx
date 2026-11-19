@@ -8,7 +8,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
-import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
+import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -18,7 +18,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
-import { Pagination } from '@/components/pagination.tsx'
+import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillVideoRow {

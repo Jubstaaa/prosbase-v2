@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { VirtuosoGrid } from 'react-virtuoso'
 import type { GridComponents } from 'react-virtuoso'
-import { useColumns } from '@/hooks/use-columns.ts'
+import { useColumns } from '@/components/use-columns.ts'
 
 interface BreakpointColumns {
     default: number

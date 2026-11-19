@@ -6,7 +6,7 @@ import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react
 import { api } from '@/lib/api.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { LiveGamePanel } from '@/components/live-game-panel.tsx'
+import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 
 import { SUMMONER_REGIONS } from '@prosbase/types'
 

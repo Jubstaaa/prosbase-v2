@@ -16,9 +16,9 @@ import {
 import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
+import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 
-import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
+import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 import type { ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/types'
 
 type ListingPerks = Pick<ProbuildListRow, 'primaryStyle' | 'primaryPerk1' | 'subStyle'>

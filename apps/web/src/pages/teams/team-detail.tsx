@@ -8,7 +8,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
-import { EsportsLiveBanner } from '@/components/esports-live-banner.tsx'
+import { EsportsLiveBanner } from '@/features/esports/esports-live-banner.tsx'
 import { TeamEsports } from './team-esports.tsx'
 
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']

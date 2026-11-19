@@ -1,5 +1,5 @@
 import { Logo } from './logo.tsx'
-import { Icon } from './icons.tsx'
+import { Icon } from '../icons.tsx'
 
 interface NavbarProps {
     onOpenMenu: () => void

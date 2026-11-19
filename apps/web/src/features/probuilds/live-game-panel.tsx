@@ -2,10 +2,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { fetchChampions, fetchRunes } from '@/lib/ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
-import { MatchScoreboard } from '@/components/match-scoreboard.tsx'
+import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/utils.ts'
 
-import type { ScoreboardTeam } from '@/components/match-scoreboard.types.ts'
+import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 
 interface LiveGamePanelProps {
     queryKey: readonly unknown[]

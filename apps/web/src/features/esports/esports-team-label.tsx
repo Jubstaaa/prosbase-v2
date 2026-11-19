@@ -1,4 +1,4 @@
-import { isPlaceholderTeam } from '@/lib/esports.ts'
+import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 import type { EsportsTeamLabelProps } from './esports.types.ts'
 
