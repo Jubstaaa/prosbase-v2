@@ -436,13 +436,21 @@ describe('useStreamManager poll', () => {
             await flush()
         })
 
-        await advance(45000)
+        // Viewers get the full 45 s: one tick before it the vote is still open.
+        await advance(44900)
+        expect(hook.result.current.poll?.status).toBe('active')
+        expect(callsOf('fetch_live_game')).toHaveLength(0)
+
+        await advance(100)
 
         expect(callsOf('fetch_live_game').map((call) => call.args.region)).toEqual(['kr'])
         expect(hook.result.current.status).toBe('Spectating')
         expect(hook.result.current.poll?.status).toBe('ended')
 
-        await advance(10000)
+        // The result stays on the overlay for 10 s.
+        await advance(9900)
+        expect(hook.result.current.poll?.status).toBe('ended')
+        await advance(100)
         expect(hook.result.current.poll?.status).toBe('idle')
     })
 
