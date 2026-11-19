@@ -18,4 +18,6 @@ export interface RouteMeta {
     h1?: string
     intro?: string
     jsonLd?: JsonLdNode[]
+    /** Player pages' photo, the page's largest image, so the web server can preload it with the HTML. */
+    playerPhoto?: string
 }

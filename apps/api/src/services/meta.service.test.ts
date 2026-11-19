@@ -2,15 +2,32 @@ import { describe, expect, spyOn, test } from 'bun:test'
 import { resolveMeta, type MetaLoaders } from './meta.service.ts'
 
 const SITE = 'https://prosbase.com'
+const REMIX_PHOTO = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/1a/FNC_Remix.png'
 
 const loaders: MetaLoaders = {
     player: async (slug) =>
         slug.toLowerCase() === 'remix'
-            ? { slug: 'remix', rosterName: 'Remix', realName: 'R', teamName: 'Fnatic', role: 'MID', hasSummoners: true }
+            ? {
+                  slug: 'remix',
+                  rosterName: 'Remix',
+                  realName: 'R',
+                  teamName: 'Fnatic',
+                  role: 'MID',
+                  photo: REMIX_PHOTO,
+                  hasSummoners: true,
+              }
             : slug === 'nopenta'
-              ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, hasSummoners: true }
+              ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, photo: null, hasSummoners: true }
               : slug === 'pentaonly'
-                ? { slug: 'pentaonly', rosterName: 'PentaOnly', realName: null, teamName: null, role: null, hasSummoners: false }
+                ? {
+                      slug: 'pentaonly',
+                      rosterName: 'PentaOnly',
+                      realName: null,
+                      teamName: null,
+                      role: null,
+                      photo: null,
+                      hasSummoners: false,
+                  }
                 : null,
     team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
     league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
@@ -71,6 +88,12 @@ describe('resolveMeta', () => {
         expect(meta.h1).toBe('Remix — Pro Builds and Stats')
         expect(meta.intro).toContain('Fnatic')
         expect(meta.jsonLd?.[0]?.['@type']).toBe('Person')
+    })
+
+    test('player pages carry the photo so the hero image can be preloaded', async () => {
+        expect((await resolveMeta(SITE, '/player/remix', loaders)).playerPhoto).toBe(REMIX_PHOTO)
+        expect((await resolveMeta(SITE, '/player/remix/stats', loaders)).playerPhoto).toBe(REMIX_PHOTO)
+        expect((await resolveMeta(SITE, '/player/nopenta', loaders)).playerPhoto).toBeUndefined()
     })
 
     test('unresolved player slug -> 404 noindex', async () => {

@@ -53,7 +53,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
 
     return (
         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-            <div className="border-b border-white/5 px-4 py-3 text-[10px] font-black uppercase tracking-[0.2em] text-white/50 lg:px-5">
+            <div className="border-b border-white/5 px-4 py-3 text-3xs font-black uppercase tracking-[0.2em] text-white/50 lg:px-5">
                 Game log
             </div>
             <ol ref={listRef} className="max-h-96 divide-y divide-white/5 overflow-y-auto">
@@ -75,7 +75,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                             {event.type === 'kill' && event.victims?.length ? (
                                 <span className="flex min-w-0 flex-wrap items-center gap-2 font-semibold">
                                     {event.isFirstBlood && (
-                                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider">
+                                        <span className="rounded bg-white/10 px-1.5 py-0.5 text-3xs font-black uppercase tracking-wider">
                                             First blood
                                         </span>
                                     )}

@@ -9,7 +9,7 @@ export function EsportsLiveBadge() {
 
     return (
         <span className="ml-1 flex items-center gap-1.5" aria-label={`${liveCount} live esports ${liveCount === 1 ? 'match' : 'matches'}`}>
-            <span className="text-[11px] font-black tabular-nums text-red-400">{liveCount}</span>
+            <span className="text-2xs font-black tabular-nums text-red-400">{liveCount}</span>
             <LivePulse />
         </span>
     )

@@ -153,16 +153,16 @@ export function DashboardPentakillVideosPage() {
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Player
                                 </div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Champion
                                 </div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Video
                                 </div>
-                                <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Actions
                                 </div>
                             </div>

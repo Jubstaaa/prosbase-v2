@@ -28,7 +28,7 @@ export function Footer() {
                         </a>
                     </div>
                 </div>
-                <div className="text-[10px] md:text-xs text-pb-white/60 leading-relaxed max-w-3xl">
+                <div className="text-xs text-pb-white/60 leading-relaxed max-w-3xl">
                     PROSBASE isn’t endorsed by Riot Games and doesn’t reflect the views or opinions of Riot Games or anyone officially
                     involved in producing or managing League of Legends. League of Legends™ and Riot Games are trademarks or registered
                     trademarks of Riot Games, Inc.
@@ -40,9 +40,9 @@ export function Footer() {
                     </a>
                 </div>
                 <div className="h-[1px] bg-white/5" />
-                <div className="flex flex-col md:flex-row md:items-center items-start md:justify-between justify-start md:gap-0 gap-6 text-[10px] md:text-xs text-pb-white/50 font-medium">
+                <div className="flex flex-col md:flex-row md:items-center items-start md:justify-between justify-start md:gap-0 gap-6 text-xs text-pb-white/50 font-medium">
                     <div>Copyright © {yearRange} TOGSEL-FZCO. All rights reserved.</div>
-                    <div className="flex flex-row gap-10 underline underline-offset-4 decoration-white/10">
+                    <div className="flex flex-row flex-wrap gap-x-10 gap-y-3 whitespace-nowrap underline underline-offset-4 decoration-white/10">
                         <Link to="/about">About</Link>
                         <Link to="/terms-of-service">Terms of Service</Link>
                         <Link to="/privacy-policy">Privacy Policy</Link>

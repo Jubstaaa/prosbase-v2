@@ -97,19 +97,19 @@ export function DashboardPentakillsPage() {
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Player
                                 </div>
-                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Champion
                                 </div>
-                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     KDA
                                 </div>
-                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Penta
                                 </div>
-                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-[11px] uppercase font-extrabold text-white/60">
+                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
                                     Date
                                 </div>
                             </div>

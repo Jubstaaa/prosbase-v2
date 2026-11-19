@@ -22,7 +22,7 @@ export function DashboardOverviewPage() {
                         className={`${dashboardCardClass} group flex min-h-[180px] flex-col justify-between p-5 transition-colors hover:border-brand-500/40`}
                     >
                         <div className="space-y-2">
-                            <div className="text-[11px] font-black uppercase tracking-[0.18em] text-white/40">Dashboard</div>
+                            <div className="text-2xs font-black uppercase tracking-[0.18em] text-white/40">Dashboard</div>
                             <h2 className="text-lg font-bold transition-colors group-hover:text-brand-500">{card.title}</h2>
                         </div>
                         <p className={dashboardHelperClass}>{card.desc}</p>

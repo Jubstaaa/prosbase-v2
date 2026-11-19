@@ -90,6 +90,8 @@ function OverviewSummaryCard({
     selectedAccount?: PlayerOverviewAccount
     onSelectAccount: (accountId: string) => void
 }) {
+    // Icons wait for the version: drawn with the fallback version first, each one was
+    // downloaded twice, competing with the hero photo for bandwidth.
     const { data: ddragonVersion } = useDdragonVersion()
     const summary = overview?.summary
     const accountPeakSummary = selectedAccount ? overview?.peakSummaryByAccount?.[selectedAccount.id] : null
@@ -116,7 +118,7 @@ function OverviewSummaryCard({
         <div className="flex flex-col gap-6">
             <div className="flex items-start justify-between gap-4">
                 <div className="flex items-center gap-4 min-w-0">
-                    {selectedSummoner?.profileIcon ? (
+                    {selectedSummoner?.profileIcon && ddragonVersion ? (
                         <img
                             referrerPolicy="no-referrer"
                             src={getProfileIconUrl(selectedSummoner.profileIcon, ddragonVersion)}
@@ -164,7 +166,7 @@ function OverviewSummaryCard({
                                         summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
                                     )}
                                 >
-                                    {summoner.profileIcon ? (
+                                    {summoner.profileIcon && ddragonVersion ? (
                                         <img
                                             referrerPolicy="no-referrer"
                                             src={getProfileIconUrl(summoner.profileIcon, ddragonVersion)}

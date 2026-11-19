@@ -74,7 +74,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                         />
                                     </span>
                                 ) : (
-                                    <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0 text-[10px] font-bold text-white/60">
+                                    <span className="flex relative justify-center items-center overflow-hidden w-8 h-8 rounded-full bg-[#151515] flex-shrink-0 text-3xs font-bold text-white/60">
                                         #{row.championId}
                                     </span>
                                 )}
@@ -86,7 +86,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     {showPlayer && row.playerSlug ? (
                                         <Link
                                             to={`/player/${row.playerSlug}`}
-                                            className="flex items-center gap-1 text-[11px] text-white/50 hover:text-brand-500 truncate"
+                                            className="flex items-center gap-1 text-2xs text-white/50 hover:text-brand-500 truncate"
                                         >
                                             <img
                                                 referrerPolicy="no-referrer"
@@ -97,7 +97,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                             <span className="truncate">{row.playerRosterName}</span>
                                         </Link>
                                     ) : (
-                                        <div className="text-[11px] text-white/50 uppercase tracking-wide">Pentakill Video</div>
+                                        <div className="text-2xs text-white/50 uppercase tracking-wide">Pentakill Video</div>
                                     )}
                                 </div>
                             </div>
@@ -106,7 +106,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                 href={row.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="text-[11px] font-bold uppercase tracking-wide text-brand-500 hover:text-brand-400 flex-shrink-0"
+                                className="text-2xs font-bold uppercase tracking-wide text-brand-500 hover:text-brand-400 flex-shrink-0"
                             >
                                 YouTube
                             </a>

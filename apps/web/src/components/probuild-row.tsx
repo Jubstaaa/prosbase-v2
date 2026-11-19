@@ -109,9 +109,9 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                     )}
                 </div>
 
-                <div className="flex flex-col items-start min-w-0 w-[90px] lg:w-[110px] flex-shrink-0">
+                <div className="flex flex-col items-start min-w-0 w-[90px] lg:w-[110px] shrink lg:shrink-0">
                     <span className="font-bold text-sm truncate max-w-full">{build.rosterName}</span>
-                    <span className={cn('text-[11px] font-semibold', build.win ? 'text-pb-green' : 'text-pb-redlight')}>
+                    <span className={cn('text-2xs font-semibold', build.win ? 'text-pb-green' : 'text-pb-redlight')}>
                         {build.win ? 'Victory' : 'Defeat'}
                     </span>
                 </div>
@@ -126,7 +126,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
 
                 <div className="hidden md:flex flex-col items-center flex-shrink-0 w-[36px]">
                     <span className="text-xs font-bold tabular-nums">{totalCS}</span>
-                    <span className="text-[9px] text-white/50">CS</span>
+                    <span className="text-3xs text-white/50">CS</span>
                 </div>
 
                 <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
@@ -168,13 +168,13 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 </div>
 
                 <div className="flex items-center gap-1.5 ml-auto flex-shrink-0">
-                    <span className="hidden md:inline text-[10px] font-bold text-brand-500">{build.region}</span>
+                    <span className="hidden md:inline text-3xs font-bold text-brand-500">{build.region}</span>
                     {build.gameDurationMinutes != null && (
-                        <span className="hidden sm:inline text-[10px] text-white/50 tabular-nums">
+                        <span className="hidden sm:inline text-3xs text-white/50 tabular-nums">
                             {formatDuration(build.gameDurationMinutes * 60 + (build.gameDurationSeconds ?? 0))}
                         </span>
                     )}
-                    <span className="text-[10px] text-white/50">
+                    <span className="text-3xs text-white/50">
                         {timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}
                     </span>
                     <Icon type="arrow-bottom" className={cn('w-3 h-3 text-white/30 transition-transform', isExpanded && 'rotate-180')} />
@@ -398,7 +398,7 @@ function PlayerBuild({ player, runes, listingPerks }: { player: ProbuildDetailPl
                                     ) : (
                                         <div className="w-8 h-8 bg-pb-grayhover rounded" />
                                     )}
-                                    <span className="text-[10px] font-bold text-white/60 leading-none">{SKILL_LABELS[i]}</span>
+                                    <span className="text-3xs font-bold text-white/60 leading-none">{SKILL_LABELS[i]}</span>
                                 </div>
                             ))}
                         </div>

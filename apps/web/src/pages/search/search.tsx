@@ -19,7 +19,7 @@ function SearchSection({ title, count, children }: { title: string; count: numbe
         <section className="flex flex-col gap-3">
             <div className="flex items-center gap-2">
                 <h2 className="text-xs font-black text-white/50 uppercase tracking-[0.2em]">{title}</h2>
-                <span className="text-[11px] font-medium text-white/50">{count}</span>
+                <span className="text-2xs font-medium text-white/50">{count}</span>
             </div>
             {children}
         </section>
@@ -113,7 +113,7 @@ export function SearchPage() {
                                 </div>
                                 <span className="text-[13px] font-bold text-center truncate w-full leading-tight">{team.name}</span>
                                 <div className="flex items-center gap-1 w-full justify-center min-w-0 mt-auto">
-                                    <span className="text-[10px] font-medium text-white/50 truncate">
+                                    <span className="text-3xs font-medium text-white/50 truncate">
                                         {team.shortName ?? team.regionCode ?? ''}
                                     </span>
                                 </div>
@@ -197,7 +197,7 @@ export function SearchPage() {
                                         {summoner.gameName}
                                         <span className="text-white/50">#{summoner.tagLine}</span>
                                     </p>
-                                    <p className="text-[10px] text-white/50 truncate">
+                                    <p className="text-3xs text-white/50 truncate">
                                         {summoner.previousName
                                             ? `formerly ${summoner.previousName} · ${summoner.region}`
                                             : [
@@ -229,7 +229,7 @@ export function SearchPage() {
                                 </span>
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[13px] font-bold truncate">{league.name}</p>
-                                    {league.regionCode && <p className="text-[10px] text-white/50">{league.regionCode}</p>}
+                                    {league.regionCode && <p className="text-3xs text-white/50">{league.regionCode}</p>}
                                 </div>
                             </Link>
                         ))}
@@ -254,7 +254,7 @@ export function SearchPage() {
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="text-[13px] font-bold truncate">{champion.name}</p>
-                                    {champion.title && <p className="text-[10px] text-white/50 truncate">{champion.title}</p>}
+                                    {champion.title && <p className="text-3xs text-white/50 truncate">{champion.title}</p>}
                                 </div>
                             </Link>
                         ))}

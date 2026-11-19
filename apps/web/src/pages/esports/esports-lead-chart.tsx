@@ -115,7 +115,7 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                 </ResponsiveContainer>
                 <span
                     className={cn(
-                        'pointer-events-none absolute left-2 top-1 text-[11px] font-bold',
+                        'pointer-events-none absolute left-2 top-1 text-2xs font-bold',
                         isBlueTop ? 'text-blue-300' : 'text-red-300',
                     )}
                 >
@@ -123,14 +123,14 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                 </span>
                 <span
                     className={cn(
-                        'pointer-events-none absolute bottom-1 left-2 text-[11px] font-bold',
+                        'pointer-events-none absolute bottom-1 left-2 text-2xs font-bold',
                         isBlueTop ? 'text-red-300' : 'text-blue-300',
                     )}
                 >
                     {bottomLabel}
                 </span>
             </div>
-            <div className="relative h-4 text-[11px] font-semibold text-white/50">
+            <div className="relative h-4 text-2xs font-semibold text-white/50">
                 {chart.ticks.map((minute) => (
                     <span
                         key={minute}

@@ -300,11 +300,11 @@ export function DashboardAssignPage() {
                             <table className="w-full">
                                 <thead>
                                     <tr className="bg-pb-grayhover/60 text-left">
-                                        <th className="h-10 px-4 text-[11px] font-extrabold uppercase text-white/60">Summoner</th>
-                                        <th className="h-10 px-4 text-[11px] font-extrabold uppercase text-white/60">Region</th>
-                                        <th className="h-10 px-4 text-[11px] font-extrabold uppercase text-white/60">Rating</th>
-                                        <th className="h-10 px-4 text-[11px] font-extrabold uppercase text-white/60">Player</th>
-                                        <th className="h-10 px-4 text-[11px] font-extrabold uppercase text-white/60">Action</th>
+                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Summoner</th>
+                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Region</th>
+                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Rating</th>
+                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Player</th>
+                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Action</th>
                                     </tr>
                                 </thead>
                             </table>

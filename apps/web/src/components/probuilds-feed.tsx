@@ -124,7 +124,7 @@ export function ProbuildsFeed({
                 <button
                     onClick={() => handleFilterChange('region', null)}
                     className={cn(
-                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         !filters.region && 'text-brand-500 !opacity-100',
                     )}
                 >
@@ -136,7 +136,7 @@ export function ProbuildsFeed({
                         key={region.code}
                         onClick={() => handleFilterChange('region', filters.region === region.code ? null : region.code)}
                         className={cn(
-                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             filters.region === region.code && 'text-brand-500 !opacity-100',
                         )}
                     >

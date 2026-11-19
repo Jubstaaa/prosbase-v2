@@ -99,7 +99,7 @@ export function LeaderboardPage() {
                 <button
                     onClick={() => (landingRegion ? navigate('/leaderboards') : setSelectedRegions([]))}
                     className={cn(
-                        'flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        'flex shrink-0 flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         selectedRegions.length === 0 && 'text-brand-500 !opacity-100',
                     )}
                 >
@@ -111,7 +111,7 @@ export function LeaderboardPage() {
                         key={r.code}
                         onClick={() => handleRegionToggle(r.code)}
                         className={cn(
-                            'flex shrink-0 flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            'flex shrink-0 flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100',
                         )}
                     >
@@ -285,25 +285,21 @@ export function LeaderboardPage() {
         >
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                 <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                    <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                    <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                         Rank
                     </div>
-                    <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
-                        Player
-                    </div>
-                    <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                    <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">Player</div>
+                    <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                         Region
                     </div>
-                    <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                    <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                         Rating
                     </div>
-                    <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
-                        WR
-                    </div>
-                    <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                    <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">WR</div>
+                    <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                         Team
                     </div>
-                    <div className="w-[110px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                    <div className="w-[110px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                         League
                     </div>
                 </div>

@@ -390,7 +390,7 @@ export function DashboardPlayersPage() {
                                 <div className="min-w-0 flex-1">
                                     <div className="flex items-center gap-2">
                                         <span className="truncate text-sm font-bold text-white">{player.rosterName}</span>
-                                        <span className="rounded-md bg-brand-500/15 px-2 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-brand-500">
+                                        <span className="rounded-md bg-brand-500/15 px-2 py-1 text-3xs font-black uppercase tracking-[0.14em] text-brand-500">
                                             {player.source === 'manual' ? 'manual' : 'leaguepedia'}
                                         </span>
                                     </div>

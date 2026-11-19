@@ -58,6 +58,10 @@
     --color-background: #101010;
     --color-foreground: #fafafa;
 
+    /* Caption sizes for dense tables, badges and labels. Phones raise them to 12px below. */
+    --text-2xs: 0.6875rem;
+    --text-3xs: 0.625rem;
+
     /* Custom Keyframes & Animations from Old Project */
     @keyframes table-pulse {
         0%,
@@ -109,6 +113,17 @@
     --animate-waving-hand: wave 2s linear infinite;
     --animate-loading: table-pulse 2s cubic-bezier(0.4, 0, 0.5, 1) infinite;
     --animate-drop-in: drop-in 200ms ease-out;
+}
+
+/* The desktop tables need 10-11px captions to fit, but on a phone that is too small to read
+   (Lighthouse's legible-font-size check wants 12px) and the mobile layouts have the room. */
+@layer theme {
+    @media (width < 40rem) {
+        :root {
+            --text-2xs: 0.75rem;
+            --text-3xs: 0.75rem;
+        }
+    }
 }
 
 /* Custom Utilities */

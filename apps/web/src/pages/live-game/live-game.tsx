@@ -85,16 +85,16 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
             <Form validationBehavior="native" onSubmit={onSubmit} className="w-full flex flex-col gap-6">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                     <TextField isRequired name="game_name" className="flex flex-col gap-2">
-                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Game Name</Label>
+                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">Game Name</Label>
                         <Input
                             placeholder="Faker"
                             className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
                         />
-                        <FieldError className="text-pb-redlight text-[10px] font-black uppercase italic mt-1 px-1" />
+                        <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
                     <TextField isRequired name="tag_line" className="flex flex-col gap-2">
-                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Tag Line</Label>
+                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">Tag Line</Label>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50 text-sm font-bold z-10">#</span>
                             <Input
@@ -102,11 +102,11 @@ function LiveGameForm({ regions, onSearch }: { regions: any[]; onSearch: (data: 
                                 className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full"
                             />
                         </div>
-                        <FieldError className="text-pb-redlight text-[10px] font-black uppercase italic mt-1 px-1" />
+                        <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
                     <div className="flex flex-col gap-2">
-                        <Label className="text-white/50 font-black uppercase text-[10px] tracking-widest px-1 italic">Region</Label>
+                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">Region</Label>
                         <AsyncSelect
                             queryKey="live-game-regions"
                             placeholder="Select region"

@@ -156,7 +156,7 @@ export function TeamDetailPage() {
                                         title={league.name}
                                     >
                                         <Icon type="leagues" className="w-10 h-10 text-white/40" />
-                                        <span className="max-w-full truncate text-center text-[11px] font-bold leading-tight text-white/70">
+                                        <span className="max-w-full truncate text-center text-2xs font-bold leading-tight text-white/70">
                                             {league.shortName || league.name}
                                         </span>
                                     </Link>

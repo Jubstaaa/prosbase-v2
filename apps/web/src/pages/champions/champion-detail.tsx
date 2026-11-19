@@ -78,7 +78,7 @@ export function ChampionDetailPage() {
                             {champion.tags.map((tag: string) => (
                                 <span
                                     key={tag}
-                                    className="flex items-center gap-1.5 text-[10px] font-black text-white/50 uppercase tracking-[0.3em] italic"
+                                    className="flex items-center gap-1.5 text-3xs font-black text-white/50 uppercase tracking-[0.3em] italic"
                                 >
                                     <img referrerPolicy="no-referrer" src={classIcon(tag)} className="w-5 h-5" alt="" />
                                     {tag}
