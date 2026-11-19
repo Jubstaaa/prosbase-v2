@@ -1,7 +1,7 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { useParams, Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { api, type ApiResult } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/utils.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -22,7 +22,9 @@ function normalizeRole(role?: string | null) {
     return normalized
 }
 
-function sortByRole(players: any[]) {
+type TeamPlayer = ApiResult<'team'>['players'][number]
+
+function sortByRole(players: TeamPlayer[]) {
     return [...players].sort((a, b) => {
         const aIdx = ROLE_ORDER.indexOf(normalizeRole(a.role))
         const bIdx = ROLE_ORDER.indexOf(normalizeRole(b.role))
@@ -30,14 +32,14 @@ function sortByRole(players: any[]) {
     })
 }
 
-function TeamRosterSection({ title, players }: { title: string; players: any[] }) {
+function TeamRosterSection({ title, players }: { title: string; players: TeamPlayer[] }) {
     if (players.length === 0) return null
 
     return (
         <div className="flex flex-col gap-4">
             <h2 className="text-lg font-bold px-2">{title}</h2>
             <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
-                {players.map((player: any, i: number) => (
+                {players.map((player, i) => (
                     <LeaderboardRow
                         key={player.id}
                         index={i}
@@ -51,7 +53,9 @@ function TeamRosterSection({ title, players }: { title: string; players: any[] }
                             region: { code: player.summoner?.region ?? '-' },
                             player: {
                                 ...player,
-                                nationalities: (player.nationalities ?? []).map((code: string) => ({ code })),
+                                nationalities: (player.nationalities ?? []).map((code) => ({ code })),
+                                // The roster is this team's, so the row shows no team column.
+                                team: null,
                             },
                         }}
                     />
@@ -75,8 +79,8 @@ export function TeamDetailPage() {
     })
 
     const sortedPlayers = sortByRole(team?.players ?? [])
-    const corePlayers = sortedPlayers.filter((player: any) => CORE_ROLE_SET.has(normalizeRole(player.role)))
-    const staffPlayers = sortedPlayers.filter((player: any) => !CORE_ROLE_SET.has(normalizeRole(player.role)))
+    const corePlayers = sortedPlayers.filter((player) => CORE_ROLE_SET.has(normalizeRole(player.role)))
+    const staffPlayers = sortedPlayers.filter((player) => !CORE_ROLE_SET.has(normalizeRole(player.role)))
     const [badgeEmblaRef] = useEmblaCarousel({
         align: 'start',
         dragFree: true,
@@ -123,7 +127,7 @@ export function TeamDetailPage() {
                                             ref={badgeEmblaRef}
                                         >
                                             <div className="flex gap-2 select-none">
-                                                {team.leagues.map((league: any) => (
+                                                {team.leagues.map((league) => (
                                                     <Link
                                                         key={league.id}
                                                         to={`/leagues/${league.slug}`}
@@ -148,7 +152,7 @@ export function TeamDetailPage() {
                             ref={cardEmblaRef}
                         >
                             <div className="flex gap-4 select-none">
-                                {team.leagues.map((league: any) => (
+                                {team.leagues.map((league) => (
                                     <Link
                                         key={league.id}
                                         to={`/leagues/${league.slug}`}

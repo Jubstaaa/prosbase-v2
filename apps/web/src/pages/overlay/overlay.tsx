@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CDN_URL } from '@prosbase/ui'
-import type { OverlayActiveGame, OverlayPoll, OverlayPollOption } from '@prosbase/types'
+import type { OverlayActiveGame, OverlayPoll, OverlayPollOption, OverlayProPlayer } from '@prosbase/types'
+import type { ApiResult } from '@/lib/api.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
@@ -52,12 +53,16 @@ export function OverlayPage() {
     return <LiveGameView game={game} champions={champions} />
 }
 
-function PlayerRow({ player, champions }: { player: any; champions: Champions }) {
+// A card for a pro from a poll's list or from the game being spectated.
+type PlayerCard = Pick<
+    OverlayProPlayer,
+    'championId' | 'photo' | 'nationalities' | 'rank' | 'rosterName' | 'gameName' | 'tagLine' | 'leaguePoints'
+>
+
+function PlayerRow({ player, champions }: { player: PlayerCard; champions: Champions }) {
     const champUrl = getChampionImageUrl(player.championId, champions)
     const photo = getPlayerImage(player.photo)
-    const flagUrl = player.nationalities?.[0]
-        ? `https://flagsapi.com/${(typeof player.nationalities[0] === 'string' ? player.nationalities[0] : player.nationalities[0]?.code || '').toUpperCase()}/flat/64.png`
-        : null
+    const flagUrl = player.nationalities[0] ? `https://flagsapi.com/${player.nationalities[0].toUpperCase()}/flat/64.png` : null
     const rankTier = player.rank?.split(' ')[0]?.toLowerCase() || 'unranked'
     const rankIcon = `${CDN_URL}/mini-ranks/${rankTier}.webp`
 
@@ -153,23 +158,23 @@ function AutoScrollList({ children }: { children: React.ReactNode }) {
     )
 }
 
-function LiveGameView({ game, champions }: { game: any; champions: Champions }) {
+function LiveGameView({ game, champions }: { game: NonNullable<ApiResult<'liveGame'>>; champions: Champions }) {
     const { blueTeam, redTeam } = useMemo(() => {
         if (!game?.participants) return { blueTeam: [], redTeam: [] }
-        const map = (p: any) => ({
+        const map = (p: (typeof game.participants)[number]) => ({
             championId: p.championId,
             rosterName: p.player?.rosterName || p.summoner?.gameName || 'Unknown',
             gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
             tagLine: p.summoner?.tagLine || '',
             photo: p.player?.photo || null,
-            nationalities: p.player?.nationalities?.map((n: any) => n.code || n) || [],
+            nationalities: p.player?.nationalities.map((n) => n.code) ?? [],
             rank: p.summoner?.rank || 'UNRANKED',
             leaguePoints: p.summoner?.leaguePoints || 0,
             isKnown: !!p.player,
         })
         return {
-            blueTeam: game.participants.filter((p: any) => p.teamId === 100).map(map),
-            redTeam: game.participants.filter((p: any) => p.teamId === 200).map(map),
+            blueTeam: game.participants.filter((p) => p.teamId === 100).map(map),
+            redTeam: game.participants.filter((p) => p.teamId === 200).map(map),
         }
     }, [game])
 
@@ -185,10 +190,8 @@ function LiveGameView({ game, champions }: { game: any; champions: Champions }) 
                     <img src={`${CDN_URL}/web/Logo.svg`} alt="" className="w-40 h-auto object-contain" />
                 </div>
                 <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-hidden">
-                    {blueTeam.filter((p: any) => p.isKnown).length > 0 ? (
-                        blueTeam
-                            .filter((p: any) => p.isKnown)
-                            .map((p: any, i: number) => <PlayerRow key={i} player={p} champions={champions} />)
+                    {blueTeam.filter((p) => p.isKnown).length > 0 ? (
+                        blueTeam.filter((p) => p.isKnown).map((p, i) => <PlayerRow key={i} player={p} champions={champions} />)
                     ) : (
                         <div className="h-full flex items-center justify-center text-center">
                             <div className="w-[164px] text-sm">
@@ -216,10 +219,8 @@ function LiveGameView({ game, champions }: { game: any; champions: Champions }) 
                     <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
                 </div>
                 <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-l border-l-[#212121] overflow-hidden">
-                    {redTeam.filter((p: any) => p.isKnown).length > 0 ? (
-                        redTeam
-                            .filter((p: any) => p.isKnown)
-                            .map((p: any, i: number) => <PlayerRow key={i} player={p} champions={champions} />)
+                    {redTeam.filter((p) => p.isKnown).length > 0 ? (
+                        redTeam.filter((p) => p.isKnown).map((p, i) => <PlayerRow key={i} player={p} champions={champions} />)
                     ) : (
                         <div className="h-full flex items-center justify-center text-center">
                             <div className="w-[164px] text-sm">

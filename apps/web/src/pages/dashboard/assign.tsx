@@ -4,7 +4,7 @@ import { useQuery, keepPreviousData } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
@@ -22,40 +22,8 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 
-interface Summoner {
-    id: string
-    gameName: string
-    tagLine: string
-    profileIcon?: number | null
-    summonerLevel?: number | null
-    region: string
-    rank: string | null
-    leaguePoints: number
-    wins?: number | null
-    losses?: number | null
-    player: { id: number; rosterName: string; photo: string } | null
-}
-
-interface Player {
-    id: number
-    rosterName: string
-    photo: string | null
-    slug: string
-    team: { name: string; logo: string } | null
-}
-
-interface FetchedSummoner {
-    puuid: string
-    gameName: string
-    tagLine: string
-    profileIcon: number
-    summonerLevel: number
-    region: string
-    rank: string | null
-    leaguePoints: number
-    wins: number
-    losses: number
-}
+type Summoner = AdminApiResult<'getSummoners'>['data'][number]
+type FetchedSummoner = AdminApiResult<'fetchSummoner'>
 
 async function loadRegionOptions({ search }: { search: string }) {
     const normalized = search.trim().toLowerCase()
@@ -335,7 +303,7 @@ export function DashboardAssignPage() {
                                                     <img
                                                         referrerPolicy="no-referrer"
                                                         src={getPlayerImage(summoner.player.photo)}
-                                                        alt={summoner.player.rosterName}
+                                                        alt={summoner.player.rosterName ?? undefined}
                                                         className="h-7 w-7 rounded-md object-cover"
                                                     />
                                                     <span className="truncate text-sm font-bold text-brand-500">
@@ -406,9 +374,9 @@ export function DashboardAssignPage() {
                         if (search.trim().length < 2) return { data: [] }
                         const players = await adminApi.searchPlayers(search.trim())
                         return {
-                            data: players.map((player: Player) => ({
+                            data: players.map((player) => ({
                                 value: String(player.id),
-                                label: player.rosterName,
+                                label: player.rosterName ?? '',
                                 subtitle: player.team?.name ?? player.slug,
                                 imageUrl: getPlayerImage(player.photo),
                             })),

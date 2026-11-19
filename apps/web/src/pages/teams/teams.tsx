@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { api } from '@/lib/api.ts'
+import { api, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -21,10 +21,10 @@ export function TeamsPage() {
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
         queryKey: ['teams', debouncedSearch, league],
-        queryFn: ({ pageParam = 1 }) =>
+        queryFn: ({ pageParam = 1 }): Promise<TeamListPage> =>
             api.teams({
-                page: String(pageParam),
-                limit: '50',
+                page: pageParam,
+                limit: 50,
                 ...(debouncedSearch ? { search: debouncedSearch } : {}),
                 ...(league ? { league } : {}),
             }),
@@ -56,13 +56,13 @@ export function TeamsPage() {
                     startIcon={<Icon type="leagues" className="w-[18px] h-[18px]" />}
                     loadOptions={async ({ search, page, limit }) => {
                         const result = await api.leagues({
-                            page: String(page),
-                            limit: String(limit),
+                            page,
+                            limit,
                             ...(search ? { search } : {}),
                         })
 
                         return {
-                            data: (result.data ?? []).map((item: any) => ({
+                            data: (result.data ?? []).map((item) => ({
                                 value: item.slug,
                                 label: item.shortName || item.name,
                             })),
@@ -98,7 +98,7 @@ export function TeamsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={176}
                     gap={12}
-                    renderItem={(team: any) => (
+                    renderItem={(team) => (
                         <Link
                             to={`/teams/${team.slug}`}
                             className="group flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4 hover:border-brand-500/30 hover:-translate-y-0.5 transition-all h-full"

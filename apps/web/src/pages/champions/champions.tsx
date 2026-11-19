@@ -27,10 +27,10 @@ export function ChampionsPage() {
     const items = useMemo(() => {
         if (!champData) return []
         const list = Object.values(champData)
-        const sorted = [...list].sort((a: any, b: any) => (a.name ?? '').localeCompare(b.name ?? ''))
+        const sorted = [...list].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? ''))
         if (!debouncedSearch) return sorted
         return sorted.filter(
-            (c: any) =>
+            (c) =>
                 c.name.toLowerCase().includes(debouncedSearch.toLowerCase()) || c.id.toLowerCase().includes(debouncedSearch.toLowerCase()),
         )
     }, [champData, debouncedSearch])
@@ -56,7 +56,7 @@ export function ChampionsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={140}
                     gap={10}
-                    renderItem={(champ: any) => (
+                    renderItem={(champ) => (
                         <Link to={`/champions/${champ.id}`} className="group block">
                             <div className="bg-pb-graymid border border-white/5 p-1.5 flex flex-col items-center gap-1.5 rounded-xl hover:border-brand-500/30 transition-all hover:-translate-y-0.5">
                                 <div className="relative aspect-square w-full rounded-lg overflow-hidden">

@@ -21,6 +21,28 @@ export interface DdragonChampion {
     image: { full: string }
 }
 
+export interface DdragonRune {
+    id: number
+    key: string
+    icon: string
+    name: string
+}
+
+export interface DdragonRuneTree extends DdragonRune {
+    slots: Array<{ runes: DdragonRune[] }>
+}
+
+export interface DdragonSpell {
+    id: string
+    name: string
+    image: { full: string }
+}
+
+export interface DdragonChampionDetail extends DdragonChampion {
+    spells: DdragonSpell[]
+    passive: { name: string; image: { full: string } }
+}
+
 let versionPromise: Promise<string> | null = null
 let currentVersion = '15.1.1'
 
@@ -53,9 +75,9 @@ export async function fetchChampions(): Promise<Record<string, DdragonChampion>>
     return fetchDdragonChampions<DdragonChampion>(await getLatestVersion())
 }
 
-export async function fetchRunes(): Promise<any[]> {
+export async function fetchRunes(): Promise<DdragonRuneTree[]> {
     await getLatestVersion()
-    return fetchDdragonJson(dd.data.runes())
+    return fetchDdragonJson<DdragonRuneTree[]>(dd.data.runes())
 }
 
 export function getChampionIcon(full: string): string {
@@ -72,7 +94,7 @@ export function getChampionSplash(id: string): string {
 
 let perkIconCache: Map<number, string> | null = null
 
-function buildPerkCache(runes: any[]): Map<number, string> {
+function buildPerkCache(runes: DdragonRuneTree[]): Map<number, string> {
     if (runes.length === 0) return new Map()
     if (perkIconCache?.size) return perkIconCache
 
@@ -90,7 +112,7 @@ function buildPerkCache(runes: any[]): Map<number, string> {
     return nextCache
 }
 
-export function getPerkIcon(perkId: number, runes: any[]): string {
+export function getPerkIcon(perkId: number, runes: DdragonRuneTree[]): string {
     const cache = buildPerkCache(runes)
     return cache.get(perkId) ?? ''
 }
@@ -169,16 +191,16 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-const championDetailCache = new Map<string, any>()
+const championDetailCache = new Map<string, DdragonChampionDetail | undefined>()
 
-export async function fetchChampionDetail(championId: string): Promise<any> {
+export async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
     if (championDetailCache.has(championId)) return championDetailCache.get(championId)
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
-    const data = await fetchDdragonJson<{ data: Record<string, unknown> }>(
+    const data = await fetchDdragonJson<{ data: Record<string, DdragonChampionDetail> }>(
         `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`,
     )
-    const champ = Object.values(data.data)[0] as any
+    const champ = Object.values(data.data)[0]
     championDetailCache.set(championId, champ)
     return champ
 }
