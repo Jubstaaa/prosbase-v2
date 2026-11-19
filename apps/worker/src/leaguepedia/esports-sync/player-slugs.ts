@@ -1,9 +1,13 @@
-import { db, players } from '@prosbase/db'
+import { players } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
+import type { CargoValue } from '../cargo.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 
-function playerBaseSlug(row: any): string {
-    return slugify(normalizeWikiKey(row.ID) || normalizeWikiKey(row.Player) || normalizeWikiKey(row.OverviewPage) || row._pageID)
+type SlugSource = Partial<Record<'_pageID' | 'ID' | 'Player' | 'OverviewPage', CargoValue>>
+
+function playerBaseSlug(row: SlugSource): string {
+    return slugify(normalizeWikiKey(row.ID) || normalizeWikiKey(row.Player) || normalizeWikiKey(row.OverviewPage) || (row._pageID ?? ''))
 }
 
 function isSlugForBase(slug: string, base: string): boolean {
@@ -13,7 +17,7 @@ function isSlugForBase(slug: string, base: string): boolean {
 // Slugs are public URLs. A player keeps theirs while their name still produces it; a new
 // or renamed player takes the first free one, checked against every slug in the table
 // (manual and mixed-case ones included), not only against this run's rows.
-export function assignPlayerSlugs(rows: any[], existing: Map<number, string>): Map<number, string> {
+export function assignPlayerSlugs(rows: SlugSource[], existing: Map<number, string>): Map<number, string> {
     const taken = new Set([...existing.values()].map((slug) => slug.toLowerCase()))
     const slugById = new Map<number, string>()
     const pending: { wikiId: number; base: string }[] = []
@@ -44,7 +48,7 @@ export function assignPlayerSlugs(rows: any[], existing: Map<number, string>): M
     return slugById
 }
 
-export async function loadPlayerSlugs(): Promise<Map<number, string>> {
+export async function loadPlayerSlugs(db: Database): Promise<Map<number, string>> {
     const rows = await db.select({ id: players.id, slug: players.slug }).from(players)
     return new Map(rows.map((row) => [row.id, row.slug]))
 }

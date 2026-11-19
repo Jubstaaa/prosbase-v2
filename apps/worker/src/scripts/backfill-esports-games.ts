@@ -3,7 +3,7 @@
 // Usage: bun run apps/worker/src/scripts/backfill-esports-games.ts [seriesLimit] [parallelSeries]
 import { TRACKED_LEAGUES, fetchSchedule, normalizeEvent } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/types'
-import { recordSeries, retrainWinModel } from '../esports-recorder.ts'
+import { recordSeries, retrainWinModel } from '../live-esports/esports-recorder.ts'
 
 const SINCE = '2025-01-01'
 const SERIES_LIMIT = Number(process.argv[2] ?? 300)

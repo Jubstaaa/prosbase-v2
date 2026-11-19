@@ -1,12 +1,21 @@
-import { db, scoreboardPlayers } from '@prosbase/db'
+import { db as defaultDb, scoreboardPlayers } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
-import { cargoExport } from '../cargo.ts'
-import { createLogger } from '../logger.ts'
-import { startGuardedLoop } from '../loop.ts'
+import { z } from 'zod'
+import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows } from './cargo.ts'
+import { createLogger } from '../runtime/logger.ts'
+import { startGuardedLoop } from '../runtime/loop.ts'
 
 const log = createLogger('stats-sync')
 
 const PAGE_LIMIT = 1000
+
+export interface StatsSyncDeps {
+    db: Database
+    cargoExport: typeof defaultCargoExport
+}
+
+const defaultDeps: StatsSyncDeps = { db: defaultDb, cargoExport: defaultCargoExport }
 const OVERLAP_MS = 3 * 24 * 60 * 60 * 1000
 
 const FIELDS = [
@@ -31,6 +40,29 @@ const FIELDS = [
     'SG.Gamelength_Number=GameLength',
     'SG.DateTime_UTC=PlayedAt',
 ].join(',')
+
+const scoreboardRow = z.object({
+    UniqueLine: cargoValue,
+    PlayerId: cargoValue,
+    Link: cargoValue,
+    Champion: cargoValue,
+    Role: cargoValue,
+    Kills: cargoValue,
+    Deaths: cargoValue,
+    Assists: cargoValue,
+    Gold: cargoValue,
+    CS: cargoValue,
+    DamageToChampions: cargoValue,
+    VisionScore: cargoValue,
+    TeamKills: cargoValue,
+    TeamGold: cargoValue,
+    PlayerWin: cargoValue,
+    Team: cargoValue,
+    OverviewPage: cargoValue,
+    Tournament: cargoValue,
+    GameLength: cargoValue,
+    PlayedAt: cargoValue,
+})
 
 function toNumber(value: unknown): number {
     const n = Number(value)
@@ -59,13 +91,14 @@ export function computeSyncSince(newest: Date | string | null | undefined): stri
     return toCargoTimestamp(new Date(newestMs - OVERLAP_MS))
 }
 
-async function resolveSince(): Promise<string | null> {
+async function resolveSince(db: Database): Promise<string | null> {
     const [row] = await db.select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` }).from(scoreboardPlayers)
     return computeSyncSince(row?.max)
 }
 
-export async function runStatsSync(sinceOverride?: string, untilOverride?: string) {
-    const since = sinceOverride ?? (await resolveSince())
+export async function runStatsSync(sinceOverride?: string, untilOverride?: string, overrides: Partial<StatsSyncDeps> = {}) {
+    const { db, cargoExport } = { ...defaultDeps, ...overrides }
+    const since = sinceOverride ?? (await resolveSince(db))
     let where = ''
     if (since) where = `SG.DateTime_UTC >= '${since}'`
     if (untilOverride) where += (where ? ' AND ' : '') + `SG.DateTime_UTC < '${untilOverride}'`
@@ -85,7 +118,7 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
         const batch = await cargoExport(query, PAGE_LIMIT, offset)
         if (batch.length === 0) break
 
-        const values = batch
+        const values = parseCargoRows(query.tables, scoreboardRow, batch)
             .filter((r) => r.PlayerId && r.UniqueLine)
             .map((r) => ({
                 uniqueLine: String(r.UniqueLine),
@@ -129,6 +162,6 @@ export function startStatsSyncLoop() {
         name: 'stats-sync',
         intervalMs: 6 * 60 * 60 * 1000,
         startupDelayMs: 90_000,
-        run: runStatsSync,
+        run: () => runStatsSync(),
     })
 }

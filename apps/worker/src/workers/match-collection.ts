@@ -5,7 +5,8 @@ import type { Database } from '@prosbase/db'
 import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
+import type { MatchProcessPayload } from './match-process.ts'
 
 const log = createLogger('match-collection')
 
@@ -20,7 +21,7 @@ export interface MatchCollectionDeps {
     matchProcessQueue: Pick<Queue, 'addBulk'>
 }
 
-const defaultDeps = { db, getMatchIdsByPuuid }
+const defaultDeps: Omit<MatchCollectionDeps, 'matchProcessQueue'> = { db, getMatchIdsByPuuid }
 
 // Re-queues matches whose info or timeline never landed: the process died between the
 // insert and the enqueue, or the job ran out of attempts. The job id is the match id, so
@@ -42,7 +43,7 @@ async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionD
         await matchProcessQueue.addBulk(
             pending.map((row) => ({
                 name: `process-${row.matchId}`,
-                data: { matchListId: row.id, matchId: row.matchId },
+                data: { matchListId: row.id, matchId: row.matchId } satisfies MatchProcessPayload,
                 opts: {
                     jobId: row.matchId,
                     removeOnComplete: true,
@@ -57,7 +58,8 @@ async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionD
     return pending.length
 }
 
-export async function processMatchCollection(deps: MatchCollectionDeps) {
+export async function processMatchCollection(overrides: Partial<MatchCollectionDeps> & Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
+    const deps = { ...defaultDeps, ...overrides }
     const { db, getMatchIdsByPuuid } = deps
 
     log.debug('Starting collection cycle')
@@ -139,7 +141,7 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 }
 
 export function createMatchCollectionWorker(connection: ConnectionOptions, deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
-    return new Worker('match-collection', () => processMatchCollection({ ...defaultDeps, ...deps }), {
+    return new Worker('match-collection', () => processMatchCollection(deps), {
         connection,
         concurrency: 1,
         lockDuration: 600000,

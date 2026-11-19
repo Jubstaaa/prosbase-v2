@@ -1,12 +1,19 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db, keepHigherPeak, linkEarlierMatches, refreshPlayerPeaks, summoners } from '@prosbase/db'
+import {
+    db as defaultDb,
+    keepHigherPeak,
+    linkEarlierMatches as defaultLinkEarlierMatches,
+    refreshPlayerPeaks as defaultRefreshPlayerPeaks,
+    summoners,
+} from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
-import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
+import * as riot from '@prosbase/riot-api'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
-import { createLogger } from '../logger.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('leaderboard-update')
 
@@ -16,7 +23,27 @@ const NEW_ACCOUNT_PARALLEL = 12
 
 type SummonerRow = typeof summoners.$inferInsert
 
-async function findKnown(puuids: string[]) {
+export interface LeaderboardUpdateDeps {
+    db: Database
+    getChallengerLeague: typeof riot.getChallengerLeague
+    getGrandmasterLeague: typeof riot.getGrandmasterLeague
+    getAccountByPuuid: typeof riot.getAccountByPuuid
+    getSummonerByPuuid: typeof riot.getSummonerByPuuid
+    linkEarlierMatches: typeof defaultLinkEarlierMatches
+    refreshPlayerPeaks: typeof defaultRefreshPlayerPeaks
+}
+
+const defaultDeps: LeaderboardUpdateDeps = {
+    db: defaultDb,
+    getChallengerLeague: riot.getChallengerLeague,
+    getGrandmasterLeague: riot.getGrandmasterLeague,
+    getAccountByPuuid: riot.getAccountByPuuid,
+    getSummonerByPuuid: riot.getSummonerByPuuid,
+    linkEarlierMatches: defaultLinkEarlierMatches,
+    refreshPlayerPeaks: defaultRefreshPlayerPeaks,
+}
+
+async function findKnown(db: Database, puuids: string[]) {
     const known = new Map<string, { gameName: string; tagLine: string }>()
 
     for (const ids of chunk(puuids, LOOKUP_CHUNK)) {
@@ -38,7 +65,7 @@ async function findKnown(puuids: string[]) {
 // Identity is only written when the row is inserted. On a known account the values
 // here are a snapshot read at the start of the region, and writing them back would undo
 // a rename summoner-refresh saved in the meantime.
-async function upsertRows(rows: SummonerRow[]) {
+async function upsertRows(db: Database, rows: SummonerRow[]) {
     for (const group of chunk(rows, UPSERT_CHUNK)) {
         await db
             .insert(summoners)
@@ -58,7 +85,15 @@ async function upsertRows(rows: SummonerRow[]) {
     }
 }
 
-async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+export async function processLeaderboardUpdate(
+    cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>,
+    overrides: Partial<LeaderboardUpdateDeps> = {},
+) {
+    const { db, getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid, linkEarlierMatches, refreshPlayerPeaks } =
+        {
+            ...defaultDeps,
+            ...overrides,
+        }
     log.debug('Starting update cycle')
 
     const failedRegions: string[] = []
@@ -83,7 +118,10 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
 
             // Rank, LP and W/L already come inside the league entry. Riot is only needed
             // for identity (name, icon, level), so known puuids skip the API entirely.
-            const known = await findKnown(entries.map((entry) => entry.puuid))
+            const known = await findKnown(
+                db,
+                entries.map((entry) => entry.puuid),
+            )
 
             const rows: SummonerRow[] = []
             const newEntries: typeof entries = []
@@ -156,7 +194,7 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
                 }
             }
 
-            await upsertRows(rows)
+            await upsertRows(db, rows)
             await linkEarlierMatches(db, newIds)
 
             log.info(

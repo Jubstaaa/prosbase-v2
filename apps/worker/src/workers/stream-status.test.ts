@@ -188,6 +188,16 @@ describe('processStreamStatus', () => {
         expect(redis.ttls.size).toBe(0)
     })
 
+    // A reshaped answer must not read as "nobody is live" and wipe the cached list.
+    test('an answer in an unexpected shape counts as an outage and keeps the last good list', async () => {
+        const redis = memoryRedis({ [KEY]: '[{"username":"faker"}]' })
+        const db = fakeDb({ links: [{ playerId: 1, link: 'https://www.twitch.tv/faker' }] })
+        const fetch = async () => Response.json({ data: [{ user_login: 'faker', viewer_count: 'many' }] })
+
+        await expect(run(redis, { db, fetch })).rejects.toThrow('Twitch batches failed')
+        expect(redis.entries.get(KEY)).toBe('[{"username":"faker"}]')
+    })
+
     test('one failed batch still publishes the batches that answered', async () => {
         const redis = memoryRedis()
         const links = Array.from({ length: 150 }, (_, i) => ({ playerId: i, link: `https://www.twitch.tv/streamer_${i}` }))
