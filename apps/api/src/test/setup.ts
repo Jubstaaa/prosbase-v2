@@ -47,7 +47,8 @@ export function memoryRedis() {
     return {
         entries,
         script: async (_subcommand: 'LOAD', source: string) => source,
-        evalsha: async (sha: string, _numKeys: number, key: string, ...args: string[]) => runRateLimitScript(entries, expiresAt, sha, key, args),
+        evalsha: async (sha: string, _numKeys: number, key: string, ...args: string[]) =>
+            runRateLimitScript(entries, expiresAt, sha, key, args),
         del: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
         get: async (key: string) => entries.get(key) ?? null,
         set: async (key: string, value: string, ...options: unknown[]) => {
