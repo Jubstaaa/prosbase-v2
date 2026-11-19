@@ -3224,7 +3224,7 @@ dependencies = [
 
 [[package]]
 name = "prosbase-desktop"
-version = "0.1.16"
+version = "0.1.17"
 dependencies = [
  "core-graphics 0.24.0",
  "keyring",

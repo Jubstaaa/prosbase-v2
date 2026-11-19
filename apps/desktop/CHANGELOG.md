@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.17](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.16...desktop-v0.1.17) (2026-11-19)
+
+### Features
+
+* **desktop:** automatic updates via the Tauri updater ([#68](https://github.com/Jubstaaa/prosbase-v2/issues/68)) ([c644c8f](https://github.com/Jubstaaa/prosbase-v2/commit/c644c8fb640f09d0dd400c4cb90e4b5fdeacd9b3))
+
+### Bug Fixes
+
+* **desktop:** spectate Middle East games ([#78](https://github.com/Jubstaaa/prosbase-v2/issues/78)) ([fb3bacf](https://github.com/Jubstaaa/prosbase-v2/commit/fb3bacf0738a2de9a966bac8de3a5a9439d82aac))
+
+### Code Refactoring
+
+* **desktop:** replace tmi.js with @twurple/chat ([#67](https://github.com/Jubstaaa/prosbase-v2/issues/67)) ([ad357e6](https://github.com/Jubstaaa/prosbase-v2/commit/ad357e6fb0f9636a559464b94d7b413afc5281d0))
+
 ## [0.1.16](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.15...desktop-v0.1.16) (2026-11-18)
 
 ### Features
