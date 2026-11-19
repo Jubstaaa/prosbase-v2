@@ -24,14 +24,14 @@ const SYNC_INTERVAL_MS = 24 * 60 * 60 * 1000
 const SYNC_LOOPS = [
     { name: 'leagues', startupDelayMs: 5_000, run: runLeagueSync },
     { name: 'teams', startupDelayMs: 20_000, run: runTeamSync },
-    { name: 'teamLeagues', startupDelayMs: 35_000, run: runTeamLeagueSync },
+    { name: 'team-leagues', startupDelayMs: 35_000, run: runTeamLeagueSync },
     { name: 'players', startupDelayMs: 50_000, run: runPlayerSync },
 ]
 
 export function startEsportsSyncLoop() {
     const loops = SYNC_LOOPS.map(({ name, startupDelayMs, run }) =>
         startGuardedLoop({
-            name: `esports-sync:${name}`,
+            name: `esports-sync-${name}`,
             intervalMs: SYNC_INTERVAL_MS,
             startupDelayMs,
             run,

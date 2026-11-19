@@ -7,6 +7,9 @@ import { eq, inArray, sql } from 'drizzle-orm'
 import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('match-process')
 
 const MIN_GAME_DURATION = 300
 
@@ -300,7 +303,7 @@ export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
     try {
         await saveTimeline(matchListId, matchId, region, deps, saved)
     } catch (error) {
-        console.error(`[MatchProcess] ${matchId} timeline failed:`, (error as Error).message)
+        log.warn({ err: error, matchId }, `${matchId} timeline failed, match-collection will re-queue it`)
     }
 
     // No cache purge here: probuilds uses cursor pagination (dup-safe) and a short

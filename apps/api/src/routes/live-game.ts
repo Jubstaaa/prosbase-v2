@@ -7,6 +7,9 @@ import { queryParams } from '../middleware/validate.ts'
 import { riotIdQuerySchema } from '../lib/riot-schemas.ts'
 import { SUMMONER_NOT_FOUND, checkLiveGame, checkPlayerLiveGameBySlug } from '../services/live-game.service.ts'
 import { getActiveProGames } from '../services/active-games.service.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('live')
 
 // Sits behind the cache so only requests that spend Riot quota count against the limit.
 const liveLookupLimit = ipRateLimit('live-game', 30, 60_000)
@@ -46,7 +49,7 @@ export const liveGameRoute = new Hono()
             }
             // Must not be a 200: the desktop keeps spectating when a check fails, and it would
             // leave a live game if a Riot or database failure read as "game ended".
-            console.error('[Live] Status check failed:', error)
+            log.error({ err: error, region, gameName, tagLine }, 'Status check failed')
             return c.json({ error: 'Failed to check game status' }, 502)
         }
     })
@@ -60,7 +63,7 @@ export const liveGameRoute = new Hono()
             if (error instanceof Error && error.message === SUMMONER_NOT_FOUND) {
                 return c.json({ error: SUMMONER_NOT_FOUND }, 404)
             }
-            console.error('[Live] Check failed:', error)
+            log.error({ err: error, region, gameName, tagLine }, 'Check failed')
             return c.json({ error: 'Failed to check live game' }, 500)
         }
     })

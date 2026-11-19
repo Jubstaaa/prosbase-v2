@@ -16,6 +16,8 @@ process.env.CACHE_REDIS_URL = 'redis://127.0.0.1:1'
 delete process.env.PROFILE_DISCORD_WEBHOOK_URL
 delete process.env.ESPORTS_DISCORD_WEBHOOK_URL
 delete process.env.ADMIN_TOTP_SECRET
+// Tests that check logging spy on the module's logger; everything else stays off the output.
+process.env.LOG_LEVEL = 'silent'
 
 // The rate limiter's RedisStore runs three Lua scripts. Loading returns the source as its
 // "sha", and evalsha tells them apart by the command each one is built around.

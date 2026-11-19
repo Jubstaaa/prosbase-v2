@@ -1,10 +1,13 @@
 import { db, leagues } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { cargoExportAll } from '../../cargo.ts'
+import { createLogger } from '../../logger.ts'
 import { getRegionCode } from './codes.ts'
 
+const log = createLogger('esports-sync-leagues')
+
 export async function runLeagueSync() {
-    console.log('[Sync:Leagues] START')
+    log.debug('Start')
     const leagueRows = await cargoExportAll({
         tables: 'Leagues',
         fields: '_pageID,League,League_Short,Region,Level,IsOfficial',
@@ -40,10 +43,10 @@ export async function runLeagueSync() {
                     },
                 })
             synced++
-        } catch (err: any) {
-            console.error(`[Sync:Leagues] League error "${l.League}":`, err.message?.substring(0, 100))
+        } catch (err) {
+            log.error({ err, league: l.League }, `League "${l.League}" failed`)
         }
     }
 
-    console.log(`[Sync:Leagues] ${synced} leagues synced`)
+    log.info({ synced }, `${synced} leagues synced`)
 }

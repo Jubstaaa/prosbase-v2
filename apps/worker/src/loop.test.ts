@@ -1,18 +1,19 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { createLogger } from './logger.ts'
 import { startGuardedLoop } from './loop.ts'
 
 describe('startGuardedLoop', () => {
     let errorLog: ReturnType<typeof spyOn>
-    let infoLog: ReturnType<typeof spyOn>
+    let debugLog: ReturnType<typeof spyOn>
 
     beforeEach(() => {
-        errorLog = spyOn(console, 'error').mockImplementation(() => {})
-        infoLog = spyOn(console, 'log').mockImplementation(() => {})
+        errorLog = spyOn(createLogger('Test'), 'error')
+        debugLog = spyOn(createLogger('Test'), 'debug')
     })
 
     afterEach(() => {
         errorLog.mockRestore()
-        infoLog.mockRestore()
+        debugLog.mockRestore()
     })
 
     test('runs at once when no startup delay is given, then on every interval', async () => {
@@ -53,7 +54,7 @@ describe('startGuardedLoop', () => {
 
         await Bun.sleep(25)
         expect(runs).toBe(1)
-        expect(infoLog).toHaveBeenCalledWith('[Test] Skip interval, already running')
+        expect(debugLog).toHaveBeenCalledWith({ trigger: 'interval' }, 'Skip interval, already running')
 
         gate.resolve()
         await loop.stop()
@@ -74,8 +75,8 @@ describe('startGuardedLoop', () => {
         await loop.stop()
 
         expect(runs).toBeGreaterThan(1)
-        expect(errorLog.mock.calls[0]![0]).toBe('[Test] failed')
-        expect((errorLog.mock.calls[0]![1] as Error).message).toBe('wiki is down')
+        expect(errorLog.mock.calls[0]![1]).toBe('Run failed')
+        expect((errorLog.mock.calls[0]![0] as { err: Error }).err.message).toBe('wiki is down')
     })
 
     test('a run that throws before its first await does not leave the loop stuck', async () => {

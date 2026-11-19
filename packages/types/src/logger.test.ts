@@ -1,0 +1,93 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import type { DestinationStream } from 'pino'
+import { createLoggerFactory, createServiceLogger, resolveLogLevel } from './logger.ts'
+
+function capture() {
+    const lines: Record<string, unknown>[] = []
+    const destination: DestinationStream = { write: (line: string) => void lines.push(JSON.parse(line)) }
+    return { lines, destination }
+}
+
+const originalLevel = process.env.LOG_LEVEL
+afterEach(() => {
+    if (originalLevel === undefined) delete process.env.LOG_LEVEL
+    else process.env.LOG_LEVEL = originalLevel
+})
+
+describe('log level', () => {
+    test('comes from LOG_LEVEL', () => {
+        process.env.LOG_LEVEL = 'warn'
+        const { lines, destination } = capture()
+        const log = createServiceLogger('worker', { destination })
+
+        log.info('chatter')
+        log.warn('problem')
+
+        expect(log.level).toBe('warn')
+        expect(lines.map((line) => line.msg)).toEqual(['problem'])
+    })
+
+    test('defaults to info when LOG_LEVEL is unset or not a level', () => {
+        delete process.env.LOG_LEVEL
+        expect(createServiceLogger('api', { destination: capture().destination }).level).toBe('info')
+        expect(resolveLogLevel('loud')).toBe('info')
+        expect(resolveLogLevel('')).toBe('info')
+    })
+
+    test('debug lines appear only when turned up', () => {
+        const quiet = capture()
+        const verbose = capture()
+        createServiceLogger('worker', { level: 'info', destination: quiet.destination }).debug('job completed')
+        createServiceLogger('worker', { level: 'debug', destination: verbose.destination }).debug('job completed')
+
+        expect(quiet.lines).toHaveLength(0)
+        expect(verbose.lines).toHaveLength(1)
+    })
+})
+
+describe('lines', () => {
+    test('carry service, module and a numeric level that grep can match', () => {
+        const { lines, destination } = capture()
+        createLoggerFactory('worker', { level: 'info', destination })('esports-sync').error('sync failed')
+
+        expect(lines[0]).toMatchObject({ level: 50, service: 'worker', module: 'esports-sync', msg: 'sync failed' })
+        expect(typeof lines[0]!.time).toBe('string')
+        expect(lines[0]).not.toHaveProperty('pid')
+        expect(lines[0]).not.toHaveProperty('hostname')
+    })
+
+    test('an error passed as err keeps its stack and its cause', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('api', { level: 'info', destination })
+        const error = new Error('insert failed', { cause: new Error('connection reset') })
+
+        log.error({ err: error }, 'save failed')
+
+        const err = lines[0]!.err as { type: string; message: string; stack: string; cause: { message: string; stack: string } }
+        expect(err.type).toBe('Error')
+        expect(err.message).toBe('insert failed')
+        expect(err.stack).toContain('logger.test.ts')
+        expect(err.cause.message).toBe('connection reset')
+        expect(err.cause.stack).toContain('logger.test.ts')
+    })
+
+    test('the factory hands every caller of a module the same logger', () => {
+        const createLogger = createLoggerFactory('api', { destination: capture().destination })
+        expect(createLogger('cache')).toBe(createLogger('cache'))
+        expect(createLogger('cache')).not.toBe(createLogger('rate-limit'))
+    })
+})
+
+describe('secrets in errors', () => {
+    test('drops the request url Bun puts on fetch errors, including on a cause', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('api', { destination, level: 'info' })
+        const cause = Object.assign(new Error('Unable to connect'), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+        const err = Object.assign(new Error('post failed', { cause }), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+
+        log.error({ err }, 'webhook failed')
+
+        expect(JSON.stringify(lines)).not.toContain('secret-token')
+        expect(JSON.stringify(lines)).toContain('Unable to connect')
+    })
+})

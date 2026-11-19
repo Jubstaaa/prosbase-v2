@@ -1,9 +1,16 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Secret, TOTP } from 'otpauth'
 import { app } from '../index.ts'
+import { createLogger } from '../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../middleware/auth.ts'
 import { database, redis } from '../test/setup.ts'
 import { adminRoute, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.ts'
+
+const adminLog = createLogger('admin')
+const rateLimitLog = createLogger('rate-limit')
+let warnLog: ReturnType<typeof spyOn>
+let errorLog: ReturnType<typeof spyOn>
+let rateLimitErrorLog: ReturnType<typeof spyOn>
 
 function login(password: string, ip: string, code?: string) {
     return app.request('/api/admin/login', {
@@ -27,13 +34,15 @@ beforeEach(async () => {
     await failedLoginLimit.reset()
     redis.entries.clear()
     database.reset()
-    spyOn(console, 'warn').mockImplementation(() => {})
-    spyOn(console, 'error').mockImplementation(() => {})
+    warnLog = spyOn(adminLog, 'warn')
+    errorLog = spyOn(adminLog, 'error')
+    rateLimitErrorLog = spyOn(rateLimitLog, 'error')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
-    ;(console.warn as unknown as { mockRestore(): void }).mockRestore()
-    ;(console.error as unknown as { mockRestore(): void }).mockRestore()
+    warnLog.mockRestore()
+    errorLog.mockRestore()
+    rateLimitErrorLog.mockRestore()
 })
 
 describe('admin auth', () => {
@@ -109,24 +118,22 @@ describe('admin auth', () => {
     // password and unlimited guessing: losing their counters must not lift them.
     test('login is refused while the rate-limit store is unreachable', async () => {
         const outage = spyOn(redis, 'evalsha').mockRejectedValue(new Error('redis down'))
-        const info = spyOn(console, 'info').mockImplementation(() => {})
         try {
             const res = await login('correct horse battery staple', '198.51.100.9')
 
             expect(res.status).toBe(429)
             expect(await res.json()).toEqual({ error: 'Too many login attempts. Please try again later.' })
-            expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[RateLimit]'), expect.any(Error))
+            expect(rateLimitErrorLog).toHaveBeenCalledWith(expect.objectContaining({ err: expect.any(Error) }), expect.any(String))
         } finally {
             outage.mockRestore()
             await login('correct horse battery staple', '198.51.100.9')
-            info.mockRestore()
         }
     })
 
     test('a failed login is logged with the address it claimed', async () => {
         await login('wrong', '198.51.100.7')
 
-        expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('198.51.100.7'))
+        expect(warnLog).toHaveBeenCalledWith({ address: '198.51.100.7' }, expect.stringContaining('198.51.100.7'))
     })
 })
 
@@ -211,7 +218,7 @@ describe('admin second factor', () => {
 
         const res = await login('correct horse battery staple', '198.51.101.50', authenticator.generate())
         expect(res.status).toBe(429)
-        expect(console.error).toHaveBeenCalledWith(expect.stringContaining('right password with a wrong code'))
+        expect(errorLog).toHaveBeenCalledWith(expect.anything(), expect.stringContaining('Right password with a wrong code'))
     })
 
     // Regression: the lock was read before any attempt was counted, so a burst sent at once

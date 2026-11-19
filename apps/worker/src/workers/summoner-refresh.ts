@@ -7,7 +7,10 @@ import { desc, inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid, isRiotNotFound } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
 import { nextRankState } from './summoner-refresh.utils.ts'
+
+const log = createLogger('summoner-refresh')
 
 const RANK_BATCH_SIZE = 600
 const IDENTITY_BATCH_SIZE = 60
@@ -110,7 +113,7 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
     const batch = [...batchById.values()]
 
     if (batch.length === 0) {
-        console.log('[SummonerRefresh] No summoners found')
+        log.debug('No summoners found')
         return
     }
 
@@ -217,7 +220,10 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
                 settledStreakKeys.push(failureStreakKey(summonerRow.id))
             }
 
-            console.error(`[SummonerRefresh] ${summonerRow.gameName}#${summonerRow.tagLine} (${summonerRow.region}) failed:`, error.message)
+            log.warn(
+                { err: error, summonerId: summonerRow.id, region: summonerRow.region },
+                `${summonerRow.gameName}#${summonerRow.tagLine} (${summonerRow.region}) failed`,
+            )
         }
     }
 
@@ -228,7 +234,7 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
             await upsertSummoners(db, group)
             saved.push(...group)
         } catch (chunkError) {
-            console.error(`[SummonerRefresh] Chunk of ${group.length} failed, saving row by row:`, (chunkError as Error).message)
+            log.warn({ err: chunkError, rows: group.length }, `Chunk of ${group.length} failed, saving row by row`)
 
             // One bad row must not throw away the whole chunk, or the same rows stay
             // at the head of the queue and fail every batch.
@@ -238,7 +244,10 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
                     saved.push(row)
                 } catch (error) {
                     errors++
-                    console.error(`[SummonerRefresh] ${row.gameName}#${row.tagLine} (${row.region}) save failed:`, (error as Error).message)
+                    log.error(
+                        { err: error, summonerId: row.id, region: row.region },
+                        `${row.gameName}#${row.tagLine} (${row.region}) save failed`,
+                    )
                 }
             }
         }
@@ -274,8 +283,10 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
 
     if (settledStreakKeys.length > 0) await dataRedis.unlink(...settledStreakKeys)
 
-    console.log(
-        `[SummonerRefresh] Batch finished: ${rows.length} updated, ${identityChecks} identity checks, ${nameChanges.length} name changes, ${errors} errors`,
+    // A batch every 10 seconds: debug, or it would outnumber every other worker line.
+    log.debug(
+        { updated: rows.length, identityChecks, nameChanges: nameChanges.length, errors },
+        `Batch finished: ${rows.length} updated, ${identityChecks} identity checks, ${nameChanges.length} name changes, ${errors} errors`,
     )
 }
 

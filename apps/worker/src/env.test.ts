@@ -38,5 +38,12 @@ describe('parseWorkerEnv', () => {
         expect(env.TWITCH_OAUTH_TOKEN).toBeUndefined()
         expect(env.ESPORTS_DISCORD_WEBHOOK_URL).toBeUndefined()
         expect(env.SITE_URL).toBe('https://preview.example')
+        expect(env.LOG_LEVEL).toBe('info')
+    })
+
+    test('accepts a pino level for LOG_LEVEL and names anything else', () => {
+        const source = { ...database, RIOT_API_KEY: 'RGAPI-test' }
+        expect(parseWorkerEnv(mainWorkerEnvSchema, { ...source, LOG_LEVEL: 'debug' }).LOG_LEVEL).toBe('debug')
+        expect(() => parseWorkerEnv(mainWorkerEnvSchema, { ...source, LOG_LEVEL: 'verbose' })).toThrow('LOG_LEVEL')
     })
 })

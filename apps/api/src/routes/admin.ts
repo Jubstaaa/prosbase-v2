@@ -60,6 +60,7 @@ import { xlsxResponse } from '../lib/xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../lib/admin-token.ts'
 import { getPagination } from '../lib/utils.ts'
 import { env } from '../env.ts'
+import { createLogger } from '../logger.ts'
 import {
     loginSchema,
     manualPlayerSchema,
@@ -76,6 +77,8 @@ import {
     summonerFetchSchema,
     womenLeagueSchema,
 } from '../lib/admin-schemas.ts'
+
+const log = createLogger('admin')
 
 export const PLAYER_IMAGE_PATH = '/player-images'
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024
@@ -139,14 +142,14 @@ export const adminRoute = new Hono()
             if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
 
             if (!isAdminPassword(password)) {
-                console.warn(`[Admin] Failed login from ${address}`)
+                log.warn({ address }, `Failed login from ${address}`)
                 return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
             }
 
             // The code is only checked, and so only spent, once the password is right. Both failures
             // get the same answer so the response does not confirm a guessed password.
             if (!(await acceptsAdminCode(code))) {
-                console.error(`[Admin] right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
+                log.error({ address }, `Right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
                 return c.json({ error: 'Invalid password or code' }, 401)
             }
 
@@ -163,7 +166,7 @@ export const adminRoute = new Hono()
         try {
             if (token) await revokeAdminToken(token)
         } catch (error) {
-            console.error('[admin] failed to revoke token on logout', error)
+            log.error({ err: error }, 'Failed to revoke token on logout')
             return c.json({ error: 'Logged out here, but the session could not be revoked' }, 503)
         }
         return c.json({ success: true })
@@ -189,8 +192,9 @@ export const adminRoute = new Hono()
 
             return c.json(result.account)
         } catch (error) {
-            console.error('[Admin] Fetch summoner error:', error)
             const notFound = isRiotNotFound(error)
+            if (notFound) log.warn({ gameName, tagLine, region }, 'Fetch summoner: no such Riot account')
+            else log.error({ err: error, gameName, tagLine, region }, 'Fetch summoner failed')
             return c.json(
                 { error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' },
                 notFound ? 404 : 502,
@@ -390,7 +394,7 @@ export const adminRoute = new Hono()
 
             return c.json({ data: rows, patch, pagination: pagination(page, limit, total) })
         } catch (error) {
-            console.error('[Admin] Pentakills error:', error)
+            log.error({ err: error }, 'Listing pentakills failed')
             return c.json({ error: 'Failed to fetch pentakills' }, 500)
         }
     })
@@ -402,7 +406,7 @@ export const adminRoute = new Hono()
 
             return c.json({ data: rows, pagination: pagination(page, limit, total) })
         } catch (error) {
-            console.error('[Admin] Pentakill videos error:', error)
+            log.error({ err: error }, 'Listing pentakill videos failed')
             return c.json({ error: 'Failed to fetch pentakill videos' }, 500)
         }
     })

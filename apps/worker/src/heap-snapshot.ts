@@ -1,5 +1,8 @@
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { createLogger } from './logger.ts'
+
+const log = createLogger('heap-snapshot')
 
 // The workers' memory grows steadily in production and a profiler cannot be attached to a
 // running container, so `docker compose kill -s SIGUSR2 <service>` asks the process for a
@@ -14,8 +17,11 @@ export async function writeHeapSnapshot(dir: string, name: string): Promise<stri
 export function snapshotHeapOnSignal(name: string, dir = tmpdir()) {
     process.on('SIGUSR2', () => {
         writeHeapSnapshot(dir, name).then(
-            (path) => console.log(`Heap snapshot written to ${path} (rss ${Math.round(process.memoryUsage().rss / 1048576)} MB)`),
-            (error) => console.error('Heap snapshot failed', error),
+            (path) => {
+                const rssMb = Math.round(process.memoryUsage().rss / 1048576)
+                log.info({ path, rssMb }, `Heap snapshot written to ${path} (rss ${rssMb} MB)`)
+            },
+            (error) => log.error({ err: error }, 'Heap snapshot failed'),
         )
     })
 }

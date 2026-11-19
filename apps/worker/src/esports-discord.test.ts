@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import type { Mock } from 'bun:test'
 import type { EsportsEvent } from '@prosbase/types'
 import { announceLiveMatches } from './esports-discord.ts'
+import { createLogger } from './logger.ts'
 
 const WEBHOOK = 'https://discord.test/api/webhooks/1/secret'
 const site = { siteUrl: 'https://prosbase.com' }
@@ -43,9 +43,9 @@ const event = (matchId: string, home = 'T1', away = 'Gen.G'): EsportsEvent => ({
     streams: [],
 })
 
-let warn: Mock<(...args: unknown[]) => void>
+let warn: ReturnType<typeof spyOn>
 beforeEach(() => {
-    warn = spyOn(console, 'warn').mockImplementation(() => {})
+    warn = spyOn(createLogger('esports-discord'), 'warn')
 })
 afterEach(() => warn.mockRestore())
 
@@ -108,7 +108,10 @@ describe('announceLiveMatches', () => {
 
         expect(failing.posts).toHaveLength(1)
         expect(healthy.posts).toHaveLength(0)
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('announcing m1 failed: Discord webhook responded with status 500'))
+        expect(warn).toHaveBeenCalledWith(
+            expect.objectContaining({ matchId: 'm1' }),
+            expect.stringContaining('Announcing m1 failed: Discord webhook responded with status 500'),
+        )
     })
 
     test('a network error on one match does not stop the others', async () => {
@@ -124,7 +127,7 @@ describe('announceLiveMatches', () => {
         await announceLiveMatches(redis, [event('m1'), event('m2')], { ...site, webhookUrl: WEBHOOK, fetch })
 
         expect(posted).toEqual(['https://prosbase.com/esports/match/m2'])
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('announcing m1 failed'))
+        expect(warn).toHaveBeenCalledWith(expect.objectContaining({ matchId: 'm1' }), expect.stringContaining('Announcing m1 failed'))
     })
 
     test('the once-only marker expires after a day', async () => {

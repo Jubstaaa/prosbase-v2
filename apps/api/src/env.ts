@@ -1,4 +1,5 @@
 import { normalizeSiteUrl } from '@prosbase/types'
+import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/types/logger'
 import { z } from 'zod'
 
 // Optional features (overlay, image uploads, Discord posts) stay optional: each one switches
@@ -12,6 +13,7 @@ const apiEnvSchema = z.object({
     CACHE_REDIS_URL: z.string().optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3001),
     NODE_ENV: z.string().optional(),
+    LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
     CORS_ORIGIN: z
         .string()
         .default('http://localhost:3000')

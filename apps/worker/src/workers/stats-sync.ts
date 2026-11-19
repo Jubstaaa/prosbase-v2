@@ -1,7 +1,10 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
 import { cargoExport } from '../cargo.ts'
+import { createLogger } from '../logger.ts'
 import { startGuardedLoop } from '../loop.ts'
+
+const log = createLogger('stats-sync')
 
 const PAGE_LIMIT = 1000
 const OVERLAP_MS = 3 * 24 * 60 * 60 * 1000
@@ -66,7 +69,7 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
     let where = ''
     if (since) where = `SG.DateTime_UTC >= '${since}'`
     if (untilOverride) where += (where ? ' AND ' : '') + `SG.DateTime_UTC < '${untilOverride}'`
-    console.log(`[stats-sync] Fetching scoreboard rows ${where || '(all history)'}...`)
+    log.info(`Fetching scoreboard rows ${where || '(all history)'}`)
 
     const query = {
         tables: 'ScoreboardPlayers=SP,ScoreboardGames=SG,Players=P',
@@ -113,12 +116,12 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
             total += values.length
         }
 
-        console.log(`[stats-sync] processed ${total} rows (offset ${offset})`)
+        log.debug({ total, offset }, `Processed ${total} rows (offset ${offset})`)
         if (batch.length < PAGE_LIMIT) break
         offset += PAGE_LIMIT
     }
 
-    console.log(`[stats-sync] Done. ${total} rows processed; rows already stored were skipped.`)
+    log.info({ total }, `Done. ${total} rows processed; rows already stored were skipped`)
 }
 
 export function startStatsSyncLoop() {
