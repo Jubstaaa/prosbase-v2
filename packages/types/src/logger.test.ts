@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import type { DestinationStream } from 'pino'
-import { createLoggerFactory, createServiceLogger, resolveLogLevel } from './logger.ts'
+import { createLoggerFactory, createServiceLogger, resolveLogLevel, setSharedLoggerFactory, sharedLogger } from './logger.ts'
 
 function capture() {
     const lines: Record<string, unknown>[] = []
@@ -89,5 +89,17 @@ describe('secrets in errors', () => {
 
         expect(JSON.stringify(lines)).not.toContain('secret-token')
         expect(JSON.stringify(lines)).toContain('Unable to connect')
+    })
+})
+
+describe('shared package loggers', () => {
+    test('write through the factory the running app registered, so service names that app', () => {
+        const { lines, destination } = capture()
+        setSharedLoggerFactory(createLoggerFactory('worker', { level: 'info', destination }))
+
+        sharedLogger('match-history').error('linking failed')
+
+        expect(lines[0]).toMatchObject({ service: 'worker', module: 'match-history', msg: 'linking failed' })
+        expect(sharedLogger('match-history')).toBe(sharedLogger('match-history'))
     })
 })
