@@ -33,7 +33,7 @@ export function MatchSummary({ teams, champions }: MatchSummaryProps) {
     return (
         <div className="w-full flex p-3 flex-col justify-center items-start gap-2 rounded-xl bg-[#232323] text-[10px] lg:text-[13px] font-bold leading-none">
             {durationSeconds != null && (
-                <div className="w-full flex justify-center items-center gap-1 text-white/45 tabular-nums">
+                <div className="w-full flex justify-center items-center gap-1 text-white/50 tabular-nums">
                     <Icon type="clock" className="w-3.5 h-3.5" />
                     {formatDuration(durationSeconds)}
                 </div>
@@ -65,7 +65,7 @@ function TeamSide({
     const teamGold = team.players.reduce((sum, p) => sum + (p.goldEarned ?? 0), 0)
     const objectives = team.objectives
 
-    const color = isBlue ? 'text-pb-blue' : 'text-pb-red'
+    const color = isBlue ? 'text-pb-blue' : 'text-pb-redlight'
 
     return (
         <div className="flex flex-col gap-2">

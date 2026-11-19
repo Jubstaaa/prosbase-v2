@@ -20,7 +20,7 @@ export function EsportsFollowButton({ teamKey, teamName, className }: EsportsFol
                 'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border transition-colors',
                 isFollowing
                     ? 'border-yellow-400/40 bg-yellow-400/10 text-yellow-400'
-                    : 'border-white/8 bg-pb-graylight text-white/40 hover:text-white',
+                    : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white',
                 className,
             )}
             onClick={handleToggle}

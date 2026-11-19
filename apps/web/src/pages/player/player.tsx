@@ -90,7 +90,7 @@ export function PlayerPage() {
                                             cn(
                                                 'px-4 min-w-20 h-10 text-sm gap-2 rounded-lg transition-colors flex items-center justify-center font-semibold text-white/70',
                                                 isActive
-                                                    ? 'bg-brand-500 text-white'
+                                                    ? 'bg-brand-700 text-white'
                                                     : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
                                             )
                                         }
@@ -125,15 +125,16 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
                 <div className="rounded-[28px] overflow-hidden bg-pb-graydark border border-white/5 h-[260px] lg:h-[300px]">
                     <img
                         referrerPolicy="no-referrer"
-                        src={getPlayerImage(player.photo)}
+                        src={getPlayerImage(player.photo, 640)}
                         alt={player.rosterName ?? ''}
+                        fetchPriority="high"
                         className="w-full h-full object-cover object-top"
                     />
                 </div>
 
                 <div className="flex flex-col justify-between gap-6 min-w-0">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-white/35">
+                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.28em] text-white/50">
                             <span>League of Legends</span>
                             <span className="text-brand-500">{player.role}</span>
                         </div>
@@ -169,7 +170,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
                                         <img
                                             referrerPolicy="no-referrer"
                                             src={getTeamLogo(player.team.logo)}
-                                            alt={player.team.name}
+                                            alt=""
                                             className="w-5 h-5 object-contain"
                                         />
                                     )}
@@ -211,7 +212,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
 function InfoCard({ label, value }: { label: string; value: string }) {
     return (
         <div className="rounded-2xl border border-white/5 bg-pb-graydark/70 px-4 py-4">
-            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/35">{label}</div>
+            <div className="text-[11px] font-bold uppercase tracking-[0.24em] text-white/50">{label}</div>
             <div className="mt-2 text-sm font-semibold text-white/90 leading-snug">{value}</div>
         </div>
     )

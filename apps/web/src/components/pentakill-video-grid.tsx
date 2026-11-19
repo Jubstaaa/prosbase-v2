@@ -1,16 +1,20 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import LiteYouTubeEmbed from 'react-lite-youtube-embed'
+import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 
-function getYoutubeEmbedUrl(url: string) {
-    const videoId = extractYoutubeId(url)
-    if (!videoId) return null
+// A thumbnail stands in for each player until it is clicked: the home page shows four videos,
+// and four YouTube iframes cost seconds of script and set cookies before anyone presses play.
+function getYoutubeVideo(url: string) {
+    const id = extractYoutubeId(url)
+    if (!id) return null
 
     const params = new URL(url).searchParams
     const start = (params.get('t') || params.get('start'))?.replace(/[^0-9]/g, '')
 
-    return `https://www.youtube.com/embed/${videoId}${start ? `?start=${start}` : ''}`
+    return { id, params: start ? `start=${start}` : undefined }
 }
 
 interface PentakillVideoGridProps {
@@ -45,7 +49,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
         return (
             <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
                 {!showPlayer && <h2 className="text-lg font-bold">Pentakills</h2>}
-                <p className="mt-2 text-sm text-white/40">{emptyMessage}</p>
+                <p className="mt-2 text-sm text-white/50">{emptyMessage}</p>
             </div>
         )
     }
@@ -54,7 +58,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {rows.map((row: any) => {
                 const champion = championData ? Object.values(championData).find((item) => Number(item.key) === row.championId) : null
-                const embedUrl = getYoutubeEmbedUrl(row.url)
+                const video = getYoutubeVideo(row.url)
 
                 return (
                     <div key={row.id} className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5">
@@ -82,18 +86,18 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     {showPlayer && row.playerSlug ? (
                                         <Link
                                             to={`/player/${row.playerSlug}`}
-                                            className="flex items-center gap-1 text-[11px] text-white/45 hover:text-brand-500 truncate"
+                                            className="flex items-center gap-1 text-[11px] text-white/50 hover:text-brand-500 truncate"
                                         >
                                             <img
                                                 referrerPolicy="no-referrer"
                                                 src={getPlayerImage(row.playerPhoto)}
-                                                alt={row.playerRosterName ?? ''}
+                                                alt=""
                                                 className="w-4 h-4 rounded object-cover bg-[#151515] flex-shrink-0"
                                             />
                                             <span className="truncate">{row.playerRosterName}</span>
                                         </Link>
                                     ) : (
-                                        <div className="text-[11px] text-white/45 uppercase tracking-wide">Pentakill Video</div>
+                                        <div className="text-[11px] text-white/50 uppercase tracking-wide">Pentakill Video</div>
                                     )}
                                 </div>
                             </div>
@@ -109,18 +113,17 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                         </div>
 
                         <div className="w-full aspect-video bg-pb-graydark">
-                            {embedUrl ? (
-                                <iframe
-                                    className="w-full aspect-video"
-                                    src={embedUrl}
+                            {video ? (
+                                <LiteYouTubeEmbed
+                                    id={video.id}
+                                    params={video.params}
                                     title={champion?.name ?? 'Pentakill video'}
-                                    referrerPolicy="strict-origin-when-cross-origin"
-                                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                                    allowFullScreen
-                                    loading="lazy"
+                                    poster="hqdefault"
+                                    webp
+                                    containerElement="div"
                                 />
                             ) : (
-                                <div className="w-full h-full flex items-center justify-center text-sm text-white/45">
+                                <div className="w-full h-full flex items-center justify-center text-sm text-white/50">
                                     Video unavailable
                                 </div>
                             )}

@@ -135,20 +135,20 @@ export function LeagueDetailPage() {
                                         </div>
                                         <div className="grid grid-cols-3 gap-3">
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Region</span>
+                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Region</span>
                                                 <span className="text-xs font-bold text-white/70">{row.region?.code}</span>
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Rating</span>
+                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Rating</span>
                                                 <LeaderboardRatingColumn summoner={row} />
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/40">Team</span>
+                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Team</span>
                                                 <LeaderboardTeamColumn team={row.player?.team} />
                                             </div>
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                            <span className="text-[10px] font-extrabold uppercase text-white/40">WR</span>
+                                            <span className="text-[10px] font-extrabold uppercase text-white/50">WR</span>
                                             <LeaderboardWRColumn summoner={row} />
                                         </div>
                                     </div>
@@ -181,7 +181,7 @@ export function LeagueDetailPage() {
                         </div>
                         <div className="flex min-w-0 flex-col">
                             <span className="truncate text-sm font-bold text-white">{team.name}</span>
-                            <span className="text-xs font-medium text-white/45">{team.shortName || team.regionCode || 'Team'}</span>
+                            <span className="text-xs font-medium text-white/50">{team.shortName || team.regionCode || 'Team'}</span>
                         </div>
                     </Link>
                 ))}

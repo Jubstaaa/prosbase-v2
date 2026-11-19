@@ -39,7 +39,7 @@ export function Pagination({ page, totalPages, onChange, className }: Pagination
 
             {pageItems(page, totalPages).map((item, idx) =>
                 item === 'ellipsis' ? (
-                    <span key={`ellipsis-${idx}`} className="flex h-9 w-9 items-center justify-center text-white/30">
+                    <span key={`ellipsis-${idx}`} className="flex h-9 w-9 items-center justify-center text-white/50">
                         …
                     </span>
                 ) : (
@@ -50,7 +50,7 @@ export function Pagination({ page, totalPages, onChange, className }: Pagination
                         className={cn(
                             'h-9 w-9 rounded-lg text-sm font-bold transition-colors',
                             item === page
-                                ? 'bg-brand-500 text-white'
+                                ? 'bg-brand-700 text-white'
                                 : 'bg-pb-graymid border border-white/5 text-white/70 hover:text-white',
                         )}
                     >

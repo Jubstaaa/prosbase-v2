@@ -1,5 +1,32 @@
+/*
+ * Only the HeroUI styles this app renders, mirroring the layer layout of the full
+ * '@heroui/styles' entry so the cascade is unchanged; the full entry ships every
+ * component and added ~330 kB of render-blocking CSS.
+ * When you start using another HeroUI component, add its file under components/ here,
+ * keeping the order of @heroui/styles/dist/components/index.css.
+ */
+@layer theme, base, components, utilities;
+
 @import 'tailwindcss';
-@import '@heroui/styles';
+/* Drawer and Tooltip @apply tw-animate-css's enter/exit utilities. */
+@import 'tw-animate-css';
+
+@import '@heroui/styles/base' layer(base);
+
+/* close-button: rendered by Drawer.CloseTrigger. */
+@import '@heroui/styles/components/close-button.css' layer(components);
+@import '@heroui/styles/components/field-error.css' layer(components);
+@import '@heroui/styles/components/label.css' layer(components);
+@import '@heroui/styles/components/disclosure.css' layer(components);
+@import '@heroui/styles/components/button.css' layer(components);
+@import '@heroui/styles/components/input.css' layer(components);
+@import '@heroui/styles/components/textfield.css' layer(components);
+@import '@heroui/styles/components/drawer.css' layer(components);
+@import '@heroui/styles/components/tooltip.css' layer(components);
+
+@import '@heroui/styles/themes/default' layer(theme);
+@import '@heroui/styles/utilities';
+@import '@heroui/styles/variants';
 
 @theme {
     /* Color Palette from Old Project */
@@ -10,6 +37,8 @@
     --color-pb-grayhover: #282828;
     --color-pb-green: #4d9a10;
     --color-pb-red: #cd3e3e;
+    /* Red text on the dark surfaces; pb-red is 3.5:1 there. */
+    --color-pb-redlight: #f26b6b;
     --color-pb-blue: #1256db;
     --color-pb-purpleprimary: #ad5cff;
     --color-pb-purplehighlight: #ad5cff;
@@ -19,6 +48,9 @@
     --color-brand-400: #bd7dff;
     --color-brand-500: #ad5cff;
     --color-brand-600: #9e49f1;
+    /* Filled backgrounds behind white text: 500 and 600 are under 4.5:1 with white. */
+    --color-brand-700: #8b3ce0;
+    --color-brand-800: #7e2fd0;
     --color-win: #4d9a10;
     --color-loss: #cd3e3e;
 

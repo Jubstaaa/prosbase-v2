@@ -32,7 +32,7 @@ export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
 
     return (
         <div className="flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-xs font-black uppercase tracking-[0.15em] text-white/40">{title}</span>
+            <span className="mr-1 text-xs font-black uppercase tracking-[0.15em] text-white/50">{title}</span>
             {languages.length > 1 && (
                 <AsyncSelect
                     queryKey={`esports-media-languages:${languages.map((option) => option.value).join(',')}`}

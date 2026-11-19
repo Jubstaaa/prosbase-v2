@@ -30,7 +30,7 @@ export function PlayerRecordsTab() {
         return (
             <div className="rounded-[28px] border border-white/5 bg-pb-graymid p-6">
                 <h2 className="text-lg font-bold">Records</h2>
-                <p className="mt-2 text-sm text-white/40">No archived season records available for this player yet.</p>
+                <p className="mt-2 text-sm text-white/50">No archived season records available for this player yet.</p>
             </div>
         )
     }

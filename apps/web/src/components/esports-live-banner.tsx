@@ -31,7 +31,7 @@ export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
                 <span className="tabular-nums text-white/60">{hideScores ? 'vs' : `${home?.gameWins ?? 0}–${away?.gameWins ?? 0}`}</span>{' '}
                 {away?.code}
             </span>
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-white/50">
                 {event.league.name}
                 {event.blockName ? ` · ${event.blockName}` : ''}
             </span>

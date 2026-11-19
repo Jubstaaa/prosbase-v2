@@ -7,14 +7,29 @@ export function cn(...inputs: ClassValue[]) {
 
 const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
-export function getPlayerImage(photo: string | null): string {
-    if (!photo) return GHOST_PLAYER_IMAGE_URL
-    return photo // Now comes as a full URL from DB
+const FANDOM_IMAGE_HOST = 'static.wikia.nocookie.net'
+const DEFAULT_IMAGE_WIDTH = 256
+
+// Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown
+// at 36px. Fandom serves a resized copy through its own URL scheme, which cuts that ~100x.
+function fandomThumbnail(url: string, width: number): string {
+    if (!URL.canParse(url)) return url
+    const parsed = new URL(url)
+    if (parsed.hostname !== FANDOM_IMAGE_HOST || parsed.pathname.includes('/scale-to-width')) return url
+
+    const revision = parsed.pathname.endsWith('/revision/latest') ? '' : '/revision/latest'
+    parsed.pathname = `${parsed.pathname}${revision}/scale-to-width-down/${width}`
+    return parsed.toString()
 }
 
-export function getTeamLogo(logo: string | null): string {
+export function getPlayerImage(photo: string | null, width = DEFAULT_IMAGE_WIDTH): string {
+    if (!photo) return GHOST_PLAYER_IMAGE_URL
+    return fandomThumbnail(photo, width)
+}
+
+export function getTeamLogo(logo: string | null, width = DEFAULT_IMAGE_WIDTH): string {
     if (!logo) return ''
-    return logo // Now comes as a full URL from DB
+    return fandomThumbnail(logo, width)
 }
 
 export function getRankImage(rank: string | null): string {

@@ -9,6 +9,14 @@ interface VirtualListProps<T> {
     className?: string
 }
 
+// Virtuoso's first render is empty until it has measured the scroll parent, so whatever
+// sits below the list (Load More, the footer) paints high up and is then pushed down,
+// which Lighthouse counts as layout shift. Rendering one screenful up front avoids that.
+function initialItemCount(total: number, estimateSize: number) {
+    const screenful = typeof window === 'undefined' ? 0 : Math.ceil(window.innerHeight / estimateSize)
+    return Math.min(total, screenful)
+}
+
 function getScrollParent() {
     if (typeof document === 'undefined') return null
     return document.getElementById('scroll-container') ?? document.scrollingElement ?? document.documentElement
@@ -27,6 +35,7 @@ export function VirtualList<T>({ items, estimateSize, renderItem, className }: V
             totalCount={items.length}
             itemContent={(index, item) => renderItem(item, index)}
             defaultItemHeight={estimateSize}
+            initialItemCount={initialItemCount(items.length, estimateSize)}
         />
     )
 }

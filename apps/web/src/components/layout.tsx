@@ -57,7 +57,9 @@ export function Layout() {
             >
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
                     <Navbar onOpenMenu={menuState.open} />
-                    <div className="flex-1 pb-20 mt-6">
+                    {/* Reserving a screen keeps the footer below the fold while a page loads; without
+                        it the footer is painted mid-screen and jumps when the data arrives (CLS). */}
+                    <div className="flex-1 pb-20 mt-6 min-h-dvh">
                         <Outlet context={{ openSearch } satisfies LayoutOutletContext} />
                     </div>
                 </div>

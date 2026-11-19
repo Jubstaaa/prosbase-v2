@@ -61,7 +61,7 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
             )}
 
             {snapshot.patch && (
-                <p className="text-right text-[11px] text-white/25">
+                <p className="text-right text-[11px] text-white/50">
                     Patch {snapshot.patch.split('.').slice(0, 2).join('.')}
                     {isLive && ' · Stats run about a minute behind the broadcast'}
                 </p>

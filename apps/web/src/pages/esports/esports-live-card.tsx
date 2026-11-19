@@ -21,7 +21,7 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                     <LivePulse className="h-3 w-3" />
                     Live
                 </span>
-                <span className="truncate text-white/40">
+                <span className="truncate text-white/50">
                     {event.league.name}
                     {event.blockName ? ` · ${event.blockName}` : ''}
                 </span>
@@ -35,11 +35,11 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                     ) : (
                         <span className="text-2xl font-black tabular-nums">
                             {home?.gameWins ?? 0}
-                            <span className="px-1.5 text-white/20">:</span>
+                            <span className="px-1.5 text-white/50">:</span>
                             {away?.gameWins ?? 0}
                         </span>
                     )}
-                    <span className="text-[11px] font-semibold text-white/30">Bo{event.bestOf}</span>
+                    <span className="text-[11px] font-semibold text-white/50">Bo{event.bestOf}</span>
                 </div>
                 <LiveCardTeam team={away} />
             </div>

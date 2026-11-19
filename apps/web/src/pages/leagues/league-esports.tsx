@@ -56,7 +56,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                 <h2 className="text-pb-white text-xl sm:text-[32px] font-bold">
                     <span className="text-brand-500">Esports</span> {entry.league.name}
                 </h2>
-                <Link to="/esports" className="shrink-0 text-xs font-semibold text-white/40 transition-colors hover:text-brand-500">
+                <Link to="/esports" className="shrink-0 text-xs font-semibold text-white/50 transition-colors hover:text-brand-500">
                     All esports →
                 </Link>
             </div>
@@ -70,7 +70,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                         (block) =>
                             block.events.length > 0 && (
                                 <div key={block.title} className="flex flex-col gap-2">
-                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{block.title}</h3>
+                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">{block.title}</h3>
                                     <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                                         {block.events.map((event) => (
                                             <EsportsMatchRow key={event.matchId} showDate showLeague={false} event={event} />

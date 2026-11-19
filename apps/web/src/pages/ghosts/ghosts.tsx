@@ -70,7 +70,7 @@ export function GhostsPage() {
                             region === r.code && 'text-brand-500 !opacity-100',
                         )}
                     >
-                        <RegionIcon region={r.code} className="h-5 w-5" />
+                        <RegionIcon region={r.code} alt="" className="h-5 w-5" />
                         {r.code}
                     </button>
                 ))}
@@ -84,6 +84,7 @@ export function GhostsPage() {
                     onChange={(e) => setSearch(e.target.value)}
                 />
                 <select
+                    aria-label="Region"
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}
                     className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
@@ -158,7 +159,7 @@ function Ghost({ item }: { item: any }) {
                         <span className="text-sm font-bold truncate">
                             {item.gameName}#{item.tagLine}
                         </span>
-                        <span className="text-[11px] text-white/40">{formatRank(item.rank)}</span>
+                        <span className="text-[11px] text-white/50">{formatRank(item.rank)}</span>
                     </div>
                 </div>
                 {item.region?.code && <RegionIcon region={item.region.code} className="h-5 w-5 flex-shrink-0" />}
@@ -167,17 +168,17 @@ function Ghost({ item }: { item: any }) {
             <div className="flex pt-3 items-center z-10 gap-3">
                 <div className="flex gap-0 flex-1 min-w-0">
                     <div className="flex flex-col gap-1 flex-1 min-w-0">
-                        <span className="text-[10px] text-white/40 uppercase">ELO</span>
+                        <span className="text-[10px] text-white/50 uppercase">ELO</span>
                         <span className="text-xs font-bold tabular-nums">{item.leaguePoints} LP</span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
-                        <span className="text-[10px] text-white/40 uppercase">W/L</span>
+                        <span className="text-[10px] text-white/50 uppercase">W/L</span>
                         <span className="text-xs font-bold tabular-nums">
                             {wins}/{losses}
                         </span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
-                        <span className="text-[10px] text-white/40 uppercase">WR</span>
+                        <span className="text-[10px] text-white/50 uppercase">WR</span>
                         <span className="text-xs font-bold tabular-nums">{total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}</span>
                     </div>
                 </div>

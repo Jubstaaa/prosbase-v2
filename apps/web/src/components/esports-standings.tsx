@@ -8,7 +8,7 @@ function RankingRow({ row }: EsportsRankingRowProps) {
     const label = <EsportsTeamLabel team={row.team} />
     return (
         <div className="grid grid-cols-[2.5rem_minmax(0,1fr)_4rem] items-center gap-3 px-4 py-2.5 text-sm">
-            <span className="text-center font-black tabular-nums text-white/40">{row.ordinal}</span>
+            <span className="text-center font-black tabular-nums text-white/50">{row.ordinal}</span>
             {row.team.prosbaseSlug ? (
                 <Link to={`/teams/${row.team.prosbaseSlug}`} className="min-w-0 transition-colors hover:text-brand-500">
                     {label}
@@ -38,17 +38,17 @@ function BracketRow({ match }: EsportsBracketRowProps) {
 export function EsportsStandings({ standings }: EsportsStandingsProps) {
     const { hideScores } = useEsportsPrefs()
 
-    if (hideScores) return <p className="text-sm text-white/40">Standings are hidden while scores are hidden.</p>
+    if (hideScores) return <p className="text-sm text-white/50">Standings are hidden while scores are hidden.</p>
     const stages = standings.stages.filter((stage) =>
         stage.sections.some((section) => section.rankings.length > 0 || section.matches.length > 0),
     )
-    if (stages.length === 0) return <p className="text-sm text-white/40">Standings are not published for this tournament yet.</p>
+    if (stages.length === 0) return <p className="text-sm text-white/50">Standings are not published for this tournament yet.</p>
 
     return (
         <div className="flex flex-col gap-6">
             {stages.map((stage) => (
                 <section key={stage.slug || stage.name} className="flex flex-col gap-3">
-                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/40">{stage.name}</h3>
+                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">{stage.name}</h3>
                     <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
                         {stage.sections.map((section) => (
                             <div key={section.name} className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
