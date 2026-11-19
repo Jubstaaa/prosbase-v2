@@ -1,4 +1,5 @@
 import type { JsonLdNode, RouteMeta } from '@prosbase/types'
+import { getPlayerHeroImage } from './src/lib/images.ts'
 
 const SHELL_NAV = [
     { label: 'Esports', href: '/esports' },
@@ -57,6 +58,11 @@ export function injectHead(html: string, m: RouteMeta): string {
         `<meta name="twitter:title" content="${escapeHtml(m.title)}">`,
         `<meta name="twitter:description" content="${escapeHtml(m.description)}">`,
         `<meta name="twitter:image" content="${escapeHtml(m.ogImage)}">`,
+        // Otherwise the photo is found only after the JS bundle, the route chunk and the
+        // player request have all loaded, which made it the slowest step of the page's LCP.
+        m.playerPhoto
+            ? `<link rel="preload" as="image" href="${escapeHtml(getPlayerHeroImage(m.playerPhoto))}" fetchpriority="high" referrerpolicy="no-referrer">`
+            : '',
         m.h1 ? SHELL_STYLE : '',
         jsonLdTags(m.jsonLd),
     ]

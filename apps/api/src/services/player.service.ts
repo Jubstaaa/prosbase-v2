@@ -151,6 +151,7 @@ export async function getPlayerMetaBySlug(slug: string) {
             realName: players.realName,
             teamName: teams.name,
             role: players.role,
+            photo: players.photo,
             hasSummoners: sql<boolean>`exists (select 1 from ${summoners} where ${summoners.playerId} = ${players.id})`,
         })
         .from(players)

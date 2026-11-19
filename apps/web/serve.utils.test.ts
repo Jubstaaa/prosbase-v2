@@ -64,6 +64,23 @@ describe('injectHead', () => {
         expect(html).toContain('"name":"\\u003c/script>\\u003cb>"')
     })
 
+    test('preloads the player photo exactly as the hero image requests it', () => {
+        const photo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/T1_Faker.png'
+        const html = injectHead(HTML, { ...META, playerPhoto: photo })
+
+        expect(html).toContain(
+            `<link rel="preload" as="image" href="${photo}/revision/latest/scale-to-width-down/640" fetchpriority="high" referrerpolicy="no-referrer">`,
+        )
+        expect(injectHead(HTML, META)).not.toContain('rel="preload"')
+    })
+
+    test('escapes the preloaded photo URL', () => {
+        const html = injectHead(HTML, { ...META, playerPhoto: 'https://example.com/a.png"><script>' })
+
+        expect(html).not.toContain('"><script>')
+        expect(html).toContain('href="https://example.com/a.png&quot;&gt;&lt;script&gt;"')
+    })
+
     test('marks noindex pages', () => {
         expect(injectHead(HTML, { ...META, noindex: true })).toContain('content="noindex, follow"')
         expect(injectHead(HTML, META)).toContain('content="index, follow, max-image-preview:large"')

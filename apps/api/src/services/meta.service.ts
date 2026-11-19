@@ -24,6 +24,10 @@ import { ESPORTS_ID_PATTERN, getEsportsMatch } from './esports.service.ts'
 
 const PLAYER_TABS: PlayerTab[] = ['stats', 'probuilds', 'records', 'pentakills', 'live']
 
+function withPlayerPhoto(meta: RouteMeta, photo: string | null): RouteMeta {
+    return photo ? { ...meta, playerPhoto: photo } : meta
+}
+
 export interface MetaLoaders {
     player(slug: string): Promise<{
         slug: string
@@ -31,6 +35,7 @@ export interface MetaLoaders {
         realName: string | null
         teamName: string | null
         role: string | null
+        photo: string | null
         hasSummoners: boolean
     } | null>
     team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
@@ -103,16 +108,17 @@ export async function resolveMeta(siteUrl: string, path: string, loaders: MetaLo
             // Slugs resolve in any casing; other casings 301 to the stored one.
             const canonicalPath = `/player/${p.slug}${tab ? `/${tab}` : ''}`
             if (p.slug !== slug) return redirectMeta(siteUrl, canonicalPath)
-            if (!tab) return playerMeta(siteUrl, canonicalPath, p)
+            if (!tab) return withPlayerPhoto(playerMeta(siteUrl, canonicalPath, p), p.photo)
             if (!PLAYER_TABS.includes(tab as PlayerTab)) return notFoundMeta(siteUrl, path)
 
             const name = p.rosterName || p.realName || 'Player'
             const hasPentakills = tab === 'pentakills' ? p.hasSummoners && (await loaders.playerHasPentakills(slug)) : false
-            return playerTabMeta(siteUrl, canonicalPath, tab as PlayerTab, {
+            const tabMeta = playerTabMeta(siteUrl, canonicalPath, tab as PlayerTab, {
                 name,
                 hasSummoners: p.hasSummoners,
                 hasPentakills,
             })
+            return withPlayerPhoto(tabMeta, p.photo)
         }
 
         // /probuilds/patch/:patch is the only other three-segment route.
