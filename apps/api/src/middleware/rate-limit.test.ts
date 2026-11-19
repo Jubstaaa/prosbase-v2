@@ -36,7 +36,7 @@ describe('ipRateLimit', () => {
     })
 
     test('the request past the limit gets 429 with the message and rate-limit headers', async () => {
-        const app = new Hono().get('/items', createRateLimits(redisStores()).ipRateLimit('items', 2, 60_000, 'Slow down.'), (c) => c.json({ ok: true }))
+        const app = new Hono().get('/items', createRateLimits(redisStores()).ipRateLimit('items', 2, 60_000, { message: 'Slow down.' }), (c) => c.json({ ok: true }))
 
         const statuses = []
         for (let i = 0; i < 3; i++) statuses.push((await app.request('/items', from('198.51.100.2'))).status)
@@ -89,6 +89,7 @@ describe('sharedFailureLimit', () => {
 
 describe('when the store is unreachable', () => {
     let failing = true
+    let decrementFailing = true
 
     function flakyStores(): StoreFactory {
         const real = redisStores()
@@ -98,7 +99,7 @@ describe('when the store is unreachable', () => {
                 ...store,
                 init: (options) => store.init?.(options),
                 increment: (key) => (failing ? Promise.reject(new Error('redis down')) : store.increment(key)),
-                decrement: (key) => (failing ? Promise.reject(new Error('redis down')) : store.decrement(key)),
+                decrement: (key) => (decrementFailing ? Promise.reject(new Error('redis down')) : store.decrement(key)),
                 resetKey: (key) => store.resetKey(key),
             }
             return flaky
@@ -107,6 +108,7 @@ describe('when the store is unreachable', () => {
 
     beforeEach(() => {
         failing = true
+        decrementFailing = true
         spyOn(console, 'error').mockImplementation(() => {})
         spyOn(console, 'info').mockImplementation(() => {})
     })
@@ -125,7 +127,38 @@ describe('when the store is unreachable', () => {
         expect(console.error).toHaveBeenCalledTimes(1)
     })
 
-    test('a failing decrement on the shared lock does not fail the request', async () => {
+    test('a fail-closed limiter refuses every request with its usual 429', async () => {
+        const limits = createRateLimits(flakyStores())
+        const app = new Hono().get(
+            '/secret',
+            limits.ipRateLimit('secret', 5, 60_000, { message: 'Slow down.', failClosed: true }),
+            (c) => c.json({ ok: true }),
+        )
+        const publicApp = limitedApp(limits, 'items', 5)
+
+        const res = await app.request('/secret', from('198.51.100.8'))
+
+        expect(res.status).toBe(429)
+        expect(await res.json()).toEqual({ error: 'Slow down.' })
+        expect((await publicApp.request('/items', from('198.51.100.8'))).status).toBe(200)
+        expect(console.error).toHaveBeenCalledTimes(1)
+    })
+
+    test('the shared failure lock fails closed', async () => {
+        const app = new Hono().post(
+            '/login',
+            createRateLimits(flakyStores()).sharedFailureLimit('login-failures', 100, 60_000, 'Locked.'),
+            (c) => c.json({ ok: true }),
+        )
+
+        const res = await app.request('/login', { method: 'POST' })
+
+        expect(res.status).toBe(429)
+        expect(await res.json()).toEqual({ error: 'Locked.' })
+    })
+
+    test('a decrement lost to an outage does not fail a successful login', async () => {
+        failing = false
         const app = new Hono().post(
             '/login',
             createRateLimits(flakyStores()).sharedFailureLimit('login-failures', 1, 60_000, 'Locked.'),
@@ -140,6 +173,7 @@ describe('when the store is unreachable', () => {
         await app.request('/items', from('198.51.100.7'))
 
         failing = false
+        decrementFailing = false
         const statuses = []
         for (let i = 0; i < 3; i++) statuses.push((await app.request('/items', from('198.51.100.7'))).status)
 

@@ -11,21 +11,33 @@ function clientKey(c: Context) {
 
 const SHARED_KEY = 'everyone'
 
+// Counting a request this far over any limit makes the limiter answer with its usual 429.
+const REFUSE = Number.MAX_SAFE_INTEGER
+
 // Each limiter is named so that two routes counting the same address keep separate tallies,
 // as they did when every limiter had its own in-memory store.
 export type StoreFactory = (name: string) => Store
 
+interface LimitOptions {
+    message?: string
+    // Public routes fail open: an outage briefly lifts their limits rather than turning every
+    // request into an error. A limiter that is the only thing standing between a password
+    // and unlimited guessing fails closed instead and refuses requests until the store is back.
+    failClosed?: boolean
+}
+
 export function createRateLimits(storeFor: StoreFactory) {
-    // Losing the store must not take the site down with it, so limiters fail open: an outage
-    // briefly lifts the limits rather than turning every request into a 500. Every request
-    // would hit the same failure, so it is logged once when the outage starts and once when
-    // it ends.
+    // Every request would hit the same failure, so it is logged once when the outage starts
+    // and once when it ends.
     let storeFailing = false
 
     function storeFailed(operation: string, name: string, error: unknown) {
         if (storeFailing) return
         storeFailing = true
-        console.error(`[RateLimit] ${operation} failed for ${name}, not limiting until the store recovers:`, error)
+        console.error(
+            `[RateLimit] ${operation} failed for ${name}; until the store recovers, fail-open limits are lifted and fail-closed ones refuse every request:`,
+            error,
+        )
     }
 
     function storeWorked() {
@@ -34,7 +46,7 @@ export function createRateLimits(storeFor: StoreFactory) {
         console.info('[RateLimit] Store reachable again')
     }
 
-    function failOpen(name: string, store: Store): Store {
+    function guarded(name: string, store: Store, { failClosed = false }: LimitOptions): Store {
         return {
             init: (options) => store.init?.(options),
             prefix: store.prefix,
@@ -45,7 +57,7 @@ export function createRateLimits(storeFor: StoreFactory) {
                     return info
                 } catch (error) {
                     storeFailed('Increment', name, error)
-                    return { totalHits: 0 }
+                    return { totalHits: failClosed ? REFUSE : 0 }
                 }
             },
             async decrement(key) {
@@ -59,14 +71,14 @@ export function createRateLimits(storeFor: StoreFactory) {
         }
     }
 
-    function ipRateLimit(name: string, limit: number, windowMs: number, message = 'Too many requests. Please try again later.') {
+    function ipRateLimit(name: string, limit: number, windowMs: number, options: LimitOptions = {}) {
         return rateLimiter({
             windowMs,
             limit,
             standardHeaders: 'draft-6',
             keyGenerator: clientKey,
-            store: failOpen(name, storeFor(name)),
-            message: { error: message },
+            store: guarded(name, storeFor(name), options),
+            message: { error: options.message ?? 'Too many requests. Please try again later.' },
         })
     }
 
@@ -74,9 +86,9 @@ export function createRateLimits(storeFor: StoreFactory) {
     // trusts a header, so anyone who reaches the origin directly can give each attempt a new
     // address; no header splits this one. The price is that enough wrong guesses lock the route
     // for everybody until the window passes, so malformed requests, which say nothing about the
-    // password, must not count.
+    // password, must not count. It exists to stop password guessing, so it always fails closed.
     function sharedFailureLimit(name: string, limit: number, windowMs: number, message: string) {
-        const store = failOpen(name, storeFor(name))
+        const store = guarded(name, storeFor(name), { failClosed: true })
         const limiter = rateLimiter({
             windowMs,
             limit,

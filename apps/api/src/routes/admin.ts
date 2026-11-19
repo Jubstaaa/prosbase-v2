@@ -121,7 +121,7 @@ export const failedLoginLimit = sharedFailureLimit('admin-login-failures', SHARE
 
 // The per-address limit runs first so that one address hammering the form is stopped there
 // and cannot use up the allowance everyone shares.
-adminRoute.post('/login', ipRateLimit('admin-login', 5, LOGIN_WINDOW_MS, TOO_MANY_LOGINS), failedLoginLimit, jsonBody(loginSchema), async (c) => {
+adminRoute.post('/login', ipRateLimit('admin-login', 5, LOGIN_WINDOW_MS, { message: TOO_MANY_LOGINS, failClosed: true }), failedLoginLimit, jsonBody(loginSchema), async (c) => {
     const { password, code } = c.req.valid('json')
     const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
 

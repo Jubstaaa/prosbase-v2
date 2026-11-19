@@ -105,6 +105,24 @@ describe('admin auth', () => {
         expect((await login('correct horse battery staple', '198.51.100.250')).status).toBe(200)
     })
 
+    // TOTP is optional and off in production, so the limiters are all that stand between the
+    // password and unlimited guessing: losing their counters must not lift them.
+    test('login is refused while the rate-limit store is unreachable', async () => {
+        const outage = spyOn(redis, 'evalsha').mockRejectedValue(new Error('redis down'))
+        const info = spyOn(console, 'info').mockImplementation(() => {})
+        try {
+            const res = await login('correct horse battery staple', '198.51.100.9')
+
+            expect(res.status).toBe(429)
+            expect(await res.json()).toEqual({ error: 'Too many login attempts. Please try again later.' })
+            expect(console.error).toHaveBeenCalledWith(expect.stringContaining('[RateLimit]'), expect.any(Error))
+        } finally {
+            outage.mockRestore()
+            await login('correct horse battery staple', '198.51.100.9')
+            info.mockRestore()
+        }
+    })
+
     test('a failed login is logged with the address it claimed', async () => {
         await login('wrong', '198.51.100.7')
 
