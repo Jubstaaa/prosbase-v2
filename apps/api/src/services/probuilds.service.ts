@@ -188,8 +188,10 @@ export async function patchExists(patch: string): Promise<boolean> {
 
     // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
     // production because the index pages come off disk — enough to trip the SSR fetch
-    // timeout. Whether a patch exists never stops being true, so cache it for a day.
-    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', 86400).catch(() => null)
+    // timeout. Whether a patch exists never stops being true, so cache it for a day. That it
+    // does not exist stops being true when its first game is stored: a day-long "no" taken
+    // on patch day kept the new patch's page a 404 until the next day.
+    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', exists ? 86400 : 300).catch(() => null)
 
     return exists
 }

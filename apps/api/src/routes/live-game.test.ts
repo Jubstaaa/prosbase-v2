@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { app } from '../index.ts'
 import { createAdminToken } from '../middleware/auth.ts'
 import { cacheRedis, database } from '../test/setup.ts'
@@ -201,5 +201,70 @@ describe('GET /api/live/active', () => {
 
     test('a cached answer is not served without a token', async () => {
         expect((await get('/api/live/active', false)).status).toBe(401)
+    })
+})
+
+describe('GET /api/live/active scan', () => {
+    const PRO = {
+        id: 'puuid-1',
+        gameName: 'Hide on bush',
+        tagLine: 'KR1',
+        region: 'KR',
+        rank: 'CHALLENGER I',
+        leaguePoints: 1500,
+        playerId: 1,
+        playerRosterName: 'Faker',
+        playerSlug: 'faker',
+        playerRole: 'mid',
+        playerPhoto: null,
+        playerTeamId: 1,
+    }
+    const LIVE_GAME = {
+        gameId: 9,
+        platformId: 'KR',
+        gameQueueConfigId: 420,
+        gameLength: 400,
+        gameStartTime: 1,
+        observers: { encryptionKey: 'key' },
+        participants: [{ puuid: 'puuid-1', championId: 7, teamId: 100 }],
+    }
+
+    beforeEach(() => {
+        const answers: unknown[][] = [[PRO], [{ playerId: 1, code: 'KR' }], [PRO]]
+        database.query = async () => answers.shift() ?? []
+    })
+    afterEach(() => {
+        jest.useRealTimers()
+    })
+
+    test('a list of games is cached', async () => {
+        globalThis.fetch = (async () => Response.json(LIVE_GAME)) as unknown as typeof fetch
+
+        const res = await get('/api/live/active')
+
+        expect((await res.json()).map((game: { gameId: number }) => game.gameId)).toEqual([9])
+        expect(cacheRedis.entries.has('live:active-games')).toBe(true)
+    })
+
+    // Regression: an empty list from a scan that hit its deadline was cached, so one slow
+    // scan showed "no active games" to the desktop app for the next 30 seconds.
+    test('an empty list from a scan that ran out of time is served but not cached', async () => {
+        const token = await createAdminToken()
+        jest.useFakeTimers()
+        const riotAsked = Promise.withResolvers<void>()
+        globalThis.fetch = (() => {
+            riotAsked.resolve()
+            return new Promise(() => {})
+        }) as unknown as typeof fetch
+
+        const pending = app.request('/api/live/active', { headers: { Authorization: `Bearer ${token}` } })
+        await riotAsked.promise
+        jest.advanceTimersByTime(8000)
+        const res = await pending
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual([])
+        expect(res.headers.get('Cache-Control')).toBe('no-store')
+        expect(cacheRedis.entries.has('live:active-games')).toBe(false)
     })
 })
