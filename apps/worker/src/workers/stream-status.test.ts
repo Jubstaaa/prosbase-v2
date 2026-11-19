@@ -112,6 +112,39 @@ describe('processStreamStatus', () => {
         expect(redis.ttls.get(KEY)).toBe(300)
     })
 
+    // Regression: Leaguepedia's Stream field is free text. Anything but the bare
+    // `https://www.twitch.tv/<login>` form was turned into a login that does not exist
+    // (`m.twitch.tv/faker` -> `mtwitchtvfaker`, `?lang=ko` -> `fakerlangko`), so the
+    // player never showed as live.
+    test('reads the channel from every common form of a Twitch link', async () => {
+        const forms = [
+            'https://www.twitch.tv/one',
+            'http://twitch.tv/two/',
+            'https://m.twitch.tv/three',
+            'twitch.tv/four',
+            'www.twitch.tv/five',
+            'https://www.twitch.tv/six?lang=ko',
+            'https://www.twitch.tv/seven/videos',
+            ' https://www.twitch.tv/Eight ',
+            'nine_9',
+        ]
+        const links = forms.map((link, i) => ({ playerId: i, link }))
+        const { fetch, requested } = twitch({})
+
+        await run(memoryRedis(), { db: fakeDb({ links }), fetch })
+
+        expect(requested.flat().sort()).toEqual(['eight', 'five', 'four', 'nine_9', 'one', 'seven', 'six', 'three', 'two'])
+    })
+
+    test('skips links that are not a Twitch channel', async () => {
+        const links = ['https://www.youtube.com/@faker', 'https://www.twitch.tv/', 'not a link'].map((link, i) => ({ playerId: i, link }))
+        const { fetch, requested } = twitch({})
+
+        await run(memoryRedis(), { db: fakeDb({ links }), fetch })
+
+        expect(requested).toEqual([])
+    })
+
     test('leaves out a live channel whose player no longer exists', async () => {
         const redis = memoryRedis()
         const db = fakeDb({ links: [{ playerId: 9, link: 'https://www.twitch.tv/ghost' }], playerRows: [] })
