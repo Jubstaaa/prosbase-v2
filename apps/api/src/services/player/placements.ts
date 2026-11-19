@@ -1,5 +1,4 @@
 import { db, playerNationalities, players, summoners } from '@prosbase/db'
-import { SUMMONER_REGIONS } from '@prosbase/types'
 import { and, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm'
 import { LRUCache } from 'lru-cache'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
@@ -14,8 +13,10 @@ type PlacementRow = Awaited<ReturnType<typeof loadPlacementRows>>[number]
 
 // Keyed by region; '' is the global list, which loadPlacementRows reads as "no region".
 const placementCache = new LRUCache<string, PlacementRow[]>({
-    // One list per region plus the global one, so nothing is ever evicted in practice.
-    max: SUMMONER_REGIONS.length + 1,
+    // summoners.region is free text, so keys are not limited to the known regions; evicting a
+    // list while it loads would abort that load and fail the player page. The cap only bounds
+    // memory and sits far above any real number of regions.
+    max: 128,
     ttl: PLACEMENT_TTL_MS,
     fetchMethod: (region) => loadPlacementRows(region),
 })
