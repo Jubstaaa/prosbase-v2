@@ -290,3 +290,8 @@ export async function getEsportsStandings(tournamentId: string): Promise<Esports
     const leagueSlug = catalog.find((entry) => entry.tournaments.some((tournament) => tournament.id === tournamentId))?.league.slug ?? null
     return linkStandings(normalizeStandings(res.data, tournamentId), await getEntityIndex(), leagueSlug)
 }
+
+export function clearEsportsCaches() {
+    loadWinModel.clear()
+    getEntityIndex.clear()
+}

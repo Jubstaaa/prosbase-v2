@@ -25,6 +25,10 @@ async function load() {
 
 const loadChampions = ttlLoader(TTL_MS, load)
 
+export function clearChampionCache() {
+    loadChampions.clear()
+}
+
 export async function getChampionBySlug(slug: string): Promise<ChampionEntry | null> {
     const { bySlug } = await loadChampions()
     return bySlug[slug.toLowerCase()] ?? null
