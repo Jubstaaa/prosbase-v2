@@ -14,7 +14,8 @@ export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
         <Drawer state={state}>
             <Drawer.Backdrop variant="blur">
                 <Drawer.Content placement="right">
-                    <Drawer.Dialog className="bg-main">
+                    {/* HeroUI 3.2 squares off side drawers; keep the rounded inner edge the menu was designed with. */}
+                    <Drawer.Dialog className="rounded-l-2xl bg-main">
                         <Drawer.Header className="flex items-center justify-between">
                             <Logo />
                             <Drawer.CloseTrigger className="p-2 text-white/50 hover:text-white transition-colors rounded-xl hover:bg-white/5" />
