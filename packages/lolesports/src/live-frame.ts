@@ -1,3 +1,4 @@
+import { mapAsync } from 'es-toolkit'
 import type { EsportsFrameState, EsportsGameSnapshot, EsportsGoldPoint, EsportsPlayerLine, EsportsSide } from '@prosbase/types'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
 import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw-schemas.ts'
@@ -159,20 +160,6 @@ export async function loadGameSnapshot(gameId: string, teamCodes: Map<string, st
     return snapshot ? { status: 'ok', snapshot, window: window.data } : { status: 'empty' }
 }
 
-async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>) {
-    const results: R[] = new Array(items.length)
-    let next = 0
-    await Promise.all(
-        Array.from({ length: Math.min(limit, items.length) }, async () => {
-            while (next < items.length) {
-                const index = next++
-                results[index] = await fn(items[index]!)
-            }
-        }),
-    )
-    return results
-}
-
 function goldAt(window: RawWindow | null) {
     const frame = window?.frames?.at(-1)
     if (!frame?.rfc460Timestamp) return null
@@ -200,14 +187,14 @@ export async function loadGoldTimeline(gameId: string, now = Date.now()): Promis
 
     const duration = (end.at - start.at) / 60_000
     const minutes = Math.floor(duration)
-    const samples = await mapLimit(
+    const samples = await mapAsync(
         Array.from({ length: Math.max(0, minutes) }, (_, i) => i + 1),
-        TIMELINE_CONCURRENCY,
         async (minute) => {
             const res = await fetchWindow(gameId, roundedIso(start.at + minute * 60_000))
             const gold = goldAt(res.status === 'ok' ? res.data : null)
             return gold ? { minute, blue: gold.blue, red: gold.red } : null
         },
+        { concurrency: TIMELINE_CONCURRENCY },
     )
 
     const loaded = samples.filter((point): point is EsportsGoldPoint => point !== null)
@@ -269,11 +256,15 @@ export async function loadGameRecord(gameId: string, now = Date.now()): Promise<
     const startMs = new Date(start).getTime()
     const durationMin = (new Date(end.rfc460Timestamp).getTime() - startMs) / 60_000
     const minutes = Array.from({ length: Math.max(0, Math.floor(durationMin)) }, (_, i) => i + 1)
-    const frames = await mapLimit(minutes, TIMELINE_CONCURRENCY, async (minute) => {
-        const res = await fetchWindow(gameId, roundedIso(startMs + minute * 60_000))
-        const frame = res.status === 'ok' ? res.data.frames?.at(-1) : undefined
-        return frame ? { minute, blue: sideTotals(frame.blueTeam), red: sideTotals(frame.redTeam) } : null
-    })
+    const frames = await mapAsync(
+        minutes,
+        async (minute) => {
+            const res = await fetchWindow(gameId, roundedIso(startMs + minute * 60_000))
+            const frame = res.status === 'ok' ? res.data.frames?.at(-1) : undefined
+            return frame ? { minute, blue: sideTotals(frame.blueTeam), red: sideTotals(frame.redTeam) } : null
+        },
+        { concurrency: TIMELINE_CONCURRENCY },
+    )
     if (frames.some((frame) => frame === null)) return null
 
     const blueEnd = sideTotals(end.blueTeam)
