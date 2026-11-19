@@ -11,6 +11,6 @@
     },
     "dependencies": {
         "@prosbase/types": "workspace:*",
-        "ml-matrix": "6.12.1"
+        "ml-matrix": "6.15.1"
     }
 }
