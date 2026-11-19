@@ -1,6 +1,6 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db, keepHigherPeak, refreshPlayerPeaks, summoners } from '@prosbase/db'
+import { db, keepHigherPeak, linkEarlierMatches, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
@@ -109,6 +109,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
             }
 
             let errors = 0
+            const newIds: string[] = []
 
             for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
                 const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
@@ -140,6 +141,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
                 for (const [resultIndex, result] of results.entries()) {
                     if (result.status === 'fulfilled') {
                         rows.push(result.value)
+                        newIds.push(result.value.id)
                         continue
                     }
 
@@ -152,6 +154,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
             }
 
             await upsertRows(rows)
+            await linkEarlierMatches(db, newIds)
 
             console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
         } catch (err: any) {

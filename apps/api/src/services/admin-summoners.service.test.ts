@@ -1,5 +1,6 @@
-import { describe, expect, test } from 'bun:test'
-import { isForeignKeyViolation } from './admin-summoners.service.ts'
+import { afterEach, describe, expect, test } from 'bun:test'
+import { database } from '../test/setup.ts'
+import { createSummoner, isForeignKeyViolation } from './admin-summoners.service.ts'
 
 const postgresError = (code: string) => Object.assign(new Error('postgres error'), { code })
 
@@ -17,5 +18,45 @@ describe('isForeignKeyViolation', () => {
         expect(isForeignKeyViolation(new Error('Failed query', { cause: new Error('connection refused') }))).toBe(false)
         expect(isForeignKeyViolation(new Error('violates foreign key constraint 23503'))).toBe(false)
         expect(isForeignKeyViolation(null)).toBe(false)
+    })
+})
+
+describe('createSummoner', () => {
+    afterEach(() => database.reset())
+
+    const input = {
+        puuid: 'new-puuid',
+        gameName: 'Faker',
+        tagLine: 'KR1',
+        profileIcon: 1,
+        summonerLevel: 500,
+        region: 'KR',
+        rank: 'CHALLENGER I',
+        leaguePoints: 1000,
+        wins: 10,
+        losses: 5,
+    }
+
+    // Games the account played before it was added were stored with summoner_id NULL, and
+    // stay out of its probuilds and pentakills unless they are linked once it exists.
+    test('links the earlier games of the account it adds, after the insert', async () => {
+        // findFirst answers undefined for a missing row; insert ... returning answers the row.
+        const answers: unknown[] = [undefined, [{ id: 'new-puuid' }], []]
+        database.query = async () => answers.shift() as unknown[]
+
+        const result = await createSummoner(input)
+
+        expect(result.created).toEqual({ id: 'new-puuid' } as never)
+        // lookup, insert, then the link update
+        expect(database.queries).toBe(3)
+        expect(answers).toEqual([])
+    })
+
+    test('links nothing when the account already exists', async () => {
+        database.query = async () => ({ id: 'new-puuid' }) as never
+
+        await createSummoner(input)
+
+        expect(database.queries).toBe(1)
     })
 })
