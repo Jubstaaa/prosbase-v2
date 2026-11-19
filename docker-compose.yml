@@ -318,7 +318,7 @@ services:
     # rather than in a dashboard-managed ingress config. It targets web's container port directly.
     cloudflared:
         profiles: ['tunnel']
-        image: cloudflare/cloudflared:2026.10.3
+        image: cloudflare/cloudflared:2026.11.0
         restart: unless-stopped
         command: tunnel --no-autoupdate run --url http://web:80
         mem_limit: 64m
