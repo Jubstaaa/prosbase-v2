@@ -1,4 +1,4 @@
-import { matchProcessQueue, setupSchedulers } from './queues/index.ts'
+import { createQueues, setupSchedulers } from './queues/index.ts'
 
 import { createLeaderboardUpdateWorker } from './workers/leaderboard-update.ts'
 import { createMatchCollectionWorker } from './workers/match-collection.ts'
@@ -24,11 +24,12 @@ async function main() {
     log.info('Prosbase Worker v2.0.0 - Starting')
     snapshotHeapOnSignal('worker')
 
-    await setupSchedulers()
+    const queues = createQueues(redis)
+    await setupSchedulers(queues)
 
     const workers = [
         createLeaderboardUpdateWorker(redis, cacheRedis),
-        createMatchCollectionWorker(redis, { matchProcessQueue }),
+        createMatchCollectionWorker(redis, { matchProcessQueue: queues.matchProcess }),
         createGhostDiscoveryWorker(redis),
         createSummonerRefreshWorker(redis, { dataRedis }),
         createSeasonArchiveWorker(redis),
@@ -42,6 +43,7 @@ async function main() {
 
     shutdownOnSignal([
         () => Promise.all([...workers.map((worker) => worker.close()), ...loops.map((loop) => loop.stop())]),
+        () => Promise.all(Object.values(queues).map((queue) => queue.close())),
         () => Promise.all([redis.quit(), dataRedis.quit(), cacheRedis.quit()]),
     ])
 
