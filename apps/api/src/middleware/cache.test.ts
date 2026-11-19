@@ -276,6 +276,58 @@ describe('invalidatePlayerCaches', () => {
         expect([...redis.entries.keys()]).toEqual(['overlay:state'])
     })
 
+    test('drops every response family that shows player data', async () => {
+        const dropped = [
+            'players:/api/players:page=1',
+            'players:/api/players/faker/stats:',
+            'leaderboard:/api/leaderboard:region=kr',
+            'search:faker',
+            'meta:/players/faker',
+            'live:player:faker',
+            'pentakills:/api/pentakills:page=2',
+            'ghosts:/api/ghosts:region=euw',
+            'game-data:/api/game-data/teams/t1:',
+            'lbsnap:abc:cur',
+            'lbsnap:def:cur',
+        ]
+        const kept = [
+            'lbsnap:abc:1',
+            'lbsnap:abc:cursor',
+            'probuilds:patches',
+            'champions:popular:10',
+            'esports:/api/esports/tournaments:',
+            'streams:/api/streams:',
+            'playersonline',
+            'old-players:x',
+        ]
+        for (const key of [...dropped, ...kept]) cacheRedis.entries.set(key, '{}')
+
+        await invalidatePlayerCaches()
+
+        expect([...cacheRedis.entries.keys()].sort()).toEqual([...kept].sort())
+    })
+
+    test('an empty cache is not an error', async () => {
+        await expect(invalidatePlayerCaches()).resolves.toBeUndefined()
+        expect(cacheRedis.entries.size).toBe(0)
+    })
+
+    test('one failing pattern does not stop the others from being dropped', async () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        cacheRedis.entries.set('players:/api/players/faker:', '{}')
+        cacheRedis.entries.set('search:faker', '[]')
+        cacheRedis.scanStream = (options: { match: string }) => {
+            if (options.match === 'players:*') throw new Error('redis busy')
+            return scanStream(options)
+        }
+
+        await invalidatePlayerCaches()
+
+        expect([...cacheRedis.entries.keys()]).toEqual(['players:/api/players/faker:'])
+        expect(logged).toHaveBeenCalledTimes(1)
+        logged.mockRestore()
+    })
+
     // Regression: with the cache Redis down this rejected after the write had committed,
     // so the dashboard showed a failure and the admin created the same player twice.
     test('a cache outage is logged and does not reject', async () => {
