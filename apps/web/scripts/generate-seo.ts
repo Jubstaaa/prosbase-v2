@@ -2,14 +2,13 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chunk } from 'es-toolkit'
 import postgres from 'postgres'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS, fetchDdragonChampions, fetchLatestDdragonVersion, normalizeSiteUrl } from '@prosbase/types'
 
-const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
+const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
 const SITEMAP_INDEX_PATH = resolve(PUBLIC_DIR, 'sitemap.xml')
 const SITEMAPS_DIR = resolve(PUBLIC_DIR, 'sitemaps')
 const ROBOTS_PATH = resolve(PUBLIC_DIR, 'robots.txt')
-const DDRAGON_VERSIONS_URL = 'https://ddragon.leagueoflegends.com/api/versions.json'
 const DATABASE_URL = process.env.DATABASE_URL
 const SITEMAP_CHUNK_SIZE = 10000
 
@@ -70,21 +69,8 @@ ${entries.join('\n')}
 }
 
 async function fetchChampionUrls(lastmod: string) {
-    const versionsRes = await fetch(DDRAGON_VERSIONS_URL)
-    const versions = (await versionsRes.json()) as string[]
-    const version = versions[0]
-
-    if (!version) return []
-
-    const champsRes = await fetch(`https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion.json`)
-    const champsJson = (await champsRes.json()) as { data?: Record<string, { id: string }> }
-    // ddragon cosmetic variants (Jade_Ahri, ...) reuse the base champion's name and
-    // would be indexed as duplicates of the real champion page. Real ids have no underscore.
-    const championIds = Object.values(champsJson.data ?? {})
-        .map((champion) => champion.id)
-        .filter((id) => !id.includes('_'))
-
-    return championIds.map((id) => createUrlEntry(`/champions/${id}`, lastmod, 'daily', '0.7'))
+    const champions = await fetchDdragonChampions(await fetchLatestDdragonVersion())
+    return Object.values(champions).map((champion) => createUrlEntry(`/champions/${champion.id}`, lastmod, 'daily', '0.7'))
 }
 
 function createChunkedSitemaps(baseName: string, entries: string[], lastmod: string, chunkSize = SITEMAP_CHUNK_SIZE) {

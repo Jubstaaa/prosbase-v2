@@ -1,9 +1,10 @@
+import { normalizeSiteUrl } from '@prosbase/types'
 import { Hono } from 'hono'
 import { cache } from '../middleware/cache.ts'
 import { declaredQuery } from '../middleware/validate.ts'
 import { resolveMeta } from '../services/meta.service.ts'
 
-const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
+const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
 
 const metaRoute = new Hono().get(
     '/',

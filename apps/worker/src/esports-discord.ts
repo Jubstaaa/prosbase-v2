@@ -1,3 +1,4 @@
+import { normalizeSiteUrl, postDiscordWebhook } from '@prosbase/types'
 import type { EsportsEvent } from '@prosbase/types'
 
 const ANNOUNCED_TTL_S = 24 * 60 * 60
@@ -20,7 +21,7 @@ export interface DiscordAnnounceDeps {
 
 const defaultDeps: DiscordAnnounceDeps = {
     webhookUrl: process.env.ESPORTS_DISCORD_WEBHOOK_URL,
-    siteUrl: (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, ''),
+    siteUrl: normalizeSiteUrl(process.env.SITE_URL),
     fetch: (url, init) => fetch(url, init),
 }
 
@@ -34,11 +35,9 @@ export async function announceLiveMatches(markers: AnnouncedMarkers, live: Espor
         if (fresh !== 'OK') continue
 
         const url = `${siteUrl}/esports/match/${event.matchId}`
-        const res = await fetch(webhookUrl, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            signal: AbortSignal.timeout(8000),
-            body: JSON.stringify({
+        await postDiscordWebhook(
+            webhookUrl,
+            {
                 embeds: [
                     {
                         title: `🔴 ${matchTitle(event)} is live`,
@@ -49,10 +48,10 @@ export async function announceLiveMatches(markers: AnnouncedMarkers, live: Espor
                         footer: { text: 'Live score, lineups and stats on Prosbase' },
                     },
                 ],
-            }),
-        }).catch((err: unknown) => err)
-        if (!(res instanceof Response) || !res.ok) {
-            console.warn(`[Esports:Discord] announcing ${event.matchId} failed: ${res instanceof Response ? res.status : String(res)}`)
-        }
+            },
+            fetch,
+        ).catch((err: unknown) => {
+            console.warn(`[Esports:Discord] announcing ${event.matchId} failed: ${err instanceof Error ? err.message : String(err)}`)
+        })
     }
 }

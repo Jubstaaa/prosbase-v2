@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { filterChampions, isChampionVariant, type ChampionEntry } from './champions.ts'
+import { filterChampions, type ChampionEntry } from './champions.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -9,19 +9,6 @@ const LIST: ChampionEntry[] = [
     { id: 'Kaisa', name: "Kai'Sa", title: 'Daughter of the Void' },
     { id: 'LeeSin', name: 'Lee Sin', title: 'the Blind Monk' },
 ]
-
-describe('isChampionVariant', () => {
-    test('flags ddragon cosmetic variants', () => {
-        expect(isChampionVariant('Jade_Ahri')).toBe(true)
-        expect(isChampionVariant('Jade_LeeSin')).toBe(true)
-    })
-
-    test('leaves real champion ids alone', () => {
-        for (const id of ['Ahri', 'DrMundo', 'LeeSin', 'MonkeyKing', 'KogMaw', 'AurelionSol', 'Nunu']) {
-            expect(isChampionVariant(id)).toBe(false)
-        }
-    })
-})
 
 describe('filterChampions', () => {
     test('matches by prefix', () => {

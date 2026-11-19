@@ -20,7 +20,7 @@ function memoryRedis() {
 }
 
 function discord({ status = 204, delayMs = 5 }: { status?: number; delayMs?: number } = {}) {
-    const posts: { url: string; body: { embeds: { url: string }[] } }[] = []
+    const posts: { url: string; body: { embeds: { url: string }[]; allowed_mentions?: unknown } }[] = []
     const fetch = async (url: string, init: RequestInit) => {
         posts.push({ url, body: JSON.parse(String(init.body)) })
         await Bun.sleep(delayMs)
@@ -64,6 +64,8 @@ describe('announceLiveMatches', () => {
             description: 'LCK · Finals · Bo5',
             thumbnail: { url: 'https://img.test/t1.png' },
         })
+        // Team names come from a third-party feed; "@everyone" in one must not ping the server.
+        expect(posts[0]!.body.allowed_mentions).toEqual({ parse: [] })
     })
 
     test('a match still live on the next poll is not announced again', async () => {
@@ -106,7 +108,7 @@ describe('announceLiveMatches', () => {
 
         expect(failing.posts).toHaveLength(1)
         expect(healthy.posts).toHaveLength(0)
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('announcing m1 failed: 500'))
+        expect(warn).toHaveBeenCalledWith(expect.stringContaining('announcing m1 failed: Discord webhook responded with status 500'))
     })
 
     test('a network error on one match does not stop the others', async () => {
