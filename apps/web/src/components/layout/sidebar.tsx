@@ -1,6 +1,6 @@
 import { Logo } from './logo.tsx'
 import { MenuList } from './menu-list.tsx'
-import { Icon } from './icons.tsx'
+import { Icon } from '../icons.tsx'
 
 interface SidebarProps {
     onOpenSearch: () => void

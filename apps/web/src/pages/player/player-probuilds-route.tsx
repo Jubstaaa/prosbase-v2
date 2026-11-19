@@ -1,5 +1,5 @@
 import { Navigate, useParams } from 'react-router-dom'
-import { PlayerProbuilds } from '@/components/player-probuilds.tsx'
+import { PlayerProbuilds } from '@/pages/player/player-probuilds.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
 
 export function PlayerProbuildsRoute() {

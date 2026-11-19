@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
-import { isPlaceholderTeam } from '@/lib/esports.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
+import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 
 import type { EsportsLiveCardProps, EsportsLiveCardTeamProps } from './esports.types.ts'
 

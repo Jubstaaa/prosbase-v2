@@ -1,8 +1,8 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
-import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
-import { LivePulse } from './live-pulse.tsx'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
+import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
+import { LivePulse } from '@/components/live-pulse.tsx'
 import type { EsportsLiveBannerProps } from './esports.types.ts'
 
 export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {

@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { cn } from '@/lib/utils.ts'
-import { EsportsTeamLabel } from './esports-team-label.tsx'
-import type { EsportsBracketRowProps, EsportsRankingRowProps, EsportsStandingsProps } from './esports.types.ts'
+import { EsportsTeamLabel } from '@/features/esports/esports-team-label.tsx'
+import type { EsportsBracketRowProps, EsportsRankingRowProps, EsportsStandingsProps } from '@/features/esports/esports.types.ts'
 
 function RankingRow({ row }: EsportsRankingRowProps) {
     const label = <EsportsTeamLabel team={row.team} />

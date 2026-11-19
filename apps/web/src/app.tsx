@@ -1,8 +1,8 @@
 import { Suspense, lazy } from 'react'
 import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
-import { Layout } from './components/layout.tsx'
+import { Layout } from './components/layout/layout.tsx'
 import { Loading } from './components/loading.tsx'
-import { RouteError } from './components/route-error.tsx'
+import { RouteError } from './components/layout/route-error.tsx'
 import { NotFoundPage } from './pages/not-found/not-found.tsx'
 import { HomePage } from './pages/home/home.tsx'
 

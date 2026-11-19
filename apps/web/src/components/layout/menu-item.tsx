@@ -1,8 +1,8 @@
 import { NavLink } from 'react-router-dom'
 import { cn } from '@/lib/utils.ts'
-import { EsportsLiveBadge } from './esports-live-badge.tsx'
-import { Icon } from './icons.tsx'
-import { LivePulse } from './live-pulse.tsx'
+import { EsportsLiveBadge } from '@/features/esports/esports-live-badge.tsx'
+import { Icon } from '../icons.tsx'
+import { LivePulse } from '../live-pulse.tsx'
 
 interface MenuItemProps {
     text: string

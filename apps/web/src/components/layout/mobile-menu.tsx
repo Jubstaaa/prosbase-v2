@@ -1,7 +1,7 @@
 import { Drawer } from '@heroui/react'
 import type { UseOverlayStateReturn } from '@heroui/react'
 import { Logo } from './logo.tsx'
-import { Icon } from './icons.tsx'
+import { Icon } from '../icons.tsx'
 import { MenuList } from './menu-list.tsx'
 
 interface MobileMenuProps {

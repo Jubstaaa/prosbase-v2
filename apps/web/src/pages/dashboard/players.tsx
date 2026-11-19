@@ -6,7 +6,7 @@ import { Download, ExternalLink, GitMerge, Pencil, Plus, Trash2, Upload, Venus }
 import { adminApi, api, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
-import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
+import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -17,7 +17,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
-import { Pagination } from '@/components/pagination.tsx'
+import { Pagination } from '@/pages/dashboard/pagination.tsx'
 
 interface ManualPlayer {
     id: number

@@ -9,7 +9,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { CopyButton } from '@/components/copy-button.tsx'
-import { Pagination } from '@/components/pagination.tsx'
+import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import {
     DashboardError,
     DashboardSection,
