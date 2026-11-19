@@ -20,7 +20,7 @@
         "@prosbase/types": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "es-toolkit": "1.53.1",
-        "ioredis": "^5.10.1",
+        "ioredis": "^6.0.0",
         "postgres": "^3.4.8"
     },
     "devDependencies": {
