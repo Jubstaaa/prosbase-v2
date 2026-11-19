@@ -14,11 +14,11 @@
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/types": "workspace:*",
-        "bullmq": "^5.71.0",
+        "bullmq": "^6.7.0",
         "drizzle-orm": "^0.45.4",
         "entities": "^9.0.0",
         "es-toolkit": "1.53.1",
-        "ioredis": "^5.10.1",
+        "ioredis": "^6.0.0",
         "zod": "^4.6.7"
     }
 }
