@@ -1,5 +1,7 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { cache, queryKey } from '../middleware/cache.ts'
+import { pathParams } from '../middleware/validate.ts'
 import {
     ESPORTS_ID_PATTERN,
     getEsportsMatch,
@@ -20,6 +22,8 @@ function edgeCache(c: Context, seconds: number) {
     c.header('Cache-Control', `public, max-age=${Math.min(seconds, 60)}, s-maxage=${seconds}`)
 }
 
+const esportsId = z.string().regex(ESPORTS_ID_PATTERN)
+
 export const esportsRoute = new Hono()
 const esportsKey = queryKey('esports')
 
@@ -33,11 +37,8 @@ esportsRoute.get('/schedule', async (c) => {
     return c.json(schedule)
 })
 
-esportsRoute.get('/matches/:matchId', async (c) => {
-    const matchId = c.req.param('matchId')
-    if (!ESPORTS_ID_PATTERN.test(matchId)) return c.json({ error: 'Invalid match id' }, 400)
-
-    const match = await getEsportsMatch(matchId)
+esportsRoute.get('/matches/:matchId', pathParams(z.object({ matchId: esportsId }), 'Invalid match id'), async (c) => {
+    const match = await getEsportsMatch(c.req.valid('param').matchId)
     if (!match) {
         edgeCache(c, 300)
         return c.json({ error: 'Match not found' }, 404)
@@ -46,11 +47,8 @@ esportsRoute.get('/matches/:matchId', async (c) => {
     return c.json(match)
 })
 
-esportsRoute.get('/games/:gameId/timeline', async (c) => {
-    const gameId = c.req.param('gameId')
-    if (!ESPORTS_ID_PATTERN.test(gameId)) return c.json({ error: 'Invalid game id' }, 400)
-
-    const timeline = await getEsportsTimeline(gameId)
+esportsRoute.get('/games/:gameId/timeline', pathParams(z.object({ gameId: esportsId }), 'Invalid game id'), async (c) => {
+    const timeline = await getEsportsTimeline(c.req.valid('param').gameId)
     edgeCache(c, timeline.complete ? 24 * 3600 : 60)
     return c.json(timeline.points)
 })
@@ -59,11 +57,13 @@ esportsRoute.get('/tournaments', cache(600, esportsKey), async (c) => {
     return c.json(await getEsportsTournaments())
 })
 
-esportsRoute.get('/tournaments/:tournamentId/standings', cache(300, esportsKey), async (c) => {
-    const tournamentId = c.req.param('tournamentId') ?? ''
-    if (!ESPORTS_ID_PATTERN.test(tournamentId)) return c.json({ error: 'Invalid tournament id' }, 400)
-
-    const standings = await getEsportsStandings(tournamentId)
-    if (!standings) return c.json({ error: 'Standings not found' }, 404)
-    return c.json(standings)
-})
+esportsRoute.get(
+    '/tournaments/:tournamentId/standings',
+    pathParams(z.object({ tournamentId: esportsId }), 'Invalid tournament id'),
+    cache(300, esportsKey),
+    async (c) => {
+        const standings = await getEsportsStandings(c.req.valid('param').tournamentId)
+        if (!standings) return c.json({ error: 'Standings not found' }, 404)
+        return c.json(standings)
+    },
+)

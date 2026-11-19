@@ -1,6 +1,5 @@
 import { zValidator } from '@hono/zod-validator'
 import type { Context } from 'hono'
-import { validator } from 'hono/validator'
 import type { ZodType } from 'zod'
 
 function rejectInvalid(fallback: string) {
@@ -17,19 +16,16 @@ export function jsonBody<T extends ZodType>(schema: T) {
     return zValidator('json', schema, rejectInvalid('Invalid request body'))
 }
 
+// Public list routes pass schemas whose every field has a .catch() default, so a malformed
+// query still gets a page; a 400 is only possible where a schema chooses to be strict.
 export function queryParams<T extends ZodType>(schema: T) {
     return zValidator('query', schema, rejectInvalid('Invalid query'))
 }
 
-// Names the query params a route reads so the typed client (hono/client) can send them,
-// without rejecting anything: these routes parse their own params leniently and must keep
-// answering malformed queries with defaults rather than a 400.
-export function declaredQuery<const K extends string>(names: readonly K[]) {
-    return validator('query', (query) => {
-        const declared: Partial<Record<K, string | string[]>> = {}
-        for (const name of names) {
-            if (name in query) declared[name] = query[name]
-        }
-        return declared
+// Keeps each route's own message for a bad id: clients show it, and zod's wording
+// ("Too small: expected number to be >0") means nothing to the person reading it.
+export function pathParams<T extends ZodType>(schema: T, error: string) {
+    return zValidator('param', schema, (result, c) => {
+        if (!result.success) return c.json({ error }, 400)
     })
 }

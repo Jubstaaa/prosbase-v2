@@ -410,3 +410,47 @@ describe('DELETE /api/admin/summoners/:id', () => {
         expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(500)
     })
 })
+
+describe('admin input validation', () => {
+    beforeEach(() => {
+        database.query = async () => []
+    })
+
+    // Regression: a non-numeric id became 0 and the profile request update answered 404, and
+    // the other routes each repeated their own check.
+    test('a numeric id that is not a positive integer is a 400 before the database is asked', async () => {
+        const requests = [
+            ['PATCH', '/profile-requests/abc', { status: 'done' }],
+            ['DELETE', '/manual-players/1.5', undefined],
+            ['DELETE', '/pentakill-videos/0', undefined],
+            ['POST', '/splits/-2/current', undefined],
+        ] as const
+
+        for (const [method, path, body] of requests) {
+            const res = await asAdmin(path, { method, body: body && JSON.stringify(body) })
+
+            expect([path, res.status]).toEqual([path, 400])
+            expect(await res.json()).toEqual({ error: 'Invalid id' })
+        }
+        expect(database.queries).toBe(0)
+    })
+
+    test('a malformed list query is answered with the default page, not an error', async () => {
+        database.query = async (query) => (query.path.includes('select') ? [{ count: 0 }] : [])
+
+        const res = await asAdmin('/profile-requests?page=abc&limit=1.5&status=nonsense')
+
+        expect(res.status).toBe(200)
+        expect(((await res.json()) as { pagination: unknown }).pagination).toEqual({ page: 1, limit: 1, total: 0, totalPages: 0 })
+    })
+
+    test('adding a summoner in a region that does not exist is a 400', async () => {
+        const res = await asAdmin('/summoners', {
+            method: 'POST',
+            body: JSON.stringify({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1', region: 'XX' }),
+        })
+
+        expect(res.status).toBe(400)
+        expect(database.queries).toBe(0)
+    })
+})

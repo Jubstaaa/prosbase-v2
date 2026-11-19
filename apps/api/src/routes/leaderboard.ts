@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
+import { z } from 'zod'
 import { cache, queryKey } from '../middleware/cache.ts'
 import { ipRateLimit } from '../middleware/rate-limit.ts'
-import { declaredQuery } from '../middleware/validate.ts'
+import { queryParams } from '../middleware/validate.ts'
 import { getLeaderboard } from '../services/leaderboard.service.ts'
-import { getPagination, paginatedResponse, parseArrayParam, parseStringArrayParam } from '../lib/utils.ts'
+import { flag, idList, optionalText, pageOffset, paginatedResponse, paginationQuery, textList } from '../lib/utils.ts'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import type { LeaderboardResponse } from '@prosbase/types'
 
@@ -21,27 +22,44 @@ const LEADERBOARD_PARAMS = [
     'version',
 ] as const
 
+const leaderboardQuery = paginationQuery().extend({
+    search: optionalText,
+    region: textList,
+    role: textList,
+    hasTeam: z
+        .string()
+        .pipe(z.enum(['true', 'false']))
+        .optional()
+        .catch(undefined),
+    league: idList,
+    country: textList,
+    team: idList,
+    women: flag,
+    version: optionalText,
+})
+
 // The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
 const leaderboard = new Hono().get(
     '/',
     cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
     ipRateLimit('leaderboard', 60, 60_000),
-    declaredQuery(LEADERBOARD_PARAMS),
+    queryParams(leaderboardQuery),
     async (c) => {
-        const { page, limit, offset } = getPagination(c)
+        const query = c.req.valid('query')
+        const { page, limit } = query
 
         const { data, total, version, lastUpdated } = await getLeaderboard({
-            search: c.req.query('search'),
-            regionCodes: parseStringArrayParam(c.req.query('region')),
-            roles: parseStringArrayParam(c.req.query('role')),
-            hasTeam: c.req.query('hasTeam'),
-            leagueIds: parseArrayParam(c.req.query('league')),
-            countryCodes: parseStringArrayParam(c.req.query('country')),
-            teamIds: parseArrayParam(c.req.query('team')),
-            women: c.req.query('women') === 'true',
-            version: c.req.query('version'),
+            search: query.search,
+            regionCodes: query.region,
+            roles: query.role,
+            hasTeam: query.hasTeam,
+            leagueIds: query.league,
+            countryCodes: query.country,
+            teamIds: query.team,
+            women: query.women,
+            version: query.version,
             limit,
-            offset,
+            offset: pageOffset({ page, limit }),
         })
 
         const res = paginatedResponse(data, total, page, limit, {

@@ -25,7 +25,7 @@ export const summonerCreateSchema = z.object({
     puuid: z.string().min(1).max(100),
     gameName: z.string().min(1).max(255),
     tagLine: z.string().min(1).max(20),
-    region: z.string().min(1).max(10),
+    region: regionSchema,
     profileIcon: id.nullish(),
     summonerLevel: id.nullish(),
     rank: z.string().max(50).nullish(),

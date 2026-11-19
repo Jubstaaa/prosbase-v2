@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from '../index.ts'
-import { cacheRedis, database, redis } from '../test/setup.ts'
+import { cacheRedis, database, redis, renderedWhere } from '../test/setup.ts'
 
 const realFetch = globalThis.fetch
 const from = (ip: string) => ({ headers: { 'CF-Connecting-IP': ip } })
@@ -77,4 +77,71 @@ describe('GET /api/champion-stats/popular', () => {
 
         expect(cachedKeys().sort()).toEqual(['champions:popular:1', 'champions:popular:30'])
     })
+})
+
+describe('malformed query params', () => {
+    // Every value a list route binds for LIMIT and OFFSET, so a test can see what reached SQL.
+    function boundPaging() {
+        const bound: unknown[] = []
+        database.query = async (query) => {
+            for (const call of query.calls) if (call.method === 'limit' || call.method === 'offset') bound.push(...call.args)
+            return []
+        }
+        return bound
+    }
+
+    const urls = [
+        '/api/probuilds?championId=abc&limit=1.5&patch=all',
+        '/api/probuilds?championId=1.5&limit=-3&cursor=1.5_2&patch=all',
+        '/api/players?limit=1.5&cursor=abc_1&women=maybe',
+        '/api/players?limit=abc',
+        '/api/leaderboard?page=abc&limit=1e999&league=1,abc,2.5&team=x&hasTeam=maybe&women=1',
+        '/api/streams?page=-1&limit=1.5',
+        '/api/pentakills?page=2.5&limit=abc',
+        '/api/pentakills/videos?page=abc&limit=0',
+        '/api/ghosts?page=x&limit=x',
+        '/api/leagues?page=0&limit=-1',
+        '/api/teams?page=1e300&limit=Infinity',
+        '/api/search?q=faker&q=other',
+        '/api/meta?path=a&path=b',
+    ]
+
+    for (const url of urls) {
+        test(`${url} answers with defaults, never a 500`, async () => {
+            const bound = boundPaging()
+
+            const res = await app.request(url, from('198.51.100.40'))
+
+            expect(res.status).toBeLessThan(500)
+            for (const value of bound) expect(Number.isSafeInteger(value)).toBe(true)
+        })
+    }
+
+    test('a non-numeric championId is ignored rather than compared with NaN', async () => {
+        const params: unknown[] = []
+        database.query = async (query) => {
+            params.push(...(renderedWhere(query)?.params ?? []))
+            return []
+        }
+
+        expect((await app.request('/api/probuilds?championId=abc&patch=all')).status).toBe(200)
+        expect(params.some((value) => Number.isNaN(value))).toBe(false)
+    })
+})
+
+describe('malformed path params', () => {
+    const cases = [
+        ['/api/esports/matches/abc', 'Invalid match id'],
+        ['/api/esports/games/12/timeline', 'Invalid game id'],
+        ['/api/esports/tournaments/1;drop/standings', 'Invalid tournament id'],
+    ] as const
+
+    for (const [url, error] of cases) {
+        test(`${url} is a 400`, async () => {
+            const res = await app.request(url)
+
+            expect(res.status).toBe(400)
+            expect(await res.json()).toEqual({ error })
+        })
+    }
 })
