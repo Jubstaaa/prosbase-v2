@@ -32,4 +32,8 @@ describe('queryParams', () => {
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ limit: 20 })
     })
+
+    test('a repeated param is read by its first value, like c.req.query()', async () => {
+        expect(await (await app.request('/?limit=2&limit=abc')).json()).toEqual({ limit: 2 })
+    })
 })

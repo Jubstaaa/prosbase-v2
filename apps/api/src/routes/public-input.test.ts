@@ -129,6 +129,46 @@ describe('malformed query params', () => {
     })
 })
 
+describe('repeated query params and the cache', () => {
+    // One row per LIMIT, so a response shows which limit the handler really used.
+    function answerWithLimitRows() {
+        database.query = async (query) => {
+            const limit = query.calls.find((call) => call.method === 'limit')?.args[0]
+            return typeof limit === 'number' ? Array.from({ length: limit }, (_, i) => ({ championId: i + 1, picks: 1, share: 1 })) : []
+        }
+    }
+
+    async function bodyFor(url: string) {
+        return (await app.request(url, from('198.51.100.41'))).text()
+    }
+
+    // Regression: the key read the first value while the validator saw an array and fell
+    // back to the default, so ?limit=5&limit=abc stored 8 champions as the answer for 5.
+    test('a repeated param cannot store another response under a clean request’s key', async () => {
+        const pairs = [
+            ['/api/champion-stats/popular?limit=5&limit=abc', '/api/champion-stats/popular?limit=5'],
+            ['/api/champion-stats/popular?limit=abc&limit=5', '/api/champion-stats/popular?limit=abc'],
+        ]
+
+        for (const [repeated, clean] of pairs) {
+            answerWithLimitRows()
+            cacheRedis.entries.clear()
+            await bodyFor(repeated!)
+            const served = await bodyFor(clean!)
+
+            cacheRedis.entries.clear()
+            expect(served).toBe(await bodyFor(clean!))
+        }
+    })
+
+    test('a repeated search reads its first value, as its cache key does', async () => {
+        await bodyFor('/api/search?q=faker&q=x')
+
+        expect(database.queries).toBeGreaterThan(0)
+        expect([...cacheRedis.entries.keys()]).toContain('search:faker')
+    })
+})
+
 describe('malformed path params', () => {
     const cases = [
         ['/api/esports/matches/abc', 'Invalid match id'],
