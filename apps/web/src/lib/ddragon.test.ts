@@ -69,6 +69,6 @@ describe('fetchRunes', () => {
         await expect(fetchRunes()).rejects.toThrow('403')
 
         ddragon()
-        expect(await fetchRunes()).toEqual([{ id: 8000 }])
+        expect<unknown>(await fetchRunes()).toEqual([{ id: 8000 }])
     })
 })

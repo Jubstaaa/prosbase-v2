@@ -63,10 +63,10 @@ async function main() {
         console.log(`[backfill] (${index}/${slices.length}) ${slice.since} -> ${slice.until}`)
         try {
             await runStatsSync(slice.since, slice.until)
-        } catch (err: any) {
+        } catch (err) {
             // A failed slice must not abort the rest; it can be re-run later.
             console.error(`[backfill] slice failed: ${slice.since} -> ${slice.until}`)
-            console.error(err?.stack || err?.message || err)
+            console.error(err instanceof Error ? err.stack || err.message : err)
         }
     }
 

@@ -1,3 +1,5 @@
+import type { OverlayActiveGame } from '@prosbase/types'
+
 export interface AppConfig {
     twitch_channel: string
     twitch_oauth: string
@@ -21,11 +23,9 @@ export interface LiveGame {
     participants: Array<{ player: { rosterName: string | null; slug: string } | null }> | null
 }
 
-// fetch_active_games: passed through from the API's /api/live/active, only the fields read here.
-export interface ActiveGame {
-    platformId: string
+// fetch_active_games: passed through from the API's /api/live/active, which always sets the region.
+export interface ActiveGame extends OverlayActiveGame {
     region: string
-    proPlayers: Array<{ rosterName: string; slug: string; gameName: string; tagLine: string }>
 }
 
 export const EMPTY_CONFIG: AppConfig = {

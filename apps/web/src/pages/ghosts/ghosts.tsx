@@ -2,7 +2,7 @@ import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { api } from '@/lib/api.ts'
+import { api, type ApiResult } from '@/lib/api.ts'
 import { getRankImage, formatRank } from '@/lib/utils.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -23,7 +23,7 @@ export function GhostsPage() {
     const [debouncedSearch] = useDebounce(search, 700)
 
     const filters = useMemo(() => {
-        const f: Record<string, any> = {}
+        const f: { search?: string; region?: string } = {}
         if (debouncedSearch) f.search = debouncedSearch
         if (region) f.region = region
         return f
@@ -34,8 +34,8 @@ export function GhostsPage() {
         queryFn: ({ pageParam = 1 }) =>
             api.ghosts({
                 ...filters,
-                page: String(pageParam),
-                limit: '9',
+                page: pageParam,
+                limit: 9,
             }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
@@ -61,7 +61,7 @@ export function GhostsPage() {
                     <Icon type="leagues" className="h-5 w-5" />
                     ALL
                 </button>
-                {SUMMONER_REGIONS.map((r: any) => (
+                {SUMMONER_REGIONS.map((r) => (
                     <button
                         key={r.code}
                         onClick={() => setRegion(region === r.code ? '' : r.code)}
@@ -90,7 +90,7 @@ export function GhostsPage() {
                     className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
                 >
                     <option value="">All Regions</option>
-                    {SUMMONER_REGIONS.map((r: any) => (
+                    {SUMMONER_REGIONS.map((r) => (
                         <option key={r.code} value={r.code}>
                             {r.name}
                         </option>
@@ -121,7 +121,7 @@ export function GhostsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={160}
                     gap={12}
-                    renderItem={(item: any) => <Ghost item={item} />}
+                    renderItem={(item) => <Ghost item={item} />}
                 />
             )}
 
@@ -132,9 +132,9 @@ export function GhostsPage() {
     )
 }
 
-function Ghost({ item }: { item: any }) {
-    const wins = parseInt(item.wins) || 0
-    const losses = parseInt(item.losses) || 0
+function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
+    const wins = item.wins ?? 0
+    const losses = item.losses ?? 0
     const total = wins + losses
 
     return (

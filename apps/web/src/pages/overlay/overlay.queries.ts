@@ -1,6 +1,6 @@
 import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 import type { OverlaySpectateTarget, OverlayState } from '@prosbase/types'
-import { ApiError, api, request } from '@/lib/api.ts'
+import { ApiError, api, request, type ApiResult } from '@/lib/api.ts'
 import { fetchChampions } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
@@ -58,7 +58,7 @@ export function overlayStateQuery(key: string, authorized: boolean) {
     })
 }
 
-async function fetchLiveGame({ region, gameName, tagLine }: OverlaySpectateTarget): Promise<any> {
+async function fetchLiveGame({ region, gameName, tagLine }: OverlaySpectateTarget): Promise<ApiResult<'liveGame'>> {
     try {
         return (await api.liveGame(region, gameName, tagLine)) ?? null
     } catch (error) {

@@ -25,7 +25,7 @@ const spacesClient =
           })
         : null
 
-let sharpModulePromise: Promise<any> | null = null
+let sharpModulePromise: Promise<(typeof import('sharp'))['default'] | null> | null = null
 
 async function getSharpModule() {
     if (!sharpModulePromise) {

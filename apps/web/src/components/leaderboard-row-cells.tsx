@@ -8,7 +8,7 @@ import type { LeaderboardLeague, LeaderboardPlayer, LeaderboardRow as Leaderboar
 
 type LeaderboardRowEntry = Omit<LeaderboardRowData, 'peakedLp' | 'peakedRank'>
 
-export function LeaderboardPlayerColumn({ player }: { player?: LeaderboardPlayer | null }) {
+export function LeaderboardPlayerColumn({ player }: { player?: Omit<LeaderboardPlayer, 'team'> | null }) {
     if (!player) return null
 
     const flagCode = player.nationalities?.[0]?.code

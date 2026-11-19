@@ -17,10 +17,39 @@ delete process.env.PROFILE_DISCORD_WEBHOOK_URL
 delete process.env.ESPORTS_DISCORD_WEBHOOK_URL
 delete process.env.ADMIN_TOTP_SECRET
 
+// The rate limiter's RedisStore runs three Lua scripts. Loading returns the source as its
+// "sha", and evalsha tells them apart by the command each one is built around.
+function runRateLimitScript(entries: Map<string, string>, expiresAt: Map<string, number>, script: string, key: string, args: string[]) {
+    const now = Date.now()
+    if (!entries.has(key) || (expiresAt.get(key) ?? Infinity) <= now) {
+        entries.delete(key)
+        expiresAt.delete(key)
+    }
+    if (script.includes('INCR')) {
+        const [resetExpiryOnChange, windowMs] = args
+        const hits = Number(entries.get(key) ?? 0) + 1
+        entries.set(key, String(hits))
+        if (!expiresAt.has(key) || resetExpiryOnChange === '1') expiresAt.set(key, now + Number(windowMs))
+        return [hits, expiresAt.get(key)! - now]
+    }
+    if (script.includes('DECR')) {
+        const current = Number(entries.get(key) ?? 0)
+        if (current > 0) entries.set(key, String(current - 1))
+        return null
+    }
+    const expiry = expiresAt.get(key)
+    return [entries.get(key) ?? null, expiry === undefined ? -2 : expiry - now]
+}
+
 export function memoryRedis() {
     const entries = new Map<string, string>()
+    const expiresAt = new Map<string, number>()
     return {
         entries,
+        script: async (_subcommand: 'LOAD', source: string) => source,
+        evalsha: async (sha: string, _numKeys: number, key: string, ...args: string[]) =>
+            runRateLimitScript(entries, expiresAt, sha, key, args),
+        del: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
         get: async (key: string) => entries.get(key) ?? null,
         set: async (key: string, value: string, ...options: unknown[]) => {
             if (options.includes('NX') && entries.has(key)) return null
@@ -84,7 +113,7 @@ export const database = {
 
 function queryChain(first: PropertyKey) {
     const recorded: RecordedQuery = { path: [first], calls: [] }
-    const chain: any = new Proxy(() => chain, {
+    const chain: () => unknown = new Proxy(() => chain, {
         get: (_target, prop) => {
             // A query nested in another one's condition (inArray(col, db.select()...)) renders
             // as a placeholder instead of recursing through the chain forever.
@@ -146,5 +175,6 @@ const db = new Proxy({}, { get: (_target, prop) => (prop === 'then' ? undefined 
 
 // mock.module is process-wide in `bun test`, which is why these live in the preload and not
 // in individual test files.
-await mock.module('../redis.ts', () => ({ redis, cacheRedis }))
+// Rate-limit counters share the main Redis in production, so they share its fake here too.
+await mock.module('../redis.ts', () => ({ redis, cacheRedis, rateLimitRedis: redis }))
 await mock.module('../../../../packages/db/src/connection.ts', () => ({ db, getDb: () => db }))

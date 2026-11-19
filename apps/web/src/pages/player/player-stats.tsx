@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { api, type ApiResult } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -35,7 +35,10 @@ function pct(n: number) {
     return `${((n ?? 0) * 100).toFixed(1).replace(/\.0$/, '')}%`
 }
 
-function averageCells(s: any) {
+type StatGroup = ApiResult<'playerStats'>['tournaments'][number]
+type StatLine = StatGroup['overall'] | StatGroup['champions'][number]
+
+function averageCells(s: StatLine) {
     return {
         g: String(s.games),
         w: String(s.wins),
@@ -59,7 +62,7 @@ function averageCells(s: any) {
     }
 }
 
-function totalCells(s: any) {
+function totalCells(s: StatLine) {
     return {
         g: String(s.games),
         w: String(s.wins),
@@ -119,8 +122,8 @@ function StatTable({
     champIcon,
 }: {
     title: string
-    champions: any[]
-    overall: any
+    champions: StatGroup['champions']
+    overall: StatGroup['overall']
     champIcon: Map<string, string>
 }) {
     return (
@@ -143,7 +146,7 @@ function StatTable({
                         ))}
                     </div>
 
-                    {champions.map((champ: any, index: number) => {
+                    {champions.map((champ, index) => {
                         const icon = champIcon.get(String(champ.champion).toLowerCase())
                         return (
                             <StatRow
@@ -206,7 +209,7 @@ export function PlayerStatsTab() {
 
     const champIcon = useMemo(() => {
         const map = new Map<string, string>()
-        for (const champ of Object.values(champData ?? {}) as any[]) {
+        for (const champ of Object.values(champData ?? {})) {
             if (champ?.name && champ?.image?.full) map.set(String(champ.name).toLowerCase(), getChampionIcon(champ.image.full))
         }
         return map
@@ -229,9 +232,9 @@ export function PlayerStatsTab() {
         return <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
     }
 
-    const years = (Array.from(new Set(tournaments.map((t: any) => t.year).filter((y: any) => y != null))) as number[]).sort((a, b) => a - b)
+    const years = (Array.from(new Set(tournaments.map((t) => t.year).filter((y) => y != null))) as number[]).sort((a, b) => a - b)
     const currentTab = activeTab ?? (years.length ? String(years[years.length - 1]) : 'career')
-    const visibleTournaments = tournaments.filter((t: any) => String(t.year) === currentTab)
+    const visibleTournaments = tournaments.filter((t) => String(t.year) === currentTab)
 
     const tabs = ['career', ...years.map(String)]
 
@@ -259,7 +262,7 @@ export function PlayerStatsTab() {
                     <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
                 )
             ) : (
-                visibleTournaments.map((t: any) => (
+                visibleTournaments.map((t) => (
                     <StatTable
                         key={t.overviewPage}
                         title={t.tournament || t.overviewPage}

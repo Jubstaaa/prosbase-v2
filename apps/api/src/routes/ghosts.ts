@@ -1,11 +1,12 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../middleware/cache.ts'
+import { declaredQuery } from '../middleware/validate.ts'
 import { getGhostPlayers } from '../services/ghost.service.ts'
 import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
-const ghostsRoute = new Hono()
+const GHOST_PARAMS = ['page', 'limit', 'search', 'region'] as const
 
-ghostsRoute.get('/', cache(300, queryKey('ghosts', ['page', 'limit', 'search', 'region'])), async (c) => {
+const ghostsRoute = new Hono().get('/', cache(300, queryKey('ghosts', GHOST_PARAMS)), declaredQuery(GHOST_PARAMS), async (c) => {
     const { page, limit } = getPagination(c)
     const search = c.req.query('search')
     const region = c.req.query('region')

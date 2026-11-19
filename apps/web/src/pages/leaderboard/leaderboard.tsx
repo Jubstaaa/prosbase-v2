@@ -1,7 +1,7 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
 import { cn, getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
@@ -106,7 +106,7 @@ export function LeaderboardPage() {
                     <Icon type="leagues" className="h-5 w-5" />
                     ALL
                 </button>
-                {SUMMONER_REGIONS.map((r: any) => (
+                {SUMMONER_REGIONS.map((r) => (
                     <button
                         key={r.code}
                         onClick={() => handleRegionToggle(r.code)}
@@ -195,17 +195,17 @@ export function LeaderboardPage() {
                 startIcon={<Icon type="world" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
-                    const result = await api.countries({ search, page, limit })
-                    return result.data
+                    const result: CountryList = await api.countries({ search, page, limit })
+                    return !Array.isArray(result)
                         ? {
                               ...result,
-                              data: result.data.map((country: any) => ({
+                              data: result.data.map((country) => ({
                                   value: country.code,
                                   label: country.name,
                                   imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                               })),
                           }
-                        : (result as any[]).map((country: any) => ({
+                        : result.map((country) => ({
                               value: country.code,
                               label: country.name,
                               imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
@@ -239,7 +239,7 @@ export function LeaderboardPage() {
                     const result = await api.leagues({ search, page, limit })
                     return {
                         ...result,
-                        data: result.data.map((league: any) => ({
+                        data: result.data.map((league) => ({
                             value: String(league.id),
                             label: league.shortName || league.name,
                             subtitle: league.name,
@@ -257,10 +257,10 @@ export function LeaderboardPage() {
                 startIcon={<Icon type="teams" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
-                    const result = await api.teams({ search, page, limit })
+                    const result: TeamListPage = await api.teams({ search, page, limit })
                     return {
                         ...result,
-                        data: result.data.map((team: any) => ({
+                        data: result.data.map((team) => ({
                             value: String(team.id),
                             label: team.name,
                             subtitle: team.leagues?.[0]?.name ?? null,

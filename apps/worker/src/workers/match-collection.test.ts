@@ -4,7 +4,7 @@ import type { Database } from '@prosbase/db'
 import { processMatchCollection } from './match-collection.ts'
 import type { MatchCollectionDeps } from './match-collection.ts'
 
-type Row = Record<string, any>
+type Row = Record<string, unknown>
 
 // Enough of Postgres for one cycle: match ids and (match, summoner) links are unique, and
 // every stored match counts as unfetched for the sweep.
@@ -56,7 +56,7 @@ function fakeDb(tracked: Row[]) {
 function setup(matchIdsBySummoner: Record<string, string[] | Error>) {
     const tracked = Object.keys(matchIdsBySummoner).map((id) => ({ id, region: 'kr', gameName: id }))
     const { db, state } = fakeDb(tracked)
-    const queued: any[][] = []
+    const queued: Parameters<MatchCollectionDeps['matchProcessQueue']['addBulk']>[0][] = []
 
     const deps: MatchCollectionDeps = {
         db,
@@ -97,8 +97,8 @@ describe('processMatchCollection', () => {
         expect(state.matches).toHaveLength(2)
         expect(state.links).toHaveLength(3)
         expect(queued).toHaveLength(2)
-        expect(queued[1]!.map((job) => job.opts.jobId).sort()).toEqual(['KR_1', 'KR_2'])
-        expect(queued[1]!.map((job) => job.opts.jobId)).toEqual(queued[0]!.map((job) => job.opts.jobId))
+        expect(queued[1]!.map((job) => job.opts?.jobId).sort()).toEqual(['KR_1', 'KR_2'])
+        expect(queued[1]!.map((job) => job.opts?.jobId)).toEqual(queued[0]!.map((job) => job.opts?.jobId))
         expect(queued[0]![0]).toMatchObject({
             data: { matchListId: expect.any(Number), matchId: expect.stringMatching(/^KR_/) },
             opts: { attempts: 3, removeOnComplete: true, removeOnFail: true },

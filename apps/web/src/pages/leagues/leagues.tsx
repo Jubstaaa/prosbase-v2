@@ -19,8 +19,8 @@ export function LeaguesPage() {
         queryKey: ['leagues', debouncedSearch],
         queryFn: ({ pageParam = 1 }) =>
             api.leagues({
-                page: String(pageParam),
-                limit: '6',
+                page: pageParam,
+                limit: 6,
                 ...(debouncedSearch ? { search: debouncedSearch } : {}),
             }),
         initialPageParam: 1,
@@ -56,7 +56,7 @@ export function LeaguesPage() {
                 <VirtualList
                     items={leagues}
                     estimateSize={84}
-                    renderItem={(league: any) => (
+                    renderItem={(league) => (
                         <div className="pb-2.5">
                             <Link
                                 to={`/leagues/${league.slug}`}
@@ -77,7 +77,7 @@ export function LeaguesPage() {
                                         {league.teams
                                             ?.slice(0, 6)
                                             .map(
-                                                (team: any) =>
+                                                (team) =>
                                                     team.logo && (
                                                         <img
                                                             referrerPolicy="no-referrer"

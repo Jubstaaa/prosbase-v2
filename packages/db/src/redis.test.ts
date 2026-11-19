@@ -10,6 +10,15 @@ describe('redisConfig', () => {
         expect(redisConfig('response-cache', {}).options).toEqual({ enableOfflineQueue: false, maxRetriesPerRequest: 1 })
     })
 
+    test('rate-limit counters fail fast on the main Redis, where nothing is evicted', () => {
+        const env = { REDIS_URL: 'redis://main:6379', CACHE_REDIS_URL: 'redis://cache:6379' }
+
+        expect(redisConfig('rate-limit', env)).toEqual({
+            url: 'redis://main:6379',
+            options: { enableOfflineQueue: false, maxRetriesPerRequest: 1 },
+        })
+    })
+
     test('data and invalidation clients keep the ioredis defaults', () => {
         expect(redisConfig('data', {}).options).toEqual({})
         expect(redisConfig('cache-invalidation', {}).options).toEqual({})
