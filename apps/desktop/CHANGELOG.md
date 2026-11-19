@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.17](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.16...desktop-v0.1.17) (2026-11-19)
+
+### Features
+
+* optional authenticator code for admin login ([#62](https://github.com/Jubstaaa/prosbase-v2/issues/62)) ([d5877ab](https://github.com/Jubstaaa/prosbase-v2/commit/d5877ab508b4949b18ef655c00745f79fb1e96c7))
+
 ## [0.1.16](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.15...desktop-v0.1.16) (2026-11-18)
 
 ### Features
