@@ -56,3 +56,22 @@ export function createLoggerFactory(service: string, options: ServiceLoggerOptio
         return logger
     }
 }
+
+type LoggerFactory = (module: string) => Logger
+
+let sharedFactory: LoggerFactory | undefined
+
+// Shared packages (db, match-db) run inside the api or the worker, so a fixed `service: 'db'`
+// would hide which container a line came from. The app registers its own factory at startup
+// and the packages log through it; a process that registers none (a test, a one-off script)
+// gets a fallback rather than a crash.
+export function setSharedLoggerFactory(factory: LoggerFactory): void {
+    sharedFactory = factory
+}
+
+// Resolved on every call, not at import time: a package module is often evaluated before
+// the app's logger module has registered its factory.
+export function sharedLogger(module: string): Logger {
+    sharedFactory ??= createLoggerFactory('shared')
+    return sharedFactory(module)
+}

@@ -146,6 +146,7 @@
     "packages/match-db": {
       "name": "@prosbase/match-db",
       "dependencies": {
+        "@prosbase/types": "workspace:*",
         "mongodb": "^7.9.0",
       },
     },
