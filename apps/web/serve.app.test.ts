@@ -43,7 +43,7 @@ describe('security headers', () => {
         expect(res.headers.get('X-Content-Type-Options')).toBe('nosniff')
         expect(res.headers.get('X-Frame-Options')).toBe('SAMEORIGIN')
         expect(res.headers.get('Referrer-Policy')).toBe('strict-origin-when-cross-origin')
-        expect(res.headers.get('Strict-Transport-Security')).toBe('max-age=31536000')
+        expect(res.headers.get('Strict-Transport-Security')).toBe('max-age=31536000; includeSubDomains')
     })
 
     test('proxied API responses and redirects carry them too', async () => {

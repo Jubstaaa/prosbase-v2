@@ -184,16 +184,3 @@ jobs:
             docker image prune -f
             docker builder prune -f --filter until=72h
             echo "Live release is $SHA"
-
-      - name: Notify on failure
-        if: failure()
-        env:
-          WEBHOOK: ${{ secrets.DEPLOY_DISCORD_WEBHOOK_URL }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          if [ -z "$WEBHOOK" ]; then
-            echo "DEPLOY_DISCORD_WEBHOOK_URL is not set; no notification sent"
-            exit 0
-          fi
-          payload=$(printf '{"content":"Production deploy failed for %s: %s"}' "${GITHUB_SHA:0:7}" "$RUN_URL")
-          curl -fsS -H 'Content-Type: application/json' -d "$payload" "$WEBHOOK"
