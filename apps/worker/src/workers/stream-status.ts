@@ -4,6 +4,7 @@ import { db as defaultDb, players, playerSocialLinks, playerNationalities } from
 import type { Database } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { env } from '../env.ts'
 
 const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
@@ -23,8 +24,8 @@ export interface StreamStatusDeps {
 const defaultDeps: StreamStatusDeps = {
     db: defaultDb,
     fetch: (url, init) => fetch(url, init),
-    twitchClientId: process.env.TWITCH_CLIENT_ID,
-    twitchOauthToken: process.env.TWITCH_OAUTH_TOKEN,
+    twitchClientId: env.TWITCH_CLIENT_ID,
+    twitchOauthToken: env.TWITCH_OAUTH_TOKEN,
 }
 
 const TWITCH_LOGIN = /^\w{2,25}$/

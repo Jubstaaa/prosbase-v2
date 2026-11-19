@@ -1,13 +1,13 @@
 import { db } from '@prosbase/db'
 import { profileRequests } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
-import { normalizeSiteUrl, postDiscordWebhook } from '@prosbase/types'
+import { postDiscordWebhook } from '@prosbase/types'
 import { desc, eq, sql } from 'drizzle-orm'
+import { env } from '../env.ts'
 
 type ProfileRequest = typeof profileRequests.$inferSelect
 
-const WEBHOOK_URL = process.env.PROFILE_DISCORD_WEBHOOK_URL
-const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
+const { PROFILE_DISCORD_WEBHOOK_URL: WEBHOOK_URL, SITE_URL } = env
 const REQUEST_COLOR = 0x3b82f6
 
 export async function createProfileRequest(input: typeof profileRequests.$inferInsert) {

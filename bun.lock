@@ -116,6 +116,7 @@
         "entities": "^9.0.0",
         "es-toolkit": "1.53.1",
         "ioredis": "^5.10.1",
+        "zod": "^4.6.7",
       },
     },
     "packages/db": {

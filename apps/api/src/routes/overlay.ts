@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { env } from '../env.ts'
 import { redis } from '../redis.ts'
 import { adminAuth, matchesSecret } from '../middleware/auth.ts'
 import { ipRateLimit } from '../middleware/rate-limit.ts'
@@ -9,7 +10,7 @@ import type { Context, Next } from 'hono'
 
 const STATE_KEY = 'overlay:state'
 const STATE_TTL = 7200
-const OVERLAY_KEY = process.env.OVERLAY_KEY
+const OVERLAY_KEY = env.OVERLAY_KEY
 
 function isOverlayKey(key: string | undefined): boolean {
     return !!OVERLAY_KEY && key !== undefined && matchesSecret(key, OVERLAY_KEY)

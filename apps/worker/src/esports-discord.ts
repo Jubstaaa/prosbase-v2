@@ -1,5 +1,6 @@
-import { normalizeSiteUrl, postDiscordWebhook } from '@prosbase/types'
+import { postDiscordWebhook } from '@prosbase/types'
 import type { EsportsEvent } from '@prosbase/types'
+import { env } from './env.ts'
 
 const ANNOUNCED_TTL_S = 24 * 60 * 60
 const LIVE_COLOR = 0xef4444
@@ -20,8 +21,8 @@ export interface DiscordAnnounceDeps {
 }
 
 const defaultDeps: DiscordAnnounceDeps = {
-    webhookUrl: process.env.ESPORTS_DISCORD_WEBHOOK_URL,
-    siteUrl: normalizeSiteUrl(process.env.SITE_URL),
+    webhookUrl: env.ESPORTS_DISCORD_WEBHOOK_URL,
+    siteUrl: env.SITE_URL,
     fetch: (url, init) => fetch(url, init),
 }
 

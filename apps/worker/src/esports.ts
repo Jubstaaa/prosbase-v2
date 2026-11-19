@@ -25,6 +25,7 @@ import {
 import type { EsportsGameEvent, EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
 import type { GameEventCursor, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { announceLiveMatches } from './esports-discord.ts'
+import { esportsWorkerEnvSchema, parseWorkerEnv } from './env.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
 import { startHeartbeat } from './heartbeat.ts'
 import { startGuardedLoop } from './loop.ts'
@@ -39,7 +40,7 @@ const RETRAIN_CHECK_MS = 24 * 60 * 60_000
 const RECORD_GAMES_PER_RUN = 6
 const STARTED_LOOKBACK_MS = 12 * 60 * 60_000
 // Recording writes to Postgres; review environments read production data and must not.
-const RECORDING_ENABLED = process.env.ESPORTS_RECORD !== 'false'
+const { ESPORTS_RECORD: RECORDING_ENABLED } = parseWorkerEnv(esportsWorkerEnvSchema, process.env)
 
 // TTLs outlive several missed runs on purpose: a failed poll keeps serving the last good
 // data instead of overwriting it with nothing, and only a long outage lets it expire.

@@ -1,3 +1,4 @@
+import { env } from './env.ts'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
@@ -20,9 +21,9 @@ import { esportsRoute } from './routes/esports.ts'
 import { profileRequestsRoute } from './routes/profile-requests.ts'
 
 export const app = new Hono()
-const allowedOrigins = (process.env.CORS_ORIGIN ?? 'http://localhost:3000').split(',').map((o) => o.trim())
+const allowedOrigins = [...env.CORS_ORIGIN]
 allowedOrigins.push('tauri://localhost')
-if (process.env.NODE_ENV !== 'production') allowedOrigins.push('http://localhost:3003')
+if (env.NODE_ENV !== 'production') allowedOrigins.push('http://localhost:3003')
 
 const jsonBodyLimit = bodyLimit({
     maxSize: 100 * 1024,
@@ -75,7 +76,7 @@ app.get('/', (c) => c.json({ name: 'Prosbase API', version: '2.0.0' }))
 app.route('/api', api)
 
 export default {
-    port: process.env.PORT ?? 3001,
+    port: env.PORT,
     fetch: app.fetch,
     idleTimeout: 30,
 }
