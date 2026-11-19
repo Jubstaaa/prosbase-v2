@@ -120,6 +120,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                     title={champion?.name ?? 'Pentakill video'}
                                     poster="hqdefault"
                                     webp
+                                    containerElement="div"
                                 />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-sm text-white/50">
