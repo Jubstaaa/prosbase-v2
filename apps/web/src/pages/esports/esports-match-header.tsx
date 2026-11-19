@@ -52,7 +52,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
 
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid p-5 lg:p-8">
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px] font-bold uppercase tracking-[0.2em] text-white/50">
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50">
                 {match.league.image && (
                     <img referrerPolicy="no-referrer" src={match.league.image} alt="" className="h-4 w-4 object-contain" />
                 )}
@@ -74,12 +74,12 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                         </span>
                     )}
                     {match.state === 'inProgress' ? (
-                        <span className="flex items-center gap-1.5 text-[11px] font-black uppercase tracking-wider text-red-400">
+                        <span className="flex items-center gap-1.5 text-2xs font-black uppercase tracking-wider text-red-400">
                             <LivePulse className="h-3 w-3" />
                             Live
                         </span>
                     ) : (
-                        <span className="text-center text-[11px] font-semibold text-white/50">
+                        <span className="text-center text-2xs font-semibold text-white/50">
                             {isDone ? 'Final' : match.startTime ? countdown(match.startTime) : 'Scheduled'}
                         </span>
                     )}

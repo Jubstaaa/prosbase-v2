@@ -193,7 +193,7 @@ function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
                         onChange={(event) => setQuery(event.target.value)}
                     />
                     {isFetching && <div className="h-4 w-4 animate-spin rounded-full border-2 border-brand-500 border-t-transparent" />}
-                    <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-[10px] font-medium text-white/50 sm:block">
+                    <kbd className="hidden rounded-md border border-white/10 px-1.5 py-0.5 text-3xs font-medium text-white/50 sm:block">
                         ESC
                     </kbd>
                 </div>
@@ -209,7 +209,7 @@ function CommandPaletteDialog({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
 
                     {sections.map((section) => (
                         <section key={section.group} className="mb-1">
-                            <h3 className="px-3 py-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/50">{section.title}</h3>
+                            <h3 className="px-3 py-2 text-3xs font-black uppercase tracking-[0.2em] text-white/50">{section.title}</h3>
                             {section.items.map((item) => {
                                 const index = flatItems.indexOf(item)
                                 const isActive = index === activeIndex

@@ -134,7 +134,7 @@ function StatTable({
 
             <div className="overflow-x-auto">
                 <div className="min-w-[900px]">
-                    <div className="flex items-center h-10 bg-pb-grayhover/60 text-[11px] font-extrabold uppercase text-white/60">
+                    <div className="flex items-center h-10 bg-pb-grayhover/60 text-2xs font-extrabold uppercase text-white/60">
                         <div className="w-[160px] shrink-0 px-3 flex items-center">Champion</div>
                         {COLUMNS.map((col) => (
                             <div key={col.key} className={cn('shrink-0 px-1 text-center', col.w)}>
@@ -175,12 +175,12 @@ function StatTable({
                     <StatRow
                         variant="overall"
                         cells={averageCells(overall)}
-                        label={<span className="text-brand-400 uppercase text-[11px] tracking-wide">Overall</span>}
+                        label={<span className="text-brand-400 uppercase text-2xs tracking-wide">Overall</span>}
                     />
                     <StatRow
                         variant="total"
                         cells={totalCells(overall)}
-                        label={<span className="text-white/60 uppercase text-[11px] tracking-wide">Total</span>}
+                        label={<span className="text-white/60 uppercase text-2xs tracking-wide">Total</span>}
                     />
                 </div>
             </div>

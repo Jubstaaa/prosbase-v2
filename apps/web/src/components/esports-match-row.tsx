@@ -44,7 +44,7 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                             <EsportsTeamLabel showName team={team} className={cn(isLoser && 'opacity-40')} />
                             <span className="flex shrink-0 items-center gap-3 tabular-nums">
                                 {team.record && !hideScores && (
-                                    <span className="hidden text-[11px] font-semibold text-white/50 sm:inline">
+                                    <span className="hidden text-2xs font-semibold text-white/50 sm:inline">
                                         {team.record.wins}–{team.record.losses}
                                     </span>
                                 )}
@@ -67,7 +67,7 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                         )}
                         {event.league.name}
                     </span>
-                    {event.blockName && <span className="truncate text-[11px] text-white/50">{event.blockName}</span>}
+                    {event.blockName && <span className="truncate text-2xs text-white/50">{event.blockName}</span>}
                 </div>
             )}
         </Link>

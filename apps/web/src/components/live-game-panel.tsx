@@ -151,7 +151,7 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
                             </div>
                             <div className="flex flex-col text-left">
                                 <span className="text-sm font-black text-white uppercase tracking-tight">Ranked Solo/Duo</span>
-                                <span className="text-[10px] font-bold text-white/50 uppercase tracking-widest mt-1 hidden lg:inline">
+                                <span className="text-3xs font-bold text-white/50 uppercase tracking-widest mt-1 hidden lg:inline">
                                     Summoners Rift • Classic
                                 </span>
                             </div>

@@ -117,7 +117,7 @@ export function DashboardProfileRequestsPage() {
                                                     )}
                                                     <span
                                                         className={cn(
-                                                            'inline-flex rounded px-2 py-0.5 text-[11px] font-bold uppercase',
+                                                            'inline-flex rounded px-2 py-0.5 text-2xs font-bold uppercase',
                                                             STATUS_BADGE_CLASS[request.status],
                                                         )}
                                                     >

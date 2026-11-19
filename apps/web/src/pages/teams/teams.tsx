@@ -120,7 +120,7 @@ export function TeamsPage() {
                             <span className="text-[13px] font-bold text-center truncate w-full leading-tight">{team.name}</span>
                             <div className="flex items-center gap-1 w-full justify-center min-w-0 mt-auto">
                                 <Icon type="leagues" className="w-3 h-3 text-white/30 flex-shrink-0" />
-                                <span className="text-[10px] font-medium text-white/50 truncate">
+                                <span className="text-3xs font-medium text-white/50 truncate">
                                     {team.leagues?.[0]?.name ?? 'No League'}
                                 </span>
                             </div>

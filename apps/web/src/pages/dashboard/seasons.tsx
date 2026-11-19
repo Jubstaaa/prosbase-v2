@@ -269,7 +269,7 @@ export function DashboardSeasonsPage() {
                                                                                         })
                                                                                     }
                                                                                 />
-                                                                                <div className="mt-2 text-[11px] text-white/40">
+                                                                                <div className="mt-2 text-2xs text-white/40">
                                                                                     {existing?.isArchived
                                                                                         ? 'Archived'
                                                                                         : existing?.endAt

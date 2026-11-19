@@ -52,7 +52,7 @@ function TeamCard({
             >
                 <div
                     className={cn(
-                        'px-3 lg:px-4 py-1 rounded-lg text-[11px] font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
+                        'px-3 lg:px-4 py-1 rounded-lg text-2xs font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
                         isBlue ? 'bg-pb-blue' : 'bg-pb-red',
                     )}
                 >
@@ -61,7 +61,7 @@ function TeamCard({
                 {team.win !== undefined && (
                     <span
                         className={cn(
-                            'text-[10px] font-black uppercase tracking-widest italic',
+                            'text-3xs font-black uppercase tracking-widest italic',
                             team.win ? 'text-pb-green' : 'text-pb-redlight',
                         )}
                     >
@@ -73,7 +73,7 @@ function TeamCard({
             <div className="hidden lg:block">
                 <table className="w-full text-left">
                     <thead className="bg-black/10">
-                        <tr className="text-[10px] font-black text-white/50 uppercase tracking-[0.3em] italic">
+                        <tr className="text-3xs font-black text-white/50 uppercase tracking-[0.3em] italic">
                             <th className="px-8 py-3">Summoner</th>
                             {mode === 'live' && (
                                 <>
@@ -226,7 +226,7 @@ function PlayerRow({
                                     {p.pro.name}
                                 </Link>
                                 {p.gameName && (
-                                    <span className="text-[10px] font-bold text-white/50 truncate">
+                                    <span className="text-3xs font-bold text-white/50 truncate">
                                         {p.gameName}
                                         {p.tagLine ? `#${p.tagLine}` : ''}
                                     </span>
@@ -268,7 +268,7 @@ function PlayerRow({
                                     <span className="text-xs font-black text-[#65e2f3] italic uppercase tracking-tighter leading-none">
                                         {p.rank.tier} {p.rank.division}
                                     </span>
-                                    <span className="text-[10px] font-bold text-white/50 uppercase mt-1">{p.rank.lp} LP</span>
+                                    <span className="text-3xs font-bold text-white/50 uppercase mt-1">{p.rank.lp} LP</span>
                                 </div>
                             </div>
                         ) : (
@@ -309,7 +309,7 @@ function PlayerRow({
                                     <span className="text-pb-redlight">/</span>
                                     {p.kda.assists}
                                 </span>
-                                <span className="text-[10px] font-medium text-white/50 tabular-nums">
+                                <span className="text-3xs font-medium text-white/50 tabular-nums">
                                     {formatKdaRatio(p.kda.kills, p.kda.deaths, p.kda.assists)}
                                 </span>
                             </div>
@@ -319,29 +319,29 @@ function PlayerRow({
                         <div className="flex flex-col items-center gap-0.5">
                             <span className="text-xs tabular-nums text-white/70">{p.cs ?? 0}</span>
                             {durationSeconds !== undefined ? (
-                                <span className="text-[10px] font-medium text-white/50 tabular-nums">
+                                <span className="text-3xs font-medium text-white/50 tabular-nums">
                                     {csPerMin(p.cs ?? 0, durationSeconds)}/m
                                 </span>
                             ) : (
-                                <span className="text-[10px] font-medium text-white/50 tabular-nums">CS</span>
+                                <span className="text-3xs font-medium text-white/50 tabular-nums">CS</span>
                             )}
                         </div>
                     </td>
                     <td className="px-4 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
                             <DamageBar damage={p.damage ?? 0} maxDamage={maxDamage} />
-                            <span className="text-[10px] font-medium text-white/50 tabular-nums">DMG</span>
+                            <span className="text-3xs font-medium text-white/50 tabular-nums">DMG</span>
                         </div>
                     </td>
                     <td className="px-4 py-4 text-center">
                         <div className="flex flex-col items-center gap-0.5">
                             <span className="text-xs tabular-nums text-white/70">{p.visionScore ?? 0}</span>
                             {p.wardsPlaced !== undefined || p.wardsKilled !== undefined ? (
-                                <span className="text-[10px] font-medium text-white/50 tabular-nums">
+                                <span className="text-3xs font-medium text-white/50 tabular-nums">
                                     {p.wardsPlaced ?? 0}/{p.wardsKilled ?? 0}
                                 </span>
                             ) : (
-                                <span className="text-[10px] font-medium text-white/50 tabular-nums">VS</span>
+                                <span className="text-3xs font-medium text-white/50 tabular-nums">VS</span>
                             )}
                         </div>
                     </td>
@@ -471,7 +471,7 @@ function MobilePlayerRow({
 
                 {mode === 'completed' && p.kda && (
                     <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold tabular-nums text-white/60">
+                        <span className="text-3xs font-bold tabular-nums text-white/60">
                             {p.kda.kills}/{p.kda.deaths}/{p.kda.assists}
                             {p.cs !== undefined && <span className="text-white/50 ml-1">{p.cs} CS</span>}
                         </span>
@@ -482,17 +482,17 @@ function MobilePlayerRow({
                 {mode === 'live' && p.rank && (
                     <div className="flex items-center gap-1.5">
                         <img referrerPolicy="no-referrer" src={rankImage || ''} className="w-4 h-4 object-contain" alt="" />
-                        <span className="text-[10px] font-bold text-[#65e2f3] uppercase">
+                        <span className="text-3xs font-bold text-[#65e2f3] uppercase">
                             {p.rank.tier} {p.rank.division}
                         </span>
-                        <span className="text-[9px] text-white/50">{p.rank.lp} LP</span>
-                        <span className={cn('text-[9px] font-bold', parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-redlight')}>
+                        <span className="text-3xs text-white/50">{p.rank.lp} LP</span>
+                        <span className={cn('text-3xs font-bold', parseInt(wr || '0') >= 50 ? 'text-pb-green' : 'text-pb-redlight')}>
                             {wr}
                         </span>
                     </div>
                 )}
 
-                {mode === 'live' && !p.rank && <span className="text-[10px] font-bold text-white/50">-</span>}
+                {mode === 'live' && !p.rank && <span className="text-3xs font-bold text-white/50">-</span>}
             </div>
 
             {mode === 'completed' && p.items && (
@@ -500,7 +500,7 @@ function MobilePlayerRow({
                     {p.items.slice(0, 3).map((id, idx) => (
                         <img referrerPolicy="no-referrer" key={idx} src={itemIcon(id)} className="w-[18px] h-[18px] rounded" alt="" />
                     ))}
-                    {p.items.length > 3 && <span className="text-[9px] text-white/50 font-bold">+{p.items.length - 3}</span>}
+                    {p.items.length > 3 && <span className="text-3xs text-white/50 font-bold">+{p.items.length - 3}</span>}
                 </div>
             )}
         </div>

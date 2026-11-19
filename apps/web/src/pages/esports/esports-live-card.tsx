@@ -16,7 +16,7 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
             className="group relative flex min-w-[17rem] flex-col gap-4 overflow-hidden rounded-2xl border border-red-500/15 bg-pb-graymid p-5 transition-colors hover:border-red-500/30"
         >
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(239,68,68,0.10),transparent_60%)]" />
-            <div className="relative flex items-center justify-between gap-3 text-[11px] font-bold uppercase tracking-wider">
+            <div className="relative flex items-center justify-between gap-3 text-2xs font-bold uppercase tracking-wider">
                 <span className="flex items-center gap-1.5 text-red-400">
                     <LivePulse className="h-3 w-3" />
                     Live
@@ -39,7 +39,7 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                             {away?.gameWins ?? 0}
                         </span>
                     )}
-                    <span className="text-[11px] font-semibold text-white/50">Bo{event.bestOf}</span>
+                    <span className="text-2xs font-semibold text-white/50">Bo{event.bestOf}</span>
                 </div>
                 <LiveCardTeam team={away} />
             </div>

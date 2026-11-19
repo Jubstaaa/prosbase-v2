@@ -124,12 +124,12 @@ export function HomePage() {
                                 />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{stream.player?.rosterName}</p>
-                                    <p className="truncate text-[11px] text-white/50">{stream.username}</p>
+                                    <p className="truncate text-2xs text-white/50">{stream.username}</p>
                                 </div>
                                 <div className="flex shrink-0 items-center gap-1.5">
                                     <span className="h-2 w-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
                                     {stream.viewerCount > 0 && (
-                                        <span className="text-[11px] tabular-nums text-white/50">{stream.viewerCount}</span>
+                                        <span className="text-2xs tabular-nums text-white/50">{stream.viewerCount}</span>
                                     )}
                                 </div>
                             </Link>
@@ -162,15 +162,15 @@ export function HomePage() {
                                 <ChampionIcon championId={build.championId} size="md" />
                                 <div className="min-w-0 flex-1">
                                     <p className="truncate text-[13px] font-bold">{build.rosterName}</p>
-                                    <p className="text-[11px] text-white/50">
+                                    <p className="text-2xs text-white/50">
                                         {timeAgo(matchEndedAt(build.gameStartTime, build.gameDurationMinutes, build.gameDurationSeconds))}
                                     </p>
                                 </div>
                                 {build.teamPosition && <RoleIcon role={build.teamPosition} className="h-4 w-4 shrink-0 fill-white/40" />}
-                                <span className="shrink-0 text-[11px] font-semibold tabular-nums text-white/50">
+                                <span className="shrink-0 text-2xs font-semibold tabular-nums text-white/50">
                                     {kdaString(build.kills ?? 0, build.deaths ?? 0, build.assists ?? 0)}
                                 </span>
-                                <span className={`shrink-0 text-[11px] font-bold ${build.win ? 'text-emerald-400' : 'text-red-400'}`}>
+                                <span className={`shrink-0 text-2xs font-bold ${build.win ? 'text-emerald-400' : 'text-red-400'}`}>
                                     {build.win ? 'W' : 'L'}
                                 </span>
                             </Link>
@@ -193,7 +193,7 @@ export function HomePage() {
                                     <ChampionIcon championId={entry.championId} size="md" />
                                     <div className="min-w-0 flex-1">
                                         <p className="truncate text-[13px] font-bold">{entry.champion?.name ?? `#${entry.championId}`}</p>
-                                        <p className="text-[11px] text-white/50">
+                                        <p className="text-2xs text-white/50">
                                             {entry.picks.toLocaleString('en-US')} games · {entry.share}%
                                         </p>
                                     </div>

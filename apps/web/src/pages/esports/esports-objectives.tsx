@@ -66,7 +66,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
                             {100 - Math.round(left.winProbability * 100)}% {right.code}
                         </span>
                     </div>
-                    <span className="text-center text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">
+                    <span className="text-center text-3xs font-bold uppercase tracking-[0.2em] text-white/50">
                         Win probability · estimate
                     </span>
                 </div>
@@ -86,7 +86,7 @@ export function EsportsObjectives({ isBlueLeft, blueWinProbability, blueCode, re
             </div>
 
             {(blue.dragons.length > 0 || red.dragons.length > 0) && (
-                <div className="flex flex-wrap justify-between gap-2 text-[11px] font-semibold">
+                <div className="flex flex-wrap justify-between gap-2 text-2xs font-semibold">
                     {[left, right].map((side, sideIndex) => (
                         <div key={sideIndex} className={cn('flex flex-wrap gap-1.5', sideIndex === 1 && 'justify-end')}>
                             {side.data.dragons.map((dragon, index) => (

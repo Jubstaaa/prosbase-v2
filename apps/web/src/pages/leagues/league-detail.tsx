@@ -68,22 +68,22 @@ export function LeagueDetailPage() {
                     <div className="flex flex-col relative gap-4 w-full">
                         <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     Rank
                                 </div>
-                                <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="flex-1 min-w-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     Player
                                 </div>
-                                <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="w-[80px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     Region
                                 </div>
-                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     Rating
                                 </div>
-                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="w-[150px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     WR
                                 </div>
-                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-[11px] text-white/60">
+                                <div className="w-[60px] shrink-0 font-extrabold uppercase h-10 px-4 flex items-center text-2xs text-white/60">
                                     Team
                                 </div>
                             </div>
@@ -135,20 +135,20 @@ export function LeagueDetailPage() {
                                         </div>
                                         <div className="grid grid-cols-3 gap-3">
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Region</span>
+                                                <span className="text-3xs font-extrabold uppercase text-white/50">Region</span>
                                                 <span className="text-xs font-bold text-white/70">{row.region?.code}</span>
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Rating</span>
+                                                <span className="text-3xs font-extrabold uppercase text-white/50">Rating</span>
                                                 <LeaderboardRatingColumn summoner={row} />
                                             </div>
                                             <div className="flex flex-col gap-1">
-                                                <span className="text-[10px] font-extrabold uppercase text-white/50">Team</span>
+                                                <span className="text-3xs font-extrabold uppercase text-white/50">Team</span>
                                                 <LeaderboardTeamColumn team={row.player?.team} />
                                             </div>
                                         </div>
                                         <div className="flex flex-col gap-1">
-                                            <span className="text-[10px] font-extrabold uppercase text-white/50">WR</span>
+                                            <span className="text-3xs font-extrabold uppercase text-white/50">WR</span>
                                             <LeaderboardWRColumn summoner={row} />
                                         </div>
                                     </div>

@@ -54,7 +54,7 @@ export function GhostsPage() {
                 <button
                     onClick={() => setRegion('')}
                     className={cn(
-                        'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                        'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         region === '' && 'text-brand-500 !opacity-100',
                     )}
                 >
@@ -66,7 +66,7 @@ export function GhostsPage() {
                         key={r.code}
                         onClick={() => setRegion(region === r.code ? '' : r.code)}
                         className={cn(
-                            'flex flex-col items-center gap-1 text-[10px] font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
+                            'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             region === r.code && 'text-brand-500 !opacity-100',
                         )}
                     >
@@ -159,7 +159,7 @@ function Ghost({ item }: { item: any }) {
                         <span className="text-sm font-bold truncate">
                             {item.gameName}#{item.tagLine}
                         </span>
-                        <span className="text-[11px] text-white/50">{formatRank(item.rank)}</span>
+                        <span className="text-2xs text-white/50">{formatRank(item.rank)}</span>
                     </div>
                 </div>
                 {item.region?.code && <RegionIcon region={item.region.code} className="h-5 w-5 flex-shrink-0" />}
@@ -168,17 +168,17 @@ function Ghost({ item }: { item: any }) {
             <div className="flex pt-3 items-center z-10 gap-3">
                 <div className="flex gap-0 flex-1 min-w-0">
                     <div className="flex flex-col gap-1 flex-1 min-w-0">
-                        <span className="text-[10px] text-white/50 uppercase">ELO</span>
+                        <span className="text-3xs text-white/50 uppercase">ELO</span>
                         <span className="text-xs font-bold tabular-nums">{item.leaguePoints} LP</span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
-                        <span className="text-[10px] text-white/50 uppercase">W/L</span>
+                        <span className="text-3xs text-white/50 uppercase">W/L</span>
                         <span className="text-xs font-bold tabular-nums">
                             {wins}/{losses}
                         </span>
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
-                        <span className="text-[10px] text-white/50 uppercase">WR</span>
+                        <span className="text-3xs text-white/50 uppercase">WR</span>
                         <span className="text-xs font-bold tabular-nums">{total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}</span>
                     </div>
                 </div>

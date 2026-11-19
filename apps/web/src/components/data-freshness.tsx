@@ -19,5 +19,5 @@ export function DataFreshness({ freshness }: DataFreshnessProps) {
 
     if (parts.length === 0) return null
 
-    return <p className="text-[11px] text-white/50">{parts.join(' · ')}</p>
+    return <p className="text-2xs text-white/50">{parts.join(' · ')}</p>
 }

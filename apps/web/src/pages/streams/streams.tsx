@@ -100,14 +100,14 @@ function StreamCard({ stream }: { stream: LiveStream }) {
                             <Flag code={flagCode} className="!w-4 !h-3 object-cover rounded-sm flex-shrink-0" />
                             <span className="truncate">{player.rosterName}</span>
                         </div>
-                        <span className="text-[11px] text-white/50 truncate">{stream.username}</span>
+                        <span className="text-2xs text-white/50 truncate">{stream.username}</span>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
                     <RoleIcon role={player.role} className="w-3.5 h-3.5 flex-shrink-0" />
                     <div className="flex items-center gap-1 text-xs font-bold">
                         <div className="w-2 h-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
-                        {stream.viewerCount > 0 && <span className="text-[11px] tabular-nums text-white/60">{stream.viewerCount}</span>}
+                        {stream.viewerCount > 0 && <span className="text-2xs tabular-nums text-white/60">{stream.viewerCount}</span>}
                     </div>
                 </div>
             </Link>

@@ -72,7 +72,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
                                 type="button"
                                 aria-pressed={mode === option.id}
                                 className={cn(
-                                    'rounded-md px-2.5 py-1 text-[11px] font-bold transition-colors',
+                                    'rounded-md px-2.5 py-1 text-2xs font-bold transition-colors',
                                     mode === option.id ? 'bg-pb-graylight text-white' : 'text-white/50 hover:text-white',
                                 )}
                                 onClick={() => setMode(option.id)}
