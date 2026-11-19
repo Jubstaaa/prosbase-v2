@@ -4,14 +4,13 @@ import { getTimelineCollection } from '@prosbase/match-db'
 import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../lib/utils.ts'
 import { cacheRedis, redis } from '../redis.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
+import { tiersAtOrAbove } from '@prosbase/types'
 import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
 
 interface ProbuildDetailResult {
     timelineFailed: boolean
     detail: ProbuildDetail
 }
-
-const TIER_ORDER = ['IRON', 'BRONZE', 'SILVER', 'GOLD', 'PLATINUM', 'EMERALD', 'DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER']
 
 export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResponse<ProbuildListRow<Date>>> {
     const limit = Number(filters.limit) || 20
@@ -29,11 +28,8 @@ export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResp
     if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
     if (filters.playerSlug) listConditions.push(playerSlugIs(filters.playerSlug))
     if (filters.rank) {
-        const idx = TIER_ORDER.indexOf(filters.rank.toUpperCase())
-        if (idx >= 0) {
-            const allowed = TIER_ORDER.slice(idx)
-            listConditions.push(inArray(sql`upper(split_part(${summoners.rank}, ' ', 1))`, allowed))
-        }
+        const allowed = tiersAtOrAbove(filters.rank)
+        if (allowed) listConditions.push(inArray(sql`upper(split_part(${summoners.rank}, ' ', 1))`, allowed))
     }
     if (cursor) {
         const cd = new Date(cursor.value)

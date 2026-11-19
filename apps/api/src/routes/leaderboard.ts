@@ -3,6 +3,7 @@ import { cache, queryKey } from '../middleware/cache.ts'
 import { ipRateLimit } from '../middleware/rate-limit.ts'
 import { getLeaderboard } from '../services/leaderboard.service.ts'
 import { getPagination, paginatedResponse, parseArrayParam, parseStringArrayParam } from '../lib/utils.ts'
+import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import type { LeaderboardResponse } from '@prosbase/types'
 
 const LEADERBOARD_PARAMS = ['page', 'limit', 'search', 'region', 'role', 'hasTeam', 'league', 'country', 'team', 'women', 'version']
@@ -10,30 +11,35 @@ const LEADERBOARD_PARAMS = ['page', 'limit', 'search', 'region', 'role', 'hasTea
 const leaderboard = new Hono()
 
 // The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
-leaderboard.get('/', cache(120, queryKey('leaderboard', LEADERBOARD_PARAMS)), ipRateLimit(60, 60_000), async (c) => {
-    const { page, limit, offset } = getPagination(c)
+leaderboard.get(
+    '/',
+    cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
+    ipRateLimit(60, 60_000),
+    async (c) => {
+        const { page, limit, offset } = getPagination(c)
 
-    const { data, total, version, lastUpdated } = await getLeaderboard({
-        search: c.req.query('search'),
-        regionCodes: parseStringArrayParam(c.req.query('region')),
-        roles: parseStringArrayParam(c.req.query('role')),
-        hasTeam: c.req.query('hasTeam'),
-        leagueIds: parseArrayParam(c.req.query('league')),
-        countryCodes: parseStringArrayParam(c.req.query('country')),
-        teamIds: parseArrayParam(c.req.query('team')),
-        women: c.req.query('women') === 'true',
-        version: c.req.query('version'),
-        limit,
-        offset,
-    })
+        const { data, total, version, lastUpdated } = await getLeaderboard({
+            search: c.req.query('search'),
+            regionCodes: parseStringArrayParam(c.req.query('region')),
+            roles: parseStringArrayParam(c.req.query('role')),
+            hasTeam: c.req.query('hasTeam'),
+            leagueIds: parseArrayParam(c.req.query('league')),
+            countryCodes: parseStringArrayParam(c.req.query('country')),
+            teamIds: parseArrayParam(c.req.query('team')),
+            women: c.req.query('women') === 'true',
+            version: c.req.query('version'),
+            limit,
+            offset,
+        })
 
-    const res = paginatedResponse(data, total, page, limit, {
-        updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
-        count: total,
-        countLabel: 'pro accounts',
-    })
-    const body: LeaderboardResponse = { ...res, meta: { ...res.meta, version } }
-    return c.json(body)
-})
+        const res = paginatedResponse(data, total, page, limit, {
+            updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+            count: total,
+            countLabel: 'pro accounts',
+        })
+        const body: LeaderboardResponse = { ...res, meta: { ...res.meta, version } }
+        return c.json(body)
+    },
+)
 
 export { leaderboard }

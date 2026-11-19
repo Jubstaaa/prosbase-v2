@@ -1,4 +1,4 @@
-import { db } from '@prosbase/db'
+import { db, linkEarlierMatches } from '@prosbase/db'
 import { summoners, players, deletedSummoners } from '@prosbase/db/schema'
 import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
@@ -91,6 +91,7 @@ export async function createSummoner(input: SummonerCreateInput) {
         })
         .returning()
 
+    await linkEarlierMatches(db, [input.puuid])
     await invalidatePlayerCaches()
     return { created }
 }

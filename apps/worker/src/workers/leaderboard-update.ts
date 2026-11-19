@@ -1,10 +1,10 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db, keepHigherPeak, refreshPlayerPeaks, summoners } from '@prosbase/db'
+import { db, keepHigherPeak, linkEarlierMatches, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
 
 const LOOKUP_CHUNK = 1000
 const UPSERT_CHUNK = 200
@@ -109,6 +109,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
             }
 
             let errors = 0
+            const newIds: string[] = []
 
             for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
                 const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
@@ -140,6 +141,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
                 for (const [resultIndex, result] of results.entries()) {
                     if (result.status === 'fulfilled') {
                         rows.push(result.value)
+                        newIds.push(result.value.id)
                         continue
                     }
 
@@ -152,6 +154,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
             }
 
             await upsertRows(rows)
+            await linkEarlierMatches(db, newIds)
 
             console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
         } catch (err: any) {
@@ -166,7 +169,11 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
         throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
     }
 
-    for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
+    await dropLeaderboardResponseCache(cacheRedis)
+}
+
+export async function dropLeaderboardResponseCache(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+    for await (const keys of cacheRedis.scanStream({ match: SHARED_REDIS_KEYS.leaderboardCachePattern, count: 500 })) {
         if (keys.length > 0) await cacheRedis.unlink(...keys)
     }
 }

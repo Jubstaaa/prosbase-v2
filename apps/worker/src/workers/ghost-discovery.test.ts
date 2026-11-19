@@ -11,6 +11,8 @@ function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; 
     const inserted: Row[] = []
 
     const db = {
+        // The default linkEarlierMatches runs against this fake too; it has nothing to link.
+        update: () => ({ set: () => ({ where: async () => [] }) }),
         select: () => ({
             from: (table: unknown) => {
                 if (table === matchInfo) {
@@ -44,6 +46,35 @@ describe('processGhostDiscovery', () => {
         await processGhostDiscovery({ db, getLeagueEntriesByPuuid: master })
 
         expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+    })
+
+    test('links the earlier games of the accounts it promoted, after storing them', async () => {
+        const { db, inserted } = fakeDb({ candidates: [candidate('new-ghost'), candidate('stored-one')], stored: ['stored-one'] })
+        const linked: string[][] = []
+
+        await processGhostDiscovery({
+            db,
+            getLeagueEntriesByPuuid: master,
+            linkEarlierMatches: async (_db, puuids) => {
+                expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+                linked.push(puuids)
+            },
+        })
+
+        expect(linked).toEqual([['new-ghost']])
+    })
+
+    test('links nothing when nobody was promoted', async () => {
+        const { db } = fakeDb({ candidates: [candidate('stored-one')], stored: ['stored-one'] })
+        const linked: string[][] = []
+
+        await processGhostDiscovery({
+            db,
+            getLeagueEntriesByPuuid: master,
+            linkEarlierMatches: async (_db, puuids) => void linked.push(puuids),
+        })
+
+        expect(linked).toEqual([])
     })
 
     test('never brings back an account an admin deleted', async () => {

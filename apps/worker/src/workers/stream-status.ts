@@ -3,11 +3,12 @@ import type { ConnectionOptions } from 'bullmq'
 import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/db'
 import { eq, inArray } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
+import { SHARED_REDIS_KEYS } from '@prosbase/types'
 
 const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID
 const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN
 const TWITCH_TIMEOUT_MS = 10_000
-const REDIS_KEY = 'streams:live'
+const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
 const REDIS_TTL = 300
 
 const TWITCH_HEADERS = {

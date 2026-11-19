@@ -16,6 +16,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
+        "@prosbase/types": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "postgres": "^3.4.8"
     },

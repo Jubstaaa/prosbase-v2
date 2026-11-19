@@ -1,50 +1,11 @@
 import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
+import type { OverlaySpectateTarget, OverlayState } from '@prosbase/types'
 import { ApiError, api, request } from '@/lib/api.ts'
 import { fetchChampions } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
 export const GAME_POLL_MS = 15000
 export const RETRY_MS = 10000
-
-export interface PollData {
-    status: 'idle' | 'active' | 'ended'
-    options: Array<{ index: number; label: string; players: string[]; votes: number }>
-    winner?: number
-    timeLeft?: number
-    totalVotes: number
-}
-
-export interface ActiveGame {
-    gameId: number
-    platformId: string
-    gameLength: number
-    proPlayers: Array<{
-        rosterName: string
-        slug: string
-        photo: string | null
-        nationalities: string[]
-        championId: number
-        gameName: string
-        tagLine: string
-        rank: string | null
-        leaguePoints: number | null
-    }>
-}
-
-export interface OverlayState {
-    mode: 'idle' | 'poll' | 'spectating'
-    poll?: PollData
-    activeGames?: ActiveGame[]
-    gameName?: string
-    tagLine?: string
-    region?: string
-}
-
-export interface SpectateTarget {
-    region: string
-    gameName: string
-    tagLine: string
-}
 
 // The overlay runs unattended inside OBS, so every query has to recover by itself.
 // react-query pauses `retry` while the document is hidden and OBS decides when that
@@ -59,8 +20,9 @@ export function retryUntilLoaded(query: { state: { data: unknown } }): number | 
     return query.state.data === undefined ? RETRY_MS : false
 }
 
-export function getSpectateTarget({ mode, region, gameName, tagLine }: OverlayState): SpectateTarget | null {
-    if (mode !== 'spectating' || !region || !gameName || !tagLine) return null
+export function getSpectateTarget(state: OverlayState): OverlaySpectateTarget | null {
+    if (state.mode !== 'spectating') return null
+    const { region, gameName, tagLine } = state
     return { region, gameName, tagLine }
 }
 
@@ -96,7 +58,7 @@ export function overlayStateQuery(key: string, authorized: boolean) {
     })
 }
 
-async function fetchLiveGame({ region, gameName, tagLine }: SpectateTarget): Promise<any> {
+async function fetchLiveGame({ region, gameName, tagLine }: OverlaySpectateTarget): Promise<any> {
     try {
         return (await api.liveGame(region, gameName, tagLine)) ?? null
     } catch (error) {
@@ -114,7 +76,7 @@ async function fetchLiveGame({ region, gameName, tagLine }: SpectateTarget): Pro
 // in real time, but the stream is still showing its last few minutes through the
 // spectator delay. The desktop ends the spectate (and changes the overlay mode) only
 // after that delay, which is what clears the screen.
-export function overlayGameQuery(target: SpectateTarget | null) {
+export function overlayGameQuery(target: OverlaySpectateTarget | null) {
     return queryOptions({
         ...unattended,
         queryKey: ['overlay-game', target],

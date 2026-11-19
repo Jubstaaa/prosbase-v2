@@ -1,6 +1,13 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db as defaultDb, summoners, matchInfo, matchList, deletedSummoners } from '@prosbase/db'
+import {
+    db as defaultDb,
+    summoners,
+    matchInfo,
+    matchList,
+    deletedSummoners,
+    linkEarlierMatches as defaultLinkEarlierMatches,
+} from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
@@ -22,11 +29,17 @@ export interface GhostDiscoveryDeps {
         puuid: string,
         region: string,
     ) => Promise<Pick<RiotLeagueEntry, 'queueType' | 'tier' | 'rank' | 'leaguePoints' | 'wins' | 'losses'>[]>
+    linkEarlierMatches: (db: Database, puuids: string[]) => Promise<void>
 }
 
-const defaultDeps: GhostDiscoveryDeps = { db: defaultDb, getLeagueEntriesByPuuid: defaultGetLeagueEntries }
+const defaultDeps: GhostDiscoveryDeps = {
+    db: defaultDb,
+    getLeagueEntriesByPuuid: defaultGetLeagueEntries,
+    linkEarlierMatches: defaultLinkEarlierMatches,
+}
 
-export async function processGhostDiscovery({ db, getLeagueEntriesByPuuid }: GhostDiscoveryDeps = defaultDeps) {
+export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = {}) {
+    const { db, getLeagueEntriesByPuuid, linkEarlierMatches } = { ...defaultDeps, ...deps }
     const since = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000)
 
     // Accounts that keep turning up in pro solo queue games but are not stored yet.
@@ -134,6 +147,10 @@ export async function processGhostDiscovery({ db, getLeagueEntriesByPuuid }: Gho
         // Identity fields are left unset on purpose: identity_checked_at stays NULL, so
         // summoner-refresh fills in icon and level on its next identity pass for free.
         await db.insert(summoners).values(rows).onConflictDoNothing()
+        await linkEarlierMatches(
+            db,
+            rows.map((row) => row.id),
+        )
     }
 
     console.log(

@@ -52,6 +52,17 @@ export const RANKS = [
     'CHALLENGER I',
 ] as const
 
+// The single source of rank order: every score and tier filter is derived from RANKS.
+export const RANK_TIERS: string[] = [...new Set(RANKS.map((rank) => rank.split(' ')[0]!))]
+
+// Riot gives these no divisions; they share one LP ladder.
+export const APEX_TIERS: string[] = RANK_TIERS.slice(RANK_TIERS.indexOf('MASTER'))
+
+export function tiersAtOrAbove(tier: string): string[] | null {
+    const index = RANK_TIERS.indexOf(tier.toUpperCase())
+    return index < 0 ? null : RANK_TIERS.slice(index)
+}
+
 export const SOCIAL_PLATFORMS = ['TWITTER', 'TWITCH', 'YOUTUBE', 'INSTAGRAM', 'FACEBOOK', 'WEBSITE'] as const
 
 export const RANKED_SOLO_QUEUE_ID = 420
