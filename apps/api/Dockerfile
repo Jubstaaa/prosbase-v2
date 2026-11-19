@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.6 AS manifests
+FROM oven/bun:1.4.4 AS manifests
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY apps/api/package.json ./apps/api/
@@ -22,7 +22,7 @@ RUN cd apps/api && bun build src/index.ts --outdir dist --target bun
 FROM manifests AS deps
 RUN bun install --frozen-lockfile --production --filter @prosbase/api
 
-FROM oven/bun:1.3.6
+FROM oven/bun:1.4.4
 WORKDIR /app/apps/api
 COPY --from=deps /app/node_modules/.bun /app/node_modules/.bun
 COPY --from=deps /app/apps/api/node_modules ./node_modules
