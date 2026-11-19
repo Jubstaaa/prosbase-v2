@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
@@ -36,9 +36,12 @@ export function DashboardLoginPage() {
     const navigate = useNavigate()
     const queryClient = useQueryClient()
     const [password, setPassword] = useState('')
+    const [code, setCode] = useState('')
     const [error, setError] = useState('')
+    const { data: session } = useQuery({ queryKey: ADMIN_SESSION_QUERY_KEY, queryFn: adminApi.me, staleTime: 0, retry: false })
+    const codeRequired = session?.codeRequired ?? false
     const loginMutation = useMutation({
-        mutationFn: (inputPassword: string) => adminApi.login(inputPassword),
+        mutationFn: () => adminApi.login(password, codeRequired ? code : undefined),
     })
 
     const handleSubmit = useCallback(
@@ -47,14 +50,14 @@ export function DashboardLoginPage() {
             setError('')
 
             try {
-                await loginMutation.mutateAsync(password)
-                queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true })
+                await loginMutation.mutateAsync()
+                queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true, codeRequired })
                 await navigate('/dashboard')
             } catch (error) {
                 setError(getErrorMessage(error, 'Connection error'))
             }
         },
-        [loginMutation, navigate, password, queryClient],
+        [codeRequired, loginMutation, navigate, queryClient],
     )
 
     return (
@@ -77,11 +80,29 @@ export function DashboardLoginPage() {
                         />
                     </div>
 
+                    {codeRequired && (
+                        <div>
+                            <label htmlFor="code" className={dashboardLabelClass}>
+                                Authenticator code
+                            </label>
+                            <Input
+                                id="code"
+                                inputMode="numeric"
+                                autoComplete="one-time-code"
+                                maxLength={6}
+                                className={dashboardInputClass}
+                                placeholder="6-digit code"
+                                value={code}
+                                onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                            />
+                        </div>
+                    )}
+
                     {error && <p className="text-red-500 text-sm">{error}</p>}
 
                     <Button
                         type="submit"
-                        isDisabled={loginMutation.isPending || !password}
+                        isDisabled={loginMutation.isPending || !password || (codeRequired && code.length !== 6)}
                         className="h-10 w-full rounded-xl bg-brand-500 text-sm font-bold text-white"
                     >
                         {loginMutation.isPending ? 'Logging in...' : 'Login'}

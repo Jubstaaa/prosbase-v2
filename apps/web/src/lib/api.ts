@@ -129,13 +129,18 @@ export interface ProfileRequest {
     createdAt: string
 }
 
+export interface AdminSession {
+    authenticated: boolean
+    codeRequired?: boolean
+}
+
 export const adminApi = {
-    login: (password: string) => adminRequest('/admin/login', 'POST', { password }),
+    login: (password: string, code?: string) => adminRequest('/admin/login', 'POST', code ? { password, code } : { password }),
 
     logout: () => adminRequest('/admin/logout', 'POST'),
 
-    me: (): Promise<{ authenticated: boolean }> =>
-        request<{ authenticated: boolean }>(`/admin/me?_=${Date.now()}`, {
+    me: (): Promise<AdminSession> =>
+        request<AdminSession>(`/admin/me?_=${Date.now()}`, {
             credentials: 'include',
             cache: 'no-store',
         }).catch((error) => {

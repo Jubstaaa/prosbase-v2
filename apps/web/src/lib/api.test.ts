@@ -63,6 +63,22 @@ describe('request', () => {
 })
 
 describe('adminApi', () => {
+    test('login sends the authenticator code when one is given', async () => {
+        const fetchMock = mockFetch(Response.json({ success: true }))
+
+        await adminApi.login('secret', '123456')
+
+        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ password: 'secret', code: '123456' })
+    })
+
+    test('login leaves the code out when the form asked for none', async () => {
+        const fetchMock = mockFetch(Response.json({ success: true }))
+
+        await adminApi.login('secret')
+
+        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ password: 'secret' })
+    })
+
     test('me maps 401 to an unauthenticated session', async () => {
         mockFetch(Response.json({ error: 'Unauthorized' }, { status: 401 }))
 

@@ -19,7 +19,8 @@ export function memoryRedis() {
     return {
         entries,
         get: async (key: string) => entries.get(key) ?? null,
-        set: async (key: string, value: string, ..._expiry: unknown[]) => {
+        set: async (key: string, value: string, ...options: unknown[]) => {
+            if (options.includes('NX') && entries.has(key)) return null
             entries.set(key, value)
             return 'OK'
         },

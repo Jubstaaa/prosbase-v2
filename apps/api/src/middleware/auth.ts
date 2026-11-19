@@ -1,6 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto'
 import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
+import { Secret, TOTP } from 'otpauth'
 import { TOKEN_TTL_SECONDS, createToken, verifyToken } from '../lib/admin-token.ts'
 import { redis } from '../redis.ts'
 
@@ -26,6 +27,37 @@ export function matchesSecret(candidate: string, secret: string): boolean {
 
 export function isAdminPassword(candidate: string): boolean {
     return matchesSecret(candidate, ADMIN_PASSWORD)
+}
+
+// Read on each call rather than at startup so the second factor can be switched on or off by
+// changing the env file and restarting, without a code change. It stays optional so the web
+// panel and the desktop app can learn to send a code before any login requires one.
+function adminAuthenticator(): TOTP | null {
+    const secret = process.env.ADMIN_TOTP_SECRET
+    return secret ? new TOTP({ issuer: 'Prosbase', label: 'admin', secret: Secret.fromBase32(secret) }) : null
+}
+
+// A malformed secret would fail every login with a 500; failing at startup instead makes
+// the deploy's health check roll the release back.
+adminAuthenticator()
+
+export function isAdminCodeRequired(): boolean {
+    return adminAuthenticator() !== null
+}
+
+// One period either side covers a phone clock that is slightly off. Each accepted period is
+// remembered until it can no longer validate, so a code that was seen cannot log in twice.
+export async function acceptsAdminCode(code: string | undefined): Promise<boolean> {
+    const authenticator = adminAuthenticator()
+    if (!authenticator) return true
+    if (!code) return false
+
+    const now = Date.now()
+    const delta = authenticator.validate({ token: code, timestamp: now, window: 1 })
+    if (delta === null) return false
+
+    const period = authenticator.counter({ timestamp: now }) + delta
+    return (await redis.set(`admin:totp-used:${period}`, '1', 'EX', authenticator.period * 3, 'NX')) === 'OK'
 }
 
 export function createAdminToken(): Promise<string> {

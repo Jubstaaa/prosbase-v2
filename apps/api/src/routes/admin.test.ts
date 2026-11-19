@@ -1,14 +1,15 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { Secret, TOTP } from 'otpauth'
 import { app } from '../index.ts'
 import { createAdminToken } from '../middleware/auth.ts'
 import { database, redis } from '../test/setup.ts'
 import { adminRoute, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.ts'
 
-function login(password: string, ip: string) {
+function login(password: string, ip: string, code?: string) {
     return app.request('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': ip },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({ password, code }),
     })
 }
 
@@ -111,6 +112,70 @@ describe('admin auth', () => {
     })
 })
 
+describe('admin second factor', () => {
+    const secret = new Secret({ size: 20 })
+    const authenticator = new TOTP({ secret })
+
+    beforeEach(() => {
+        process.env.ADMIN_TOTP_SECRET = secret.base32
+    })
+    afterEach(() => {
+        delete process.env.ADMIN_TOTP_SECRET
+    })
+
+    test('without a secret configured the password alone logs in and /me asks for no code', async () => {
+        delete process.env.ADMIN_TOTP_SECRET
+
+        expect((await login('correct horse battery staple', '198.51.100.20')).status).toBe(200)
+        expect(await (await app.request('/api/admin/me')).json()).toEqual({ authenticated: false, codeRequired: false })
+    })
+
+    test('/me tells the login form to ask for a code', async () => {
+        expect(await (await app.request('/api/admin/me')).json()).toEqual({ authenticated: false, codeRequired: true })
+    })
+
+    test('the right password without a code is rejected and sets no cookie', async () => {
+        const res = await login('correct horse battery staple', '198.51.100.21')
+
+        expect(res.status).toBe(401)
+        expect(await res.json()).toEqual({ error: 'Invalid password or code' })
+        expect(res.headers.get('Set-Cookie')).toBeNull()
+    })
+
+    test('the right password with the current code logs in', async () => {
+        const res = await login('correct horse battery staple', '198.51.100.22', authenticator.generate())
+
+        expect(res.status).toBe(200)
+        expect(res.headers.get('Set-Cookie')).toMatch(/admin_token=/)
+    })
+
+    test('a code from the previous period is still accepted for clock drift', async () => {
+        const code = authenticator.generate({ timestamp: Date.now() - 30_000 })
+
+        expect((await login('correct horse battery staple', '198.51.100.23', code)).status).toBe(200)
+    })
+
+    test('a code from two minutes ago is rejected', async () => {
+        const code = authenticator.generate({ timestamp: Date.now() - 120_000 })
+
+        expect((await login('correct horse battery staple', '198.51.100.24', code)).status).toBe(401)
+    })
+
+    test('a code works once, so an intercepted one cannot be replayed', async () => {
+        const code = authenticator.generate()
+
+        expect((await login('correct horse battery staple', '198.51.100.25', code)).status).toBe(200)
+        expect((await login('correct horse battery staple', '198.51.100.26', code)).status).toBe(401)
+    })
+
+    test('a wrong password does not use up the code', async () => {
+        const code = authenticator.generate()
+
+        expect((await login('wrong', '198.51.100.27', code)).status).toBe(401)
+        expect((await login('correct horse battery staple', '198.51.100.28', code)).status).toBe(200)
+    })
+})
+
 describe('admin logout', () => {
     const logout = (headers: Record<string, string>) => app.request('/api/admin/logout', { method: 'POST', headers })
     const seasons = (token: string) => app.request('/api/admin/seasons', { headers: { Authorization: `Bearer ${token}` } })
@@ -131,7 +196,7 @@ describe('admin logout', () => {
         expect(res.headers.get('Set-Cookie')).toMatch(/admin_token=;/)
         expect((await seasons(token)).status).toBe(401)
         const me = await app.request('/api/admin/me', { headers: { Cookie: `admin_token=${token}` } })
-        expect(await me.json()).toEqual({ authenticated: false })
+        expect(await me.json()).toEqual({ authenticated: false, codeRequired: false })
     })
 
     // Regression: revocation ran before the cookie was cleared, so a Redis failure answered

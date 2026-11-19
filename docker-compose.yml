@@ -183,6 +183,7 @@ services:
             DO_SPACES_KEY: ${DO_SPACES_KEY}
             DO_SPACES_SECRET: ${DO_SPACES_SECRET}
             ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+            ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
             JWT_SECRET: ${JWT_SECRET}
             CORS_ORIGIN: ${CORS_ORIGIN}
             OVERLAY_KEY: ${OVERLAY_KEY}

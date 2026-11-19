@@ -1,11 +1,12 @@
 import { useCallback, useState } from 'react'
 
 interface LoginProps {
-    onLogin: (password: string) => Promise<void>
+    onLogin: (password: string, code: string) => Promise<void>
 }
 
 export function Login({ onLogin }: LoginProps) {
     const [password, setPassword] = useState('')
+    const [code, setCode] = useState('')
     const [error, setError] = useState('')
     const [loading, setLoading] = useState(false)
 
@@ -18,14 +19,14 @@ export function Login({ onLogin }: LoginProps) {
             setError('')
 
             try {
-                await onLogin(password)
+                await onLogin(password, code)
             } catch (err: any) {
                 setError(err.message || 'Login failed')
             } finally {
                 setLoading(false)
             }
         },
-        [password, onLogin],
+        [password, code, onLogin],
     )
 
     return (
@@ -48,6 +49,21 @@ export function Login({ onLogin }: LoginProps) {
                             autoFocus
                             className="mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 transition-colors"
                             placeholder="Enter admin password"
+                        />
+                    </div>
+
+                    <div>
+                        <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                            Authenticator Code <span className="normal-case text-white/25">(if enabled)</span>
+                        </label>
+                        <input
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            maxLength={6}
+                            value={code}
+                            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))}
+                            className="mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 transition-colors"
+                            placeholder="6-digit code"
                         />
                     </div>
 
