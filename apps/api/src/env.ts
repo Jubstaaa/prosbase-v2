@@ -19,6 +19,10 @@ const apiEnvSchema = z.object({
         .default('http://localhost:3000')
         .transform((value) => value.split(',').map((origin) => origin.trim())),
     SITE_URL: z.string().optional().transform(normalizeSiteUrl),
+    // Optional because live game checks and admin account lookups are the only users, and
+    // the preview stack may run without a key. @prosbase/riot-api reads it from process.env
+    // itself, since the worker shares that package.
+    RIOT_API_KEY: z.string().optional(),
     OVERLAY_KEY: z.string().optional(),
     PROFILE_DISCORD_WEBHOOK_URL: z.string().optional(),
     DO_SPACES_BUCKET: z.string().optional(),

@@ -42,9 +42,15 @@ describe('parseApiEnv', () => {
         expect(env.CORS_ORIGIN).toEqual(['http://localhost:3000'])
         expect(env.SITE_URL).toBe('https://prosbase.com')
         expect(env.OVERLAY_KEY).toBeUndefined()
+        expect(env.RIOT_API_KEY).toBeUndefined()
         expect(env.DO_SPACES_KEY).toBeUndefined()
         expect(env.PROFILE_DISCORD_WEBHOOK_URL).toBeUndefined()
         expect(env.LOG_LEVEL).toBe('info')
+    })
+
+    test('reads RIOT_API_KEY when it is set and treats an empty one as unset', () => {
+        expect(parseApiEnv({ ...required, RIOT_API_KEY: 'RGAPI-key' }).RIOT_API_KEY).toBe('RGAPI-key')
+        expect(parseApiEnv({ ...required, RIOT_API_KEY: '' }).RIOT_API_KEY).toBeUndefined()
     })
 
     test('accepts a pino level for LOG_LEVEL and names anything else', () => {
