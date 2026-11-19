@@ -1,4 +1,5 @@
 import { sql, eq, and } from 'drizzle-orm'
+import { APEX_TIERS, RANK_TIERS, RANKS } from '@prosbase/types'
 import { QueryBuilder } from 'drizzle-orm/pg-core'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 import { db } from './connection.ts'
@@ -10,18 +11,42 @@ export const ARCHIVE_TOP_POSITIONS = 100
 
 type RankExpression = AnyColumn | SQL
 
-// The only place a rank is turned into a comparable number. Master, Grandmaster and
-// Challenger are one LP ladder whose cut-offs Riot moves, so among them only LP counts.
+// The only two places a rank is turned into a comparable number, both generated from
+// RANKS in @prosbase/types. Tier names are compile-time constants, so inlining them is safe.
+const quoted = (value: string) => `'${value}'`
+const highestFirst = <T>(values: readonly T[]) => [...values].reverse()
+
+// Each tier is worth 10000 more than the one below; the apex tiers all sit on Master's base.
+const tierBase = (tier: string) => (RANK_TIERS.indexOf(APEX_TIERS.includes(tier) ? APEX_TIERS[0]! : tier) + 1) * 10000
+const tierBases = sql.raw(
+    highestFirst(RANK_TIERS)
+        .map((tier) => `WHEN ${quoted(tier)} THEN ${tierBase(tier)}`)
+        .join(' '),
+)
+const apexTierList = sql.raw(APEX_TIERS.map(quoted).join(', '))
+
+// Master, Grandmaster and Challenger are one LP ladder whose cut-offs Riot moves, so among
+// them only LP counts.
 export function peakScore(rank: RankExpression, leaguePoints: RankExpression) {
     return sql<number>`(CASE WHEN ${rank} IS NULL THEN 0 ELSE
-        CASE split_part(${rank}, ' ', 1)
-            WHEN 'CHALLENGER' THEN 80000 WHEN 'GRANDMASTER' THEN 80000 WHEN 'MASTER' THEN 80000
-            WHEN 'DIAMOND' THEN 70000 WHEN 'EMERALD' THEN 60000 WHEN 'PLATINUM' THEN 50000
-            WHEN 'GOLD' THEN 40000 WHEN 'SILVER' THEN 30000 WHEN 'BRONZE' THEN 20000
-            WHEN 'IRON' THEN 10000 ELSE 0 END
-        + CASE WHEN split_part(${rank}, ' ', 1) IN ('MASTER', 'GRANDMASTER', 'CHALLENGER') THEN 0 ELSE
+        CASE split_part(${rank}, ' ', 1) ${tierBases} ELSE 0 END
+        + CASE WHEN split_part(${rank}, ' ', 1) IN (${apexTierList}) THEN 0 ELSE
             CASE split_part(${rank}, ' ', 2) WHEN 'I' THEN 3000 WHEN 'II' THEN 2000 WHEN 'III' THEN 1000 ELSE 0 END END
         + COALESCE(${leaguePoints}, 0) END)::int`
+}
+
+const LADDER_FLOOR = RANKS.indexOf('EMERALD IV')
+const ladderSteps = highestFirst(RANKS.map((rank, score) => ({ rank, score })).slice(LADDER_FLOOR)).map(({ rank, score }) => {
+    const tier = rank.split(' ')[0]!
+    return { pattern: APEX_TIERS.includes(tier) ? `${tier}%` : rank, score }
+})
+
+// The leaderboard's order, deliberately unlike peakScore: Challenger, Grandmaster and Master
+// rank as separate tiers, and everything below Emerald ties at 0 (the value of the
+// hand-written CASE this replaced, kept so the leaderboard order does not move).
+export function ladderScore(rank: RankExpression) {
+    const steps = ladderSteps.map(({ pattern, score }) => sql`WHEN ${rank} LIKE ${sql.raw(quoted(pattern))} THEN ${sql.raw(String(score))}`)
+    return sql<number>`CASE ${sql.join(steps, sql` `)} ELSE 0 END`
 }
 
 const incomingScore = peakScore(sql`excluded.rank`, sql`excluded.league_points`)
