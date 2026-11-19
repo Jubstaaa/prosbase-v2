@@ -1,5 +1,5 @@
 import { Worker } from 'bullmq'
-import type { ConnectionOptions } from 'bullmq'
+import type { Redis } from 'ioredis'
 import {
     db as defaultDb,
     summoners,
@@ -9,7 +9,7 @@ import {
     linkEarlierMatches as defaultLinkEarlierMatches,
 } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
@@ -20,6 +20,35 @@ const MIN_APPEARANCES = 8
 const MAX_PROMOTIONS_PER_CYCLE = 100
 const RIOT_PARALLEL = 10
 const PROMOTABLE_TIERS = new Set(['MASTER', 'GRANDMASTER', 'CHALLENGER'])
+// Riot's match data gives every bot the puuid "BOT", so they would group into one candidate
+// that the league endpoint rejects with 400 on every cycle.
+const BOT_PUUID = 'BOT'
+// The cycle runs every 10 minutes and the same below-Master accounts top the candidate list each
+// time; without a pause they cost ~150 league lookups per cycle. Six hours still promotes an
+// account that reaches Master the same day.
+const BELOW_TIER_RECHECK_S = 6 * 60 * 60
+
+export interface BelowTierMemory {
+    recent: (puuids: string[]) => Promise<Set<string>>
+    remember: (puuids: string[]) => Promise<void>
+}
+
+export function redisBelowTierMemory(redis: Pick<Redis, 'mget' | 'multi'>): BelowTierMemory {
+    const key = (puuid: string) => `ghost-discovery:below-tier:${puuid}`
+    return {
+        recent: async (puuids) => {
+            if (puuids.length === 0) return new Set()
+            const hits = await redis.mget(puuids.map(key))
+            return new Set(puuids.filter((_, index) => hits[index] !== null))
+        },
+        remember: async (puuids) => {
+            if (puuids.length === 0) return
+            const tx = redis.multi()
+            for (const puuid of puuids) tx.set(key(puuid), '1', 'EX', BELOW_TIER_RECHECK_S)
+            await tx.exec()
+        },
+    }
+}
 
 // Match ids carry the platform ("EUW1_123..."); summoners.region stores the short code.
 const REGION_BY_PLATFORM = new Map(SUMMONER_REGIONS.map((region) => [region.region.toUpperCase(), region.code]))
@@ -31,16 +60,17 @@ export interface GhostDiscoveryDeps {
         region: string,
     ) => Promise<Pick<RiotLeagueEntry, 'queueType' | 'tier' | 'rank' | 'leaguePoints' | 'wins' | 'losses'>[]>
     linkEarlierMatches: (db: Database, puuids: string[]) => Promise<void>
+    belowTierMemory: BelowTierMemory
 }
 
-const defaultDeps: GhostDiscoveryDeps = {
+const defaultDeps: Omit<GhostDiscoveryDeps, 'belowTierMemory'> = {
     db: defaultDb,
     getLeagueEntriesByPuuid: defaultGetLeagueEntries,
     linkEarlierMatches: defaultLinkEarlierMatches,
 }
 
-export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = {}) {
-    const { db, getLeagueEntriesByPuuid, linkEarlierMatches } = { ...defaultDeps, ...deps }
+export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & Pick<GhostDiscoveryDeps, 'belowTierMemory'>) {
+    const { db, getLeagueEntriesByPuuid, linkEarlierMatches, belowTierMemory } = { ...defaultDeps, ...deps }
     const since = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000)
 
     // Accounts that keep turning up in pro solo queue games but are not stored yet.
@@ -60,6 +90,7 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
             and(
                 isNull(matchInfo.summonerId),
                 isNotNull(matchInfo.puuid),
+                ne(matchInfo.puuid, BOT_PUUID),
                 isNotNull(matchInfo.gameName),
                 gt(matchInfo.gameStartTime, since),
             ),
@@ -76,24 +107,25 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
 
     // summoner_id is only set when the row was written after the account was stored,
     // so older rows stay NULL for accounts we already know.
-    const puuids = candidates.map((candidate) => candidate.puuid!).filter(Boolean)
-    const [stored, deleted] = await Promise.all([
+    const puuids = candidates.map((candidate) => candidate.puuid!).filter((puuid) => puuid && puuid !== BOT_PUUID)
+    const [stored, deleted, checkedRecently] = await Promise.all([
         db.select({ id: summoners.id }).from(summoners).where(inArray(summoners.id, puuids)),
         db.select({ puuid: deletedSummoners.puuid }).from(deletedSummoners).where(inArray(deletedSummoners.puuid, puuids)),
+        belowTierMemory.recent(puuids),
     ])
-    const known = new Set([...stored.map((row) => row.id), ...deleted.map((row) => row.puuid)])
+    const known = new Set([...stored.map((row) => row.id), ...deleted.map((row) => row.puuid), ...checkedRecently])
 
-    const fresh = candidates.filter((candidate) => candidate.puuid && !known.has(candidate.puuid))
+    const fresh = candidates.filter((candidate) => candidate.puuid && puuids.includes(candidate.puuid) && !known.has(candidate.puuid))
 
     if (fresh.length === 0) {
-        console.log(`[GhostDiscovery] ${candidates.length} candidates, all already stored or deleted`)
+        console.log(`[GhostDiscovery] ${candidates.length} candidates, all stored, deleted or checked in the last 6 hours`)
         return
     }
 
     type Row = typeof summoners.$inferInsert
 
     const rows: Row[] = []
-    let belowTier = 0
+    const belowTier: string[] = []
     let errors = 0
 
     for (const group of chunk(fresh, RIOT_PARALLEL)) {
@@ -136,13 +168,15 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
             }
 
             if (!result.value) {
-                belowTier++
+                belowTier.push(group[resultIndex]!.puuid!)
                 continue
             }
 
             rows.push(result.value)
         }
     }
+
+    await belowTierMemory.remember(belowTier)
 
     if (rows.length > 0) {
         // Identity fields are left unset on purpose: identity_checked_at stays NULL, so
@@ -155,12 +189,13 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
     }
 
     console.log(
-        `[GhostDiscovery] ${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier} below Master, ${errors} errors`,
+        `[GhostDiscovery] ${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier.length} below Master, ${errors} errors`,
     )
 }
 
-export function createGhostDiscoveryWorker(connection: ConnectionOptions) {
-    return new Worker('ghost-discovery', () => processGhostDiscovery(), {
+export function createGhostDiscoveryWorker(connection: Redis) {
+    const belowTierMemory = redisBelowTierMemory(connection)
+    return new Worker('ghost-discovery', () => processGhostDiscovery({ belowTierMemory }), {
         connection,
         concurrency: 1,
         lockDuration: 600000,

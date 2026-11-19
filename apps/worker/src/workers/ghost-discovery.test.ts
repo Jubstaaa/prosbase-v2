@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { processGhostDiscovery } from './ghost-discovery.ts'
+import { processGhostDiscovery, redisBelowTierMemory } from './ghost-discovery.ts'
+import type { BelowTierMemory } from './ghost-discovery.ts'
 
 type Row = Record<string, unknown>
 
@@ -37,13 +38,24 @@ function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; 
     return { db: db as unknown as Database, inserted }
 }
 
+function memory(known: string[] = []) {
+    const remembered = new Set(known)
+    const store: BelowTierMemory = {
+        recent: async (puuids) => new Set(puuids.filter((puuid) => remembered.has(puuid))),
+        remember: async (puuids) => void puuids.forEach((puuid) => remembered.add(puuid)),
+    }
+    return { store, remembered }
+}
+
+const diamond = async () => [{ queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'I', leaguePoints: 50, wins: 10, losses: 5 }]
+
 const master = async () => [{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 100, wins: 10, losses: 5 }]
 
 describe('processGhostDiscovery', () => {
     test('promotes a high-elo account that is not stored yet', async () => {
         const { db, inserted } = fakeDb({ candidates: [candidate('new-ghost')] })
 
-        await processGhostDiscovery({ db, getLeagueEntriesByPuuid: master })
+        await processGhostDiscovery({ db, getLeagueEntriesByPuuid: master, belowTierMemory: memory().store })
 
         expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
     })
@@ -54,6 +66,7 @@ describe('processGhostDiscovery', () => {
 
         await processGhostDiscovery({
             db,
+            belowTierMemory: memory().store,
             getLeagueEntriesByPuuid: master,
             linkEarlierMatches: async (_db, puuids) => {
                 expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
@@ -70,6 +83,7 @@ describe('processGhostDiscovery', () => {
 
         await processGhostDiscovery({
             db,
+            belowTierMemory: memory().store,
             getLeagueEntriesByPuuid: master,
             linkEarlierMatches: async (_db, puuids) => void linked.push(puuids),
         })
@@ -83,6 +97,7 @@ describe('processGhostDiscovery', () => {
 
         await processGhostDiscovery({
             db,
+            belowTierMemory: memory().store,
             getLeagueEntriesByPuuid: async (puuid: string) => {
                 lookups.push(puuid)
                 return master()
@@ -91,5 +106,93 @@ describe('processGhostDiscovery', () => {
 
         expect(lookups).toEqual(['new-ghost'])
         expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+    })
+
+    test('remembers an account below Master and skips it on the next cycles', async () => {
+        const lookups: string[] = []
+        const { store, remembered } = memory()
+        const run = async () => {
+            const { db } = fakeDb({ candidates: [candidate('diamond-one')] })
+            await processGhostDiscovery({
+                db,
+                belowTierMemory: store,
+                getLeagueEntriesByPuuid: async (puuid: string) => {
+                    lookups.push(puuid)
+                    return diamond()
+                },
+            })
+        }
+
+        await run()
+        await run()
+
+        expect(lookups).toEqual(['diamond-one'])
+        expect([...remembered]).toEqual(['diamond-one'])
+    })
+
+    test('does not remember an account whose lookup failed, so it is tried again', async () => {
+        const { store, remembered } = memory()
+        const { db } = fakeDb({ candidates: [candidate('flaky')] })
+
+        await processGhostDiscovery({
+            db,
+            belowTierMemory: store,
+            getLeagueEntriesByPuuid: async () => {
+                throw new Error('Riot 503')
+            },
+        })
+
+        expect(remembered.size).toBe(0)
+    })
+
+    // Riot match data lists every bot with the puuid "BOT"; grouping by puuid folds them all into
+    // one candidate that Riot then rejects with 400 on every cycle.
+    test('never looks up the shared bot puuid', async () => {
+        const lookups: string[] = []
+        const { db } = fakeDb({ candidates: [candidate('BOT'), candidate('new-ghost')] })
+
+        await processGhostDiscovery({
+            db,
+            belowTierMemory: memory().store,
+            getLeagueEntriesByPuuid: async (puuid: string) => {
+                lookups.push(puuid)
+                return master()
+            },
+        })
+
+        expect(lookups).toEqual(['new-ghost'])
+    })
+})
+
+describe('redisBelowTierMemory', () => {
+    test('remembers accounts for six hours and reports only those', async () => {
+        const values = new Map<string, string>()
+        const expiries = new Map<string, number>()
+        const redis = {
+            mget: async (keys: string[]) => keys.map((key) => values.get(key) ?? null),
+            multi: () => {
+                const ops: [string, number][] = []
+                const tx = {
+                    set: (key: string, _value: string, _mode: 'EX', seconds: number) => {
+                        ops.push([key, seconds])
+                        return tx
+                    },
+                    exec: async () => {
+                        for (const [key, seconds] of ops) {
+                            values.set(key, '1')
+                            expiries.set(key, seconds)
+                        }
+                        return []
+                    },
+                }
+                return tx
+            },
+        }
+        const store = redisBelowTierMemory(redis as unknown as Parameters<typeof redisBelowTierMemory>[0])
+
+        await store.remember(['a'])
+
+        expect([...(await store.recent(['a', 'b']))]).toEqual(['a'])
+        expect([...expiries.values()]).toEqual([6 * 60 * 60])
     })
 })
