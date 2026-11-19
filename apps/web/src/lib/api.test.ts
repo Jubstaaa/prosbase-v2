@@ -168,6 +168,70 @@ describe('api (typed client)', () => {
     })
 })
 
+describe('path parameters', () => {
+    // Route params arrive decoded from the address bar (react-router), so a crafted link can
+    // put `/`, `..`, `?` or `#` into a slug. None of them may move the request to another route.
+    const routes: [string, (value: string) => Promise<unknown>, string, string][] = [
+        ['player', (v) => api.player(v), '/api/players/', ''],
+        ['playerOverview', (v) => api.playerOverview(v), '/api/players/', '/overview'],
+        ['playerPentakills', (v) => api.playerPentakills(v), '/api/players/', '/pentakills'],
+        ['playerRecords', (v) => api.playerRecords(v), '/api/players/', '/records'],
+        ['playerStats', (v) => api.playerStats(v), '/api/players/', '/stats'],
+        ['probuildDetail', (v) => api.probuildDetail(v), '/api/probuilds/', ''],
+        ['league', (v) => api.league(v), '/api/leagues/', ''],
+        ['team', (v) => api.team(v), '/api/teams/', ''],
+        ['playerLiveGame', (v) => api.playerLiveGame(v), '/api/live/player/', ''],
+        ['esportsMatch', (v) => api.esportsMatch(v), '/api/esports/matches/', ''],
+        ['esportsTimeline', (v) => api.esportsTimeline(v), '/api/esports/games/', '/timeline'],
+        ['esportsStandings', (v) => api.esportsStandings(v), '/api/esports/tournaments/', '/standings'],
+        ['assignPlayer', (v) => adminApi.assignPlayer(v, 1), '/api/admin/summoners/', ''],
+        ['deleteSummoner', (v) => adminApi.deleteSummoner(v), '/api/admin/summoners/', ''],
+    ]
+
+    const hostile = ['../admin/summoners', 'a/b', 'x?export=1', 'x#y', '%2e%2e']
+
+    const cases = routes.flatMap(([name, run, prefix, suffix]) => hostile.map((value) => [name, value, run, prefix, suffix] as const))
+
+    test.each(cases)('%s keeps %p inside its own path segment', async (_name, value, run, prefix, suffix) => {
+        const fetchMock = mockFetch(Response.json({}))
+
+        await run(value)
+
+        const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+        expect(url.search).toBe('')
+        expect(url.pathname.startsWith(prefix)).toBe(true)
+        expect(url.pathname.endsWith(suffix)).toBe(true)
+
+        const segment = url.pathname.slice(prefix.length, url.pathname.length - suffix.length)
+        expect(segment).not.toContain('/')
+        expect(decodeURIComponent(segment)).toBe(value)
+    })
+
+    // Browsers resolve `.`, `..` and their %2e spellings as dot segments whatever the
+    // encoding, and an empty slug would drop the segment, so these never reach fetch.
+    const unroutable = routes.flatMap(([name, run]) => ['..', '.', ''].map((value) => [name, value, run] as const))
+
+    test.each(unroutable)('%s answers %p as not found without a request', async (_name, value, run) => {
+        const fetchMock = mockFetch(Response.json({}))
+
+        const error = await (async () => run(value))().catch((caught: unknown) => caught)
+
+        expect(error).toBeInstanceOf(ApiError)
+        expect((error as ApiError).status).toBe(404)
+        expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    test('liveGame encodes the region along with the Riot ID', async () => {
+        const fetchMock = mockFetch(Response.json({}))
+
+        await api.liveGame('EUW&search=x', 'Hide on bush', 'KR#1')
+
+        const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+        expect(url.pathname).toBe('/api/live/check')
+        expect(Object.fromEntries(url.searchParams)).toEqual({ gameName: 'Hide on bush', tagLine: 'KR#1', region: 'EUW&search=x' })
+    })
+})
+
 describe('getErrorMessage', () => {
     test('prefers the API message and falls back otherwise', () => {
         expect(getErrorMessage(new ApiError('Slug taken', 409), 'Failed')).toBe('Slug taken')
