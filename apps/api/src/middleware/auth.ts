@@ -20,8 +20,12 @@ function sha256(value: string) {
 }
 
 // Hashing first gives both sides the same length, which timingSafeEqual requires.
+export function matchesSecret(candidate: string, secret: string): boolean {
+    return timingSafeEqual(sha256(candidate), sha256(secret))
+}
+
 export function isAdminPassword(candidate: string): boolean {
-    return timingSafeEqual(sha256(candidate), sha256(ADMIN_PASSWORD))
+    return matchesSecret(candidate, ADMIN_PASSWORD)
 }
 
 export function createAdminToken(): Promise<string> {

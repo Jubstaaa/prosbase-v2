@@ -1,18 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { CDN_URL } from '@prosbase/ui'
+import type { OverlayActiveGame, OverlayPoll, OverlayPollOption } from '@prosbase/types'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
-import {
-    type ActiveGame,
-    type PollData,
-    getSpectateTarget,
-    overlayChampionsQuery,
-    overlayGameQuery,
-    overlayKeyQuery,
-    overlayStateQuery,
-} from './overlay.queries.ts'
+import { getSpectateTarget, overlayChampionsQuery, overlayGameQuery, overlayKeyQuery, overlayStateQuery } from './overlay.queries.ts'
 
 type Champions = Record<string, DdragonChampion>
 
@@ -254,7 +247,7 @@ function LiveGameView({ game, champions }: { game: any; champions: Champions }) 
     )
 }
 
-function MatchCard({ match, game, champions }: { match: PollData['options'][0]; game?: ActiveGame; champions: Champions }) {
+function MatchCard({ match, game, champions }: { match: OverlayPollOption; game?: OverlayActiveGame; champions: Champions }) {
     return (
         <div className="flex flex-col gap-2">
             <div className="flex flex-col items-center justify-center gap-0.5 h-10 rounded-xl bg-[#8236E1] text-xs font-bold">
@@ -292,7 +285,7 @@ function MatchCard({ match, game, champions }: { match: PollData['options'][0]; 
     )
 }
 
-function PollView({ poll, games, champions }: { poll: PollData; games: ActiveGame[]; champions: Champions }) {
+function PollView({ poll, games, champions }: { poll: OverlayPoll; games: OverlayActiveGame[]; champions: Champions }) {
     const maxVoteItem = poll.options.reduce((max, o) => (o.votes > max.votes ? o : max), poll.options[0])
     const isEnded = poll.status === 'ended'
     const visibleOptions = poll.options.slice(0, 4)

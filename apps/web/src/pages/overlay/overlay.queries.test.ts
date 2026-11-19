@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
+import type { OverlayState } from '@prosbase/types'
 import {
-    type OverlayState,
     GAME_POLL_MS,
     RETRY_MS,
     STATE_POLL_MS,
@@ -37,13 +37,9 @@ afterEach(() => {
 })
 
 describe('getSpectateTarget', () => {
-    test('is null outside spectating mode even when a player is still set', () => {
-        expect(getSpectateTarget({ mode: 'idle', ...FAKER })).toBeNull()
-        expect(getSpectateTarget({ mode: 'poll', ...FAKER })).toBeNull()
-    })
-
-    test('is null until the player is fully identified', () => {
-        expect(getSpectateTarget({ mode: 'spectating', gameName: 'Caps', tagLine: 'EUW' })).toBeNull()
+    test('is null outside spectating mode', () => {
+        expect(getSpectateTarget({ mode: 'idle' })).toBeNull()
+        expect(getSpectateTarget({ mode: 'poll', poll: { status: 'active', options: [], totalVotes: 0 } })).toBeNull()
     })
 
     test('returns the player being spectated', () => {
@@ -124,7 +120,7 @@ describe('overlayGameQuery', () => {
         const unsubscribe = observer.subscribe(() => {})
         await observer.refetch()
 
-        observer.setOptions(overlayGameQuery(getSpectateTarget({ mode: 'idle', ...FAKER })))
+        observer.setOptions(overlayGameQuery(getSpectateTarget({ mode: 'idle' })))
         expect(observer.getCurrentResult().data).toBeUndefined()
         await new Promise((resolve) => setTimeout(resolve, 0))
 
