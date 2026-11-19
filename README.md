@@ -1,56 +1,147 @@
 # Prosbase
 
-A League of Legends pro player tracking platform: leaderboards, probuilds, live games and esports data.
+Prosbase tracks League of Legends pro players. [prosbase.com](https://prosbase.com) shows solo-queue leaderboards of pros, their accounts and ranks, probuilds (the items and skill orders pros play), live games, pentakills, Twitch streams, and esports schedules, live games and standings. Background workers collect the data from the Riot API, the lolesports.com feeds, Leaguepedia and Twitch. Admins manage players and accounts in `/dashboard`. A Windows desktop app, the PROSBASE Stream Manager, lets a streamer spectate pro games chosen by Twitch chat, with an OBS overlay served by the web app. Everything runs in production on one Docker host behind Cloudflare.
 
-## Tech Stack
+- [Architecture](#architecture)
+- [Repository map](#repository-map)
+- [Prerequisites](#prerequisites)
+- [Quick start](#quick-start)
+- [Getting data locally](#getting-data-locally)
+- [Environment variables](#environment-variables)
+- [Everyday commands](#everyday-commands)
+- [Testing](#testing)
+- [Contributing](#contributing)
+- [Preview environment](#preview-environment)
+- [Deployment and operations](#deployment-and-operations)
+- [Desktop app](#desktop-app)
+- [Versioning](#versioning)
+- [Troubleshooting](#troubleshooting)
+- [License](#license)
 
-| Layer                     | Technology                           |
-| ------------------------- | ------------------------------------ |
-| Runtime / package manager | Bun                                  |
-| Monorepo                  | Bun workspaces + Turborepo           |
-| API                       | Hono                                 |
-| Web                       | React + Vite + Tailwind CSS + HeroUI |
-| Database                  | PostgreSQL (Drizzle ORM)             |
-| Match data                | MongoDB                              |
-| Cache / queues            | Redis + BullMQ                       |
-| Riot API                  | twisted                              |
-| Esports data              | lolesports.com feeds, Fandom wiki    |
-| Media                     | DigitalOcean Spaces (S3)             |
-| Desktop                   | Tauri (Rust + React)                 |
+## Architecture
 
-## Project Structure
+```mermaid
+flowchart LR
+    subgraph sources [External sources]
+        riot[Riot API]
+        lolesports[lolesports.com feeds]
+        leaguepedia[Leaguepedia Cargo]
+        twitch[Twitch Helix]
+    end
+
+    subgraph workers [apps/worker]
+        main[worker<br/>index.ts]
+        match[match-worker<br/>match.ts]
+        esports[esports-worker<br/>esports.ts]
+    end
+
+    pg[(Postgres)]
+    mongo[(MongoDB)]
+    redis[(Redis<br/>queues + shared data)]
+    cache[(cache-redis<br/>response cache)]
+
+    api[API<br/>apps/api]
+    web[Web SPA + serve.ts<br/>apps/web]
+    overlay[OBS overlay<br/>/stream-overlay]
+    desktop[Desktop app<br/>apps/desktop]
+
+    riot --> main
+    riot --> match
+    leaguepedia --> main
+    twitch --> main
+    lolesports --> esports
+
+    main --> pg
+    main --> redis
+    main -. invalidates .-> cache
+    redis -- match-process jobs --> match
+    match --> pg
+    match --> mongo
+    esports --> redis
+    esports -- recorded series, win model --> pg
+
+    pg --> api
+    mongo --> api
+    redis --> api
+    api <--> cache
+    riot -- live game lookups --> api
+    lolesports -- event details, standings --> api
+
+    api --> web
+    web --> overlay
+    desktop -- /api/live, /api/overlay/state --> api
+```
+
+- **Main worker** (`apps/worker/src/index.ts`): BullMQ jobs on schedules (leaderboard, summoner refresh, match collection, ghost discovery, season archive, stream status) plus two interval loops that sync esports entities and game stats from Leaguepedia. Riot calls go through `packages/riot-api`.
+- **Match worker** (`match.ts`): consumes the `match-process` queue the match collection fills, fetches each match and its timeline, and writes participants to Postgres and the timeline events to Mongo. Its own process, so a heavy job in the main worker cannot stall it.
+- **Esports worker** (`esports.ts`): polls lolesports.com for the schedule, live games and frames, and publishes them to Redis for the API. It also records finished series into Postgres, retrains the win-probability model and posts "match is live" to Discord.
+- **API** (`apps/api`, Hono): serves `/api/*` from Postgres, Mongo and the worker-written Redis keys, caches public responses in `cache-redis`, and runs the admin endpoints behind a JWT.
+- **Web** (`apps/web`): a React SPA (Vite). In production `serve.ts` serves the build, proxies `/api` to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
+- **Desktop** (`apps/desktop`, Tauri): always talks to the production API (`/api/live/*`, `/api/overlay/state`, `/api/admin/login`).
+- **Production topology**: Cloudflare → tunnel (`cloudflared`) → `web` → `api`. No public host port. Deploys never touch the datastores. Details in [docs/operations.md](docs/operations.md).
+
+[docs/architecture.md](docs/architecture.md) goes deeper: queues and schedules, caching layers, rate limiting, logging and error handling.
+
+### Where data lives
+
+| Store                                    | Holds                                                                                                                                                                                                                                  | Written by                                         |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| **Postgres** (`packages/db`, Drizzle)    | Players, teams, leagues, summoners (accounts, ranks, name changes), match lists and per-participant match info (probuilds), season and split archives, profile requests, Leaguepedia scoreboards, esports games, frames and win models | Main and match worker, esports worker, API (admin) |
+| **MongoDB** (`packages/match-db`)        | Match timeline events (item purchases, skill level-ups) in `match_timeline_events`, expiring after 90 days                                                                                                                             | Match worker                                       |
+| **Redis** (`REDIS_URL`, noeviction)      | BullMQ queues; data one process writes for another: esports schedule, live games and snapshots (`esports:*`), live streams (`streams:live`); rate-limit counters; admin token revocations                                              | Workers, API                                       |
+| **cache-redis** (`CACHE_REDIS_URL`, LRU) | API response cache only. Falls back to `REDIS_URL` when unset, as in local dev                                                                                                                                                         | API (workers only invalidate)                      |
+| **DigitalOcean Spaces**                  | Uploaded player images                                                                                                                                                                                                                 | API (admin)                                        |
+
+## Repository map
 
 ```
 prosbase-v2/
 ├── apps/
-│   ├── api/          # Hono API server
-│   ├── web/          # React SPA (Vite); also serves the OBS overlay at /stream-overlay
-│   ├── worker/       # BullMQ workers, run as three processes (see below)
-│   └── desktop/      # PROSBASE Stream Manager (Tauri, Windows)
+│   ├── api/          # Hono API server: public read endpoints, admin, overlay state
+│   ├── web/          # React SPA (Vite), production server serve.ts, OBS overlay at /stream-overlay
+│   ├── worker/       # Background jobs, run as three processes (worker, match-worker, esports-worker)
+│   └── desktop/      # PROSBASE Stream Manager (Tauri 2: Rust + React, Windows)
 ├── packages/
-│   ├── db/           # Drizzle schema and Postgres connection
-│   ├── match-db/     # MongoDB match storage
-│   ├── riot-api/     # Riot API client wrapper
-│   ├── lolesports/   # lolesports.com client, live-frame parsing, win model
-│   ├── types/        # Shared TypeScript types
-│   └── ui/           # Shared constants and helpers
-├── scripts/          # Backup and restore, desktop version bump, k6 load test
+│   ├── db/           # Drizzle schema, Postgres connection, Redis client factory, schema push scripts
+│   ├── match-db/     # MongoDB client and the match timeline collection
+│   ├── riot-api/     # Riot API client (twisted) with region mapping and timeouts
+│   ├── lolesports/   # lolesports.com client, live-frame parsing, game events, win model
+│   └── types/        # Shared types plus small shared runtime code: logger, Redis keys, slugs, site URL, Data Dragon, Discord
+├── docs/             # architecture.md, operations.md
+├── scripts/          # Backup and restore, k6 load test
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
 ├── docker-compose.yml            # Production stack
 └── docker-compose.preview.yml    # Review environment for a preview/* branch
 ```
 
-The worker runs as three processes, each with its own entry point in `apps/worker/src`:
+Each workspace has its own README: [api](apps/api/README.md), [web](apps/web/README.md), [worker](apps/worker/README.md), [desktop](apps/desktop/README.md), [db](packages/db/README.md), [match-db](packages/match-db/README.md), [riot-api](packages/riot-api/README.md), [lolesports](packages/lolesports/README.md), [types](packages/types/README.md).
 
-| Entry        | Production service | Does                                                                                                                                            |
-| ------------ | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `index.ts`   | `worker`           | Schedulers, leaderboard, match collection, ghost discovery, summoner refresh, season archive, stream status, Leaguepedia esports and stats sync |
-| `match.ts`   | `match-worker`     | Turns collected match ids into probuilds                                                                                                        |
-| `esports.ts` | `esports-worker`   | Polls lolesports.com for schedule and live games, records games                                                                                 |
+| Layer                     | Technology                                    |
+| ------------------------- | --------------------------------------------- |
+| Runtime / package manager | Bun                                           |
+| Monorepo                  | Bun workspaces + Turborepo                    |
+| API                       | Hono, zod                                     |
+| Web                       | React, Vite, Tailwind CSS, HeroUI             |
+| Database                  | PostgreSQL 17 (Drizzle ORM)                   |
+| Match timelines           | MongoDB 8                                     |
+| Queues, shared data       | Redis 7 + BullMQ                              |
+| Riot API                  | twisted                                       |
+| Esports data              | lolesports.com feeds, Leaguepedia (Cargo API) |
+| Logging                   | pino (JSON on stdout)                         |
+| Media                     | DigitalOcean Spaces (S3 API)                  |
+| Desktop                   | Tauri 2 (Rust + React)                        |
 
-## Getting Started
+## Prerequisites
 
-Requires the Bun version in `packageManager` (1.4.4; the Docker images use the same one) and Docker. The desktop app also needs Rust and `cargo install tauri-cli`.
+- **Bun 1.4.4** exactly, the version in `package.json` `packageManager`. The Docker images and CI use the same one, and the pin is deliberate (see [CONTRIBUTING.md](CONTRIBUTING.md#bun-version)). If your global Bun is different, prefix commands with `bunx bun@1.4.4`, for example `bunx bun@1.4.4 install`.
+- **Docker** with Compose v2, for the local datastores.
+- **Git**.
+- Free local ports 3000 (web), 3001 (API), 5432 (Postgres), 6379 (Redis), 27017 (Mongo); the datastore ports can be moved (see [Troubleshooting](#troubleshooting)).
+- **Desktop app only**: Rust stable (`rustup`) and Windows 10+ to build installers; macOS works for development. The Tauri CLI comes with `bun install` (`@tauri-apps/cli` in `apps/desktop`), so nothing else is installed with cargo.
+
+## Quick start
+
+About five minutes on a machine that already has Bun and Docker:
 
 ```bash
 bun install
@@ -61,132 +152,144 @@ ln -s ../../.env apps/api/.env
 ln -s ../../.env apps/web/.env
 ln -s ../../.env apps/worker/.env
 
-# Postgres, Mongo and Redis (requires Docker)
+# Postgres, Mongo and Redis in Docker; waits until they are healthy
 bun run dev:db
 
-# Create the schema. pg_trgm comes first: the trigram indexes need it, and push cannot install extensions.
-cd packages/db
-export DATABASE_URL=postgresql://prosbase:prosbase@localhost:5432/prosbase
-bun run scripts/ensure-extensions.ts && bun run db:push
-cd ../..
+# pg_trgm extension, then the Drizzle schema
+bun run db:setup
 
-# API + web + main worker
+# API + web + main worker in watch mode
 bun run dev
 ```
 
-| Service            | URL                   |
-| ------------------ | --------------------- |
-| Web                | http://localhost:3000 |
-| API                | http://localhost:3001 |
-| Desktop dev server | http://localhost:3003 |
+| Service            | URL                                           |
+| ------------------ | --------------------------------------------- |
+| Web                | http://localhost:3000                         |
+| API                | http://localhost:3001 (`/api/health`)         |
+| Admin panel        | http://localhost:3000/dashboard/login         |
+| Desktop dev server | http://localhost:3003 (`bun run dev:desktop`) |
 
-The local database starts empty and nothing is seeded. Data appears only after the main worker has run with a valid `RIOT_API_KEY` and players have been created in `/dashboard`.
+The site is empty at this point: the local database starts with no data and nothing is seeded. The next section fills it.
 
-`bun run dev` starts only the main worker. Run the other two when you need them:
+## Getting data locally
+
+**Esports, no key needed.** The esports worker reads the public lolesports.com feeds and needs only Redis, plus Postgres to record finished series:
+
+```bash
+cd apps/worker
+bun run src/esports.ts
+```
+
+Within a minute `/esports` shows the schedule and any live games. Set `ESPORTS_RECORD=false` to poll without writing to Postgres.
+
+**Riot data needs a development key.** Sign in at [developer.riotgames.com](https://developer.riotgames.com) and copy the development API key into `RIOT_API_KEY` in `.env`. A development key expires after 24 hours and has low rate limits, so expect slow progress and renew it daily. With the `RGAPI-xxx` placeholder the main worker starts, but every Riot call fails with 401 or 403.
+
+**Players and teams come from Leaguepedia.** The main worker's Leaguepedia sync imports leagues, teams and players within a minute of starting (then once a day). It needs no Riot key, so it runs even with the placeholder.
+
+**Link Riot accounts to players.** Log in at `/dashboard/login` with `ADMIN_PASSWORD` from `.env`. Under **Summoners** (`/dashboard/assign`), add an account by Riot ID and assign it to a player; players missing from Leaguepedia can be created under **Players**. Adding an account looks it up at Riot, so the API needs `RIOT_API_KEY` too. The main worker then picks the accounts up: summoner refresh updates ranks, match collection queues their recent ranked games every 5 minutes, and the leaderboard job fetches the Challenger, Grandmaster and Master ladders.
+
+**Probuilds** need the match worker as well, which turns queued match ids into probuild rows:
 
 ```bash
 cd apps/worker
 bun run src/match.ts
-bun run src/esports.ts
 ```
 
-### Commands
+## Environment variables
 
-| Command                   | Does                                                     |
-| ------------------------- | -------------------------------------------------------- |
-| `bun run dev`             | API, web and main worker in watch mode                   |
-| `bun run dev:db`          | Start the local databases                                |
-| `bun run dev:all`         | `dev:db` then `dev`                                      |
-| `bun run dev:desktop`     | Desktop app in dev mode (needs Rust and the Tauri CLI)   |
-| `bun run test`            | Run the test suite (`bun test`)                          |
-| `bun run type-check`      | Type-check every workspace                               |
-| `bun run lint`            | ESLint every workspace and `scripts/`                    |
-| `bun run format`          | Prettier (`format:check` only reports, as CI does)       |
-| `bun run release:desktop` | Bump, tag and release the desktop app (from `main` only) |
+Every variable is listed, with comments, in [`.env.example`](.env.example); the defaults match `docker-compose.dev.yml`. The API and each worker validate their environment with zod at startup and exit with `Invalid API environment` or `Invalid worker environment` and the missing keys. An empty value counts as unset.
 
-### Environment Variables
+| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*` |
+| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
+| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
+| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `serve.ts` reads `API_ORIGIN`, `SITE_URL`, `PORT`                  |
 
-Every variable the code and the compose files read is listed, with comments, in [`.env.example`](.env.example). The API refuses to start without `ADMIN_PASSWORD` and `JWT_SECRET`; `DATABASE_URL`, `MONGODB_URL`, `REDIS_URL` and `RIOT_API_KEY` are needed for anything useful. The review environment has its own list in [`.env.preview.example`](.env.preview.example).
+`REDIS_URL` defaults to `redis://localhost:6379`. `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md). The preview stack has its own list in [`.env.preview.example`](.env.preview.example).
 
-### Admin Panel
+## Everyday commands
 
-Go to `/dashboard/login` and enter `ADMIN_PASSWORD`.
+Run from the repository root.
 
-## Deployment
+| Command                   | Does                                                                                                      |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                            |
+| `bun run dev:db`          | Start local Postgres, Mongo and Redis and wait until they are healthy                                     |
+| `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                  |
+| `bun run dev:all`         | `dev:db` then `dev`                                                                                       |
+| `bun run db:setup`        | Install the Postgres extensions, then push the schema (first run, or after a volume reset)                |
+| `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                   |
+| `bun run db:studio`       | Drizzle Studio on the local database                                                                      |
+| `bun run test`            | Every workspace's tests (Turbo)                                                                           |
+| `bun run type-check`      | Type-check every workspace                                                                                |
+| `bun run lint`            | ESLint every workspace and the root scripts                                                               |
+| `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                               |
+| `bun run check`           | What CI runs: lint, format check, type-check, tests. Run it before opening a PR                           |
+| `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                       |
+| `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app)) |
 
-- **Checks**: `.github/workflows/check.yml` runs on every pull request and before every deploy: lint, format, type-check, tests, `bun audit`, and a check that the Dockerfiles use the `packageManager` Bun. Desktop changes add `cargo fmt`, `clippy`, `cargo test` and `cargo audit` on Windows. Dependabot (`.github/dependabot.yml`) opens grouped weekly PRs for Bun packages, Cargo crates, GitHub Actions and the Bun and `cloudflared` images; datastore images are upgraded by hand.
-- **Production**: a push to `main` runs the checks. If they pass, `.github/workflows/deploy.yml` deploys that exact commit to the droplet (`docker-compose.yml`). A push that changes only Markdown or desktop files does not deploy.
-- **Schema**: there are no migration files. The `migrate` service runs `packages/db/scripts/ensure-extensions.ts` and then `drizzle-kit push` on every deploy, diffing `packages/db/src/schema` against the live database. Consequences: SQL written anywhere else is never applied (extensions go in `ensure-extensions.ts`); a renamed column is a drop plus an add unless it is done in two deploys; a unique index over existing duplicates fails the deploy, so data fixes such as `packages/db/scripts/dedupe-match-info.ts` must be run by hand first.
-- **Preview**: a push to a `preview/*` branch deploys that branch to the single review slot (`.github/workflows/preview.yml`, `docker-compose.preview.yml`); the latest push to any `preview/*` branch owns it. Deleting the branch, or running the workflow manually with `action: teardown`, frees it. The preview reads production data through read-only roles and runs no schema push, so writes fail and a branch that changes the schema cannot be previewed until that schema is live. Preview and production have separate deploy queues and share the droplet lock.
-- **Desktop**: a `desktop-v*` tag runs the checks, verifies the tag is on `main` and matches `tauri.conf.json`, and creates a draft GitHub release (`.github/workflows/desktop-release.yml`); the signed installers wait, private, in the `prosbase-desktop-updates` Spaces bucket. Publishing the draft runs `.github/workflows/desktop-publish.yml`, which makes that version public and points `desktop/latest.json` at it, so installed apps offer the update. See [`apps/desktop/README.md`](apps/desktop/README.md).
+The two other worker processes run on their own: `cd apps/worker && bun run src/match.ts` or `bun run src/esports.ts`.
 
-### Deploy, rollback and restore
+## Testing
 
-**What a deploy does.** Checks that each datastore matches the compose file, and that at least 8 GB is free under Docker's data root; if not, it stops before building and asks for `docker builder prune`. Builds the four images on the droplet, tagged with the commit SHA. Takes a pre-migration dump when the schema changed, and always when there is no `.release` on the droplet (a failed dump then stops the deploy). The last two dumps are kept. Runs `migrate`. Swaps the API and workers, then `web`. Waits for healthchecks, checks that no worker restarted within 20 seconds of the last swap, and requests `/api/health` through the web container. If any step fails, the previous release is restored automatically. The last five releases are kept on the droplet in `/opt/prosbase/.releases`.
+`bun run test` runs `bun test` in every workspace through Turbo. Tests need no `.env` and no running datastores: the API's test preload (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
 
-**Datastores are never touched by a deploy.** Postgres, Mongo, Redis and cache-redis are not recreated, started or changed by `deploy.yml`. Before any build, the deploy compares each running datastore container with `docker-compose.yml`. If one differs, the deploy stops and nothing changes. Recreating a datastore is a deliberate step:
+CI (`.github/workflows/check.yml`) also runs `bun audit` and checks that the Dockerfiles use the pinned Bun; pull requests that touch the desktop app add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows.
 
-`up` recreates only a service whose configuration changed, so the steps below leave unchanged datastores running.
+## Contributing
 
-1. Take a dump: `sudo install -d -m 700 /var/backups/prosbase`, then `scripts/backup.sh`, or by hand `docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase > /var/backups/prosbase/pre-maintenance.dump`.
-2. `cd /opt/prosbase && git checkout --force --detach <commit of the failed run>`. The compose files must be the ones the run deploys.
-3. In a quiet window, one at a time: `docker compose up -d --no-deps --wait cache-redis`, then `mongo`, then `postgres` (a few seconds of database downtime; the app reconnects).
-4. Save Redis state, since the queues live only in memory: `docker compose exec redis redis-cli BGSAVE`, and wait until `docker compose exec redis redis-cli INFO persistence` shows `rdb_bgsave_in_progress:0`. Then `docker compose up -d --no-deps --wait redis`. The snapshot stays in the `redis_data` volume and is loaded at start.
-5. Re-run the failed deploy from the Actions page. The guard now passes.
+Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), new dependency versions must be at least 14 days old, and schema changes are additive only. The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-**Rollback (application code).** Run the `Rollback Production` workflow (`.github/workflows/rollback.yml`) with an empty `sha` to go to the previous release, or with a kept commit SHA. Then revert the bad commit on `main`. Otherwise the next push deploys it again. Rollback changes no schema. If the rolled-back release's compose datastore section differs from the running datastores, the next deploy refuses to run. That is intended.
+## Preview environment
 
-**Schema rule that makes rollback safe.** A release may only change the schema in ways the previous release can run against: a new nullable column, a new table, a new index. Drops and renames ship one release later. Reverting a change that added columns leaves them in place, which is harmless. Reverting a change that dropped or renamed something is a manual database job.
-
-**Backups.** `scripts/backup.sh` dumps Postgres in custom format and archives the droplet's own configuration (`/opt/prosbase/.env`, the preview `.env.preview`, the firewall script and its systemd unit, `/etc/prosbase`, the preview tunnel credentials, `authorized_keys` and root's crontab). It encrypts both with `BACKUP_ENCRYPTION_KEY`, checks that each decrypts and lists, uploads them to `BACKUP_BUCKET`, and keeps the newest 14 uploads and the newest 2 local copies, counted separately for config, Postgres and Mongo. DigitalOcean's own droplet backups are off, so the config archive is what rebuilds the server state this repo does not hold. Local copies are few on purpose: the database is about 11 GB and the droplet's disk is small. Mongo is included only with `BACKUP_MONGO=1`. Setup, owner, once:
-
-1. Create a private Spaces bucket. Set `BACKUP_BUCKET`, `BACKUP_ENCRYPTION_KEY`, and optionally `BACKUP_KEY` and `BACKUP_SECRET` in `/opt/prosbase/.env`. Store a copy of `.env` and the encryption key in a password manager. Without the key, the backups cannot be restored.
-2. Run `sudo /opt/prosbase/scripts/backup.sh` by hand and check the upload appears in the bucket.
-3. Install the schedule: `sudo crontab -e`, then add `15 3 * * * cd /opt/prosbase && scripts/backup.sh >> /var/log/prosbase-backup.log 2>&1`.
-4. Run the restore test (below) once before relying on the backups.
-
-**Restore test.** Run this after every backup change and once a quarter:
+To try a branch against real data before merging, push it as `preview/<anything>`:
 
 ```bash
-cd /opt/prosbase
-sudo scripts/restore.sh test <object name from the bucket, e.g. prosbase-postgres-20261118T031500Z.dump.enc>
+git push origin HEAD:preview/my-change
 ```
 
-It restores into a throwaway `postgres:17` container and prints `players` and `summoners` counts beside production's. The two should match, or the difference should be explained by data written after the dump.
+`.github/workflows/preview.yml` runs the checks and deploys it to `https://preview.prosbase.com`. There is one slot: the latest push to any `preview/*` branch owns it. The preview runs the API, the web app and the esports worker (with recording off) against production Postgres and Mongo through read-only roles, with its own Redis. So:
 
-**Restore into production.** Destructive. It stops the app containers, replaces the database contents with the dump, and starts the app again. Anything written after the dump is lost. Use it only after a failed release that cannot be rolled back, or after data loss.
+- every write fails (admin edits, profile requests, uploads);
+- no schema push runs, so a branch that changes the schema cannot be previewed until that schema is live;
+- the main and match workers do not run there.
 
-```bash
-cd /opt/prosbase
-sudo CONFIRM_PRODUCTION_RESTORE=prosbase scripts/restore.sh production <object name or local file>
-```
+Delete the branch, or run the workflow manually with `action: teardown`, to free the slot.
 
-Mongo is not restored by this script. Restore it by hand with `mongorestore --archive --gzip` from a decrypted archive if `BACKUP_MONGO=1` was used.
+## Deployment and operations
 
-**Restore the server configuration.** Download a `prosbase-config-*.tar.gz.enc` object, then unpack it into an empty directory and copy back what you need; paths inside are relative to `/`:
+- A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds and deploys that commit to the production host and rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
+- `drizzle-kit push` applies the schema on every deploy; there are no migration files.
+- The `Rollback Production` workflow switches back to one of the last five releases.
+- Datastores are never recreated by a deploy.
 
-```bash
-mkdir -p /root/config-restore && cd /root/config-restore
-openssl enc -d -aes-256-cbc -pbkdf2 -pass env:BACKUP_ENCRYPTION_KEY -in prosbase-config-<stamp>.tar.gz.enc | tar -xzf -
-```
+Deploy internals, rollback, datastore maintenance, backups and restore, server prerequisites, the Cloudflare tunnel and emergency procedures: [docs/operations.md](docs/operations.md).
 
-### Server prerequisites (not in this repo)
+## Desktop app
 
-The compose files assume the following already exists. Recreate it when the droplet is rebuilt.
+The PROSBASE Stream Manager finds live games of pros, runs a Twitch chat poll to pick one, opens it in the League spectator and drives the OBS overlay. Setup, development hazards (dev mode talks to production) and the release are in [apps/desktop/README.md](apps/desktop/README.md).
 
-- **GitHub secrets**: `DO_HOST`, `DO_SSH_KEY`. `DO_HOST_FINGERPRINT`: the SHA256 fingerprint of the droplet's **ECDSA** host key (`ssh-keygen -l -E sha256 -f /etc/ssh/ssh_host_ecdsa_key.pub`, the `SHA256:...` part), which is the key the action's Go SSH client negotiates; the ED25519 fingerprint fails with "host key fingerprint mismatch". A failed deploy is reported by GitHub's own failed-workflow email. **Repository variable** `DEPLOY_SSH_USER` = `deploy` (unset means `root`). The `deploy` user has `docker` group membership and ownership of `/opt/prosbase`, `/opt/prosbase-preview`, `/var/lock/prosbase-droplet.lock` and `/var/backups/prosbase`. It reads the repository with a copy of root's GitHub deploy key (`~/.ssh/id_ed25519` and `known_hosts`); root has both checkouts in `safe.directory` because the nightly backup cron still runs as root.
-- **Checkouts**: `/opt/prosbase` with `.env` (from `.env.example`), and `/opt/prosbase-preview` with `.env.preview` (from `.env.preview.example`). The deploy's `git clean` keeps only those files.
-- **Cloudflare**: `prosbase.com`, `www` and `beta` are proxied CNAMEs to the `prosbase-production` tunnel (since 2026-11-19), served by the `cloudflared` service in the `tunnel` profile with `TUNNEL_TOKEN` from `.env`. The tunnel was created from the CLI with the origin certificate in `/root/.cloudflared-preview`. Minimum TLS is 1.2. The SSL/TLS mode is still `flexible` on purpose: no record reaches the origin directly any more, and `flexible` keeps the emergency rollback (A records back to the droplet's port 80) working. `beta.` and `www.` redirects are done in `apps/web/serve.ts`, not at the edge.
-- **Origin firewall**: `web` publishes no host port, so the API's rate limits can trust `CF-Connecting-IP`: every request arrives through the tunnel. `/usr/local/bin/prosbase-firewall.sh` and `prosbase-firewall.service` (rules in the `DOCKER-USER` chain that limit port 80 to Cloudflare's ranges, since Docker-published ports bypass `ufw`) are still installed and have nothing to filter. They matter again only if the emergency rollback below publishes port 80; reinstall them if the droplet is rebuilt.
-- **Database roles**: the API, workers and the web build connect as `prosbase_app` (`POSTGRES_APP_PASSWORD` in `.env`), which can read and write rows but not create, alter, drop or truncate tables; only `migrate` connects as the owner. To recreate it, as the owner: `CREATE ROLE prosbase_app LOGIN PASSWORD '...'`, then `GRANT CONNECT ON DATABASE prosbase`, `GRANT USAGE ON SCHEMA public`, `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public`, `GRANT USAGE, SELECT, UPDATE ON ALL SEQUENCES IN SCHEMA public`, and the same two grants as `ALTER DEFAULT PRIVILEGES FOR ROLE prosbase IN SCHEMA public` so new tables are covered.
-- **Preview**: read-only roles `prosbase_ro` in Postgres (SELECT only, read-only transactions) and Mongo (`read` on `prosbase`), reached over the `prosbase_readonly` network that only Postgres and Mongo share with it (created by the production compose file, so production must be deployed first); a Cloudflare tunnel whose token is `TUNNEL_TOKEN` in `.env.preview`; the `noindex` header for the preview host is a Cloudflare rule, not application code.
+## Versioning
 
-### Cloudflare Tunnel (production)
+Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/tauri.conf.json`, with `apps/desktop/CHANGELOG.md` generated from conventional commits. The web app, API and workers deploy continuously from `main`; their version is the commit SHA.
 
-Since 2026-11-19 all production traffic arrives through the `prosbase-production` tunnel: `cloudflared` (compose profile `tunnel`, started once with `docker compose --profile tunnel up -d --no-deps cloudflared`, never by a deploy) connects out to Cloudflare and forwards to `http://web:80` on the compose network. The tunnel was created from the CLI on the droplet with the origin certificate in `/root/.cloudflared-preview` (`docker run --rm -v /root/.cloudflared-preview:/home/nonroot/.cloudflared cloudflare/cloudflared:<version> tunnel ...`), so its credentials never left the server. Check it with `docker compose logs --tail 20 cloudflared` ("Registered tunnel connection").
+## Troubleshooting
 
-**Emergency rollback (tunnel down).** Put `'80:80'` back on `web` and redeploy, then recreate the `prosbase.com`, `www` and `beta` records as proxied A records to the droplet's IP. This is why the SSL/TLS mode stays `flexible`. Remove both again once the tunnel is healthy.
+| Symptom                                                                     | Fix                                                                                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev:db` fails with "port is already allocated" or "address already in use" | A local Postgres or Redis (for example from Homebrew) holds the port. Stop it (`brew services list`, then `brew services stop <name>`) or move the container: set `POSTGRES_PORT`, `REDIS_PORT` or `MONGO_PORT` in `.env` and change the port in `DATABASE_URL`, `REDIS_URL` or `MONGODB_URL` to match. |
+| API exits with `Invalid API environment`                                    | A required variable is missing or empty; the message names it. See [Environment variables](#environment-variables).                                                                                                                                                                                     |
+| Worker exits with `Invalid worker environment`                              | Same for the worker; the main and match workers need `RIOT_API_KEY`, even a placeholder.                                                                                                                                                                                                                |
+| `db:push` fails on `gin_trgm_ops` or `pg_trgm`                              | The extension is missing. Run `bun run db:setup`, which installs it before pushing.                                                                                                                                                                                                                     |
+| Worker logs 401 or 403 from Riot                                            | The development key expired (24 hours) or is still the placeholder. Put a fresh key in `.env` and restart the worker.                                                                                                                                                                                   |
+| `bun install` rewrites `bun.lock`, or odd runtime errors                    | Your Bun is not 1.4.4. Use `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`.                                                                                                                                                                                                                  |
+| Type-check or lint result looks stale                                       | Turbo replayed a cached result. Add `--force`, for example `bunx turbo type-check --force`.                                                                                                                                                                                                             |
+| Desktop app cannot open the spectator                                       | Vanguard must be fully closed (tray icon, Exit) before launching the app.                                                                                                                                                                                                                               |
+| Windows SmartScreen warns on the desktop installer                          | Expected: the installers carry no Authenticode signature. Choose "More info", then "Run anyway".                                                                                                                                                                                                        |
+| A `preview/*` push deploys but writes fail or new columns are missing       | Expected: the preview is read-only and pushes no schema. See [Preview environment](#preview-environment).                                                                                                                                                                                               |
 
-**Still open.** Switching the SSL/TLS mode to `Full` would end that fallback, so it waits until the fallback is no longer wanted.
+## License
 
-Preview has its own tunnel (`TUNNEL_TOKEN` in `.env.preview`) pointing at `web-preview:80`.
+Proprietary. All rights reserved. See [LICENSE](LICENSE).
