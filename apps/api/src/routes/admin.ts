@@ -125,30 +125,36 @@ export const adminRoute = new Hono()
     })
     // The per-address limit runs first so that one address hammering the form is stopped there
     // and cannot use up the allowance everyone shares.
-    .post('/login', ipRateLimit('admin-login', 5, LOGIN_WINDOW_MS, { message: TOO_MANY_LOGINS, failClosed: true }), failedLoginLimit, jsonBody(loginSchema), async (c) => {
-        const { password, code } = c.req.valid('json')
-        const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
+    .post(
+        '/login',
+        ipRateLimit('admin-login', 5, LOGIN_WINDOW_MS, { message: TOO_MANY_LOGINS, failClosed: true }),
+        failedLoginLimit,
+        jsonBody(loginSchema),
+        async (c) => {
+            const { password, code } = c.req.valid('json')
+            const address = c.req.header('cf-connecting-ip') ?? 'an address Cloudflare did not report'
 
-        // Checked before the password for everyone, so the lock cannot tell a caller whether the
-        // password they sent was right.
-        if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
+            // Checked before the password for everyone, so the lock cannot tell a caller whether the
+            // password they sent was right.
+            if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
 
-        if (!isAdminPassword(password)) {
-            console.warn(`[Admin] Failed login from ${address}`)
-            return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
-        }
+            if (!isAdminPassword(password)) {
+                console.warn(`[Admin] Failed login from ${address}`)
+                return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
+            }
 
-        // The code is only checked, and so only spent, once the password is right. Both failures
-        // get the same answer so the response does not confirm a guessed password.
-        if (!(await acceptsAdminCode(code))) {
-            console.error(`[Admin] right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
-            return c.json({ error: 'Invalid password or code' }, 401)
-        }
+            // The code is only checked, and so only spent, once the password is right. Both failures
+            // get the same answer so the response does not confirm a guessed password.
+            if (!(await acceptsAdminCode(code))) {
+                console.error(`[Admin] right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
+                return c.json({ error: 'Invalid password or code' }, 401)
+            }
 
-        setCookie(c, ADMIN_COOKIE, await createAdminToken(), { ...adminCookieOptions, maxAge: TOKEN_TTL_SECONDS })
+            setCookie(c, ADMIN_COOKIE, await createAdminToken(), { ...adminCookieOptions, maxAge: TOKEN_TTL_SECONDS })
 
-        return c.json({ success: true })
-    })
+            return c.json({ success: true })
+        },
+    )
     .post('/logout', async (c) => {
         const token = adminTokenFrom(c)
         // The cookie is cleared even when revocation fails, so this browser is always logged out;

@@ -36,7 +36,11 @@ describe('ipRateLimit', () => {
     })
 
     test('the request past the limit gets 429 with the message and rate-limit headers', async () => {
-        const app = new Hono().get('/items', createRateLimits(redisStores()).ipRateLimit('items', 2, 60_000, { message: 'Slow down.' }), (c) => c.json({ ok: true }))
+        const app = new Hono().get(
+            '/items',
+            createRateLimits(redisStores()).ipRateLimit('items', 2, 60_000, { message: 'Slow down.' }),
+            (c) => c.json({ ok: true }),
+        )
 
         const statuses = []
         for (let i = 0; i < 3; i++) statuses.push((await app.request('/items', from('198.51.100.2'))).status)
@@ -129,10 +133,8 @@ describe('when the store is unreachable', () => {
 
     test('a fail-closed limiter refuses every request with its usual 429', async () => {
         const limits = createRateLimits(flakyStores())
-        const app = new Hono().get(
-            '/secret',
-            limits.ipRateLimit('secret', 5, 60_000, { message: 'Slow down.', failClosed: true }),
-            (c) => c.json({ ok: true }),
+        const app = new Hono().get('/secret', limits.ipRateLimit('secret', 5, 60_000, { message: 'Slow down.', failClosed: true }), (c) =>
+            c.json({ ok: true }),
         )
         const publicApp = limitedApp(limits, 'items', 5)
 
