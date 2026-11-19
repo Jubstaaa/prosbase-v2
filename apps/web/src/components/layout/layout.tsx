@@ -10,7 +10,8 @@ import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
 import RouteMeta from './route-meta.tsx'
 import type { LayoutOutletContext } from './layout.types.ts'
 
-// The palette's modal, search field and list box are ~30 kB gzipped that no first paint needs.
+// The palette is its own chunk so its code stays out of the main bundle; most of the HeroUI pieces
+// it builds on load with the first page anyway.
 // It is rendered closed from the start, so the chunk loads in the background and the first ⌘K
 // does not wait on it (or on React's Suspense reveal throttle) while keys are being typed.
 const CommandPalette = lazy(() => import('./command-palette.tsx').then((m) => ({ default: m.CommandPalette })))

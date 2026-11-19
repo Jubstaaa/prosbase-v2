@@ -60,7 +60,10 @@ const MODAL_MAX_WIDTH: Record<NonNullable<DashboardModalProps['size']>, string> 
 
 export function DashboardModal({ isOpen, onClose, title, description, size = 'md', children, footer }: DashboardModalProps) {
     return (
+        // An outside click must not close it: the editors reset their form on close, and a misclick
+        // on the dimmed area would throw away a half-done edit. Escape, the X and Cancel still close.
         <Modal.Backdrop
+            isDismissable={false}
             isOpen={isOpen}
             onOpenChange={(open) => {
                 if (!open) onClose()
