@@ -84,7 +84,9 @@ function createBot() {
 }
 
 function lastChat() {
-    return FakeChat.instances[FakeChat.instances.length - 1]
+    const chat = FakeChat.instances.at(-1)
+    if (!chat) throw new Error('the bot has not created a Twitch chat yet')
+    return chat
 }
 
 // connect() closes the previous client first, so the new one only exists a few microtasks later.
@@ -402,6 +404,18 @@ describe('TwitchStreamBot poll lifecycle', () => {
 
         expect(bot.getPoll()).toEqual({ status: 'idle', options: [], totalVotes: 0, duration: 45 })
         expect(eventsOf(events, 'poll-ended')).toHaveLength(0)
+    })
+
+    test('a poll without options ends idle with no winner instead of throwing', async () => {
+        const { bot, events, chat } = await connected()
+
+        bot.startPoll([])
+        expect(() => bot.endPoll()).not.toThrow()
+
+        expect(bot.getPoll().status).toBe('idle')
+        expect(eventsOf(events, 'poll-ended')).toHaveLength(0)
+        expect(chat.sent).toHaveLength(0)
+        expect(eventsOf(events, 'log').map((event) => event.message)).toContain('Poll ended without options')
     })
 })
 

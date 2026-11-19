@@ -167,9 +167,10 @@ export function useGameScan({
 
                 if (options.length < 2) {
                     setStatus(`Only ${options.length} game found`)
-                    if (options.length === 1) {
+                    const [onlyOption] = options
+                    if (onlyOption) {
                         addLog('Only 1 game — auto-spectating')
-                        await spectateGame(options[0], cfg, authToken, bot)
+                        await spectateGame(onlyOption, cfg, authToken, bot)
                     }
                     return
                 }

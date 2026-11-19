@@ -43,8 +43,20 @@ describe('toPollOptions', () => {
     test('names three pros in the label and counts the rest', () => {
         const [option] = toPollOptions([game('kr', ['Faker', 'Zeus', 'Oner', 'Gumayusi', 'Keria'])])
 
-        expect(option.label).toBe('KR — Faker, Zeus, Oner +2')
-        expect(option.players).toHaveLength(5)
+        expect(option?.label).toBe('KR — Faker, Zeus, Oner +2')
+        expect(option?.players).toHaveLength(5)
+    })
+
+    test('skips a game without pros instead of failing on it', () => {
+        const options = toPollOptions([game('euw', []), game('kr', ['Faker'])])
+
+        expect(options.map((o) => [o.index, o.region, o.gameName])).toEqual([[1, 'kr', 'FakerRiot']])
+    })
+
+    test('fills the four options from the games that have pros', () => {
+        const games = [game('euw', []), ...['kr', 'na', 'br', 'jp'].map((p) => game(p, ['Pro']))]
+
+        expect(toPollOptions(games).map((o) => o.region)).toEqual(['kr', 'na', 'br', 'jp'])
     })
 
     test('offers at most four games', () => {
