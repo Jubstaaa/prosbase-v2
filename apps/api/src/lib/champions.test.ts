@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
-import { filterChampions, type ChampionEntry } from './champions.ts'
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { filterChampions, getChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -49,5 +49,63 @@ describe('filterChampions', () => {
 
     test('no match returns empty', () => {
         expect(filterChampions(LIST, 'zzzz', 8)).toEqual([])
+    })
+})
+
+describe('champion data cache', () => {
+    const DAY_MS = 24 * 60 * 60 * 1000
+    const realFetch = globalThis.fetch
+    let ddragonUp = true
+    let requests = 0
+
+    // lru-cache reads performance.now(), which only Bun's fake timers move. The fake clock
+    // starts at 0, which lru-cache takes as "no TTL", so it is moved off zero first.
+    beforeAll(() => {
+        jest.useFakeTimers()
+        jest.advanceTimersByTime(1)
+        globalThis.fetch = (async (input: RequestInfo | URL) => {
+            requests++
+            if (!ddragonUp) return new Response('<html>outage</html>', { status: 503 })
+            if (String(input).endsWith('/api/versions.json')) return Response.json(['15.1.1'])
+            return Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } })
+        }) as typeof fetch
+    })
+    afterAll(() => {
+        jest.useRealTimers()
+        globalThis.fetch = realFetch
+    })
+    // Every test starts after the previous test's copy has expired.
+    beforeEach(() => {
+        jest.advanceTimersByTime(DAY_MS + 1)
+        ddragonUp = true
+        requests = 0
+    })
+
+    test('is reused for a day, then fetched again', async () => {
+        expect(await getChampionBySlug('ahri')).toEqual({ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' })
+        expect(requests).toBe(2)
+
+        jest.advanceTimersByTime(DAY_MS - 1)
+        await getChampionList()
+        expect(requests).toBe(2)
+
+        jest.advanceTimersByTime(2)
+        await getChampionList()
+        expect(requests).toBe(4)
+    })
+
+    // When the day runs out, every request in flight used to fetch Data Dragon on its own.
+    test('concurrent requests after expiry share one fetch', async () => {
+        await Promise.all([getChampionList(), getChampionBySlug('ahri'), getChampionList()])
+
+        expect(requests).toBe(2)
+    })
+
+    test('a failed fetch is not kept, so the next request retries it', async () => {
+        ddragonUp = false
+        await expect(getChampionList()).rejects.toThrow('status 503')
+
+        ddragonUp = true
+        expect(await getChampionList()).toHaveLength(1)
     })
 })
