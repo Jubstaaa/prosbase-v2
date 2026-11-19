@@ -30,6 +30,11 @@ export function memoryRedis() {
             entries.set(key, String(next))
             return next
         },
+        decr: async (key: string) => {
+            const next = Number(entries.get(key) ?? 0) - 1
+            entries.set(key, String(next))
+            return next
+        },
         expire: async (..._args: unknown[]) => 1,
         unlink: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
         scanStream: ({ match }: { match: string }) =>

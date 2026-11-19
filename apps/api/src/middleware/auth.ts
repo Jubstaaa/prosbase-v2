@@ -65,19 +65,25 @@ export async function adminCodesLocked(): Promise<boolean> {
 
 // One period either side covers a phone clock that is slightly off. Each accepted period is
 // remembered until it can no longer validate, so a code that was seen cannot log in twice.
+// The attempt is counted before the code is checked: requests sent at once all pass the lock
+// check above together, and counting first still gives the burst only WRONG_CODE_LIMIT tries.
 export async function acceptsAdminCode(code: string | undefined): Promise<boolean> {
     const authenticator = adminAuthenticator()
     if (!authenticator) return true
 
+    const attempt = await redis.incr(WRONG_CODES_KEY)
+    if (attempt === 1) await redis.expire(WRONG_CODES_KEY, WRONG_CODE_WINDOW_SECONDS)
+    if (attempt > WRONG_CODE_LIMIT) return false
+
     const now = Date.now()
     const delta = code ? authenticator.validate({ token: code, timestamp: now, window: 1 }) : null
-    if (delta !== null) {
-        const period = authenticator.counter({ timestamp: now }) + delta
-        if ((await redis.set(`admin:totp-used:${period}`, '1', 'EX', authenticator.period * 3, 'NX')) === 'OK') return true
-    }
+    if (delta === null) return false
 
-    if ((await redis.incr(WRONG_CODES_KEY)) === 1) await redis.expire(WRONG_CODES_KEY, WRONG_CODE_WINDOW_SECONDS)
-    return false
+    const period = authenticator.counter({ timestamp: now }) + delta
+    if ((await redis.set(`admin:totp-used:${period}`, '1', 'EX', authenticator.period * 3, 'NX')) !== 'OK') return false
+
+    await redis.decr(WRONG_CODES_KEY)
+    return true
 }
 
 export function createAdminToken(): Promise<string> {

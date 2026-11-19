@@ -196,6 +196,26 @@ describe('admin second factor', () => {
         expect(console.error).toHaveBeenCalledWith(expect.stringContaining('right password with a wrong code'))
     })
 
+    // Regression: the lock was read before any attempt was counted, so a burst sent at once
+    // passed the check together and got more than ten guesses.
+    test('a burst of simultaneous guesses still gets only ten', async () => {
+        const guesses = Array.from({ length: 15 }, (_, attempt) => login('correct horse battery staple', `198.51.102.${attempt}`, '000000'))
+        const lastIsRight = login('correct horse battery staple', '198.51.102.99', authenticator.generate())
+
+        const statuses = (await Promise.all([...guesses, lastIsRight])).map((res) => res.status)
+
+        expect(statuses.at(-1)).toBe(401)
+    })
+
+    test('a successful login does not count toward the lock', async () => {
+        for (let attempt = 0; attempt < 8; attempt++) await login('correct horse battery staple', `198.51.103.${attempt}`, '000000')
+
+        expect((await login('correct horse battery staple', '198.51.103.50', authenticator.generate())).status).toBe(200)
+        expect((await login('correct horse battery staple', '198.51.103.51', '000000')).status).toBe(401)
+        const previousCode = authenticator.generate({ timestamp: Date.now() - 30_000 })
+        expect((await login('correct horse battery staple', '198.51.103.52', previousCode)).status).toBe(200)
+    })
+
     test('a wrong password does not use up the code', async () => {
         const code = authenticator.generate()
 
