@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { app } from '../index.ts'
 import { createAdminToken } from '../middleware/auth.ts'
-import { cacheRedis, database } from '../test/setup.ts'
+import { answerByTable, cacheRedis, database } from '../test/setup.ts'
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
@@ -126,6 +126,25 @@ describe('GET /api/live/check', () => {
 
         expect(res.status).toBe(200)
         expect(await res.json()).toMatchObject({ gameId: 1, participants: [{ puuid: 'p', summoner: null, player: null }] })
+    })
+
+    // Regression: the OBS overlay draws a flag per known pro from player.nationalities, which
+    // this response never carried, so spectated games showed no flags at all.
+    test('a known pro comes with their nationalities', async () => {
+        riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
+        answerByTable({
+            summoners: () => [
+                {
+                    summoner: { id: 'p', gameName: 'Hide on bush', tagLine: 'KR1', playerId: 7 },
+                    player: { id: 7, rosterName: 'Faker', slug: 'faker', photo: null, role: 'Mid' },
+                },
+            ],
+            player_nationalities: () => [{ playerId: 7, code: 'kr' }],
+        })
+
+        const res = await check('gameName=Hide%20on%20bush&tagLine=KR1&region=KR')
+
+        expect(await res.json()).toMatchObject({ participants: [{ player: { slug: 'faker', nationalities: [{ code: 'kr' }] } }] })
     })
 
     test('an unknown Riot ID is a 404', async () => {
