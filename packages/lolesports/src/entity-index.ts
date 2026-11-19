@@ -28,7 +28,7 @@ export interface EntityIndex {
 
 const ROLE_TO_PROSBASE: Record<string, string> = { top: 'TOP', jungle: 'JUNGLE', mid: 'MID', bottom: 'BOT', support: 'SUPPORT' }
 
-export function normalizeName(value: string | null | undefined) {
+function normalizeName(value: string | null | undefined) {
     return (value ?? '')
         .normalize('NFKD')
         .replace(/[̀-ͯ]/g, '')

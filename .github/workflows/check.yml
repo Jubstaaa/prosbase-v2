@@ -94,7 +94,7 @@ jobs:
             | grep -Ev "oven/bun:${want//./\\.}(-[a-z]+)?( |$)" || true)
           [ -z "$stale" ] || { echo "::error::Dockerfiles not on oven/bun:$want"; echo "$stale"; exit 1; }
 
-      # Turbo replays lint and type-check for workspaces whose inputs (and dependencies'
+      # Turbo replays lint, type-check and test for workspaces whose inputs (and dependencies'
       # hashes) did not change. Keyed per commit so every run saves, restored from the newest.
       - name: Turbo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -113,7 +113,11 @@ jobs:
         run: bun run type-check
 
       - name: Test
-        run: bun test
+        run: bun run test
+
+      # Unused files, exports and dependencies. knip.json lists the known false positives.
+      - name: Knip
+        run: bun run knip
 
       # Ignored advisory: basic-ftp (GHSA-c475-qrg2-pj4r) is reachable only through release-it's
       # exact-pinned proxy-agent chain, has no fix in its 5.x line, and never runs in production.

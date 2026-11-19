@@ -1,0 +1,31 @@
+{
+    "$schema": "https://unpkg.com/knip@6/schema.json",
+    // Real findings in files other in-flight refactors own (worker, web, desktop). Each entry
+    // goes once its file stops exporting what nothing imports.
+    "ignoreIssues": {
+        "apps/worker/src/heartbeat.ts": ["exports"],
+        "apps/desktop/src/hooks/use-game-scan.ts": ["types"],
+        "apps/desktop/src/lib/game-monitor.ts": ["types"],
+        "apps/web/src/components/layout/command-palette.types.ts": ["types"],
+        "apps/web/src/lib/ddragon.ts": ["types"],
+        "apps/web/src/pages/esports/esports.types.ts": ["types"]
+    },
+    "workspaces": {
+        ".": {
+            "entry": ["scripts/*.{js,mjs}"],
+            "ignoreDependencies": ["k6"]
+        },
+        "apps/api": {
+            "ignoreDependencies": ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"]
+        },
+        "apps/web": {
+            "entry": ["serve.ts", "scripts/*.ts"]
+        },
+        "apps/worker": {
+            "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]
+        },
+        "packages/db": {
+            "entry": ["scripts/*.ts"]
+        }
+    }
+}
