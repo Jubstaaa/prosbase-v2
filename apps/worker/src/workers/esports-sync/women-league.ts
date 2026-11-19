@@ -1,9 +1,10 @@
-import { db, players } from '@prosbase/db'
+import { players } from '@prosbase/db'
 import { and, inArray, isNull } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
-import { cargoExportAll, cargoText, cargoValue } from '../../cargo.ts'
+import { cargoText, cargoValue } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
+import type { EsportsSyncDeps } from './sync-deps.ts'
 
 const log = createLogger('esports-sync-players')
 
@@ -63,7 +64,7 @@ export function selectWomenLeaguePlayerIds(womenCounts: Map<number, number>, tot
         .map(([id]) => id)
 }
 
-async function findWomenLeaguePlayerIds() {
+async function findWomenLeaguePlayerIds(cargoExportAll: EsportsSyncDeps['cargoExportAll']) {
     const tournamentPlayers = {
         tables: 'TournamentPlayers,Tournaments,PlayerRedirects,Players',
         fields: 'Players._pageID=pageId,TournamentPlayers.Role=Role,TournamentPlayers.OverviewPage=Tournament',
@@ -89,8 +90,8 @@ async function findWomenLeaguePlayerIds() {
 }
 
 // Only fills players nobody has decided on yet, so a dashboard override survives every sync.
-export async function flagWomenLeaguePlayers() {
-    const playerIds = await findWomenLeaguePlayerIds()
+export async function flagWomenLeaguePlayers({ db, cargoExportAll }: Pick<EsportsSyncDeps, 'db' | 'cargoExportAll'>) {
+    const playerIds = await findWomenLeaguePlayerIds(cargoExportAll)
     if (playerIds.length === 0) return
 
     const flagged = await db

@@ -1,0 +1,106 @@
+import { describe, expect, test } from 'bun:test'
+import { leagues, playerNationalities, players, playerSocialLinks, teams, teamSocialLinks } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
+import { z } from 'zod'
+import type { CargoQuery } from '../../cargo.ts'
+import { runLeagueSync } from './leagues.ts'
+import { runPlayerSync } from './players.ts'
+import type { EsportsSyncDeps } from './sync-deps.ts'
+import { runTeamSync } from './teams.ts'
+
+type Row = Record<string, unknown>
+
+// Records every insert statement; `rejects` makes the database refuse any statement that
+// carries a matching row, the way a unique or foreign key violation would.
+function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
+    const statements: { table: unknown; rows: Row[] }[] = []
+    const run = (table: unknown, rows: Row[]) => async () => {
+        if (rows.some((row) => rejects(table, row))) throw new Error('violates unique constraint')
+        statements.push({ table, rows })
+    }
+    const db = {
+        insert: (table: unknown) => ({
+            values: (rows: Row[]) => ({ onConflictDoUpdate: run(table, rows), onConflictDoNothing: run(table, rows) }),
+        }),
+        select: () => ({ from: async () => [] }),
+    }
+    const rowsOf = (table: unknown) => statements.filter((statement) => statement.table === table).flatMap((statement) => statement.rows)
+    const statementsFor = (table: unknown) => statements.filter((statement) => statement.table === table).length
+    return { db: db as unknown as Database, rowsOf, statementsFor }
+}
+
+function syncDeps(db: Database, rowsByTable: Record<string, Row[]>): Partial<EsportsSyncDeps> {
+    const cargoExportAll = async <T>(query: CargoQuery, row: z.ZodType<T>) => z.array(row).parse(rowsByTable[query.tables] ?? [])
+    return { db, cargoExportAll, wikiFetch: async () => Response.json({}) }
+}
+
+describe('runLeagueSync', () => {
+    test('writes every league in one statement, the last Cargo row winning a repeated name', async () => {
+        const { db, rowsOf, statementsFor } = fakeDb()
+        await runLeagueSync(
+            syncDeps(db, {
+                Leagues: [
+                    { League: 'LCK', 'League Short': 'LCK', Region: 'Korea', Level: 'Primary', IsOfficial: 'Yes' },
+                    { League: 'LEC', 'League Short': 'LEC', Region: 'Europe', Level: 'Primary', IsOfficial: 'Yes' },
+                    { League: 'LCK', 'League Short': 'LCK', Region: 'Korea', Level: 'Secondary', IsOfficial: 'Yes' },
+                ],
+            }),
+        )
+
+        expect(statementsFor(leagues)).toBe(1)
+        expect(rowsOf(leagues).map((row) => [row.name, row.level])).toEqual([
+            ['LCK', 'Secondary'],
+            ['LEC', 'Primary'],
+        ])
+    })
+})
+
+describe('runTeamSync', () => {
+    const cargoTeams = [
+        { _pageID: 1, OverviewPage: 'T1', Name: 'T1', Twitter: 'T1LoL', IsDisbanded: 0 },
+        { _pageID: 2, OverviewPage: 'Gen.G', Name: 'Gen.G', Twitter: 'GenG', IsDisbanded: 1 },
+    ]
+
+    test('upserts the teams and their links in one statement each', async () => {
+        const { db, rowsOf, statementsFor } = fakeDb()
+        await runTeamSync(syncDeps(db, { Teams: cargoTeams }))
+
+        expect(statementsFor(teams)).toBe(1)
+        expect(rowsOf(teams).map((row) => [row.id, row.slug, row.isDisbanded])).toEqual([
+            [1, 't1', false],
+            [2, 'gen-g', true],
+        ])
+        expect(statementsFor(teamSocialLinks)).toBe(1)
+        expect(rowsOf(teamSocialLinks).map((row) => `${row.teamId}:${row.platform}`)).toEqual([
+            '1:TWITTER',
+            '1:LEAGUEPEDIA',
+            '2:TWITTER',
+            '2:LEAGUEPEDIA',
+        ])
+    })
+
+    test('a team the database refuses keeps the others and writes no links of its own', async () => {
+        const { db, rowsOf } = fakeDb((table, row) => table === teams && row.id === 2)
+        await runTeamSync(syncDeps(db, { Teams: cargoTeams }))
+
+        expect(rowsOf(teams).map((row) => row.id)).toEqual([1])
+        expect(rowsOf(teamSocialLinks).map((row) => row.teamId)).toEqual([1, 1])
+    })
+})
+
+describe('runPlayerSync', () => {
+    const cargoPlayers = [
+        { _pageID: 10, ID: 'Faker', Player: 'Faker', OverviewPage: 'Faker', _pageName: 'Faker', Role: 'Mid', Country: 'South Korea' },
+        { _pageID: 11, ID: 'Chovy', Player: 'Chovy', OverviewPage: 'Chovy', _pageName: 'Chovy', Role: 'Mid', Country: 'South Korea' },
+    ]
+
+    test('writes nationalities and links only for the players that were saved', async () => {
+        const { db, rowsOf, statementsFor } = fakeDb((table, row) => table === players && row.id === 11)
+        await runPlayerSync(syncDeps(db, { Players: cargoPlayers }))
+
+        expect(rowsOf(players).map((row) => [row.id, row.role, row.source])).toEqual([[10, 'MID', 'fandom']])
+        expect(statementsFor(playerNationalities)).toBe(1)
+        expect(rowsOf(playerNationalities)).toEqual([{ playerId: 10, countryCode: 'KR' }])
+        expect(rowsOf(playerSocialLinks).map((row) => `${row.playerId}:${row.platform}`)).toEqual(['10:LEAGUEPEDIA'])
+    })
+})

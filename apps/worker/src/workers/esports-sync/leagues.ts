@@ -1,9 +1,11 @@
-import { db, leagues } from '@prosbase/db'
+import { leagues } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import { z } from 'zod'
-import { cargoExportAll, cargoText, cargoValue } from '../../cargo.ts'
+import { cargoText, cargoValue } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
 import { getRegionCode } from './codes.ts'
+import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 
 const log = createLogger('esports-sync-leagues')
 
@@ -16,7 +18,8 @@ const leagueRow = z.object({
     IsOfficial: cargoValue,
 })
 
-export async function runLeagueSync() {
+export async function runLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
+    const { db, cargoExportAll } = { ...defaultSyncDeps, ...deps }
     log.debug('Start')
     const leagueRows = await cargoExportAll(
         {
@@ -26,40 +29,40 @@ export async function runLeagueSync() {
         leagueRow,
     )
 
-    let synced = 0
+    // Keyed by name, the conflict target: one statement cannot upsert a row twice, and the
+    // last Cargo row for a name is the one that wins.
+    const rows = new Map<string, typeof leagues.$inferInsert>()
     for (const l of leagueRows) {
-        try {
-            const name = l.League
-            const short = l['League Short'] || null
-            const region = l.Region || null
-            const level = l.Level || null
-            const isOfficial = !!l.IsOfficial
-            await db
-                .insert(leagues)
-                .values({
-                    name,
-                    shortName: short,
-                    slug: slugify(short || name),
-                    regionCode: getRegionCode(region),
-                    level,
-                    isOfficial,
-                })
-                .onConflictDoUpdate({
-                    target: leagues.name,
-                    set: {
-                        shortName: short,
-                        slug: slugify(short || name),
-                        regionCode: getRegionCode(region),
-                        level,
-                        isOfficial,
-                        updatedAt: new Date(),
-                    },
-                })
-            synced++
-        } catch (err) {
-            log.error({ err, league: l.League }, `League "${l.League}" failed`)
-        }
+        const name = l.League
+        const short = l['League Short'] || null
+        rows.set(name, {
+            name,
+            shortName: short,
+            slug: slugify(short || name),
+            regionCode: getRegionCode(l.Region || null),
+            level: l.Level || null,
+            isOfficial: !!l.IsOfficial,
+        })
     }
+
+    const synced = await insertChunked(log, 'Leagues', [...rows.values()], (batch) =>
+        db
+            .insert(leagues)
+            .values(batch)
+            .onConflictDoUpdate({
+                target: leagues.name,
+                set: {
+                    ...fromExcluded({
+                        shortName: leagues.shortName,
+                        slug: leagues.slug,
+                        regionCode: leagues.regionCode,
+                        level: leagues.level,
+                        isOfficial: leagues.isOfficial,
+                    }),
+                    updatedAt: new Date(),
+                },
+            }),
+    )
 
     log.info({ synced }, `${synced} leagues synced`)
 }

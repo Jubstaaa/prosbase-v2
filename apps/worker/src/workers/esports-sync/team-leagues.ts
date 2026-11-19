@@ -1,8 +1,10 @@
-import { db, leagues, teamLeagues } from '@prosbase/db'
+import { leagues, teamLeagues } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { z } from 'zod'
-import { cargoExportAll, cargoText } from '../../cargo.ts'
+import { cargoText } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
 import { insertChunked } from './insert-chunked.ts'
+import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 
@@ -10,17 +12,18 @@ const log = createLogger('esports-sync-team-leagues')
 
 const rosterRow = z.object({ Team: cargoText, League: cargoText })
 
-async function loadLeagueNameToIdMap() {
+async function loadLeagueNameToIdMap(db: Database) {
     const rows = await db.select({ id: leagues.id, name: leagues.name }).from(leagues)
     const map = new Map<string, number>()
     for (const row of rows) map.set(row.name, row.id)
     return map
 }
 
-export async function runTeamLeagueSync() {
+export async function runTeamLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
+    const { db, cargoExportAll } = { ...defaultSyncDeps, ...deps }
     log.debug('Start')
-    const leagueNameToId = await loadLeagueNameToIdMap()
-    const teamIdLookup = await loadTeamIdLookup()
+    const leagueNameToId = await loadLeagueNameToIdMap(db)
+    const teamIdLookup = await loadTeamIdLookup({ db, cargoExportAll })
     const rosterRows = await cargoExportAll(
         {
             tables: 'TournamentRosters,Tournaments',

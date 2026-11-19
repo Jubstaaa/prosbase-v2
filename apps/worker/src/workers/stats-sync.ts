@@ -1,13 +1,21 @@
-import { db, scoreboardPlayers } from '@prosbase/db'
+import { db as defaultDb, scoreboardPlayers } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { cargoExport, cargoValue, parseCargoRows } from '../cargo.ts'
+import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows } from '../cargo.ts'
 import { createLogger } from '../logger.ts'
 import { startGuardedLoop } from '../loop.ts'
 
 const log = createLogger('stats-sync')
 
 const PAGE_LIMIT = 1000
+
+export interface StatsSyncDeps {
+    db: Database
+    cargoExport: typeof defaultCargoExport
+}
+
+const defaultDeps: StatsSyncDeps = { db: defaultDb, cargoExport: defaultCargoExport }
 const OVERLAP_MS = 3 * 24 * 60 * 60 * 1000
 
 const FIELDS = [
@@ -83,13 +91,14 @@ export function computeSyncSince(newest: Date | string | null | undefined): stri
     return toCargoTimestamp(new Date(newestMs - OVERLAP_MS))
 }
 
-async function resolveSince(): Promise<string | null> {
+async function resolveSince(db: Database): Promise<string | null> {
     const [row] = await db.select({ max: sql<string | null>`max(${scoreboardPlayers.playedAt})` }).from(scoreboardPlayers)
     return computeSyncSince(row?.max)
 }
 
-export async function runStatsSync(sinceOverride?: string, untilOverride?: string) {
-    const since = sinceOverride ?? (await resolveSince())
+export async function runStatsSync(sinceOverride?: string, untilOverride?: string, overrides: Partial<StatsSyncDeps> = {}) {
+    const { db, cargoExport } = { ...defaultDeps, ...overrides }
+    const since = sinceOverride ?? (await resolveSince(db))
     let where = ''
     if (since) where = `SG.DateTime_UTC >= '${since}'`
     if (untilOverride) where += (where ? ' AND ' : '') + `SG.DateTime_UTC < '${untilOverride}'`
@@ -153,6 +162,6 @@ export function startStatsSyncLoop() {
         name: 'stats-sync',
         intervalMs: 6 * 60 * 60 * 1000,
         startupDelayMs: 90_000,
-        run: runStatsSync,
+        run: () => runStatsSync(),
     })
 }

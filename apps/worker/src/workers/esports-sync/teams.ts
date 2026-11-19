@@ -1,14 +1,17 @@
-import { db, teams, teamSocialLinks } from '@prosbase/db'
+import { teams, teamSocialLinks } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
-import { sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import { z } from 'zod'
-import { cargoExportAll, cargoText, cargoValue, wikiFetch } from '../../cargo.ts'
+import { cargoText, cargoValue } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
 import { getRegionCode } from './codes.ts'
-import { insertChunked } from './insert-chunked.ts'
+import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } from './wiki-text.ts'
 
 const log = createLogger('esports-sync-teams')
+
+const IMAGE_LOOKUP_BATCH = 50
 
 const teamRow = z.object({
     _pageID: cargoValue,
@@ -65,11 +68,9 @@ function buildUniqueTeamSlugMap(rows: TeamRow[]) {
     return slugById
 }
 
-async function resolveImageUrls(filenames: string[]): Promise<Map<string, string>> {
+async function resolveImageUrls(filenames: string[], wikiFetch: EsportsSyncDeps['wikiFetch']): Promise<Map<string, string>> {
     const result = new Map<string, string>()
-    const batchSize = 50
-    for (let i = 0; i < filenames.length; i += batchSize) {
-        const batch = filenames.slice(i, i + batchSize)
+    for (const batch of chunk(filenames, IMAGE_LOOKUP_BATCH)) {
         const params = new URLSearchParams({
             action: 'query',
             titles: batch.map((f) => `File:${f}`).join('|'),
@@ -114,84 +115,81 @@ const TEAM_SOCIAL_FIELDS: { field: keyof TeamRow; platform: string; prefix?: str
     { field: 'KICK', platform: 'KICK', prefix: 'https://kick.com/' },
 ]
 
-export async function runTeamSync() {
+export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
+    const { db, cargoExportAll, wikiFetch } = { ...defaultSyncDeps, ...deps }
     log.debug('Start')
     const teamRows = await cargoExportAll({ tables: 'Teams', fields: Object.keys(teamRow.shape).join(',') }, teamRow)
 
     const teamImageFilenames = teamRows.flatMap((t) => (t.Image ? [decodeHtmlEntities(t.Image)] : []))
     log.debug(`Resolving ${teamImageFilenames.length} team image URLs`)
-    const teamImageUrls = await resolveImageUrls(teamImageFilenames)
+    const teamImageUrls = await resolveImageUrls(teamImageFilenames, wikiFetch)
     log.debug(`Resolved ${teamImageUrls.size} team image URLs`)
     const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
 
-    let synced = 0
+    // Keyed like their conflict targets: one statement cannot upsert a row twice, and the
+    // last Cargo row for a key is the one that wins.
+    const teamValues = new Map<number, typeof teams.$inferInsert>()
+    const socialLinks = new Map<string, typeof teamSocialLinks.$inferInsert>()
     for (const t of teamRows) {
-        try {
-            const wikiId = Number(t._pageID)
-            if (!wikiId) continue
+        const wikiId = Number(t._pageID)
+        if (!wikiId) continue
 
-            const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
-            const logo = imageFile ? teamImageUrls.get(imageFile) || wikiImageUrl(imageFile) : null
-            const teamSlug = teamSlugMap.get(wikiId) || slugify(decodeHtmlEntities(t.OverviewPage || t.Name || wikiId))
-            const disbanded = !!t.IsDisbanded
-            const renamed = !!(t.RenamedTo && t.RenamedTo.trim() !== '')
-            const hasOrganization = !!(t.OrganizationPage && t.OrganizationPage.trim() !== '')
-            const teamName = decodeHtmlEntities(t.Name)
-            const teamShortName = t.Short ? decodeHtmlEntities(t.Short) : null
+        const imageFile = t.Image ? decodeHtmlEntities(t.Image) : null
+        teamValues.set(wikiId, {
+            id: wikiId,
+            name: decodeHtmlEntities(t.Name),
+            shortName: t.Short ? decodeHtmlEntities(t.Short) : null,
+            slug: teamSlugMap.get(wikiId) || slugify(decodeHtmlEntities(t.OverviewPage || t.Name || wikiId)),
+            logo: imageFile ? teamImageUrls.get(imageFile) || wikiImageUrl(imageFile) : null,
+            regionCode: getRegionCode(t.Region),
+            isDisbanded: !!t.IsDisbanded,
+            isRenamed: !!(t.RenamedTo && t.RenamedTo.trim() !== ''),
+            hasOrganization: !!(t.OrganizationPage && t.OrganizationPage.trim() !== ''),
+        })
 
-            await db
-                .insert(teams)
-                .values({
-                    id: wikiId,
-                    name: teamName,
-                    shortName: teamShortName,
-                    slug: teamSlug,
-                    logo,
-                    regionCode: getRegionCode(t.Region),
-                    isDisbanded: disbanded,
-                    isRenamed: renamed,
-                    hasOrganization,
-                })
-                .onConflictDoUpdate({
-                    target: teams.id,
-                    set: {
-                        name: teamName,
-                        shortName: teamShortName,
-                        slug: teamSlug,
-                        logo,
-                        regionCode: getRegionCode(t.Region),
-                        isDisbanded: disbanded,
-                        isRenamed: renamed,
-                        hasOrganization,
-                        updatedAt: new Date(),
-                    },
-                })
-
-            const socialLinks = TEAM_SOCIAL_FIELDS.flatMap((sf) => {
-                const link = buildSocialLink(t[sf.field], sf.prefix)
-                return link ? [{ teamId: wikiId, platform: sf.platform, link }] : []
-            })
-            await insertChunked(log, 'Team social links', socialLinks, (batch) =>
-                db
-                    .insert(teamSocialLinks)
-                    .values(batch)
-                    .onConflictDoUpdate({
-                        target: [teamSocialLinks.teamId, teamSocialLinks.platform],
-                        set: { link: sql`excluded.link` },
-                    }),
-            )
-
-            const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
-            await db
-                .insert(teamSocialLinks)
-                .values({ teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
-                .onConflictDoUpdate({ target: [teamSocialLinks.teamId, teamSocialLinks.platform], set: { link: leaguepediaLink } })
-
-            synced++
-        } catch (err) {
-            log.error({ err, team: t.Name }, `Team "${t.Name}" failed`)
+        for (const sf of TEAM_SOCIAL_FIELDS) {
+            const link = buildSocialLink(t[sf.field], sf.prefix)
+            if (link) socialLinks.set(`${wikiId}:${sf.platform}`, { teamId: wikiId, platform: sf.platform, link })
         }
+        const leaguepediaLink = `https://lol.fandom.com/wiki/${encodeURIComponent(decodeHtmlEntities(t.OverviewPage || t.Name))}`
+        socialLinks.set(`${wikiId}:LEAGUEPEDIA`, { teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
     }
+
+    const savedTeamIds = new Set<number>()
+    const synced = await insertChunked(log, 'Teams', [...teamValues.values()], async (batch) => {
+        await db
+            .insert(teams)
+            .values(batch)
+            .onConflictDoUpdate({
+                target: teams.id,
+                set: {
+                    ...fromExcluded({
+                        name: teams.name,
+                        shortName: teams.shortName,
+                        slug: teams.slug,
+                        logo: teams.logo,
+                        regionCode: teams.regionCode,
+                        isDisbanded: teams.isDisbanded,
+                        isRenamed: teams.isRenamed,
+                        hasOrganization: teams.hasOrganization,
+                    }),
+                    updatedAt: new Date(),
+                },
+            })
+        for (const team of batch) savedTeamIds.add(team.id)
+    })
+
+    // Links of a team that failed to save are left out, as its row is not there to own them.
+    const savedLinks = [...socialLinks.values()].filter((link) => savedTeamIds.has(link.teamId))
+    await insertChunked(log, 'Team social links', savedLinks, (batch) =>
+        db
+            .insert(teamSocialLinks)
+            .values(batch)
+            .onConflictDoUpdate({
+                target: [teamSocialLinks.teamId, teamSocialLinks.platform],
+                set: fromExcluded({ link: teamSocialLinks.link }),
+            }),
+    )
 
     log.info({ synced }, `${synced} teams synced`)
 }

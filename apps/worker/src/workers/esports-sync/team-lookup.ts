@@ -1,8 +1,9 @@
-import { db, teams } from '@prosbase/db'
+import { teams } from '@prosbase/db'
 import type { Logger } from '@prosbase/types/logger'
 import { z } from 'zod'
-import { cargoExportAll, cargoValue } from '../../cargo.ts'
+import { cargoValue } from '../../cargo.ts'
 import { createLogger } from '../../logger.ts'
+import type { EsportsSyncDeps } from './sync-deps.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 
 const log = createLogger('esports-sync')
@@ -24,7 +25,7 @@ export function buildTeamIdLookup(dbTeams: { id: number; name: string }[], cargo
     return map
 }
 
-export async function loadTeamIdLookup() {
+export async function loadTeamIdLookup({ db, cargoExportAll }: Pick<EsportsSyncDeps, 'db' | 'cargoExportAll'>) {
     const dbTeams = await db.select({ id: teams.id, name: teams.name }).from(teams)
 
     try {

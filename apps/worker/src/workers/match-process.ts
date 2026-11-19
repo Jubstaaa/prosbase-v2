@@ -282,7 +282,8 @@ export const PARTICIPANT_CONFLICT = {
     where: sql`${matchInfo.puuid} <> 'BOT'`,
 }
 
-export async function processMatch(job: Pick<Job, 'data'>, deps = defaultDeps) {
+export async function processMatch(job: Pick<Job, 'data'>, overrides: Partial<MatchProcessDeps> = {}) {
+    const deps = { ...defaultDeps, ...overrides }
     const { db } = deps
     const payload = matchProcessPayload.safeParse(job.data)
     // A malformed job can never succeed, so it is dropped instead of retried.

@@ -33,7 +33,13 @@ export interface SummonerRefreshDeps {
     getSummonerByPuuid: typeof getSummonerByPuuid
 }
 
-const defaultDeps = { db, getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid }
+const defaultDeps: Omit<SummonerRefreshDeps, 'dataRedis'> = {
+    db,
+    getAccountByPuuid,
+    getActiveRegion,
+    getLeagueEntriesByPuuid,
+    getSummonerByPuuid,
+}
 
 const emptyStreakKey = (puuid: string) => `summoner-refresh:empty:${puuid}`
 const failureStreakKey = (puuid: string) => `summoner-refresh:failures:${puuid}`
@@ -86,8 +92,8 @@ function upsertSummoners(db: Database, rows: (typeof summoners.$inferInsert)[]) 
         })
 }
 
-export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
-    const { db, dataRedis, getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid } = deps
+export async function processSummonerRefresh(deps: Partial<SummonerRefreshDeps> & Pick<SummonerRefreshDeps, 'dataRedis'>) {
+    const { db, dataRedis, getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid } = { ...defaultDeps, ...deps }
 
     // Two independent staleness goals need two independent queues. Ranking by
     // updated_at alone starves the Challenger and Grandmaster rows, because the
@@ -291,7 +297,7 @@ export async function processSummonerRefresh(deps: SummonerRefreshDeps) {
 }
 
 export function createSummonerRefreshWorker(connection: ConnectionOptions, deps: Pick<SummonerRefreshDeps, 'dataRedis'>) {
-    return new Worker('summoner-refresh', () => processSummonerRefresh({ ...defaultDeps, ...deps }), {
+    return new Worker('summoner-refresh', () => processSummonerRefresh(deps), {
         connection,
         concurrency: 1,
         lockDuration: 600000,

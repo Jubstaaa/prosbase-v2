@@ -1,4 +1,5 @@
-import { db, players } from '@prosbase/db'
+import { players } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { slugify } from '@prosbase/types'
 import type { CargoValue } from '../../cargo.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
@@ -47,7 +48,7 @@ export function assignPlayerSlugs(rows: SlugSource[], existing: Map<number, stri
     return slugById
 }
 
-export async function loadPlayerSlugs(): Promise<Map<number, string>> {
+export async function loadPlayerSlugs(db: Database): Promise<Map<number, string>> {
     const rows = await db.select({ id: players.id, slug: players.slug }).from(players)
     return new Map(rows.map((row) => [row.id, row.slug]))
 }
