@@ -53,6 +53,11 @@ describe('team matching', () => {
         expect(index.team({ name: 'Team Liquid Alienware', code: 'TLAW' }, 'lcs')?.id).toBe(2)
     })
 
+    test('a missing code never matches another missing code', () => {
+        const withoutCodes = createEntityIndex([team({ id: 7, name: 'Codeless' })], [])
+        expect(withoutCodes.team({ name: 'Somebody Else', code: '' }, null)).toBeNull()
+    })
+
     test('a disbanded team is never linked', () => {
         expect(index.team({ name: '100 Thieves', code: '100T' }, 'worlds')).toBeNull()
     })

@@ -67,15 +67,10 @@ function single<T>(items: T[]) {
     return items.length === 1 ? items[0]! : null
 }
 
+// An empty key is a missing name, which must never match another missing name.
 function groupBy<T>(items: T[], key: (item: T) => string) {
-    const map = new Map<string, T[]>()
-    for (const item of items) {
-        const k = key(item)
-        if (!k) continue
-        const list = map.get(k) ?? []
-        list.push(item)
-        map.set(k, list)
-    }
+    const map = Map.groupBy(items, key)
+    map.delete('')
     return map
 }
 

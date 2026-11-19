@@ -1,4 +1,5 @@
 import { and, eq, gt, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import type { Database } from './connection.ts'
 import { matchInfo } from './schema/matches.ts'
 import { deletedSummoners } from './schema/summoners.ts'
@@ -20,8 +21,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 export async function linkEarlierMatches(db: Database, puuids: string[], now = new Date()) {
     const since = new Date(now.getTime() - LINK_LOOKBACK_DAYS * DAY_MS)
 
-    for (let index = 0; index < puuids.length; index += LINK_CHUNK) {
-        const chunk = puuids.slice(index, index + LINK_CHUNK)
+    for (const group of chunk(puuids, LINK_CHUNK)) {
         try {
             await db
                 .update(matchInfo)
@@ -31,7 +31,7 @@ export async function linkEarlierMatches(db: Database, puuids: string[], now = n
                         isNull(matchInfo.summonerId),
                         isNotNull(matchInfo.puuid),
                         gt(matchInfo.gameStartTime, since),
-                        inArray(matchInfo.puuid, chunk),
+                        inArray(matchInfo.puuid, group),
                         notExists(
                             db
                                 .select({ one: sql`1` })
@@ -41,7 +41,7 @@ export async function linkEarlierMatches(db: Database, puuids: string[], now = n
                     ),
                 )
         } catch (error) {
-            console.error(`[MatchHistory] Linking earlier games of ${chunk.length} accounts failed:`, error)
+            console.error(`[MatchHistory] Linking earlier games of ${group.length} accounts failed:`, error)
         }
     }
 }

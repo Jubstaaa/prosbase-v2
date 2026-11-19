@@ -2,6 +2,7 @@ import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
 import { db, keepHigherPeak, linkEarlierMatches, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
@@ -15,7 +16,7 @@ type SummonerRow = typeof summoners.$inferInsert
 async function findKnown(puuids: string[]) {
     const known = new Map<string, { gameName: string; tagLine: string }>()
 
-    for (let index = 0; index < puuids.length; index += LOOKUP_CHUNK) {
+    for (const ids of chunk(puuids, LOOKUP_CHUNK)) {
         const rows = await db
             .select({
                 id: summoners.id,
@@ -23,7 +24,7 @@ async function findKnown(puuids: string[]) {
                 tagLine: summoners.tagLine,
             })
             .from(summoners)
-            .where(inArray(summoners.id, puuids.slice(index, index + LOOKUP_CHUNK)))
+            .where(inArray(summoners.id, ids))
 
         for (const row of rows) known.set(row.id, row)
     }
@@ -35,10 +36,10 @@ async function findKnown(puuids: string[]) {
 // here are a snapshot read at the start of the region, and writing them back would undo
 // a rename summoner-refresh saved in the meantime.
 async function upsertRows(rows: SummonerRow[]) {
-    for (let index = 0; index < rows.length; index += UPSERT_CHUNK) {
+    for (const group of chunk(rows, UPSERT_CHUNK)) {
         await db
             .insert(summoners)
-            .values(rows.slice(index, index + UPSERT_CHUNK))
+            .values(group)
             .onConflictDoUpdate({
                 target: summoners.id,
                 set: {
@@ -111,10 +112,9 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
             let errors = 0
             const newIds: string[] = []
 
-            for (let index = 0; index < newEntries.length; index += NEW_ACCOUNT_PARALLEL) {
-                const chunk = newEntries.slice(index, index + NEW_ACCOUNT_PARALLEL)
+            for (const group of chunk(newEntries, NEW_ACCOUNT_PARALLEL)) {
                 const results = await Promise.allSettled(
-                    chunk.map(async (entry) => {
+                    group.map(async (entry) => {
                         const [account, summoner] = await Promise.all([
                             getAccountByPuuid(entry.puuid, region.region),
                             getSummonerByPuuid(entry.puuid, region.region),
@@ -147,7 +147,7 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
 
                     errors++
                     console.error(
-                        `[Leaderboard] ${region.code}: new account ${chunk[resultIndex]!.puuid} failed:`,
+                        `[Leaderboard] ${region.code}: new account ${group[resultIndex]!.puuid} failed:`,
                         (result.reason as Error).message,
                     )
                 }

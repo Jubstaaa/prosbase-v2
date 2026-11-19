@@ -3,6 +3,7 @@ import type { ConnectionOptions, Queue } from 'bullmq'
 import { db, summoners, matchList, matchListSummoner } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
 
 const RIOT_PARALLEL = 10
@@ -63,10 +64,9 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
     const pairs: Array<{ summonerId: string; matchId: string }> = []
     let errors = 0
 
-    for (let index = 0; index < activeSummoners.length; index += RIOT_PARALLEL) {
-        const chunk = activeSummoners.slice(index, index + RIOT_PARALLEL)
+    for (const group of chunk(activeSummoners, RIOT_PARALLEL)) {
         const results = await Promise.allSettled(
-            chunk.map(async (summonerRow) => ({
+            group.map(async (summonerRow) => ({
                 summonerId: summonerRow.id,
                 matchIds: await getMatchIdsByPuuid(summonerRow.id, summonerRow.region),
             })),
@@ -75,7 +75,7 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
         for (const [resultIndex, result] of results.entries()) {
             if (result.status !== 'fulfilled') {
                 errors++
-                console.error(`[MatchCollection] Error for ${chunk[resultIndex]!.gameName}:`, (result.reason as Error).message)
+                console.error(`[MatchCollection] Error for ${group[resultIndex]!.gameName}:`, (result.reason as Error).message)
                 continue
             }
 
@@ -89,11 +89,10 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 
     const insertedIds = new Map<string, number>()
 
-    for (let index = 0; index < matchIds.length; index += INSERT_CHUNK) {
-        const chunk = matchIds.slice(index, index + INSERT_CHUNK)
+    for (const group of chunk(matchIds, INSERT_CHUNK)) {
         const inserted = await db
             .insert(matchList)
-            .values(chunk.map((matchId) => ({ matchId, region: matchId.split('_')[0] ?? 'UNKNOWN' })))
+            .values(group.map((matchId) => ({ matchId, region: matchId.split('_')[0] ?? 'UNKNOWN' })))
             .onConflictDoNothing()
             .returning({ id: matchList.id, matchId: matchList.matchId })
 
@@ -102,14 +101,14 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 
     const idByMatchId = new Map(insertedIds)
 
-    for (let index = 0; index < matchIds.length; index += LOOKUP_CHUNK) {
-        const chunk = matchIds.slice(index, index + LOOKUP_CHUNK).filter((matchId) => !idByMatchId.has(matchId))
-        if (chunk.length === 0) continue
+    for (const group of chunk(matchIds, LOOKUP_CHUNK)) {
+        const pending = group.filter((matchId) => !idByMatchId.has(matchId))
+        if (pending.length === 0) continue
 
         const rows = await db
             .select({ id: matchList.id, matchId: matchList.matchId })
             .from(matchList)
-            .where(inArray(matchList.matchId, chunk))
+            .where(inArray(matchList.matchId, pending))
 
         for (const row of rows) idByMatchId.set(row.matchId, row.id)
     }
@@ -123,11 +122,8 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
         ).values(),
     ].filter((link): link is { matchListId: number; summonerId: string } => link.matchListId !== undefined)
 
-    for (let index = 0; index < links.length; index += INSERT_CHUNK) {
-        await db
-            .insert(matchListSummoner)
-            .values(links.slice(index, index + INSERT_CHUNK))
-            .onConflictDoNothing()
+    for (const group of chunk(links, INSERT_CHUNK)) {
+        await db.insert(matchListSummoner).values(group).onConflictDoNothing()
     }
 
     const queued = await queueUnfetchedMatches(deps)
