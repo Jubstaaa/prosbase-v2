@@ -10,6 +10,7 @@ import {
 } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { and, eq, gt, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
+import { chunk } from 'es-toolkit'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/types'
 import { SUMMONER_REGIONS } from '@prosbase/types'
@@ -95,10 +96,10 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
     let belowTier = 0
     let errors = 0
 
-    for (let index = 0; index < fresh.length && rows.length < MAX_PROMOTIONS_PER_CYCLE; index += RIOT_PARALLEL) {
-        const chunk = fresh.slice(index, index + RIOT_PARALLEL)
+    for (const group of chunk(fresh, RIOT_PARALLEL)) {
+        if (rows.length >= MAX_PROMOTIONS_PER_CYCLE) break
         const results = await Promise.allSettled(
-            chunk.map(async (candidate) => {
+            group.map(async (candidate) => {
                 const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
                 if (!region) return null
 
@@ -128,7 +129,7 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> = 
             if (result.status === 'rejected') {
                 errors++
                 console.error(
-                    `[GhostDiscovery] ${chunk[resultIndex]!.gameName}#${chunk[resultIndex]!.tagLine} failed:`,
+                    `[GhostDiscovery] ${group[resultIndex]!.gameName}#${group[resultIndex]!.tagLine} failed:`,
                     (result.reason as Error).message,
                 )
                 continue
