@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.18](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.17...desktop-v0.1.18) (2026-11-20)
+
+### Bug Fixes
+
+* **desktop:** overlay sync and Twitch chat failures are written to the activity log instead of being dropped, and an unreadable config.json is kept as config.invalid.json with a warning ([#94](https://github.com/Jubstaaa/prosbase-v2/issues/94)) ([6aaaaf4](https://github.com/Jubstaaa/prosbase-v2/commit/6aaaaf418fa8d727e54e0e34b437f1420c652f05))
+
+### Dependencies
+
+* **desktop:** reqwest 0.13 (HTTPS now uses rustls instead of the Windows TLS stack) ([#82](https://github.com/Jubstaaa/prosbase-v2/issues/82)) ([d193472](https://github.com/Jubstaaa/prosbase-v2/commit/d19347240b8e51fb90eba7951b56100e33b599f4))
+* **desktop:** windows 0.62 and core-graphics 0.25 ([#83](https://github.com/Jubstaaa/prosbase-v2/issues/83)) ([8fff947](https://github.com/Jubstaaa/prosbase-v2/commit/8fff9470cf242ea4e64007e7c4fff78e780b10a1)) ([#80](https://github.com/Jubstaaa/prosbase-v2/issues/80)) ([279783b](https://github.com/Jubstaaa/prosbase-v2/commit/279783b93d658588025639a3e67ffb8de9bc75e0))
+
+### Code Refactoring
+
+* **desktop:** stream manager split into a game monitor and a game scan, pinned by characterisation tests ([#110](https://github.com/Jubstaaa/prosbase-v2/issues/110)) ([b033b40](https://github.com/Jubstaaa/prosbase-v2/commit/b033b40b171893ffe95eb327ef1ad13a8874d37d))
+* **desktop:** Tauri crate split into feature modules ([#109](https://github.com/Jubstaaa/prosbase-v2/issues/109)) ([ee3254f](https://github.com/Jubstaaa/prosbase-v2/commit/ee3254fd9c9076441a4b7fbe50f170aa8948d6ad))
+* **desktop:** App component split into hooks, and live-game payloads typed from @prosbase/types ([#101](https://github.com/Jubstaaa/prosbase-v2/issues/101)) ([48d78e7](https://github.com/Jubstaaa/prosbase-v2/commit/48d78e7d2b68e374a2f418e12280368f2dce2b0e)) ([#103](https://github.com/Jubstaaa/prosbase-v2/issues/103)) ([158f669](https://github.com/Jubstaaa/prosbase-v2/commit/158f6691e3a894bae10d8c44a2ff879fe5b34b0f))
+
 ## [0.1.17](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.16...desktop-v0.1.17) (2026-11-19)
 
 ### Features
