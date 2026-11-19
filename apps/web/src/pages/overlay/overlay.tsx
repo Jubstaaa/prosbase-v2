@@ -167,7 +167,8 @@ function LiveGameView({ game, champions }: { game: NonNullable<ApiResult<'liveGa
             gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
             tagLine: p.summoner?.tagLine || '',
             photo: p.player?.photo || null,
-            nationalities: p.player?.nationalities.map((n) => n.code) ?? [],
+            // Cached /live/check responses from before the API sent nationalities lack the field.
+            nationalities: p.player?.nationalities?.map((n) => n.code) ?? [],
             rank: p.summoner?.rank || 'UNRANKED',
             leaguePoints: p.summoner?.leaguePoints || 0,
             isKnown: !!p.player,
