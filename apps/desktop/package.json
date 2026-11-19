@@ -12,6 +12,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
+        "@prosbase/types": "workspace:*",
         "@prosbase/ui": "workspace:*",
         "@tauri-apps/api": "~2.12.4",
         "@tauri-apps/plugin-process": "~2.4.0",

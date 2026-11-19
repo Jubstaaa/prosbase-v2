@@ -4,6 +4,7 @@ import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import LiteYouTubeEmbed from 'react-lite-youtube-embed'
 import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
+import type { ApiResult } from '@/lib/api.ts'
 
 // A thumbnail stands in for each player until it is clicked: the home page shows four videos,
 // and four YouTube iframes cost seconds of script and set cookies before anyone presses play.
@@ -17,8 +18,14 @@ function getYoutubeVideo(url: string) {
     return { id, params: start ? `start=${start}` : undefined }
 }
 
+type PentakillVideo = ApiResult<'pentakillVideos'>['data'][number]
+
+// A player's own page lists their videos without the player columns.
+type PentakillVideoRow = Pick<PentakillVideo, 'id' | 'url' | 'championId'> &
+    Partial<Pick<PentakillVideo, 'playerSlug' | 'playerPhoto' | 'playerRosterName'>>
+
 interface PentakillVideoGridProps {
-    rows: any[]
+    rows: PentakillVideoRow[]
     isLoading?: boolean
     emptyMessage?: string
     showPlayer?: boolean
@@ -56,7 +63,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
 
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {rows.map((row: any) => {
+            {rows.map((row) => {
                 const champion = championData ? Object.values(championData).find((item) => Number(item.key) === row.championId) : null
                 const video = getYoutubeVideo(row.url)
 

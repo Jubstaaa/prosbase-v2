@@ -11,7 +11,14 @@ const MATCH_LIST_ID = 7
 const MATCH_ID = 'KR_1'
 const job = { data: { matchListId: MATCH_LIST_ID, matchId: MATCH_ID } }
 
-type Row = Record<string, any>
+type Row = Record<string, unknown>
+type TimelineCollection = ReturnType<MatchProcessDeps['getTimelineCollection']>
+type TimelineWrite = Parameters<TimelineCollection['bulkWrite']>[0][number]
+
+function upsertOf(write: TimelineWrite | undefined) {
+    if (!write || !('updateOne' in write)) throw new Error('expected an updateOne write')
+    return write.updateOne
+}
 
 const dialect = new PgDialect()
 const TABLE_NAMES = new Map<unknown, string>([
@@ -256,7 +263,7 @@ const timelineResponse: RiotMatchTimeline = {
 function setup(match?: Row | null) {
     const { db, state } = fakeDb(match)
     const calls = { match: 0, timeline: 0 }
-    const timelineWrites: any[] = []
+    const timelineWrites: TimelineWrite[] = []
 
     const deps: MatchProcessDeps = {
         db,
@@ -269,9 +276,9 @@ function setup(match?: Row | null) {
             return timelineResponse
         },
         getTimelineCollection: () => ({
-            bulkWrite: async (operations: any) => {
+            bulkWrite: async (operations) => {
                 timelineWrites.push(...operations)
-                return {} as any
+                return {} as Awaited<ReturnType<TimelineCollection['bulkWrite']>>
             },
         }),
     }
@@ -371,7 +378,7 @@ describe('processMatch', () => {
         expect(state.participants).toHaveLength(10)
         expect(new Set(state.participants.map((row) => row.puuid)).size).toBe(10)
         const idByPuuid = new Map(state.participants.map((row) => [row.puuid, row.id]))
-        expect(timelineWrites.map((write) => write.updateOne.filter.match_info_id)).toEqual(
+        expect<unknown[]>(timelineWrites.map((write) => upsertOf(write).filter.match_info_id)).toEqual(
             timelineResponse.info.participants.map((p) => idByPuuid.get(p.puuid)),
         )
     })
@@ -457,17 +464,19 @@ describe('processMatch', () => {
         await processMatch(job, deps)
 
         expect(timelineWrites).toHaveLength(10)
-        const first = timelineWrites[0].updateOne
+        const first = upsertOf(timelineWrites[0])
         expect(first.upsert).toBe(true)
         expect(first.filter).toEqual({ match_info_id: 1 })
         expect(Object.keys(first.update)).toEqual(['$setOnInsert'])
-        expect(first.update.$setOnInsert).toMatchObject({
-            match_id: MATCH_ID,
-            match_list_id: MATCH_LIST_ID,
-            patch: '15.20',
-            events: {
-                item_purchases: [{ item_id: 1055, timestamp: 1000 }],
-                skill_level_ups: [{ skill_slot: 1, timestamp: 2000 }],
+        expect(first.update).toMatchObject({
+            $setOnInsert: {
+                match_id: MATCH_ID,
+                match_list_id: MATCH_LIST_ID,
+                patch: '15.20',
+                events: {
+                    item_purchases: [{ item_id: 1055, timestamp: 1000 }],
+                    skill_level_ups: [{ skill_slot: 1, timestamp: 2000 }],
+                },
             },
         })
     })

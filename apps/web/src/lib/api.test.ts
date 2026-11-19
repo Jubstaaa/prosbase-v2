@@ -44,7 +44,7 @@ describe('request', () => {
     test('throws the API error message and status on a non-2xx response', async () => {
         mockFetch(Response.json({ error: 'Player not found' }, { status: 404 }))
 
-        const error = await request('/players/nobody').catch((caught) => caught)
+        const error = (await request('/players/nobody').catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('Player not found')
@@ -54,7 +54,7 @@ describe('request', () => {
     test('tolerates a non-JSON error body', async () => {
         mockFetch(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
-        const error = await request('/players').catch((caught) => caught)
+        const error = (await request('/players').catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('Request failed with status 502')
@@ -64,7 +64,7 @@ describe('request', () => {
     test('rejects a success response whose body is not JSON instead of returning null', async () => {
         mockFetch(new Response('<!doctype html><html></html>', { status: 200 }))
 
-        const error = await request('/players').catch((caught) => caught)
+        const error = (await request('/players').catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('The server sent a response that could not be read')

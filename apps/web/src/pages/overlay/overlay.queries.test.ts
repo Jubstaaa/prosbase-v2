@@ -54,13 +54,13 @@ describe('overlayGameQuery', () => {
         const observer = new QueryObserver(new QueryClient(), overlayGameQuery(FAKER))
         const unsubscribe = observer.subscribe(() => {})
 
-        expect((await observer.refetch()).data).toEqual({ gameId: 1 })
+        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 1 })
 
         body = null
-        expect((await observer.refetch()).data).toEqual({ gameId: 1 })
+        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 1 })
 
         body = { gameId: 2 }
-        expect((await observer.refetch()).data).toEqual({ gameId: 2 })
+        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 2 })
 
         unsubscribe()
     })
@@ -93,7 +93,7 @@ describe('overlayGameQuery', () => {
         const result = await observer.refetch()
 
         expect(result.isError).toBe(true)
-        expect(result.data).toEqual({ gameId: 1 })
+        expect<unknown>(result.data).toEqual({ gameId: 1 })
 
         unsubscribe()
     })

@@ -37,7 +37,7 @@ export function PlayerRecordsTab() {
 
     return (
         <div className="flex flex-col gap-4">
-            {seasons.map((season: any) => (
+            {seasons.map((season) => (
                 <div
                     key={season.seasonId}
                     className="flex p-4 lg:p-5 flex-col items-start justify-center gap-4 rounded-[20px] bg-pb-graymid"
@@ -64,7 +64,7 @@ export function PlayerRecordsTab() {
                     </div>
 
                     <div className="flex flex-col lg:flex-row items-start gap-2 w-full">
-                        {season.splits.map((split: any) => (
+                        {season.splits.map((split) => (
                             <div
                                 key={split.splitId}
                                 className="justify-center items-center w-full px-5 py-3 border border-pb-grayhover rounded-2xl hover:bg-pb-graylight"

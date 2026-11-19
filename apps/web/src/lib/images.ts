@@ -15,7 +15,7 @@ function fandomThumbnail(url: string, width: number): string {
     return parsed.toString()
 }
 
-export function getPlayerImage(photo: string | null, width = DEFAULT_IMAGE_WIDTH): string {
+export function getPlayerImage(photo: string | null | undefined, width = DEFAULT_IMAGE_WIDTH): string {
     if (!photo) return GHOST_PLAYER_IMAGE_URL
     return fandomThumbnail(photo, width)
 }

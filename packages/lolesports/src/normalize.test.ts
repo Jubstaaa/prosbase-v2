@@ -7,6 +7,7 @@ import schedule from './fixtures/get-schedule.json'
 import leagueStandings from './fixtures/get-standings-league.json'
 import worldsStandings from './fixtures/get-standings.json'
 import tournaments from './fixtures/get-tournaments-for-league.json'
+import type { RawScheduleResponse } from './raw.types.ts'
 
 describe('buildSchedule', () => {
     const board = buildSchedule([schedule, live], new Date('2026-10-11T12:00:00Z'))
@@ -33,10 +34,10 @@ describe('buildSchedule', () => {
 
     test('getLive overrides a stale schedule entry', () => {
         const staleId = live.data.schedule.events.find((event) => event.type === 'match')!.match!.id
-        const stale = {
+        const stale: RawScheduleResponse = {
             data: { schedule: { events: [{ ...live.data.schedule.events.find((event) => event.type === 'match')!, state: 'unstarted' }] } },
         }
-        const merged = buildSchedule([stale as any, live])
+        const merged = buildSchedule([stale, live])
         expect([...merged.live, ...merged.upcoming].filter((event) => event.matchId === staleId).map((event) => event.state)).toEqual([
             'inProgress',
         ])

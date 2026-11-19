@@ -20,8 +20,8 @@ export function Login({ onLogin }: LoginProps) {
 
             try {
                 await onLogin(password, code)
-            } catch (err: any) {
-                setError(err.message || 'Login failed')
+            } catch (err) {
+                setError((err instanceof Error && err.message) || 'Login failed')
             } finally {
                 setLoading(false)
             }

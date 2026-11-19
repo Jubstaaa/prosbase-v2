@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router-dom'
-import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon, summonerSpellIcon, getPerkIcon, itemIcon, type DdragonChampion, type DdragonRuneTree } from '@/lib/ddragon.ts'
 import { cn, getRankImage, winRate, getPlayerImage, formatNumber, kdaRatio, csPerMin } from '@/lib/utils.ts'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -9,7 +9,7 @@ import { MatchSummary } from './match-team-summary.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
-    const getChampById = (key: number) => Object.values(champions ?? {}).find((c: any) => Number(c.key) === key)
+    const getChampById = (key: number) => Object.values(champions ?? {}).find((c) => Number(c.key) === key)
 
     const maxDamage = useMemo(() => {
         const damages = teams.flatMap((t) => t.players.map((p) => p.damage ?? 0))
@@ -36,9 +36,9 @@ function TeamCard({
 }: {
     team: ScoreboardTeam
     mode: 'live' | 'completed'
-    runes: any[]
+    runes: DdragonRuneTree[]
     maxDamage: number
-    getChampById: (key: number) => any
+    getChampById: (key: number) => DdragonChampion | undefined
 }) {
     const isBlue = team.teamId === 100
 
@@ -148,10 +148,10 @@ function PlayerRow({
 }: {
     player: ScoreboardPlayer
     mode: 'live' | 'completed'
-    runes: any[]
+    runes: DdragonRuneTree[]
     maxDamage: number
     durationSeconds?: number
-    getChampById: (key: number) => any
+    getChampById: (key: number) => DdragonChampion | undefined
 }) {
     const champ = getChampById(p.championId)
     const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null
@@ -409,9 +409,9 @@ function MobilePlayerRow({
 }: {
     player: ScoreboardPlayer
     mode: 'live' | 'completed'
-    runes: any[]
+    runes: DdragonRuneTree[]
     maxDamage: number
-    getChampById: (key: number) => any
+    getChampById: (key: number) => DdragonChampion | undefined
 }) {
     const champ = getChampById(p.championId)
     const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null

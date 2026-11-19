@@ -68,7 +68,7 @@ export function ProbuildsFeed({
     })
 
     const champions = useMemo(
-        () => [...Object.values(champData ?? {})].sort((a: any, b: any) => (a.name ?? '').localeCompare(b.name ?? '')),
+        () => [...Object.values(champData ?? {})].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
         [champData],
     )
 

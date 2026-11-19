@@ -12,6 +12,7 @@ import {
     statShardIcon,
     statShardColor,
     groupItemsByTimestamp,
+    type DdragonRuneTree,
 } from '@/lib/ddragon.ts'
 import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
@@ -27,7 +28,7 @@ function ownedItems(items: Array<number | null>) {
     return items.filter((id): id is number => id != null && id > 0)
 }
 
-export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: ProbuildListRow; runes: any[] }) {
+export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: ProbuildListRow; runes: DdragonRuneTree[] }) {
     const [isExpanded, setIsExpanded] = useState(false)
 
     const totalCS = (build.totalMinionsKilled ?? 0) + (build.totalAllyJungleMinionsKilled ?? 0) + (build.totalEnemyJungleMinionsKilled ?? 0)
@@ -201,7 +202,7 @@ function MatchDetail({
     listingPerks,
 }: {
     matchId: string
-    runes: any[]
+    runes: DdragonRuneTree[]
     ownerMatchInfoId: number
     listingPerks: ListingPerks
 }) {
@@ -325,7 +326,15 @@ function MatchDetail({
 
 const SKILL_LABELS = ['Q', 'W', 'E', 'R']
 
-function PlayerBuild({ player, runes, listingPerks }: { player: ProbuildDetailPlayer; runes: any[]; listingPerks: ListingPerks }) {
+function PlayerBuild({
+    player,
+    runes,
+    listingPerks,
+}: {
+    player: ProbuildDetailPlayer
+    runes: DdragonRuneTree[]
+    listingPerks: ListingPerks
+}) {
     const p = player
     const lp = listingPerks
 
@@ -354,11 +363,11 @@ function PlayerBuild({ player, runes, listingPerks }: { player: ProbuildDetailPl
     const itemGroups = useMemo(() => groupItemsByTimestamp(timeline?.itemPurchases ?? []), [timeline])
 
     const primaryTree = useMemo(
-        () => runes.find((r: any) => r.id === (p.primaryStyle ?? lp.primaryStyle)),
+        () => runes.find((r) => r.id === (p.primaryStyle ?? lp.primaryStyle)),
         [runes, p.primaryStyle, lp.primaryStyle],
     )
 
-    const subTree = useMemo(() => runes.find((r: any) => r.id === (p.subStyle ?? lp.subStyle)), [runes, p.subStyle, lp.subStyle])
+    const subTree = useMemo(() => runes.find((r) => r.id === (p.subStyle ?? lp.subStyle)), [runes, p.subStyle, lp.subStyle])
 
     const ownerPerks = useMemo(
         () =>
@@ -386,9 +395,12 @@ function PlayerBuild({ player, runes, listingPerks }: { player: ProbuildDetailPl
                 {skillLevelUps.length > 0 && (
                     <div className="flex gap-2 w-full">
                         <div className="flex flex-col gap-1 flex-shrink-0">
-                            {(champDetail?.spells ?? SKILL_LABELS).map((s: any, i: number) => (
-                                <div key={s?.id ?? i} className="h-[46px] flex flex-col items-center justify-center gap-0.5">
-                                    {champDetail ? (
+                            {(champDetail?.spells ?? SKILL_LABELS).map((s, i) => (
+                                <div
+                                    key={typeof s === 'string' ? i : s.id}
+                                    className="h-[46px] flex flex-col items-center justify-center gap-0.5"
+                                >
+                                    {typeof s !== 'string' ? (
                                         <img
                                             referrerPolicy="no-referrer"
                                             src={spellIcon(s.image.full)}
@@ -548,7 +560,7 @@ function RuneTree({
     selectedPerks,
     statShards,
 }: {
-    tree: any
+    tree: DdragonRuneTree
     isPrimary: boolean
     selectedPerks: number[]
     statShards?: number[]
@@ -571,7 +583,7 @@ function RuneTree({
 
             {isPrimary && tree.slots[0] && (
                 <div className="w-full flex justify-center items-center py-2">
-                    {tree.slots[0].runes.map((rune: any) => {
+                    {tree.slots[0].runes.map((rune) => {
                         const selected = selectedPerks.includes(rune.id)
                         return (
                             <div className="p-1 flex-shrink-0" key={rune.id}>
@@ -590,9 +602,9 @@ function RuneTree({
             <div className="grid grid-cols-3 gap-3 px-4 py-3 w-full">
                 {tree.slots
                     .slice(1)
-                    .flatMap((slot: any) => slot.runes)
-                    .filter((rune: any) => rune.id >= 8000)
-                    .map((rune: any) => {
+                    .flatMap((slot) => slot.runes)
+                    .filter((rune) => rune.id >= 8000)
+                    .map((rune) => {
                         const selected = selectedPerks.includes(rune.id)
                         return (
                             <div className="flex justify-center" key={rune.id}>

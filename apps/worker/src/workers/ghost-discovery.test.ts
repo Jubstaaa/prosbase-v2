@@ -3,7 +3,7 @@ import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { processGhostDiscovery } from './ghost-discovery.ts'
 
-type Row = Record<string, any>
+type Row = Record<string, unknown>
 
 const candidate = (puuid: string) => ({ puuid, gameName: puuid, tagLine: 'EUW', platform: 'EUW1', appearances: 12 })
 

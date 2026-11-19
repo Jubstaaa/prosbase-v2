@@ -157,9 +157,11 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
             await linkEarlierMatches(db, newIds)
 
             console.log(`[Leaderboard] ${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`)
-        } catch (err: any) {
+        } catch (err) {
             failedRegions.push(region.code)
-            console.error(`[Leaderboard] Error for ${region.code}:`, err.cause?.message ?? err.message)
+            const error = err as Error
+            const causeMessage = error.cause instanceof Error ? error.cause.message : undefined
+            console.error(`[Leaderboard] Error for ${region.code}:`, causeMessage ?? error.message)
         }
     }
 

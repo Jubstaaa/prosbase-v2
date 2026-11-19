@@ -29,12 +29,12 @@ const FIELDS = [
     'SG.DateTime_UTC=PlayedAt',
 ].join(',')
 
-function toNumber(value: any): number {
+function toNumber(value: unknown): number {
     const n = Number(value)
     return Number.isFinite(n) ? n : 0
 }
 
-function parsePlayedAt(value: any): Date | null {
+function parsePlayedAt(value: unknown): Date | null {
     if (!value) return null
     const iso = String(value).replace(' ', 'T') + 'Z'
     const date = new Date(iso)
