@@ -2,19 +2,13 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { Secret, TOTP } from 'otpauth'
+import { env } from '../env.ts'
 import { TOKEN_TTL_SECONDS, createToken, verifyToken } from '../lib/admin-token.ts'
 import { redis } from '../redis.ts'
 
 export const ADMIN_COOKIE = 'admin_token'
 
-function requiredEnv(name: string): string {
-    const value = process.env[name]
-    if (!value) throw new Error(`${name} environment variable is required`)
-    return value
-}
-
-const ADMIN_PASSWORD = requiredEnv('ADMIN_PASSWORD')
-const JWT_SECRET = requiredEnv('JWT_SECRET')
+const { ADMIN_PASSWORD, JWT_SECRET } = env
 
 function sha256(value: string) {
     return createHash('sha256').update(value).digest()

@@ -59,6 +59,7 @@ import { listProfileRequests, updateProfileRequestStatus } from '../services/pro
 import { xlsxResponse } from '../lib/xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../lib/admin-token.ts'
 import { getPagination } from '../lib/utils.ts'
+import { env } from '../env.ts'
 import {
     loginSchema,
     manualPlayerSchema,
@@ -82,7 +83,7 @@ const MANUAL_PLAYER_PAGE_SIZE = 20
 
 const adminCookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: env.NODE_ENV === 'production',
     sameSite: 'Lax',
     path: '/',
 } as const

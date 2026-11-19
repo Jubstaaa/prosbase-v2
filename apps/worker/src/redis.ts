@@ -1,7 +1,8 @@
 import IORedis from 'ioredis'
+import { env } from './env.ts'
 import { logConnectionErrors } from './worker-events.ts'
 
-export const redis = new IORedis(process.env.REDIS_URL ?? 'redis://localhost:6379', {
+export const redis = new IORedis(env.REDIS_URL, {
     maxRetriesPerRequest: null,
 }) as any
 

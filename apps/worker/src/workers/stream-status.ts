@@ -4,9 +4,9 @@ import { db, players, playerSocialLinks, playerNationalities } from '@prosbase/d
 import { eq, inArray } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { env } from '../env.ts'
 
-const TWITCH_CLIENT_ID = process.env.TWITCH_CLIENT_ID
-const TWITCH_OAUTH_TOKEN = process.env.TWITCH_OAUTH_TOKEN
+const { TWITCH_CLIENT_ID, TWITCH_OAUTH_TOKEN } = env
 const TWITCH_TIMEOUT_MS = 10_000
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
 const REDIS_TTL = 300

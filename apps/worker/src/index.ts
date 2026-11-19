@@ -9,12 +9,14 @@ import { createStreamStatusWorker } from './workers/stream-status.ts'
 import { startEsportsSyncLoop } from './workers/esports-sync.ts'
 import { startStatsSyncLoop } from './workers/stats-sync.ts'
 import { cacheRedis, dataRedis } from './data-redis.ts'
+import { mainWorkerEnvSchema, parseWorkerEnv } from './env.ts'
 import { redis } from './redis.ts'
 import { snapshotHeapOnSignal } from './heap-snapshot.ts'
 import { shutdownOnSignal } from './shutdown.ts'
 import { superviseWorkers } from './worker-events.ts'
 
 async function main() {
+    parseWorkerEnv(mainWorkerEnvSchema, process.env)
     console.log('Prosbase Worker v2.0.0 - Starting...')
     snapshotHeapOnSignal('worker')
 

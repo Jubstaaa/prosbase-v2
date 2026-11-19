@@ -1,8 +1,8 @@
 import type { EsportsEvent } from '@prosbase/types'
+import { env } from './env.ts'
 import { redis } from './redis.ts'
 
-const WEBHOOK_URL = process.env.ESPORTS_DISCORD_WEBHOOK_URL
-const SITE_URL = (process.env.SITE_URL || 'https://prosbase.com').replace(/\/+$/, '')
+const { ESPORTS_DISCORD_WEBHOOK_URL: WEBHOOK_URL, SITE_URL } = env
 const ANNOUNCED_TTL_S = 24 * 60 * 60
 const LIVE_COLOR = 0xef4444
 
