@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { EMPTY_CONFIG } from '../lib/tauri.ts'
+import { EMPTY_CONFIG, errorMessage } from '../lib/tauri.ts'
 import type { AppConfig, LoadedConfig } from '../lib/tauri.ts'
 
 export function useAppConfig(addLog: (msg: string) => void) {
@@ -22,7 +22,7 @@ export function useAppConfig(addLog: (msg: string) => void) {
                 if (cfg.auth_token) setToken(cfg.auth_token)
             })
             .catch((err) => {
-                addLog(`Config load failed: ${err}`)
+                addLog(`Config load failed: ${errorMessage(err)}`)
                 setConfig(EMPTY_CONFIG)
             })
     }, [addLog])
@@ -38,8 +38,8 @@ export function useAppConfig(addLog: (msg: string) => void) {
                 setConfig(updatedConfig)
                 addLog('Authenticated')
                 warnings.forEach(addLog)
-            } catch (err: any) {
-                throw new Error(err.message || err, { cause: err })
+            } catch (err) {
+                throw new Error(errorMessage(err), { cause: err })
             }
         },
         [config, addLog],

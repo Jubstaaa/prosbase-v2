@@ -1,7 +1,7 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { SITE_URL } from '@prosbase/ui'
-import { isAuthError } from '../lib/tauri.ts'
+import { errorMessage, isAuthError } from '../lib/tauri.ts'
 import { toPollOptions } from '../lib/poll-options.ts'
 import type { GameMonitor } from '../lib/game-monitor.ts'
 import type { ActiveGame, AppConfig, LiveGame } from '../lib/tauri.ts'
@@ -80,7 +80,7 @@ export function useGameScan({
                 // kill_league now waits for the process to actually exit, so the old fixed 2s
                 // sleep is gone — it was too short and let the next launch start on top of a
                 // process that was still shutting down.
-                await invoke('kill_league').catch((err) => addLog(`Kill warning: ${err}`))
+                await invoke('kill_league').catch((err) => addLog(`Kill warning: ${errorMessage(err)}`))
                 if (botRef.current !== bot) return
 
                 addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
@@ -113,7 +113,7 @@ export function useGameScan({
                         lastSpectatedRef.current = null
 
                         bot.resetPoll()
-                        scanForGamesRef.current?.(cfg, authToken, bot).catch((err) => addLog(`Scan failed: ${err}`))
+                        scanForGamesRef.current?.(cfg, authToken, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
                     },
                 })
 
@@ -126,7 +126,7 @@ export function useGameScan({
                         title,
                     })
                         .then(() => addLog(`Title updated: ${title}`))
-                        .catch((err) => addLog(`Title update failed: ${err}`))
+                        .catch((err) => addLog(`Title update failed: ${errorMessage(err)}`))
                 }
 
                 if (allSlugs.length > 0) {
@@ -135,9 +135,9 @@ export function useGameScan({
                     // poll reset that follows this call.
                     void bot.say(`Watch The Legends: ${links}`)
                 }
-            } catch (err: any) {
+            } catch (err) {
                 if (botRef.current !== bot) return
-                addLog(`Spectate failed: ${err.message || err}`)
+                addLog(`Spectate failed: ${errorMessage(err)}`)
                 setStatus('Spectate failed')
                 lastSpectatedRef.current = null
             }
@@ -176,14 +176,14 @@ export function useGameScan({
 
                 addLog(`Starting poll with ${options.length} games`)
                 bot.startPoll(options, 45)
-            } catch (err: any) {
+            } catch (err) {
                 if (botRef.current !== bot) return
 
                 if (isAuthError(err)) {
                     await onAuthExpired()
                     return
                 }
-                addLog(`Scan failed: ${typeof err === 'string' ? err : err.message || ''}`)
+                addLog(`Scan failed: ${errorMessage(err)}`)
             }
         },
         [botRef, activeGamesRef, setStatus, addLog, spectateGame, onAuthExpired],

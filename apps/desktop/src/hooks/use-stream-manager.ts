@@ -3,6 +3,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { TwitchStreamBot } from '../lib/twitch-bot.ts'
 import { GameMonitor } from '../lib/game-monitor.ts'
 import type { AutoUpdater } from '../lib/updater.ts'
+import { errorMessage } from '../lib/tauri.ts'
 import type { ActiveGame, AppConfig } from '../lib/tauri.ts'
 import type { PollOption } from '../lib/twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
@@ -77,7 +78,7 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
             setConfig(cleared)
             invoke<string[]>('save_config', { config: cleared })
                 .then((warnings) => warnings.forEach(addLog))
-                .catch((err) => addLog(`Config save failed: ${err}`))
+                .catch((err) => addLog(`Config save failed: ${errorMessage(err)}`))
         }
 
         await teardown()
@@ -128,17 +129,17 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
                             bot.resetPoll()
                         }, 10000)
                     })
-                    .catch((err) => addLog(`Spectate failed: ${err}`))
+                    .catch((err) => addLog(`Spectate failed: ${errorMessage(err)}`))
             }
         })
         botRef.current = bot
 
         try {
             await bot.connect(config.twitch_oauth, config.twitch_channel)
-        } catch (err: any) {
+        } catch (err) {
             if (botRef.current !== bot) return
             botRef.current = null
-            addLog(`Twitch connection failed: ${err.message || err}`)
+            addLog(`Twitch connection failed: ${errorMessage(err)}`)
             setStatus('Connection failed')
             setRunning(false)
             void updaterRef.current?.runEnded('connect-failed')
@@ -146,10 +147,10 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         }
         if (botRef.current !== bot) return
 
-        scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${err}`))
+        scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
         scanIntervalRef.current = setInterval(() => {
             if (bot.getPoll().status === 'idle' && !currentGameOptionRef.current) {
-                scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${err}`))
+                scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
             }
         }, 60000)
     }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog, updaterRef])

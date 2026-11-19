@@ -1,3 +1,5 @@
+use crate::error::CommandError;
+
 #[cfg(target_os = "macos")]
 fn league_is_frontmost() -> bool {
     use std::process::Command;
@@ -33,10 +35,11 @@ fn send_key_if_focused(
 // Sends the "X" key to the League spectator client to cycle the scoreboard
 // between item view and gold view.
 #[tauri::command]
-pub(crate) async fn toggle_scoreboard() -> Result<(), String> {
+pub(crate) async fn toggle_scoreboard() -> Result<(), CommandError> {
     tauri::async_runtime::spawn_blocking(send_scoreboard_key)
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| CommandError::Platform(e.to_string()))?
+        .map_err(CommandError::Platform)
 }
 
 #[cfg(target_os = "windows")]

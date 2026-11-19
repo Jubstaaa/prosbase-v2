@@ -1,4 +1,5 @@
 use crate::api::Http;
+use crate::error::CommandError;
 
 // Cut by characters: a byte offset can land inside a multi-byte character, and slicing
 // there panics.
@@ -13,7 +14,7 @@ pub(crate) async fn update_twitch_title(
     oauth_token: String,
     channel: String,
     title: String,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     let client = &http.0;
 
     let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
@@ -26,28 +27,35 @@ pub(crate) async fn update_twitch_title(
         .header("Client-ID", &client_id)
         .header("Authorization", format!("Bearer {}", token))
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
 
     let user_status = user_res.status();
-    let user_body = user_res.text().await.map_err(|e| e.to_string())?;
+    let user_body = user_res.text().await?;
     if !user_status.is_success() {
-        return Err(format!(
-            "Twitch user lookup failed: {} {}",
+        return Err(CommandError::from_status(
             user_status,
-            preview(&user_body)
+            format!(
+                "Twitch user lookup failed: {} {}",
+                user_status,
+                preview(&user_body)
+            ),
         ));
     }
     let user_data: serde_json::Value = serde_json::from_str(&user_body).map_err(|e| {
-        format!(
+        CommandError::Invalid(format!(
             "Failed to parse user response: {} body: {}",
             e,
             preview(&user_body)
-        )
+        ))
     })?;
     let broadcaster_id = user_data["data"][0]["id"]
         .as_str()
-        .ok_or_else(|| format!("Could not get broadcaster ID from: {}", preview(&user_body)))?
+        .ok_or_else(|| {
+            CommandError::Invalid(format!(
+                "Could not get broadcaster ID from: {}",
+                preview(&user_body)
+            ))
+        })?
         .to_string();
 
     let res = client
@@ -57,12 +65,15 @@ pub(crate) async fn update_twitch_title(
         .header("Authorization", format!("Bearer {}", token))
         .json(&serde_json::json!({ "title": title }))
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
 
-    if !res.status().is_success() {
+    let status = res.status();
+    if !status.is_success() {
         let body = res.text().await.unwrap_or_default();
-        return Err(format!("Title update failed: {}", body));
+        return Err(CommandError::from_status(
+            status,
+            format!("Title update failed: {}", preview(&body)),
+        ));
     }
 
     Ok(())
