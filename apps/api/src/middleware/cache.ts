@@ -1,5 +1,6 @@
 import type { Context, Next } from 'hono'
 import type Redis from 'ioredis'
+import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { cacheRedis } from '../redis.ts'
 
 export interface CacheStore {
@@ -126,7 +127,16 @@ async function unlinkPattern(client: Redis, pattern: string) {
     }
 }
 
-const PLAYER_CACHE_PATTERNS = ['players:*', 'leaderboard:*', 'search:*', 'meta:*', 'live:*', 'pentakills:*', 'ghosts:*', 'game-data:*']
+const PLAYER_CACHE_PATTERNS = [
+    'players:*',
+    SHARED_REDIS_KEYS.leaderboardCachePattern,
+    'search:*',
+    'meta:*',
+    'live:*',
+    'pentakills:*',
+    'ghosts:*',
+    'game-data:*',
+]
 
 // Dropping only the leaderboard's `cur` pointer makes the next request rank afresh while
 // scroll sessions pinned to an older snapshot finish undisturbed.

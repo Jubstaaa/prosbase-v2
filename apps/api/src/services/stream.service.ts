@@ -1,7 +1,8 @@
 import { redis } from '../redis.ts'
+import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import type { LiveStream, StreamFilters } from '@prosbase/types'
 
-const REDIS_KEY = 'streams:live'
+const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
 
 interface StreamPage {
     data: LiveStream[]

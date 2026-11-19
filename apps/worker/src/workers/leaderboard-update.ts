@@ -4,7 +4,7 @@ import { db, keepHigherPeak, refreshPlayerPeaks, summoners } from '@prosbase/db'
 import { inArray, sql } from 'drizzle-orm'
 import type { Redis } from 'ioredis'
 import { getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid } from '@prosbase/riot-api'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
 
 const LOOKUP_CHUNK = 1000
 const UPSERT_CHUNK = 200
@@ -166,7 +166,11 @@ export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStre
         throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
     }
 
-    for await (const keys of cacheRedis.scanStream({ match: 'leaderboard:*', count: 500 })) {
+    await dropLeaderboardResponseCache(cacheRedis)
+}
+
+export async function dropLeaderboardResponseCache(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+    for await (const keys of cacheRedis.scanStream({ match: SHARED_REDIS_KEYS.leaderboardCachePattern, count: 500 })) {
         if (keys.length > 0) await cacheRedis.unlink(...keys)
     }
 }
