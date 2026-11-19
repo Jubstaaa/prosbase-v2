@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { SITE_URL } from '@prosbase/ui'
+import { DEFAULT_SITE_URL } from '@prosbase/types'
 import { isAuthError } from '../lib/tauri.ts'
 import { toPollOptions } from '../lib/poll-options.ts'
 import type { GameMonitor } from '../lib/game-monitor.ts'
@@ -130,7 +130,7 @@ export function useGameScan({
                 }
 
                 if (allSlugs.length > 0) {
-                    const links = allSlugs.map((s) => `${SITE_URL}/player/${s}`).join(', ')
+                    const links = allSlugs.map((s) => `${DEFAULT_SITE_URL}/player/${s}`).join(', ')
                     // say() logs its own send failures, and awaiting it would hold up the
                     // poll reset that follows this call.
                     void bot.say(`Watch The Legends: ${links}`)

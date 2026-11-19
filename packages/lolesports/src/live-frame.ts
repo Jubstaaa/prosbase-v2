@@ -7,10 +7,10 @@ import type { WinSide } from './win-model.ts'
 // The feed publishes about a minute behind the broadcast and refuses windows that end in
 // its last ~20 seconds, so 90 seconds back is the newest window it reliably serves. A
 // finished game answers the same request with its final frames.
-export const LIVE_LAG_SECONDS = 90
+const LIVE_LAG_SECONDS = 90
 // The feed does not always mark a game's last frame "finished": some end on "in_game". A
 // frame that has not advanced for this long is the final one regardless of its label.
-export const FEED_SETTLED_MS = 10 * 60_000
+const FEED_SETTLED_MS = 10 * 60_000
 const TIMELINE_CONCURRENCY = 6
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support']
 

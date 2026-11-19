@@ -12,7 +12,7 @@ const defaultJobOptions = {
 // The fixed jobId keeps a restart from stacking a second run on one that is still waiting.
 // BullMQ ignores an add whose id is still stored, failed jobs included, so a failed startup
 // run must be removed or every later restart would silently skip it.
-export const STARTUP_JOB_OPTIONS = { removeOnComplete: true, removeOnFail: true } satisfies JobsOptions
+const STARTUP_JOB_OPTIONS = { removeOnComplete: true, removeOnFail: true } satisfies JobsOptions
 
 export function createQueues(connection: Redis) {
     const queue = (name: string) => new Queue(name, { connection, defaultJobOptions })

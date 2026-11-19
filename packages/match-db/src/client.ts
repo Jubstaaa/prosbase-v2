@@ -19,7 +19,7 @@ export const mongo = {
     },
 }
 
-export function getMatchDb() {
+function getMatchDb() {
     return getClient().db('prosbase')
 }
 

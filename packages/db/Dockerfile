@@ -10,7 +10,6 @@ COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
-COPY packages/ui/package.json ./packages/ui/
 # No --production: drizzle-kit, which runs the push, is a devDependency of this package.
 # The filter keeps every other workspace's dependencies and the root tooling out.
 RUN bun install --frozen-lockfile --filter @prosbase/db
