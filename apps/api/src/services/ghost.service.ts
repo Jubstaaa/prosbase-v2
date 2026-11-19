@@ -1,6 +1,7 @@
 import { db, summoners } from '@prosbase/db'
 import { eq, isNull, desc, count as countFn, and, ilike, or, sql } from 'drizzle-orm'
 import { summonerFilter } from '../lib/search-filters.ts'
+import { containsPattern } from '../lib/like-pattern.ts'
 
 export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: string; region?: string } = {}) {
     const offset = (Math.max(1, page) - 1) * limit
@@ -8,7 +9,7 @@ export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: 
     const conditions = [isNull(summoners.playerId)]
 
     if (filters.search) {
-        conditions.push(or(summonerFilter(filters.search), ilike(summoners.tagLine, `%${filters.search}%`))!)
+        conditions.push(or(summonerFilter(filters.search), ilike(summoners.tagLine, containsPattern(filters.search)))!)
     }
 
     if (filters.region) {
