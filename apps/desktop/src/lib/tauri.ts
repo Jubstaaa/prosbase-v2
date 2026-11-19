@@ -12,6 +12,22 @@ export interface LoadedConfig {
     warnings: string[]
 }
 
+// fetch_live_game: LiveGameData in src-tauri, whose fields are all optional there, with the
+// participants passed through from the API's /api/live/check.
+export interface LiveGame {
+    gameId: number | null
+    platformId: string | null
+    observers: { encryptionKey: string } | null
+    participants: Array<{ player: { rosterName: string | null; slug: string } | null }> | null
+}
+
+// fetch_active_games: passed through from the API's /api/live/active, only the fields read here.
+export interface ActiveGame {
+    platformId: string
+    region: string
+    proPlayers: Array<{ rosterName: string; slug: string; gameName: string; tagLine: string }>
+}
+
 export const EMPTY_CONFIG: AppConfig = {
     twitch_channel: '',
     twitch_oauth: '',

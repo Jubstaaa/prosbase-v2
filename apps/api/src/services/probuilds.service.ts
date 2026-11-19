@@ -152,7 +152,8 @@ export async function getPatches(): Promise<string[]> {
 }
 
 // The patch of the newest recorded game, via the game_start_time index (~60ms). Cached
-// briefly: it changes once every two weeks.
+// briefly: it changes once every two weeks. The cache only saves that query, so a Redis
+// failure on either side falls back to running it.
 export async function getLatestPatch(): Promise<string | null> {
     const cached = await redis.get('latest-patch').catch(() => null)
     if (cached) return cached
@@ -177,6 +178,7 @@ export async function patchExists(patch: string): Promise<boolean> {
     if (!PATCH_PATTERN.test(patch)) return false
 
     const cacheKey = `patch-exists:${patch}`
+    // A cache failure only costs the index scan; the cache middleware logs an outage of this Redis.
     const cached = await cacheRedis.get(cacheKey).catch(() => null)
     if (cached !== null) return cached === '1'
 

@@ -53,5 +53,7 @@ export function unlockAudio() {
 export function playSound(url: string) {
     if (!player) return
     player.src = url
-    player.play().catch(() => {})
+    player.play().catch((error: unknown) => {
+        console.warn(`[Esports] Could not play sound ${url}:`, error)
+    })
 }
