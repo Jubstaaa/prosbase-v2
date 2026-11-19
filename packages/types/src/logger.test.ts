@@ -77,3 +77,17 @@ describe('lines', () => {
         expect(createLogger('cache')).not.toBe(createLogger('rate-limit'))
     })
 })
+
+describe('secrets in errors', () => {
+    test('drops the request url Bun puts on fetch errors, including on a cause', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('api', { destination, level: 'info' })
+        const cause = Object.assign(new Error('Unable to connect'), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+        const err = Object.assign(new Error('post failed', { cause }), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+
+        log.error({ err }, 'webhook failed')
+
+        expect(JSON.stringify(lines)).not.toContain('secret-token')
+        expect(JSON.stringify(lines)).toContain('Unable to connect')
+    })
+})

@@ -34,6 +34,9 @@ export function createServiceLogger(service: string, options: ServiceLoggerOptio
             // Keeps a cause (drizzle wraps the Postgres error in one) as its own object with its
             // code and stack, instead of folding it into the outer message.
             serializers: { err: pino.stdSerializers.errWithCause },
+            // Bun's fetch errors carry the request URL in `path`; for a Discord webhook that URL is the
+            // secret. The Discord helper already strips it; this keeps any other fetch from logging one.
+            redact: { paths: ['err.path', 'err.cause.path'], remove: true },
         },
         options.destination ?? pino.destination({ dest: 1, sync: true }),
     )

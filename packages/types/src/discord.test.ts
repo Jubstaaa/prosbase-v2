@@ -49,4 +49,24 @@ describe('postDiscordWebhook', () => {
         expect((error as Error).message).toContain('404')
         expect((error as Error).message).not.toContain('secret-token')
     })
+
+    // Bun's fetch puts the full request URL in `path` on connection and DNS failures.
+    test('rethrows a network failure without the webhook url anywhere on the error', async () => {
+        const failing = async (url: string) => {
+            throw Object.assign(new Error('Unable to connect. Is the computer able to access the url?'), {
+                code: 'ConnectionRefused',
+                path: url,
+            })
+        }
+
+        const error = await postDiscordWebhook('https://discord.test/webhook/secret-token', { content: 'hi' }, failing).catch(
+            (err: unknown) => err,
+        )
+
+        expect(error).toBeInstanceOf(Error)
+        expect((error as { code?: string }).code).toBe('ConnectionRefused')
+        expect(JSON.stringify({ ...(error as object), message: (error as Error).message, stack: (error as Error).stack })).not.toContain(
+            'secret-token',
+        )
+    })
 })
