@@ -1,2 +1,5 @@
+# Each workspace runs its own tests with its own setup (apps/api preloads its mocks); `bun test`
+# from the repo root would run them all without it and reach for real datastores. Point the root
+# at a guard that explains what to run instead.
 [test]
-preload = ["./apps/api/src/test/setup.ts"]
+root = "scripts/test-guard"

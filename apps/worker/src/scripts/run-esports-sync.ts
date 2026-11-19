@@ -1,4 +1,4 @@
-import { runEsportsSync } from '../workers/esports-sync.ts'
+import { runEsportsSync } from '../leaguepedia/esports-sync.ts'
 
 async function main() {
     await runEsportsSync()

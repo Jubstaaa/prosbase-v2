@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /dashboard
-Disallow: /dashboard/
-
-Sitemap: https://prosbase.com/sitemap.xml

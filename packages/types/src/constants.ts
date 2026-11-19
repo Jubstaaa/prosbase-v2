@@ -63,15 +63,11 @@ export function tiersAtOrAbove(tier: string): string[] | null {
     return index < 0 ? null : RANK_TIERS.slice(index)
 }
 
-export const SOCIAL_PLATFORMS = ['TWITTER', 'TWITCH', 'YOUTUBE', 'INSTAGRAM', 'FACEBOOK', 'WEBSITE'] as const
-
 export const RANKED_SOLO_QUEUE_ID = 420
-export const RANKED_FLEX_QUEUE_ID = 440
-export const ARAM_QUEUE_ID = 450
 
 export type SummonerRegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 export type Region = (typeof SUMMONER_REGIONS)[number]['region']
 export type RankTier = (typeof RANKS)[number] | 'UNRANKED'
-export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number]
+export type SocialPlatform = 'TWITTER' | 'TWITCH' | 'YOUTUBE' | 'INSTAGRAM' | 'FACEBOOK' | 'WEBSITE'
 export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
 export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'

@@ -18,6 +18,7 @@ import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 import type { LeaderboardQuery } from '@prosbase/types'
+import { Spinner } from '@heroui/react'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
@@ -306,7 +307,7 @@ export function LeaderboardPage() {
 
                 {isLoading && items.length === 0 && (
                     <div className="flex justify-center py-10">
-                        <div className="w-6 h-6 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                        <Spinner color="current" className="text-brand-500" />
                     </div>
                 )}
 

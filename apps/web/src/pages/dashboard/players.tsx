@@ -3,7 +3,7 @@ import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import { DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/players.hooks.ts'
 import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players.types.ts'
@@ -101,6 +101,8 @@ export function DashboardPlayersPage() {
                 onTargetIdChange={actions.setMergeTargetId}
                 onTargetOptionChange={actions.setMergeTargetOption}
             />
+
+            <DashboardConfirmDialog {...actions.confirmDialogProps} />
         </PageContent>
     )
 }

@@ -1,0 +1,12 @@
+# Installed by the root `prepare` script. Kept fast on purpose: type-check and tests run in CI.
+pre-commit:
+    jobs:
+        - name: prettier
+          run: bunx prettier --write --ignore-unknown {staged_files}
+          stage_fixed: true
+
+# The desktop CHANGELOG is generated from commit messages, so they have to be conventional.
+commit-msg:
+    jobs:
+        - name: commitlint
+          run: bunx commitlint --edit {1}

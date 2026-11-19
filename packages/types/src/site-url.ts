@@ -1,4 +1,4 @@
-const DEFAULT_SITE_URL = 'https://prosbase.com'
+export const DEFAULT_SITE_URL = 'https://prosbase.com'
 
 // `||` not `??`: docker-compose passes SITE_URL through as an empty string when it is
 // absent from .env, and an empty string must still fall back. The trailing slash is
