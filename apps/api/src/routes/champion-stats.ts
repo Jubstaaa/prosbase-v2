@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import type { Context } from 'hono'
 import { z } from 'zod'
 import { cache } from '../middleware/cache.ts'
+import { declaredQuery } from '../middleware/validate.ts'
 import { getPopularChampions } from '../services/champion-stats.service.ts'
 
 const DEFAULT_LIMIT = 8
@@ -18,12 +19,11 @@ function popularLimit(c: Context) {
     return limitSchema.parse(c.req.query('limit'))
 }
 
-const championStatsRoute = new Hono()
-
 // 30 minute cache: the aggregate is a ~350ms scan and pick rates move slowly.
-championStatsRoute.get(
+const championStatsRoute = new Hono().get(
     '/popular',
     cache(1800, (c) => `champions:popular:${popularLimit(c)}`),
+    declaredQuery(['limit']),
     async (c) => {
         const { data, freshness } = await getPopularChampions(popularLimit(c))
         return c.json({ data, meta: { freshness } })

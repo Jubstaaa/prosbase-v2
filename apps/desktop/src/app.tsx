@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
+import { relaunch } from '@tauri-apps/plugin-process'
+import { check } from '@tauri-apps/plugin-updater'
 import { SITE_URL } from '@prosbase/ui'
 import { TwitchStreamBot } from './lib/twitch-bot.ts'
 import { Login } from './components/login.tsx'
@@ -7,6 +9,7 @@ import { Settings } from './components/settings.tsx'
 import { Dashboard } from './components/dashboard.tsx'
 
 import { EMPTY_CONFIG, isAuthError } from './lib/tauri.ts'
+import { AutoUpdater, UPDATE_CHECK_INTERVAL_MS } from './lib/updater.ts'
 
 import type { AppConfig, LoadedConfig } from './lib/tauri.ts'
 import type { PollState, PollOption, BotEvent } from './lib/twitch-bot.ts'
@@ -39,6 +42,7 @@ export function App() {
     // Scanning and the game monitor start each other, so the monitor reaches the scan
     // through a ref instead of naming a callback that is declared after it.
     const scanForGamesRef = useRef<ScanForGames | null>(null)
+    const updaterRef = useRef<AutoUpdater | null>(null)
 
     useLayoutEffect(() => {
         configRef.current = config
@@ -48,6 +52,15 @@ export function App() {
         const time = new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
         setLogs((prev) => [`[${time}] ${msg}`, ...prev].slice(0, 200))
     }, [])
+
+    useEffect(() => {
+        const updater = new AutoUpdater({ check, relaunch, log: addLog })
+        updaterRef.current = updater
+        // AutoUpdater logs its own failures, so its calls never reject.
+        void updater.checkForUpdate()
+        const interval = setInterval(() => void updater.checkForUpdate(), UPDATE_CHECK_INTERVAL_MS)
+        return () => clearInterval(interval)
+    }, [addLog])
 
     const syncOverlay = useCallback(
         (data: Record<string, any>) => {
@@ -191,6 +204,7 @@ export function App() {
         }
 
         await teardown()
+        void updaterRef.current?.runEnded('auth-expired')
     }, [addLog, teardown])
 
     const startGameMonitor = useCallback(
@@ -432,6 +446,7 @@ export function App() {
         }
 
         setRunning(true)
+        updaterRef.current?.streamStarted()
         setStatus('Connecting to Twitch...')
         addLog('Starting stream manager...')
         lastSpectatedRef.current = null
@@ -463,6 +478,7 @@ export function App() {
             addLog(`Twitch connection failed: ${err.message || err}`)
             setStatus('Connection failed')
             setRunning(false)
+            void updaterRef.current?.runEnded('connect-failed')
             return
         }
         if (botRef.current !== bot) return
@@ -479,6 +495,8 @@ export function App() {
         await teardown()
         setStatus('Stopped')
         addLog('Stream manager stopped')
+        // Last, so the restart cannot cut the teardown short.
+        void updaterRef.current?.runEnded('stopped')
     }, [addLog, teardown])
 
     useEffect(() => {

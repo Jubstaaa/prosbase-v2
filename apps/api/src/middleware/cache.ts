@@ -85,7 +85,9 @@ export function createCache(store: CacheStore) {
             return body
         }
 
-        return async (c: Context, next: Next) => {
+        // Typed as a plain Response: a hit replays the handler's own JSON, and the typed
+        // client (hono/client) would otherwise read the c.body() replay as a text response.
+        return async (c: Context, next: Next): Promise<Response | undefined> => {
             const key = keyFn(c)
 
             const cached = await readCache(key)

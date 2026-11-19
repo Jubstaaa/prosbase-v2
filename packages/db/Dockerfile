@@ -1,4 +1,4 @@
-FROM oven/bun:1.3.6
+FROM oven/bun:1.4.4 AS deps
 WORKDIR /app
 COPY package.json bun.lock ./
 COPY apps/api/package.json ./apps/api/
@@ -11,7 +11,13 @@ COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/types/package.json ./packages/types/
 COPY packages/ui/package.json ./packages/ui/
-RUN bun install --frozen-lockfile
+# No --production: drizzle-kit, which runs the push, is a devDependency of this package.
+# The filter keeps every other workspace's dependencies and the root tooling out.
+RUN bun install --frozen-lockfile --filter @prosbase/db
+
+FROM oven/bun:1.4.4
+WORKDIR /app
+COPY --from=deps /app ./
 COPY packages/db ./packages/db
 COPY packages/types ./packages/types
 WORKDIR /app/packages/db
