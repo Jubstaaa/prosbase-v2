@@ -73,8 +73,8 @@ async function getTwitchStreams(
         }
 
         return result
-    } catch (err: any) {
-        console.error(`[StreamStatus] Twitch API fetch failed:`, err.message)
+    } catch (err) {
+        console.error(`[StreamStatus] Twitch API fetch failed:`, (err as Error).message)
         return null
     }
 }

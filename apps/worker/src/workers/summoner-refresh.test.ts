@@ -6,7 +6,7 @@ import type { RiotLeagueEntry } from '@prosbase/types'
 import { processSummonerRefresh } from './summoner-refresh.ts'
 import type { SummonerRefreshDeps } from './summoner-refresh.ts'
 
-type Row = Record<string, any>
+type Row = Record<string, unknown>
 
 const dialect = new PgDialect()
 
@@ -83,8 +83,8 @@ function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failure
                 return failureStreak
             },
             expire: async () => 1,
-            unlink: async (...keys: any[]) => {
-                state.unlinked.push(...keys)
+            unlink: async (...keys: unknown[]) => {
+                state.unlinked.push(...keys.map(String))
                 return keys.length
             },
         } as SummonerRefreshDeps['dataRedis'],
