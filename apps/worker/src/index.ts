@@ -15,10 +15,13 @@ import { snapshotHeapOnSignal } from './heap-snapshot.ts'
 import { startHeartbeat } from './heartbeat.ts'
 import { shutdownOnSignal } from './shutdown.ts'
 import { superviseWorkers } from './worker-events.ts'
+import { createLogger } from './logger.ts'
+
+const log = createLogger('main')
 
 async function main() {
     parseWorkerEnv(mainWorkerEnvSchema, process.env)
-    console.log('Prosbase Worker v2.0.0 - Starting...')
+    log.info('Prosbase Worker v2.0.0 - Starting')
     snapshotHeapOnSignal('worker')
 
     await setupSchedulers()
@@ -42,11 +45,10 @@ async function main() {
         () => Promise.all([redis.quit(), dataRedis.quit(), cacheRedis.quit()]),
     ])
 
-    console.log(`Prosbase Worker v2.0.0 - ${workers.length} workers running`)
+    log.info({ workers: workers.length }, `Prosbase Worker v2.0.0 - ${workers.length} workers running`)
 }
 
 main().catch((error) => {
-    console.error('Prosbase Worker failed to start')
-    console.error(error)
+    log.fatal({ err: error }, 'Prosbase Worker failed to start')
     process.exit(1)
 })

@@ -1,6 +1,9 @@
+import { createLogger } from './logger.ts'
+
 type LoopTrigger = 'startup' | 'interval'
 
 interface GuardedLoopOptions {
+    // Also the logger module, so the loop's lines sit with the ones its task writes.
     name: string
     intervalMs: number
     // Left out, the first run starts at once.
@@ -12,19 +15,20 @@ interface GuardedLoopOptions {
 // Runs a task on a fixed interval and skips a tick while the previous run is still going.
 // These tasks are not BullMQ jobs, so nothing else keeps a slow run from piling up on itself.
 export function startGuardedLoop({ name, intervalMs, startupDelayMs, run }: GuardedLoopOptions) {
+    const log = createLogger(name)
     let inFlight: Promise<void> | null = null
 
     const execute = async () => {
         try {
             await run()
         } catch (error) {
-            console.error(`[${name}] failed`, error)
+            log.error({ err: error }, 'Run failed')
         }
     }
 
     const tick = (trigger: LoopTrigger) => {
         if (inFlight) {
-            console.log(`[${name}] Skip ${trigger}, already running`)
+            log.debug({ trigger }, `Skip ${trigger}, already running`)
             return
         }
         // Cleared in a callback, never inline: a run that throws before its first await would

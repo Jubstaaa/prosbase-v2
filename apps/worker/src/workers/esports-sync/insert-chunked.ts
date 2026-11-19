@@ -1,10 +1,11 @@
 import { chunk } from 'es-toolkit'
+import type { Logger } from '@prosbase/types/logger'
 
 const UPSERT_CHUNK = 500
 
 // One bad row must not cost the whole chunk, so a failed chunk is retried row by row.
-// Returns how many rows were saved.
-export async function insertChunked<T>(label: string, rows: T[], insert: (batch: T[]) => Promise<unknown>) {
+// Returns how many rows were saved. `what` names the rows in the log lines.
+export async function insertChunked<T>(log: Logger, what: string, rows: T[], insert: (batch: T[]) => Promise<unknown>) {
     let saved = 0
 
     for (const batch of chunk(rows, UPSERT_CHUNK)) {
@@ -12,14 +13,14 @@ export async function insertChunked<T>(label: string, rows: T[], insert: (batch:
             await insert(batch)
             saved += batch.length
         } catch (chunkError) {
-            console.error(`[${label}] Chunk of ${batch.length} failed, saving row by row:`, (chunkError as Error).message)
+            log.warn({ err: chunkError, rows: batch.length }, `${what}: chunk of ${batch.length} failed, saving row by row`)
 
             for (const row of batch) {
                 try {
                     await insert([row])
                     saved++
                 } catch (error) {
-                    console.error(`[${label}] ${JSON.stringify(row)} failed:`, (error as Error).message)
+                    log.error({ err: error, row }, `${what}: ${JSON.stringify(row)} failed`)
                 }
             }
         }

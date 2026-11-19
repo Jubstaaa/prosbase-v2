@@ -6,6 +6,9 @@ import { invalidatePlayerCaches } from '../middleware/cache.ts'
 import { playerFilter, summonerFilter } from '../lib/search-filters.ts'
 import { parseRiotId } from './search.service.ts'
 import type { SummonerCreateInput } from '../lib/admin-schemas.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('admin')
 
 interface SummonerListFilters {
     search?: string
@@ -199,7 +202,7 @@ export async function deleteSummoner(id: string): Promise<'deleted' | 'reference
         })
     } catch (error) {
         if (!isForeignKeyViolation(error)) throw error
-        console.error('[Admin] Summoner delete blocked by a foreign key:', error)
+        log.warn({ err: error, summonerId: id }, 'Summoner delete blocked by a foreign key')
         return 'referenced'
     }
 

@@ -2,6 +2,9 @@ import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { slugify } from '@prosbase/types'
 import { env } from '../env.ts'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('uploads')
 
 const {
     DO_SPACES_BUCKET: spacesBucket,
@@ -32,7 +35,7 @@ async function getSharpModule() {
         sharpModulePromise = import('sharp')
             .then((module) => module.default)
             .catch((error) => {
-                console.error('[Uploads] sharp could not be loaded, image uploads are unavailable:', error)
+                log.error({ err: error }, 'sharp could not be loaded, image uploads are unavailable')
                 return null
             })
     }

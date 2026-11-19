@@ -1,27 +1,57 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { EventEmitter } from 'node:events'
 import type { Worker } from 'bullmq'
+import { createLogger } from './logger.ts'
 import { logConnectionErrors, superviseWorkers } from './worker-events.ts'
 
 describe('error listeners', () => {
-    let errorLog: ReturnType<typeof spyOn>
+    let workerErrorLog: ReturnType<typeof spyOn>
+    let redisErrorLog: ReturnType<typeof spyOn>
 
     beforeEach(() => {
-        errorLog = spyOn(console, 'error').mockImplementation(() => {})
+        workerErrorLog = spyOn(createLogger('match-process'), 'error')
+        redisErrorLog = spyOn(createLogger('redis'), 'error')
     })
 
     afterEach(() => {
-        errorLog.mockRestore()
+        workerErrorLog.mockRestore()
+        redisErrorLog.mockRestore()
     })
 
     // An EventEmitter with no 'error' listener throws when one is emitted, which is how
     // a dropped Redis connection could otherwise surface from inside a worker.
-    test('a worker error is logged with the worker name instead of being thrown', () => {
+    test('a worker error is logged under the worker name instead of being thrown', () => {
+        const worker = Object.assign(new EventEmitter(), { name: 'match-process' })
+        superviseWorkers([worker as unknown as Worker])
+        const error = new Error('Connection is closed.')
+
+        expect(() => worker.emit('error', error)).not.toThrow()
+        expect(workerErrorLog).toHaveBeenCalledWith({ err: error }, 'Worker error')
+    })
+
+    test('a failed job is logged with its id and the error, cause included', () => {
+        const worker = Object.assign(new EventEmitter(), { name: 'match-process' })
+        superviseWorkers([worker as unknown as Worker])
+        const error = new Error('insert failed', { cause: new Error('deadlock detected') })
+
+        worker.emit('failed', { id: '42' }, error)
+
+        expect(workerErrorLog).toHaveBeenCalledWith({ err: error, jobId: '42' }, 'Job 42 failed')
+    })
+
+    test('job progress is logged at debug, below the default level', () => {
+        const debugLog = spyOn(createLogger('match-process'), 'debug')
+        const infoLog = spyOn(createLogger('match-process'), 'info')
         const worker = Object.assign(new EventEmitter(), { name: 'match-process' })
         superviseWorkers([worker as unknown as Worker])
 
-        expect(() => worker.emit('error', new Error('Connection is closed.'))).not.toThrow()
-        expect(errorLog.mock.calls[0]![0]).toBe('[match-process] worker error')
+        worker.emit('active', { id: '7' })
+        worker.emit('completed', { id: '7' })
+
+        expect(debugLog).toHaveBeenCalledTimes(2)
+        expect(infoLog).not.toHaveBeenCalled()
+        debugLog.mockRestore()
+        infoLog.mockRestore()
     })
 
     test('supervising workers registers no signal handler of its own', () => {
@@ -34,8 +64,9 @@ describe('error listeners', () => {
     test('a Redis client error is logged with the name of the connection', () => {
         const client = new EventEmitter()
         logConnectionErrors('cache', client)
+        const error = new Error('connect ECONNREFUSED 127.0.0.1:6379')
 
-        expect(() => client.emit('error', new Error('connect ECONNREFUSED 127.0.0.1:6379'))).not.toThrow()
-        expect(errorLog).toHaveBeenCalledWith('[redis:cache] connection error:', 'connect ECONNREFUSED 127.0.0.1:6379')
+        expect(() => client.emit('error', error)).not.toThrow()
+        expect(redisErrorLog).toHaveBeenCalledWith({ err: error, connection: 'cache' }, expect.stringContaining('ECONNREFUSED'))
     })
 })

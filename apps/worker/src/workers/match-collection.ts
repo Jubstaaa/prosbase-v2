@@ -5,6 +5,9 @@ import type { Database } from '@prosbase/db'
 import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('match-collection')
 
 const RIOT_PARALLEL = 10
 const INSERT_CHUNK = 500
@@ -57,7 +60,7 @@ async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionD
 export async function processMatchCollection(deps: MatchCollectionDeps) {
     const { db, getMatchIdsByPuuid } = deps
 
-    console.log('[MatchCollection] Starting collection cycle')
+    log.debug('Starting collection cycle')
 
     const activeSummoners = await db.select().from(summoners).where(isNotNull(summoners.playerId))
 
@@ -75,7 +78,8 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
         for (const [resultIndex, result] of results.entries()) {
             if (result.status !== 'fulfilled') {
                 errors++
-                console.error(`[MatchCollection] Error for ${group[resultIndex]!.gameName}:`, (result.reason as Error).message)
+                const summoner = group[resultIndex]!
+                log.warn({ err: result.reason, summonerId: summoner.id }, `Match list for ${summoner.gameName} failed`)
                 continue
             }
 
@@ -128,7 +132,10 @@ export async function processMatchCollection(deps: MatchCollectionDeps) {
 
     const queued = await queueUnfetchedMatches(deps)
 
-    console.log(`[MatchCollection] ${matchIds.length} matches seen, ${insertedIds.size} new, ${queued} unfetched queued, ${errors} errors`)
+    log.info(
+        { seen: matchIds.length, new: insertedIds.size, queued, errors },
+        `${matchIds.length} matches seen, ${insertedIds.size} new, ${queued} unfetched queued, ${errors} errors`,
+    )
 }
 
 export function createMatchCollectionWorker(connection: ConnectionOptions, deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>) {

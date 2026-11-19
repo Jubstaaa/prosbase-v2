@@ -1,7 +1,11 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { app } from '../index.ts'
+import { createLogger } from '../logger.ts'
 import { createAdminToken } from '../middleware/auth.ts'
 import { answerByTable, cacheRedis, database } from '../test/setup.ts'
+
+const log = createLogger('live')
+let errorLog: ReturnType<typeof spyOn>
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
@@ -36,11 +40,11 @@ beforeEach(() => {
     cacheRedis.entries.clear()
     database.reset()
     database.query = async () => []
-    spyOn(console, 'error').mockImplementation(() => {})
+    errorLog = spyOn(log, 'error')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
-    ;(console.error as unknown as { mockRestore(): void }).mockRestore()
+    errorLog.mockRestore()
 })
 
 describe('GET /api/live/status', () => {
@@ -88,7 +92,7 @@ describe('GET /api/live/status', () => {
 
         expect(res.status).toBe(502)
         expect(await res.json()).not.toHaveProperty('active')
-        expect(console.error).toHaveBeenCalled()
+        expect(errorLog).toHaveBeenCalled()
     })
 
     test('a database failure is an error too', async () => {

@@ -2,7 +2,7 @@ import { env } from './env.ts'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
-import { logger } from 'hono/logger'
+import { requestLog } from './middleware/request-log.ts'
 import { errorHandler } from './middleware/error.ts'
 import { leaderboard } from './routes/leaderboard.ts'
 import { playersRoute } from './routes/players.ts'
@@ -30,7 +30,7 @@ const jsonBodyLimit = bodyLimit({
     onError: (c) => c.json({ error: 'Payload too large' }, 413),
 })
 
-app.use('*', logger())
+app.use('*', requestLog())
 // Registered before cors so it unwinds AFTER cors: for public-cacheable responses,
 // force Vary down to Accept-Encoding (cors adds Vary:Origin which blocks CF edge cache).
 app.use('*', async (c, next) => {

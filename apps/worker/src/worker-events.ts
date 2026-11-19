@@ -1,35 +1,37 @@
 import type { Worker } from 'bullmq'
+import { createLogger } from './logger.ts'
 
 interface ErrorSource {
     on(event: 'error', listener: (error: Error) => void): unknown
 }
 
 export function logConnectionErrors(name: string, client: ErrorSource) {
+    const log = createLogger('redis')
     client.on('error', (error) => {
-        console.error(`[redis:${name}] connection error:`, error.message)
+        log.error({ err: error, connection: name }, `Connection ${name} error: ${error.message}`)
     })
 }
 
+// Logged under the queue's name, the module the job's own lines use too. Per-job lines are
+// debug: summoner-refresh alone runs every 10 seconds.
 export function superviseWorkers(workers: Worker[]) {
     for (const worker of workers) {
+        const log = createLogger(worker.name)
+
         worker.on('error', (err) => {
-            console.error(`[${worker.name}] worker error`, err)
+            log.error({ err }, 'Worker error')
         })
 
         worker.on('failed', (job, err) => {
-            console.error(`[${worker.name}] Job ${job?.id} failed`)
-            console.error(err?.stack || err?.message || err)
-            if (err?.cause) {
-                console.error(`[${worker.name}] Cause:`, err.cause)
-            }
+            log.error({ err, jobId: job?.id }, `Job ${job?.id} failed`)
         })
 
         worker.on('completed', (job) => {
-            console.log(`[${worker.name}] Job ${job.id} completed`)
+            log.debug({ jobId: job.id }, `Job ${job.id} completed`)
         })
 
         worker.on('active', (job) => {
-            console.log(`[${worker.name}] Job ${job.id} active`)
+            log.debug({ jobId: job.id }, `Job ${job.id} active`)
         })
     }
 }

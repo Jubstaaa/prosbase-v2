@@ -2,6 +2,9 @@ import { db, summoners, players, playerNationalities } from '@prosbase/db'
 import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('live')
 
 // The scan covers 506 accounts. At 20 per batch with a 200ms pause between them, the
 // pauses alone cost 5s and the whole request took 13s — past the point where Cloudflare
@@ -202,7 +205,10 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
 
     // One line per scan, not per account: during a Riot outage every lookup fails.
     if (failedLookups.length > 0) {
-        console.warn(`[Live] ${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed, first:`, failedLookups[0])
+        log.warn(
+            { err: failedLookups[0], failed: failedLookups.length, scanned: scannedPuuids.size },
+            `${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed`,
+        )
     }
 
     return activeGames

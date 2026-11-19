@@ -1,5 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import type { Mock } from 'bun:test'
+import { describe, expect, test } from 'bun:test'
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import type { FeedResult, GameRecord, RawEventDetailsResponse, RecordedFrame, WinSide } from '@prosbase/lolesports'
@@ -139,12 +138,6 @@ function records(byGame: Record<string, GameRecord | null>) {
 
 const series = { g1: record(true), g2: record(false), g3: record(true) }
 const won2to1 = { T1: 2, GEN: 1 }
-
-let silenced: Mock<(...args: unknown[]) => void>[] = []
-beforeEach(() => {
-    silenced = [spyOn(console, 'log'), spyOn(console, 'warn')].map((spy) => spy.mockImplementation(() => {}))
-})
-afterEach(() => silenced.forEach((spy) => spy.mockRestore()))
 
 describe('recordSeries', () => {
     test('stores every game of a series whose winners reproduce the official score', async () => {

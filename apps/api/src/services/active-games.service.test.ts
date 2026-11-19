@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { database } from '../test/setup.ts'
+import { createLogger } from '../logger.ts'
 import { getActiveProGames } from './active-games.service.ts'
+
+let warnLog: ReturnType<typeof spyOn>
 
 const SCAN_DEADLINE_MS = 8000
 
@@ -70,12 +73,12 @@ beforeEach(() => {
     spectatorRequests = []
     riotStalled = Promise.withResolvers<void>()
     database.reset()
-    spyOn(console, 'warn').mockImplementation(() => {})
+    warnLog = spyOn(createLogger('live'), 'warn')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
     jest.useRealTimers()
-    ;(console.warn as unknown as { mockRestore(): void }).mockRestore()
+    warnLog.mockRestore()
 })
 
 describe('getActiveProGames', () => {
@@ -172,7 +175,7 @@ describe('getActiveProGames', () => {
         const games = await getActiveProGames()
 
         expect(games.map((g) => g.gameId)).toEqual([3])
-        expect(console.warn).toHaveBeenCalledTimes(1)
+        expect(warnLog).toHaveBeenCalledTimes(1)
     })
 
     test('a database failure is an error, not an empty list', async () => {

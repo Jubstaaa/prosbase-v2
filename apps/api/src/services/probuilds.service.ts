@@ -6,6 +6,9 @@ import { cacheRedis, redis } from '../redis.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/types'
 import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
+import { createLogger } from '../logger.ts'
+
+const log = createLogger('probuilds')
 
 interface ProbuildDetailResult {
     timelineFailed: boolean
@@ -294,7 +297,7 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
             }
         } catch (error) {
             timelineFailed = true
-            console.error(`[Probuilds] Timeline load failed for ${matchId}:`, error)
+            log.error({ err: error, matchId }, `Timeline load failed for ${matchId}`)
         }
     }
 

@@ -124,8 +124,6 @@ describe('overlay key', () => {
     // open it to unlimited guessing.
     test('verify is refused while the rate-limit store is unreachable', async () => {
         const outage = spyOn(redis, 'evalsha').mockRejectedValue(new Error('redis down'))
-        const error = spyOn(console, 'error').mockImplementation(() => {})
-        const info = spyOn(console, 'info').mockImplementation(() => {})
         try {
             const res = await app.request('/api/overlay/verify?key=overlay-key')
 
@@ -134,8 +132,6 @@ describe('overlay key', () => {
         } finally {
             outage.mockRestore()
             await app.request('/api/overlay/verify?key=overlay-key')
-            error.mockRestore()
-            info.mockRestore()
         }
     })
 })
