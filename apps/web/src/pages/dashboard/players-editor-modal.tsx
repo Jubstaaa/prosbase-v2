@@ -199,7 +199,9 @@ export function PlayerEditorModal({
                                 data: result.data.map((summoner) => ({
                                     value: summoner.id,
                                     label: `${summoner.gameName}#${summoner.tagLine}`,
-                                    subtitle: summoner.player ? `Assigned to ${summoner.player.rosterName ?? summoner.player.slug}` : summoner.region,
+                                    subtitle: summoner.player
+                                        ? `Assigned to ${summoner.player.rosterName ?? summoner.player.slug}`
+                                        : summoner.region,
                                 })),
                                 meta: {
                                     page: result?.pagination?.page ?? page,
