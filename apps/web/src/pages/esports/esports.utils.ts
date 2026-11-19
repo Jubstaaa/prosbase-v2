@@ -54,10 +54,6 @@ export function matchRefetchInterval(match: EsportsMatch | undefined) {
     return awaitingFinal ? PENDING_MATCH_REFETCH_MS : false
 }
 
-export function gameClock(seconds: number) {
-    return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
-}
-
 // Which of several events from one refresh is worth announcing.
 export function eventWeight(event: EsportsGameEvent) {
     if (event.type === 'multikill') return [0, 0, 50, 70, 85, 100][event.multikill ?? 0] ?? 0

@@ -5,7 +5,7 @@ import { useDebounce } from 'use-debounce'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { formatDateTime, getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
@@ -54,16 +54,6 @@ export function DashboardPentakillsPage() {
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    const formatDate = useCallback((timestamp: number) => {
-        return new Date(timestamp).toLocaleDateString('en-US', {
-            year: 'numeric',
-            month: 'short',
-            day: 'numeric',
-            hour: '2-digit',
-            minute: '2-digit',
-        })
-    }, [])
 
     const getChampion = useCallback(
         (championId: number): DdragonChampion | null => {
@@ -181,9 +171,7 @@ export function DashboardPentakillsPage() {
                                                     {row.pentaKills}x
                                                 </span>
                                             </div>
-                                            <div className="w-[190px] shrink-0 text-xs text-white/50">
-                                                {formatDate(new Date(row.createdAt).getTime())}
-                                            </div>
+                                            <div className="w-[190px] shrink-0 text-xs text-white/50">{formatDateTime(row.createdAt)}</div>
                                         </div>
                                     )
                                 }}

@@ -2,10 +2,10 @@ import { useEffect, useRef } from 'react'
 import { Flame, Skull, Swords } from 'lucide-react'
 import { Icon } from '@/components/icons.tsx'
 import { getChampionIcon } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn, formatDuration } from '@/lib/utils.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
-import { eventHeadline, gameClock } from './esports.utils.ts'
+import { eventHeadline } from './esports.utils.ts'
 import type { EsportsEventIconProps, EsportsEventLogProps, EsportsEventPlayersProps } from './esports.types.ts'
 
 const SIDE_TEXT = { blue: 'text-blue-300', red: 'text-red-300' }
@@ -67,7 +67,7 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                         >
                             <span className={cn('h-6 w-1 shrink-0 rounded-full', SIDE_BAR[event.side])} />
                             <span className="w-11 shrink-0 text-xs font-bold tabular-nums text-white/50">
-                                {gameClock(event.gameSeconds)}
+                                {formatDuration(event.gameSeconds)}
                             </span>
                             <span className="flex w-5 shrink-0 justify-center">
                                 <EventIcon event={event} />
