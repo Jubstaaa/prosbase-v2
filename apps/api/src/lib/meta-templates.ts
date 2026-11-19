@@ -3,8 +3,6 @@ import type { JsonLdNode, RouteMeta } from '@prosbase/types'
 const BRAND = 'Prosbase'
 const LEGAL_ENTITY = 'TOGSEL-FZCO'
 
-const OG_TYPES = ['default', 'probuilds', 'player', 'champion', 'team', 'league', 'pros', 'streams', 'live'] as const
-
 export function ogImageUrl(siteUrl: string, type: string): string {
     return `${trimSlash(siteUrl)}/og/${type}.png`
 }
@@ -510,10 +508,6 @@ const ROLE_LABELS: Record<string, string> = {
     mid: 'Mid Lane',
     bot: 'Bot Lane',
     support: 'Support',
-}
-
-function isKnownRole(role: string): boolean {
-    return role.toLowerCase() in ROLE_LABELS
 }
 
 export function roleProsMeta(siteUrl: string, path: string, role: string): RouteMeta | null {

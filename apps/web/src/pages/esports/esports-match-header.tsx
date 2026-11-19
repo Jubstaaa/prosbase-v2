@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom'
-import { EsportsFollowButton } from '@/components/esports-follow-button.tsx'
+import { EsportsFollowButton } from '@/features/esports/esports-follow-button.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
-import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/lib/esports.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
+import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
 import type { EsportsHeaderTeamProps, EsportsMatchHeaderProps } from './esports.types.ts'

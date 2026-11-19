@@ -1,7 +1,7 @@
 import { Disclosure } from '@heroui/react'
 import { useLocation } from 'react-router-dom'
 import { cn } from '@/lib/utils.ts'
-import { Icon } from './icons.tsx'
+import { Icon } from '../icons.tsx'
 import { MenuItem } from './menu-item.tsx'
 
 interface MenuLink {
@@ -17,7 +17,7 @@ interface MenuGroup {
     children: MenuLink[]
 }
 
-export const MENUS: Array<MenuLink | MenuGroup> = [
+const MENUS: Array<MenuLink | MenuGroup> = [
     { text: 'Home', to: '/', icon: 'world' },
     { text: 'Leaderboards', to: '/leaderboards', icon: 'leaderboard' },
     { text: 'Streams', to: '/streams', icon: 'streams', badge: 'Live' },

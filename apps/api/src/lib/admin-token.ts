@@ -25,6 +25,8 @@ export async function verifyToken(secret: string, token: string, now = Date.now(
         const { exp } = JSON.parse(atob(payload))
         return typeof exp === 'number' && exp >= now
     } catch {
+        // createToken never signs a payload that fails to parse; for anything else, failing
+        // closed is the answer an auth check owes.
         return false
     }
 }

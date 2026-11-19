@@ -9,7 +9,6 @@ import {
     getPlayerRecords,
     getPlayerStatsBySlug,
 } from '../services/player.service.ts'
-import { getPagination, paginatedResponse } from '../lib/utils.ts'
 
 const PLAYER_LIST_PARAMS = ['search', 'role', 'women', 'cursor', 'limit'] as const
 const playerKey = queryKey('players')

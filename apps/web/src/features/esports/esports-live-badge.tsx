@@ -1,5 +1,5 @@
-import { useEsportsSchedule } from '@/hooks/use-esports-schedule.ts'
-import { LivePulse } from './live-pulse.tsx'
+import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
+import { LivePulse } from '@/components/live-pulse.tsx'
 
 export function EsportsLiveBadge() {
     const { data: schedule } = useEsportsSchedule()

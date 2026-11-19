@@ -533,7 +533,7 @@ export async function insertChunked<T>(label: string, rows: T[], insert: (batch:
     return saved
 }
 
-export async function runLeagueSync() {
+async function runLeagueSync() {
     console.log('[Sync:Leagues] START')
     const leagueRows = await cargoExportAll({
         tables: 'Leagues',
@@ -578,7 +578,7 @@ export async function runLeagueSync() {
     console.log(`[Sync:Leagues] ${synced} leagues synced`)
 }
 
-export async function runTeamSync() {
+async function runTeamSync() {
     console.log('[Sync:Teams] START')
     const teamRows = await cargoExportAll({
         tables: 'Teams',
@@ -665,7 +665,7 @@ export async function runTeamSync() {
     console.log(`[Sync:Teams] ${synced} teams synced`)
 }
 
-export async function runTeamLeagueSync() {
+async function runTeamLeagueSync() {
     console.log('[Sync:TeamLeagues] START')
     const leagueNameToId = await loadLeagueNameToIdMap()
     const teamIdLookup = await loadTeamIdLookup()
@@ -696,7 +696,7 @@ export async function runTeamLeagueSync() {
     console.log(`[Sync:TeamLeagues] ${linkedCount} team-league relationships synced`)
 }
 
-export async function runPlayerSync() {
+async function runPlayerSync() {
     console.log('[Sync:Players] START')
     const teamIdLookup = await loadTeamIdLookup()
 
@@ -857,7 +857,7 @@ export function selectWomenLeaguePlayerIds(womenCounts: Map<number, number>, tot
         .map(([id]) => id)
 }
 
-export async function findWomenLeaguePlayerIds() {
+async function findWomenLeaguePlayerIds() {
     const tournamentPlayers = {
         tables: 'TournamentPlayers,Tournaments,PlayerRedirects,Players',
         fields: 'Players._pageID=pageId,TournamentPlayers.Role=Role,TournamentPlayers.OverviewPage=Tournament',
@@ -886,7 +886,7 @@ export async function findWomenLeaguePlayerIds() {
 }
 
 // Only fills players nobody has decided on yet, so a dashboard override survives every sync.
-export async function flagWomenLeaguePlayers() {
+async function flagWomenLeaguePlayers() {
     const playerIds = await findWomenLeaguePlayerIds()
     if (playerIds.length === 0) return
 

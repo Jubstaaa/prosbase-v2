@@ -26,6 +26,7 @@ import type { EsportsGameEvent, EsportsLeagueTournaments, EsportsSchedule } from
 import type { GameEventCursor, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { announceLiveMatches } from './esports-discord.ts'
 import { recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
+import { startHeartbeat } from './heartbeat.ts'
 import { startGuardedLoop } from './loop.ts'
 import { redis } from './redis.ts'
 import { shutdownOnSignal } from './shutdown.ts'
@@ -133,7 +134,7 @@ async function pollSchedule() {
     await writeJson(redis, ESPORTS_KEYS.schedule, schedule, SCHEDULE_TTL_S)
     await writeJson(redis, ESPORTS_KEYS.liveGames, liveGames, LIVE_GAMES_TTL_S)
 
-    await announceLiveMatches(schedule.live)
+    await announceLiveMatches(redis, schedule.live)
     console.log(
         `[Esports:Schedule] ${schedule.live.length} live, ${schedule.upcoming.length} upcoming, ${schedule.recent.length} recent, ${liveGames.length} live games`,
     )
@@ -235,6 +236,7 @@ const loops = [
         ? [startLoop('Recorder', RECORD_INTERVAL_MS, recordFinishedGames), startLoop('WinModel', RETRAIN_CHECK_MS, retrainWinModel)]
         : []),
 ]
+startHeartbeat({ redis })
 console.log('Prosbase esports worker started')
 
 shutdownOnSignal([() => Promise.all(loops.map((loop) => loop.stop())), () => redis.quit()])

@@ -13,7 +13,7 @@ import {
     peakHistory,
     peakScore,
 } from '@prosbase/db'
-import { eq, and, count, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
+import { eq, and, sql, desc, inArray, isNotNull, type SQL, isNull, lt, or } from 'drizzle-orm'
 import { getStreamByPlayerId } from './stream.service.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../lib/rank-score.ts'
 import { encodeCursor, decodeCursor } from '../lib/utils.ts'
@@ -72,6 +72,8 @@ function getPlacementRows(region?: string | null) {
 
     const rows = loadPlacementRows(region)
     placementCache.set(key, { expiresAt: Date.now() + PLACEMENT_TTL_MS, rows })
+    // Callers get the rejection through `rows`; this only drops the failed load so the next
+    // request retries instead of sharing the failure for the whole TTL.
     rows.catch(() => placementCache.delete(key))
     return rows
 }

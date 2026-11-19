@@ -1,6 +1,6 @@
 import { useCallback } from 'react'
 import { Star } from 'lucide-react'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { cn } from '@/lib/utils.ts'
 import type { EsportsFollowButtonProps } from './esports.types.ts'
 

@@ -6,10 +6,10 @@ import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime, getPlayerImage } from '@/lib/utils.ts'
-import { useFilteredPage } from '@/hooks/use-filtered-page.ts'
+import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
-import { Pagination } from '@/components/pagination.tsx'
+import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 
 interface PentakillRow {

@@ -1,5 +1,5 @@
 import { EmptyState } from '@/components/empty-state.tsx'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useDdragonVersion } from '@/lib/ddragon.ts'
 
 import { EsportsEventLog } from './esports-event-log.tsx'

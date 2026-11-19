@@ -5,7 +5,7 @@ import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { cn, getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
-import { Icon } from './icons.tsx'
+import { Icon } from '../icons.tsx'
 import type { CommandPaletteItem, CommandPaletteProps, CommandPaletteSection } from './command-palette.types.ts'
 
 const MIN_QUERY_LENGTH = 2

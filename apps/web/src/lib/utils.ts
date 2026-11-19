@@ -110,6 +110,7 @@ export function extractYoutubeId(url: string): string | null {
         if (parsed.pathname.startsWith('/shorts/')) return parsed.pathname.split('/')[2] || null
         return parsed.searchParams.get('v')
     } catch {
+        // Video links are entered by hand in the dashboard; one that is not a URL has no video id.
         return null
     }
 }

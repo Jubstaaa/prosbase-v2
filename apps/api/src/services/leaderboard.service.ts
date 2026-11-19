@@ -4,7 +4,7 @@ import { players, playerNationalities } from '@prosbase/db'
 import { teams, teamLeagues } from '@prosbase/db'
 import { leagues } from '@prosbase/db'
 
-import { eq, and, isNotNull, inArray, desc, sql, count as countFn, type SQL, isNull } from 'drizzle-orm'
+import { eq, and, isNotNull, inArray, desc, sql, type SQL, isNull } from 'drizzle-orm'
 import { cacheRedis } from '../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../lib/search-filters.ts'
@@ -58,7 +58,8 @@ function leaderboardFilterHash(filters: LeaderboardFilters): string {
 }
 
 // Snapshots are per-request data, so they live on the evictable cache Redis, never on the
-// noeviction one BullMQ needs. An eviction or an outage degrades to ranking from the database.
+// noeviction one BullMQ needs. An eviction or an outage degrades to ranking from the database;
+// the cache middleware, which reads the same Redis on every request, logs the outage.
 function readSnapshot(key: string) {
     return cacheRedis.get(key).catch(() => null)
 }
@@ -175,6 +176,8 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
 
             version = String(Date.now())
             if (snapshots) {
+                // Same as readSnapshot: without a snapshot the next page ranks from the database
+                // again. An outage of this Redis is logged by the cache middleware.
                 await cacheRedis
                     .set(`lbsnap:${fh}:${version}`, JSON.stringify(rows), 'EX', 180)
                     .then(() => cacheRedis.set(`lbsnap:${fh}:cur`, version, 'EX', 120))

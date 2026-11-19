@@ -55,7 +55,7 @@ async function upsertRows(rows: SummonerRow[]) {
     }
 }
 
-export async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
+async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
     console.log('[Leaderboard] Starting update cycle')
 
     const failedRegions: string[] = []

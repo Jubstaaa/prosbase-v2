@@ -1,12 +1,28 @@
 import { Worker } from 'bullmq'
 import type { ConnectionOptions } from 'bullmq'
-import { db, rankArchivedRegion, splits, splitRegionWindows, summoners, summonerArchives } from '@prosbase/db'
+import {
+    db as defaultDb,
+    rankArchivedRegion as defaultRankArchivedRegion,
+    splits,
+    splitRegionWindows,
+    summoners,
+    summonerArchives,
+} from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 
 const INSERT_CHUNK = 500
 
-export async function processSeasonArchive() {
+export interface SeasonArchiveDeps {
+    db: Database
+    rankArchivedRegion: (splitId: number, region: string, executor: Pick<Database, 'execute'>) => Promise<void>
+}
+
+const defaultDeps: SeasonArchiveDeps = { db: defaultDb, rankArchivedRegion: defaultRankArchivedRegion }
+
+export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}) {
+    const { db, rankArchivedRegion } = { ...defaultDeps, ...deps }
     console.log('[SeasonArchive] Starting archive cycle')
     const currentSplit = await db.query.splits.findFirst({
         where: eq(splits.isCurrent, true),

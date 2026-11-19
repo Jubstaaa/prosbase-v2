@@ -1,5 +1,5 @@
 import { db } from '@prosbase/db'
-import { matchInfo, matchList, summoners, players, playerPentakillVideos } from '@prosbase/db'
+import { matchInfo, summoners, players, playerPentakillVideos } from '@prosbase/db'
 import { eq, gte, desc, and, inArray, isNull } from 'drizzle-orm'
 import { paginateRows } from '../lib/utils.ts'
 import { playerSlugIs } from '../lib/player-slug.ts'

@@ -1,9 +1,9 @@
 import { useCallback, useEffect } from 'react'
 import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react'
-import { useEsportsPrefs } from '@/hooks/use-esports-prefs.ts'
-import { unlockAudio } from '@/lib/esports.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
+import { unlockAudio } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
-import type { EsportsPreferencesProps } from './esports.types.ts'
+import type { EsportsPreferencesProps } from '@/features/esports/esports.types.ts'
 
 const TOGGLE_CLASS = 'flex h-9 items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition-colors'
 const ON_CLASS = 'border-brand-500/40 bg-brand-500/15 text-white'
