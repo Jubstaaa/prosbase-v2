@@ -1,0 +1,51 @@
+name: Desktop Publish
+
+# The installed apps poll desktop/latest.json. desktop-release.yml uploads each build as
+# private files; only publishing its draft release makes that version downloadable and
+# points latest.json at it, so an untested build never auto-installs.
+on:
+  release:
+    types: [published]
+
+permissions: {}
+
+concurrency:
+  group: desktop-latest-json
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    if: startsWith(github.event.release.tag_name, 'desktop-v') && !github.event.release.prerelease
+    runs-on: ubuntu-latest
+    name: Offer the update
+    timeout-minutes: 5
+
+    steps:
+      - name: Make the version public and point desktop/latest.json at it
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          BUCKET: prosbase-desktop-updates
+          SPACES_ENDPOINT: https://fra1.digitaloceanspaces.com
+          AWS_ACCESS_KEY_ID: ${{ secrets.DESKTOP_SPACES_KEY }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.DESKTOP_SPACES_SECRET }}
+          AWS_DEFAULT_REGION: fra1
+          AWS_EC2_METADATA_DISABLED: 'true'
+        run: |
+          set -euo pipefail
+          version=${TAG#desktop-v}
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] \
+            || { echo "::error::$TAG is not a desktop-v<major>.<minor>.<patch> tag"; exit 1; }
+
+          mapfile -t keys < <(aws s3api list-objects-v2 --endpoint-url "$SPACES_ENDPOINT" --bucket "$BUCKET" \
+            --prefix "desktop/$version/" --query 'Contents[].Key' --output text | tr '\t' '\n' | grep -v '^None$' || true)
+          printf '%s\n' "${keys[@]}" | grep -qx "desktop/$version/latest.json" \
+            || { echo "::error::desktop/$version/latest.json is missing; was $TAG built with updater artifacts?"; exit 1; }
+
+          # Installers first, so latest.json never names a file the apps cannot download yet.
+          for key in "${keys[@]}"; do
+            aws s3api put-object-acl --endpoint-url "$SPACES_ENDPOINT" --bucket "$BUCKET" --key "$key" --acl public-read
+          done
+          aws s3 cp "s3://$BUCKET/desktop/$version/latest.json" "s3://$BUCKET/desktop/latest.json" \
+            --endpoint-url "$SPACES_ENDPOINT" --acl public-read \
+            --metadata-directive REPLACE --content-type application/json --cache-control no-cache \
+            --only-show-errors

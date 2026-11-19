@@ -1,4 +1,5 @@
-import tmi from 'tmi.js'
+import { StaticAuthProvider } from '@twurple/auth'
+import { ChatClient } from '@twurple/chat'
 
 export interface PollOption {
     index: number
@@ -31,53 +32,109 @@ export type BotEvent =
     | { type: 'poll-ended'; poll: PollState }
     | { type: 'log'; message: string }
 
+interface Subscription {
+    unbind(): void
+}
+
+export interface ChatSender {
+    userId: string
+    userName: string
+    displayName: string
+}
+
+// The slice of @twurple/chat's ChatClient the bot relies on, so tests can drive it without a socket.
+export interface TwitchChat {
+    onConnect(handler: () => void): Subscription
+    onAuthenticationSuccess(handler: () => void): Subscription
+    onAuthenticationFailure(handler: (text: string, retryCount: number) => void): Subscription
+    onTokenFetchFailure(handler: (error: Error) => void): Subscription
+    onDisconnect(handler: (manually: boolean, reason?: Error) => void): Subscription
+    onMessage(handler: (channel: string, user: string, text: string, msg: { userInfo: ChatSender }) => void): Subscription
+    connect(): void
+    quit(): void
+    say(channel: string, text: string): Promise<void>
+}
+
+export type CreateTwitchChat = (accessToken: string, channel: string) => TwitchChat
+
+const createTwurpleChat: CreateTwitchChat = (accessToken, channel) =>
+    new ChatClient({
+        // Chat logs in with the token alone; a client ID is only needed for Helix calls, which the bot never makes.
+        authProvider: new StaticAuthProvider('', accessToken),
+        channels: [channel],
+    })
+
 export class TwitchStreamBot {
-    private client: tmi.Client | null = null
+    private client: TwitchChat | null = null
+    private channel = ''
+    private subscriptions: Subscription[] = []
+    private loggedIn = false
+    private abortConnect: ((reason: Error) => void) | null = null
     private poll: PollState = { status: 'idle', options: [], totalVotes: 0, duration: 45 }
     private votes = new Map<string, number>()
     private pollTimer: ReturnType<typeof setInterval> | null = null
     private handler: BotEventHandler
+    private createChat: CreateTwitchChat
 
-    constructor(handler: BotEventHandler) {
+    constructor(handler: BotEventHandler, createChat: CreateTwitchChat = createTwurpleChat) {
         this.handler = handler
+        this.createChat = createChat
     }
 
     async connect(oauthToken: string, channel: string) {
         await this.disconnect()
 
-        const token = oauthToken.startsWith('oauth:') ? oauthToken : `oauth:${oauthToken}`
-        const ch = channel.startsWith('#') ? channel : `#${channel}`
-
-        const client = new tmi.Client({
-            options: { debug: false },
-            identity: {
-                username: 'prosbase',
-                password: token,
-            },
-            channels: [ch],
-        })
+        const accessToken = oauthToken.replace(/^oauth:/, '')
+        const channelName = channel.replace(/^#/, '')
+        const client = this.createChat(accessToken, channelName)
         this.client = client
+        this.channel = channelName
 
-        client.on('message', (_ch, tags, message, self) => {
-            if (self) return
-            this.handleMessage(tags, message)
+        await new Promise<void>((resolve, reject) => {
+            let settled = false
+            this.abortConnect = (reason) => {
+                settled = true
+                reject(reason)
+            }
+
+            // Only the first connect can fail: once it has settled, twurple's own retries are what
+            // keep the bot alive through a Twitch hiccup mid-stream, so errors there must not stop it.
+            const fail = (reason: Error) => {
+                if (settled) {
+                    this.handler({ type: 'log', message: `Twitch reconnect attempt failed: ${reason.message}` })
+                    return
+                }
+                settled = true
+                this.abortConnect = null
+                reject(reason)
+                void this.disconnect()
+            }
+
+            this.subscriptions = [
+                client.onAuthenticationSuccess(() => {
+                    this.loggedIn = true
+                    this.handler({ type: 'connected', channel: `#${channelName}` })
+                    this.handler({ type: 'log', message: 'Connected to Twitch chat' })
+                    if (settled) return
+                    settled = true
+                    this.abortConnect = null
+                    resolve()
+                }),
+                client.onAuthenticationFailure((text) => fail(new Error(text))),
+                client.onTokenFetchFailure((error) => fail(error)),
+                client.onDisconnect((_manually, reason) => {
+                    if (this.loggedIn) {
+                        this.loggedIn = false
+                        this.handler({ type: 'disconnected', reason: reason?.message || 'unknown' })
+                        return
+                    }
+                    fail(reason ?? new Error('Unable to connect.'))
+                }),
+                client.onMessage((_channel, user, text, msg) => this.handleMessage(msg.userInfo, user, text)),
+            ]
+
+            client.connect()
         })
-
-        client.on('connected', (addr, port) => {
-            this.handler({ type: 'connected', channel: ch })
-            this.handler({ type: 'log', message: `Connected to ${addr}:${port}` })
-        })
-
-        client.on('disconnected', (reason) => {
-            this.handler({ type: 'disconnected', reason: reason || 'unknown' })
-        })
-
-        try {
-            await client.connect()
-        } catch (err) {
-            await this.disconnect()
-            throw err
-        }
     }
 
     async disconnect() {
@@ -87,33 +144,39 @@ export class TwitchStreamBot {
         this.client = null
         if (!client) return
 
-        const reportFailure = (err: unknown) => {
-            this.handler({ type: 'log', message: `Twitch disconnect failed: ${err}` })
+        for (const subscription of this.subscriptions) subscription.unbind()
+        this.subscriptions = []
+
+        const quit = () => {
+            try {
+                client.quit()
+            } catch (err) {
+                this.handler({ type: 'log', message: `Twitch disconnect failed: ${err}` })
+            }
         }
 
-        // tmi.js exposes no way to turn reconnecting off after construction, and keeps no
-        // handle to a reconnect it has already scheduled. Clearing its flag stops new
-        // attempts; the listener below closes the one that may still fire.
-        ;(client as unknown as { reconnect: boolean }).reconnect = false
-
-        if (client.readyState() !== 'CLOSED') {
-            await client.disconnect().catch(reportFailure)
-        }
-
-        client.removeAllListeners('message')
-        client.removeAllListeners('connected')
-        client.removeAllListeners('disconnected')
-        client.on('connecting', () => {
-            client.disconnect().catch(reportFailure)
+        // quit() marks the close as intentional, which stops new reconnects. A retry twurple has
+        // already scheduled (after a refused login it reconnects once its handlers return) is not
+        // cancelled by it, so a socket that still opens on this client is closed straight away.
+        const reaper = client.onConnect(() => {
+            reaper.unbind()
+            quit()
         })
+        quit()
+
+        if (this.loggedIn) {
+            this.loggedIn = false
+            this.handler({ type: 'disconnected', reason: 'Disconnected' })
+        }
+
+        const abort = this.abortConnect
+        this.abortConnect = null
+        abort?.(new Error('Disconnected before the Twitch connection was established'))
     }
 
     async say(message: string) {
         if (!this.client) return
-        const channels = this.client.getChannels()
-        if (channels.length > 0) {
-            await this.client.say(channels[0], message).catch(() => {})
-        }
+        await this.client.say(this.channel, message).catch(() => {})
     }
 
     startPoll(options: PollOption[], duration = 45) {
@@ -175,15 +238,15 @@ export class TwitchStreamBot {
         return { ...this.poll }
     }
 
-    private handleMessage(tags: tmi.ChatUserstate, message: string) {
+    private handleMessage(sender: ChatSender, user: string, message: string) {
         const trimmed = message.trim().toLowerCase()
         const voteMatch = trimmed.match(/^!vote(\d+)$/)
 
         if (!voteMatch || this.poll.status !== 'active') return
 
         const optionIndex = parseInt(voteMatch[1], 10)
-        const userId = tags['user-id'] || tags.username || ''
-        const username = tags['display-name'] || tags.username || 'Anonymous'
+        const userId = sender.userId || user
+        const username = sender.displayName || user || 'Anonymous'
 
         if (optionIndex < 1 || optionIndex > this.poll.options.length) return
         if (this.votes.has(userId)) return
