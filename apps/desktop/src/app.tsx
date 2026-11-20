@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Login } from './components/login.tsx'
 import { Settings } from './components/settings.tsx'
@@ -18,8 +18,12 @@ export function App() {
     const { logs, addLog } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
     const { config, setConfig, token, setToken, configRef, handleLogin } = useAppConfig(addLog)
-    const syncOverlay = useOverlaySync(config, token, addLog)
-    const { running, connected, poll, status, currentGame, handleStart, handleStop } = useStreamManager({
+    // The stream manager pushes the overlay, and an overlay push that is refused has to run the
+    // stream manager's logout; the ref lets the overlay sync be created first.
+    const authExpiredRef = useRef<() => Promise<void>>(async () => {})
+    const onOverlayAuthExpired = useCallback(() => authExpiredRef.current(), [])
+    const syncOverlay = useOverlaySync(config, token, addLog, onOverlayAuthExpired)
+    const { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired } = useStreamManager({
         config,
         token,
         setConfig,
@@ -29,6 +33,10 @@ export function App() {
         addLog,
         syncOverlay,
     })
+
+    useLayoutEffect(() => {
+        authExpiredRef.current = handleAuthExpired
+    }, [handleAuthExpired])
 
     const handleSaveConfig = useCallback(
         async (newConfig: AppConfig) => {
