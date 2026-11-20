@@ -40,6 +40,10 @@ export function playerFilter(term: string): SQL {
     )!
 }
 
+// Each puuid is one bind parameter of the caller's IN (...), and Postgres refuses a statement
+// past 65,535 of them. A term matching more accounts than this narrows nothing anyway.
+export const SUMMONER_SEARCH_LIMIT = 1000
+
 // Summoner ids a search refers to: their own Riot ID, or their player's slug or names.
 // Resolved up front for the match tables: an OR spanning summoners and players makes
 // the planner misjudge the row count and scan every pentakill row (10s on 12.6M rows).
@@ -54,6 +58,7 @@ export async function findSummonerPuuids(term: string): Promise<string[]> {
                 .from(summoners)
                 .where(inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerNameFilter(term)))),
         )
+        .limit(SUMMONER_SEARCH_LIMIT)
     return rows.map((row) => row.id)
 }
 
