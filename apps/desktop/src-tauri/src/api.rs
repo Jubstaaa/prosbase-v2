@@ -351,11 +351,18 @@ mod tests {
     }
 
     #[test]
-    fn a_body_that_does_not_decode_is_a_network_error() {
-        let error =
-            tauri::async_runtime::block_on(read_game_status(response(200, "<html>"))).unwrap_err();
+    fn a_body_that_does_not_decode_is_invalid() {
+        let read = |res| tauri::async_runtime::block_on(read_game_status(res));
 
-        assert!(matches!(error, CommandError::Network(_)));
+        assert!(matches!(
+            read(response(200, "<html>")).unwrap_err(),
+            CommandError::Invalid(_)
+        ));
+        assert!(matches!(
+            tauri::async_runtime::block_on(read_live_game(response(200, r#"{"gameId":"x"}"#)))
+                .unwrap_err(),
+            CommandError::Invalid(_)
+        ));
     }
 
     #[test]
