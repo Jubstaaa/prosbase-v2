@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
@@ -113,12 +113,17 @@ describe('LiveGamePage', () => {
         expect(checks()).toEqual([{ gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }])
     })
 
-    test('says so when the summoner is not in a game', async () => {
+    // Screen readers announce a change inside a live region that is already on the page; a region
+    // inserted together with its text is often read out by none.
+    test('says so when the summoner is not in a game, in a live region that was there before the answer', async () => {
         api = mockApi({ ...DDRAGON_DOWN, '/live/check': null })
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
-        expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Summoner is not currently in a ranked solo game')
+        const region = screen.getByRole('status', { name: '' })
+        expect(region.textContent).toBe('')
+        await waitFor(() => expect(region.textContent).toBe('Summoner is not currently in a ranked solo game'))
+        expect(screen.getByRole('status', { name: '' })).toBe(region)
     })
 
     test('shows the reason when the check fails', async () => {

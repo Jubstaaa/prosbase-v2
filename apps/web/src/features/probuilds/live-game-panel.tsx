@@ -11,6 +11,8 @@ import { Spinner } from '@heroui/react'
 
 type LiveGame = ApiResult<'playerLiveGame'>
 
+const MESSAGE_BOX = 'text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50'
+
 interface LiveGamePanelProps<TQueryKey extends QueryKey> {
     // /live/check and /live/player/:slug answer with the same game, or null when there is none.
     query: UseQueryOptions<LiveGame, Error, LiveGame, TQueryKey>
@@ -105,30 +107,7 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
         ]
     }, [champions, match])
 
-    if (isLoading) {
-        return (
-            <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
-                <Spinner color="current" className="text-brand-500" />
-                <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
-            </div>
-        )
-    }
-
-    if (isError || !match) {
-        return (
-            // A failed check is an error to announce; no game is a result, read out politely.
-            <div
-                role={isError ? 'alert' : 'status'}
-                className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50"
-            >
-                {isError ? error?.message || 'Could not check for a live game.' : emptyMessage}
-            </div>
-        )
-    }
-
-    const region = (regionLabel ?? match.platformId ?? '').toUpperCase()
-
-    return (
+    const scoreboard = match ? (
         <MatchScoreboard
             teams={teams}
             mode="live"
@@ -139,7 +118,7 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
                     <div className="bg-[#1a1a1a] rounded-2xl h-16 px-4 lg:px-6 flex items-center justify-between border border-white/5">
                         <div className="flex items-center gap-4 lg:gap-6">
                             <div className="bg-brand-700 px-4 lg:px-6 py-1.5 rounded-xl text-xs font-black text-white uppercase tracking-widest shadow-lg">
-                                {region}
+                                {(regionLabel ?? match.platformId ?? '').toUpperCase()}
                             </div>
                             <div className="flex flex-col text-left">
                                 <span className="text-sm font-black text-white uppercase tracking-tight">Ranked Solo/Duo</span>
@@ -156,5 +135,30 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
                 </div>
             }
         />
+    ) : null
+
+    const noGame = !isLoading && !isError && !match
+
+    return (
+        <>
+            {/* No game is a result, read out politely; the region is mounted from the first render
+                because one inserted together with its text is often not announced at all. */}
+            <div role="status" className={noGame ? MESSAGE_BOX : undefined}>
+                {noGame ? emptyMessage : null}
+            </div>
+            {isLoading ? (
+                <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
+                    <Spinner color="current" className="text-brand-500" />
+                    <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
+                </div>
+            ) : isError ? (
+                // A failed check is an error, announced at once.
+                <div role="alert" className={MESSAGE_BOX}>
+                    {error.message || 'Could not check for a live game.'}
+                </div>
+            ) : (
+                scoreboard
+            )}
+        </>
     )
 }
