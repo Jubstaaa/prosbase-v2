@@ -12,7 +12,7 @@ type ScanForGames = (cfg: AppConfig, authToken: string, bot: TwitchStreamBot) =>
 
 // The run state lives in the stream manager, because its teardown resets it and has to exist
 // before this hook can be given the auth-expiry handler that calls it.
-export interface RunRefs {
+interface RunRefs {
     botRef: RefObject<TwitchStreamBot | null>
     lastSpectatedRef: RefObject<string | null>
     currentGameOptionRef: RefObject<PollOption | null>

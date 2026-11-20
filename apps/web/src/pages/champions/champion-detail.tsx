@@ -22,7 +22,7 @@ export function ChampionDetailPage() {
           ]
         : []
 
-    if (isLoading || !champions) return <Loading />
+    if (isLoading) return <Loading />
     if (!champion) return <ErrorMessage />
 
     return (

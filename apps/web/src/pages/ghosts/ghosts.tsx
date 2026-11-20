@@ -177,9 +177,10 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
                 </div>
                 <Link
                     to={`/create-profile?ghost_name=${encodeURIComponent(item.gameName + '#' + item.tagLine)}`}
+                    aria-label={`Submit ${item.gameName}#${item.tagLine} as a pro player`}
                     className="flex w-8 h-8 bg-brand-500 hover:bg-brand-600 rounded-lg justify-center items-center z-20 flex-shrink-0 transition-colors"
                 >
-                    <Icon type="plus" className="w-3 h-3 fill-white" />
+                    <Icon type="plus" className="w-3 h-3 fill-white" aria-hidden />
                 </Link>
             </div>
         </div>

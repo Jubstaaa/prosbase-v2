@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Tooltip } from '@heroui/react'
+import { Button } from 'react-aria-components'
 import { Check } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
@@ -35,12 +36,12 @@ export function CopyButton({ value, tooltip, className, children }: CopyButtonPr
     }, [value])
 
     return (
+        // An unstyled react-aria Button is the tooltip's trigger itself: Tooltip.Trigger would wrap
+        // it in a second focusable role="button", two tab stops for one control.
         <Tooltip delay={200} isOpen={isTooltipOpen || copied} onOpenChange={setIsTooltipOpen}>
-            <Tooltip.Trigger>
-                <button type="button" aria-label={tooltip} onClick={handleCopy} className={cn('cursor-pointer', className)}>
-                    {copied ? <Check className="w-4 h-4" /> : children}
-                </button>
-            </Tooltip.Trigger>
+            <Button aria-label={tooltip} onPress={() => void handleCopy()} className={cn('cursor-pointer', className)}>
+                {copied ? <Check className="w-4 h-4" /> : children}
+            </Button>
             <Tooltip.Content>{copied ? 'Copied' : tooltip}</Tooltip.Content>
         </Tooltip>
     )

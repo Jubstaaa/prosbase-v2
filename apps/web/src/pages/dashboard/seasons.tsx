@@ -76,7 +76,8 @@ export function DashboardSeasonsPage() {
                         </Button>
                     </div>
 
-                    <DashboardError message={(setCurrentSplit.error ?? upsertWindow.error)?.message} />
+                    <DashboardError message={setCurrentSplit.error?.message} />
+                    <DashboardError message={upsertWindow.error?.message} />
                     <DashboardError message={isError ? getErrorMessage(error, 'Failed to load seasons') : null} />
                 </DashboardSection>
 
@@ -91,6 +92,7 @@ export function DashboardSeasonsPage() {
                                 <DashboardSection key={season.id} className="space-y-0 overflow-hidden p-0">
                                     <button
                                         type="button"
+                                        aria-expanded={isOpen}
                                         onClick={() => toggleSeason(season.id)}
                                         className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-white/[0.02]"
                                     >
@@ -164,43 +166,41 @@ export function DashboardSeasonsPage() {
 
                                                     return (
                                                         <div key={split.id} className={`${dashboardInsetCardClass} overflow-hidden`}>
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => toggleSplit(split.id)}
-                                                                className="flex w-full items-center justify-between gap-4 px-4 py-4 text-left transition-colors hover:bg-white/[0.02]"
-                                                            >
-                                                                <div className="min-w-0">
-                                                                    <div className="font-bold text-white">
-                                                                        {split.name ?? `Split ${split.order}`}
+                                                            <div className="flex items-center gap-3 pr-4 transition-colors hover:bg-white/[0.02]">
+                                                                <button
+                                                                    type="button"
+                                                                    aria-expanded={splitOpen}
+                                                                    onClick={() => toggleSplit(split.id)}
+                                                                    className="flex min-w-0 flex-1 items-center justify-between gap-4 py-4 pl-4 text-left"
+                                                                >
+                                                                    <div className="min-w-0">
+                                                                        <div className="font-bold text-white">
+                                                                            {split.name ?? `Split ${split.order}`}
+                                                                        </div>
+                                                                        <div className="text-xs text-white/45">
+                                                                            Order {split.order} {split.isCurrent ? '· Current Split' : ''}
+                                                                        </div>
                                                                     </div>
-                                                                    <div className="text-xs text-white/45">
-                                                                        Order {split.order} {split.isCurrent ? '· Current Split' : ''}
-                                                                    </div>
-                                                                </div>
-
-                                                                <div className="flex items-center gap-3">
-                                                                    <Button
-                                                                        size="sm"
-                                                                        className={
-                                                                            split.isCurrent
-                                                                                ? 'h-9 rounded-xl bg-brand-700 text-white'
-                                                                                : 'h-9 rounded-xl bg-pb-graymid text-white'
-                                                                        }
-                                                                        onClick={(e) => {
-                                                                            e.stopPropagation()
-                                                                            setCurrentSplit.mutate(split.id)
-                                                                        }}
-                                                                    >
-                                                                        {split.isCurrent ? 'Current' : 'Set Current'}
-                                                                    </Button>
                                                                     <ChevronDown
                                                                         className={cn(
-                                                                            'h-4 w-4 text-white/45 transition-transform',
+                                                                            'h-4 w-4 shrink-0 text-white/45 transition-transform',
                                                                             splitOpen && 'rotate-180',
                                                                         )}
                                                                     />
-                                                                </div>
-                                                            </button>
+                                                                </button>
+
+                                                                <Button
+                                                                    size="sm"
+                                                                    className={
+                                                                        split.isCurrent
+                                                                            ? 'h-9 rounded-xl bg-brand-700 text-white'
+                                                                            : 'h-9 rounded-xl bg-pb-graymid text-white'
+                                                                    }
+                                                                    onClick={() => setCurrentSplit.mutate(split.id)}
+                                                                >
+                                                                    {split.isCurrent ? 'Current' : 'Set Current'}
+                                                                </Button>
+                                                            </div>
 
                                                             {splitOpen ? (
                                                                 <div className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">

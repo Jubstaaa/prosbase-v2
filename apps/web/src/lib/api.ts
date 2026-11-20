@@ -13,7 +13,7 @@ import type {
 import { hc } from 'hono/client'
 import type { ClientResponse, InferRequestType, InferResponseType, parseResponse } from 'hono/client'
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+export const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 // Query values as the API reads them: empty values left out, arrays joined with commas.
 function compactQuery(params: object = {}) {

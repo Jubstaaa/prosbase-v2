@@ -1,11 +1,5 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
-    // Real findings in files other in-flight refactors own (worker, web, desktop). Each entry
-    // goes once its file stops exporting what nothing imports.
-    "ignoreIssues": {
-        "apps/desktop/src/hooks/use-game-scan.ts": ["types"],
-        "apps/desktop/src/lib/game-monitor.ts": ["types"]
-    },
     "workspaces": {
         ".": {
             "entry": ["scripts/*.{js,mjs}", "scripts/test-guard/*.test.ts"],

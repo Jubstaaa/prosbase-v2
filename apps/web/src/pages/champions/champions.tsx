@@ -82,7 +82,7 @@ export function ChampionsPage() {
                 />
             )}
 
-            {items.length === 0 && !isLoading && (
+            {items.length === 0 && !isLoading && !isError && (
                 <div className="py-16 text-center bg-pb-graymid rounded-2xl border border-white/5 font-bold text-white/10 text-base">
                     Champion not found
                 </div>

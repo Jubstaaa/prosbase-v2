@@ -3,7 +3,7 @@ import { errorMessage, isAuthError } from './tauri.ts'
 
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
 
-export interface WatchedGame {
+interface WatchedGame {
     region: string
     gameName: string
     tagLine: string
