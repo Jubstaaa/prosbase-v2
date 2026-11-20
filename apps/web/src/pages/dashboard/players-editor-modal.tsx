@@ -193,10 +193,7 @@ export function PlayerEditorModal({
                                         ? `Assigned to ${summoner.player.rosterName ?? summoner.player.slug}`
                                         : summoner.region,
                                 })),
-                                meta: {
-                                    page: result?.pagination?.page ?? page,
-                                    hasNextPage: (result?.pagination?.page ?? page) < (result?.pagination?.totalPages ?? page),
-                                },
+                                meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
                             }
                         }}
                     />

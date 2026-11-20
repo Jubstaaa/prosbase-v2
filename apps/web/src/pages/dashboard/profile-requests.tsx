@@ -55,8 +55,8 @@ export function DashboardProfileRequestsPage() {
 
     const rows: ProfileRequest[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load profile requests') : null
-    const total = data?.pagination.total ?? 0
-    const totalPages = data?.pagination.totalPages ?? 1
+    const total = data?.meta.total ?? 0
+    const totalPages = data?.meta.totalPages ?? 1
 
     return (
         <PageContent title="Profile Requests" subtitle="Player profiles submitted from the Create Profile form">

@@ -58,8 +58,8 @@ export function DashboardAssignPage() {
 
     const summoners: Summoner[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const total = data?.meta.total ?? 0
+    const totalPages = data?.meta.totalPages ?? 1
 
     const closeAssignModal = useCallback(() => {
         setSelectedSummoner(null)

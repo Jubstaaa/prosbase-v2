@@ -22,8 +22,8 @@ export function useManualPlayers({ page, search, source, accounts }: ManualPlaye
 
     const players: ManualPlayer[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const total = data?.meta.total ?? 0
+    const totalPages = data?.meta.totalPages ?? 1
 
     return { players, loadError, total, totalPages, isLoading }
 }

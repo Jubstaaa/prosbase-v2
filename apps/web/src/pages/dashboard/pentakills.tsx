@@ -26,8 +26,8 @@ export function DashboardPentakillsPage() {
 
     const rows: PentakillRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const total = data?.meta.total ?? 0
+    const totalPages = data?.meta.totalPages ?? 1
 
     return (
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">

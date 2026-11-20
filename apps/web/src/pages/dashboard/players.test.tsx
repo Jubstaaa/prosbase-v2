@@ -43,7 +43,7 @@ const FANDOM = {
 function playerPage(request: ApiRequest) {
     const source = request.query.get('source')
     const data = source === 'fandom' ? [FANDOM] : source === 'all' ? [MANUAL, FANDOM] : [MANUAL]
-    return { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } }
+    return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {

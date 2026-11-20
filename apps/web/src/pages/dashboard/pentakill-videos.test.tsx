@@ -40,7 +40,7 @@ const VIDEOS = [
 ]
 
 function videoPage() {
-    return { data: VIDEOS, pagination: { page: 1, limit: 20, total: VIDEOS.length, totalPages: 1 } }
+    return { data: VIDEOS, meta: { page: 1, limit: 20, total: VIDEOS.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {
@@ -83,7 +83,12 @@ describe('DashboardPentakillVideosPage', () => {
     })
 
     test('an empty list says so', async () => {
-        setup({ 'GET /admin/pentakill-videos': { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } } })
+        setup({
+            'GET /admin/pentakill-videos': {
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+            },
+        })
 
         await screen.findByText('No pentakill videos found')
     })

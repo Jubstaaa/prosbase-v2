@@ -440,7 +440,29 @@ describe('admin input validation', () => {
         const res = await asAdmin('/profile-requests?page=abc&limit=1.5&status=nonsense')
 
         expect(res.status).toBe(200)
-        expect(((await res.json()) as { pagination: unknown }).pagination).toEqual({ page: 1, limit: 1, total: 0, totalPages: 0 })
+        expect(((await res.json()) as { meta: unknown }).meta).toEqual({
+            page: 1,
+            limit: 1,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPrevPage: false,
+        })
+    })
+
+    // The dashboard's tables page the same way the public lists do, so one client type reads both.
+    test('every paged list answers with the public { data, meta } page shape', async () => {
+        database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 41, total: 41 }] : [])
+
+        for (const path of ['/summoners', '/manual-players', '/pentakills', '/pentakill-videos', '/profile-requests']) {
+            const body = (await (await asAdmin(`${path}?page=2&limit=20`)).json()) as Record<string, unknown>
+
+            expect([path, Object.keys(body).filter((key) => key !== 'patch')]).toEqual([path, ['data', 'meta']])
+            expect([path, body.meta]).toEqual([
+                path,
+                { page: 2, limit: 20, total: 41, totalPages: 3, hasNextPage: true, hasPrevPage: true },
+            ])
+        }
     })
 
     test('adding a summoner in a region that does not exist is a 400', async () => {

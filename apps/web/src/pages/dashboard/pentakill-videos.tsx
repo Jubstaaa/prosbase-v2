@@ -61,8 +61,8 @@ export function DashboardPentakillVideosPage() {
 
     const rows: PentakillVideoRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakill videos') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const total = data?.meta.total ?? 0
+    const totalPages = data?.meta.totalPages ?? 1
 
     const { save: saveMutation, remove: deleteMutation } = usePentakillVideoMutations()
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()

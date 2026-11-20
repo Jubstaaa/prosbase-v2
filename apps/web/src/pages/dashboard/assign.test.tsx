@@ -21,7 +21,7 @@ const SUMMONERS = [
 function summonerPage(request: ApiRequest) {
     const unassigned = request.query.get('unassigned') === 'true'
     const data = unassigned ? SUMMONERS.filter((summoner) => !summoner.player) : SUMMONERS
-    return { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } }
+    return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function summonerRequests(requests: ApiRequest[]) {

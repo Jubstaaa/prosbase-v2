@@ -1,13 +1,11 @@
 import type { CursorResponse, DataFreshness, PaginatedResponse } from '@prosbase/shared'
 
-// Every list the API answers has one of three shapes, and clients read each as it is:
+// Every list the API answers, the dashboard's tables included, has one of two shapes:
 //
-//   numbered pages  { data, meta: PageMeta }        public lists (?page=&limit=): paginatedResponse
-//   cursor pages    { data, meta: CursorMeta }      feeds that grow at the top (?cursor=&limit=):
-//                                                   cursorResponse, so new rows never shift a page
-//   admin pages     { data, pagination: PageInfo }  the dashboard's tables: pageInfo
+//   numbered pages  { data, meta: PageMeta }    lists paged with ?page=&limit=: paginatedResponse
+//   cursor pages    { data, meta: CursorMeta }  feeds that grow at the top (?cursor=&limit=):
+//                                               cursorResponse, so new rows never shift a page
 //
-// A numbered page and an admin page describe the same position; both come from pageInfo.
 // Short lists that are never paged (a player's pentakill videos, popular champions) answer
 // `{ data, ... }` without paging fields.
 
@@ -16,17 +14,8 @@ interface PageRequest {
     limit: number
 }
 
-export interface PageInfo extends PageRequest {
-    total: number
-    totalPages: number
-}
-
 export function pageOffset({ page, limit }: PageRequest) {
     return (page - 1) * limit
-}
-
-export function pageInfo({ page, limit }: PageRequest, total: number): PageInfo {
-    return { page, limit, total, totalPages: Math.ceil(total / limit) }
 }
 
 export function paginatedResponse<T>(
@@ -36,12 +25,15 @@ export function paginatedResponse<T>(
     limit: number,
     freshness?: DataFreshness,
 ): PaginatedResponse<T> {
-    const info = pageInfo({ page, limit }, total)
+    const totalPages = Math.ceil(total / limit)
     return {
         data,
         meta: {
-            ...info,
-            hasNextPage: page < info.totalPages,
+            page,
+            limit,
+            total,
+            totalPages,
+            hasNextPage: page < totalPages,
             hasPrevPage: page > 1,
             ...(freshness ? { freshness } : {}),
         },
