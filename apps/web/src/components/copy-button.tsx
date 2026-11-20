@@ -37,7 +37,9 @@ export function CopyButton({ value, tooltip, className, children }: CopyButtonPr
 
     return (
         // An unstyled react-aria Button is the tooltip's trigger itself: Tooltip.Trigger would wrap
-        // it in a second focusable role="button", two tab stops for one control.
+        // it in a second focusable role="button", two tab stops for one control. Not HeroUI's Button:
+        // it always applies its .button base (height, padding, radius, press scale, a fixed size on
+        // child SVGs) that this caller-styled icon would have to undo piece by piece.
         <Tooltip delay={200} isOpen={isTooltipOpen || copied} onOpenChange={setIsTooltipOpen}>
             <Button aria-label={tooltip} onPress={() => void handleCopy()} className={cn('cursor-pointer', className)}>
                 {copied ? <Check className="w-4 h-4" /> : children}
