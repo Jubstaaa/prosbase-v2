@@ -24,6 +24,28 @@ const CAUSE_PATHS = Array.from({ length: MAX_CAUSE_DEPTH + 1 }, (_, depth) =>
     ['err', ...Array<string>(depth).fill('cause'), 'path'].join('.'),
 )
 
+// What errWithCause sets itself; every other field must be the error's own.
+const SERIALIZER_FIELDS = new Set(['type', 'message', 'stack', 'name', 'code', 'cause', 'aggregateErrors'])
+
+// pino's errWithCause copies every enumerable property, inherited ones included, and has no
+// option to stop it, so a DOMException (every TimeoutError and AbortError) brought its 25
+// legacy constants (INDEX_SIZE_ERR, …) into each line. This keeps its output minus what the
+// error only inherits, through the whole cause chain.
+function withoutInherited(serialized: unknown, error: unknown, seen: Set<unknown>): unknown {
+    if (!(error instanceof Error) || typeof serialized !== 'object' || serialized === null || seen.has(error)) return serialized
+    seen.add(error)
+    const kept: Record<string, unknown> = {}
+    for (const [key, value] of Object.entries(serialized)) {
+        if (SERIALIZER_FIELDS.has(key) || Object.hasOwn(error, key)) kept[key] = value
+    }
+    if (kept.cause !== undefined) kept.cause = withoutInherited(kept.cause, error.cause, seen)
+    return kept
+}
+
+function serializeError(error: unknown) {
+    return withoutInherited(pino.stdSerializers.errWithCause(error as Error), error, new Set())
+}
+
 interface ServiceLoggerOptions {
     level?: string
     destination?: DestinationStream
@@ -40,7 +62,7 @@ export function createServiceLogger(service: string, options: ServiceLoggerOptio
             timestamp: pino.stdTimeFunctions.isoTime,
             // Keeps a cause (drizzle wraps the Postgres error in one) as its own object with its
             // code and stack, instead of folding it into the outer message.
-            serializers: { err: pino.stdSerializers.errWithCause },
+            serializers: { err: serializeError },
             // Bun's fetch errors carry the request URL in `path`; for a Discord webhook that URL is the
             // secret. The Discord helper already strips it; this keeps any other fetch from logging one.
             redact: { paths: CAUSE_PATHS, remove: true },
