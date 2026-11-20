@@ -3,7 +3,11 @@ import { Languages } from 'lucide-react'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import type { EsportsMedia } from '@prosbase/types'
-import type { EsportsMediaLinksProps } from './esports.types.ts'
+
+interface EsportsMediaLinksProps {
+    title: string
+    media: EsportsMedia[]
+}
 
 // Responses cached before languages were split out only carry the locale.
 const languageOf = (item: EsportsMedia) => item.language ?? item.locale.split('-')[0]

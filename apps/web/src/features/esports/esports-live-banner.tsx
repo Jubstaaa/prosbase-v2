@@ -3,7 +3,10 @@ import { Link } from 'react-router-dom'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import type { EsportsLiveBannerProps } from './esports.types.ts'
+
+interface EsportsLiveBannerProps {
+    teamSlug: string | null | undefined
+}
 
 export function EsportsLiveBanner({ teamSlug }: EsportsLiveBannerProps) {
     const { hideScores } = useEsportsPrefs()

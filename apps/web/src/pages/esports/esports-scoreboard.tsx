@@ -6,8 +6,13 @@ import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'
 import { EsportsObjectives } from './esports-objectives.tsx'
 import { EsportsSideTable } from './esports-side-table.tsx'
-import type { EsportsScoreboardProps } from './esports.types.ts'
 import { Skeleton } from '@heroui/react'
+import type { EsportsGame, EsportsEventTeam } from '@prosbase/types'
+
+interface EsportsScoreboardProps {
+    game: EsportsGame
+    teams: EsportsEventTeam[]
+}
 
 const WAITING_MESSAGES = {
     unstarted: 'Lineups and live stats appear once this game starts',

@@ -8,7 +8,12 @@ import {
     PENDING_MATCH_REFETCH_MS,
     MULTIKILL_LABELS,
 } from './esports.constants.ts'
-import type { EsportsDayGroup } from './esports.types.ts'
+
+interface EsportsDayGroup {
+    key: string
+    label: string
+    events: EsportsEvent[]
+}
 
 const relativeDay = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 

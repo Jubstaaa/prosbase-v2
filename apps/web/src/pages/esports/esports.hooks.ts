@@ -3,7 +3,11 @@ import { playSound } from '@/features/esports/esports.ts'
 import type { EsportsGame, EsportsGameEvent } from '@prosbase/types'
 import { ANNOUNCEMENT_MS, ESPORTS_SOUNDS_URL } from './esports.constants.ts'
 import { eventSound, eventWeight } from './esports.utils.ts'
-import type { EsportsSeenEvents } from './esports.types.ts'
+
+interface EsportsSeenEvents {
+    gameId: string
+    lastId: number
+}
 
 // The biggest event since the last refresh, announced once with the in-game spectator line,
 // so a teamfight with a baron does not stack four lines on top of each other. Events already

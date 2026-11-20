@@ -5,7 +5,29 @@ import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
 import { Icon } from '../icons.tsx'
-import type { CommandPaletteItem, CommandPaletteProps, CommandPaletteSection } from './command-palette.types.ts'
+
+interface CommandPaletteProps {
+    isOpen: boolean
+    onClose: () => void
+}
+
+type CommandPaletteGroup = 'players' | 'teams' | 'leagues' | 'champions' | 'summoners'
+
+interface CommandPaletteItem {
+    id: string
+    group: CommandPaletteGroup
+    to: string
+    label: string
+    hint: string | null
+    image: string | null
+    fallbackIcon: 'pros' | 'teams' | 'leagues' | 'champions' | 'ghosts'
+}
+
+interface CommandPaletteSection {
+    group: CommandPaletteGroup
+    title: string
+    items: CommandPaletteItem[]
+}
 
 const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     players: 'Players',

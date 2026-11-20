@@ -4,8 +4,15 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
-import type { EsportsChartMode, EsportsGoldChartProps } from './esports.types.ts'
+import type { EsportsChartMode } from './esports.types.ts'
 import { Skeleton } from '@heroui/react'
+
+interface EsportsGoldChartProps {
+    isBlueLeft: boolean
+    blueCode: string
+    redCode: string
+    gameId: string
+}
 
 // Recharts only loads once a finished game's chart is actually shown.
 const EsportsLeadChart = lazy(() => import('./esports-lead-chart.tsx').then((m) => ({ default: m.EsportsLeadChart })))

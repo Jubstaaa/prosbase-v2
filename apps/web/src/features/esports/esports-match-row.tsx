@@ -4,7 +4,13 @@ import { kickoffDay, kickoffTime } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from './esports-team-label.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import type { EsportsMatchRowProps } from './esports.types.ts'
+import type { EsportsEvent } from '@prosbase/types'
+
+interface EsportsMatchRowProps {
+    showDate?: boolean
+    showLeague?: boolean
+    event: EsportsEvent
+}
 
 export function EsportsMatchRow({ showDate = false, showLeague = true, event }: EsportsMatchRowProps) {
     const { hideScores } = useEsportsPrefs()

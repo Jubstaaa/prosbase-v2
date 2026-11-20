@@ -4,7 +4,19 @@ import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn, formatNumber, getPlayerImage } from '@/lib/utils.ts'
 
 import { percent } from './esports.utils.ts'
-import type { EsportsPlayerNameProps, EsportsSideTableProps } from './esports.types.ts'
+import type { EsportsEventTeam, EsportsSide, EsportsPlayerLine } from '@prosbase/types'
+
+interface EsportsSideTableProps {
+    hasStats: boolean
+    isLive: boolean
+    side: 'blue' | 'red'
+    team: EsportsEventTeam | undefined
+    data: EsportsSide
+}
+
+interface EsportsPlayerNameProps {
+    player: EsportsPlayerLine
+}
 
 function PlayerName({ player }: EsportsPlayerNameProps) {
     const content = (

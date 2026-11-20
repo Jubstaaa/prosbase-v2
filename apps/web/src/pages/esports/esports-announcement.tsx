@@ -1,7 +1,13 @@
 import { cn } from '@/lib/utils.ts'
 
 import { eventHeadline } from './esports.utils.ts'
-import type { EsportsAnnouncementBannerProps } from './esports.types.ts'
+import type { EsportsGameEvent } from '@prosbase/types'
+
+interface EsportsAnnouncementBannerProps {
+    blueCode: string
+    redCode: string
+    announcement: EsportsGameEvent | null
+}
 
 export function EsportsAnnouncementBanner({ blueCode, redCode, announcement }: EsportsAnnouncementBannerProps) {
     if (!announcement) return null

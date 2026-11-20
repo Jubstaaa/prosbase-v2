@@ -2,7 +2,11 @@ import { useMemo } from 'react'
 import { EsportsFollowButton } from '@/features/esports/esports-follow-button.tsx'
 import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
-import type { TeamEsportsProps } from './team-esports.types.ts'
+
+interface TeamEsportsProps {
+    teamName: string
+    teamSlug: string
+}
 
 const MATCH_LIMIT = 4
 

@@ -6,8 +6,11 @@ import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn } from '@/lib/utils.ts'
-import type { LeagueEsportsProps } from './league-esports.types.ts'
 import { Skeleton } from '@heroui/react'
+
+interface LeagueEsportsProps {
+    leagueSlug: string
+}
 
 const MATCH_LIMIT = 5
 const TOURNAMENT_LIMIT = 4

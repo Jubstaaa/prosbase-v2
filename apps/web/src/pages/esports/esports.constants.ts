@@ -1,4 +1,9 @@
-import type { EsportsTabOption } from './esports.types.ts'
+import type { EsportsTab } from './esports.types.ts'
+
+interface EsportsTabOption {
+    id: EsportsTab
+    label: string
+}
 
 export const LIVE_MATCH_REFETCH_MS = 10_000
 export const PENDING_MATCH_REFETCH_MS = 60_000

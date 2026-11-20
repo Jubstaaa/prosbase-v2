@@ -1,7 +1,11 @@
 import { cn } from '@/lib/utils.ts'
 
 import { DRAGON_ALIASES, DRAGON_LABELS } from './esports.constants.ts'
-import type { EsportsDragonIconProps } from './esports.types.ts'
+
+interface EsportsDragonIconProps {
+    dragon: string
+    className: string
+}
 
 // The in-game minimap glyphs, one per dragon type.
 export function DragonIcon({ dragon, className }: EsportsDragonIconProps) {

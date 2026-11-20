@@ -5,7 +5,17 @@ import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
-import type { EsportsHeaderTeamProps, EsportsMatchHeaderProps } from './esports.types.ts'
+import type { EsportsEventTeam, EsportsMatch } from '@prosbase/types'
+
+interface EsportsHeaderTeamProps {
+    isLoser: boolean
+    align: 'left' | 'right'
+    team: EsportsEventTeam | undefined
+}
+
+interface EsportsMatchHeaderProps {
+    match: EsportsMatch
+}
 
 function HeaderTeam({ isLoser, align, team }: EsportsHeaderTeamProps) {
     if (!team) return <div />

@@ -1,7 +1,13 @@
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { cn } from '@/lib/utils.ts'
 
-import type { EsportsGameTabsProps } from './esports.types.ts'
+import type { EsportsGame } from '@prosbase/types'
+
+interface EsportsGameTabsProps {
+    selectedId: string | null
+    games: EsportsGame[]
+    onSelect: (gameId: string) => void
+}
 
 export function EsportsGameTabs({ selectedId, games, onSelect }: EsportsGameTabsProps) {
     if (games.length < 2) return null
