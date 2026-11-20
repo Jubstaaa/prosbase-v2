@@ -8,7 +8,7 @@
         "build": "bun run generate:seo && vite build",
         "preview": "vite preview",
         "type-check": "tsc --noEmit",
-        "test": "bun test --preload ./src/test/dom.ts ./src && bun test serve",
+        "test": "bun test --preload ./src/test/dom.ts ./src && bun test ./server",
         "lint": "eslint ."
     },
     "dependencies": {

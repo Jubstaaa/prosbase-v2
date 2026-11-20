@@ -19,7 +19,7 @@ COPY apps/worker/package.json ./apps/worker/
 RUN bun install --frozen-lockfile
 COPY . .
 RUN cd apps/web && bun run build
-RUN cd apps/web && bun build serve.ts --target bun --outfile server.js
+RUN cd apps/web && bun build server/index.ts --target bun --outfile server.js
 
 FROM oven/bun:1.4.4-slim
 WORKDIR /app

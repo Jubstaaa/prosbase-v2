@@ -6,5 +6,5 @@
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src", "serve*.ts", "scripts"]
+    "include": ["src", "server", "scripts"]
 }

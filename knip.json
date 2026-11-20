@@ -18,7 +18,7 @@
             "ignoreDependencies": ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"]
         },
         "apps/web": {
-            "entry": ["serve.ts", "scripts/*.ts"]
+            "entry": ["server/index.ts", "scripts/*.ts"]
         },
         "apps/worker": {
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]

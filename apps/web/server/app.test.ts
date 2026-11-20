@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import type { RouteMeta } from '@prosbase/types'
 
-import { createApp } from './serve.app.ts'
+import { createApp } from './app.ts'
 
 const HTML = '<html><head><title>Old</title></head><body><div id="root"></div></body></html>'
 

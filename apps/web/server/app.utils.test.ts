@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import type { RouteMeta } from '@prosbase/types'
 
-import { canonicalPath, escapeHtml, injectHead, injectShell, metaResponse } from './serve.utils.ts'
+import { canonicalPath, escapeHtml, injectHead, injectShell, metaResponse } from './app.utils.ts'
 
 const HTML = '<html><head><title>Old</title></head><body><div id="root"></div></body></html>'
 
