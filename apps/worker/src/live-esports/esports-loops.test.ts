@@ -7,8 +7,11 @@ const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
 
 // Lets the runs a timer started, and the guard clearing after them, settle.
+// Awaiting a real macrotask (setImmediate) under Bun's fake timers stops later timer callbacks
+// from draining microtasks, so this flushes a generous number of ticks instead: far more hops
+// than any chain here takes.
 async function settle() {
-    for (let i = 0; i < 10; i++) await Promise.resolve()
+    for (let i = 0; i < 100; i++) await Promise.resolve()
 }
 
 async function advance(ms: number) {

@@ -5,8 +5,11 @@ const okRedis = { ping: () => Promise.resolve('PONG') }
 
 // A timed-out ping reaches the caller through several promise hops (the race, beat's catch,
 // the caller's then), so one tick is not enough to show it has not happened yet.
+// Awaiting a real macrotask (setImmediate) under Bun's fake timers stops later timer callbacks
+// from draining microtasks, so this flushes a generous number of ticks instead: far more hops
+// than any chain here takes.
 async function settle() {
-    for (let i = 0; i < 10; i++) await Promise.resolve()
+    for (let i = 0; i < 100; i++) await Promise.resolve()
 }
 
 describe('beat', () => {
