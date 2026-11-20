@@ -40,14 +40,15 @@ jobs:
           if [ -n "$head" ]; then
             main_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
             head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
-            # Every run of the PR's `check` job on that head must have passed, and there must be one.
-            runs=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check" --jq '.check_runs | length')
-            failed=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check" \
-              --jq '[.check_runs[] | select(.conclusion != "success")] | length')
-            if [ "$main_tree" = "$head_tree" ] && [ "$runs" -gt 0 ] && [ "$failed" -eq 0 ]; then
+            # The newest finished run of the PR's `check` job on that head decides: a rerun after a
+            # failure counts, and a run cancelled by a close/reopen or a superseded push does not.
+            latest=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check&filter=all" \
+              --jq '[.check_runs[] | select(.conclusion != null and .conclusion != "cancelled")]
+                    | sort_by(.completed_at) | last | .conclusion // "none"')
+            if [ "$main_tree" = "$head_tree" ] && [ "$latest" = "success" ]; then
               verified=true
             fi
-            echo "PR head $head: main tree $main_tree, PR tree $head_tree, check runs $runs, not passed $failed"
+            echo "PR head $head: main tree $main_tree, PR tree $head_tree, latest check: $latest"
           else
             echo "No merged PR for $SHA"
           fi
