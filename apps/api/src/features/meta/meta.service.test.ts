@@ -34,7 +34,7 @@ const loaders: MetaLoaders = {
         ),
     team: (slug) => Promise.resolve(slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
     league: (slug) => Promise.resolve(slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
-    champion: (slug) => Promise.resolve(slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
+    champion: (slug) => Promise.resolve(slug.toLowerCase() === 'ahri' ? { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
     esportsMatch: (matchId) =>
         Promise.resolve(
             matchId === '113475871523985211'
@@ -129,6 +129,13 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/champions/Ahri', loaders)
         expect(meta.title).toContain('Ahri Pro Builds')
         expect(meta.h1).toContain('Ahri Pro Builds')
+        expect(meta.canonical).toBe(`${SITE}/champions/Ahri`)
+    })
+
+    test('champion in another casing -> 301 to the Data Dragon id', async () => {
+        const meta = await resolveMeta(SITE, '/champions/ahri', loaders)
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/champions/Ahri')
     })
 
     test('extra segment on team route -> 404', async () => {

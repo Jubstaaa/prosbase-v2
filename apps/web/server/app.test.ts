@@ -188,6 +188,15 @@ describe('pages', () => {
         expect(res.status).toBe(301)
         expect(res.headers.get('Location')).toBe('/pros')
     })
+
+    test('a redirect from the route meta is a 301 that keeps the query', async () => {
+        const { app } = appWith(() => Promise.resolve(Response.json({ ...META, status: 301, redirect: '/champions/Ahri' })))
+
+        const res = await app.request('http://prosbase.com/champions/ahri?patch=15.1')
+
+        expect(res.status).toBe(301)
+        expect(res.headers.get('Location')).toBe('/champions/Ahri?patch=15.1')
+    })
 })
 
 describe('meta cache', () => {
