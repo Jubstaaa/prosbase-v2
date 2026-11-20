@@ -3,7 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import type { SetStateAction } from 'react'
 
-import type { ActiveGame, AppConfig, LiveGame } from '../lib/tauri.ts'
+import type { ActiveGame, AppConfig, CommandError, LiveGame } from '../lib/tauri.ts'
 import type { AutoUpdater } from '../lib/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
@@ -125,6 +125,15 @@ function liveGame(id: number, names: string[]): LiveGame {
         observers: { encryptionKey: 'key' },
         participants: names.map((name) => ({ player: { rosterName: name, slug: name.toLowerCase() } })),
     }
+}
+
+// The shapes CommandError in src-tauri/src/error.rs serialises to.
+function httpError(message: string): CommandError {
+    return { kind: 'http', message }
+}
+
+function unauthorizedError(message: string): CommandError {
+    return { kind: 'unauthorized', message }
 }
 
 function deferred<T>() {
@@ -276,7 +285,7 @@ describe('useStreamManager start', () => {
 
     test('a failed scan is logged and the run keeps going', async () => {
         commands.fetch_active_games = () => {
-            throw 'API error: 502'
+            throw httpError('API error: 502')
         }
         const { hook, logs } = await started()
 
@@ -323,6 +332,25 @@ describe('useStreamManager spectating', () => {
         expect(logs).toContain('Game not found or ended')
         expect(hook.result.current.status).toBe('Game not found')
         expect(callsOf('launch_spectator')).toHaveLength(0)
+    })
+
+    test('a failed live-game fetch is reported as a failure, not a missing game, and retried on the next scan', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        commands.fetch_live_game = () => {
+            throw httpError('Live game check failed: 500 Internal Server Error')
+        }
+        const { hook, logs } = await started()
+
+        expect(logs).toContain('Spectate failed: Live game check failed: 500 Internal Server Error')
+        expect(logs).not.toContain('Game not found or ended')
+        expect(hook.result.current.status).toBe('Spectate failed')
+        expect(callsOf('kill_league')).toHaveLength(0)
+        expect(callsOf('launch_spectator')).toHaveLength(0)
+
+        commands.fetch_live_game = () => liveGame(42, ['Caps'])
+        await advance(60000)
+        expect(callsOf('fetch_live_game')).toHaveLength(2)
+        expect(hook.result.current.status).toBe('Spectating')
     })
 
     test('a failed launch is reported and the game can be tried again on the next scan', async () => {
@@ -395,7 +423,7 @@ describe('useStreamManager spectating', () => {
         const { logs, hook } = await started()
 
         commands.check_game_status = () => {
-            throw 'Game status check failed: 502 Bad Gateway'
+            throw httpError('Game status check failed: 502 Bad Gateway')
         }
         await advance(30000)
         await advance(30000)
@@ -412,7 +440,7 @@ describe('useStreamManager spectating', () => {
         commands.check_game_status = () => ({ active: true, gameLength: 900 })
         await advance(30000)
         commands.check_game_status = () => {
-            throw 'Game status check failed: 502 Bad Gateway'
+            throw httpError('Game status check failed: 502 Bad Gateway')
         }
         await advance(30000)
         expect(logs.filter((l) => l.startsWith('Game status check failed, still spectating'))).toHaveLength(2)
@@ -561,7 +589,7 @@ describe('useStreamManager stop', () => {
         await advance(30000)
         await stop()
         await act(async () => {
-            unauthorized.reject('Game status check failed: 401 Unauthorized')
+            unauthorized.reject(unauthorizedError('Game status check failed: 401 Unauthorized'))
             await flush()
         })
 
@@ -613,7 +641,7 @@ describe('useStreamManager expired session', () => {
         const edited = { ...CONFIG, twitch_channel: '#renamed' }
         configRef.current = edited
         commands.check_game_status = () => {
-            throw 'Game status check failed: 401 Unauthorized'
+            throw unauthorizedError('Game status check failed: 401 Unauthorized')
         }
         await advance(30000)
 
@@ -636,7 +664,7 @@ describe('useStreamManager expired session', () => {
 
     test('a 401 from the scan logs out once', async () => {
         commands.fetch_active_games = () => {
-            throw 'API error: 401'
+            throw unauthorizedError('API error: 401')
         }
         const { hook, logs, updaterEvents } = await started()
 
@@ -651,7 +679,7 @@ describe('useStreamManager expired session', () => {
 
     test('a failed save of the cleared config is logged', async () => {
         commands.fetch_active_games = () => {
-            throw 'API error: 401'
+            throw unauthorizedError('API error: 401')
         }
         commands.save_config = () => {
             throw 'disk full'
@@ -684,7 +712,7 @@ describe('useStreamManager latest callbacks', () => {
         expect(hook.result.current.status).toBe('No active pro games found')
 
         commands.fetch_active_games = () => {
-            throw 'API error: 502'
+            throw httpError('API error: 502')
         }
         await advance(60000)
         expect(logs.filter((l) => l === 'Scan failed: API error: 502')).toHaveLength(1)

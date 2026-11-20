@@ -47,7 +47,12 @@ impl CommandError {
 
 impl From<reqwest::Error> for CommandError {
     fn from(error: reqwest::Error) -> Self {
-        Self::Network(error.to_string())
+        // A body that arrived but does not decode is a bad response, not a missing one.
+        if error.is_decode() {
+            Self::Invalid(error.to_string())
+        } else {
+            Self::Network(error.to_string())
+        }
     }
 }
 

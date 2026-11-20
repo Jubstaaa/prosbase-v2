@@ -171,5 +171,5 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         }
     }, [stopTimers])
 
-    return { running, connected, poll, status, currentGame, handleStart, handleStop }
+    return { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired }
 }

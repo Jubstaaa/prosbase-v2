@@ -98,7 +98,7 @@ describe('GameMonitor', () => {
     test('a failing check keeps the watch going and is logged once per streak', async () => {
         const { monitor, watch, logs, countOf, setStatus } = setup()
         monitor.start(watch)
-        setStatus(() => Promise.reject('502 Bad Gateway'))
+        setStatus(() => Promise.reject({ kind: 'http', message: '502 Bad Gateway' }))
 
         await advance(GAME_STATUS_INTERVAL_MS)
         await advance(GAME_STATUS_INTERVAL_MS)
@@ -114,7 +114,7 @@ describe('GameMonitor', () => {
     test('a 401 hands over to the auth-expiry handler', async () => {
         const { monitor, watch, logs, setStatus } = setup()
         monitor.start(watch)
-        setStatus(() => Promise.reject('Game status check failed: 401 Unauthorized'))
+        setStatus(() => Promise.reject({ kind: 'unauthorized', message: 'Game status check failed: 401 Unauthorized' }))
 
         await advance(GAME_STATUS_INTERVAL_MS)
 
