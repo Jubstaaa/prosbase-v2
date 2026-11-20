@@ -148,7 +148,7 @@ export function ProbuildsFeed({
                         onChange={(value) => handleFilterChange('championId', value)}
                         startIcon={<Icon type="champions" className="w-[18px] h-[18px]" />}
                         className="w-full lg:flex-[1_1_32%]"
-                        loadOptions={async ({ search }) => {
+                        loadOptions={({ search }) => {
                             const q = search.trim().toLowerCase()
                             return champions
                                 .filter((champion) => !q || champion.name.toLowerCase().includes(q))
@@ -185,7 +185,7 @@ export function ProbuildsFeed({
                     onChange={(value) => handleFilterChange('patch', value)}
                     startIcon={<Icon type="patch" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
-                    loadOptions={async ({ search }) => {
+                    loadOptions={({ search }) => {
                         const q = search.trim().toLowerCase()
                         return (patches ?? [])
                             .filter((patch) => !q || patch.toLowerCase().includes(q))
@@ -200,7 +200,7 @@ export function ProbuildsFeed({
                     onChange={(value) => handleFilterChange('rank', value)}
                     startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
-                    loadOptions={async ({ search }) => {
+                    loadOptions={({ search }) => {
                         const q = search.trim().toLowerCase()
                         return RANKS.filter((rank) => !q || rank.label.toLowerCase().includes(q))
                     }}

@@ -8,7 +8,7 @@ function watchAdminSession(client: ReturnType<typeof createQueryClient>) {
     let checks = 0
     const observer = new QueryObserver(client, {
         queryKey: ADMIN_SESSION_QUERY_KEY,
-        queryFn: async () => ({ authenticated: ++checks === 1 }),
+        queryFn: () => Promise.resolve({ authenticated: ++checks === 1 }),
         retry: false,
     })
     const unsubscribe = observer.subscribe(() => {})
@@ -29,9 +29,7 @@ describe('createQueryClient', () => {
         await client
             .fetchQuery({
                 queryKey: ['dashboard-manual-players'],
-                queryFn: async () => {
-                    throw new ApiError('Unauthorized', 401)
-                },
+                queryFn: () => Promise.reject(new ApiError('Unauthorized', 401)),
                 retry: false,
             })
             .catch(() => {})
@@ -50,9 +48,7 @@ describe('createQueryClient', () => {
         await client
             .getMutationCache()
             .build(client, {
-                mutationFn: async () => {
-                    throw new ApiError('Unauthorized', 401)
-                },
+                mutationFn: () => Promise.reject(new ApiError('Unauthorized', 401)),
             })
             .execute(undefined)
             .catch(() => {})
@@ -70,9 +66,7 @@ describe('createQueryClient', () => {
         await client
             .fetchQuery({
                 queryKey: ['dashboard-manual-players'],
-                queryFn: async () => {
-                    throw new ApiError('Database unavailable', 500)
-                },
+                queryFn: () => Promise.reject(new ApiError('Database unavailable', 500)),
                 retry: false,
             })
             .catch(() => {})

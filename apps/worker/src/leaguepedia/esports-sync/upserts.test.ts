@@ -14,15 +14,16 @@ type Row = Record<string, unknown>
 // carries a matching row, the way a unique or foreign key violation would.
 function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
     const statements: { table: unknown; rows: Row[] }[] = []
-    const run = (table: unknown, rows: Row[]) => async () => {
-        if (rows.some((row) => rejects(table, row))) throw new Error('violates unique constraint')
+    const run = (table: unknown, rows: Row[]) => () => {
+        if (rows.some((row) => rejects(table, row))) return Promise.reject(new Error('violates unique constraint'))
         statements.push({ table, rows })
+        return Promise.resolve()
     }
     const db = {
         insert: (table: unknown) => ({
             values: (rows: Row[]) => ({ onConflictDoUpdate: run(table, rows), onConflictDoNothing: run(table, rows) }),
         }),
-        select: () => ({ from: async () => [] }),
+        select: () => ({ from: () => Promise.resolve([]) }),
     }
     const rowsOf = (table: unknown) => statements.filter((statement) => statement.table === table).flatMap((statement) => statement.rows)
     const statementsFor = (table: unknown) => statements.filter((statement) => statement.table === table).length
@@ -30,8 +31,8 @@ function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
 }
 
 function syncDeps(db: Database, rowsByTable: Record<string, Row[]>): Partial<EsportsSyncDeps> {
-    const cargoExportAll = async <T>(query: CargoQuery, row: z.ZodType<T>) => z.array(row).parse(rowsByTable[query.tables] ?? [])
-    return { db, cargoExportAll, wikiFetch: async () => Response.json({}) }
+    const cargoExportAll = <T>(query: CargoQuery, row: z.ZodType<T>) => Promise.resolve(z.array(row).parse(rowsByTable[query.tables] ?? []))
+    return { db, cargoExportAll, wikiFetch: () => Promise.resolve(Response.json({})) }
 }
 
 describe('runLeagueSync', () => {
@@ -105,11 +106,11 @@ describe('runTeamSync', () => {
             [2, 'gen-g', true],
         ])
         expect(statementsFor(teamSocialLinks)).toBe(1)
-        expect(rowsOf(teamSocialLinks).map((row) => `${row.teamId}:${row.platform}`)).toEqual([
-            '1:TWITTER',
-            '1:LEAGUEPEDIA',
-            '2:TWITTER',
-            '2:LEAGUEPEDIA',
+        expect(rowsOf(teamSocialLinks).map((row) => [row.teamId, row.platform])).toEqual([
+            [1, 'TWITTER'],
+            [1, 'LEAGUEPEDIA'],
+            [2, 'TWITTER'],
+            [2, 'LEAGUEPEDIA'],
         ])
     })
 
@@ -135,6 +136,6 @@ describe('runPlayerSync', () => {
         expect(rowsOf(players).map((row) => [row.id, row.role, row.source])).toEqual([[10, 'MID', 'fandom']])
         expect(statementsFor(playerNationalities)).toBe(1)
         expect(rowsOf(playerNationalities)).toEqual([{ playerId: 10, countryCode: 'KR' }])
-        expect(rowsOf(playerSocialLinks).map((row) => `${row.playerId}:${row.platform}`)).toEqual(['10:LEAGUEPEDIA'])
+        expect(rowsOf(playerSocialLinks).map((row) => [row.playerId, row.platform])).toEqual([[10, 'LEAGUEPEDIA']])
     })
 })

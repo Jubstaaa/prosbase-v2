@@ -11,14 +11,12 @@ beforeEach(() => {
     database.reset()
     clearChampionCache()
     asked = []
-    database.query = async (query) => {
+    database.query = (query) => {
         asked.push(query)
-        return []
+        return Promise.resolve([])
     }
     // Champions come from Data Dragon; failing it leaves the database results.
-    globalThis.fetch = (async () => {
-        throw new Error('offline')
-    }) as unknown as typeof fetch
+    globalThis.fetch = (() => Promise.reject(new Error('offline'))) as unknown as typeof fetch
 })
 afterEach(() => {
     globalThis.fetch = realFetch

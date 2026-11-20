@@ -161,7 +161,7 @@ describe('getPlayerOverviewBySlug', () => {
 
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview!.summary).toMatchObject({
+        expect(overview.summary).toMatchObject({
             selectedAccountId: 'main',
             currentRank: { rank: 'CHALLENGER I', leaguePoints: 1000 },
             totalWins: 33,
@@ -170,7 +170,7 @@ describe('getPlayerOverviewBySlug', () => {
             winRate: 66,
             lastUpdated: new Date('2026-01-05'),
         })
-        expect(overview!.accounts.map((a) => [a.id, a.role, a.countryCode])).toEqual([
+        expect(overview.accounts.map((a) => [a.id, a.role, a.countryCode])).toEqual([
             ['main', 'mid', 'KR'],
             ['smurf', 'mid', 'KR'],
         ])
@@ -181,8 +181,8 @@ describe('getPlayerOverviewBySlug', () => {
 
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview!.placementsByAccount.main!.global).toEqual({ label: 'GB', overall: 2, role: 1, country: 1, roleCountry: 1 })
-        expect(overview!.placementsByAccount.main!.region).toMatchObject({ label: 'KR', overall: 2 })
+        expect(overview.placementsByAccount.main!.global).toEqual({ label: 'GB', overall: 2, role: 1, country: 1, roleCountry: 1 })
+        expect(overview.placementsByAccount.main!.region).toMatchObject({ label: 'KR', overall: 2 })
     })
 
     // The best row overall is the all-time peak; the season peak is the best row from the
@@ -192,9 +192,9 @@ describe('getPlayerOverviewBySlug', () => {
 
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview!.summary.allTimePeak).toMatchObject({ rank: 'CHALLENGER I', split: 'Season 1 Split 3' })
-        expect(overview!.summary.seasonPeak).toMatchObject({ rank: 'GRANDMASTER I', split: null })
-        expect(overview!.peakSummaryByAccount.smurf).toMatchObject({
+        expect(overview.summary.allTimePeak).toMatchObject({ rank: 'CHALLENGER I', split: 'Season 1 Split 3' })
+        expect(overview.summary.seasonPeak).toMatchObject({ rank: 'GRANDMASTER I', split: null })
+        expect(overview.peakSummaryByAccount.smurf).toMatchObject({
             seasonPeak: { rank: 'MASTER I', split: 'Season 2 Split 5' },
             allTimePeak: { rank: 'MASTER I' },
         })
@@ -205,8 +205,8 @@ describe('getPlayerOverviewBySlug', () => {
 
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview!.accounts).toEqual([])
-        expect(overview!.summary).toMatchObject({
+        expect(overview.accounts).toEqual([])
+        expect(overview.summary).toMatchObject({
             selectedAccountId: null,
             currentRank: { rank: null, leaguePoints: 0 },
             totalGames: 0,
@@ -256,7 +256,7 @@ describe('getPlayerOverviewBySlug', () => {
         failing = false
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview!.placementsByAccount.main!.global.overall).toBe(1)
+        expect(overview.placementsByAccount.main!.global.overall).toBe(1)
         expect(asked.filter((query) => query.path.includes('selectDistinctOn')).length).toBe(4)
     })
 })
@@ -310,7 +310,7 @@ describe('getPlayerStatsBySlug', () => {
             ],
         })
 
-        const stats = (await getPlayerStatsBySlug('faker'))!
+        const stats = await getPlayerStatsBySlug('faker')
 
         expect(stats.career!.overall).toMatchObject({ games: 3, wins: 1, losses: 2, kills: 4, kda: 20 / 6 })
         expect(stats.career!.champions.map((c) => [c.champion, c.games])).toEqual([
@@ -329,7 +329,7 @@ describe('getPlayerStatsBySlug', () => {
     test('a deathless record has a KDA of kills plus assists, not infinity', async () => {
         answerByTable({ players: () => ({ id: 1 }), scoreboard_players: () => [game({ kills: 3, assists: 4 })] })
 
-        expect((await getPlayerStatsBySlug('faker'))!.career!.overall.kda).toBe(7)
+        expect((await getPlayerStatsBySlug('faker')).career!.overall.kda).toBe(7)
     })
 })
 
@@ -421,6 +421,7 @@ describe('getPlayers', () => {
 
         await getPlayers({ search })
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `%${search}%`]))
     })
 
@@ -429,6 +430,7 @@ describe('getPlayers', () => {
 
         await getPlayers({ search: 'Hide on bush#KR1' })
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', '%Hide on bush%', '%KR1%']))
     })
 })
@@ -467,7 +469,7 @@ describe('getPlayerRecords', () => {
             ],
         })
 
-        const records = (await getPlayerRecords('faker'))!
+        const records = await getPlayerRecords('faker')
 
         expect(records.allTimePeak.rank).toBe('GRANDMASTER I')
         expect(records.seasons.map((s) => [s.seasonName, s.seasonPeak.rank, s.splits.map((split) => split.splitName)])).toEqual([

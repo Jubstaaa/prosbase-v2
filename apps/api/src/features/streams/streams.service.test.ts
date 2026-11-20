@@ -25,9 +25,7 @@ describe('getStreams', () => {
 
     test('a Redis failure shows no streams and is logged', async () => {
         const failure = new Error('redis down')
-        const get = spyOn(redis, 'get').mockImplementation(async () => {
-            throw failure
-        })
+        const get = spyOn(redis, 'get').mockImplementation(() => Promise.reject(failure))
         const logged = spyOn(createLogger('streams'), 'error')
 
         expect(await getStreams({ limit: 10, offset: 0 })).toEqual({ data: [], total: 0 })

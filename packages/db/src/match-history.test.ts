@@ -12,10 +12,10 @@ const NOW = new Date('2026-11-19T12:00:00Z')
 function recordingDb(fail = false) {
     const statements: { sql: string; params: unknown[] }[] = []
     const db = drizzle(
-        async (sql, params) => {
+        (sql, params) => {
             statements.push({ sql, params })
-            if (fail) throw new Error('connection reset')
-            return { rows: [] }
+            if (fail) return Promise.reject(new Error('connection reset'))
+            return Promise.resolve({ rows: [] })
         },
         { schema },
     )
@@ -87,6 +87,7 @@ describe('linkEarlierMatches', () => {
 
         expect(statements).toHaveLength(2)
         expect(logged).toHaveBeenCalledTimes(2)
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
         expect(logged).toHaveBeenCalledWith({ err: expect.any(Error), accounts: LINK_CHUNK }, 'linking earlier games failed')
     })
 })

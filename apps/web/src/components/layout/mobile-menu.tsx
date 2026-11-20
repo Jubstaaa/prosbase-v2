@@ -17,12 +17,12 @@ export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
                     {/* HeroUI 3.2 squares off side drawers; keep the rounded inner edge the menu was designed with. */}
                     <Drawer.Dialog className="rounded-l-2xl bg-main">
                         <Drawer.Header className="flex items-center justify-between">
-                            <Logo onNavigate={state.close} />
+                            <Logo onNavigate={() => state.close()} />
                             <Drawer.CloseTrigger className="p-2 text-white/50 hover:text-white transition-colors rounded-xl hover:bg-white/5" />
                         </Drawer.Header>
 
                         <Drawer.Body className="flex flex-col gap-1 px-2">
-                            <MenuList onNavigate={state.close} />
+                            <MenuList onNavigate={() => state.close()} />
                         </Drawer.Body>
 
                         <Drawer.Footer>

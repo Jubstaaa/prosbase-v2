@@ -2,13 +2,15 @@ import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:t
 
 import { GAME_STATUS_INTERVAL_MS, GameMonitor, SCOREBOARD_TOGGLE_INTERVAL_MS, SPECTATOR_DELAY_MS } from './game-monitor.ts'
 
+import { rejectCommand } from '../test/reject-command.ts'
+
 import type { GameWatch, Invoke } from './game-monitor.ts'
 
 type StatusResult = () => Promise<{ active: boolean; gameLength: number | null }>
 
 function setup() {
     const calls: Array<{ command: string; args?: Record<string, unknown> }> = []
-    let status: StatusResult = async () => ({ active: true, gameLength: 900 })
+    let status: StatusResult = () => Promise.resolve({ active: true, gameLength: 900 })
     let toggle: () => Promise<void> = async () => {}
 
     const invoke = (async (command: string, args?: Record<string, unknown>) => {
@@ -67,7 +69,7 @@ describe('GameMonitor', () => {
     test('toggles the scoreboard and logs a failing toggle once per streak', async () => {
         const { monitor, watch, logs, countOf, setToggle } = setup()
         monitor.start(watch)
-        setToggle(() => Promise.reject('League not focused'))
+        setToggle(() => rejectCommand('League not focused'))
 
         await advance(SCOREBOARD_TOGGLE_INTERVAL_MS)
         await advance(SCOREBOARD_TOGGLE_INTERVAL_MS)
@@ -79,7 +81,7 @@ describe('GameMonitor', () => {
     test('an ended game stops the checks and hands over after the spectator delay', async () => {
         const { monitor, watch, logs, countOf, setStatus } = setup()
         monitor.start(watch)
-        setStatus(async () => ({ active: false, gameLength: null }))
+        setStatus(() => Promise.resolve({ active: false, gameLength: null }))
 
         await advance(GAME_STATUS_INTERVAL_MS)
         expect(logs).toContain('Game ended — waiting 3 minutes for spectator delay...')
@@ -98,7 +100,7 @@ describe('GameMonitor', () => {
     test('a failing check keeps the watch going and is logged once per streak', async () => {
         const { monitor, watch, logs, countOf, setStatus } = setup()
         monitor.start(watch)
-        setStatus(() => Promise.reject({ kind: 'http', message: '502 Bad Gateway' }))
+        setStatus(() => rejectCommand({ kind: 'http', message: '502 Bad Gateway' }))
 
         await advance(GAME_STATUS_INTERVAL_MS)
         await advance(GAME_STATUS_INTERVAL_MS)
@@ -114,7 +116,7 @@ describe('GameMonitor', () => {
     test('a 401 hands over to the auth-expiry handler', async () => {
         const { monitor, watch, logs, setStatus } = setup()
         monitor.start(watch)
-        setStatus(() => Promise.reject({ kind: 'unauthorized', message: 'Game status check failed: 401 Unauthorized' }))
+        setStatus(() => rejectCommand({ kind: 'unauthorized', message: 'Game status check failed: 401 Unauthorized' }))
 
         await advance(GAME_STATUS_INTERVAL_MS)
 
@@ -153,7 +155,7 @@ describe('GameMonitor', () => {
     test('stop() clears every timer, including the spectator delay', async () => {
         const { monitor, watch, calls, setStatus } = setup()
         monitor.start(watch)
-        setStatus(async () => ({ active: false, gameLength: null }))
+        setStatus(() => Promise.resolve({ active: false, gameLength: null }))
         await advance(GAME_STATUS_INTERVAL_MS)
 
         monitor.stop()

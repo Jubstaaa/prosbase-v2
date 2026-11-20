@@ -19,7 +19,7 @@ async function readLiveStreams(): Promise<LiveStream[]> {
         log.error({ err: error }, 'Reading live streams failed, showing none')
         return null
     })
-    return raw ? JSON.parse(raw) : []
+    return raw ? (JSON.parse(raw) as LiveStream[]) : []
 }
 
 export async function getStreams(filters: StreamFilters): Promise<StreamPage> {

@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useLocation, useNavigationType } from 'react-router-dom'
+import { NavigationType, useLocation, useNavigationType } from 'react-router-dom'
 
 export function RouterScrollRestoration() {
     const location = useLocation()
@@ -7,7 +7,7 @@ export function RouterScrollRestoration() {
 
     useEffect(() => {
         if (location.hash) return
-        if (navigationType === 'POP') return
+        if (navigationType === NavigationType.Pop) return
 
         const scrollContainer = document.getElementById('scroll-container')
 

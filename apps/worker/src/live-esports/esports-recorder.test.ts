@@ -23,22 +23,23 @@ function fakeDb({ games = [], frames = [], models = [] }: { games?: Row[]; frame
             from: (table: unknown) => {
                 if (table === esportsWinModels) {
                     const latestFirst = () => [...state.models].sort((a, b) => b.trainedAt!.getTime() - a.trainedAt!.getTime())
-                    return { orderBy: () => ({ limit: async (n: number) => latestFirst().slice(0, n) }) }
+                    return { orderBy: () => ({ limit: (n: number) => Promise.resolve(latestFirst().slice(0, n)) }) }
                 }
                 if (table === esportsGames) {
                     return {
-                        where: async (condition: unknown) => {
+                        where: (condition: unknown) => {
                             const { sql, params } = dialect.sqlToQuery(condition as SQL)
-                            if (sql.includes('>=')) return state.games.filter((game) => game.playedAt! >= new Date(params[0] as string))
-                            return state.games.filter((game) => params.includes(game.gameId))
+                            if (sql.includes('>='))
+                                return Promise.resolve(state.games.filter((game) => game.playedAt! >= new Date(params[0] as string)))
+                            return Promise.resolve(state.games.filter((game) => params.includes(game.gameId)))
                         },
                     }
                 }
                 if (table === esportsGameFrames) {
                     return {
-                        where: async (condition: unknown) => {
+                        where: (condition: unknown) => {
                             const ids = new Set(paramsOf(condition))
-                            return state.frames.filter((frame) => ids.has(frame.gameId))
+                            return Promise.resolve(state.frames.filter((frame) => ids.has(frame.gameId)))
                         },
                     }
                 }
@@ -51,20 +52,22 @@ function fakeDb({ games = [], frames = [], models = [] }: { games?: Row[]; frame
         insert: (table: unknown) => ({
             values: (input: Row | Row[]) => {
                 const rows = Array.isArray(input) ? input : [input]
-                const write = async () => {
-                    if (state.insertsBeforeFailure-- <= 0) throw new Error('connection terminated')
-                    if (table === esportsWinModels)
-                        return void target.models.push(...rows.map((row) => ({ ...row, trainedAt: new Date() })))
-                    const [list, key] =
-                        table === esportsGames
-                            ? [target.games, (row: Row) => row.gameId]
-                            : table === esportsGameFrames
-                              ? [target.frames, (row: Row) => `${row.gameId}:${row.minute}`]
-                              : (() => {
-                                    throw new Error('unexpected insert')
-                                })()
-                    for (const row of rows) if (!list.some((stored) => key(stored) === key(row))) list.push(row)
-                }
+                // A throw below becomes a rejection, as a failed statement would.
+                const write = () =>
+                    Promise.resolve().then(() => {
+                        if (state.insertsBeforeFailure-- <= 0) throw new Error('connection terminated')
+                        if (table === esportsWinModels)
+                            return void target.models.push(...rows.map((row) => ({ ...row, trainedAt: new Date() })))
+                        const [list, key] =
+                            table === esportsGames
+                                ? [target.games, (row: Row) => row.gameId]
+                                : table === esportsGameFrames
+                                  ? [target.frames, (row: Row) => `${row.gameId}:${row.minute}`]
+                                  : (() => {
+                                        throw new Error('unexpected insert')
+                                    })()
+                        for (const row of rows) if (!list.some((stored) => key(stored) === key(row))) list.push(row)
+                    })
                 return {
                     then: (resolve: () => void, reject: (error: Error) => void) => write().then(resolve, reject),
                     onConflictDoNothing: write,
@@ -112,26 +115,27 @@ const event = (matchId = 'series-1'): EsportsEvent => ({
 
 // A best-of-three T1 won 2-1: the feed's games, and the official score per team.
 function feed(gameIds: string[], score: Record<string, number>, state = 'completed') {
-    return async (): Promise<FeedResult<RawEventDetailsResponse>> => ({
-        status: 'ok',
-        data: {
+    return () =>
+        Promise.resolve<FeedResult<RawEventDetailsResponse>>({
+            status: 'ok',
             data: {
-                event: {
-                    match: {
-                        teams: Object.entries(score).map(([id, gameWins]) => ({ id, code: id, result: { gameWins } })),
-                        games: gameIds.map((id) => ({ id, state })),
+                data: {
+                    event: {
+                        match: {
+                            teams: Object.entries(score).map(([id, gameWins]) => ({ id, code: id, result: { gameWins } })),
+                            games: gameIds.map((id) => ({ id, state })),
+                        },
                     },
                 },
             },
-        },
-    })
+        })
 }
 
 function records(byGame: Record<string, GameRecord | null>) {
     const loaded: string[] = []
-    const loadGameRecord = async (gameId: string) => {
+    const loadGameRecord = (gameId: string) => {
         loaded.push(gameId)
-        return byGame[gameId] ?? null
+        return Promise.resolve(byGame[gameId] ?? null)
     }
     return { loadGameRecord, loaded }
 }
@@ -146,6 +150,7 @@ describe('recordSeries', () => {
         const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), ...records(series) })
 
         expect(recorded).toBe(3)
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(state.games).toEqual([
             expect.objectContaining({
                 gameId: 'g1',
@@ -159,6 +164,7 @@ describe('recordSeries', () => {
             expect.objectContaining({ gameId: 'g3', blueWon: true }),
         ])
         expect(state.games[0]!.playedAt).toEqual(new Date('2026-11-01T10:00:00Z'))
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(state.frames.filter((row) => row.gameId === 'g1')).toEqual([
             expect.objectContaining({ minute: 1, blueGold: 1000, redGold: 900 }),
             expect.objectContaining({ minute: 2, blueGold: 2000, redGold: 1800 }),
@@ -263,7 +269,7 @@ describe('recordSeries', () => {
 
         const recorded = await recordSeries(event(), {
             db,
-            fetchEventDetails: async () => ({ status: 'error', reason: 'HTTP 503' }),
+            fetchEventDetails: () => Promise.resolve({ status: 'error', reason: 'HTTP 503' }),
             ...records(series),
         })
 
@@ -278,11 +284,11 @@ describe('recordRecentSeries', () => {
         const fetched: string[] = []
         const deps: Partial<RecorderDeps> = {
             db,
-            fetchEventDetails: async (matchId) => {
+            fetchEventDetails: (matchId) => {
                 fetched.push(matchId)
                 return feed([`${matchId}-a`, `${matchId}-b`], { T1: 2, GEN: 0 })()
             },
-            loadGameRecord: async () => record(true),
+            loadGameRecord: () => Promise.resolve(record(true)),
         }
 
         const recorded = await recordRecentSeries([event('s1'), event('s2'), event('s3')], 3, deps)
@@ -325,6 +331,7 @@ describe('retrainWinModel', () => {
 
         await retrainWinModel({ db })
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument, @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
         expect(state.models).toEqual([expect.objectContaining({ games: 300, weights: expect.any(Object) })])
     })
 
@@ -363,6 +370,7 @@ describe('retrainWinModel', () => {
 
         await retrainWinModel({ db })
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(state.models).toEqual([expect.objectContaining({ games: 300 })])
     })
 })

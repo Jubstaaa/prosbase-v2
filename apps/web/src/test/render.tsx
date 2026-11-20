@@ -27,11 +27,12 @@ export function renderRoute(element: ReactElement, { path = '/', url = path }: {
 // does when it is down behind the proxy. Returns the function that restores fetch.
 export function failRequestsExcept(answers: Record<string, unknown> = {}) {
     const realFetch = globalThis.fetch
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-        const { pathname } = new URL(String(input))
+    // The client always calls fetch with a URL string.
+    globalThis.fetch = ((input: string) => {
+        const { pathname } = new URL(input)
         const path = Object.keys(answers).find((answered) => pathname.endsWith(answered))
-        if (path !== undefined) return Response.json(answers[path])
-        return Response.json({ error: 'Service unavailable' }, { status: 503 })
+        if (path !== undefined) return Promise.resolve(Response.json(answers[path]))
+        return Promise.resolve(Response.json({ error: 'Service unavailable' }, { status: 503 }))
     }) as unknown as typeof fetch
     return () => {
         globalThis.fetch = realFetch

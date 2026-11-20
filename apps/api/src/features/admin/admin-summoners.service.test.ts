@@ -45,7 +45,7 @@ describe('createSummoner', () => {
     test('links the earlier games of the account it adds, after the insert', async () => {
         // findFirst answers undefined for a missing row; insert ... returning answers the row.
         const answers: unknown[] = [undefined, [{ id: 'new-puuid' }], []]
-        database.query = async () => answers.shift() as unknown[]
+        database.query = () => Promise.resolve(answers.shift())
 
         const result = await createSummoner(input)
 
@@ -56,7 +56,7 @@ describe('createSummoner', () => {
     })
 
     test('refuses an account that already exists and links nothing', async () => {
-        database.query = async () => ({ id: 'new-puuid', gameName: 'Faker', tagLine: 'KR1', region: 'KR', player: null }) as never
+        database.query = () => Promise.resolve({ id: 'new-puuid', gameName: 'Faker', tagLine: 'KR1', region: 'KR', player: null })
 
         await expect(createSummoner(input)).rejects.toBeInstanceOf(ConflictError)
 

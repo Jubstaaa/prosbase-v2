@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('DashboardLayout', () => {
     test('logging out leaves no dashboard data in the cache', async () => {
-        globalThis.fetch = (async () => Response.json({ success: true })) as unknown as typeof fetch
+        globalThis.fetch = (() => Promise.resolve(Response.json({ success: true }))) as unknown as typeof fetch
         const queryClient = new QueryClient()
         queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true })
         queryClient.setQueryData(['admin', 'manual-players', { page: 1 }], { data: ['Faker'] })

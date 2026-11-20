@@ -3,14 +3,14 @@ import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import { app } from './index.ts'
 import { createLogger } from './logger.ts'
 import { createAdminToken } from './middleware/auth.ts'
-import { answerByTable, cacheRedis, database, redis } from './test/setup.ts'
+import { answerByTable, cacheRedis, database, redis, type LogSpy, requestUrl } from './test/setup.ts'
 
 // Error responses are a contract: the web app and the desktop app show `error` to the person
 // and branch on the status. These pin the exact bytes, so moving where an error is built
 // (route, service or the central handler) cannot change what a client receives.
 
 const quietLogs = ['api-error', 'admin', 'live'].map((name) => createLogger(name))
-let spies: ReturnType<typeof spyOn>[] = []
+let spies: LogSpy[] = []
 
 const realFetch = globalThis.fetch
 
@@ -47,20 +47,20 @@ async function asAdmin(path: string, init: RequestInit = {}) {
 }
 
 // Riot answers, so a failure after it is the database's.
-const riotFindsAGame = (async (input: RequestInfo | URL) =>
-    String(input).includes('/spectator/')
-        ? Response.json({ gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] })
-        : Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' })) as unknown as typeof fetch
+const riotFindsAGame = ((input: RequestInfo | URL) =>
+    Promise.resolve(
+        requestUrl(input).includes('/spectator/')
+            ? Response.json({ gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] })
+            : Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' }),
+    )) as unknown as typeof fetch
 
 function failingDatabase() {
-    database.query = async () => {
-        throw new Error('connection refused')
-    }
+    database.query = () => Promise.reject(new Error('connection refused'))
 }
 
 // Lists answer empty and single-row reads find nothing.
 function emptyDatabase() {
-    database.query = async (query) => (query.path.at(-1) === 'findFirst' ? undefined : [])
+    database.query = (query) => Promise.resolve(query.path.at(-1) === 'findFirst' ? undefined : [])
 }
 
 describe('not found', () => {
@@ -120,7 +120,7 @@ describe('conflicts', () => {
     const MESSAGE = 'Faker#KR1 (KR) is already added and assigned to Faker (/player/faker)'
 
     test('adding a summoner that exists names it and returns it', async () => {
-        database.query = async () => EXISTING
+        database.query = () => Promise.resolve(EXISTING)
 
         const res = await asAdmin('/summoners', {
             method: 'POST',
@@ -131,8 +131,9 @@ describe('conflicts', () => {
     })
 
     test('looking up a Riot account that is already added', async () => {
-        globalThis.fetch = (async () => Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' })) as unknown as typeof fetch
-        database.query = async () => EXISTING
+        globalThis.fetch = (() =>
+            Promise.resolve(Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' }))) as unknown as typeof fetch
+        database.query = () => Promise.resolve(EXISTING)
 
         const res = await asAdmin('/summoners/fetch', {
             method: 'POST',
@@ -143,9 +144,8 @@ describe('conflicts', () => {
     })
 
     test('deleting a summoner other rows still reference', async () => {
-        database.query = async () => {
-            throw new Error('Failed query', { cause: Object.assign(new Error('violates foreign key'), { code: '23503' }) })
-        }
+        database.query = () =>
+            Promise.reject(new Error('Failed query', { cause: Object.assign(new Error('violates foreign key'), { code: '23503' }) }))
 
         const res = await asAdmin('/summoners/p', { method: 'DELETE' })
 
@@ -156,7 +156,8 @@ describe('conflicts', () => {
 })
 
 describe('upstream failures', () => {
-    const riot = (status: number) => (async () => Response.json({ status: { status_code: status } }, { status })) as unknown as typeof fetch
+    const riot = (status: number) =>
+        (() => Promise.resolve(Response.json({ status: { status_code: status } }, { status }))) as unknown as typeof fetch
 
     test('a Riot account that does not exist', async () => {
         globalThis.fetch = riot(404)
@@ -313,7 +314,7 @@ describe('logging', () => {
     })
 
     test('a failed summoner lookup is logged with the Riot ID', async () => {
-        globalThis.fetch = (async () => Response.json({}, { status: 500 })) as unknown as typeof fetch
+        globalThis.fetch = (() => Promise.resolve(Response.json({}, { status: 500 }))) as unknown as typeof fetch
 
         await asAdmin('/summoners/fetch', { method: 'POST', body: JSON.stringify({ gameName: 'Faker', tagLine: 'KR1', region: 'KR' }) })
 
@@ -327,9 +328,7 @@ describe('logging', () => {
 // Production logged 13 lines an hour of "Unhandled error" at level 50 when Riot's spectator
 // call timed out on a player's live tab; main answered those with a bare 500.
 describe('Riot not answering on the live routes', () => {
-    const timedOut = (async () => {
-        throw new DOMException('The operation was timed out.', 'TimeoutError')
-    }) as unknown as typeof fetch
+    const timedOut = (() => Promise.reject(new DOMException('The operation was timed out.', 'TimeoutError'))) as unknown as typeof fetch
     const RIOT_DOWN = '{"error":"Riot did not answer, try again"}'
 
     beforeEach(() => {

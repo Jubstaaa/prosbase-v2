@@ -54,47 +54,52 @@ function fakeDb({
     }
 
     const executor = (tables: ReturnType<typeof clone>) => ({
-        execute: async () => [],
+        execute: () => Promise.resolve([]),
         select: () => ({
             from: (table: unknown) => {
                 if (table !== summoners) throw new Error('unexpected select')
-                return { where: async (condition: unknown) => tables.summoners.filter((row) => row.region === paramOf(condition)) }
+                return {
+                    where: (condition: unknown) => Promise.resolve(tables.summoners.filter((row) => row.region === paramOf(condition))),
+                }
             },
         }),
         insert: (table: unknown) => ({
             values: (rows: Archive[]) => ({
-                onConflictDoNothing: async () => {
-                    if (table !== summonerArchives) throw new Error('unexpected insert')
-                    if (state.failOn === 'archive insert') throw new Error('connection terminated')
+                onConflictDoNothing: () => {
+                    if (table !== summonerArchives) return Promise.reject(new Error('unexpected insert'))
+                    if (state.failOn === 'archive insert') return Promise.reject(new Error('connection terminated'))
                     for (const row of rows) {
                         const taken = tables.archives.some(
                             (stored) => stored.summonerId === row.summonerId && stored.splitId === row.splitId,
                         )
                         if (!taken) tables.archives.push({ ...row })
                     }
+                    return Promise.resolve()
                 },
             }),
         }),
         update: (table: unknown) => ({
             set: (values: Record<string, unknown>) => ({
-                where: async (condition: unknown) => {
-                    if (table === summoners) {
-                        if (state.failOn === 'peak reset') throw new Error('connection terminated')
-                        for (const row of tables.summoners.filter((summoner) => summoner.region === paramOf(condition))) {
-                            const next = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, evaluate(value, row)]))
-                            Object.assign(row, next)
+                // A throw below (an unexpected expression too) becomes a rejection, as a failed statement would.
+                where: (condition: unknown) =>
+                    Promise.resolve().then(() => {
+                        if (table === summoners) {
+                            if (state.failOn === 'peak reset') throw new Error('connection terminated')
+                            for (const row of tables.summoners.filter((summoner) => summoner.region === paramOf(condition))) {
+                                const next = Object.fromEntries(Object.entries(values).map(([key, value]) => [key, evaluate(value, row)]))
+                                Object.assign(row, next)
+                            }
+                            return
                         }
-                        return
-                    }
-                    if (table === splitRegionWindows) {
-                        Object.assign(
-                            tables.windows.find((window) => window.id === paramOf(condition))!,
-                            values,
-                        )
-                        return
-                    }
-                    throw new Error('unexpected update')
-                },
+                        if (table === splitRegionWindows) {
+                            Object.assign(
+                                tables.windows.find((window) => window.id === paramOf(condition))!,
+                                values,
+                            )
+                            return
+                        }
+                        throw new Error('unexpected update')
+                    }),
             }),
         }),
     })
@@ -102,8 +107,12 @@ function fakeDb({
     const db = {
         query: {
             splits: {
-                findFirst: async () =>
-                    hasSplit ? { id: SPLIT_ID, isCurrent: true, regionWindows: state.windows.map((window) => ({ ...window })) } : undefined,
+                findFirst: () =>
+                    Promise.resolve(
+                        hasSplit
+                            ? { id: SPLIT_ID, isCurrent: true, regionWindows: state.windows.map((window) => ({ ...window })) }
+                            : undefined,
+                    ),
             },
         },
         transaction: async <T>(work: (tx: unknown) => Promise<T>) => {
@@ -127,7 +136,7 @@ const summoner = (id: string, region: string, current: [string, number], peak: [
     peakedLp: peak?.[1] ?? null,
 })
 
-const ranked: SeasonArchiveDeps['rankArchivedRegion'] = async () => {}
+const ranked: SeasonArchiveDeps['rankArchivedRegion'] = () => Promise.resolve()
 
 async function archive(db: Database, rankArchivedRegion = ranked) {
     await processSeasonArchive({ db, rankArchivedRegion })
@@ -146,6 +155,7 @@ describe('processSeasonArchive', () => {
 
         await archive(db)
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(state.archives).toEqual([
             expect.objectContaining({ summonerId: 'a', splitId: SPLIT_ID, rank: 'MASTER I', peakedLp: 210, region: 'EUW' }),
             expect.objectContaining({ summonerId: 'b', splitId: SPLIT_ID, rank: 'PLATINUM IV', peakedLp: 12, region: 'EUW' }),
@@ -154,6 +164,7 @@ describe('processSeasonArchive', () => {
         expect(state.summoners.find((row) => row.id === 'b')).toMatchObject({ peakedRank: 'GOLD I', peakedLp: 80 })
         // A region whose window has not ended keeps its running peaks.
         expect(state.summoners.find((row) => row.id === 'c')).toMatchObject({ peakedRank: 'CHALLENGER I', peakedLp: 1200 })
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
         expect(state.windows[0]).toMatchObject({ isArchived: true, archivedAt: expect.any(Date) })
     })
 
@@ -165,8 +176,9 @@ describe('processSeasonArchive', () => {
         })
         const calls: { splitId: number; region: string; onTransaction: boolean }[] = []
 
-        await archive(db, async (splitId, region, executor) => {
+        await archive(db, (splitId, region, executor) => {
             calls.push({ splitId, region, onTransaction: executor !== (db as unknown) })
+            return Promise.resolve()
         })
 
         expect(calls).toEqual([{ splitId: SPLIT_ID, region: 'EUW', onTransaction: true }])
@@ -246,11 +258,7 @@ describe('processSeasonArchive', () => {
         test('when ranking the archive fails', async () => {
             const { db, state } = setup()
 
-            await expect(
-                archive(db, async () => {
-                    throw new Error('statement timeout')
-                }),
-            ).rejects.toThrow('statement timeout')
+            await expect(archive(db, () => Promise.reject(new Error('statement timeout')))).rejects.toThrow('statement timeout')
             untouched(state)
         })
 
@@ -264,6 +272,7 @@ describe('processSeasonArchive', () => {
             state.failOn = null
             await archive(db)
 
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
             expect(state.archives).toEqual([expect.objectContaining({ summonerId: 'a', rank: 'MASTER I', peakedLp: 210 })])
             expect(state.summoners[0]).toMatchObject({ peakedRank: 'DIAMOND II', peakedLp: 40 })
             expect(state.windows[0]!.isArchived).toBe(true)
@@ -282,9 +291,7 @@ describe('processSeasonArchive', () => {
             })
 
             await expect(
-                archive(db, async (_split, region) => {
-                    if (region === 'KR') throw new Error('statement timeout')
-                }),
+                archive(db, (_split, region) => (region === 'KR' ? Promise.reject(new Error('statement timeout')) : Promise.resolve())),
             ).rejects.toThrow('statement timeout')
 
             expect(state.archives.map((row) => row.summonerId)).toEqual(['a'])

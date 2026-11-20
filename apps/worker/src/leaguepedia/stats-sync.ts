@@ -2,7 +2,7 @@ import { db as defaultDb, scoreboardPlayers } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { sql } from 'drizzle-orm'
 import { z } from 'zod'
-import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows } from './cargo.ts'
+import { cargoExport as defaultCargoExport, cargoValue, parseCargoRows, type CargoValue } from './cargo.ts'
 import { createLogger } from '../runtime/logger.ts'
 import { startGuardedLoop } from '../runtime/loop.ts'
 
@@ -69,7 +69,7 @@ function toNumber(value: unknown): number {
     return Number.isFinite(n) ? n : 0
 }
 
-function parsePlayedAt(value: unknown): Date | null {
+function parsePlayedAt(value: CargoValue): Date | null {
     if (!value) return null
     const iso = String(value).replace(' ', 'T') + 'Z'
     const date = new Date(iso)

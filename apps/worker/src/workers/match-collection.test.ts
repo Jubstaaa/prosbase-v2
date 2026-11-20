@@ -14,14 +14,14 @@ function fakeDb(tracked: Row[]) {
     const db = {
         select: () => ({
             from: (table: unknown) => {
-                if (table === summoners) return { where: async () => tracked }
+                if (table === summoners) return { where: () => Promise.resolve(tracked) }
                 if (table !== matchList) throw new Error('unexpected select')
 
                 const rows = state.matches.map(({ id, matchId }) => ({ id, matchId }))
                 return {
                     where: () =>
                         Object.assign(Promise.resolve(rows), {
-                            orderBy: () => ({ limit: async () => rows }),
+                            orderBy: () => ({ limit: () => Promise.resolve(rows) }),
                         }),
                 }
             },
@@ -44,7 +44,7 @@ function fakeDb(tracked: Row[]) {
                         inserted.push({ ...row, id: state.matches.length + 1 })
                         state.matches.push(inserted.at(-1)!)
                     }
-                    return { returning: async () => inserted.map(({ id, matchId }) => ({ id, matchId })) }
+                    return { returning: () => Promise.resolve(inserted.map(({ id, matchId }) => ({ id, matchId }))) }
                 },
             }),
         }),
@@ -60,15 +60,14 @@ function setup(matchIdsBySummoner: Record<string, string[] | Error>) {
 
     const deps: MatchCollectionDeps = {
         db,
-        getMatchIdsByPuuid: async (puuid) => {
+        getMatchIdsByPuuid: (puuid) => {
             const answer = matchIdsBySummoner[puuid]!
-            if (answer instanceof Error) throw answer
-            return answer
+            return answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)
         },
         matchProcessQueue: {
-            addBulk: async (jobs) => {
+            addBulk: (jobs) => {
                 queued.push(jobs)
-                return []
+                return Promise.resolve([])
             },
         },
     }
@@ -100,6 +99,7 @@ describe('processMatchCollection', () => {
         expect(queued[1]!.map((job) => job.opts?.jobId).sort()).toEqual(['KR_1', 'KR_2'])
         expect(queued[1]!.map((job) => job.opts?.jobId)).toEqual(queued[0]!.map((job) => job.opts?.jobId))
         expect(queued[0]![0]).toMatchObject({
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
             data: { matchListId: expect.any(Number), matchId: expect.stringMatching(/^KR_/) },
             opts: { attempts: 3, removeOnComplete: true, removeOnFail: true },
         })

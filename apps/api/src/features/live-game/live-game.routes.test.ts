@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:
 import { app } from '../../index.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken } from '../../middleware/auth.ts'
-import { answerByTable, cacheRedis, database } from '../../test/setup.ts'
+import { answerByTable, cacheRedis, database, type LogSpy, requestUrl } from '../../test/setup.ts'
 
 // Failures are logged once, by the central error handler.
 const log = createLogger('api-error')
-let errorLog: ReturnType<typeof spyOn>
-let warnLog: ReturnType<typeof spyOn>
+let errorLog: LogSpy
+let warnLog: LogSpy
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
@@ -21,12 +21,12 @@ let riotRequests: string[] = []
 
 // Riot is the only thing these routes fetch, so answering fetch is answering Riot.
 function riotAnswers(answers: { account: () => Response; spectator?: () => Response }) {
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-        const url = String(input)
+    globalThis.fetch = ((input: RequestInfo | URL) => {
+        const url = requestUrl(input)
         riotRequests.push(url)
-        if (url.includes('/riot/account/')) return answers.account()
-        if (url.includes('/spectator/') && answers.spectator) return answers.spectator()
-        throw new Error(`Unexpected request to ${url}`)
+        if (url.includes('/riot/account/')) return Promise.resolve(answers.account())
+        if (url.includes('/spectator/') && answers.spectator) return Promise.resolve(answers.spectator())
+        return Promise.reject(new Error(`Unexpected request to ${url}`))
     }) as typeof fetch
 }
 
@@ -41,7 +41,7 @@ beforeEach(() => {
     riotRequests = []
     cacheRedis.entries.clear()
     database.reset()
-    database.query = async () => []
+    database.query = () => Promise.resolve([])
     errorLog = spyOn(log, 'error')
     warnLog = spyOn(log, 'warn')
 })
@@ -103,9 +103,7 @@ describe('GET /api/live/status', () => {
 
     test('a database failure is an error too', async () => {
         riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
-        database.query = async () => {
-            throw new Error('connection refused')
-        }
+        database.query = () => Promise.reject(new Error('connection refused'))
 
         expect((await status()).status).toBe(502)
     })
@@ -260,18 +258,18 @@ describe('GET /api/live/active scan', () => {
 
     beforeEach(() => {
         const answers: unknown[][] = [[PRO], [{ playerId: 1, code: 'KR' }], [PRO]]
-        database.query = async () => answers.shift() ?? []
+        database.query = () => Promise.resolve(answers.shift() ?? [])
     })
     afterEach(() => {
         jest.useRealTimers()
     })
 
     test('a list of games is cached', async () => {
-        globalThis.fetch = (async () => Response.json(LIVE_GAME)) as unknown as typeof fetch
+        globalThis.fetch = (() => Promise.resolve(Response.json(LIVE_GAME))) as unknown as typeof fetch
 
         const res = await get('/api/live/active')
 
-        expect((await res.json()).map((game: { gameId: number }) => game.gameId)).toEqual([9])
+        expect(((await res.json()) as { gameId: number }[]).map((game) => game.gameId)).toEqual([9])
         expect(cacheRedis.entries.has('live:active-games')).toBe(true)
     })
 

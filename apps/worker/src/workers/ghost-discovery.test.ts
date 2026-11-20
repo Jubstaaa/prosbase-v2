@@ -13,23 +13,29 @@ function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; 
 
     const db = {
         // The default linkEarlierMatches runs against this fake too; it has nothing to link.
-        update: () => ({ set: () => ({ where: async () => [] }) }),
+        update: () => ({ set: () => ({ where: () => Promise.resolve([]) }) }),
         select: () => ({
             from: (table: unknown) => {
                 if (table === matchInfo) {
-                    const grouped = { groupBy: () => grouped, having: () => grouped, orderBy: () => grouped, limit: async () => candidates }
+                    const grouped = {
+                        groupBy: () => grouped,
+                        having: () => grouped,
+                        orderBy: () => grouped,
+                        limit: () => Promise.resolve(candidates),
+                    }
                     return { innerJoin: () => ({ where: () => grouped }) }
                 }
-                if (table === summoners) return { where: async () => stored.map((id) => ({ id })) }
-                if (table === deletedSummoners) return { where: async () => deleted.map((puuid) => ({ puuid })) }
+                if (table === summoners) return { where: () => Promise.resolve(stored.map((id) => ({ id }))) }
+                if (table === deletedSummoners) return { where: () => Promise.resolve(deleted.map((puuid) => ({ puuid }))) }
                 throw new Error('unexpected select')
             },
         }),
         insert: (table: unknown) => ({
             values: (rows: Row[]) => ({
-                onConflictDoNothing: async () => {
-                    if (table !== summoners) throw new Error('unexpected insert')
+                onConflictDoNothing: () => {
+                    if (table !== summoners) return Promise.reject(new Error('unexpected insert'))
                     inserted.push(...rows)
+                    return Promise.resolve()
                 },
             }),
         }),
@@ -41,15 +47,18 @@ function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; 
 function memory(known: string[] = []) {
     const remembered = new Set(known)
     const store: BelowTierMemory = {
-        recent: async (puuids) => new Set(puuids.filter((puuid) => remembered.has(puuid))),
-        remember: async (puuids) => void puuids.forEach((puuid) => remembered.add(puuid)),
+        recent: (puuids) => Promise.resolve(new Set(puuids.filter((puuid) => remembered.has(puuid)))),
+        remember: (puuids) => {
+            for (const puuid of puuids) remembered.add(puuid)
+            return Promise.resolve()
+        },
     }
     return { store, remembered }
 }
 
-const diamond = async () => [{ queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'I', leaguePoints: 50, wins: 10, losses: 5 }]
+const diamond = () => Promise.resolve([{ queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'I', leaguePoints: 50, wins: 10, losses: 5 }])
 
-const master = async () => [{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 100, wins: 10, losses: 5 }]
+const master = () => Promise.resolve([{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 100, wins: 10, losses: 5 }])
 
 describe('processGhostDiscovery', () => {
     test('promotes a high-elo account that is not stored yet', async () => {
@@ -68,9 +77,10 @@ describe('processGhostDiscovery', () => {
             db,
             belowTierMemory: memory().store,
             getLeagueEntriesByPuuid: master,
-            linkEarlierMatches: async (_db, puuids) => {
+            linkEarlierMatches: (_db, puuids) => {
                 expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
                 linked.push(puuids)
+                return Promise.resolve()
             },
         })
 
@@ -85,7 +95,7 @@ describe('processGhostDiscovery', () => {
             db,
             belowTierMemory: memory().store,
             getLeagueEntriesByPuuid: master,
-            linkEarlierMatches: async (_db, puuids) => void linked.push(puuids),
+            linkEarlierMatches: (_db, puuids) => Promise.resolve(void linked.push(puuids)),
         })
 
         expect(linked).toEqual([])
@@ -137,9 +147,7 @@ describe('processGhostDiscovery', () => {
         await processGhostDiscovery({
             db,
             belowTierMemory: store,
-            getLeagueEntriesByPuuid: async () => {
-                throw new Error('Riot 503')
-            },
+            getLeagueEntriesByPuuid: () => Promise.reject(new Error('Riot 503')),
         })
 
         expect(remembered.size).toBe(0)
@@ -169,7 +177,7 @@ describe('redisBelowTierMemory', () => {
         const values = new Map<string, string>()
         const expiries = new Map<string, number>()
         const redis = {
-            mget: async (keys: string[]) => keys.map((key) => values.get(key) ?? null),
+            mget: (keys: string[]) => Promise.resolve(keys.map((key) => values.get(key) ?? null)),
             multi: () => {
                 const ops: [string, number][] = []
                 const tx = {
@@ -177,12 +185,12 @@ describe('redisBelowTierMemory', () => {
                         ops.push([key, seconds])
                         return tx
                     },
-                    exec: async () => {
+                    exec: () => {
                         for (const [key, seconds] of ops) {
                             values.set(key, '1')
                             expiries.set(key, seconds)
                         }
-                        return []
+                        return Promise.resolve([])
                     },
                 }
                 return tx

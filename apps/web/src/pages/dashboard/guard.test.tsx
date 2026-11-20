@@ -15,7 +15,7 @@ afterEach(() => {
 
 describe('DashboardGuard', () => {
     test('an expired session sends the admin to login and leaves no dashboard data in the cache', async () => {
-        globalThis.fetch = (async () => Response.json({ error: 'Unauthorized' }, { status: 401 })) as unknown as typeof fetch
+        globalThis.fetch = (() => Promise.resolve(Response.json({ error: 'Unauthorized' }, { status: 401 }))) as unknown as typeof fetch
         const queryClient = createQueryClient()
         queryClient.setQueryData(['admin', 'summoners', { page: 2 }], { data: ['Hide on bush'] })
         queryClient.setQueryData(['admin', 'options', 'assign-player-select', ''], { data: ['Faker'] })

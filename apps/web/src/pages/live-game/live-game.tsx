@@ -128,7 +128,7 @@ function LiveGameForm({
                             value={region}
                             onChange={(value) => setRegion(Array.isArray(value) ? (value[0] ?? null) : value)}
                             startIcon={<Icon type="region" className="w-[18px] h-[18px]" />}
-                            loadOptions={async ({ search }) => {
+                            loadOptions={({ search }) => {
                                 const q = search.trim().toLowerCase()
                                 return regionOptions.filter(
                                     (option) => !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q),

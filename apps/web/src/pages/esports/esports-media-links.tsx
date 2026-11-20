@@ -46,7 +46,7 @@ export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
                     onChange={(value) => setMediaLanguage(typeof value === 'string' ? value : null)}
                     startIcon={<Languages className="h-4 w-4" />}
                     className="w-48"
-                    loadOptions={async ({ search }) => ({
+                    loadOptions={({ search }) => ({
                         data: languages.filter((option) => option.label.toLowerCase().includes(search.toLowerCase())),
                     })}
                 />

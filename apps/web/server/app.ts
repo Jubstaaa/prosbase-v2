@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import type { MiddlewareHandler } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
@@ -153,10 +154,11 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         },
     })
 
-    app.use('*', (c, next) => {
+    const filesOnly: MiddlewareHandler = (c, next) => {
         if (/\.[a-z0-9]+$/i.test(new URL(c.req.url).pathname)) return staticFiles(c, next)
         return next()
-    })
+    }
+    app.use('*', filesOnly)
 
     app.all('/assets/*', (c) => c.notFound())
 

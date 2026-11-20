@@ -23,16 +23,16 @@ beforeEach(() => {
 })
 
 describe('static lists', () => {
-    test('ranks are numbered in ladder order', async () => {
-        const ranks = await getRanks()
+    test('ranks are numbered in ladder order', () => {
+        const ranks = getRanks()
 
         expect(ranks).toHaveLength(RANKS.length)
         expect(ranks[0]).toEqual({ id: RANKS[0], name: RANKS[0], order: 1 })
         expect(ranks.map((r) => r.order)).toEqual(RANKS.map((_, i) => i + 1))
     })
 
-    test('regions are the supported summoner regions', async () => {
-        expect(await getRegions()).toEqual(SUMMONER_REGIONS)
+    test('regions are the supported summoner regions', () => {
+        expect(getRegions()).toEqual(SUMMONER_REGIONS)
     })
 })
 
@@ -110,6 +110,7 @@ describe('getLeagues', () => {
         await getLeagues({ search: ' lc ' })
 
         const params = whereParams(asked[0]!)
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(params).toEqual(expect.arrayContaining(['lc', '%lc%']))
         // The count asks for the same rows, so the total matches the list.
         expect(whereParams(asked.at(-1)!)).toEqual(params)
@@ -143,6 +144,7 @@ describe('getTeams', () => {
 
         await getTeams({ league: 'lck', search: 'T1' })
 
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', '%T1%']))
     })
 })
@@ -189,7 +191,7 @@ describe('getLeagueBySlug', () => {
             player_nationalities: () => [{ playerId: 3, code: 'KR' }],
         })
 
-        const league = (await getLeagueBySlug('lck'))!
+        const league = await getLeagueBySlug('lck')
 
         expect(league.teams).toEqual([{ id: 10, name: 'T1' }] as never)
         expect(league.topPlayers.map((p) => p.player.id)).toEqual([2, 3, 1])
@@ -202,7 +204,7 @@ describe('getLeagueBySlug', () => {
     test('a league without players has no top players and asks for no nationalities', async () => {
         const asked = answerByTable({ leagues: () => [{ id: 1 }], team_leagues: () => [] })
 
-        expect((await getLeagueBySlug('lck'))!.topPlayers).toEqual([])
+        expect((await getLeagueBySlug('lck')).topPlayers).toEqual([])
         expect(asked.map(queriedTable)).not.toContain('player_nationalities')
     })
 })
@@ -233,7 +235,7 @@ describe('getTeamBySlug', () => {
             ],
         })
 
-        const team = (await getTeamBySlug('t1'))!
+        const team = await getTeamBySlug('t1')
 
         expect(team).toMatchObject({ leagues: [{ name: 'LCK' }], socialLinks: [{ platform: 'TWITTER' }] })
         expect(team.players).toEqual([
@@ -255,7 +257,7 @@ describe('getTeamBySlug', () => {
             team_social_links: () => [],
         })
 
-        expect((await getTeamBySlug('t1'))!.players).toEqual([])
+        expect((await getTeamBySlug('t1')).players).toEqual([])
         expect(asked.map(queriedTable)).not.toContain('summoners')
     })
 })

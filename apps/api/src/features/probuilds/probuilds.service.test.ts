@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as matchDb from '@prosbase/match-db'
 import { createLogger } from '../../logger.ts'
 import { NotFoundError } from '../../lib/errors.ts'
-import { answerByTable, cacheRedis, database, redis, whereParams } from '../../test/setup.ts'
+import { answerByTable, cacheRedis, database, redis, whereParams, type LogSpy } from '../../test/setup.ts'
 import {
     getLatestMatchEnd,
     getLatestPatch,
@@ -65,6 +65,7 @@ describe('getProbuilds', () => {
         await getProbuilds({ role: 'mid', region: 'kr', patch: '16.22', championId: 103, rank: 'grandmaster' })
 
         const params = whereParams(asked[0]!)
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(params).toEqual(expect.arrayContaining(['MIDDLE', 'KR', '16.22', 103, 'GRANDMASTER', 'CHALLENGER']))
         expect(params).not.toContain('MASTER')
     })
@@ -196,7 +197,7 @@ describe('getProbuildDetail', () => {
         return spyOn(matchDb, 'getTimelineCollection').mockImplementation(() => collection as never)
     }
 
-    let errorLog: ReturnType<typeof spyOn>
+    let errorLog: LogSpy
     beforeEach(() => {
         errorLog = spyOn(createLogger('probuilds'), 'error')
     })
@@ -213,14 +214,16 @@ describe('getProbuildDetail', () => {
 
     test('splits the players into teams in lane order, with objectives and build timelines', async () => {
         answerByTable({ matchList: () => MATCH, summoners_match_info: () => PARTICIPANTS, teams_match_info: () => TEAMS })
-        timelines(async () => [
-            {
-                match_info_id: 2,
-                events: { item_purchases: [{ item_id: 1055, timestamp: 1000 }], skill_level_ups: [{ skill_slot: 1, timestamp: 2000 }] },
-            },
-        ])
+        timelines(() =>
+            Promise.resolve([
+                {
+                    match_info_id: 2,
+                    events: { item_purchases: [{ item_id: 1055, timestamp: 1000 }], skill_level_ups: [{ skill_slot: 1, timestamp: 2000 }] },
+                },
+            ]),
+        )
 
-        const result = (await getProbuildDetail('KR_1'))!
+        const result = await getProbuildDetail('KR_1')
 
         expect(result.timelineFailed).toBe(false)
         const [blue, red] = result.detail.teams as [(typeof result.detail.teams)[number], (typeof result.detail.teams)[number]]
@@ -237,11 +240,9 @@ describe('getProbuildDetail', () => {
     // The route uses the flag to serve the page without caching it.
     test('a timeline store failure still serves the match, flagged', async () => {
         answerByTable({ matchList: () => MATCH, summoners_match_info: () => PARTICIPANTS, teams_match_info: () => TEAMS })
-        timelines(async () => {
-            throw new Error('MongoServerSelectionError')
-        })
+        timelines(() => Promise.reject(new Error('MongoServerSelectionError')))
 
-        const result = (await getProbuildDetail('KR_1'))!
+        const result = await getProbuildDetail('KR_1')
 
         expect(result.timelineFailed).toBe(true)
         expect(result.detail.teams.flatMap((t) => t.players).every((p) => p.timeline === null)).toBe(true)
@@ -250,9 +251,9 @@ describe('getProbuildDetail', () => {
 
     test('a match without stored players does not touch the timeline store', async () => {
         answerByTable({ matchList: () => MATCH, summoners_match_info: () => [], teams_match_info: () => [] })
-        const collection = timelines(async () => [])
+        const collection = timelines(() => Promise.resolve([]))
 
-        const result = (await getProbuildDetail('KR_1'))!
+        const result = await getProbuildDetail('KR_1')
 
         expect(collection).not.toHaveBeenCalled()
         expect(result.timelineFailed).toBe(false)

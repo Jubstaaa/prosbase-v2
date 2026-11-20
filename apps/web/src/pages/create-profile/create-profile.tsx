@@ -99,7 +99,7 @@ export function CreateProfilePage() {
                                     value={form.role || null}
                                     selectedOptions={ROLE_OPTIONS.filter((option) => option.value === form.role)}
                                     onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
-                                    loadOptions={async () => ({ data: ROLE_OPTIONS })}
+                                    loadOptions={() => ({ data: ROLE_OPTIONS })}
                                 />
                             </div>
                             <div className="space-y-2">

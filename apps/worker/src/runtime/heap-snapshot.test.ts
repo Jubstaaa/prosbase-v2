@@ -18,7 +18,7 @@ describe('writeHeapSnapshot', () => {
 
         expect(await readdir(dir)).toEqual([path.slice(dir.length + 1)])
         expect(path).toMatch(/worker-\d+\.heapsnapshot$/)
-        const snapshot = JSON.parse(await readFile(path, 'utf8'))
+        const snapshot = JSON.parse(await readFile(path, 'utf8')) as { snapshot: { meta: { node_fields: string[] } }; nodes: number[] }
         expect(snapshot.snapshot.meta.node_fields).toContain('type')
         expect(snapshot.nodes.length).toBeGreaterThan(0)
     })

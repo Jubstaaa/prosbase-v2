@@ -82,7 +82,7 @@ describe('keepHigherPeak', () => {
     test('moves the LP together with the rank', () => {
         const rank = dialect.sqlToQuery(keepHigherPeak.peakedRank).sql
         const lp = dialect.sqlToQuery(keepHigherPeak.peakedLp).sql
-        expect(lp.split(' THEN excluded.league_points')[0]).toBe(rank.split(' THEN excluded.rank')[0]!)
+        expect(lp.split(' THEN excluded.league_points')[0]).toBe(rank.split(' THEN excluded.rank')[0])
         expect(lp).toEndWith('THEN excluded.league_points ELSE "summoners"."peaked_lp" END')
     })
 })

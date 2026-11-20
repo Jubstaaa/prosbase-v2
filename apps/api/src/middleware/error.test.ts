@@ -14,10 +14,11 @@ import {
 } from '../lib/errors.ts'
 import { createLogger } from '../logger.ts'
 import { errorHandler } from './error.ts'
+import type { LogSpy } from '../test/setup.ts'
 
 const log = createLogger('api-error')
-let errorLog: ReturnType<typeof spyOn>
-let warnLog: ReturnType<typeof spyOn>
+let errorLog: LogSpy
+let warnLog: LogSpy
 
 beforeEach(() => {
     errorLog = spyOn(log, 'error')
@@ -76,6 +77,7 @@ describe('errorHandler', () => {
         await failWith(new InternalError('Failed to fetch pentakills', { cause }))
 
         expect(errorLog).toHaveBeenCalledTimes(1)
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
         expect(errorLog.mock.calls[0]![0]).toMatchObject({ err: expect.objectContaining({ cause }) })
     })
 

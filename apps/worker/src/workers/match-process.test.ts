@@ -44,8 +44,11 @@ function fakeDb(match: Row | null = { isFetchedMatchInfo: false, isFetchedMatchT
     }
 
     const uniqueKeys = new Map<unknown, { rows: Row[]; key: (row: Row) => string | null }>([
-        [matchInfo, { rows: state.participants, key: (row) => (row.puuid === 'BOT' ? null : `${row.matchListId}:${row.puuid}`) }],
-        [teamMatchInfo, { rows: state.teams, key: (row) => `${row.matchListId}:${row.teamId}` }],
+        [
+            matchInfo,
+            { rows: state.participants, key: (row) => (row.puuid === 'BOT' ? null : JSON.stringify([row.matchListId, row.puuid])) },
+        ],
+        [teamMatchInfo, { rows: state.teams, key: (row) => JSON.stringify([row.matchListId, row.teamId]) }],
     ])
 
     function statement<T>(label: string, run: () => T) {
@@ -222,7 +225,7 @@ function team(teamId: number): RiotMatchTeam {
             riftHerald: objective,
             horde: objective,
         },
-    } as RiotMatchTeam
+    }
 }
 
 function matchResponse(gameDuration = 1800): RiotMatchResponse {
@@ -267,18 +270,18 @@ function setup(match?: Row | null) {
 
     const deps: MatchProcessDeps = {
         db,
-        getMatchById: async () => {
+        getMatchById: () => {
             calls.match++
-            return matchResponse()
+            return Promise.resolve(matchResponse())
         },
-        getMatchTimeline: async () => {
+        getMatchTimeline: () => {
             calls.timeline++
-            return timelineResponse
+            return Promise.resolve(timelineResponse)
         },
         getTimelineCollection: () => ({
-            bulkWrite: async (operations) => {
+            bulkWrite: (operations) => {
                 timelineWrites.push(...operations)
-                return {} as Awaited<ReturnType<TimelineCollection['bulkWrite']>>
+                return Promise.resolve({} as Awaited<ReturnType<TimelineCollection['bulkWrite']>>)
             },
         }),
     }
@@ -349,7 +352,7 @@ describe('processMatch', () => {
 
         await processMatch(job, deps)
 
-        const linked = Object.fromEntries(state.participants.map((row) => [row.puuid, row.summonerId]))
+        const linked = Object.fromEntries(state.participants.map((row) => [row.puuid as string, row.summonerId]))
         expect(linked).toEqual({
             'puuid-0': null,
             'puuid-1': null,
@@ -368,11 +371,11 @@ describe('processMatch', () => {
     test('stores every bot participant even though they share the puuid BOT', async () => {
         const { deps, state } = setup()
         state.summoners = ['BOT']
-        deps.getMatchById = async () => {
+        deps.getMatchById = () => {
             const response = matchResponse()
             response.info.participants[8]!.puuid = 'BOT'
             response.info.participants[9]!.puuid = 'BOT'
-            return response
+            return Promise.resolve(response)
         }
 
         await processMatch(job, deps)
@@ -417,7 +420,7 @@ describe('processMatch', () => {
 
     test('a remake is marked fetched and stores no participants or timeline', async () => {
         const { deps, state, calls } = setup()
-        deps.getMatchById = async () => matchResponse(120)
+        deps.getMatchById = () => Promise.resolve(matchResponse(120))
 
         await processMatch(job, deps)
 
@@ -429,9 +432,7 @@ describe('processMatch', () => {
 
     test('a Riot failure fails the job and leaves the fetched flag unset so the sweep retries', async () => {
         const { deps, state } = setup()
-        deps.getMatchById = async () => {
-            throw new Error('Request failed with status code 503')
-        }
+        deps.getMatchById = () => Promise.reject(new Error('Request failed with status code 503'))
 
         await expect(processMatch(job, deps)).rejects.toThrow('503')
 
@@ -441,9 +442,7 @@ describe('processMatch', () => {
 
     test('a timeline failure keeps the saved info and leaves only the timeline flag unset', async () => {
         const { deps, state } = setup()
-        deps.getMatchTimeline = async () => {
-            throw new Error('API timeout after 15000ms')
-        }
+        deps.getMatchTimeline = () => Promise.reject(new Error('API timeout after 15000ms'))
 
         await processMatch(job, deps)
 

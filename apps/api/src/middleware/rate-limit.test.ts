@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import type Redis from 'ioredis'
 import { RedisStore, type Store } from 'hono-rate-limiter'
 import { createLogger } from '../logger.ts'
-import { memoryRedis, redis } from '../test/setup.ts'
+import { memoryRedis, redis, type LogSpy } from '../test/setup.ts'
 import { createRateLimits, ioredisClient, ipRateLimit, type StoreFactory } from './rate-limit.ts'
 
 // One Redis shared by every "process": each createRateLimits call stands for an API instance,
@@ -112,8 +112,8 @@ describe('when the store is unreachable', () => {
     }
 
     const log = createLogger('rate-limit')
-    let errorLog: ReturnType<typeof spyOn>
-    let infoLog: ReturnType<typeof spyOn>
+    let errorLog: LogSpy
+    let infoLog: LogSpy
 
     beforeEach(() => {
         failing = true

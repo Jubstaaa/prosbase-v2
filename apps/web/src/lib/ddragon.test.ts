@@ -6,11 +6,11 @@ const realFetch = globalThis.fetch
 
 function respondWith(handler: (url: string) => Response) {
     const calls: string[] = []
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-        const url = String(input)
+    // The client always calls fetch with a URL string.
+    globalThis.fetch = ((url: string) => {
         calls.push(url)
-        return handler(url)
-    }) as typeof fetch
+        return Promise.resolve(handler(url))
+    }) as unknown as typeof fetch
     return calls
 }
 

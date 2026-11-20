@@ -12,9 +12,9 @@ afterEach(() => {
 describe('searchLiveGame', () => {
     test('asks the API again when the same summoner is searched again', async () => {
         let calls = 0
-        globalThis.fetch = (async () => {
+        globalThis.fetch = (() => {
             calls++
-            return Response.json(null)
+            return Promise.resolve(Response.json(null))
         }) as unknown as typeof fetch
         // The app's client keeps results fresh for 30 seconds by default.
         const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } })

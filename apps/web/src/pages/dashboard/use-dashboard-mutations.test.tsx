@@ -39,7 +39,7 @@ function invalidated(): CachedName[] {
 beforeEach(() => {
     queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     for (const key of Object.values(CACHED)) queryClient.setQueryData(key, { data: [] })
-    globalThis.fetch = (async () => Response.json({ success: true })) as unknown as typeof fetch
+    globalThis.fetch = (() => Promise.resolve(Response.json({ success: true }))) as unknown as typeof fetch
 })
 
 afterEach(() => {

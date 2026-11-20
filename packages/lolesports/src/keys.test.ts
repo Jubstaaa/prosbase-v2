@@ -3,7 +3,7 @@ import { liveGameRefSchema, readValidJson, type JsonStore } from './keys.ts'
 import { z } from 'zod'
 
 function store(value: string | null): JsonStore {
-    return { get: async () => value, set: async () => 'OK' }
+    return { get: () => Promise.resolve(value), set: () => Promise.resolve('OK') }
 }
 
 const refs = z.array(liveGameRefSchema)

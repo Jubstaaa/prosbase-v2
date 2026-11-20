@@ -1,6 +1,8 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
+import { rejectCommand } from '../test/reject-command.ts'
+
 import type { AppConfig, CommandError } from '../lib/tauri.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
@@ -63,7 +65,7 @@ describe('useOverlaySync', () => {
     })
 
     test('a rejected token logs out once and is not sent again', async () => {
-        setOverlayState = () => Promise.reject(unauthorized)
+        setOverlayState = () => rejectCommand(unauthorized)
         const { push, logs, onAuthExpired } = setup()
 
         await push({ mode: 'poll' })
@@ -75,7 +77,7 @@ describe('useOverlaySync', () => {
     })
 
     test('other failures are logged once per streak and do not log out', async () => {
-        setOverlayState = () => Promise.reject(badGateway)
+        setOverlayState = () => rejectCommand(badGateway)
         const { push, logs, onAuthExpired } = setup()
 
         await push({ mode: 'poll' })

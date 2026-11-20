@@ -153,7 +153,8 @@ export const cache = createCache(cacheRedis)
 
 async function unlinkPattern(client: Redis, pattern: string) {
     const stream = client.scanStream({ match: pattern, count: 500 })
-    for await (const keys of stream) {
+    // ioredis types the scan stream's chunks as any; each one is a batch of matched keys.
+    for await (const keys of stream as AsyncIterable<string[]>) {
         if (keys.length > 0) await client.unlink(...keys)
     }
 }

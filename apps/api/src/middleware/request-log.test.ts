@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { createLogger } from '../logger.ts'
 import { requestLog } from './request-log.ts'
+import type { LogSpy } from '../test/setup.ts'
 
 const log = createLogger('http')
 
@@ -17,7 +18,7 @@ function app() {
 }
 
 describe('requestLog', () => {
-    let info: ReturnType<typeof spyOn>
+    let info: LogSpy
     beforeEach(() => {
         info = spyOn(log, 'info')
     })

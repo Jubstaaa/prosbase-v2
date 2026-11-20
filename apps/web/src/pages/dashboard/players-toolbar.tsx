@@ -55,7 +55,7 @@ export function PlayersToolbar({
                     selectedOptions={SOURCE_OPTIONS.filter((option) => option.value === sourceFilter)}
                     onChange={(value) => onSourceFilterChange((typeof value === 'string' ? value : 'manual') as SourceFilter)}
                     className="md:w-44"
-                    loadOptions={async () => ({ data: SOURCE_OPTIONS })}
+                    loadOptions={() => ({ data: SOURCE_OPTIONS })}
                 />
                 <AsyncSelect
                     queryKey={['admin', 'options', 'player-accounts']}
@@ -64,7 +64,7 @@ export function PlayersToolbar({
                     selectedOptions={ACCOUNT_OPTIONS.filter((option) => option.value === accountsFilter)}
                     onChange={(value) => onAccountsFilterChange((typeof value === 'string' ? value : '') as AccountsFilter)}
                     className="md:w-48"
-                    loadOptions={async () => ({ data: ACCOUNT_OPTIONS })}
+                    loadOptions={() => ({ data: ACCOUNT_OPTIONS })}
                 />
                 <a
                     href={exportHref}

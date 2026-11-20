@@ -6,7 +6,7 @@ const realFetch = globalThis.fetch
 const realSetTimeout = globalThis.setTimeout
 
 function stubFetch(respond: (url: URL) => Response) {
-    globalThis.fetch = (async (input: string) => respond(new URL(input))) as unknown as typeof fetch
+    globalThis.fetch = ((input: string) => Promise.resolve(respond(new URL(input)))) as unknown as typeof fetch
 }
 
 const query = { tables: 'Players', fields: '_pageID' }

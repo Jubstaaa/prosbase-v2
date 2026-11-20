@@ -198,7 +198,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
         const { bot } = createBot()
 
         const { connecting } = await startConnect(bot, 'token', 'channel')
-        await bot.disconnect()
+        bot.disconnect()
 
         await expect(connecting).rejects.toThrow()
         expect(lastChat().quitCalls).toBe(1)
@@ -207,7 +207,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
     test('disconnect closes an open connection, reports it and ignores later chat', async () => {
         const { bot, events, chat } = await connected()
 
-        await bot.disconnect()
+        bot.disconnect()
 
         expect(chat.quitCalls).toBe(1)
         expect(chat.listenerCount).toBe(0)
@@ -278,7 +278,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
         const { bot, chat } = await connected()
 
         chat.disconnected.emit(false, new Error('ping timeout'))
-        await bot.disconnect()
+        bot.disconnect()
         expect(chat.quitCalls).toBe(1)
 
         chat.socketOpened.emit()

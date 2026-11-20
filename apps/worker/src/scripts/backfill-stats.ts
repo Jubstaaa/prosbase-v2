@@ -79,8 +79,8 @@ async function main() {
 // Guarded so importing this module for its slice logic (tests) does not start a
 // backfill and try to open a database connection.
 if (import.meta.main) {
-    main().catch((err) => {
-        console.error(err?.stack || err?.message || err)
+    main().catch((err: unknown) => {
+        console.error(err instanceof Error ? err.stack || err.message : err)
         process.exit(1)
     })
 }

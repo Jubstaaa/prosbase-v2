@@ -10,9 +10,10 @@ const log = createLogger('cache')
 function memoryStore() {
     const entries = new Map<string, { value: string; ttlSeconds: number }>()
     const store: CacheStore = {
-        get: async (key) => entries.get(key)?.value ?? null,
-        set: async (key, value, _mode, ttlSeconds) => {
+        get: (key) => Promise.resolve(entries.get(key)?.value ?? null),
+        set: (key, value, _mode, ttlSeconds) => {
             entries.set(key, { value, ttlSeconds })
+            return Promise.resolve()
         },
     }
     return { entries, store }
@@ -20,12 +21,8 @@ function memoryStore() {
 
 function failingStore(): CacheStore {
     return {
-        get: async () => {
-            throw new Error('redis down')
-        },
-        set: async () => {
-            throw new Error('redis down')
-        },
+        get: () => Promise.reject(new Error('redis down')),
+        set: () => Promise.reject(new Error('redis down')),
     }
 }
 
@@ -156,13 +153,8 @@ describe('cache middleware', () => {
         const recovered = spyOn(log, 'info')
         let down = true
         const store: CacheStore = {
-            get: async () => {
-                if (down) throw new Error('redis down')
-                return null
-            },
-            set: async () => {
-                if (down) throw new Error('redis down')
-            },
+            get: () => (down ? Promise.reject(new Error('redis down')) : Promise.resolve(null)),
+            set: () => (down ? Promise.reject(new Error('redis down')) : Promise.resolve()),
         }
         const cache = createCache(store)
         const app = new Hono().get(

@@ -1,6 +1,8 @@
-import { mock } from 'bun:test'
+import { Readable } from 'node:stream'
+import { mock, type Mock } from 'bun:test'
 import { getTableName, is, sql, Subquery, Table, type SQL } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import type { createLogger } from '../logger.ts'
 
 // `bun test` loads the repo's .env before this file runs. Everything a test could use to
 // reach a real service is overwritten here, with closed ports so that a test which forgets
@@ -43,52 +45,60 @@ function runRateLimitScript(entries: Map<string, string>, expiresAt: Map<string,
     return [entries.get(key) ?? null, expiry === undefined ? -2 : expiry - now]
 }
 
+// What spyOn(logger, level) returns; pino gives every level method the same signature.
+export type LogSpy = Mock<ReturnType<typeof createLogger>['error']>
+
 export function memoryRedis() {
     const entries = new Map<string, string>()
     const expiresAt = new Map<string, number>()
     return {
         entries,
-        script: async (_subcommand: 'LOAD', source: string) => source,
-        evalsha: async (sha: string, _numKeys: number, key: string, ...args: string[]) =>
-            runRateLimitScript(entries, expiresAt, sha, key, args),
-        del: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
-        get: async (key: string) => entries.get(key) ?? null,
-        set: async (key: string, value: string, ...options: unknown[]) => {
-            if (options.includes('NX') && entries.has(key)) return null
+        script: (_subcommand: 'LOAD', source: string) => Promise.resolve(source),
+        evalsha: (sha: string, _numKeys: number, key: string, ...args: string[]) =>
+            Promise.resolve(runRateLimitScript(entries, expiresAt, sha, key, args)),
+        del: (...keys: string[]) => Promise.resolve(keys.filter((key) => entries.delete(key)).length),
+        get: (key: string) => Promise.resolve(entries.get(key) ?? null),
+        set: (key: string, value: string, ...options: unknown[]) => {
+            if (options.includes('NX') && entries.has(key)) return Promise.resolve(null)
             entries.set(key, value)
-            return 'OK'
+            return Promise.resolve('OK' as const)
         },
-        incr: async (key: string) => {
+        incr: (key: string) => {
             const next = Number(entries.get(key) ?? 0) + 1
             entries.set(key, String(next))
-            return next
+            return Promise.resolve(next)
         },
-        decr: async (key: string) => {
+        decr: (key: string) => {
             const next = Number(entries.get(key) ?? 0) - 1
             entries.set(key, String(next))
-            return next
+            return Promise.resolve(next)
         },
-        expire: async (..._args: unknown[]) => 1,
-        unlink: async (...keys: string[]) => keys.filter((key) => entries.delete(key)).length,
-        scanStream: ({ match }: { match: string }) =>
-            (async function* () {
-                // Redis' `*` crosses `/`, which path-style globs (Bun.Glob) do not.
-                const pattern = new RegExp(
-                    `^${match
-                        .split('*')
-                        .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
-                        .join('.*')}$`,
-                )
-                yield [...entries.keys()].filter((key) => pattern.test(key))
-            })(),
+        expire: (..._args: unknown[]) => Promise.resolve(1),
+        unlink: (...keys: string[]) => Promise.resolve(keys.filter((key) => entries.delete(key)).length),
+        // Like ioredis' scan stream: a Readable that emits batches of matching keys.
+        scanStream: ({ match }: { match: string }): Readable => {
+            // Redis' `*` crosses `/`, which path-style globs (Bun.Glob) do not.
+            const pattern = new RegExp(
+                `^${match
+                    .split('*')
+                    .map((part) => part.replace(/[.+?^${}()|[\]\\]/g, '\\$&'))
+                    .join('.*')}$`,
+            )
+            return Readable.from([[...entries.keys()].filter((key) => pattern.test(key))])
+        },
     }
+}
+
+// The URL a fetch fake was called with, whichever form the caller passed it in.
+export function requestUrl(input: RequestInfo | URL): string {
+    return input instanceof Request ? input.url : input.toString()
 }
 
 export const redis = memoryRedis()
 export const cacheRedis = memoryRedis()
 
-async function unstubbedQuery(): Promise<unknown[]> {
-    throw new Error('This test reached the database without stubbing database.query')
+function unstubbedQuery(): Promise<unknown[]> {
+    return Promise.reject(new Error('This test reached the database without stubbing database.query'))
 }
 
 export interface RecordedQuery {
@@ -188,7 +198,7 @@ export function answerByTable(answers: Record<string, (query: RecordedQuery) => 
         const table = queriedTable(query) || String(query.path[0])
         const answer = answers[table]
         if (!answer) throw new Error(`Unexpected query on "${table}"`)
-        return answer(query)
+        return await answer(query)
     }
     return asked
 }

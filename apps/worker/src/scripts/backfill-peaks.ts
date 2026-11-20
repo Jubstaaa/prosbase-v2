@@ -45,7 +45,7 @@ async function main() {
     process.exit(0)
 }
 
-main().catch((err) => {
-    console.error(err?.stack || err?.message || err)
+main().catch((err: unknown) => {
+    console.error(err instanceof Error ? err.stack || err.message : err)
     process.exit(1)
 })

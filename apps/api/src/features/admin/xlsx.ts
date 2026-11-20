@@ -28,7 +28,7 @@ export function xlsxResponse(c: Context, fileName: string, columns: XlsxColumn[]
             await workbook.commit()
         })()
 
-        for await (const chunk of zip) await output.write(chunk)
+        for await (const chunk of zip as AsyncIterable<Buffer>) await output.write(chunk)
         await written
     })
 }

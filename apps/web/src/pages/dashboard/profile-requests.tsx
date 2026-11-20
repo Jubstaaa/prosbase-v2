@@ -72,7 +72,7 @@ export function DashboardProfileRequestsPage() {
                             setPage(1)
                         }}
                         className="md:w-48"
-                        loadOptions={async () => ({ data: STATUS_OPTIONS })}
+                        loadOptions={() => ({ data: STATUS_OPTIONS })}
                     />
                     <span className={dashboardHelperClass}>{total} requests</span>
                 </div>

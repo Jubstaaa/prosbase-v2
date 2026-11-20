@@ -1,6 +1,7 @@
 import { env } from './env.ts'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { except } from 'hono/combine'
 import { cors } from 'hono/cors'
 import { requestLog } from './middleware/request-log.ts'
 import { errorHandler } from './middleware/error.ts'
@@ -47,7 +48,10 @@ app.use(
         credentials: true,
     }),
 )
-app.use('*', (c, next) => (c.req.path === `/api/admin${PLAYER_IMAGE_PATH}` ? next() : jsonBodyLimit(c, next)))
+app.use(
+    '*',
+    except((c) => c.req.path === `/api/admin${PLAYER_IMAGE_PATH}`, jsonBodyLimit),
+)
 app.onError(errorHandler)
 
 // One chain so its type carries every route: the web's typed client (hono/client) is built

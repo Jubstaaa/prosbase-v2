@@ -73,16 +73,18 @@ describe('POST /api/overlay/state', () => {
     for (const [name, payload] of Object.entries(DESKTOP_PAYLOADS)) {
         test(`accepts the desktop's ${name} state and serves it back`, async () => {
             expect((await postState(payload)).status).toBe(200)
-            const served = await (await readState('overlay-key')).json()
+            const served = (await (await readState('overlay-key')).json()) as { mode: string }
             expect(served.mode).toBe(payload.mode)
         })
     }
 
     test('does not pass the spectator encryption key on to the overlay', async () => {
         await postState(DESKTOP_PAYLOADS.poll)
-        const served = await (await readState('overlay-key')).json()
-        expect(served.activeGames[0].encryptionKey).toBeUndefined()
-        expect(served.activeGames[0].proPlayers[0]).toEqual(PRO)
+        const served = (await (await readState('overlay-key')).json()) as {
+            activeGames: { encryptionKey?: string; proPlayers: unknown[] }[]
+        }
+        expect(served.activeGames[0]?.encryptionKey).toBeUndefined()
+        expect(served.activeGames[0]?.proPlayers[0]).toEqual(PRO)
     })
 
     const invalid = {
@@ -95,7 +97,7 @@ describe('POST /api/overlay/state', () => {
         test(`rejects ${name} with 400 and stores nothing`, async () => {
             const res = await postState(payload)
             expect(res.status).toBe(400)
-            expect(typeof (await res.json()).error).toBe('string')
+            expect(typeof ((await res.json()) as { error: unknown }).error).toBe('string')
             expect(redis.entries.size).toBe(0)
         })
     }
@@ -115,7 +117,8 @@ describe('overlay key', () => {
     })
 
     test('verify answers for the right key only', async () => {
-        const verify = async (key: string) => (await (await app.request(`/api/overlay/verify?key=${key}`)).json()).valid
+        const verify = async (key: string) =>
+            ((await (await app.request(`/api/overlay/verify?key=${key}`)).json()) as { valid: boolean }).valid
         expect(await verify('overlay-key')).toBe(true)
         expect(await verify('overlay')).toBe(false)
     })

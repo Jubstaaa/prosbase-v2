@@ -229,7 +229,7 @@ export function PlayerStatsTab() {
         return <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
     }
 
-    const years = (Array.from(new Set(tournaments.map((t) => t.year).filter((y) => y != null))) as number[]).sort((a, b) => a - b)
+    const years = Array.from(new Set(tournaments.map((t) => t.year).filter((y): y is number => y != null))).sort((a, b) => a - b)
     const currentTab = activeTab ?? (years.length ? String(years[years.length - 1]) : 'career')
     const visibleTournaments = tournaments.filter((t) => String(t.year) === currentTab)
 

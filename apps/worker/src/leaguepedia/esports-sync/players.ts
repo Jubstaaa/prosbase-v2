@@ -105,7 +105,7 @@ function detectStreamPlatform(url: string): string {
     return 'STREAM'
 }
 
-const SOCIAL_FIELDS: { field: keyof PlayerRow; platform: string | null; prefix?: string }[] = [
+const SOCIAL_FIELDS: { field: Exclude<keyof PlayerRow, 'Nationality'>; platform: string | null; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
     { field: 'Instagram', platform: 'INSTAGRAM', prefix: 'https://instagram.com/' },

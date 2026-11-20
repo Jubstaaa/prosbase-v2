@@ -30,7 +30,7 @@ import { Pagination } from '@/pages/dashboard/pagination.tsx'
 type Summoner = AdminApiResult<'getSummoners'>['data'][number]
 type FetchedSummoner = AdminApiResult<'fetchSummoner'>
 
-async function loadRegionOptions({ search }: { search: string }) {
+function loadRegionOptions({ search }: { search: string }) {
     const normalized = search.trim().toLowerCase()
 
     return {

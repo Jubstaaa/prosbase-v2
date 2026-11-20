@@ -16,7 +16,7 @@ function fakeUpdate(overrides: Partial<PendingUpdate> = {}) {
 function setup(update: PendingUpdate | null, streaming = false) {
     const logs: string[] = []
     const relaunch = mock(async () => {})
-    const check = mock(async () => update)
+    const check = mock(() => Promise.resolve(update))
     const updater = new AutoUpdater({ check, relaunch, log: (message) => logs.push(message) })
     if (streaming) updater.streamStarted()
     return { updater, logs, relaunch, check }
@@ -67,7 +67,7 @@ describe('AutoUpdater', () => {
         const { updater, check } = setup(null, true)
         await updater.runEnded('stopped')
 
-        check.mockImplementation(async () => update)
+        check.mockImplementation(() => Promise.resolve(update))
         await updater.checkForUpdate()
 
         expect(update.install).toHaveBeenCalledTimes(1)

@@ -67,7 +67,7 @@ export const liveGameRoutes = new Hono()
         cache(30, (c) => `live:player:${c.req.param('slug')}`),
         liveLookupLimit,
         async (c) => {
-            const slug = c.req.param('slug')!
+            const slug = c.req.param('slug')
             const game = await checkPlayerLiveGameBySlug(slug)
             return c.json(game)
         },

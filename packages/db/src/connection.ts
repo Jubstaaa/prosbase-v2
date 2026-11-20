@@ -17,7 +17,7 @@ function getDb() {
 
 export const db = new Proxy({} as PostgresJsDatabase<typeof schema>, {
     get(_, prop) {
-        return Reflect.get(getDb(), prop)
+        return Reflect.get(getDb(), prop) as unknown
     },
 })
 

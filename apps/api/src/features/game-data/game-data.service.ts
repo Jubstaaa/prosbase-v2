@@ -27,11 +27,11 @@ interface TeamListFilters extends ListFilters {
     league?: string
 }
 
-export async function getRanks() {
+export function getRanks() {
     return RANKS.map((r, i) => ({ id: r, name: r, order: i + 1 }))
 }
 
-export async function getRegions() {
+export function getRegions() {
     return SUMMONER_REGIONS
 }
 

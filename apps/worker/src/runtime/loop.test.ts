@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, jest, spyOn, test, type Mock } from 'bun:test'
 import { createLogger } from './logger.ts'
 import { startGuardedLoop } from './loop.ts'
 
@@ -14,13 +14,14 @@ async function advance(ms: number) {
 }
 
 describe('startGuardedLoop', () => {
-    let errorLog: ReturnType<typeof spyOn>
-    let debugLog: ReturnType<typeof spyOn>
+    const log = createLogger('Test')
+    let errorLog: Mock<typeof log.error>
+    let debugLog: Mock<typeof log.debug>
 
     beforeEach(() => {
         jest.useFakeTimers()
-        errorLog = spyOn(createLogger('Test'), 'error')
-        debugLog = spyOn(createLogger('Test'), 'debug')
+        errorLog = spyOn(log, 'error')
+        debugLog = spyOn(log, 'debug')
     })
 
     afterEach(() => {
@@ -31,7 +32,11 @@ describe('startGuardedLoop', () => {
 
     test('runs at once when no startup delay is given, then on every interval', async () => {
         const received: unknown[][] = []
-        const loop = startGuardedLoop({ name: 'Test', intervalMs: 5, run: async (...args: unknown[]) => void received.push(args) })
+        const loop = startGuardedLoop({
+            name: 'Test',
+            intervalMs: 5,
+            run: (...args: unknown[]) => Promise.resolve(void received.push(args)),
+        })
 
         expect(received).toHaveLength(1)
         await advance(5)
@@ -45,7 +50,7 @@ describe('startGuardedLoop', () => {
 
     test('holds the first run back by the startup delay', async () => {
         let runs = 0
-        const loop = startGuardedLoop({ name: 'Test', intervalMs: 60_000, startupDelayMs: 15, run: async () => void runs++ })
+        const loop = startGuardedLoop({ name: 'Test', intervalMs: 60_000, startupDelayMs: 15, run: () => Promise.resolve(void runs++) })
 
         await advance(14)
         expect(runs).toBe(0)
@@ -80,9 +85,9 @@ describe('startGuardedLoop', () => {
         const loop = startGuardedLoop({
             name: 'Test',
             intervalMs: 2,
-            run: async () => {
+            run: () => {
                 runs++
-                throw new Error('wiki is down')
+                return Promise.reject(new Error('wiki is down'))
             },
         })
 
@@ -115,7 +120,7 @@ describe('startGuardedLoop', () => {
 
     test('stop cancels a startup run that has not begun', async () => {
         let runs = 0
-        const loop = startGuardedLoop({ name: 'Test', intervalMs: 5, startupDelayMs: 5, run: async () => void runs++ })
+        const loop = startGuardedLoop({ name: 'Test', intervalMs: 5, startupDelayMs: 5, run: () => Promise.resolve(void runs++) })
 
         await loop.stop()
         await advance(25)

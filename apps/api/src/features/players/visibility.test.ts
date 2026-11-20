@@ -25,9 +25,9 @@ describe('public player lookups hide deceased players', () => {
     beforeEach(() => {
         database.reset()
         asked = []
-        database.query = async (query) => {
+        database.query = (query) => {
             asked.push(query)
-            return query.path.at(-1) === 'findFirst' ? undefined : []
+            return Promise.resolve(query.path.at(-1) === 'findFirst' ? undefined : [])
         }
     })
 
