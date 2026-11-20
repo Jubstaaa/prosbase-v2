@@ -3,15 +3,15 @@ import { matchInfo, summoners, players, playerPentakillVideos } from '@prosbase/
 import { eq, gte, desc, and, inArray, isNull } from 'drizzle-orm'
 import { paginateRows } from '../../lib/pagination.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
-import { findSummonerIds } from '../../lib/search-filters.ts'
+import { findSummonerPuuids } from '../../lib/search-filters.ts'
 
 export async function getPentakills(filters: { search?: string; limit: number; offset: number }) {
     const conditions = [gte(matchInfo.pentaKills, 1), isNull(players.deathdate)]
 
     if (filters.search) {
-        const summonerIds = await findSummonerIds(filters.search)
-        if (summonerIds.length === 0) return paginateRows([], filters.limit, filters.offset)
-        conditions.push(inArray(matchInfo.summonerId, summonerIds))
+        const puuids = await findSummonerPuuids(filters.search)
+        if (puuids.length === 0) return paginateRows([], filters.limit, filters.offset)
+        conditions.push(inArray(matchInfo.summonerId, puuids))
     }
 
     const rows = await db

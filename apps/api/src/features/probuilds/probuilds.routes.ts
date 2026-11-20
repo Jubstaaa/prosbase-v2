@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { lenientInt, optionalText } from '../../lib/query-params.ts'
-import { getProbuilds, getProbuildDetail, getLatestPatch, getPatches } from './probuilds.service.ts'
+import { getProbuilds, getProbuildDetail, getLatestPatch, getPatchesByLastPlayed } from './probuilds.service.ts'
 
 const PROBUILD_PARAMS = ['championId', 'playerSlug', 'rank', 'role', 'region', 'cursor', 'limit', 'patch'] as const
 
@@ -18,7 +18,7 @@ const probuildQuery = z.object({
     patch: optionalText,
 })
 
-export const probuildsRoute = new Hono<{ Variables: { timelineFailed: boolean } }>()
+export const probuildsRoutes = new Hono<{ Variables: { timelineFailed: boolean } }>()
     .get('/', cache(60, queryKey('probuilds', PROBUILD_PARAMS)), queryParams(probuildQuery), async (c) => {
         const { patch: patchParam, ...filters } = c.req.valid('query')
         const patch = patchParam === 'all' ? undefined : patchParam || (await getLatestPatch()) || undefined
@@ -30,7 +30,7 @@ export const probuildsRoute = new Hono<{ Variables: { timelineFailed: boolean } 
         '/patches',
         cache(3600, () => 'probuilds:patches'),
         async (c) => {
-            return c.json(await getPatches())
+            return c.json(await getPatchesByLastPlayed())
         },
     )
     // A detail whose timeline could not be loaded is still served, but never stored: cached

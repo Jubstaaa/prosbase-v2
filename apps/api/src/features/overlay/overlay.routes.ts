@@ -25,7 +25,7 @@ function overlayKeyAuth(c: Context, next: Next) {
     return next()
 }
 
-export const overlayRoute = new Hono()
+export const overlayRoutes = new Hono()
     .get('/verify', ipRateLimit('overlay-verify', 10, 60_000, { failClosed: true }), queryParams(overlayKeyQuery), (c) => {
         c.header('Cache-Control', 'no-store')
         return c.json({ valid: isOverlayKey(c.req.valid('query').key) })

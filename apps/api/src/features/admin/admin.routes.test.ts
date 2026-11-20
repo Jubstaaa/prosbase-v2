@@ -6,7 +6,7 @@ import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
 import { database, redis } from '../../test/setup.ts'
-import { adminRoute, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
+import { adminRoutes, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
 
 const adminLog = createLogger('admin')
 const rateLimitLog = createLogger('rate-limit')
@@ -51,7 +51,7 @@ describe('admin auth', () => {
     test('every route except login, logout and me answers 401 without a token', async () => {
         const open = new Set(['POST /login', 'POST /logout', 'GET /me'])
         const guarded = new Set(
-            adminRoute.routes
+            adminRoutes.routes
                 .filter((route) => route.method !== 'ALL')
                 .map((route) => `${route.method} ${route.path}`)
                 .filter((id) => !open.has(id)),

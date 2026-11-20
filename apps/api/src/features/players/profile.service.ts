@@ -2,7 +2,7 @@ import { db, leagues, players, summoners, teamLeagues, teams } from '@prosbase/d
 import { and, eq, sql } from 'drizzle-orm'
 import type { PlayerProfile } from '@prosbase/types'
 import { playerSlugIs } from '../../lib/player-slug.ts'
-import { getStreamByPlayerId } from '../streams/stream.service.ts'
+import { getStreamByPlayerSlug } from '../streams/streams.service.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
 // What the SSR meta templates read, in one query: the full profile below costs five and
@@ -64,7 +64,7 @@ export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date>
                   .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
                   .where(eq(teamLeagues.teamId, player.teamId))
             : Promise.resolve([]),
-        getStreamByPlayerId(player.id, player.slug),
+        getStreamByPlayerSlug(player.slug),
     ])
 
     return {

@@ -3,12 +3,12 @@ import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { flag, lenientInt, optionalText } from '../../lib/query-params.ts'
-import { getPlayers } from './list.ts'
-import { getPlayerOverviewBySlug } from './overview.ts'
-import { getPlayerPentakillsBySlug } from './pentakills.ts'
-import { getPlayerBySlug } from './profile.ts'
-import { getPlayerRecords } from './records.ts'
-import { getPlayerStatsBySlug } from './stats.ts'
+import { getPlayers } from './list.service.ts'
+import { getPlayerOverviewBySlug } from './overview.service.ts'
+import { getPlayerPentakillsBySlug } from './pentakills.service.ts'
+import { getPlayerBySlug } from './profile.service.ts'
+import { getPlayerRecords } from './records.service.ts'
+import { getPlayerStatsBySlug } from './stats.service.ts'
 
 const PLAYER_LIST_PARAMS = ['search', 'role', 'women', 'cursor', 'limit'] as const
 const playerKey = queryKey('players')
@@ -21,7 +21,7 @@ const playerListQuery = z.object({
     limit: lenientInt(27, 200),
 })
 
-const playersRoute = new Hono()
+export const playersRoutes = new Hono()
     .get('/', cache(120, queryKey('players', PLAYER_LIST_PARAMS)), queryParams(playerListQuery), async (c) => {
         return c.json(await getPlayers(c.req.valid('query')))
     })
@@ -60,5 +60,3 @@ const playersRoute = new Hono()
         if (!data) return c.json({ error: 'Player not found' }, 404)
         return c.json(data)
     })
-
-export { playersRoute }

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { profileRequestSchema } from './profile-request.ts'
+import { profileRequestSchema } from './profile-request-schema.ts'
 
 describe('profileRequestSchema', () => {
     test('trims fields and turns blanks into null', () => {

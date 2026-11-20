@@ -1,10 +1,10 @@
 import { Hono } from 'hono'
 import { zValidator } from '@hono/zod-validator'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { createProfileRequest } from './profile-request.service.ts'
-import { profileRequestSchema } from './profile-request.ts'
+import { createProfileRequest } from './profile-requests.service.ts'
+import { profileRequestSchema } from './profile-request-schema.ts'
 
-export const profileRequestsRoute = new Hono().post(
+export const profileRequestsRoutes = new Hono().post(
     '/',
     ipRateLimit('profile-requests', 5, 60 * 60 * 1000, { message: 'Too many requests. Please try again in an hour.' }),
     zValidator('json', profileRequestSchema, (result, c) => {

@@ -10,7 +10,7 @@ import {
     getTeams,
     getTeamBySlug,
     getSeasons,
-    getPatches,
+    getGameVersions,
     getCountriesPaginated,
 } from './game-data.service.ts'
 import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
@@ -23,7 +23,7 @@ const listKey = queryKey('game-data', LIST_PARAMS)
 const listQuery = paginationQuery().extend({ search: optionalText })
 const teamListQuery = listQuery.extend({ league: optionalText })
 
-const gameDataRoute = new Hono()
+export const gameDataRoutes = new Hono()
     .get('/ranks', cache(3600, staticKey), async (c) => {
         return c.json(await getRanks())
     })
@@ -66,7 +66,5 @@ const gameDataRoute = new Hono()
         return c.json(await getSeasons())
     })
     .get('/patches', cache(3600, staticKey), async (c) => {
-        return c.json(await getPatches())
+        return c.json(await getGameVersions())
     })
-
-export { gameDataRoute }

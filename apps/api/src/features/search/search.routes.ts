@@ -19,7 +19,7 @@ function searchQuery(c: Context) {
     return searchText.parse(c.req.query('q'))
 }
 
-const searchRoute = new Hono().get(
+export const searchRoutes = new Hono().get(
     '/',
     cache(60, (c) => `search:${searchQuery(c).toLowerCase()}`),
     // Behind the cache, so only searches that reach the database count. Every distinct
@@ -32,5 +32,3 @@ const searchRoute = new Hono().get(
         return c.json(await search(q))
     },
 )
-
-export { searchRoute }

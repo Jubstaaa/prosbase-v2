@@ -7,7 +7,7 @@ import { resolveMeta } from './meta.service.ts'
 
 const metaQuery = z.object({ path: z.string().catch('/') })
 
-const metaRoute = new Hono().get(
+export const metaRoutes = new Hono().get(
     '/',
     cache(300, (c) => `meta:${c.req.query('path') ?? '/'}`),
     queryParams(metaQuery),
@@ -21,5 +21,3 @@ const metaRoute = new Hono().get(
         return c.json(meta, meta.status === 503 ? 503 : 200)
     },
 )
-
-export { metaRoute }

@@ -23,7 +23,7 @@ function popularLimit(c: Context) {
 }
 
 // 30 minute cache: the aggregate is a ~350ms scan and pick rates move slowly.
-const championStatsRoute = new Hono().get(
+export const championStatsRoutes = new Hono().get(
     '/popular',
     cache(1800, (c) => `champions:popular:${popularLimit(c)}`),
     queryParams(popularQuery),
@@ -32,5 +32,3 @@ const championStatsRoute = new Hono().get(
         return c.json({ data, meta: { freshness } })
     },
 )
-
-export { championStatsRoute }

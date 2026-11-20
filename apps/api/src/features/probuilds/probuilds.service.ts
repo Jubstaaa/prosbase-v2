@@ -147,7 +147,7 @@ export async function getLatestMatchEnd(): Promise<Date | null> {
 // it reads all 7.4M rows to find ~56 distinct values. Walking the (patch, game_start_time)
 // index one distinct value at a time — each step an index-only scan for the next patch
 // greater than the last — returns the same list in 3.9ms.
-export async function getPatches(): Promise<string[]> {
+export async function getPatchesByLastPlayed(): Promise<string[]> {
     const rows = await db.execute(sql`
         WITH RECURSIVE p AS (
             SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch IS NOT NULL) AS patch

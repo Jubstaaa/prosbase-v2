@@ -2,7 +2,7 @@ import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
 import { eq, desc, sql, and, gte, inArray } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
-import { findSummonerIds, playerFilter } from '../../lib/search-filters.ts'
+import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
 import { getLatestPatch } from '../probuilds/probuilds.service.ts'
 import type { PentakillVideoInput } from './admin-schemas.ts'
 
@@ -18,7 +18,7 @@ export async function listPentakills({ search, limit, offset }: PentakillListFil
     const conditions = [gte(matchInfo.pentaKills, 1)]
     if (patch) conditions.push(eq(matchInfo.patch, patch))
     if (search) {
-        conditions.push(inArray(matchInfo.summonerId, await findSummonerIds(search)))
+        conditions.push(inArray(matchInfo.summonerId, await findSummonerPuuids(search)))
     }
 
     const whereClause = and(...conditions)

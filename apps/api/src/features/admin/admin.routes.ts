@@ -55,7 +55,7 @@ import {
 } from './admin-seasons.service.ts'
 import { isImageStorageConfigured, uploadPlayerImage } from './admin-uploads.service.ts'
 import { getSeasons } from '../game-data/game-data.service.ts'
-import { listProfileRequests, updateProfileRequestStatus } from '../profile-requests/profile-request.service.ts'
+import { listProfileRequests, updateProfileRequestStatus } from '../profile-requests/profile-requests.service.ts'
 import { xlsxResponse } from './xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { pageOffset } from '../../lib/pagination.ts'
@@ -118,7 +118,7 @@ const profileRequestListQuery = paginationQuery().extend({
     status: z.string().pipe(z.enum(PROFILE_REQUEST_STATUSES)).optional().catch(undefined),
 })
 
-export const adminRoute = new Hono()
+export const adminRoutes = new Hono()
     // Admin responses are per-user and auth-sensitive: never cache them (Cloudflare/proxies included).
     .use('*', async (c, next) => {
         await next()

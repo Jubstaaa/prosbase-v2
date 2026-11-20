@@ -25,7 +25,7 @@ function edgeCache(c: Context, seconds: number) {
 const esportsId = z.string().regex(ESPORTS_ID_PATTERN)
 const esportsKey = queryKey('esports')
 
-export const esportsRoute = new Hono()
+export const esportsRoutes = new Hono()
     .get('/schedule', async (c) => {
         const schedule = await getEsportsSchedule()
         if (!schedule) {

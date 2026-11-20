@@ -43,7 +43,7 @@ export function playerFilter(term: string): SQL {
 // Summoner ids a search refers to: their own Riot ID, or their player's slug or names.
 // Resolved up front for the match tables: an OR spanning summoners and players makes
 // the planner misjudge the row count and scan every pentakill row (10s on 12.6M rows).
-export async function findSummonerIds(term: string): Promise<string[]> {
+export async function findSummonerPuuids(term: string): Promise<string[]> {
     const rows = await db
         .select({ id: summoners.id })
         .from(summoners)

@@ -6,7 +6,7 @@ import {
     getCountriesPaginated,
     getLeagueBySlug,
     getLeagues,
-    getPatches,
+    getGameVersions,
     getRanks,
     getRegions,
     getTeamBySlug,
@@ -253,10 +253,10 @@ describe('getTeamBySlug', () => {
     })
 })
 
-describe('getPatches', () => {
+describe('getGameVersions', () => {
     test('drops empty versions', async () => {
         answerByTable({ summoners_match_list: () => [{ gameVersion: '16.22.1' }, { gameVersion: null }, { gameVersion: '16.21.4' }] })
 
-        expect(await getPatches()).toEqual(['16.22.1', '16.21.4'])
+        expect(await getGameVersions()).toEqual(['16.22.1', '16.21.4'])
     })
 })

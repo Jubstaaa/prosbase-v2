@@ -17,8 +17,8 @@ import {
     type PlayerTab,
 } from './meta-templates.ts'
 import { getChampionBySlug } from '../../lib/champions.ts'
-import { playerHasPentakills } from '../players/pentakills.ts'
-import { getPlayerMetaBySlug } from '../players/profile.ts'
+import { playerHasPentakills } from '../players/pentakills.service.ts'
+import { getPlayerMetaBySlug } from '../players/profile.service.ts'
 import { patchExists } from '../probuilds/probuilds.service.ts'
 import { getLeagueBySlug, getTeamBySlug } from '../game-data/game-data.service.ts'
 import { ESPORTS_ID_PATTERN, getEsportsMatch } from '../esports/esports.service.ts'

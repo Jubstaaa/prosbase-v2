@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { createLogger } from '../../logger.ts'
 import { redis } from '../../test/setup.ts'
-import { getStreams } from './stream.service.ts'
+import { getStreams } from './streams.service.ts'
 
 const STREAM = {
     username: 'faker',

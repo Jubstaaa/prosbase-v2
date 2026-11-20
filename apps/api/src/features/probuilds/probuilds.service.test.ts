@@ -2,7 +2,14 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as matchDb from '@prosbase/match-db'
 import { createLogger } from '../../logger.ts'
 import { answerByTable, cacheRedis, database, redis, renderedWhere } from '../../test/setup.ts'
-import { getLatestMatchEnd, getLatestPatch, getPatches, getProbuildDetail, getProbuilds, patchExists } from './probuilds.service.ts'
+import {
+    getLatestMatchEnd,
+    getLatestPatch,
+    getPatchesByLastPlayed,
+    getProbuildDetail,
+    getProbuilds,
+    patchExists,
+} from './probuilds.service.ts'
 
 const START = new Date('2026-11-01T12:00:00Z')
 
@@ -84,11 +91,11 @@ describe('getLatestMatchEnd', () => {
     })
 })
 
-describe('getPatches', () => {
+describe('getPatchesByLastPlayed', () => {
     test('lists the patches as the database ordered them', async () => {
         answerByTable({ execute: () => [{ patch: '16.22' }, { patch: '16.21' }] })
 
-        expect(await getPatches()).toEqual(['16.22', '16.21'])
+        expect(await getPatchesByLastPlayed()).toEqual(['16.22', '16.21'])
     })
 })
 

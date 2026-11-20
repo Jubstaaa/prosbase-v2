@@ -40,7 +40,7 @@ const leaderboardQuery = paginationQuery().extend({
 })
 
 // The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
-const leaderboard = new Hono().get(
+export const leaderboardRoutes = new Hono().get(
     '/',
     cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
     ipRateLimit('leaderboard', 60, 60_000),
@@ -72,5 +72,3 @@ const leaderboard = new Hono().get(
         return c.json(body)
     },
 )
-
-export { leaderboard }

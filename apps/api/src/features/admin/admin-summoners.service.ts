@@ -169,8 +169,8 @@ export function exportSummoners(filters: SummonerListFilters) {
         .orderBy(...orderBy)
 }
 
-export async function assignSummoner(id: string, playerId: number | null) {
-    const [updated] = await db.update(summoners).set({ playerId, updatedAt: new Date() }).where(eq(summoners.id, id)).returning()
+export async function assignSummoner(puuid: string, playerId: number | null) {
+    const [updated] = await db.update(summoners).set({ playerId, updatedAt: new Date() }).where(eq(summoners.id, puuid)).returning()
 
     if (updated) await invalidatePlayerCaches()
     return updated ?? null
@@ -189,20 +189,20 @@ export function isForeignKeyViolation(error: unknown): boolean {
 // Every table that references a summoner has a delete rule, so this is expected to succeed.
 // A violation means a database the schema has not been pushed to yet, or a new table without
 // a rule; the caller gets to say so instead of answering 500.
-export async function deleteSummoner(id: string): Promise<'deleted' | 'referenced'> {
+export async function deleteSummoner(puuid: string): Promise<'deleted' | 'referenced'> {
     try {
         // Same transaction as the delete, so a blocked delete never leaves the account
         // hidden from ghost discovery while it still exists.
         await db.transaction(async (tx) => {
             await tx
                 .insert(deletedSummoners)
-                .values({ puuid: id })
+                .values({ puuid })
                 .onConflictDoUpdate({ target: deletedSummoners.puuid, set: { deletedAt: sql`now()` } })
-            await tx.delete(summoners).where(eq(summoners.id, id))
+            await tx.delete(summoners).where(eq(summoners.id, puuid))
         })
     } catch (error) {
         if (!isForeignKeyViolation(error)) throw error
-        log.warn({ err: error, summonerId: id }, 'Summoner delete blocked by a foreign key')
+        log.warn({ err: error, puuid }, 'Summoner delete blocked by a foreign key')
         return 'referenced'
     }
 

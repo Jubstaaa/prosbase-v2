@@ -20,7 +20,7 @@ function liveCheckKey(c: Context) {
     return `live:check:${region}:${gameName.toLowerCase()}:${tagLine.toLowerCase()}`
 }
 
-export const liveGameRoute = new Hono()
+export const liveGameRoutes = new Hono()
     // An empty list here is almost always the scan hitting its deadline rather than a genuinely
     // quiet ladder, and caching it made one slow scan show "no active games" for 30 seconds.
     .get(

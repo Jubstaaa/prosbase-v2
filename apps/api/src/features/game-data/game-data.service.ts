@@ -395,7 +395,7 @@ export async function getSeasons() {
     })
 }
 
-export async function getPatches() {
+export async function getGameVersions() {
     const result = await db
         .selectDistinct({ gameVersion: matchList.gameVersion })
         .from(matchList)
