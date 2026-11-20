@@ -108,6 +108,10 @@ export interface RecordedQuery {
     // Every builder call with its arguments, so a test can tell queries apart by their
     // table and render the SQL a service built.
     calls: Array<{ method: PropertyKey; args: unknown[] }>
+    // The db.transaction() the query ran in, numbered from 1 per test, or null outside one.
+    // Postgres rolls a transaction's writes back together when its callback throws, so a test
+    // checks that a multi-step write keeps every step inside the same one.
+    transaction: number | null
 }
 
 // Stands in for drizzle. Each query gets its own builder chain, and awaiting the chain
@@ -117,14 +121,16 @@ export interface RecordedQuery {
 export const database = {
     query: unstubbedQuery as (query: RecordedQuery) => Promise<unknown>,
     queries: 0,
+    transactions: 0,
     reset() {
         database.query = unstubbedQuery
         database.queries = 0
+        database.transactions = 0
     },
 }
 
-function queryChain(first: PropertyKey) {
-    const recorded: RecordedQuery = { path: [first], calls: [] }
+function queryChain(first: PropertyKey, transaction: number | null) {
+    const recorded: RecordedQuery = { path: [first], calls: [], transaction }
     const chain: () => unknown = new Proxy(() => chain, {
         get: (_target, prop) => {
             // A query nested in another one's condition (inArray(col, db.select()...)) renders
@@ -155,11 +161,13 @@ function queryChain(first: PropertyKey) {
     return chain
 }
 
-// The table a recorded query reads: the SQL name for db.select().from(table), the alias
-// for a subquery, and the schema key for db.query.<key>.findFirst().
+// The table a recorded query reads or writes: the SQL name for db.select().from(table) and
+// db.insert/update/delete(table), the alias for a subquery, and the schema key for
+// db.query.<key>.findFirst().
 export function queriedTable(query: RecordedQuery): string {
     if (query.path[0] === 'query') return String(query.path[1])
-    const source = query.calls.find((call) => call.method === 'from')?.args[0]
+    const isWrite = query.path[0] === 'insert' || query.path[0] === 'update' || query.path[0] === 'delete'
+    const source = isWrite ? query.calls[0]?.args[0] : query.calls.find((call) => call.method === 'from')?.args[0]
     if (is(source, Table)) return getTableName(source)
     if (is(source, Subquery)) return source._.alias
     return ''
@@ -203,8 +211,53 @@ export function answerByTable(answers: Record<string, (query: RecordedQuery) => 
     return asked
 }
 
-// Not thenable itself, so importing or returning `db` never runs a query.
-const db = new Proxy({}, { get: (_target, prop) => (prop === 'then' ? undefined : queryChain(prop)) })
+// The statement a recorded query is, with the table it touches: 'select players',
+// 'update summoners', 'query players' for db.query.players, or 'execute' for raw SQL.
+export function statementOf(query: RecordedQuery): string {
+    if (query.path[0] === 'execute') return 'execute'
+    return `${String(query.path[0])} ${queriedTable(query)}`
+}
+
+// Like answerByTable, keyed by statementOf, for services that read and write the same table.
+export function answerByStatement(answers: Record<string, (query: RecordedQuery) => unknown>) {
+    const asked: RecordedQuery[] = []
+    database.query = async (query) => {
+        asked.push(query)
+        const answer = answers[statementOf(query)]
+        if (!answer) throw new Error(`Unexpected "${statementOf(query)}"`)
+        return await answer(query)
+    }
+    return asked
+}
+
+// The first argument a builder method was called with: the rows of insert().values(), the
+// changes of update().set().
+export function argumentOf(query: RecordedQuery, method: string): unknown {
+    return query.calls.find((call) => call.method === method)?.args[0]
+}
+
+// The bound parameters of a raw db.execute(sql`...`), the values it was run for.
+export function executedParams(query: RecordedQuery): unknown[] {
+    return new PgDialect().sqlToQuery(argumentOf(query, 'execute') as SQL).params
+}
+
+// Not thenable itself, so importing or returning `db` (or a `tx`) never runs a query.
+// transaction(run) hands `run` a tx whose queries carry the transaction's number, and
+// rejects with whatever `run` throws, as drizzle does after rolling back.
+function queryRoot(transaction: number | null): object {
+    return new Proxy(
+        {},
+        {
+            get: (_target, prop) => {
+                if (prop === 'then') return undefined
+                if (prop === 'transaction') return (run: (tx: object) => Promise<unknown>) => run(queryRoot(++database.transactions))
+                return queryChain(prop, transaction)
+            },
+        },
+    )
+}
+
+const db = queryRoot(null)
 
 // mock.module is process-wide in `bun test`, which is why these live in the preload and not
 // in individual test files.

@@ -7,27 +7,14 @@ import { InternalError, UnavailableError } from '../../lib/errors.ts'
 
 const log = createLogger('uploads')
 
-const {
-    DO_SPACES_BUCKET: spacesBucket,
-    DO_SPACES_REGION: spacesRegion,
-    DO_SPACES_ENDPOINT: spacesEndpoint,
-    DO_SPACES_PUBLIC_URL: spacesPublicUrl,
-    DO_SPACES_KEY: spacesKey,
-    DO_SPACES_SECRET: spacesSecret,
-} = env
-
-const spacesClient =
-    spacesBucket && spacesRegion && spacesEndpoint && spacesKey && spacesSecret
-        ? new S3Client({
-              region: spacesRegion,
-              endpoint: spacesEndpoint,
-              forcePathStyle: false,
-              credentials: {
-                  accessKeyId: spacesKey,
-                  secretAccessKey: spacesSecret,
-              },
-          })
-        : null
+// Read when used rather than at import: uploads are rare admin actions, so building the client
+// per upload costs nothing, and a test can switch storage on and off.
+function storageConfig() {
+    const { DO_SPACES_BUCKET: bucket, DO_SPACES_REGION: region, DO_SPACES_ENDPOINT: endpoint, DO_SPACES_PUBLIC_URL: publicUrl } = env
+    const { DO_SPACES_KEY: accessKeyId, DO_SPACES_SECRET: secretAccessKey } = env
+    if (!bucket || !region || !endpoint || !publicUrl || !accessKeyId || !secretAccessKey) throw storageNotConfigured()
+    return { bucket, region, endpoint, publicUrl, credentials: { accessKeyId, secretAccessKey } }
+}
 
 let sharpModulePromise: Promise<(typeof import('sharp'))['default'] | null> | null = null
 
@@ -50,13 +37,13 @@ function storageNotConfigured() {
 
 // Checked before the upload is read, so a server without storage says so whatever was sent.
 export function requireImageStorage() {
-    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw storageNotConfigured()
+    storageConfig()
 }
 
 // Refused when sharp is missing: without it the upload would be stored as sent, under the
 // client's own extension and content type, on a public bucket.
 export async function uploadPlayerImage(file: File): Promise<string> {
-    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw storageNotConfigured()
+    const { bucket, region, endpoint, publicUrl, credentials } = storageConfig()
 
     const sharp = await getSharpModule()
     // getSharpModule logged why when sharp failed to load.
@@ -80,9 +67,10 @@ export async function uploadPlayerImage(file: File): Promise<string> {
         .toBuffer()
     const fileName = `players/${Date.now()}-${sanitizedBaseName}.webp`
 
-    await spacesClient.send(
+    const client = new S3Client({ region, endpoint, forcePathStyle: false, credentials })
+    await client.send(
         new PutObjectCommand({
-            Bucket: spacesBucket,
+            Bucket: bucket,
             Key: fileName,
             Body: bodyBuffer,
             ACL: 'public-read',
@@ -91,5 +79,5 @@ export async function uploadPlayerImage(file: File): Promise<string> {
         }),
     )
 
-    return `${spacesPublicUrl.replace(/\/$/, '')}/${fileName}`
+    return `${publicUrl.replace(/\/$/, '')}/${fileName}`
 }
