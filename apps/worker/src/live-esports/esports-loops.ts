@@ -1,9 +1,13 @@
 import { startGuardedLoop } from '../runtime/loop.ts'
-import { pollCatalog } from './esports-catalog.ts'
-import { pollLiveGames } from './esports-live-games.ts'
-import { recordFinishedSeries, retrainWinModel } from './esports-recorder.ts'
-import { pollSchedule } from './esports-schedule.ts'
-import type { ScheduleStore } from './esports-schedule.ts'
+import type { JsonStore } from '@prosbase/lolesports'
+import { CATALOG_LOOP, pollCatalog } from './esports-catalog.ts'
+import type { AnnouncedMarkers } from './esports-discord.ts'
+import { LIVE_GAMES_LOOP, pollLiveGames } from './esports-live-games.ts'
+import { RECORDER_LOOP, WIN_MODEL_LOOP, recordFinishedSeries, retrainWinModel } from './esports-recorder.ts'
+import { SCHEDULE_LOOP, pollSchedule } from './esports-schedule.ts'
+
+// What every loop's task reads and writes; the schedule also sets announcement markers.
+export type EsportsStore = JsonStore & AnnouncedMarkers
 
 const RECORD_GAMES_PER_RUN = 6
 
@@ -15,18 +19,18 @@ export interface EsportsTasks {
     winModel: () => Promise<unknown>
 }
 
-// Each loop's name is also its logger module, shared with the lines its task writes.
+// A loop is named like its task's logger, so a run's failure and its own lines share a module.
 const POLLING = [
-    { task: 'schedule', name: 'esports-schedule', intervalMs: 60_000 },
-    { task: 'live', name: 'esports-live', intervalMs: 10_000 },
-    { task: 'catalog', name: 'esports-catalog', intervalMs: 6 * 60 * 60_000 },
+    { task: 'schedule', name: SCHEDULE_LOOP, intervalMs: 60_000 },
+    { task: 'live', name: LIVE_GAMES_LOOP, intervalMs: 10_000 },
+    { task: 'catalog', name: CATALOG_LOOP, intervalMs: 6 * 60 * 60_000 },
 ] as const
 const RECORDING = [
-    { task: 'recorder', name: 'esports-recorder', intervalMs: 10 * 60_000 },
-    { task: 'winModel', name: 'esports-win-model', intervalMs: 24 * 60 * 60_000 },
+    { task: 'recorder', name: RECORDER_LOOP, intervalMs: 10 * 60_000 },
+    { task: 'winModel', name: WIN_MODEL_LOOP, intervalMs: 24 * 60 * 60_000 },
 ] as const
 
-function defaultTasks(store: ScheduleStore): EsportsTasks {
+function defaultTasks(store: EsportsStore): EsportsTasks {
     return {
         schedule: () => pollSchedule(store),
         live: () => pollLiveGames(store),
@@ -38,7 +42,7 @@ function defaultTasks(store: ScheduleStore): EsportsTasks {
 
 // Polling needs only Redis. Recording and retraining write to Postgres, which review
 // environments read from production and must leave alone.
-export function startEsportsLoops(store: ScheduleStore, { recording }: { recording: boolean }, overrides: Partial<EsportsTasks> = {}) {
+export function startEsportsLoops(store: EsportsStore, { recording }: { recording: boolean }, overrides: Partial<EsportsTasks> = {}) {
     const tasks = { ...defaultTasks(store), ...overrides }
     const loops = [...POLLING, ...(recording ? RECORDING : [])].map(({ task, name, intervalMs }) =>
         startGuardedLoop({ name, intervalMs, run: tasks[task] }),

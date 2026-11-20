@@ -3,11 +3,9 @@ import {
     TRACKED_LEAGUE_IDS,
     buildSchedule,
     fetchEventDetails as defaultFetchEventDetails,
-    fetchLatestWindow as defaultFetchLatestWindow,
     fetchLeagues as defaultFetchLeagues,
     fetchLive as defaultFetchLive,
     fetchSchedule as defaultFetchSchedule,
-    fetchWindow as defaultFetchWindow,
     writeJson,
 } from '@prosbase/lolesports'
 import type { JsonStore, LiveGameRef } from '@prosbase/lolesports'
@@ -15,9 +13,11 @@ import type { EsportsSchedule } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { announceLiveMatches as defaultAnnounceLiveMatches } from './esports-discord.ts'
 import type { AnnouncedMarkers } from './esports-discord.ts'
+import { defaultFeedDeps } from './feed-deps.ts'
+import type { FeedDeps } from './feed-deps.ts'
 
-// Named like the loop that runs it, so the loop's failures and these lines share a module.
-const log = createLogger('esports-schedule')
+export const SCHEDULE_LOOP = 'esports-schedule'
+const log = createLogger(SCHEDULE_LOOP)
 
 const STARTED_LOOKBACK_MS = 12 * 60 * 60_000
 // TTLs outlive several missed runs on purpose: a failed poll keeps serving the last good
@@ -25,28 +25,21 @@ const STARTED_LOOKBACK_MS = 12 * 60 * 60_000
 const SCHEDULE_TTL_S = 60 * 60
 const LIVE_GAMES_TTL_S = 5 * 60
 
-export type ScheduleStore = JsonStore & AnnouncedMarkers
-
-export interface ScheduleDeps {
+export interface ScheduleDeps extends FeedDeps {
     fetchSchedule: typeof defaultFetchSchedule
     fetchLive: typeof defaultFetchLive
     fetchLeagues: typeof defaultFetchLeagues
     fetchEventDetails: typeof defaultFetchEventDetails
-    fetchLatestWindow: (gameId: string) => ReturnType<typeof defaultFetchLatestWindow>
-    fetchWindow: (gameId: string) => ReturnType<typeof defaultFetchWindow>
     announceLiveMatches: (markers: AnnouncedMarkers, live: EsportsSchedule['live']) => Promise<void>
-    now: () => number
 }
 
 const defaultDeps: ScheduleDeps = {
+    ...defaultFeedDeps,
     fetchSchedule: defaultFetchSchedule,
     fetchLive: defaultFetchLive,
     fetchLeagues: defaultFetchLeagues,
     fetchEventDetails: defaultFetchEventDetails,
-    fetchLatestWindow: (gameId) => defaultFetchLatestWindow(gameId),
-    fetchWindow: (gameId) => defaultFetchWindow(gameId),
     announceLiveMatches: (markers, live) => defaultAnnounceLiveMatches(markers, live),
-    now: () => Date.now(),
 }
 
 function reason(result: { status: string; reason?: string }) {
@@ -110,7 +103,7 @@ function withFeedLive(schedule: EsportsSchedule, liveGames: LiveGameRef[]): Espo
 
 // Every source has to answer: a missing newer page would drop most upcoming matches and a
 // missing getLive would drop running ones, so a partial poll keeps the last good data.
-export async function pollSchedule(store: ScheduleStore, overrides: Partial<ScheduleDeps> = {}) {
+export async function pollSchedule(store: JsonStore & AnnouncedMarkers, overrides: Partial<ScheduleDeps> = {}) {
     const deps = { ...defaultDeps, ...overrides }
     const [first, live] = await Promise.all([deps.fetchSchedule(TRACKED_LEAGUE_IDS), deps.fetchLive()])
     if (first.status !== 'ok' || live.status !== 'ok') {

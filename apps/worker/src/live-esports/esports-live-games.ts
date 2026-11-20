@@ -1,8 +1,6 @@
 import {
     ESPORTS_KEYS,
     advanceGameEvents,
-    fetchLatestWindow as defaultFetchLatestWindow,
-    fetchWindow as defaultFetchWindow,
     gameEventCursorSchema,
     isSettledFrame,
     liveGameRefSchema,
@@ -14,28 +12,25 @@ import {
 import type { JsonStore, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { z } from 'zod'
 import { createLogger } from '../runtime/logger.ts'
+import { defaultFeedDeps } from './feed-deps.ts'
+import type { FeedDeps } from './feed-deps.ts'
 import { appendGameEvents } from './recorded-events.ts'
 
-// Named like the loop that runs it, so the loop's failures and these lines share a module.
-const log = createLogger('esports-live')
+export const LIVE_GAMES_LOOP = 'esports-live'
+const log = createLogger(LIVE_GAMES_LOOP)
 
 const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const EVENTS_TTL_S = 14 * 24 * 60 * 60
 
 const liveGameRefs = z.array(liveGameRefSchema)
 
-export interface LiveGamesDeps {
+export interface LiveGamesDeps extends FeedDeps {
     loadGameSnapshot: (gameId: string, teamCodes: Map<string, string>) => ReturnType<typeof defaultLoadGameSnapshot>
-    fetchLatestWindow: (gameId: string) => ReturnType<typeof defaultFetchLatestWindow>
-    fetchWindow: (gameId: string) => ReturnType<typeof defaultFetchWindow>
-    now: () => number
 }
 
 const defaultDeps: LiveGamesDeps = {
+    ...defaultFeedDeps,
     loadGameSnapshot: (gameId, teamCodes) => defaultLoadGameSnapshot(gameId, teamCodes),
-    fetchLatestWindow: (gameId) => defaultFetchLatestWindow(gameId),
-    fetchWindow: (gameId) => defaultFetchWindow(gameId),
-    now: () => Date.now(),
 }
 
 // A game's events are recorded until its feed reaches the last frame, which can be minutes

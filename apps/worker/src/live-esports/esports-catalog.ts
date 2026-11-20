@@ -9,8 +9,8 @@ import type { JsonStore } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 
-// Named like the loop that runs it, so the loop's failures and these lines share a module.
-const log = createLogger('esports-catalog')
+export const CATALOG_LOOP = 'esports-catalog'
+const log = createLogger(CATALOG_LOOP)
 
 const CATALOG_TTL_S = 7 * 24 * 60 * 60
 

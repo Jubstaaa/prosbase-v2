@@ -3,9 +3,9 @@ import { ESPORTS_KEYS, TRACKED_LEAGUES } from '@prosbase/lolesports'
 import type { FeedResult, RawTournamentsResponse } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { pollCatalog } from './esports-catalog.ts'
+import { CATALOG_LOOP, pollCatalog } from './esports-catalog.ts'
 
-const log = createLogger('esports-catalog')
+const log = createLogger(CATALOG_LOOP)
 
 beforeEach(() => {
     for (const level of ['info', 'warn'] as const) spyOn(log, level).mockImplementation(() => undefined)

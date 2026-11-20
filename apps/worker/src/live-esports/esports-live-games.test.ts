@@ -3,10 +3,10 @@ import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { FeedResult, GameEventCursor, LiveGameRef, RawWindow, RawWindowFrame, SnapshotResult } from '@prosbase/lolesports'
 import type { EsportsGameEvent } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { pollLiveGames } from './esports-live-games.ts'
+import { LIVE_GAMES_LOOP, pollLiveGames } from './esports-live-games.ts'
 import type { LiveGamesDeps } from './esports-live-games.ts'
 
-const log = createLogger('esports-live')
+const log = createLogger(LIVE_GAMES_LOOP)
 const NOW = Date.parse('2026-11-21T12:00:00Z')
 const DAY_S = 24 * 60 * 60
 

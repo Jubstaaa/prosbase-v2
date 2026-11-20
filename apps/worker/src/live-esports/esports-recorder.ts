@@ -14,9 +14,10 @@ import type { EsportsEvent } from '@prosbase/shared'
 import type { GameRecord, JsonStore, WinSample } from '@prosbase/lolesports'
 import { createLogger } from '../runtime/logger.ts'
 
-// Named like the loops that run these, so a loop's failures and its own lines share a module.
-const recorderLog = createLogger('esports-recorder')
-const winModelLog = createLogger('esports-win-model')
+export const RECORDER_LOOP = 'esports-recorder'
+export const WIN_MODEL_LOOP = 'esports-win-model'
+const recorderLog = createLogger(RECORDER_LOOP)
+const winModelLog = createLogger(WIN_MODEL_LOOP)
 
 // A year spans enough patches to calibrate well while still dropping stale metas.
 const TRAINING_WINDOW_MS = 365 * 24 * 60 * 60_000

@@ -3,10 +3,10 @@ import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { FeedResult, RawEventDetailsResponse, RawGame, RawScheduleEvent, RawScheduleResponse, RawWindow } from '@prosbase/lolesports'
 import type { EsportsEvent, EsportsSchedule } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { pollSchedule } from './esports-schedule.ts'
+import { SCHEDULE_LOOP, pollSchedule } from './esports-schedule.ts'
 import type { ScheduleDeps } from './esports-schedule.ts'
 
-const log = createLogger('esports-schedule')
+const log = createLogger(SCHEDULE_LOOP)
 const NOW = Date.parse('2026-11-21T12:00:00Z')
 const HOUR = 60 * 60_000
 
