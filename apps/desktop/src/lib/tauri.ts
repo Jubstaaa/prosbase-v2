@@ -51,8 +51,8 @@ export function isCommandError(err: unknown): err is CommandError {
     return COMMAND_ERROR_KINDS.some((known) => known === kind) && typeof message === 'string'
 }
 
-// Commands reject with a CommandError, the commands in api.rs still with a plain string, and
-// code around the commands throws Errors; all three are shown to the user the same way.
+// Commands reject with a CommandError and code around the commands throws Errors; both are
+// shown to the user the same way.
 export function errorMessage(err: unknown): string {
     if (isCommandError(err)) return err.message
     if (err instanceof Error) return err.message
@@ -60,8 +60,5 @@ export function errorMessage(err: unknown): string {
 }
 
 export function isAuthError(err: unknown): boolean {
-    if (isCommandError(err)) return err.kind === 'unauthorized'
-    // The commands in api.rs reject with a message that carries the HTTP status instead.
-    const message = errorMessage(err)
-    return message.includes('401') || message.includes('Unauthorized')
+    return isCommandError(err) && err.kind === 'unauthorized'
 }

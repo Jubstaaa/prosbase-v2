@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { clearChampionCache, filterChampions, getChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
+import { clearChampionCache, filterChampions, findChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -84,7 +84,7 @@ describe('champion data cache', () => {
     })
 
     test('is reused for a day, then fetched again', async () => {
-        expect(await getChampionBySlug('ahri')).toEqual({ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' })
+        expect(await findChampionBySlug('ahri')).toEqual({ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' })
         expect(requests).toBe(2)
 
         jest.advanceTimersByTime(DAY_MS - 1)
@@ -98,7 +98,7 @@ describe('champion data cache', () => {
 
     // When the day runs out, every request in flight used to fetch Data Dragon on its own.
     test('concurrent requests after expiry share one fetch', async () => {
-        await Promise.all([getChampionList(), getChampionBySlug('ahri'), getChampionList()])
+        await Promise.all([getChampionList(), findChampionBySlug('ahri'), getChampionList()])
 
         expect(requests).toBe(2)
     })

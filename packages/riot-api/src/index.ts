@@ -13,7 +13,7 @@ import type {
 import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/types'
 import { isRiotNotFound } from './errors.ts'
 
-export { isRiotNotFound, riotErrorStatus } from './errors.ts'
+export { isRiotNotFound, isRiotUnavailable, riotErrorStatus } from './errors.ts'
 
 const API_TIMEOUT = 15000
 

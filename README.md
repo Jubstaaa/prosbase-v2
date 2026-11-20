@@ -97,7 +97,7 @@ flowchart LR
 ```
 prosbase-v2/
 ├── apps/
-│   ├── api/          # Hono API server: public read endpoints, admin, overlay state
+│   ├── api/          # Hono API server, one folder per feature (see apps/api/README.md)
 │   ├── web/          # React SPA (Vite), production server in server/, OBS overlay at /stream-overlay
 │   ├── worker/       # Background jobs, run as three processes (worker, match-worker, esports-worker)
 │   └── desktop/      # PROSBASE Stream Manager (Tauri 2: Rust + React, Windows)
