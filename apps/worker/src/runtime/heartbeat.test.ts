@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, jest, mock, test } from 'bun:test'
 import { beat } from './heartbeat.ts'
 
 const okRedis = { ping: () => Promise.resolve('PONG') }
@@ -32,10 +32,24 @@ describe('beat', () => {
 
     // ioredis queues commands while it reconnects, so a ping can hang instead of failing.
     test('skips the write when Redis does not answer in time', async () => {
-        const write = mock(() => Promise.resolve())
-        const redis = { ping: () => new Promise(() => {}) }
+        jest.useFakeTimers()
+        try {
+            const write = mock(() => Promise.resolve())
+            const redis = { ping: () => new Promise(() => {}) }
+            let result: boolean | undefined
+            const beating = beat({ redis, write }).then((value) => (result = value))
 
-        expect(await beat({ redis, write })).toBe(false)
-        expect(write).not.toHaveBeenCalled()
-    }, 10_000)
+            jest.advanceTimersByTime(4_999)
+            await Promise.resolve()
+            expect(result).toBeUndefined()
+
+            jest.advanceTimersByTime(1)
+            await beating
+
+            expect(result).toBe(false)
+            expect(write).not.toHaveBeenCalled()
+        } finally {
+            jest.useRealTimers()
+        }
+    })
 })
