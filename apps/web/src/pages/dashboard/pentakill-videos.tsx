@@ -12,7 +12,9 @@ import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
+import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import {
+    DashboardConfirmDialog,
     DashboardError,
     DashboardModal,
     DashboardSection,
@@ -63,6 +65,15 @@ export function DashboardPentakillVideosPage() {
     const totalPages = data?.pagination?.totalPages ?? 1
 
     const { save: saveMutation, remove: deleteMutation } = usePentakillVideoMutations()
+    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
+
+    const handleDelete = async (row: PentakillVideoRow) => {
+        const ok = await confirm({
+            title: 'Delete pentakill video',
+            message: `Delete ${row.playerRosterName ?? row.playerSlug}'s pentakill video?`,
+        })
+        if (ok) deleteMutation.mutate(row.id)
+    }
 
     const closeModal = () => {
         setIsModalOpen(false)
@@ -201,7 +212,7 @@ export function DashboardPentakillVideosPage() {
                                                     variant="ghost"
                                                     className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300"
                                                     isDisabled={deleteMutation.isPending}
-                                                    onClick={() => deleteMutation.mutate(row.id)}
+                                                    onClick={() => void handleDelete(row)}
                                                 >
                                                     Delete
                                                 </Button>
@@ -320,6 +331,8 @@ export function DashboardPentakillVideosPage() {
                     <DashboardError message={saveMutation.error?.message} />
                 </div>
             </DashboardModal>
+
+            <DashboardConfirmDialog {...confirmDialogProps} />
         </PageContent>
     )
 }
