@@ -12,6 +12,7 @@ import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
+import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 type PentakillRow = AdminApiResult<'getPentakills'>['data'][number]
 
@@ -26,8 +27,7 @@ export function DashboardPentakillsPage() {
 
     const rows: PentakillRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const { total, totalPages } = pageTotals(data?.meta)
 
     return (
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">

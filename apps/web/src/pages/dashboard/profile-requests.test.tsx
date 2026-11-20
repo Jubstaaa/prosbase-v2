@@ -39,7 +39,7 @@ const REQUESTS = [
 function requestPage(request: ApiRequest) {
     const status = request.query.get('status')
     const data = status ? REQUESTS.filter((entry) => entry.status === status) : REQUESTS
-    return { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } }
+    return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {
@@ -110,7 +110,12 @@ describe('DashboardProfileRequestsPage', () => {
     })
 
     test('an empty list and a failed load read differently', async () => {
-        setup({ 'GET /admin/profile-requests': { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } } })
+        setup({
+            'GET /admin/profile-requests': {
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+            },
+        })
         await screen.findByText('No profile requests')
         cleanup()
         restoreFetch()

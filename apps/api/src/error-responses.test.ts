@@ -90,10 +90,10 @@ describe('not found', () => {
 
     test.each([
         ['PATCH', '/summoners/p', { playerId: 1 }, 'Summoner not found'],
-        ['PATCH', '/manual-players/1', { rosterName: 'Remix' }, 'Manual player not found'],
-        ['DELETE', '/manual-players/1', undefined, 'Manual player not found'],
+        ['PATCH', '/manual-players/-1', { rosterName: 'Remix' }, 'Manual player not found'],
+        ['DELETE', '/manual-players/-1', undefined, 'Manual player not found'],
         ['PATCH', '/players/1/women-league', { womenLeague: true }, 'Player not found'],
-        ['POST', '/manual-players/1/merge', { targetPlayerId: 2 }, 'Manual player not found'],
+        ['POST', '/manual-players/-1/merge', { targetPlayerId: 2 }, 'Manual player not found'],
         ['PATCH', '/pentakill-videos/1', { url: 'https://youtu.be/x', championId: 1, playerId: 1 }, 'Pentakill video not found'],
         ['PATCH', '/seasons/1', { name: 'S1', order: 1 }, 'Season not found'],
         ['PATCH', '/splits/1', { name: 'Split 1', order: 1 }, 'Split not found'],
@@ -109,7 +109,7 @@ describe('not found', () => {
     test('a merge into a player that is not a fandom player', async () => {
         answerByTable({ players: (query) => (query.path[0] === 'query' && database.queries === 1 ? { id: 1, slug: 'remix' } : undefined) })
 
-        const res = await asAdmin('/manual-players/1/merge', { method: 'POST', body: JSON.stringify({ targetPlayerId: 2 }) })
+        const res = await asAdmin('/manual-players/-1/merge', { method: 'POST', body: JSON.stringify({ targetPlayerId: 2 }) })
 
         expect(await snapshot(res)).toEqual(json(404, '{"error":"Target fandom player not found"}'))
     })

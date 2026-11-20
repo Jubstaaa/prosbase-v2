@@ -89,7 +89,7 @@ describe('manual player schema', () => {
             teamId: null,
             photo: null,
             nationalities: ['TR'],
-            summonerIds: ['puuid-1'],
+            puuids: ['puuid-1'],
             socialLinks: [{ platform: 'TWITCH', link: 'https://twitch.tv/remix' }],
         }
         expect(manualPlayerSchema.parse(payload)).toEqual(payload)
@@ -98,8 +98,65 @@ describe('manual player schema', () => {
     test('rejects a blank roster name and malformed lists', () => {
         expect(manualPlayerSchema.safeParse({ rosterName: ' ' }).success).toBe(false)
         expect(manualPlayerSchema.safeParse({}).success).toBe(false)
-        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', summonerIds: 'puuid-1' }).success).toBe(false)
+        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', puuids: 'puuid-1' }).success).toBe(false)
         expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'X' }] }).success).toBe(false)
+    })
+
+    test('rejects fields it does not know instead of dropping them', () => {
+        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', summonerIds: ['puuid-1'] }).success).toBe(false)
+        expect(
+            manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'X', link: 'https://x.com/r', id: 1 }] }).success,
+        ).toBe(false)
+    })
+
+    // Each list becomes one IN (...) or one multi-row insert inside the manual-player lock.
+    test('caps the size of every list and of its entries', () => {
+        const accepts = (body: object) => manualPlayerSchema.safeParse({ rosterName: 'Remix', ...body }).success
+        const link = { platform: 'X', link: 'https://x.com/remix' }
+
+        expect(accepts({ puuids: Array.from({ length: 50 }, (_, i) => `p${i}`) })).toBe(true)
+        expect(accepts({ puuids: Array.from({ length: 51 }, (_, i) => `p${i}`) })).toBe(false)
+        expect(accepts({ puuids: ['p'.repeat(101)] })).toBe(false)
+        expect(accepts({ puuids: [''] })).toBe(false)
+        expect(accepts({ nationalities: Array.from({ length: 11 }, () => 'TR') })).toBe(false)
+        expect(accepts({ nationalities: ['T'.repeat(11)] })).toBe(false)
+        expect(accepts({ socialLinks: Array.from({ length: 21 }, () => link) })).toBe(false)
+        expect(accepts({ socialLinks: [{ ...link, platform: 'P'.repeat(51) }] })).toBe(false)
+        expect(accepts({ socialLinks: [{ ...link, link: `https://x.com/${'a'.repeat(500)}` }] })).toBe(false)
+    })
+
+    // The player page renders a stored link as an href.
+    test('takes only http and https social links', () => {
+        const accepts = (link: string) =>
+            manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] }).success
+
+        expect(accepts('https://twitch.tv/remix')).toBe(true)
+        expect(accepts('http://twitter.com/remix')).toBe(true)
+        expect(accepts('javascript:alert(1)//twitch.tv/')).toBe(false)
+        expect(accepts('data:text/html,<script>alert(1)</script>')).toBe(false)
+        expect(accepts('ftp://example.com/remix')).toBe(false)
+        expect(accepts('https://user:secret@twitch.tv/remix')).toBe(false)
+        expect(accepts('user@twitch.tv/remix')).toBe(false)
+    })
+
+    // A link the URL parser rejects must come back as a validation error, not throw out of
+    // safeParse (which the route turns into a 500).
+    test('a malformed link is refused, not thrown', () => {
+        for (const link of ['twitch tv/remix', 'https://', 'https://exa mple.com', 'http://[::1']) {
+            const result = manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] })
+            expect([link, result.success]).toEqual([link, false])
+        }
+    })
+
+    // The old dashboard stored links without a scheme, and the editor sends stored links back on
+    // every save, so those have to keep saving.
+    test('stores a link without a scheme as https, trimmed', () => {
+        const linkOf = (link: string) =>
+            manualPlayerSchema.parse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] }).socialLinks?.[0]?.link
+
+        expect(linkOf('twitch.tv/remix')).toBe('https://twitch.tv/remix')
+        expect(linkOf('  www.twitter.com/remix ')).toBe('https://www.twitter.com/remix')
+        expect(linkOf(' http://twitter.com/remix ')).toBe('http://twitter.com/remix')
     })
 })
 

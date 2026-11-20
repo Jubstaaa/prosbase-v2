@@ -79,6 +79,21 @@ const proSummonerColumns = {
     playerPhoto: players.photo,
 }
 
+// Every asked id gets an entry, an empty list when the player has no nationalities, so the
+// caller can tell "asked, none" from "never asked".
+async function loadNationalities(playerIds: number[]): Promise<Map<number, string[]>> {
+    const byPlayer = new Map(playerIds.map((id) => [id, [] as string[]]))
+    if (byPlayer.size === 0) return byPlayer
+
+    const rows = await db
+        .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
+        .from(playerNationalities)
+        .where(inArray(playerNationalities.playerId, [...byPlayer.keys()]))
+
+    for (const row of rows) byPlayer.get(row.playerId)?.push(row.code)
+    return byPlayer
+}
+
 async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<ActiveGameSummary[]> {
     const deadline = Date.now() + SCAN_DEADLINE_MS
     const teamSummoners = await db
@@ -93,18 +108,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
 
     if (teamSummoners.length === 0) return []
 
-    const playerIds = [...new Set(teamSummoners.map((s) => s.playerId!))]
-    const natRows = await db
-        .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
-        .from(playerNationalities)
-        .where(inArray(playerNationalities.playerId, playerIds))
-
-    const natMap = new Map<number, string[]>()
-    for (const n of natRows) {
-        const arr = natMap.get(n.playerId) ?? []
-        arr.push(n.code)
-        natMap.set(n.playerId, arr)
-    }
+    const natMap = await loadNationalities(teamSummoners.map((s) => s.playerId!))
 
     const scannedPuuids = new Set<string>()
     const failedLookups: unknown[] = []
@@ -143,17 +147,9 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         .where(inArray(summoners.id, gamePuuids))
 
                     const missingNatIds = allGameSummoners.filter((s) => s.playerId && !natMap.has(s.playerId)).map((s) => s.playerId!)
-                    if (missingNatIds.length > 0) {
-                        const extraNats = await db
-                            .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
-                            .from(playerNationalities)
-                            .where(inArray(playerNationalities.playerId, missingNatIds))
-                        for (const n of extraNats) {
-                            const arr = natMap.get(n.playerId) ?? []
-                            arr.push(n.code)
-                            natMap.set(n.playerId, arr)
-                        }
-                    }
+                    // Merged with set, not appended: two games of one batch can both find the
+                    // same unseen player, and their lookups then return the same codes.
+                    for (const [playerId, codes] of await loadNationalities(missingNatIds)) natMap.set(playerId, codes)
 
                     const proPlayers = allGameSummoners.map((s) => ({
                         rosterName: s.playerRosterName!,

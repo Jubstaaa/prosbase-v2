@@ -180,10 +180,10 @@ export const adminApi = {
     exportSummonersUrl: (params: Omit<AdminSummonersParams, 'page' | 'limit'>) =>
         `${API_URL}/admin/export/summoners?${toQueryString({ ...params, search: params.search?.trim() })}`,
 
-    assignPlayer: (summonerId: string, playerId: number | null) =>
-        call(adminClient.summoners[':id'].$patch({ param: { id: segment(summonerId) }, json: { playerId } })),
+    assignPlayer: (puuid: string, playerId: number | null) =>
+        call(adminClient.summoners[':puuid'].$patch({ param: { puuid: segment(puuid) }, json: { playerId } })),
 
-    deleteSummoner: (summonerId: string) => call(adminClient.summoners[':id'].$delete({ param: { id: segment(summonerId) } })),
+    deleteSummoner: (puuid: string) => call(adminClient.summoners[':puuid'].$delete({ param: { puuid: segment(puuid) } })),
 
     searchPlayers: (search: string) => call(adminClient.players.$get({ query: queryParams({ search, limit: 20 }) })),
 

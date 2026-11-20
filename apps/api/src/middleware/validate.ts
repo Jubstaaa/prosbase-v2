@@ -3,13 +3,22 @@ import { z } from 'zod'
 import type { ZodType } from 'zod'
 import { ValidationError } from '../lib/errors.ts'
 
-type ValidationResult = { success: true } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } }
+interface ValidationIssue {
+    code: string
+    path: PropertyKey[]
+    message: string
+    keys?: string[]
+}
+
+type ValidationResult = { success: true } | { success: false; error: { issues: ValidationIssue[] } }
 
 function rejectInvalid(fallback: string) {
     return (result: ValidationResult) => {
         if (result.success) return
 
         const issue = result.error.issues[0]
+        // The names are the client's own field names, so they reveal nothing it did not send.
+        if (issue?.code === 'unrecognized_keys' && issue.keys?.length) throw new ValidationError(`Unknown fields: ${issue.keys.join(', ')}`)
         const field = issue?.path.join('.')
         throw new ValidationError(field ? `${field}: ${issue?.message}` : fallback)
     }

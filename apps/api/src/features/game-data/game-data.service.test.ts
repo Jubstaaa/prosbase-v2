@@ -8,7 +8,6 @@ import {
     findLeagueBySlug,
     getLeagueBySlug,
     getLeagues,
-    getGameVersions,
     getRanks,
     getRegions,
     getTeamBySlug,
@@ -259,13 +258,5 @@ describe('getTeamBySlug', () => {
 
         expect((await getTeamBySlug('t1')).players).toEqual([])
         expect(asked.map(queriedTable)).not.toContain('summoners')
-    })
-})
-
-describe('getGameVersions', () => {
-    test('drops empty versions', async () => {
-        answerByTable({ summoners_match_list: () => [{ gameVersion: '16.22.1' }, { gameVersion: null }, { gameVersion: '16.21.4' }] })
-
-        expect(await getGameVersions()).toEqual(['16.22.1', '16.21.4'])
     })
 })

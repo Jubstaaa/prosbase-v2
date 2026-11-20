@@ -11,7 +11,7 @@ export interface PlayerFormState {
     teamOption: AsyncSelectOption | null
     photo: string
     nationalities: string
-    summonerIds: string[]
+    puuids: string[]
     summonerOptions: AsyncSelectOption[]
     socialLinks: Array<{ platform: string; link: string }>
 }
@@ -28,7 +28,7 @@ export function createEmptyFormState(): PlayerFormState {
         teamOption: null,
         photo: '',
         nationalities: '',
-        summonerIds: [],
+        puuids: [],
         summonerOptions: [],
         socialLinks: [{ platform: '', link: '' }],
     }
@@ -50,7 +50,7 @@ export function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
             : null,
         photo: player.photo ?? '',
         nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
-        summonerIds: player.summoners.map((entry) => entry.id),
+        puuids: player.summoners.map((entry) => entry.id),
         summonerOptions: player.summoners.map((entry) => ({
             value: entry.id,
             label: `${entry.gameName}#${entry.tagLine}`,

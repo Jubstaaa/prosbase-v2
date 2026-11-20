@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { parseRiotId, playerFilter } from './search-filters.ts'
+import { argumentOf, database, type RecordedQuery } from '../test/setup.ts'
+import { findSummonerPuuids, parseRiotId, playerFilter, SUMMONER_SEARCH_LIMIT } from './search-filters.ts'
 
 describe('parseRiotId', () => {
     test('plain name has no tag', () => {
@@ -56,5 +57,20 @@ describe('playerFilter', () => {
 
     test('a Riot ID matches the name part on players', () => {
         expect(render('Hide on bush#KR1').params).toContain('%Hide on bush%')
+    })
+})
+
+describe('findSummonerPuuids', () => {
+    // Every puuid becomes one bind parameter of the caller's IN (...), and Postgres refuses a
+    // statement past 65,535 of them; a one-letter search matches far more accounts than that.
+    test('asks for a bounded number of accounts', async () => {
+        const asked: RecordedQuery[] = []
+        database.query = (query) => {
+            asked.push(query)
+            return Promise.resolve([{ id: 'puuid-a' }])
+        }
+
+        expect(await findSummonerPuuids('a')).toEqual(['puuid-a'])
+        expect(asked.map((query) => argumentOf(query, 'limit'))).toEqual([SUMMONER_SEARCH_LIMIT])
     })
 })

@@ -56,7 +56,7 @@ import { getSeasons } from '../game-data/game-data.service.ts'
 import { listProfileRequests, updateProfileRequestStatus } from '../profile-requests/profile-requests.service.ts'
 import { xlsxResponse } from './xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
-import { pageOffset, pageInfo } from '../../lib/pagination.ts'
+import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
 import { lenientInt, optionalText, paginationQuery } from '../../lib/query-params.ts'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
@@ -92,7 +92,20 @@ const adminCookieOptions = {
 } as const
 
 const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
-const puuidParam = pathParams(z.object({ id: z.string().min(1).max(100) }), 'Invalid id')
+// Manual players are numbered downwards from -1, so they never collide with Leaguepedia's
+// positive ids; these routes only take manual players.
+const manualPlayerIdParam = pathParams(z.object({ id: z.coerce.number().int().negative() }), 'Invalid id')
+// Any player: Leaguepedia players have positive ids, manual players negative ones.
+const playerIdParam = pathParams(
+    z.object({
+        id: z.coerce
+            .number()
+            .int()
+            .refine((id) => id !== 0),
+    }),
+    'Invalid id',
+)
+const puuidParam = pathParams(z.object({ puuid: z.string().min(1).max(100) }), 'Invalid puuid')
 
 const LOGIN_WINDOW_MS = 15 * 60_000
 const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
@@ -193,13 +206,13 @@ export const adminRoutes = new Hono()
         const { page, limit } = query
         const { data, total } = await listSummoners(query, { limit, offset: pageOffset(query) })
 
-        return c.json({ data, pagination: pageInfo({ page, limit }, total) })
+        return c.json(paginatedResponse(data, total, page, limit))
     })
-    .patch('/summoners/:id', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
-        return c.json(await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId))
+    .patch('/summoners/:puuid', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
+        return c.json(await assignSummoner(c.req.valid('param').puuid, c.req.valid('json').playerId))
     })
-    .delete('/summoners/:id', adminAuth, puuidParam, async (c) => {
-        await deleteSummoner(c.req.valid('param').id)
+    .delete('/summoners/:puuid', adminAuth, puuidParam, async (c) => {
+        await deleteSummoner(c.req.valid('param').puuid)
         return c.json({ success: true })
     })
     .get('/players', adminAuth, queryParams(playerSearchQuery), async (c) => {
@@ -273,22 +286,22 @@ export const adminRoutes = new Hono()
         const { page, limit } = query
         const { data, total } = await listManualPlayers(query, { limit, offset: pageOffset(query) })
 
-        return c.json({ data, pagination: pageInfo({ page, limit }, total) })
+        return c.json(paginatedResponse(data, total, page, limit))
     })
     .post('/manual-players', adminAuth, jsonBody(manualPlayerSchema), async (c) => {
         return c.json(await createManualPlayer(c.req.valid('json')), 201)
     })
-    .patch('/manual-players/:id', adminAuth, idParam, jsonBody(manualPlayerSchema), async (c) => {
+    .patch('/manual-players/:id', adminAuth, manualPlayerIdParam, jsonBody(manualPlayerSchema), async (c) => {
         return c.json(await updateManualPlayer(c.req.valid('param').id, c.req.valid('json')))
     })
-    .delete('/manual-players/:id', adminAuth, idParam, async (c) => {
+    .delete('/manual-players/:id', adminAuth, manualPlayerIdParam, async (c) => {
         await deleteManualPlayer(c.req.valid('param').id)
         return c.json({ success: true })
     })
-    .patch('/players/:id/women-league', adminAuth, idParam, jsonBody(womenLeagueSchema), async (c) => {
+    .patch('/players/:id/women-league', adminAuth, playerIdParam, jsonBody(womenLeagueSchema), async (c) => {
         return c.json(await setWomenLeague(c.req.valid('param').id, c.req.valid('json').womenLeague))
     })
-    .post('/manual-players/:id/merge', adminAuth, idParam, jsonBody(mergePlayerSchema), async (c) => {
+    .post('/manual-players/:id/merge', adminAuth, manualPlayerIdParam, jsonBody(mergePlayerSchema), async (c) => {
         await mergeManualPlayer(c.req.valid('param').id, c.req.valid('json').targetPlayerId)
         return c.json({ success: true })
     })
@@ -300,7 +313,7 @@ export const adminRoutes = new Hono()
             failsAs('Failed to fetch pentakills', { logMessage: 'Listing pentakills failed' }),
         )
 
-        return c.json({ data: rows, patch, pagination: pageInfo({ page, limit }, total) })
+        return c.json({ ...paginatedResponse(rows, total, page, limit), patch })
     })
     .get('/pentakill-videos', adminAuth, queryParams(searchListQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
@@ -310,7 +323,7 @@ export const adminRoutes = new Hono()
             failsAs('Failed to fetch pentakill videos', { logMessage: 'Listing pentakill videos failed' }),
         )
 
-        return c.json({ data: rows, pagination: pageInfo({ page, limit }, total) })
+        return c.json(paginatedResponse(rows, total, page, limit))
     })
     .post('/pentakill-videos', adminAuth, jsonBody(pentakillVideoSchema), async (c) => {
         return c.json(await createPentakillVideo(c.req.valid('json')), 201)
@@ -352,7 +365,7 @@ export const adminRoutes = new Hono()
         const { page, limit, status } = c.req.valid('query')
         const { rows, total } = await listProfileRequests({ status, limit, offset: pageOffset({ page, limit }) })
 
-        return c.json({ data: rows, pagination: pageInfo({ page, limit }, total) })
+        return c.json(paginatedResponse(rows, total, page, limit))
     })
     .patch('/profile-requests/:id', adminAuth, idParam, jsonBody(profileRequestStatusSchema), async (c) => {
         return c.json(await updateProfileRequestStatus(c.req.valid('param').id, c.req.valid('json').status))

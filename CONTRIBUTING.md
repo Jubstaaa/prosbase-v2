@@ -62,6 +62,14 @@ The schema lives in `packages/db/src/schema` and is applied with `drizzle-kit pu
 
 Details: [docs/operations.md](docs/operations.md#deploy-rollback-and-restore) and [packages/db/README.md](packages/db/README.md).
 
+## API contract
+
+The API and the web deploy one after the other, open tabs keep running the previous bundle, and a rollback puts an older API in front of a newer client. So the same rule applies to requests:
+
+- **Rename request fields additively.** Accept the old and the new name for one release, then drop the old one. A schema that silently drops an unknown field turns the stale name into "field left out".
+- Where a field can only be renamed outright, make the schema strict (`z.strictObject`) so the stale name is a 400, not a silent loss. The admin manual-player body (`summonerIds` became `puuids`) took this route: it is used only by the dashboard, and a reload fixes the 400.
+- **Change response shapes additively.** Send the new field next to the old one for a release, so clients on either side of a deploy or rollback can read it. An endpoint used only by the dashboard may change outright, as the admin lists did (`pagination` became `meta`), when the PR says that every open `/dashboard` tab must be reloaded after the deploy and after a rollback.
+
 ## Code
 
 - Follow the conventions already in the workspace you change; [docs/architecture.md](docs/architecture.md) lists the shared ones (env validation, error shape, logging, caching).
