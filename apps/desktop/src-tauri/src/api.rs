@@ -1,4 +1,6 @@
+use crate::error::CommandError;
 use percent_encoding::percent_decode_str;
+use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -25,13 +27,38 @@ pub(crate) struct Observers {
     pub encryption_key: String,
 }
 
+// Each command reads its response through one of these, so the status-to-error mapping can
+// be tested without a server.
+fn ensure_success(
+    res: reqwest::Response,
+    message: impl FnOnce(StatusCode) -> String,
+) -> Result<reqwest::Response, CommandError> {
+    let status = res.status();
+    if status.is_success() {
+        Ok(res)
+    } else {
+        Err(CommandError::from_status(status, message(status)))
+    }
+}
+
+// The API answers 404 for a Riot ID it cannot find and null for a player who is not in a
+// game. Any other failure must reach the caller as one: read as "no game", a rate limit or
+// an outage would make a live game look over.
+async fn read_live_game(res: reqwest::Response) -> Result<Option<LiveGameData>, CommandError> {
+    if res.status() == StatusCode::NOT_FOUND {
+        return Ok(None);
+    }
+    let res = ensure_success(res, |status| format!("Live game check failed: {}", status))?;
+    Ok(res.json().await?)
+}
+
 #[tauri::command]
 pub(crate) async fn fetch_live_game(
     http: tauri::State<'_, Http>,
     region: String,
     game_name: String,
     tag_line: String,
-) -> Result<Option<LiveGameData>, String> {
+) -> Result<Option<LiveGameData>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/check", API_URL))
@@ -41,21 +68,14 @@ pub(crate) async fn fetch_live_game(
             ("tagLine", &tag_line),
         ])
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
-    if !res.status().is_success() {
-        return Ok(None);
-    }
-    let game: LiveGameData = res.json().await.map_err(|e| e.to_string())?;
-    Ok(Some(game))
+        .await?;
+    read_live_game(res).await
 }
 
-fn login_error(status: reqwest::StatusCode) -> String {
+fn login_error(status: StatusCode) -> String {
     match status {
-        reqwest::StatusCode::UNAUTHORIZED => "Invalid password or code".to_string(),
-        reqwest::StatusCode::TOO_MANY_REQUESTS => {
-            "Too many login attempts. Try again later.".to_string()
-        }
+        StatusCode::UNAUTHORIZED => "Invalid password or code".to_string(),
+        StatusCode::TOO_MANY_REQUESTS => "Too many login attempts. Try again later.".to_string(),
         _ => format!("Login failed: {}", status),
     }
 }
@@ -79,25 +99,25 @@ fn login_body(password: &str, code: Option<&str>) -> serde_json::Value {
     }
 }
 
+fn read_login(res: reqwest::Response) -> Result<String, CommandError> {
+    let res = ensure_success(res, login_error)?;
+    admin_token(res.cookies())
+        .ok_or_else(|| CommandError::Invalid("Could not extract auth token".to_string()))
+}
+
 #[tauri::command]
 pub(crate) async fn admin_login(
     http: tauri::State<'_, Http>,
     password: String,
     code: Option<String>,
-) -> Result<String, String> {
+) -> Result<String, CommandError> {
     let res = http
         .0
         .post(format!("{}/api/admin/login", API_URL))
         .json(&login_body(&password, code.as_deref()))
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !res.status().is_success() {
-        return Err(login_error(res.status()));
-    }
-
-    admin_token(res.cookies()).ok_or_else(|| "Could not extract auth token".to_string())
+        .await?;
+    read_login(res)
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -107,6 +127,13 @@ pub(crate) struct GameStatus {
     pub game_length: Option<i64>,
 }
 
+async fn read_game_status(res: reqwest::Response) -> Result<GameStatus, CommandError> {
+    let res = ensure_success(res, |status| {
+        format!("Game status check failed: {}", status)
+    })?;
+    Ok(res.json().await?)
+}
+
 #[tauri::command]
 pub(crate) async fn check_game_status(
     http: tauri::State<'_, Http>,
@@ -114,7 +141,7 @@ pub(crate) async fn check_game_status(
     region: String,
     game_name: String,
     tag_line: String,
-) -> Result<GameStatus, String> {
+) -> Result<GameStatus, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/status", API_URL))
@@ -125,14 +152,15 @@ pub(crate) async fn check_game_status(
         ])
         .bearer_auth(&token)
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
+    read_game_status(res).await
+}
 
-    if !res.status().is_success() {
-        return Err(format!("Game status check failed: {}", res.status()));
-    }
-
-    res.json().await.map_err(|e| e.to_string())
+fn read_overlay_update(res: reqwest::Response) -> Result<(), CommandError> {
+    ensure_success(res, |status| {
+        format!("Overlay state update failed: {}", status)
+    })?;
+    Ok(())
 }
 
 #[tauri::command]
@@ -140,43 +168,35 @@ pub(crate) async fn set_overlay_state(
     http: tauri::State<'_, Http>,
     token: String,
     state: serde_json::Value,
-) -> Result<(), String> {
+) -> Result<(), CommandError> {
     let res = http
         .0
         .post(format!("{}/api/overlay/state", API_URL))
         .bearer_auth(&token)
         .json(&state)
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
+        .await?;
+    read_overlay_update(res)
+}
 
-    if !res.status().is_success() {
-        return Err(format!("Overlay state update failed: {}", res.status()));
-    }
-
-    Ok(())
+async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Value>, CommandError> {
+    let res = ensure_success(res, |status| format!("API error: {}", status.as_u16()))?;
+    Ok(res.json().await?)
 }
 
 #[tauri::command]
 pub(crate) async fn fetch_active_games(
     http: tauri::State<'_, Http>,
     token: String,
-) -> Result<Vec<serde_json::Value>, String> {
+) -> Result<Vec<serde_json::Value>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/active", API_URL))
         .timeout(Duration::from_secs(30))
         .bearer_auth(&token)
         .send()
-        .await
-        .map_err(|e| e.to_string())?;
-
-    if !res.status().is_success() {
-        let status = res.status().as_u16();
-        return Err(format!("API error: {}", status));
-    }
-
-    res.json().await.map_err(|e| e.to_string())
+        .await?;
+    read_active_games(res).await
 }
 
 #[cfg(test)]
@@ -196,19 +216,6 @@ mod tests {
         assert_eq!(
             login_body("secret", None),
             serde_json::json!({ "password": "secret" })
-        );
-    }
-
-    #[test]
-    fn login_error_only_blames_the_credentials_on_401() {
-        assert_eq!(
-            login_error(reqwest::StatusCode::UNAUTHORIZED),
-            "Invalid password or code"
-        );
-        assert!(login_error(reqwest::StatusCode::TOO_MANY_REQUESTS).contains("Too many"));
-        assert_eq!(
-            login_error(reqwest::StatusCode::BAD_GATEWAY),
-            "Login failed: 502 Bad Gateway"
         );
     }
 
@@ -239,6 +246,149 @@ mod tests {
     fn admin_token_decodes_every_percent_escape() {
         let res = response_setting(&["admin_token=a%2Bb%2Fc%3D%25.d; Path=/"]);
         assert_eq!(admin_token(res.cookies()).as_deref(), Some("a+b/c=%.d"));
+    }
+
+    fn response(status: u16, body: &'static str) -> reqwest::Response {
+        reqwest::Response::from(
+            tauri::http::Response::builder()
+                .status(status)
+                .body(body)
+                .unwrap(),
+        )
+    }
+
+    fn http_error(status: u16, message: &str) -> CommandError {
+        CommandError::Http {
+            status,
+            message: message.to_string(),
+        }
+    }
+
+    fn unauthorized(message: &str) -> CommandError {
+        CommandError::Unauthorized(message.to_string())
+    }
+
+    #[test]
+    fn a_rejected_login_keeps_its_own_messages() {
+        assert_eq!(
+            read_login(response(401, "")),
+            Err(unauthorized("Invalid password or code"))
+        );
+        assert_eq!(
+            read_login(response(429, "")),
+            Err(http_error(429, "Too many login attempts. Try again later."))
+        );
+        assert_eq!(
+            read_login(response(502, "")),
+            Err(http_error(502, "Login failed: 502 Bad Gateway"))
+        );
+    }
+
+    #[test]
+    fn a_login_without_the_token_cookie_is_invalid() {
+        assert_eq!(
+            read_login(response(200, "")),
+            Err(CommandError::Invalid(
+                "Could not extract auth token".to_string()
+            ))
+        );
+        assert_eq!(
+            read_login(response_setting(&["admin_token=abc; Path=/"])),
+            Ok("abc".to_string())
+        );
+    }
+
+    #[test]
+    fn only_a_404_or_a_null_body_means_there_is_no_live_game() {
+        let read = |res| tauri::async_runtime::block_on(read_live_game(res));
+
+        assert_eq!(
+            read(response(404, "{}")).map(|game| game.is_none()),
+            Ok(true)
+        );
+        assert_eq!(
+            read(response(200, "null")).map(|game| game.is_none()),
+            Ok(true)
+        );
+        assert_eq!(
+            read(response(200, r#"{"gameId":42,"platformId":"EUW1"}"#))
+                .map(|game| game.and_then(|game| game.game_id)),
+            Ok(Some(42))
+        );
+    }
+
+    #[test]
+    fn a_failed_live_game_check_is_an_error_and_not_a_missing_game() {
+        let read = |res| tauri::async_runtime::block_on(read_live_game(res));
+
+        assert_eq!(
+            read(response(429, "")).unwrap_err(),
+            http_error(429, "Live game check failed: 429 Too Many Requests")
+        );
+        assert_eq!(
+            read(response(500, "")).unwrap_err(),
+            http_error(500, "Live game check failed: 500 Internal Server Error")
+        );
+    }
+
+    #[test]
+    fn a_failed_game_status_check_carries_its_status() {
+        let read = |res| tauri::async_runtime::block_on(read_game_status(res));
+
+        assert_eq!(
+            read(response(401, "")).unwrap_err(),
+            unauthorized("Game status check failed: 401 Unauthorized")
+        );
+        assert_eq!(
+            read(response(502, "")).unwrap_err(),
+            http_error(502, "Game status check failed: 502 Bad Gateway")
+        );
+        assert_eq!(
+            read(response(200, r#"{"active":true,"gameLength":900}"#))
+                .map(|status| (status.active, status.game_length)),
+            Ok((true, Some(900)))
+        );
+    }
+
+    #[test]
+    fn a_body_that_does_not_decode_is_a_network_error() {
+        let error =
+            tauri::async_runtime::block_on(read_game_status(response(200, "<html>"))).unwrap_err();
+
+        assert!(matches!(error, CommandError::Network(_)));
+    }
+
+    #[test]
+    fn a_failed_overlay_update_carries_its_status() {
+        assert_eq!(
+            read_overlay_update(response(401, "")),
+            Err(unauthorized(
+                "Overlay state update failed: 401 Unauthorized"
+            ))
+        );
+        assert_eq!(
+            read_overlay_update(response(503, "")),
+            Err(http_error(
+                503,
+                "Overlay state update failed: 503 Service Unavailable"
+            ))
+        );
+        assert_eq!(read_overlay_update(response(204, "")), Ok(()));
+    }
+
+    #[test]
+    fn a_failed_active_games_fetch_carries_its_status() {
+        let read = |res| tauri::async_runtime::block_on(read_active_games(res));
+
+        assert_eq!(
+            read(response(401, "")).unwrap_err(),
+            unauthorized("API error: 401")
+        );
+        assert_eq!(
+            read(response(502, "")).unwrap_err(),
+            http_error(502, "API error: 502")
+        );
+        assert_eq!(read(response(200, "[]")).map(|games| games.len()), Ok(0));
     }
 
     #[test]

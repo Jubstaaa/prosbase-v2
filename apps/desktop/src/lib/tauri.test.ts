@@ -22,7 +22,6 @@ describe('isCommandError', () => {
 describe('errorMessage', () => {
     test('shows the message of every shape a failure arrives in', () => {
         expect(errorMessage({ kind: 'invalid', message: 'Unsupported platform: pbe1' })).toBe('Unsupported platform: pbe1')
-        expect(errorMessage('API error: 502')).toBe('API error: 502')
         expect(errorMessage(new Error('Twitch refused'))).toBe('Twitch refused')
         expect(errorMessage(undefined)).toBe('undefined')
     })
@@ -35,16 +34,9 @@ describe('isAuthError', () => {
         expect(isAuthError({ kind: 'network', message: 'Unauthorized proxy' })).toBe(false)
     })
 
-    test('recognises the 401 messages the api.rs commands still reject with', () => {
-        expect(isAuthError('API error: 401')).toBe(true)
-        expect(isAuthError('Game status check failed: 401 Unauthorized')).toBe(true)
-        expect(isAuthError(new Error('Overlay state update failed: 401 Unauthorized'))).toBe(true)
-    })
-
-    test('does not treat other failures as a logout', () => {
-        expect(isAuthError('API error: 502')).toBe(false)
-        expect(isAuthError('Game status check failed: 502 Bad Gateway')).toBe(false)
-        expect(isAuthError('error sending request for url')).toBe(false)
+    test('never reads a logout out of an untagged failure, whatever its message says', () => {
+        expect(isAuthError('API error: 401')).toBe(false)
+        expect(isAuthError(new Error('Overlay state update failed: 401 Unauthorized'))).toBe(false)
         expect(isAuthError(undefined)).toBe(false)
     })
 })
