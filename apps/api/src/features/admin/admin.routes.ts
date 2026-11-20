@@ -159,7 +159,8 @@ export const adminRoutes = new Hono()
         deleteCookie(c, ADMIN_COOKIE, adminCookieOptions)
         if (token) {
             await revokeAdminToken(token).catch((error: unknown) => {
-                throw new UnavailableError('Logged out here, but the session could not be revoked', { cause: error })
+                // A Redis failure, not a state: the token stays valid elsewhere.
+                throw new UnavailableError('Logged out here, but the session could not be revoked', { cause: error, log: 'error' })
             })
         }
         return c.json({ success: true })

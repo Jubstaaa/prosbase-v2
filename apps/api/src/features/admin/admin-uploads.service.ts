@@ -45,7 +45,7 @@ async function getSharpModule() {
 }
 
 function storageNotConfigured() {
-    return new InternalError('Object storage is not configured')
+    return new InternalError('Object storage is not configured', { log: false })
 }
 
 // Checked before the upload is read, so a server without storage says so whatever was sent.
@@ -59,7 +59,8 @@ export async function uploadPlayerImage(file: File): Promise<string> {
     if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw storageNotConfigured()
 
     const sharp = await getSharpModule()
-    if (!sharp) throw new UnavailableError('Image processing is unavailable')
+    // getSharpModule logged why when sharp failed to load.
+    if (!sharp) throw new UnavailableError('Image processing is unavailable', { log: false })
 
     const extensionFromName = extname(file.name || '').toLowerCase()
     const fileNameBase = extensionFromName ? file.name.slice(0, -extensionFromName.length) : file.name || 'player'

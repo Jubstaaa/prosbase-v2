@@ -21,7 +21,7 @@ function isOverlayKey(key: string | undefined): boolean {
 }
 
 function overlayKeyAuth(c: Context, next: Next) {
-    if (!OVERLAY_KEY) throw new UnavailableError('Overlay not configured')
+    if (!OVERLAY_KEY) throw new UnavailableError('Overlay not configured', { log: false })
     if (!isOverlayKey(c.req.query('key') || c.req.header('X-Overlay-Key'))) throw new UnauthorizedError('Invalid overlay key')
     return next()
 }

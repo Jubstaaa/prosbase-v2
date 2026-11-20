@@ -16,12 +16,15 @@ import { errorHandler } from './error.ts'
 
 const log = createLogger('api-error')
 let errorLog: ReturnType<typeof spyOn>
+let warnLog: ReturnType<typeof spyOn>
 
 beforeEach(() => {
     errorLog = spyOn(log, 'error')
+    warnLog = spyOn(log, 'warn')
 })
 afterEach(() => {
     errorLog.mockRestore()
+    warnLog.mockRestore()
 })
 
 function failWith(error: unknown) {
@@ -73,6 +76,21 @@ describe('errorHandler', () => {
 
         expect(errorLog).toHaveBeenCalledTimes(1)
         expect(errorLog.mock.calls[0]![0]).toMatchObject({ err: expect.objectContaining({ cause }) })
+    })
+
+    // Error level is for faults someone should look at; a known state of the system is not one.
+    test.each([
+        ['a client error', new NotFoundError('Player not found'), null],
+        ['a named server failure', new InternalError('Failed to fetch pentakills'), 'error'],
+        ['an upstream failure', new UpstreamError('Riot API error, try again'), 'error'],
+        ['a known unavailable state', new UnavailableError('Esports schedule is not available yet'), 'warn'],
+        ['an expected state marked silent', new UnavailableError('Overlay not configured', { log: false }), null],
+        ['a known state that is a fault here', new UnavailableError('Session could not be revoked', { log: 'error' }), 'error'],
+    ] as const)('%s is logged at %p', async (_name, error, level) => {
+        await failWith(error)
+
+        expect(errorLog).toHaveBeenCalledTimes(level === 'error' ? 1 : 0)
+        expect(warnLog).toHaveBeenCalledTimes(level === 'warn' ? 1 : 0)
     })
 
     test('an HTTPException keeps its status and message', async () => {

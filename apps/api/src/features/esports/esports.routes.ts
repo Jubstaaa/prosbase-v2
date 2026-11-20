@@ -31,7 +31,8 @@ export const esportsRoutes = new Hono()
         const schedule = await findEsportsSchedule()
         if (!schedule) {
             c.header('Cache-Control', 'no-store')
-            throw new UnavailableError('Esports schedule is not available yet')
+            // Expected until the worker's first run; every visitor would log it.
+            throw new UnavailableError('Esports schedule is not available yet', { log: false })
         }
         edgeCache(c, 15)
         return c.json(schedule)

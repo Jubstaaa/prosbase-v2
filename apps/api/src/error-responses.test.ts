@@ -20,6 +20,12 @@ beforeEach(() => {
     cacheRedis.entries.clear()
     spies = quietLogs.flatMap((log) => [spyOn(log, 'error'), spyOn(log, 'warn')])
 })
+
+// Lines the central error handler wrote, by level.
+function handlerLines() {
+    const [error, warn] = spies
+    return { error: error!.mock.calls.length, warn: warn!.mock.calls.length }
+}
 afterEach(() => {
     globalThis.fetch = realFetch
     for (const spy of spies) spy.mockRestore()
@@ -256,5 +262,34 @@ describe('rejected requests', () => {
         })
 
         expect(await snapshot(res)).toEqual(json(500, '{"error":"Object storage is not configured"}'))
+    })
+})
+
+describe('logging', () => {
+    // Each of these is a state the site is expected to be in at times, and the schedule one is
+    // answered to every visitor until the worker runs, so none of them writes a line.
+    test.each([
+        ['no esports schedule yet', () => app.request('/api/esports/schedule')],
+        [
+            'object storage not configured',
+            async () =>
+                app.request('/api/admin/player-images', {
+                    method: 'POST',
+                    body: new FormData(),
+                    headers: { Authorization: `Bearer ${await createAdminToken()}` },
+                }),
+        ],
+    ])('%s is not logged', async (_name, request) => {
+        await request()
+
+        expect(handlerLines()).toEqual({ error: 0, warn: 0 })
+    })
+
+    test('a failure is logged as an error', async () => {
+        failingDatabase()
+
+        await asAdmin('/pentakills')
+
+        expect(handlerLines()).toEqual({ error: 1, warn: 0 })
     })
 })
