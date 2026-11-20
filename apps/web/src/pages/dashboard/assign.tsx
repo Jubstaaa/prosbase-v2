@@ -23,6 +23,7 @@ import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
 import { AddSummonerModal } from '@/pages/dashboard/assign-add-summoner-modal.tsx'
 import { SummonerRow, type Summoner } from '@/pages/dashboard/assign-summoner-row.tsx'
+import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 export function DashboardAssignPage() {
     const [showUnassigned, setShowUnassigned] = useState(false)
@@ -58,8 +59,7 @@ export function DashboardAssignPage() {
 
     const summoners: Summoner[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
-    const total = data?.meta.total ?? 0
-    const totalPages = data?.meta.totalPages ?? 1
+    const { total, totalPages } = pageTotals(data?.meta)
 
     const closeAssignModal = useCallback(() => {
         setSelectedSummoner(null)
