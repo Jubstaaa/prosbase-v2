@@ -285,10 +285,13 @@ describe('mergeManualPlayer', () => {
     const manual = { id: -3, slug: 'faker-1', rosterName: 'Faker' }
     const target = { id: 42, slug: 'faker', rosterName: 'Faker' }
 
+    const video = (id: number, playerId: number, url: string) => ({ id, playerId, championId: 157, url })
+
     function answerMerge({
         found = { manual, target },
         failOn = '',
-    }: { found?: { manual?: object; target?: object }; failOn?: string } = {}) {
+        videos = [video(11, manual.id, 'https://youtu.be/a')],
+    }: { found?: { manual?: object; target?: object }; failOn?: string; videos?: ReturnType<typeof video>[] } = {}) {
         let lookups = 0
         const answer = (statement: string, rows: unknown) => () => {
             if (statement === failOn) throw new Error('connection lost')
@@ -298,6 +301,7 @@ describe('mergeManualPlayer', () => {
             // The manual player is looked up first, then the Leaguepedia one.
             'query players': () => (lookups++ === 0 ? found.manual : found.target),
             'update summoners': answer('update summoners', []),
+            'select player_pentakill_videos': () => videos,
             'update player_pentakill_videos': answer('update player_pentakill_videos', []),
             execute: answer('execute', []),
             'update players': answer('update players', []),
@@ -315,7 +319,7 @@ describe('mergeManualPlayer', () => {
             moved.map((query) => [statementOf(query), (argumentOf(query, 'set') as { playerId: unknown }).playerId, whereParams(query)]),
         ).toEqual([
             ['update summoners', target.id, [manual.id]],
-            ['update player_pentakill_videos', target.id, [manual.id]],
+            ['update player_pentakill_videos', target.id, [11]],
         ])
         // Each copy reads the manual player's rows and writes them under the target.
         const copies = asked.filter((query) => statementOf(query) === 'execute').map(executedParams)
@@ -327,6 +331,31 @@ describe('mergeManualPlayer', () => {
         expect(whereParams(deleted)).toEqual([manual.id])
         expect(writes(asked).at(-1)).toBe(deleted)
         expect(cacheDropped()).toBe(true)
+    })
+
+    // A video both players have would break the unique (player, champion, url) index when it
+    // moved; the manual player's copy is left behind and goes with it.
+    test('moves only the pentakill videos the target does not already have', async () => {
+        const asked = answerMerge({
+            videos: [
+                video(11, manual.id, 'https://youtu.be/a'),
+                video(12, manual.id, 'https://youtu.be/b'),
+                video(21, target.id, 'https://youtu.be/a'),
+            ],
+        })
+
+        await mergeManualPlayer(manual.id, target.id)
+
+        const moved = asked.filter((query) => statementOf(query) === 'update player_pentakill_videos')
+        expect(moved.map(whereParams)).toEqual([[12]])
+    })
+
+    test('moves no videos when the manual player has none the target lacks', async () => {
+        const asked = answerMerge({ videos: [video(21, target.id, 'https://youtu.be/a')] })
+
+        await mergeManualPlayer(manual.id, target.id)
+
+        expect(asked.some((query) => statementOf(query) === 'update player_pentakill_videos')).toBe(false)
     })
 
     test('keeps the target its own slug: only the women league flag is filled in from the manual player', async () => {

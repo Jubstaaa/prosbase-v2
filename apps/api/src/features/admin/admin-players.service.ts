@@ -313,6 +313,30 @@ export async function setWomenLeague(id: number, womenLeague: boolean) {
     return player
 }
 
+// A video the target already has would violate the unique (player, champion, url) index and
+// abort the merge; the manual player's copy is left to be deleted with it instead.
+async function movePentakillVideos(tx: Transaction, fromPlayerId: number, toPlayerId: number) {
+    const videos = await tx
+        .select({
+            id: playerPentakillVideos.id,
+            playerId: playerPentakillVideos.playerId,
+            championId: playerPentakillVideos.championId,
+            url: playerPentakillVideos.url,
+        })
+        .from(playerPentakillVideos)
+        .where(inArray(playerPentakillVideos.playerId, [fromPlayerId, toPlayerId]))
+
+    const videoKey = (video: { championId: number; url: string }) => `${video.championId} ${video.url}`
+    const targetHas = new Set(videos.filter((video) => video.playerId === toPlayerId).map(videoKey))
+    const movable = videos.filter((video) => video.playerId === fromPlayerId && !targetHas.has(videoKey(video))).map((video) => video.id)
+    if (movable.length === 0) return
+
+    await tx
+        .update(playerPentakillVideos)
+        .set({ playerId: toPlayerId, updatedAt: new Date() })
+        .where(inArray(playerPentakillVideos.id, movable))
+}
+
 export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: number) {
     const manualPlayer = await db.query.players.findFirst({
         where: and(eq(players.id, manualPlayerId), eq(players.source, 'manual')),
@@ -330,10 +354,7 @@ export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: 
     await db.transaction(async (tx) => {
         await tx.update(summoners).set({ playerId: targetPlayer.id, updatedAt: new Date() }).where(eq(summoners.playerId, manualPlayer.id))
 
-        await tx
-            .update(playerPentakillVideos)
-            .set({ playerId: targetPlayer.id, updatedAt: new Date() })
-            .where(eq(playerPentakillVideos.playerId, manualPlayer.id))
+        await movePentakillVideos(tx, manualPlayer.id, targetPlayer.id)
 
         // Leaguepedia keeps its own values: only platforms and countries it lacks are carried over.
         await tx.execute(sql`
