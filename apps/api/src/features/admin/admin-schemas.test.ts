@@ -139,6 +139,15 @@ describe('manual player schema', () => {
         expect(accepts('user@twitch.tv/remix')).toBe(false)
     })
 
+    // A link the URL parser rejects must come back as a validation error, not throw out of
+    // safeParse (which the route turns into a 500).
+    test('a malformed link is refused, not thrown', () => {
+        for (const link of ['twitch tv/remix', 'https://', 'https://exa mple.com', 'http://[::1']) {
+            const result = manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] })
+            expect([link, result.success]).toEqual([link, false])
+        }
+    })
+
     // The old dashboard stored links without a scheme, and the editor sends stored links back on
     // every save, so those have to keep saving.
     test('stores a link without a scheme as https, trimmed', () => {

@@ -47,7 +47,8 @@ const webLink = z
     .string()
     .trim()
     .transform((link) => (URL_SCHEME.test(link) ? link : `https://${link}`))
-    .pipe(z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(512))
+    // abort: a link that is not a URL must stop here, or the refine below throws on new URL().
+    .pipe(z.url({ protocol: /^https?$/, hostname: z.regexes.domain, abort: true }).max(512))
     .refine((link) => {
         const { username, password } = new URL(link)
         return !username && !password
