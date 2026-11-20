@@ -35,8 +35,33 @@ export const EMPTY_CONFIG: AppConfig = {
     auth_token: '',
 }
 
-// Commands reject with the message the Rust side built, which carries the HTTP status.
+// CommandError in src-tauri/src/error.rs.
+const COMMAND_ERROR_KINDS = ['unauthorized', 'http', 'network', 'invalid', 'platform'] as const
+
+type CommandErrorKind = (typeof COMMAND_ERROR_KINDS)[number]
+
+export interface CommandError {
+    kind: CommandErrorKind
+    message: string
+}
+
+export function isCommandError(err: unknown): err is CommandError {
+    if (typeof err !== 'object' || err === null) return false
+    const { kind, message } = err as Record<string, unknown>
+    return COMMAND_ERROR_KINDS.some((known) => known === kind) && typeof message === 'string'
+}
+
+// Commands reject with a CommandError, the commands in api.rs still with a plain string, and
+// code around the commands throws Errors; all three are shown to the user the same way.
+export function errorMessage(err: unknown): string {
+    if (isCommandError(err)) return err.message
+    if (err instanceof Error) return err.message
+    return String(err)
+}
+
 export function isAuthError(err: unknown): boolean {
-    const message = err instanceof Error ? err.message : String(err)
+    if (isCommandError(err)) return err.kind === 'unauthorized'
+    // The commands in api.rs reject with a message that carries the HTTP status instead.
+    const message = errorMessage(err)
     return message.includes('401') || message.includes('Unauthorized')
 }

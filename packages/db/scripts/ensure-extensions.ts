@@ -30,7 +30,7 @@ try {
     // Search matches with the `%` operator because that is what the trigram GIN indexes can
     // serve; `%` reads its cut-off from this setting, and the default of 0.3 is too strict for
     // short names. A database-level setting only reaches sessions opened after it is set.
-    const [{ name }] = await sql<{ name: string }[]>`select current_database() as name`
+    const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`
     await sql.unsafe(`alter database "${name.replaceAll('"', '""')}" set pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
     console.log(`[ensure-extensions] pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
 

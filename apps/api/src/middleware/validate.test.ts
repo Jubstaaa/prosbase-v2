@@ -1,20 +1,39 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
-import { declaredQuery } from './validate.ts'
+import { z } from 'zod'
+import { pathParams, queryParams } from './validate.ts'
 
-const app = new Hono().get('/', declaredQuery(['search', 'role']), (c) => c.json(c.req.valid('query')))
+describe('pathParams', () => {
+    const app = new Hono().get('/items/:id', pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id'), (c) =>
+        c.json(c.req.valid('param')),
+    )
 
-describe('declaredQuery', () => {
-    test('keeps only the declared params', async () => {
-        const res = await app.request('/?search=faker&role=mid&other=1')
-
-        expect(await res.json()).toEqual({ search: 'faker', role: 'mid' })
+    test('passes the parsed params on', async () => {
+        expect(await (await app.request('/items/12')).json()).toEqual({ id: 12 })
     })
 
-    test('never rejects a request, whatever its query', async () => {
-        const res = await app.request('/?search=a&search=b&role=')
+    test("answers 400 with the route's own message", async () => {
+        for (const id of ['abc', '0', '-1', '1.5']) {
+            const res = await app.request(`/items/${id}`)
+            expect(res.status).toBe(400)
+            expect(await res.json()).toEqual({ error: 'Invalid id' })
+        }
+    })
+})
+
+describe('queryParams', () => {
+    const app = new Hono().get('/', queryParams(z.object({ limit: z.coerce.number().int().catch(20) })), (c) =>
+        c.json(c.req.valid('query')),
+    )
+
+    test('a schema with defaults answers malformed queries instead of rejecting them', async () => {
+        const res = await app.request('/?limit=abc&limit=2&other=1')
 
         expect(res.status).toBe(200)
-        expect(await res.json()).toEqual({ search: ['a', 'b'], role: '' })
+        expect(await res.json()).toEqual({ limit: 20 })
+    })
+
+    test('a repeated param is read by its first value, like c.req.query()', async () => {
+        expect(await (await app.request('/?limit=2&limit=abc')).json()).toEqual({ limit: 2 })
     })
 })

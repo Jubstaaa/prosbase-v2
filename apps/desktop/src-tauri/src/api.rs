@@ -1,3 +1,4 @@
+use percent_encoding::percent_decode_str;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
@@ -59,14 +60,14 @@ fn login_error(status: reqwest::StatusCode) -> String {
     }
 }
 
-fn cookie_value<'a>(
-    set_cookie_headers: impl IntoIterator<Item = &'a str>,
-    name: &str,
-) -> Option<&'a str> {
-    set_cookie_headers.into_iter().find_map(|header| {
-        let (cookie_name, value) = header.split(';').next()?.split_once('=')?;
-        (cookie_name.trim() == name).then_some(value.trim())
-    })
+// The API's cookie helper percent-encodes the value, so it is decoded whatever the token
+// format; a value that does not decode to UTF-8 is not a token we issued.
+fn admin_token<'a>(
+    mut cookies: impl Iterator<Item = reqwest::cookie::Cookie<'a>>,
+) -> Option<String> {
+    let cookie = cookies.find(|cookie| cookie.name() == "admin_token")?;
+    let token = percent_decode_str(cookie.value()).decode_utf8().ok()?;
+    (!token.is_empty()).then(|| token.into_owned())
 }
 
 // The code field is optional on the form because the API only asks for one once a second
@@ -96,27 +97,7 @@ pub(crate) async fn admin_login(
         return Err(login_error(res.status()));
     }
 
-    let set_cookie_headers = res
-        .headers()
-        .get_all("set-cookie")
-        .iter()
-        .filter_map(|v| v.to_str().ok());
-
-    // The token is base64, a dot and a hex signature, so these three are the only
-    // characters the API percent-encodes in the cookie value.
-    let token = cookie_value(set_cookie_headers, "admin_token")
-        .map(|s| {
-            s.replace("%3D", "=")
-                .replace("%2B", "+")
-                .replace("%2F", "/")
-        })
-        .unwrap_or_default();
-
-    if token.is_empty() {
-        return Err("Could not extract auth token".to_string());
-    }
-
-    Ok(token)
+    admin_token(res.cookies()).ok_or_else(|| "Could not extract auth token".to_string())
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -142,7 +123,7 @@ pub(crate) async fn check_game_status(
             ("gameName", &game_name),
             ("tagLine", &tag_line),
         ])
-        .header("Authorization", format!("Bearer {}", token))
+        .bearer_auth(&token)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -163,7 +144,7 @@ pub(crate) async fn set_overlay_state(
     let res = http
         .0
         .post(format!("{}/api/overlay/state", API_URL))
-        .header("Authorization", format!("Bearer {}", token))
+        .bearer_auth(&token)
         .json(&state)
         .send()
         .await
@@ -185,7 +166,7 @@ pub(crate) async fn fetch_active_games(
         .0
         .get(format!("{}/api/live/active", API_URL))
         .timeout(Duration::from_secs(30))
-        .header("Authorization", format!("Bearer {}", token))
+        .bearer_auth(&token)
         .send()
         .await
         .map_err(|e| e.to_string())?;
@@ -231,14 +212,44 @@ mod tests {
         );
     }
 
-    #[test]
-    fn cookie_value_matches_the_whole_cookie_name() {
-        let headers = [
-            "old_admin_token=stale; Path=/",
-            "admin_token=abc%3D.0f; Max-Age=604800; Path=/; HttpOnly",
-        ];
+    fn response_setting(cookies: &[&str]) -> reqwest::Response {
+        let mut response = tauri::http::Response::builder();
+        for cookie in cookies {
+            response = response.header("set-cookie", *cookie);
+        }
+        reqwest::Response::from(response.body("").unwrap())
+    }
 
-        assert_eq!(cookie_value(headers, "admin_token"), Some("abc%3D.0f"));
-        assert_eq!(cookie_value(["other=1; Path=/"], "admin_token"), None);
+    #[test]
+    fn admin_token_matches_the_whole_cookie_name() {
+        let res = response_setting(&[
+            "old_admin_token=stale; Path=/",
+            "admin_token=header.payload.signature; Max-Age=604800; Path=/; HttpOnly",
+        ]);
+        assert_eq!(
+            admin_token(res.cookies()).as_deref(),
+            Some("header.payload.signature")
+        );
+
+        let res = response_setting(&["other=1; Path=/"]);
+        assert_eq!(admin_token(res.cookies()), None);
+    }
+
+    #[test]
+    fn admin_token_decodes_every_percent_escape() {
+        let res = response_setting(&["admin_token=a%2Bb%2Fc%3D%25.d; Path=/"]);
+        assert_eq!(admin_token(res.cookies()).as_deref(), Some("a+b/c=%.d"));
+    }
+
+    #[test]
+    fn admin_token_refuses_an_empty_or_undecodable_value() {
+        assert_eq!(
+            admin_token(response_setting(&["admin_token=; Path=/"]).cookies()),
+            None
+        );
+        assert_eq!(
+            admin_token(response_setting(&["admin_token=%FF; Path=/"]).cookies()),
+            None
+        );
     }
 }

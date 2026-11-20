@@ -1,4 +1,4 @@
-import { LoaderCircle } from 'lucide-react'
+import { Button, Spinner } from '@heroui/react'
 import { cn } from '@/lib/utils.ts'
 
 interface LoadMoreProps {
@@ -13,15 +13,19 @@ export function LoadMore({ hasMore, loading, onClick, className }: LoadMoreProps
 
     return (
         <div className={cn('flex justify-center py-8', className)}>
-            <button
-                type="button"
-                onClick={onClick}
-                disabled={loading}
-                className="flex items-center gap-2 rounded-xl bg-pb-graymid border border-white/5 px-6 h-11 text-sm font-bold text-white/80 transition-colors hover:text-white hover:border-brand-500/30 disabled:opacity-50"
+            <Button
+                variant="secondary"
+                isPending={loading}
+                onPress={onClick}
+                className="h-11 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-6 text-sm font-bold text-white/80 transition-colors data-[hovered=true]:border-brand-500/30 data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white data-[pending=true]:opacity-50"
             >
-                {loading ? <LoaderCircle className="w-4 h-4 animate-spin" /> : null}
-                {loading ? 'Loading…' : 'Load More'}
-            </button>
+                {({ isPending }) => (
+                    <>
+                        {isPending && <Spinner size="sm" color="current" />}
+                        {isPending ? 'Loading…' : 'Load More'}
+                    </>
+                )}
+            </Button>
         </div>
     )
 }

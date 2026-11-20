@@ -7,7 +7,7 @@ import type { Database } from './connection.ts'
 import { summoners } from './schema/summoners.ts'
 import { summonerArchives } from './schema/archives.ts'
 
-export const ARCHIVE_TOP_POSITIONS = 100
+const ARCHIVE_TOP_POSITIONS = 100
 
 type RankExpression = AnyColumn | SQL
 

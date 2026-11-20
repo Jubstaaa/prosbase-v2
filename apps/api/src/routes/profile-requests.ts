@@ -4,9 +4,7 @@ import { ipRateLimit } from '../middleware/rate-limit.ts'
 import { createProfileRequest } from '../services/profile-request.service.ts'
 import { profileRequestSchema } from '../lib/profile-request.ts'
 
-export const profileRequestsRoute = new Hono()
-
-profileRequestsRoute.post(
+export const profileRequestsRoute = new Hono().post(
     '/',
     ipRateLimit('profile-requests', 5, 60 * 60 * 1000, { message: 'Too many requests. Please try again in an hour.' }),
     zValidator('json', profileRequestSchema, (result, c) => {

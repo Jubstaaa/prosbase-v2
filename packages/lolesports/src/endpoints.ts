@@ -1,42 +1,42 @@
 import { livestats, persisted } from './client.ts'
-import type {
-    RawDetails,
-    RawEventDetailsResponse,
-    RawLeaguesResponse,
-    RawScheduleResponse,
-    RawStandingsResponse,
-    RawTournamentsResponse,
-    RawWindow,
-} from './raw.types.ts'
+import {
+    rawDetails,
+    rawEventDetailsResponse,
+    rawLeaguesResponse,
+    rawScheduleResponse,
+    rawStandingsResponse,
+    rawTournamentsResponse,
+    rawWindow,
+} from './raw-schemas.ts'
 
 export function fetchSchedule(leagueIds: string[], pageToken?: string) {
-    return persisted<RawScheduleResponse>('getSchedule', { leagueId: leagueIds.join(','), pageToken })
+    return persisted('getSchedule', rawScheduleResponse, { leagueId: leagueIds.join(','), pageToken })
 }
 
 export function fetchLeagues() {
-    return persisted<RawLeaguesResponse>('getLeagues')
+    return persisted('getLeagues', rawLeaguesResponse)
 }
 
 export function fetchLive() {
-    return persisted<RawScheduleResponse>('getLive')
+    return persisted('getLive', rawScheduleResponse)
 }
 
 export function fetchEventDetails(matchId: string) {
-    return persisted<RawEventDetailsResponse>('getEventDetails', { id: matchId })
+    return persisted('getEventDetails', rawEventDetailsResponse, { id: matchId })
 }
 
 export function fetchTournaments(leagueId: string) {
-    return persisted<RawTournamentsResponse>('getTournamentsForLeague', { leagueId })
+    return persisted('getTournamentsForLeague', rawTournamentsResponse, { leagueId })
 }
 
 export function fetchStandings(tournamentId: string) {
-    return persisted<RawStandingsResponse>('getStandings', { tournamentId })
+    return persisted('getStandings', rawStandingsResponse, { tournamentId })
 }
 
 export function fetchWindow(gameId: string, startingTime?: string) {
-    return livestats<RawWindow>(`window/${gameId}`, { startingTime })
+    return livestats(`window/${gameId}`, rawWindow, { startingTime })
 }
 
 export function fetchDetails(gameId: string, startingTime: string) {
-    return livestats<RawDetails>(`details/${gameId}`, { startingTime })
+    return livestats(`details/${gameId}`, rawDetails, { startingTime })
 }

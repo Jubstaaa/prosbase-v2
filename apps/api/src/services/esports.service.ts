@@ -17,7 +17,7 @@ import {
     readJson,
     writeJson,
 } from '@prosbase/lolesports'
-import type { EntityIndex, GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
+import type { GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
 import type {
     EsportsGame,
     EsportsGameEvent,
@@ -27,6 +27,7 @@ import type {
     EsportsSchedule,
     EsportsStandings,
 } from '@prosbase/types'
+import { ttlLoader } from '../lib/ttl-loader.ts'
 import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
 
@@ -47,26 +48,25 @@ const INCOMPLETE_TTL_S = 5 * 60
 const UNKNOWN_MATCH_TTL_S = 10 * 60
 const NONE = 'none'
 
-let entityIndex: { builtAt: number; index: Promise<EntityIndex> } | null = null
-let winModel: { loadedAt: number; weights: Promise<WinWeights | null> } | null = null
-
 // The worker publishes only trustworthy models, so the newest row is the one to use. No row
-// (or no table yet) simply means no win probability is shown.
-function getWinWeights() {
-    if (!winModel || Date.now() - winModel.loadedAt > ENTITY_INDEX_TTL_MS) {
-        const weights = db
-            .select({ weights: esportsWinModels.weights })
-            .from(esportsWinModels)
-            .orderBy(desc(esportsWinModels.trainedAt))
-            .limit(1)
-            .then(([row]) => row?.weights ?? null)
-            .catch((error) => {
-                log.warn({ err: error }, 'Win model could not be loaded')
-                return null
-            })
-        winModel = { loadedAt: Date.now(), weights }
-    }
-    return winModel.weights
+// (or no table yet) simply means no win probability is shown. The result is wrapped because
+// the cache cannot hold a bare null.
+const loadWinModel = ttlLoader(ENTITY_INDEX_TTL_MS, async () => {
+    const weights = await db
+        .select({ weights: esportsWinModels.weights })
+        .from(esportsWinModels)
+        .orderBy(desc(esportsWinModels.trainedAt))
+        .limit(1)
+        .then(([row]) => row?.weights ?? null)
+        .catch((error) => {
+            log.warn({ err: error }, 'Win model could not be loaded')
+            return null
+        })
+    return { weights }
+})
+
+async function getWinWeights(): Promise<WinWeights | null> {
+    return (await loadWinModel()).weights
 }
 
 function withWinProbability(snapshot: EsportsGameSnapshot | null, weights: WinWeights | null) {
@@ -117,18 +117,7 @@ async function buildEntityIndex() {
     )
 }
 
-function getEntityIndex() {
-    if (!entityIndex || Date.now() - entityIndex.builtAt > ENTITY_INDEX_TTL_MS) {
-        const index = buildEntityIndex()
-        entityIndex = { builtAt: Date.now(), index }
-        // Callers get the rejection through `index`; this only drops the failed build so the
-        // next request retries it.
-        index.catch(() => {
-            entityIndex = null
-        })
-    }
-    return entityIndex.index
-}
+const getEntityIndex = ttlLoader(ENTITY_INDEX_TTL_MS, buildEntityIndex)
 
 const inFlight = new Map<string, Promise<unknown>>()
 
@@ -300,4 +289,9 @@ export async function getEsportsStandings(tournamentId: string): Promise<Esports
     const catalog = await getEsportsTournaments()
     const leagueSlug = catalog.find((entry) => entry.tournaments.some((tournament) => tournament.id === tournamentId))?.league.slug ?? null
     return linkStandings(normalizeStandings(res.data, tournamentId), await getEntityIndex(), leagueSlug)
+}
+
+export function clearEsportsCaches() {
+    loadWinModel.clear()
+    getEntityIndex.clear()
 }

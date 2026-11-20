@@ -1,22 +1,31 @@
 import { db, playerNationalities, players, summoners } from '@prosbase/db'
 import { and, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm'
+import { LRUCache } from 'lru-cache'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
 
 // Placements are the same for every player, so each overview shares one ranked list per
-// region instead of recomputing all pros on every request.
+// region instead of recomputing all pros on every request. Concurrent overviews share one
+// load, and a failed load is dropped so the next request retries instead of sharing the
+// failure for the whole TTL.
 const PLACEMENT_TTL_MS = 60_000
-const placementCache = new Map<string, { expiresAt: number; rows: ReturnType<typeof loadPlacementRows> }>()
 
-export function getPlacementRows(region?: string | null) {
-    const key = region ?? ''
-    const hit = placementCache.get(key)
-    if (hit && hit.expiresAt > Date.now()) return hit.rows
+type PlacementRow = Awaited<ReturnType<typeof loadPlacementRows>>[number]
 
-    const rows = loadPlacementRows(region)
-    placementCache.set(key, { expiresAt: Date.now() + PLACEMENT_TTL_MS, rows })
-    // Callers get the rejection through `rows`; this only drops the failed load so the next
-    // request retries instead of sharing the failure for the whole TTL.
-    rows.catch(() => placementCache.delete(key))
+// Keyed by region; '' is the global list, which loadPlacementRows reads as "no region".
+const placementCache = new LRUCache<string, PlacementRow[]>({
+    // summoners.region is free text, so keys are not limited to the known regions; evicting a
+    // list while it loads would abort that load and fail the player page. The cap only bounds
+    // memory and sits far above any real number of regions.
+    max: 128,
+    ttl: PLACEMENT_TTL_MS,
+    fetchMethod: (region) => loadPlacementRows(region),
+})
+
+export async function getPlacementRows(region?: string | null): Promise<PlacementRow[]> {
+    const rows = await placementCache.fetch(region ?? '')
+    // fetch() resolves undefined only when a load is evicted mid-flight, which needs more
+    // regions than the cache holds.
+    if (rows === undefined) throw new Error(`Placement load for "${region}" was aborted`)
     return rows
 }
 

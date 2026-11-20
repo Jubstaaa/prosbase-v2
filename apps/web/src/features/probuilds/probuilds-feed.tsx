@@ -14,6 +14,7 @@ import { ProbuildRow, useRunes } from '@/features/probuilds/probuild-row.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { ProbuildQuery } from '@prosbase/types'
+import { Spinner } from '@heroui/react'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 
@@ -261,7 +262,7 @@ export function ProbuildsFeed({
 
             {isPending && items.length === 0 ? (
                 <div className="flex justify-center py-10">
-                    <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
+                    <Spinner color="current" className="size-5 text-brand-500" />
                 </div>
             ) : items.length === 0 ? (
                 <EmptyState message={emptyMessage} icon="probuilds" />

@@ -1,3 +1,4 @@
+use crate::error::CommandError;
 use std::process::Command;
 use std::time::Duration;
 
@@ -41,9 +42,9 @@ pub(crate) fn launch_spectator(
     platform_id: String,
     encryption_key: String,
     game_id: u64,
-) -> Result<String, String> {
+) -> Result<String, CommandError> {
     let spectator_host = spectator_host(&platform_id)
-        .ok_or_else(|| format!("Unsupported platform: {}", platform_id))?;
+        .ok_or_else(|| CommandError::Invalid(format!("Unsupported platform: {}", platform_id)))?;
 
     let spectator_arg = format!(
         "spectator {}:8080 {} {} {}",
@@ -69,7 +70,10 @@ pub(crate) fn launch_spectator(
 
         match result {
             Ok(_) => Ok(format!("Launched: {}", spectator_arg)),
-            Err(e) => Err(format!("Failed to launch LoL: {}", e)),
+            Err(e) => Err(CommandError::Platform(format!(
+                "Failed to launch LoL: {}",
+                e
+            ))),
         }
     }
 
@@ -95,27 +99,27 @@ pub(crate) fn launch_spectator(
                 "Launched: exe={} dir={} arg={}",
                 exe_path, game_dir, spectator_arg
             )),
-            Err(e) => Err(format!(
+            Err(e) => Err(CommandError::Platform(format!(
                 "Failed: exe={} dir={} err={}",
                 exe_path, game_dir, e
-            )),
+            ))),
         }
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
-        Err("Unsupported OS".to_string())
+        Err(CommandError::Platform("Unsupported OS".to_string()))
     }
 }
 
 #[tauri::command]
-pub(crate) async fn kill_league() -> Result<(), String> {
+pub(crate) async fn kill_league() -> Result<(), CommandError> {
     tauri::async_runtime::spawn_blocking(kill_league_and_wait)
         .await
-        .map_err(|e| e.to_string())?
+        .map_err(|e| CommandError::Platform(e.to_string()))?
 }
 
-fn kill_league_and_wait() -> Result<(), String> {
+fn kill_league_and_wait() -> Result<(), CommandError> {
     #[cfg(target_os = "macos")]
     {
         // Nothing to kill is the usual case, and a kill that did fail shows up below as a
@@ -146,7 +150,9 @@ fn kill_league_and_wait() -> Result<(), String> {
         std::thread::sleep(Duration::from_millis(250));
     }
 
-    Err("League of Legends is still running after 10s".to_string())
+    Err(CommandError::Platform(
+        "League of Legends is still running after 10s".to_string(),
+    ))
 }
 
 fn league_is_running() -> bool {

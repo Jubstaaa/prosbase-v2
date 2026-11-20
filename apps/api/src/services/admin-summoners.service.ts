@@ -4,6 +4,7 @@ import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
 import { invalidatePlayerCaches } from '../middleware/cache.ts'
 import { playerFilter, summonerFilter } from '../lib/search-filters.ts'
+import { prefixPattern } from '../lib/like-pattern.ts'
 import { parseRiotId } from './search.service.ts'
 import type { SummonerCreateInput } from '../lib/admin-schemas.ts'
 import { createLogger } from '../logger.ts'
@@ -117,7 +118,7 @@ function summonerListQuery(query: SummonerListFilters) {
     const orderBy = name
         ? [
               sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
-              sql`(${summoners.gameName} ILIKE ${`${name}%`}) desc`,
+              sql`(${summoners.gameName} ILIKE ${prefixPattern(name)}) desc`,
               desc(summoners.leaguePoints),
           ]
         : [desc(summoners.leaguePoints)]

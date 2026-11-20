@@ -13,6 +13,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { LiveStream } from '@prosbase/types'
+import { SearchField, Skeleton } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
@@ -37,13 +38,11 @@ export function StreamsPage() {
     if (isError) return <ErrorMessage />
 
     const filterContent = (
-        <input
-            type="text"
-            placeholder="Search Stream"
-            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-        />
+        <SearchField aria-label="Search streams" value={search} onChange={setSearch} className="flex-1">
+            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 data-[hovered=true]:bg-pb-graydark">
+                <SearchField.Input placeholder="Search Stream" className="px-4 text-sm text-white placeholder:text-white/50" />
+            </SearchField.Group>
+        </SearchField>
     )
 
     return (
@@ -51,10 +50,10 @@ export function StreamsPage() {
             {isLoading && streams.length === 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {Array.from({ length: 6 }).map((_, i) => (
-                        <div key={i} className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden animate-pulse">
+                        <Skeleton key={i} animationType="pulse" className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
                             <div className="h-12" />
                             <div className="aspect-video bg-white/5" />
-                        </div>
+                        </Skeleton>
                     ))}
                 </div>
             )}

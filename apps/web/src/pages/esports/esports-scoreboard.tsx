@@ -7,6 +7,7 @@ import { EsportsGoldChart } from './esports-gold-chart.tsx'
 import { EsportsObjectives } from './esports-objectives.tsx'
 import { EsportsSideTable } from './esports-side-table.tsx'
 import type { EsportsScoreboardProps } from './esports.types.ts'
+import { Skeleton } from '@heroui/react'
 
 const WAITING_MESSAGES = {
     unstarted: 'Lineups and live stats appear once this game starts',
@@ -20,7 +21,7 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
 
     const snapshot = game.snapshot
     if (!snapshot) return <EmptyState message={WAITING_MESSAGES[game.state]} icon="clock" />
-    if (!version) return <div className="h-96 animate-pulse rounded-2xl bg-pb-graymid" />
+    if (!version) return <Skeleton animationType="pulse" className="h-96 rounded-2xl bg-pb-graymid" />
 
     const isLive = game.state === 'inProgress'
     const showStats = snapshot.hasStats && !hideScores

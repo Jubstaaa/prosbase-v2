@@ -1,8 +1,8 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
+import { z } from 'zod'
 import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
-import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { isRiotNotFound } from '@prosbase/riot-api'
 import {
     ADMIN_COOKIE,
@@ -17,7 +17,7 @@ import {
     verifyAdminToken,
 } from '../middleware/auth.ts'
 import { ipRateLimit, sharedFailureLimit } from '../middleware/rate-limit.ts'
-import { declaredQuery, jsonBody } from '../middleware/validate.ts'
+import { jsonBody, pathParams, queryParams } from '../middleware/validate.ts'
 import {
     alreadyAddedMessage,
     assignSummoner,
@@ -58,7 +58,7 @@ import { getSeasons } from '../services/game-data.service.ts'
 import { listProfileRequests, updateProfileRequestStatus } from '../services/profile-request.service.ts'
 import { xlsxResponse } from '../lib/xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../lib/admin-token.ts'
-import { getPagination } from '../lib/utils.ts'
+import { lenientInt, optionalText, pageOffset, paginationQuery } from '../lib/utils.ts'
 import { env } from '../env.ts'
 import { createLogger } from '../logger.ts'
 import {
@@ -91,17 +91,11 @@ const adminCookieOptions = {
     path: '/',
 } as const
 
-function parseId(value: string | undefined) {
-    const id = Number(value)
-    return Number.isInteger(id) ? id : 0
-}
+const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
+const puuidParam = pathParams(z.object({ id: z.string().min(1).max(100) }), 'Invalid id')
 
 function pagination(page: number, limit: number, total: number) {
     return { page, limit, total, totalPages: Math.ceil(total / limit) }
-}
-
-function isProfileRequestStatus(value: unknown): value is ProfileRequestStatus {
-    return PROFILE_REQUEST_STATUSES.includes(value as ProfileRequestStatus)
 }
 
 const LOGIN_WINDOW_MS = 15 * 60_000
@@ -113,11 +107,15 @@ const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
 export const SHARED_FAILED_LOGINS = 100
 export const failedLoginLimit = sharedFailureLimit('admin-login-failures', SHARED_FAILED_LOGINS, LOGIN_WINDOW_MS, TOO_MANY_LOGINS)
 
-const SUMMONER_LIST_PARAMS = ['page', 'limit', 'search', 'unassigned', 'region'] as const
-const PLAYER_SEARCH_PARAMS = ['search', 'source', 'limit'] as const
-const MANUAL_PLAYER_LIST_PARAMS = ['page', 'limit', 'search', 'source', 'accounts'] as const
-const SEARCH_LIST_PARAMS = ['page', 'limit', 'search'] as const
-const PROFILE_REQUEST_LIST_PARAMS = ['page', 'limit', 'status'] as const
+const summonerFilters = z.object({ search: optionalText, unassigned: optionalText, region: optionalText })
+const playerFilters = z.object({ search: optionalText, source: optionalText, accounts: optionalText })
+const summonerListQuery = paginationQuery().extend(summonerFilters.shape)
+const playerSearchQuery = z.object({ search: optionalText, source: optionalText, limit: lenientInt(50, 200) })
+const manualPlayerListQuery = paginationQuery(MANUAL_PLAYER_PAGE_SIZE).extend(playerFilters.shape)
+const searchListQuery = paginationQuery().extend({ search: optionalText })
+const profileRequestListQuery = paginationQuery().extend({
+    status: z.string().pipe(z.enum(PROFILE_REQUEST_STATUSES)).optional().catch(undefined),
+})
 
 export const adminRoute = new Hono()
     // Admin responses are per-user and auth-sensitive: never cache them (Cloudflare/proxies included).
@@ -210,14 +208,15 @@ export const adminRoute = new Hono()
 
         return c.json(created, 201)
     })
-    .get('/summoners', adminAuth, declaredQuery(SUMMONER_LIST_PARAMS), async (c) => {
-        const { page, limit, offset } = getPagination(c)
-        const { data, total } = await listSummoners(c.req.query(), { limit, offset })
+    .get('/summoners', adminAuth, queryParams(summonerListQuery), async (c) => {
+        const query = c.req.valid('query')
+        const { page, limit } = query
+        const { data, total } = await listSummoners(query, { limit, offset: pageOffset(query) })
 
         return c.json({ data, pagination: pagination(page, limit, total) })
     })
-    .patch('/summoners/:id', adminAuth, jsonBody(summonerAssignSchema), async (c) => {
-        const updated = await assignSummoner(c.req.param('id')!, c.req.valid('json').playerId)
+    .patch('/summoners/:id', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
+        const updated = await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId)
 
         if (!updated) {
             return c.json({ error: 'Summoner not found' }, 404)
@@ -225,21 +224,15 @@ export const adminRoute = new Hono()
 
         return c.json(updated)
     })
-    .delete('/summoners/:id', adminAuth, async (c) => {
-        if ((await deleteSummoner(c.req.param('id')!)) === 'referenced') {
+    .delete('/summoners/:id', adminAuth, puuidParam, async (c) => {
+        if ((await deleteSummoner(c.req.valid('param').id)) === 'referenced') {
             return c.json({ error: 'This summoner is still referenced by other records and cannot be deleted yet' }, 409)
         }
 
         return c.json({ success: true })
     })
-    .get('/players', adminAuth, declaredQuery(PLAYER_SEARCH_PARAMS), async (c) => {
-        const data = await searchPlayers({
-            search: c.req.query('search'),
-            source: c.req.query('source'),
-            limit: getPagination(c).limit,
-        })
-
-        return c.json(data)
+    .get('/players', adminAuth, queryParams(playerSearchQuery), async (c) => {
+        return c.json(await searchPlayers(c.req.valid('query')))
     })
     .post(
         PLAYER_IMAGE_PATH,
@@ -276,8 +269,8 @@ export const adminRoute = new Hono()
             return c.json({ url }, 201)
         },
     )
-    .get('/export/summoners', adminAuth, async (c) => {
-        const rows = await exportSummoners(c.req.query())
+    .get('/export/summoners', adminAuth, queryParams(summonerFilters), async (c) => {
+        const rows = await exportSummoners(c.req.valid('query'))
 
         return xlsxResponse(
             c,
@@ -299,8 +292,8 @@ export const adminRoute = new Hono()
             rows,
         )
     })
-    .get('/export/players', adminAuth, async (c) => {
-        const rows = await exportPlayers(c.req.query())
+    .get('/export/players', adminAuth, queryParams(playerFilters), async (c) => {
+        const rows = await exportPlayers(c.req.valid('query'))
 
         return xlsxResponse(
             c,
@@ -321,21 +314,18 @@ export const adminRoute = new Hono()
             rows,
         )
     })
-    .get('/manual-players', adminAuth, declaredQuery(MANUAL_PLAYER_LIST_PARAMS), async (c) => {
-        const { page, limit, offset } = getPagination(c, MANUAL_PLAYER_PAGE_SIZE)
-        const { data, total } = await listManualPlayers(c.req.query(), { limit, offset })
+    .get('/manual-players', adminAuth, queryParams(manualPlayerListQuery), async (c) => {
+        const query = c.req.valid('query')
+        const { page, limit } = query
+        const { data, total } = await listManualPlayers(query, { limit, offset: pageOffset(query) })
 
         return c.json({ data, pagination: pagination(page, limit, total) })
     })
     .post('/manual-players', adminAuth, jsonBody(manualPlayerSchema), async (c) => {
         return c.json(await createManualPlayer(c.req.valid('json')), 201)
     })
-    .patch('/manual-players/:id', adminAuth, jsonBody(manualPlayerSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .patch('/manual-players/:id', adminAuth, idParam, jsonBody(manualPlayerSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await updateManualPlayer(id, c.req.valid('json'))
 
@@ -345,12 +335,8 @@ export const adminRoute = new Hono()
 
         return c.json(updated)
     })
-    .delete('/manual-players/:id', adminAuth, async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .delete('/manual-players/:id', adminAuth, idParam, async (c) => {
+        const id = c.req.valid('param').id
 
         if (!(await deleteManualPlayer(id))) {
             return c.json({ error: 'Manual player not found' }, 404)
@@ -358,21 +344,16 @@ export const adminRoute = new Hono()
 
         return c.json({ success: true })
     })
-    .patch('/players/:id/women-league', adminAuth, jsonBody(womenLeagueSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-        if (!id) return c.json({ error: 'Invalid id' }, 400)
+    .patch('/players/:id/women-league', adminAuth, idParam, jsonBody(womenLeagueSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const player = await setWomenLeague(id, c.req.valid('json').womenLeague)
         if (!player) return c.json({ error: 'Player not found' }, 404)
 
         return c.json(player)
     })
-    .post('/manual-players/:id/merge', adminAuth, jsonBody(mergePlayerSchema), async (c) => {
-        const manualPlayerId = parseId(c.req.param('id'))
-
-        if (!manualPlayerId) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .post('/manual-players/:id/merge', adminAuth, idParam, jsonBody(mergePlayerSchema), async (c) => {
+        const manualPlayerId = c.req.valid('param').id
 
         const outcome = await mergeManualPlayer(manualPlayerId, c.req.valid('json').targetPlayerId)
 
@@ -386,11 +367,12 @@ export const adminRoute = new Hono()
 
         return c.json({ success: true })
     })
-    .get('/pentakills', adminAuth, declaredQuery(SEARCH_LIST_PARAMS), async (c) => {
-        const { page, limit, offset } = getPagination(c)
+    .get('/pentakills', adminAuth, queryParams(searchListQuery), async (c) => {
+        const { page, limit, search } = c.req.valid('query')
+        const offset = pageOffset({ page, limit })
 
         try {
-            const { rows, patch, total } = await listPentakills({ search: c.req.query('search'), limit, offset })
+            const { rows, patch, total } = await listPentakills({ search, limit, offset })
 
             return c.json({ data: rows, patch, pagination: pagination(page, limit, total) })
         } catch (error) {
@@ -398,11 +380,12 @@ export const adminRoute = new Hono()
             return c.json({ error: 'Failed to fetch pentakills' }, 500)
         }
     })
-    .get('/pentakill-videos', adminAuth, declaredQuery(SEARCH_LIST_PARAMS), async (c) => {
-        const { page, limit, offset } = getPagination(c)
+    .get('/pentakill-videos', adminAuth, queryParams(searchListQuery), async (c) => {
+        const { page, limit, search } = c.req.valid('query')
+        const offset = pageOffset({ page, limit })
 
         try {
-            const { rows, total } = await listPentakillVideos({ search: c.req.query('search'), limit, offset })
+            const { rows, total } = await listPentakillVideos({ search, limit, offset })
 
             return c.json({ data: rows, pagination: pagination(page, limit, total) })
         } catch (error) {
@@ -413,12 +396,8 @@ export const adminRoute = new Hono()
     .post('/pentakill-videos', adminAuth, jsonBody(pentakillVideoSchema), async (c) => {
         return c.json(await createPentakillVideo(c.req.valid('json')), 201)
     })
-    .patch('/pentakill-videos/:id', adminAuth, jsonBody(pentakillVideoSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .patch('/pentakill-videos/:id', adminAuth, idParam, jsonBody(pentakillVideoSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await updatePentakillVideo(id, c.req.valid('json'))
 
@@ -428,12 +407,8 @@ export const adminRoute = new Hono()
 
         return c.json(updated)
     })
-    .delete('/pentakill-videos/:id', adminAuth, async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .delete('/pentakill-videos/:id', adminAuth, idParam, async (c) => {
+        const id = c.req.valid('param').id
 
         await deletePentakillVideo(id)
         return c.json({ success: true })
@@ -444,12 +419,8 @@ export const adminRoute = new Hono()
     .post('/seasons', adminAuth, jsonBody(seasonSchema), async (c) => {
         return c.json(await createSeason(c.req.valid('json')), 201)
     })
-    .patch('/seasons/:id', adminAuth, jsonBody(seasonSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .patch('/seasons/:id', adminAuth, idParam, jsonBody(seasonSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await updateSeason(id, c.req.valid('json'))
         if (!updated) return c.json({ error: 'Season not found' }, 404)
@@ -459,24 +430,16 @@ export const adminRoute = new Hono()
     .post('/splits', adminAuth, jsonBody(splitCreateSchema), async (c) => {
         return c.json(await createSplit(c.req.valid('json')), 201)
     })
-    .patch('/splits/:id', adminAuth, jsonBody(splitUpdateSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .patch('/splits/:id', adminAuth, idParam, jsonBody(splitUpdateSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await updateSplit(id, c.req.valid('json'))
         if (!updated) return c.json({ error: 'Split not found' }, 404)
 
         return c.json(updated)
     })
-    .post('/splits/:id/current', adminAuth, async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .post('/splits/:id/current', adminAuth, idParam, async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await setCurrentSplit(id)
         if (!updated) return c.json({ error: 'Split not found' }, 404)
@@ -486,31 +449,22 @@ export const adminRoute = new Hono()
     .post('/split-region-windows', adminAuth, jsonBody(regionWindowSchema), async (c) => {
         return c.json(await upsertRegionWindow(c.req.valid('json')), 201)
     })
-    .patch('/split-region-windows/:id', adminAuth, jsonBody(regionWindowUpdateSchema), async (c) => {
-        const id = parseId(c.req.param('id'))
-
-        if (!id) {
-            return c.json({ error: 'Invalid id' }, 400)
-        }
+    .patch('/split-region-windows/:id', adminAuth, idParam, jsonBody(regionWindowUpdateSchema), async (c) => {
+        const id = c.req.valid('param').id
 
         const updated = await updateRegionWindow(id, c.req.valid('json'))
         if (!updated) return c.json({ error: 'Window not found' }, 404)
 
         return c.json(updated)
     })
-    .get('/profile-requests', adminAuth, declaredQuery(PROFILE_REQUEST_LIST_PARAMS), async (c) => {
-        const { page, limit, offset } = getPagination(c)
-        const status = c.req.query('status')
-        const { rows, total } = await listProfileRequests({
-            status: isProfileRequestStatus(status) ? status : undefined,
-            limit,
-            offset,
-        })
+    .get('/profile-requests', adminAuth, queryParams(profileRequestListQuery), async (c) => {
+        const { page, limit, status } = c.req.valid('query')
+        const { rows, total } = await listProfileRequests({ status, limit, offset: pageOffset({ page, limit }) })
 
         return c.json({ data: rows, pagination: pagination(page, limit, total) })
     })
-    .patch('/profile-requests/:id', adminAuth, jsonBody(profileRequestStatusSchema), async (c) => {
-        const updated = await updateProfileRequestStatus(parseId(c.req.param('id')), c.req.valid('json').status)
+    .patch('/profile-requests/:id', adminAuth, idParam, jsonBody(profileRequestStatusSchema), async (c) => {
+        const updated = await updateProfileRequestStatus(c.req.valid('param').id, c.req.valid('json').status)
         if (!updated) return c.json({ error: 'Profile request not found' }, 404)
 
         return c.json(updated)

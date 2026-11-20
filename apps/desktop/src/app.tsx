@@ -10,6 +10,7 @@ import { useAppConfig } from './hooks/use-app-config.ts'
 import { useOverlaySync } from './hooks/use-overlay-sync.ts'
 import { useStreamManager } from './hooks/use-stream-manager.ts'
 
+import { errorMessage } from './lib/tauri.ts'
 import type { AppConfig } from './lib/tauri.ts'
 
 export function App() {
@@ -31,7 +32,14 @@ export function App() {
 
     const handleSaveConfig = useCallback(
         async (newConfig: AppConfig) => {
-            const warnings = await invoke<string[]>('save_config', { config: newConfig })
+            let warnings: string[]
+            try {
+                warnings = await invoke<string[]>('save_config', { config: newConfig })
+            } catch (err) {
+                addLog(`Config save failed: ${errorMessage(err)}`)
+                // Settings stays open with what was typed and shows the failure there too.
+                throw err
+            }
             setConfig(newConfig)
             setView('dashboard')
             addLog('Config saved')

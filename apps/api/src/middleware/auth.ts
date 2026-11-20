@@ -3,7 +3,7 @@ import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { Secret, TOTP } from 'otpauth'
 import { env } from '../env.ts'
-import { TOKEN_TTL_SECONDS, createToken, verifyToken } from '../lib/admin-token.ts'
+import { createToken, verifyToken } from '../lib/admin-token.ts'
 import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
 
@@ -11,7 +11,8 @@ const log = createLogger('admin')
 
 export const ADMIN_COOKIE = 'admin_token'
 
-const { ADMIN_PASSWORD, JWT_SECRET } = env
+const { ADMIN_PASSWORD, JWT_SECRET, SITE_URL } = env
+const TOKEN_KEY = { secret: JWT_SECRET, audience: SITE_URL }
 
 function sha256(value: string) {
     return createHash('sha256').update(value).digest()
@@ -84,29 +85,32 @@ export async function acceptsAdminCode(code: string | undefined): Promise<boolea
 }
 
 export function createAdminToken(): Promise<string> {
-    return createToken(JWT_SECRET)
+    return createToken(TOKEN_KEY)
 }
 
 // Logged-out tokens are remembered on the main Redis, not the cache one: an evicted entry
 // would bring a revoked token back to life.
-function revokedKey(token: string) {
-    return `admin:revoked:${sha256(token).toString('hex')}`
+function revokedKey(jti: string) {
+    return `admin:revoked:${jti}`
 }
 
 export async function verifyAdminToken(token: string): Promise<boolean> {
-    if (!(await verifyToken(JWT_SECRET, token))) return false
-    return (await redis.get(revokedKey(token))) === null
+    const claims = await verifyToken(TOKEN_KEY, token)
+    if (!claims) return false
+    return (await redis.get(revokedKey(claims.jti))) === null
 }
 
-// Only tokens we signed are stored, so the list cannot be filled with junk. The entry
-// outlives the token's own expiry, after which it is no longer needed.
+// Only tokens we signed are stored, so the list cannot be filled with junk. Each entry
+// lasts as long as its token would have, after which it is no longer needed.
 export async function revokeAdminToken(token: string) {
-    if (!(await verifyToken(JWT_SECRET, token))) return
-    await redis.set(revokedKey(token), '1', 'EX', TOKEN_TTL_SECONDS)
+    const claims = await verifyToken(TOKEN_KEY, token)
+    if (!claims) return
+    const remainingSeconds = Math.max(1, claims.exp - Math.floor(Date.now() / 1000))
+    await redis.set(revokedKey(claims.jti), '1', 'EX', remainingSeconds)
 }
 
 export function adminTokenFrom(c: Context): string | undefined {
-    return getCookie(c, ADMIN_COOKIE) || c.req.header('Authorization')?.replace('Bearer ', '')
+    return getCookie(c, ADMIN_COOKIE) || c.req.header('Authorization')?.match(/^Bearer\s+(\S+)$/i)?.[1]
 }
 
 export async function adminAuth(c: Context, next: Next) {

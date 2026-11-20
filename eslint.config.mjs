@@ -10,7 +10,14 @@ import tseslint from 'typescript-eslint'
 const REACT_FILES = ['apps/web/src/**/*.{ts,tsx}', 'apps/desktop/src/**/*.{ts,tsx}']
 
 // Only files that belong to a workspace tsconfig can be linted with type information.
-const TYPED_FILES = ['apps/*/src/**/*.{ts,tsx}', 'packages/*/src/**/*.{ts,tsx}', 'apps/web/serve*.ts', 'apps/web/scripts/**/*.ts']
+const TYPED_FILES = [
+    'apps/*/src/**/*.{ts,tsx}',
+    'packages/*/src/**/*.{ts,tsx}',
+    'apps/web/serve*.ts',
+    'apps/web/scripts/**/*.ts',
+    'packages/db/scripts/**/*.ts',
+    'packages/db/drizzle.config.ts',
+]
 
 export default defineConfig([
     globalIgnores([

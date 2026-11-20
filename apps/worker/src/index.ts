@@ -1,4 +1,4 @@
-import { matchProcessQueue, setupSchedulers } from './queues/index.ts'
+import { createQueues, setupSchedulers } from './queues.ts'
 
 import { createLeaderboardUpdateWorker } from './workers/leaderboard-update.ts'
 import { createMatchCollectionWorker } from './workers/match-collection.ts'
@@ -6,16 +6,16 @@ import { createGhostDiscoveryWorker } from './workers/ghost-discovery.ts'
 import { createSummonerRefreshWorker } from './workers/summoner-refresh.ts'
 import { createSeasonArchiveWorker } from './workers/season-archive.ts'
 import { createStreamStatusWorker } from './workers/stream-status.ts'
-import { startEsportsSyncLoop } from './workers/esports-sync.ts'
-import { startStatsSyncLoop } from './workers/stats-sync.ts'
-import { cacheRedis, dataRedis } from './data-redis.ts'
-import { mainWorkerEnvSchema, parseWorkerEnv } from './env.ts'
-import { redis } from './redis.ts'
-import { snapshotHeapOnSignal } from './heap-snapshot.ts'
-import { startHeartbeat } from './heartbeat.ts'
-import { shutdownOnSignal } from './shutdown.ts'
-import { superviseWorkers } from './worker-events.ts'
-import { createLogger } from './logger.ts'
+import { startEsportsSyncLoop } from './leaguepedia/esports-sync.ts'
+import { startStatsSyncLoop } from './leaguepedia/stats-sync.ts'
+import { cacheRedis, dataRedis } from './runtime/data-redis.ts'
+import { mainWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
+import { redis } from './runtime/redis.ts'
+import { snapshotHeapOnSignal } from './runtime/heap-snapshot.ts'
+import { startHeartbeat } from './runtime/heartbeat.ts'
+import { shutdownOnSignal } from './runtime/shutdown.ts'
+import { superviseWorkers } from './runtime/worker-events.ts'
+import { createLogger } from './runtime/logger.ts'
 
 const log = createLogger('main')
 
@@ -24,11 +24,12 @@ async function main() {
     log.info('Prosbase Worker v2.0.0 - Starting')
     snapshotHeapOnSignal('worker')
 
-    await setupSchedulers()
+    const queues = createQueues(redis)
+    await setupSchedulers(queues)
 
     const workers = [
         createLeaderboardUpdateWorker(redis, cacheRedis),
-        createMatchCollectionWorker(redis, { matchProcessQueue }),
+        createMatchCollectionWorker(redis, { matchProcessQueue: queues.matchProcess }),
         createGhostDiscoveryWorker(redis),
         createSummonerRefreshWorker(redis, { dataRedis }),
         createSeasonArchiveWorker(redis),
@@ -42,6 +43,7 @@ async function main() {
 
     shutdownOnSignal([
         () => Promise.all([...workers.map((worker) => worker.close()), ...loops.map((loop) => loop.stop())]),
+        () => Promise.all(Object.values(queues).map((queue) => queue.close())),
         () => Promise.all([redis.quit(), dataRedis.quit(), cacheRedis.quit()]),
     ])
 

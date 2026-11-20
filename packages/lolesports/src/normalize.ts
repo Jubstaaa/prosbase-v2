@@ -21,17 +21,17 @@ import type {
     RawScheduleResponse,
     RawStandingsResponse,
     RawTournamentsResponse,
-} from './raw.types.ts'
+} from './raw-schemas.ts'
 
 const LANGUAGE_NAMES = new Intl.DisplayNames(['en'], { type: 'language' })
 const PROVIDER_LABEL: Record<string, string> = { youtube: 'YouTube', twitch: 'Twitch', afreecatv: 'SOOP' }
 
-export function toHttps(url: string | null | undefined) {
+function toHttps(url: string | null | undefined) {
     if (!url) return null
     return url.replace(/^http:\/\//i, 'https://')
 }
 
-export function toMatchState(value: string | undefined): EsportsMatchState {
+function toMatchState(value: string | undefined): EsportsMatchState {
     return value === 'inProgress' || value === 'completed' ? value : 'unstarted'
 }
 
@@ -81,7 +81,7 @@ export function normalizeMedia(list: RawMedia[] | undefined, kind: 'live' | 'vod
     return media
 }
 
-export function normalizeLeague(raw: RawLeague | undefined): EsportsLeagueRef {
+function normalizeLeague(raw: RawLeague | undefined): EsportsLeagueRef {
     const slug = raw?.slug ?? ''
     return {
         slug,
@@ -90,7 +90,7 @@ export function normalizeLeague(raw: RawLeague | undefined): EsportsLeagueRef {
     }
 }
 
-export function normalizeTeamRef(raw: RawEventTeam): EsportsTeamRef {
+function normalizeTeamRef(raw: RawEventTeam): EsportsTeamRef {
     const code = raw.code || raw.name || 'TBD'
     return {
         id: raw.id ?? null,
@@ -101,7 +101,7 @@ export function normalizeTeamRef(raw: RawEventTeam): EsportsTeamRef {
     }
 }
 
-export function normalizeEventTeam(raw: RawEventTeam): EsportsEventTeam {
+function normalizeEventTeam(raw: RawEventTeam): EsportsEventTeam {
     const outcome = raw.result?.outcome
     const record = raw.record
     return {
