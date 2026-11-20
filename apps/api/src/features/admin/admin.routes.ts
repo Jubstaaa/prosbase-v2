@@ -56,7 +56,7 @@ import { getSeasons } from '../game-data/game-data.service.ts'
 import { listProfileRequests, updateProfileRequestStatus } from '../profile-requests/profile-requests.service.ts'
 import { xlsxResponse } from './xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
-import { pageOffset } from '../../lib/pagination.ts'
+import { pageOffset, pageInfo } from '../../lib/pagination.ts'
 import { lenientInt, optionalText, paginationQuery } from '../../lib/query-params.ts'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
@@ -93,10 +93,6 @@ const adminCookieOptions = {
 
 const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
 const puuidParam = pathParams(z.object({ id: z.string().min(1).max(100) }), 'Invalid id')
-
-function pagination(page: number, limit: number, total: number) {
-    return { page, limit, total, totalPages: Math.ceil(total / limit) }
-}
 
 const LOGIN_WINDOW_MS = 15 * 60_000
 const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
@@ -192,7 +188,7 @@ export const adminRoutes = new Hono()
         const { page, limit } = query
         const { data, total } = await listSummoners(query, { limit, offset: pageOffset(query) })
 
-        return c.json({ data, pagination: pagination(page, limit, total) })
+        return c.json({ data, pagination: pageInfo({ page, limit }, total) })
     })
     .patch('/summoners/:id', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
         return c.json(await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId))
@@ -272,7 +268,7 @@ export const adminRoutes = new Hono()
         const { page, limit } = query
         const { data, total } = await listManualPlayers(query, { limit, offset: pageOffset(query) })
 
-        return c.json({ data, pagination: pagination(page, limit, total) })
+        return c.json({ data, pagination: pageInfo({ page, limit }, total) })
     })
     .post('/manual-players', adminAuth, jsonBody(manualPlayerSchema), async (c) => {
         return c.json(await createManualPlayer(c.req.valid('json')), 201)
@@ -297,7 +293,7 @@ export const adminRoutes = new Hono()
 
         const { rows, patch, total } = await listPentakills({ search, limit, offset }).catch(failsAs('Failed to fetch pentakills'))
 
-        return c.json({ data: rows, patch, pagination: pagination(page, limit, total) })
+        return c.json({ data: rows, patch, pagination: pageInfo({ page, limit }, total) })
     })
     .get('/pentakill-videos', adminAuth, queryParams(searchListQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
@@ -305,7 +301,7 @@ export const adminRoutes = new Hono()
 
         const { rows, total } = await listPentakillVideos({ search, limit, offset }).catch(failsAs('Failed to fetch pentakill videos'))
 
-        return c.json({ data: rows, pagination: pagination(page, limit, total) })
+        return c.json({ data: rows, pagination: pageInfo({ page, limit }, total) })
     })
     .post('/pentakill-videos', adminAuth, jsonBody(pentakillVideoSchema), async (c) => {
         return c.json(await createPentakillVideo(c.req.valid('json')), 201)
@@ -347,7 +343,7 @@ export const adminRoutes = new Hono()
         const { page, limit, status } = c.req.valid('query')
         const { rows, total } = await listProfileRequests({ status, limit, offset: pageOffset({ page, limit }) })
 
-        return c.json({ data: rows, pagination: pagination(page, limit, total) })
+        return c.json({ data: rows, pagination: pageInfo({ page, limit }, total) })
     })
     .patch('/profile-requests/:id', adminAuth, idParam, jsonBody(profileRequestStatusSchema), async (c) => {
         return c.json(await updateProfileRequestStatus(c.req.valid('param').id, c.req.valid('json').status))

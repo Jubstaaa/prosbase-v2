@@ -2,7 +2,7 @@ import { db, playerNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
 import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/types'
 import { playerFilter } from '../../lib/search-filters.ts'
-import { decodeCursor, encodeCursor } from '../../lib/pagination.ts'
+import { cursorResponse, decodeCursor, encodeCursor } from '../../lib/pagination.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
 export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
@@ -47,8 +47,8 @@ export async function getPlayers(filters: PlayerListFilters): Promise<CursorResp
         .orderBy(desc(players.peakLp), desc(players.id))
         .limit(limit + 1)
 
-    const hasMore = raw.length > limit
-    const playerRows = hasMore ? raw.slice(0, limit) : raw
+    const page = cursorResponse(raw, limit, (row) => encodeCursor(row.peakLp, row.id))
+    const playerRows = page.data
 
     const playerIds = playerRows.map((p) => p.id)
 
@@ -76,7 +76,5 @@ export async function getPlayers(filters: PlayerListFilters): Promise<CursorResp
         nationalities: natMap.get(p.id) ?? [],
     }))
 
-    const last = playerRows[playerRows.length - 1]
-    const nextCursor = hasMore && last ? encodeCursor(last.peakLp, last.id) : null
-    return { data: mapped, meta: { limit, hasNextPage: hasMore, nextCursor } }
+    return { ...page, data: mapped }
 }
