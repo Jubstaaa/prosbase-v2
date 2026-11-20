@@ -11,6 +11,11 @@ import { Spinner } from '@heroui/react'
 
 type LiveGame = ApiResult<'playerLiveGame'>
 
+// Added unexplained with the HeroUI redesign (bb882d1) and kept since; nothing in the history or
+// the API says why. The likely intent is to offset spectator data trailing the in-game clock, so
+// check it against a live game before changing it.
+const CLOCK_OFFSET_SECONDS = 120
+
 const MESSAGE_BOX = 'text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50'
 
 interface LiveGamePanelProps<TQueryKey extends QueryKey> {
@@ -158,7 +163,7 @@ function LiveGameBody({ isLoading, error, scoreboard }: { isLoading: boolean; er
 
 // Owns the per-second tick so it re-renders only itself, not the scoreboard around it.
 function LiveClock({ gameLength }: { gameLength: number }) {
-    const [seconds, setSeconds] = useState(gameLength ? gameLength + 120 : 0)
+    const [seconds, setSeconds] = useState(gameLength ? gameLength + CLOCK_OFFSET_SECONDS : 0)
 
     useEffect(() => {
         if (!gameLength) return
