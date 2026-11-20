@@ -1,0 +1,95 @@
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { startEsportsLoops } from './esports-loops.ts'
+import type { EsportsTasks } from './esports-loops.ts'
+
+const SECOND = 1000
+const MINUTE = 60 * SECOND
+const HOUR = 60 * MINUTE
+
+// Lets the runs a timer started, and the guard clearing after them, settle.
+async function settle() {
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+}
+
+async function advance(ms: number) {
+    await settle()
+    jest.advanceTimersByTime(ms)
+    await settle()
+}
+
+const store = {
+    get: () => Promise.reject(new Error('tasks are injected')),
+    set: () => Promise.reject(new Error('tasks are injected')),
+}
+
+function countingTasks() {
+    const runs: Record<keyof EsportsTasks, number> = { schedule: 0, live: 0, catalog: 0, recorder: 0, winModel: 0 }
+    const task = (name: keyof EsportsTasks) => () => Promise.resolve(void runs[name]++)
+    const tasks: EsportsTasks = {
+        schedule: task('schedule'),
+        live: task('live'),
+        catalog: task('catalog'),
+        recorder: task('recorder'),
+        winModel: task('winModel'),
+    }
+    return { runs, tasks }
+}
+
+describe('startEsportsLoops', () => {
+    beforeEach(() => jest.useFakeTimers())
+    afterEach(() => jest.useRealTimers())
+
+    test('runs every enabled task at once on start', async () => {
+        const { runs, tasks } = countingTasks()
+
+        const loops = startEsportsLoops(store, { recording: true }, tasks)
+        await loops.stop()
+
+        expect(runs).toEqual({ schedule: 1, live: 1, catalog: 1, recorder: 1, winModel: 1 })
+    })
+
+    test('polls live games every 10 s, the schedule every minute and the catalog every 6 hours', async () => {
+        const { runs, tasks } = countingTasks()
+        const loops = startEsportsLoops(store, { recording: false }, tasks)
+
+        await advance(MINUTE)
+        expect(runs).toMatchObject({ live: 7, schedule: 2, catalog: 1 })
+
+        await advance(6 * HOUR - MINUTE)
+        await loops.stop()
+        expect(runs).toMatchObject({ live: 1 + 6 * 360, schedule: 1 + 6 * 60, catalog: 2 })
+    })
+
+    test('records finished series every 10 minutes and checks the win model daily', async () => {
+        const { runs, tasks } = countingTasks()
+        const loops = startEsportsLoops(store, { recording: true }, tasks)
+
+        await advance(10 * MINUTE)
+        expect(runs).toMatchObject({ recorder: 2, winModel: 1 })
+
+        await advance(24 * HOUR - 10 * MINUTE)
+        await loops.stop()
+        expect(runs).toMatchObject({ recorder: 1 + 24 * 6, winModel: 2 })
+    })
+
+    // Review environments read production data and must not write to its database.
+    test('never records or retrains when recording is off', async () => {
+        const { runs, tasks } = countingTasks()
+        const loops = startEsportsLoops(store, { recording: false }, tasks)
+
+        await advance(24 * HOUR)
+        await loops.stop()
+
+        expect(runs).toMatchObject({ recorder: 0, winModel: 0 })
+    })
+
+    test('stop ends every loop', async () => {
+        const { runs, tasks } = countingTasks()
+        const loops = startEsportsLoops(store, { recording: true }, tasks)
+
+        await loops.stop()
+        await advance(24 * HOUR)
+
+        expect(runs).toEqual({ schedule: 1, live: 1, catalog: 1, recorder: 1, winModel: 1 })
+    })
+})
