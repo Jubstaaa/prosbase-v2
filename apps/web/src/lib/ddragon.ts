@@ -43,8 +43,10 @@ export interface DdragonChampionDetail extends DdragonChampion {
     passive: { name: string; image: { full: string } }
 }
 
+const FALLBACK_VERSION = '15.1.1'
+
 let versionPromise: Promise<string> | null = null
-let currentVersion = '15.1.1'
+let currentVersion = FALLBACK_VERSION
 
 export function getLatestVersion(): Promise<string> {
     if (!versionPromise) {
@@ -61,6 +63,13 @@ export function getLatestVersion(): Promise<string> {
             })
     }
     return versionPromise
+}
+
+/** Forgets the cached version, or replaces it with `known`; tests use it to start from the same state. */
+export function resetLatestVersion(known?: string): void {
+    versionPromise = known === undefined ? null : Promise.resolve(known)
+    currentVersion = known ?? FALLBACK_VERSION
+    if (known !== undefined) dd.configure({ version: known })
 }
 
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
