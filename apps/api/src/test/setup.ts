@@ -160,12 +160,23 @@ export function queriedTable(query: RecordedQuery): string {
 // makes of the rows it gets back, never the SQL text, so a rewritten query that asks for the
 // same thing still passes. The SQL builders in lib/ are tested on their own output.
 export function whereParams(query: RecordedQuery): unknown[] {
+    return renderWhere(query)?.params ?? []
+}
+
+// Whether a recorded query's WHERE applies a condition the service shares with others, such
+// as visiblePlayerCondition(). The condition is rendered too, so the test names the rule a
+// query must keep, not its SQL text; the condition's own SQL is tested where it is defined.
+export function whereIncludes(query: RecordedQuery, condition: SQL): boolean {
+    const where = renderWhere(query)?.sql
+    return where !== undefined && where.includes(new PgDialect().sqlToQuery(condition).sql)
+}
+
+function renderWhere(query: RecordedQuery) {
     const where =
         query.path[0] === 'query'
             ? (query.calls.at(-1)?.args[0] as { where?: SQL })?.where
             : query.calls.find((call) => call.method === 'where')?.args[0]
-    if (!where) return []
-    return new PgDialect().sqlToQuery(where as SQL).params
+    return where ? new PgDialect().sqlToQuery(where as SQL) : null
 }
 
 // Answers each query by the table it reads (or by the builder method, e.g. `execute`, for
