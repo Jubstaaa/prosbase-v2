@@ -77,6 +77,20 @@ async function syncPlayerRelations(tx: Transaction, playerId: number, data: Pick
     }
 }
 
+// The editable columns of a manual player, as both create and update store them.
+function manualPlayerFields(input: ManualPlayerInput, slug: string) {
+    return {
+        rosterName: input.rosterName,
+        realName: input.realName?.trim() || null,
+        slug,
+        role: input.role?.trim().toUpperCase() || null,
+        teamId: input.teamId ?? null,
+        birthdate: input.birthdate || null,
+        photo: input.photo?.trim() || null,
+        updatedAt: new Date(),
+    }
+}
+
 function findManualPlayer(id: number) {
     return db.query.players.findFirst({
         where: and(eq(players.id, id), eq(players.source, 'manual')),
@@ -214,16 +228,9 @@ export async function createManualPlayer(input: ManualPlayerInput) {
         const [player] = await tx
             .insert(players)
             .values({
+                ...manualPlayerFields(input, slug),
                 id,
                 source: 'manual',
-                rosterName: input.rosterName,
-                realName: input.realName?.trim() || null,
-                slug,
-                role: input.role?.trim().toUpperCase() || null,
-                teamId: input.teamId ?? null,
-                birthdate: input.birthdate || null,
-                photo: input.photo?.trim() || null,
-                updatedAt: new Date(),
             })
             .returning()
         if (!player) throw new Error('Manual player insert returned no row')
@@ -251,16 +258,7 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
 
         const [player] = await tx
             .update(players)
-            .set({
-                rosterName: input.rosterName,
-                realName: input.realName?.trim() || null,
-                slug,
-                role: input.role?.trim().toUpperCase() || null,
-                teamId: input.teamId ?? null,
-                birthdate: input.birthdate || null,
-                photo: input.photo?.trim() || null,
-                updatedAt: new Date(),
-            })
+            .set(manualPlayerFields(input, slug))
             .where(and(eq(players.id, id), eq(players.source, 'manual')))
             .returning()
 
