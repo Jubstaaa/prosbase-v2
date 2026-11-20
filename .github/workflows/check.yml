@@ -59,8 +59,14 @@ jobs:
           if grep -Eq '^(apps/desktop/src-tauri/|\.github/workflows/desktop-)' <<< "$files"; then
             desktop=true
           elif grep -qx '.github/workflows/check.yml' <<< "$files"; then
-            job() { git show "$1:.github/workflows/check.yml" | yq -o=json '.jobs.desktop'; }
-            [ "$(job "$base")" = "$(job "$HEAD")" ] || desktop=true
+            # One command per line so set -e stops on any failure instead of reading it as
+            # "unchanged" and skipping Windows.
+            command -v yq >/dev/null || { echo "::error::yq is not installed on the runner"; exit 1; }
+            git show "$base:.github/workflows/check.yml" > "$RUNNER_TEMP/base.yml"
+            git show "$HEAD:.github/workflows/check.yml" > "$RUNNER_TEMP/head.yml"
+            yq -o=json '.jobs.desktop' "$RUNNER_TEMP/base.yml" > "$RUNNER_TEMP/base.json"
+            yq -o=json '.jobs.desktop' "$RUNNER_TEMP/head.yml" > "$RUNNER_TEMP/head.json"
+            cmp -s "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json" || desktop=true
           fi
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
 
