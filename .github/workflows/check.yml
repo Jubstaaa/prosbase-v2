@@ -165,9 +165,12 @@ jobs:
 
   desktop:
     needs: changes
+    # Fails closed: when the changes job did not succeed, its output is empty and a skip would
+    # pass the required check, so Windows runs instead.
     if: >-
-      always() && (inputs.desktop ||
-      (github.event_name == 'pull_request' && needs.changes.outputs.desktop == 'true'))
+      !cancelled() && (inputs.desktop ||
+      (github.event_name == 'pull_request' &&
+      (needs.changes.result != 'success' || needs.changes.outputs.desktop == 'true')))
     # Windows on purpose: the cfg(target_os = "windows") blocks in src-tauri/src are
     # what ships, and Linux would skip them. Linux would need the webkit2gtk system packages
     # and would still leave those blocks uncompiled.
