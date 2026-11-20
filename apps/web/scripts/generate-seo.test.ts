@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import postgres from 'postgres'
+import { createSitemapClient } from './generate-seo.ts'
 
-// generate-seo.ts reads players, teams and leagues through a plain postgres client and turns
-// their `timestamp` (without time zone) columns into sitemap <lastmod> values. The app writes
-// those columns as UTC (Drizzle sends toISOString()), so the client has to read them back as
-// UTC too, whatever time zone the build machine is in. postgres 3 parsed them in the local
-// zone, which shifted every lastmod by the machine's offset outside UTC.
+// generate-seo.ts turns the `timestamp` (without time zone) columns of players, teams and
+// leagues into sitemap <lastmod> values. The app writes those columns as UTC (Drizzle sends
+// toISOString()), so the script's client has to read them back as UTC too, whatever time zone
+// the build machine is in. postgres 3 parsed them in the local zone, which shifted every
+// lastmod by the machine's offset outside UTC.
 describe('the sitemap client reads timestamp columns', () => {
     const originalTimeZone = process.env.TZ
     // Never connects: building the client only sets up its parsers.
-    const sql = postgres('postgres://sitemap:sitemap@127.0.0.1:1/sitemap')
+    const sql = createSitemapClient('postgres://sitemap:sitemap@127.0.0.1:1/sitemap')
     const TIMESTAMP_OID = 1114
 
     beforeAll(() => {

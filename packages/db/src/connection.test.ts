@@ -1,15 +1,13 @@
 import { afterAll, describe, expect, test } from 'bun:test'
-import { drizzle } from 'drizzle-orm/postgres-js'
-import postgres from 'postgres'
+import { createDb } from './connection.ts'
 
 // Drizzle's postgres-js adapter writes pass-through parsers into client.options.parsers so it
 // can decode date columns itself (a `timestamp` as UTC, a `date` as a string). postgres 4 turned
 // that object into a view over its type registry; if a later version stops honouring writes to
 // it, rows would reach Drizzle as Dates and every timestamp would silently become Invalid Date.
-describe('drizzle on a postgres client', () => {
+describe('the database client', () => {
     // Never connects: building the client and the Drizzle instance only sets up parsers.
-    const client = postgres('postgres://drizzle:drizzle@127.0.0.1:1/drizzle')
-    drizzle(client)
+    const { $client: client } = createDb('postgres://drizzle:drizzle@127.0.0.1:1/drizzle')
 
     afterAll(async () => {
         await client.end()
