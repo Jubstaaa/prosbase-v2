@@ -276,6 +276,8 @@ function MatchDetail({
     if (!data?.teams) return null
 
     const ownerPlayer = data.teams.flatMap((t) => t.players).find((p) => p.id === ownerMatchInfoId)
+    // Without the owner there is no build to show, and no tabs to switch away from an empty one.
+    const shownTab = ownerPlayer ? tab : 'summary'
 
     return (
         <div className="border-t border-white/5">
@@ -302,9 +304,9 @@ function MatchDetail({
                 </div>
             )}
 
-            {tab === 'build' && ownerPlayer && <PlayerBuild player={ownerPlayer} runes={runes} listingPerks={listingPerks} />}
+            {shownTab === 'build' && ownerPlayer && <PlayerBuild player={ownerPlayer} runes={runes} listingPerks={listingPerks} />}
 
-            {tab === 'summary' && (
+            {shownTab === 'summary' && (
                 <div className="p-3">
                     <MatchScoreboard teams={scoreboardTeams} mode="completed" champions={champions} runes={runes} />
                 </div>

@@ -26,15 +26,50 @@ export function renderRoute(element: ReactElement, { path = '/', url = path }: {
 // Answers the listed API paths with their bodies; every other request fails the way the API
 // does when it is down behind the proxy. Returns the function that restores fetch.
 export function failRequestsExcept(answers: Record<string, unknown> = {}) {
+    return mockApi(answers).restore
+}
+
+export interface ApiRequest {
+    method: string
+    path: string
+    query: URLSearchParams
+    body: unknown
+}
+
+type ApiAnswer = unknown | ((request: ApiRequest) => Response | unknown)
+
+// Stands in for the API behind the client: each key is `METHOD /path` or just `/path` (any
+// method), matched against the end of the request path, the longest key winning; a function
+// answer sees the request. Unlisted requests get the proxy's 503. Every request is recorded,
+// so a test can assert what the screen sent.
+export function mockApi(answers: Record<string, ApiAnswer> = {}) {
     const realFetch = globalThis.fetch
+    const requests: ApiRequest[] = []
+    const keys = Object.keys(answers).sort((a, b) => b.length - a.length)
+
     // The client always calls fetch with a URL string.
-    globalThis.fetch = ((input: string) => {
-        const { pathname } = new URL(input)
-        const path = Object.keys(answers).find((answered) => pathname.endsWith(answered))
-        if (path !== undefined) return Promise.resolve(Response.json(answers[path]))
-        return Promise.resolve(Response.json({ error: 'Service unavailable' }, { status: 503 }))
+    globalThis.fetch = (async (input: string, init?: RequestInit) => {
+        const url = new URL(input)
+        const method = (init?.method ?? 'GET').toUpperCase()
+        const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : init?.body
+        const request: ApiRequest = { method, path: url.pathname, query: url.searchParams, body }
+        requests.push(request)
+
+        const key = keys.find((candidate) => {
+            const [keyMethod, keyPath] = candidate.includes(' ') ? candidate.split(' ', 2) : [undefined, candidate]
+            return (keyMethod === undefined || keyMethod === method) && keyPath !== undefined && url.pathname.endsWith(keyPath)
+        })
+        if (key === undefined) return Response.json({ error: 'Service unavailable' }, { status: 503 })
+
+        const answer = answers[key]
+        const result = typeof answer === 'function' ? (answer as (request: ApiRequest) => unknown)(request) : answer
+        return result instanceof Response ? result : Response.json(result)
     }) as unknown as typeof fetch
-    return () => {
-        globalThis.fetch = realFetch
+
+    return {
+        requests,
+        restore: () => {
+            globalThis.fetch = realFetch
+        },
     }
 }
