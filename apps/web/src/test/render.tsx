@@ -36,19 +36,17 @@ export interface ApiRequest {
     body: unknown
 }
 
-type ApiAnswer = unknown | ((request: ApiRequest) => Response | unknown)
-
 // Stands in for the API behind the client: each key is `METHOD /path` or just `/path` (any
-// method), matched against the end of the request path, the longest key winning; a function
-// answer sees the request. Unlisted requests get the proxy's 503. Every request is recorded,
+// method), matched against the end of the request path, the longest key winning. An answer is
+// the body to send, a Response, or a function of the ApiRequest returning either. Unlisted requests get the proxy's 503. Every request is recorded,
 // so a test can assert what the screen sent.
-export function mockApi(answers: Record<string, ApiAnswer> = {}) {
+export function mockApi(answers: Record<string, unknown> = {}) {
     const realFetch = globalThis.fetch
     const requests: ApiRequest[] = []
     const keys = Object.keys(answers).sort((a, b) => b.length - a.length)
 
     // The client always calls fetch with a URL string.
-    globalThis.fetch = (async (input: string, init?: RequestInit) => {
+    function respond(input: string, init?: RequestInit): Response {
         const url = new URL(input)
         const method = (init?.method ?? 'GET').toUpperCase()
         const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : init?.body
@@ -64,7 +62,11 @@ export function mockApi(answers: Record<string, ApiAnswer> = {}) {
         const answer = answers[key]
         const result = typeof answer === 'function' ? (answer as (request: ApiRequest) => unknown)(request) : answer
         return result instanceof Response ? result : Response.json(result)
-    }) as unknown as typeof fetch
+    }
+
+    // The executor turns a throw (a body that is not JSON) into a rejected fetch, as fetch would.
+    globalThis.fetch = ((input: string, init?: RequestInit) =>
+        new Promise<Response>((resolve) => resolve(respond(input, init)))) as unknown as typeof fetch
 
     return {
         requests,
