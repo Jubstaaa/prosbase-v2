@@ -450,6 +450,7 @@ describe('POST /api/admin/manual-players', () => {
             const res = await asAdmin(path, { method, body })
 
             expect([method, res.status]).toEqual([method, 400])
+            expect(await res.json()).toEqual({ error: 'Unknown fields: summonerIds' })
         }
         expect(database.queries).toBe(0)
     })
@@ -527,6 +528,7 @@ describe('admin input validation', () => {
 
             expect([method, path, (await send('-3')).status]).toEqual([method, path, 404])
             expect([method, path, (await send('3')).status]).toEqual([method, path, 400])
+            expect([method, path, (await send('0')).status]).toEqual([method, path, 400])
         }
     })
 

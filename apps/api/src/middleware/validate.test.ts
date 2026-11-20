@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { errorHandler } from './error.ts'
-import { pathParams, queryParams } from './validate.ts'
+import { jsonBody, pathParams, queryParams } from './validate.ts'
 
 describe('pathParams', () => {
     const app = new Hono().get('/items/:id', pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id'), (c) =>
@@ -38,5 +38,28 @@ describe('queryParams', () => {
 
     test('a repeated param is read by its first value, like c.req.query()', async () => {
         expect(await (await app.request('/?limit=2&limit=abc')).json()).toEqual({ limit: 2 })
+    })
+})
+
+describe('jsonBody', () => {
+    const app = new Hono().post('/', jsonBody(z.strictObject({ name: z.string(), links: z.array(z.url()) })), (c) =>
+        c.json(c.req.valid('json')),
+    )
+    app.onError(errorHandler)
+    const post = async (body: object) => {
+        const res = await app.request('/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        return [res.status, (await res.json()) as unknown]
+    }
+
+    test('names the field that failed', async () => {
+        expect(await post({ name: 'a', links: ['nope'] })).toEqual([400, { error: 'links.0: Invalid URL' }])
+    })
+
+    // A client from another release sends a field under a name this one no longer reads.
+    test('names the fields a strict body does not know', async () => {
+        expect(await post({ name: 'a', links: [], summonerIds: [], extra: 1 })).toEqual([
+            400,
+            { error: 'Unknown fields: summonerIds, extra' },
+        ])
     })
 })
