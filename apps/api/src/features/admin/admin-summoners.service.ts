@@ -47,7 +47,13 @@ export async function lookupRiotSummoner(gameName: string, tagLine: string, regi
         return await fetchRiotSummoner(gameName, tagLine, region)
     } catch (error) {
         if (error instanceof DomainError) throw error
-        if (!isRiotNotFound(error)) throw new UpstreamError('Riot API error, try again', { cause: error })
+        if (!isRiotNotFound(error)) {
+            throw new UpstreamError('Riot API error, try again', {
+                cause: error,
+                context: { gameName, tagLine, region },
+                logMessage: 'Fetch summoner failed',
+            })
+        }
         log.warn({ gameName, tagLine, region }, 'Fetch summoner: no such Riot account')
         throw new NotFoundError(`No Riot account named ${gameName}#${tagLine}`, { cause: error })
     }

@@ -9,6 +9,10 @@ interface DomainErrorOptions extends ErrorOptions {
     details?: Record<string, unknown>
     // Overrides the level the error's status implies (see defaultLogLevel).
     log?: ErrorLogLevel
+    // Fields for the log line only, never sent: what was being done for whom.
+    context?: Record<string, unknown>
+    // The log line's message when it should differ from the one the client sees.
+    logMessage?: string
 }
 
 // Client errors are the client's business; 503 is a known state (not configured, not ready
@@ -27,12 +31,16 @@ function defaultLogLevel(status: number): ErrorLogLevel {
 export abstract class DomainError extends Error {
     abstract readonly status: ContentfulStatusCode
     readonly details: Record<string, unknown>
+    readonly context: Record<string, unknown>
+    readonly logMessage: string
     readonly #log: ErrorLogLevel | undefined
 
-    constructor(message: string, { details = {}, log, ...options }: DomainErrorOptions = {}) {
+    constructor(message: string, { details = {}, log, context = {}, logMessage = message, ...options }: DomainErrorOptions = {}) {
         super(message, options)
         this.name = new.target.name
         this.details = details
+        this.context = context
+        this.logMessage = logMessage
         this.#log = log
     }
 
@@ -78,9 +86,9 @@ export class UnavailableError extends DomainError {
 
 // For `.catch()`: a domain error passes through as is, anything else becomes `InternalError`
 // with this message, so a route can name what failed without a try/catch of its own.
-export function failsAs(message: string) {
+export function failsAs(message: string, options: Pick<DomainErrorOptions, 'context' | 'logMessage'> = {}) {
     return (error: unknown): never => {
         if (error instanceof DomainError) throw error
-        throw new InternalError(message, { cause: error })
+        throw new InternalError(message, { ...options, cause: error })
     }
 }

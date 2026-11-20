@@ -285,11 +285,34 @@ describe('logging', () => {
         expect(handlerLines()).toEqual({ error: 0, warn: 0 })
     })
 
-    test('a failure is logged as an error', async () => {
+    // The lines keep the messages and fields the route-level logs had, so log searches still match.
+    test.each([
+        ['/api/admin/pentakills', 'Listing pentakills failed', {}],
+        ['/api/admin/pentakill-videos', 'Listing pentakill videos failed', {}],
+        ['/api/live/check?gameName=Faker&tagLine=KR1&region=kr', 'Check failed', { region: 'KR', gameName: 'Faker', tagLine: 'KR1' }],
+        [
+            '/api/live/status?gameName=Faker&tagLine=KR1&region=kr',
+            'Status check failed',
+            { region: 'KR', gameName: 'Faker', tagLine: 'KR1' },
+        ],
+    ])('a failure of %s is logged as an error with what it was doing', async (path, message, context) => {
         failingDatabase()
+        globalThis.fetch = (async () => Response.json({}, { status: 500 })) as unknown as typeof fetch
 
-        await asAdmin('/pentakills')
+        await app.request(path, { headers: { Authorization: `Bearer ${await createAdminToken()}` } })
 
         expect(handlerLines()).toEqual({ error: 1, warn: 0 })
+        expect(spies[0]!.mock.calls[0]).toEqual([expect.objectContaining(context), message])
+    })
+
+    test('a failed summoner lookup is logged with the Riot ID', async () => {
+        globalThis.fetch = (async () => Response.json({}, { status: 500 })) as unknown as typeof fetch
+
+        await asAdmin('/summoners/fetch', { method: 'POST', body: JSON.stringify({ gameName: 'Faker', tagLine: 'KR1', region: 'KR' }) })
+
+        expect(spies[0]!.mock.calls[0]).toEqual([
+            expect.objectContaining({ gameName: 'Faker', tagLine: 'KR1', region: 'KR' }),
+            'Fetch summoner failed',
+        ])
     })
 })

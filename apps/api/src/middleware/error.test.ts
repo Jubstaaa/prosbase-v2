@@ -10,6 +10,7 @@ import {
     UnavailableError,
     UpstreamError,
     ValidationError,
+    failsAs,
 } from '../lib/errors.ts'
 import { createLogger } from '../logger.ts'
 import { errorHandler } from './error.ts'
@@ -91,6 +92,24 @@ describe('errorHandler', () => {
 
         expect(errorLog).toHaveBeenCalledTimes(level === 'error' ? 1 : 0)
         expect(warnLog).toHaveBeenCalledTimes(level === 'warn' ? 1 : 0)
+    })
+
+    // Log searches look for the old route-level lines, which named what failed and for whom.
+    test('a server failure logs its context under its own log message', async () => {
+        const context = { region: 'KR', gameName: 'Faker', tagLine: 'KR1' }
+
+        await failWith(new UpstreamError('Failed to check game status', { context, logMessage: 'Status check failed' }))
+
+        expect(errorLog).toHaveBeenCalledTimes(1)
+        expect(errorLog.mock.calls[0]).toEqual([expect.objectContaining({ ...context, method: 'GET', path: '/' }), 'Status check failed'])
+    })
+
+    test('failsAs carries the context onto the error it throws', () => {
+        const fail = failsAs('Failed to check live game', { context: { region: 'KR' }, logMessage: 'Check failed' })
+
+        expect(() => fail(new Error('timeout'))).toThrow(
+            expect.objectContaining({ status: 500, context: { region: 'KR' }, logMessage: 'Check failed' }),
+        )
     })
 
     test('an HTTPException keeps its status and message', async () => {

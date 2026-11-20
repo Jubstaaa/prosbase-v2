@@ -45,13 +45,19 @@ export const liveGameRoutes = new Hono()
             if (error instanceof NotFoundError) return c.json({ active: false, gameLength: null })
             // Must not be a 200: the desktop keeps spectating when a check fails, and it would
             // leave a live game if a Riot or database failure read as "game ended".
-            throw new UpstreamError('Failed to check game status', { cause: error })
+            throw new UpstreamError('Failed to check game status', {
+                cause: error,
+                context: { region, gameName, tagLine },
+                logMessage: 'Status check failed',
+            })
         }
     })
     .get('/check', queryParams(riotIdQuerySchema), cache(30, liveCheckKey), liveLookupLimit, async (c) => {
         const { region, gameName, tagLine } = c.req.valid('query')
 
-        const game = await checkLiveGame(region, gameName, tagLine).catch(failsAs('Failed to check live game'))
+        const game = await checkLiveGame(region, gameName, tagLine).catch(
+            failsAs('Failed to check live game', { context: { region, gameName, tagLine }, logMessage: 'Check failed' }),
+        )
         return c.json(game)
     })
     .get(

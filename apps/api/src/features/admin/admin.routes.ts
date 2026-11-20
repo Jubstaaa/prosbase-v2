@@ -160,7 +160,11 @@ export const adminRoutes = new Hono()
         if (token) {
             await revokeAdminToken(token).catch((error: unknown) => {
                 // A Redis failure, not a state: the token stays valid elsewhere.
-                throw new UnavailableError('Logged out here, but the session could not be revoked', { cause: error, log: 'error' })
+                throw new UnavailableError('Logged out here, but the session could not be revoked', {
+                    cause: error,
+                    log: 'error',
+                    logMessage: 'Failed to revoke token on logout',
+                })
             })
         }
         return c.json({ success: true })
@@ -292,7 +296,9 @@ export const adminRoutes = new Hono()
         const { page, limit, search } = c.req.valid('query')
         const offset = pageOffset({ page, limit })
 
-        const { rows, patch, total } = await listPentakills({ search, limit, offset }).catch(failsAs('Failed to fetch pentakills'))
+        const { rows, patch, total } = await listPentakills({ search, limit, offset }).catch(
+            failsAs('Failed to fetch pentakills', { logMessage: 'Listing pentakills failed' }),
+        )
 
         return c.json({ data: rows, patch, pagination: pageInfo({ page, limit }, total) })
     })
@@ -300,7 +306,9 @@ export const adminRoutes = new Hono()
         const { page, limit, search } = c.req.valid('query')
         const offset = pageOffset({ page, limit })
 
-        const { rows, total } = await listPentakillVideos({ search, limit, offset }).catch(failsAs('Failed to fetch pentakill videos'))
+        const { rows, total } = await listPentakillVideos({ search, limit, offset }).catch(
+            failsAs('Failed to fetch pentakill videos', { logMessage: 'Listing pentakill videos failed' }),
+        )
 
         return c.json({ data: rows, pagination: pageInfo({ page, limit }, total) })
     })
