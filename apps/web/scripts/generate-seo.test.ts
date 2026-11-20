@@ -7,7 +7,9 @@ import { createSitemapClient } from './generate-seo.ts'
 // the build machine is in. postgres 3 parsed them in the local zone, which shifted every
 // lastmod by the machine's offset outside UTC.
 describe('the sitemap client reads timestamp columns', () => {
-    const originalTimeZone = process.env.TZ
+    // bun test runs in UTC without setting TZ, so the zone in effect is what has to come back:
+    // assigning the unset variable stores "undefined", and deleting it keeps Istanbul.
+    const originalTimeZone = process.env.TZ ?? Intl.DateTimeFormat().resolvedOptions().timeZone
     // Never connects: building the client only sets up its parsers.
     const sql = createSitemapClient('postgres://sitemap:sitemap@127.0.0.1:1/sitemap')
     const TIMESTAMP_OID = 1114
