@@ -291,7 +291,7 @@ describe('useStreamManager spectating', () => {
         const { hook, logs, overlay, chat } = await started()
 
         expect(logs).toContain('Only 1 game — auto-spectating')
-        expect(callsOf('fetch_live_game')[0].args).toEqual({ region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' })
+        expect(callsOf('fetch_live_game').map((call) => call.args)).toEqual([{ region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' }])
         expect(invokeCalls.map((call) => call.command)).toEqual([
             'fetch_active_games',
             'fetch_live_game',
@@ -299,13 +299,15 @@ describe('useStreamManager spectating', () => {
             'launch_spectator',
             'update_twitch_title',
         ])
-        expect(callsOf('launch_spectator')[0].args).toEqual({ platformId: 'EUW1', encryptionKey: 'key', gameId: 42 })
-        expect(callsOf('update_twitch_title')[0].args).toEqual({
-            clientId: 'client-id',
-            oauthToken: 'oauth:twitch-secret',
-            channel: '#prosbase',
-            title: 'SoloQ: Caps, Faker',
-        })
+        expect(callsOf('launch_spectator').map((call) => call.args)).toEqual([{ platformId: 'EUW1', encryptionKey: 'key', gameId: 42 }])
+        expect(callsOf('update_twitch_title').map((call) => call.args)).toEqual([
+            {
+                clientId: 'client-id',
+                oauthToken: 'oauth:twitch-secret',
+                channel: '#prosbase',
+                title: 'SoloQ: Caps, Faker',
+            },
+        ])
         expect(hook.result.current.status).toBe('Spectating')
         expect(hook.result.current.currentGame).toBe('EUW1 — Caps, Faker')
         expect(overlay.at(-1)).toEqual({ mode: 'spectating', gameName: 'CapsRiot', tagLine: 'EUW', region: 'euw' })

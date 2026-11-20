@@ -45,4 +45,13 @@ describe('createFailureStreak', () => {
 
         expect(logs).toHaveLength(2)
     })
+
+    test('logs the message of a tagged command error and groups repeats by it', () => {
+        const { logs, streak } = setup()
+
+        streak.failed({ kind: 'platform', message: 'League window not found' })
+        streak.failed({ kind: 'platform', message: 'League window not found' })
+
+        expect(logs).toEqual(['Overlay update failed: League window not found'])
+    })
 })

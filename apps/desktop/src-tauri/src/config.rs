@@ -1,5 +1,6 @@
 mod file;
 
+use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
 
 const KEYRING_SERVICE: &str = "com.prosbase.stream-manager";
@@ -179,8 +180,8 @@ pub fn save(config: &AppConfig, store: &impl SecretStore) -> (AppConfig, Vec<Str
 // Credential store problems come back as warnings rather than errors: the settings are
 // still usable, and the front end shows the warnings in its log.
 #[tauri::command]
-pub(crate) fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, String> {
-    let path = file::config_path(&app)?;
+pub(crate) fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, CommandError> {
+    let path = file::config_path(&app).map_err(CommandError::Platform)?;
     let (on_disk, read_warning) = file::read_config_file(&path);
     let mut loaded = load(on_disk, &KeyringStore);
     loaded.warnings.extend(read_warning);
@@ -201,10 +202,13 @@ pub(crate) fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, String> 
 }
 
 #[tauri::command]
-pub(crate) fn save_config(app: tauri::AppHandle, config: AppConfig) -> Result<Vec<String>, String> {
-    let path = file::config_path(&app)?;
+pub(crate) fn save_config(
+    app: tauri::AppHandle,
+    config: AppConfig,
+) -> Result<Vec<String>, CommandError> {
+    let path = file::config_path(&app).map_err(CommandError::Platform)?;
     let (on_disk, warnings) = save(&config, &KeyringStore);
-    file::write_config_file(&path, &on_disk)?;
+    file::write_config_file(&path, &on_disk).map_err(CommandError::Platform)?;
     Ok(warnings)
 }
 
