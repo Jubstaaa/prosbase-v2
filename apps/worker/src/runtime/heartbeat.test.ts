@@ -3,6 +3,12 @@ import { beat } from './heartbeat.ts'
 
 const okRedis = { ping: () => Promise.resolve('PONG') }
 
+// A timed-out ping reaches the caller through several promise hops (the race, beat's catch,
+// the caller's then), so one tick is not enough to show it has not happened yet.
+async function settle() {
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+}
+
 describe('beat', () => {
     test('writes the current time when Redis answers and the workers run', async () => {
         const write = mock((_file: string, _contents: string) => Promise.resolve())
@@ -40,7 +46,7 @@ describe('beat', () => {
             const beating = beat({ redis, write }).then((value) => (result = value))
 
             jest.advanceTimersByTime(4_999)
-            await Promise.resolve()
+            await settle()
             expect(result).toBeUndefined()
 
             jest.advanceTimersByTime(1)
