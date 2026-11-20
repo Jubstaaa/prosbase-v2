@@ -144,7 +144,10 @@ export function CreateProfilePage() {
                         </div>
 
                         {submit.isError && (
-                            <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">
+                            <p
+                                role="alert"
+                                className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300"
+                            >
                                 {submit.error.message}
                             </p>
                         )}

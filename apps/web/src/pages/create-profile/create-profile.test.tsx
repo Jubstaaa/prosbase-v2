@@ -74,7 +74,7 @@ describe('CreateProfilePage', () => {
         type('Player Name', 'Faker')
         fireEvent.click(screen.getByRole('button', { name: 'Submit Profile' }))
 
-        expect(await screen.findByText('Too many requests, try again later')).toBeTruthy()
+        expect((await screen.findByRole('alert')).textContent).toBe('Too many requests, try again later')
         await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>('Player Name').value).toBe('Faker'))
         expect(screen.queryByRole('heading', { name: 'Thanks, we got it' })).toBeNull()
     })
