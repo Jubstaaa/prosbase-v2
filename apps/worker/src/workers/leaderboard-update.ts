@@ -85,7 +85,10 @@ async function upsertRows(db: Database, rows: SummonerRow[]) {
     }
 }
 
-async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>, overrides: Partial<LeaderboardUpdateDeps> = {}) {
+export async function processLeaderboardUpdate(
+    cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>,
+    overrides: Partial<LeaderboardUpdateDeps> = {},
+) {
     const { db, getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid, linkEarlierMatches, refreshPlayerPeaks } =
         {
             ...defaultDeps,
