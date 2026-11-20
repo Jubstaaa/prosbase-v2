@@ -157,6 +157,65 @@ describe('pollLiveGames', () => {
         expect(log.warn).toHaveBeenCalledWith(expect.objectContaining({ gameId: 'g1' }), 'Recording events for game g1 failed')
     })
 
+    describe('a game whose recording keeps failing', () => {
+        const failures = (store: { read: <T>(key: string) => T | undefined }) =>
+            store
+                .read<{ gameId: string; recordingFailures?: number }[]>(ESPORTS_KEYS.eventGames)
+                ?.map((game) => [game.gameId, game.recordingFailures ?? 0])
+
+        test('counts each consecutive failure on the followed game', async () => {
+            const { store, run } = setup({
+                stored: { [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 4 }] },
+                failingFirstWindows: ['g1'],
+            })
+
+            await run()
+
+            expect(failures(store)).toEqual([['g1', 5]])
+        })
+
+        // 90 polls at 10 s apart: a quarter of an hour of failures in a row.
+        test('is dropped once it has failed 90 times in a row', async () => {
+            const { run, followed } = setup({
+                stored: { [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 89 }] },
+                failingFirstWindows: ['g1'],
+            })
+
+            await run()
+
+            expect(followed()).toEqual([])
+            expect(log.warn).toHaveBeenCalledWith({ gameId: 'g1', failures: 90 }, 'Giving up on events for game g1 after 90 failed polls')
+        })
+
+        test('keeps its count while it is also live, so being on the schedule does not reset it', async () => {
+            const { store, run } = setup({
+                stored: {
+                    [ESPORTS_KEYS.liveGames]: [ref('g1')],
+                    [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 10 }],
+                },
+                failingFirstWindows: ['g1'],
+            })
+
+            await run()
+
+            expect(failures(store)).toEqual([['g1', 11]])
+        })
+
+        test('starts counting afresh after a poll that records', async () => {
+            const { store, run } = setup({
+                stored: {
+                    [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 50 }],
+                    [ESPORTS_KEYS.eventCursor('g1')]: cursorAt(minute(20)),
+                },
+                latestWindows: { g1: { frames: [frame(minute(29), 1)] } },
+            })
+
+            await run()
+
+            expect(failures(store)).toEqual([['g1', 0]])
+        })
+    })
+
     test('holds the cursor when the stored history cannot be read, so the same frames are diffed again', async () => {
         const { run, followed, cursor } = setup({
             stored: {

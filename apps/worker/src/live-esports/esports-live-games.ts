@@ -22,7 +22,14 @@ const log = createLogger(LIVE_GAMES_LOOP)
 const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const EVENTS_TTL_S = 14 * 24 * 60 * 60
 
+// A game whose recording throws on every poll would otherwise cost feed calls every 10 s
+// for as long as the list is rewritten; 90 polls is a quarter of an hour.
+const MAX_RECORDING_FAILURES = 90
+
 const liveGameRefs = z.array(liveGameRefSchema)
+// Only this worker reads the followed list, so it can carry the failure count with each game.
+const followedGames = z.array(liveGameRefSchema.extend({ recordingFailures: z.number().int().nonnegative().optional() }))
+type FollowedGame = LiveGameRef & { recordingFailures: number }
 
 export interface LiveGamesDeps extends FeedDeps {
     loadGameSnapshot: (gameId: string, teamCodes: Map<string, string>) => ReturnType<typeof defaultLoadGameSnapshot>
@@ -60,11 +67,30 @@ async function recordGameEvents(store: JsonStore, ref: LiveGameRef, window: RawW
     return !isSettledFrame(cursor.frameState, cursor.frameAt, deps.now())
 }
 
+// The game as it should be followed next poll, or null once there is nothing left to follow.
+async function followGame(store: JsonStore, game: FollowedGame, window: RawWindow | undefined, deps: LiveGamesDeps) {
+    try {
+        const open = await recordGameEvents(store, game, window, deps)
+        return open ? { ...game, recordingFailures: 0 } : null
+    } catch (err) {
+        const recordingFailures = game.recordingFailures + 1
+        if (recordingFailures >= MAX_RECORDING_FAILURES) {
+            log.warn(
+                { gameId: game.gameId, failures: recordingFailures },
+                `Giving up on events for game ${game.gameId} after ${recordingFailures} failed polls`,
+            )
+            return null
+        }
+        log.warn({ err, gameId: game.gameId }, `Recording events for game ${game.gameId} failed`)
+        return { ...game, recordingFailures }
+    }
+}
+
 export async function pollLiveGames(store: JsonStore, overrides: Partial<LiveGamesDeps> = {}) {
     const deps = { ...defaultDeps, ...overrides }
     const [liveGames, eventGames] = await Promise.all([
         readValidJson(store, ESPORTS_KEYS.liveGames, liveGameRefs),
-        readValidJson(store, ESPORTS_KEYS.eventGames, liveGameRefs),
+        readValidJson(store, ESPORTS_KEYS.eventGames, followedGames),
     ])
     const liveIds = new Set((liveGames ?? []).map((ref) => ref.gameId))
     const windows = new Map<string, RawWindow>()
@@ -81,19 +107,15 @@ export async function pollLiveGames(store: JsonStore, overrides: Partial<LiveGam
         }),
     )
 
-    const following = [...(liveGames ?? []), ...(eventGames ?? []).filter((ref) => !liveIds.has(ref.gameId))]
-    const open = await Promise.all(
-        following.map((ref) =>
-            recordGameEvents(store, ref, windows.get(ref.gameId), deps).catch((err: unknown) => {
-                log.warn({ err, gameId: ref.gameId }, `Recording events for game ${ref.gameId} failed`)
-                return true
-            }),
-        ),
+    const failures = new Map((eventGames ?? []).map((game) => [game.gameId, game.recordingFailures ?? 0]))
+    const following: FollowedGame[] = [...(liveGames ?? []), ...(eventGames ?? []).filter((ref) => !liveIds.has(ref.gameId))].map(
+        (ref) => ({ ...ref, recordingFailures: failures.get(ref.gameId) ?? 0 }),
     )
+    const stillFollowed = await Promise.all(following.map((game) => followGame(store, game, windows.get(game.gameId), deps)))
     await writeJson(
         store,
         ESPORTS_KEYS.eventGames,
-        following.filter((_, i) => open[i]),
+        stillFollowed.filter((game) => game !== null),
         EVENTS_TTL_S,
     )
 }
