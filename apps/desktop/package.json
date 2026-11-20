@@ -10,7 +10,7 @@
         "tauri": "tauri",
         "tauri:dev": "tauri dev",
         "tauri:build": "tauri build",
-        "lint": "eslint .",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test",
         "release": "release-it"
     },

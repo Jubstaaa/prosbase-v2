@@ -7,7 +7,7 @@
     "scripts": {
         "type-check": "tsc --noEmit",
         "test": "bun test",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
         "@prosbase/shared": "workspace:*",

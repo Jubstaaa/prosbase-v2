@@ -10,7 +10,7 @@
     },
     "scripts": {
         "type-check": "tsc --noEmit",
-        "lint": "eslint .",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test"
     },
     "dependencies": {
