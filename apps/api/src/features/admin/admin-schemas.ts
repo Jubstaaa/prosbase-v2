@@ -38,16 +38,25 @@ export const summonerAssignSchema = z.object({
     playerId: id.nullable(),
 })
 
-export const manualPlayerSchema = z.object({
+// The player page renders a stored link as an href, so only web links are kept.
+const socialLink = z.strictObject({
+    platform: z.string().max(50),
+    link: z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(512),
+})
+
+// Strict, because a field this schema does not know is a client from another release: zod
+// would drop it, and a dropped puuids list once unlinked every account of the player.
+export const manualPlayerSchema = z.strictObject({
     rosterName: requiredText,
     realName: optionalText,
     role: optionalText,
     teamId: id.nullish(),
     birthdate: optionalText,
     photo: optionalText,
-    nationalities: z.array(z.string()).optional(),
-    socialLinks: z.array(z.object({ platform: z.string(), link: z.string() })).optional(),
-    puuids: z.array(z.string()).optional(),
+    nationalities: z.array(z.string().max(10)).max(10).optional(),
+    socialLinks: z.array(socialLink).max(20).optional(),
+    // Left out, the player keeps the accounts it has; an empty list releases them all.
+    puuids: z.array(z.string().min(1).max(100)).max(50).optional(),
 })
 
 export const womenLeagueSchema = z.object({

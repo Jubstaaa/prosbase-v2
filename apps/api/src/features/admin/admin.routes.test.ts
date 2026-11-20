@@ -5,7 +5,16 @@ import { app } from '../../index.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
-import { answerByStatement, argumentOf, database, redis, statementOf, whereParams, type LogSpy } from '../../test/setup.ts'
+import {
+    answerByStatement,
+    argumentOf,
+    database,
+    redis,
+    statementOf,
+    whereParams,
+    type LogSpy,
+    type RecordedQuery,
+} from '../../test/setup.ts'
 import { adminRoutes, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
 
 const adminLog = createLogger('admin')
@@ -426,6 +435,56 @@ describe('POST /api/admin/manual-players', () => {
 
         expect(res.status).toBe(201)
         expect(asked.filter((query) => statementOf(query) === 'update summoners').map(whereParams)).toEqual([['puuid-a']])
+    })
+
+    // Regression: a dashboard tab from before the rename sent summonerIds, zod dropped it, and
+    // the update read the missing list as "no accounts" and unlinked every one with a 200.
+    test('a body with a field the schema does not know is a 400 before the database is asked', async () => {
+        database.query = () => Promise.resolve([])
+        const body = JSON.stringify({ rosterName: 'Faker', summonerIds: ['puuid-a'] })
+
+        for (const [method, path] of [
+            ['POST', '/manual-players'],
+            ['PATCH', '/manual-players/-3'],
+        ] as const) {
+            const res = await asAdmin(path, { method, body })
+
+            expect([method, res.status]).toEqual([method, 400])
+        }
+        expect(database.queries).toBe(0)
+    })
+})
+
+describe('PATCH /api/admin/manual-players/:id', () => {
+    function answerUpdate(assigned: string[]) {
+        return answerByStatement({
+            'query players': (query) => (query.path.at(-1) === 'findFirst' ? { id: -3 } : []),
+            execute: () => [],
+            'update players': (query) => [{ id: -3, ...(argumentOf(query, 'set') as object) }],
+            'query summoners': () => assigned.map((id) => ({ id })),
+            'update summoners': () => [],
+            'delete player_nationalities': () => [],
+            'delete player_social_links': () => [],
+        })
+    }
+    const accountWrites = (asked: RecordedQuery[]) =>
+        asked
+            .filter((query) => statementOf(query) === 'update summoners')
+            .map((query) => [(argumentOf(query, 'set') as { playerId: unknown }).playerId, whereParams(query)])
+    const update = (body: object) => asAdmin('/manual-players/-3', { method: 'PATCH', body: JSON.stringify(body) })
+
+    test('leaves the accounts alone when the body does not list them', async () => {
+        const asked = answerUpdate(['old-a'])
+
+        expect((await update({ rosterName: 'Faker' })).status).toBe(200)
+        expect(accountWrites(asked)).toEqual([])
+    })
+
+    test('an empty list releases every account', async () => {
+        const asked = answerUpdate(['old-a', 'old-b'])
+
+        expect((await update({ rosterName: 'Faker', puuids: [] })).status).toBe(200)
+        expect(accountWrites(asked)).toEqual([[null, ['old-a', 'old-b']]])
     })
 })
 

@@ -101,6 +101,42 @@ describe('manual player schema', () => {
         expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', puuids: 'puuid-1' }).success).toBe(false)
         expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'X' }] }).success).toBe(false)
     })
+
+    test('rejects fields it does not know instead of dropping them', () => {
+        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', summonerIds: ['puuid-1'] }).success).toBe(false)
+        expect(
+            manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'X', link: 'https://x.com/r', id: 1 }] }).success,
+        ).toBe(false)
+    })
+
+    // Each list becomes one IN (...) or one multi-row insert inside the manual-player lock.
+    test('caps the size of every list and of its entries', () => {
+        const accepts = (body: object) => manualPlayerSchema.safeParse({ rosterName: 'Remix', ...body }).success
+        const link = { platform: 'X', link: 'https://x.com/remix' }
+
+        expect(accepts({ puuids: Array.from({ length: 50 }, (_, i) => `p${i}`) })).toBe(true)
+        expect(accepts({ puuids: Array.from({ length: 51 }, (_, i) => `p${i}`) })).toBe(false)
+        expect(accepts({ puuids: ['p'.repeat(101)] })).toBe(false)
+        expect(accepts({ puuids: [''] })).toBe(false)
+        expect(accepts({ nationalities: Array.from({ length: 11 }, () => 'TR') })).toBe(false)
+        expect(accepts({ nationalities: ['T'.repeat(11)] })).toBe(false)
+        expect(accepts({ socialLinks: Array.from({ length: 21 }, () => link) })).toBe(false)
+        expect(accepts({ socialLinks: [{ ...link, platform: 'P'.repeat(51) }] })).toBe(false)
+        expect(accepts({ socialLinks: [{ ...link, link: `https://x.com/${'a'.repeat(500)}` }] })).toBe(false)
+    })
+
+    // The player page renders a stored link as an href.
+    test('takes only http and https social links', () => {
+        const accepts = (link: string) =>
+            manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] }).success
+
+        expect(accepts('https://twitch.tv/remix')).toBe(true)
+        expect(accepts('http://twitter.com/remix')).toBe(true)
+        expect(accepts('javascript:alert(1)//twitch.tv/')).toBe(false)
+        expect(accepts('data:text/html,<script>alert(1)</script>')).toBe(false)
+        expect(accepts('ftp://example.com/remix')).toBe(false)
+        expect(accepts('twitch.tv/remix')).toBe(false)
+    })
 })
 
 describe('other admin schemas', () => {

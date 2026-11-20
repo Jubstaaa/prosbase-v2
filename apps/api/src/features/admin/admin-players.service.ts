@@ -91,8 +91,8 @@ function manualPlayerFields(input: ManualPlayerInput, slug: string) {
     }
 }
 
-function assignedPuuids(input: ManualPlayerInput) {
-    return [...new Set((input.puuids ?? []).filter(Boolean))]
+function distinctPuuids(puuids: string[]) {
+    return [...new Set(puuids.filter(Boolean))]
 }
 
 function findManualPlayer(id: number) {
@@ -241,7 +241,7 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 
         await syncPlayerRelations(tx, player.id, input)
 
-        const puuids = assignedPuuids(input)
+        const puuids = distinctPuuids(input.puuids ?? [])
         if (puuids.length > 0) {
             await tx.update(summoners).set({ playerId: player.id, updatedAt: new Date() }).where(inArray(summoners.id, puuids))
         }
@@ -251,6 +251,22 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 
     await invalidatePlayerCaches()
     return created
+}
+
+async function replaceAccounts(tx: Transaction, playerId: number, puuids: string[]) {
+    const currentlyAssigned = await tx.query.summoners.findMany({
+        where: eq(summoners.playerId, playerId),
+        columns: { id: true },
+    })
+    const currentPuuids = currentlyAssigned.map((summoner) => summoner.id)
+
+    if (currentPuuids.length > 0) {
+        await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(inArray(summoners.id, currentPuuids))
+    }
+
+    if (puuids.length > 0) {
+        await tx.update(summoners).set({ playerId, updatedAt: new Date() }).where(inArray(summoners.id, puuids))
+    }
 }
 
 export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
@@ -266,21 +282,7 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
             .where(and(eq(players.id, id), eq(players.source, 'manual')))
             .returning()
 
-        const currentlyAssigned = await tx.query.summoners.findMany({
-            where: eq(summoners.playerId, id),
-            columns: { id: true },
-        })
-
-        const nextPuuids = assignedPuuids(input)
-        const currentPuuids = currentlyAssigned.map((summoner) => summoner.id)
-
-        if (currentPuuids.length > 0) {
-            await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(inArray(summoners.id, currentPuuids))
-        }
-
-        if (nextPuuids.length > 0) {
-            await tx.update(summoners).set({ playerId: id, updatedAt: new Date() }).where(inArray(summoners.id, nextPuuids))
-        }
+        if (input.puuids) await replaceAccounts(tx, id, distinctPuuids(input.puuids))
 
         await syncPlayerRelations(tx, id, input)
 
