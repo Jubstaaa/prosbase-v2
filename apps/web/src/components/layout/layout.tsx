@@ -25,14 +25,10 @@ export function Layout() {
     const openSearch = useCallback(() => setIsSearchOpen(true), [])
     const closeSearch = useCallback(() => setIsSearchOpen(false), [])
 
-    const handleOpenSearchFromMenu = useCallback(() => {
+    function handleOpenSearchFromMenu() {
         menuState.close()
         setIsSearchOpen(true)
-    }, [menuState])
-
-    useEffect(() => {
-        menuState.close()
-    }, [pathname])
+    }
 
     useEffect(() => {
         function handleShortcut(event: KeyboardEvent) {

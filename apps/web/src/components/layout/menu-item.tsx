@@ -9,12 +9,14 @@ interface MenuItemProps {
     to: string
     icon: string
     badge?: string
+    onNavigate?: () => void
 }
 
-export function MenuItem({ text, to, icon, badge }: MenuItemProps) {
+export function MenuItem({ text, to, icon, badge, onNavigate }: MenuItemProps) {
     return (
         <NavLink
             to={to}
+            onClick={onNavigate}
             className={({ isActive }) =>
                 cn(
                     'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',

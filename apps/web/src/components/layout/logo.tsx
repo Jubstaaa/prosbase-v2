@@ -1,8 +1,12 @@
 import { Link } from 'react-router-dom'
 
-export function Logo() {
+interface LogoProps {
+    onNavigate?: () => void
+}
+
+export function Logo({ onNavigate }: LogoProps) {
     return (
-        <Link to="/" className="flex items-center group">
+        <Link to="/" onClick={onNavigate} className="flex items-center group">
             <img
                 src="/logo.svg"
                 alt="Prosbase"
