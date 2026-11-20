@@ -4,15 +4,15 @@ The prosbase.com front end: a React single-page app built with Vite, Tailwind CS
 
 ## Layout
 
-| Path                          | What                                                                                                                                 |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/main.tsx`, `src/app.tsx` | Entry and route table (React Router, lazy-loaded pages)                                                                              |
-| `src/pages/<route>/`          | Everything only one route uses: the page, its components, hooks and helpers                                                          |
-| `src/features/`               | Domain modules used by several routes (esports, probuilds)                                                                           |
-| `src/components/`             | Domain-free UI shared across routes, and the layout                                                                                  |
-| `src/lib/`                    | API client (typed `hono/client` from the API's `AppType`), React Query client, image and Data Dragon helpers                         |
-| `server/`                     | Production server (Bun): static files, per-route `<head>` from `/api/meta`, `/api` proxy, `www.` and `beta.` redirects to `SITE_URL` |
-| `scripts/generate-seo.ts`     | Writes `public/sitemap.xml`, `public/sitemaps/` and `public/robots.txt` from the database                                            |
+| Path                          | What                                                                                                                                                                                                                                                                               |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/main.tsx`, `src/app.tsx` | Entry and route table (React Router, lazy-loaded pages)                                                                                                                                                                                                                            |
+| `src/pages/<route>/`          | Everything only one route uses: the page, its components, hooks and helpers                                                                                                                                                                                                        |
+| `src/features/`               | Domain modules used by several routes (esports, probuilds)                                                                                                                                                                                                                         |
+| `src/components/`             | Domain-free UI shared across routes, and the layout                                                                                                                                                                                                                                |
+| `src/lib/`                    | API client (typed `hono/client` from the API's `AppType`), React Query client, image and Data Dragon helpers                                                                                                                                                                       |
+| `server/`                     | Production server (Bun): static files, per-route `<head>` from `/api/meta`, `/api` proxy, `www.` and `beta.` redirects to `SITE_URL`, and the 301s `/api/meta` asks for (player slugs and champion names in another casing, legacy bare player slugs), which keep the query string |
+| `scripts/generate-seo.ts`     | Writes `public/sitemap.xml`, `public/sitemaps/` and `public/robots.txt` from the database                                                                                                                                                                                          |
 
 Use HeroUI components before writing your own. New code goes into the route folder that uses it and moves to `features/` or `components/` once a second route needs it.
 

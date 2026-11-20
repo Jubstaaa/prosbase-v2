@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { fetchChampions, fetchRunes, getLatestVersion, getPerkIcon, groupItemsByTimestamp, type DdragonRuneTree } from './ddragon.ts'
+import {
+    fetchChampions,
+    fetchRunes,
+    getLatestVersion,
+    getPerkIcon,
+    groupItemsByTimestamp,
+    resetLatestVersion,
+    type DdragonRuneTree,
+} from './ddragon.ts'
 
 const realFetch = globalThis.fetch
 
@@ -26,9 +34,10 @@ afterEach(() => {
     globalThis.fetch = realFetch
 })
 
-// The version is cached at module level once it loads, so the failure cases come first.
+// The preload starts every test with the version already known; these cases look it up.
 describe('getLatestVersion', () => {
     test('does not cache a failed lookup', async () => {
+        resetLatestVersion()
         respondWith(() => {
             throw new TypeError('network down')
         })
@@ -42,9 +51,18 @@ describe('getLatestVersion', () => {
     })
 
     test('asks Data Dragon only once after it has answered', async () => {
+        resetLatestVersion()
         const calls = ddragon()
 
         expect(await getLatestVersion()).toBe('16.1.1')
+        expect(await getLatestVersion()).toBe('16.1.1')
+        expect(calls.filter((url) => url.includes('versions'))).toHaveLength(1)
+    })
+
+    test('starts from the version the preload gave it, without asking Data Dragon', async () => {
+        const calls = ddragon()
+
+        expect(await getLatestVersion()).toBe('15.1.1')
         expect(calls).toHaveLength(0)
     })
 })

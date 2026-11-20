@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
@@ -83,26 +84,43 @@ describe('ChampionsPage', () => {
 })
 
 describe('ChampionDetailPage', () => {
-    function renderDetail(slug: string) {
-        return renderRoute(<ChampionDetailPage />, { path: '/champions/:slug', url: `/champions/${slug}` })
+    function Address() {
+        const { pathname, search, hash } = useLocation()
+        return <output aria-label="address">{`${pathname}${search}${hash}`}</output>
+    }
+
+    function renderDetail(slugAndQuery: string) {
+        return renderRoute(
+            <>
+                <ChampionDetailPage />
+                <Address />
+            </>,
+            { path: '/champions/:slug', url: `/champions/${slugAndQuery}` },
+        )
+    }
+
+    const AHRI_DETAIL = {
+        ...DDRAGON,
+        '/runesReforged.json': unavailable(),
+        '/champion/Ahri.json': {
+            data: {
+                Ahri: {
+                    ...AHRI,
+                    passive: { name: 'Essence Theft', image: { full: 'Ahri_P.png' } },
+                    spells: ['Q', 'W', 'E', 'R'].map((key) => ({ id: `Ahri${key}`, name: key, image: { full: `Ahri${key}.png` } })),
+                },
+            },
+        },
+        '/probuilds/patches': ['15.1'],
+        '/probuilds': { data: [], meta: { nextCursor: null } },
+    }
+
+    function championListRequests() {
+        return api.requests.filter((request) => request.path.endsWith('/champion.json')).length
     }
 
     test("shows the champion with its skills and asks for that champion's builds", async () => {
-        api = mockApi({
-            ...DDRAGON,
-            '/runesReforged.json': unavailable(),
-            '/champion/Ahri.json': {
-                data: {
-                    Ahri: {
-                        ...AHRI,
-                        passive: { name: 'Essence Theft', image: { full: 'Ahri_P.png' } },
-                        spells: ['Q', 'W', 'E', 'R'].map((key) => ({ id: `Ahri${key}`, name: key, image: { full: `Ahri${key}.png` } })),
-                    },
-                },
-            },
-            '/probuilds/patches': ['15.1'],
-            '/probuilds': { data: [], meta: { nextCursor: null } },
-        })
+        api = mockApi(AHRI_DETAIL)
 
         renderDetail('Ahri')
 
@@ -117,19 +135,41 @@ describe('ChampionDetailPage', () => {
         )
     })
 
-    test('an unknown champion is reported as an error', async () => {
+    test('another casing of the name redirects to the one canonical address', async () => {
+        api = mockApi(AHRI_DETAIL)
+
+        renderDetail('ahri')
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Ahri' })).toBeTruthy()
+        expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/champions/Ahri')
+    })
+
+    test('the redirect keeps the query and the fragment', async () => {
+        api = mockApi(AHRI_DETAIL)
+
+        renderDetail('ahri?patch=15.1#builds')
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Ahri' })).toBeTruthy()
+        expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/champions/Ahri?patch=15.1#builds')
+    })
+
+    test('a champion that does not exist is a page not found, not a load failure', async () => {
         api = mockApi(DDRAGON)
 
         renderDetail('Teemo')
 
-        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeTruthy()
+        expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    test('a failed champion list is reported instead of loading forever', async () => {
+    test('a failed champion list is reported, and Try Again asks for the list again', async () => {
         api = mockApi({}, { offline: true })
 
         renderDetail('Ahri')
 
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        const requestsBeforeRetry = championListRequests()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(championListRequests()).toBeGreaterThan(requestsBeforeRetry))
     })
 })

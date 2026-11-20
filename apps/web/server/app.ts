@@ -176,7 +176,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         const meta = await lookupMeta(path)
         const { status, headers, redirect } = metaResponse(meta)
 
-        if (redirect) return c.redirect(redirect, 301)
+        if (redirect) return c.redirect(`${redirect}${new URL(c.req.url).search}`, 301)
 
         for (const [name, value] of Object.entries(headers)) c.header(name, value)
         return c.html(render(meta ?? unavailableMeta(path)), status)
