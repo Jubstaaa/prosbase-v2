@@ -1,3 +1,4 @@
+import { fromDate, getLocalTimeZone, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import type { EsportsEvent, EsportsGameEvent, EsportsMatch } from '@prosbase/types'
 import {
     DRAGON_ALIASES,
@@ -9,26 +10,23 @@ import {
 } from './esports.constants.ts'
 import type { EsportsDayGroup } from './esports.types.ts'
 
-const DAY_MS = 24 * 60 * 60 * 1000
+const relativeDay = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
-function localDayKey(date: Date) {
-    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+function dayLabel(date: Date, day: CalendarDate, today: CalendarDate, timeZone: string) {
+    const offset = day.compare(today)
+    if (Math.abs(offset) > 1) return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric', timeZone })
+    const label = relativeDay.format(offset, 'day')
+    return label.charAt(0).toUpperCase() + label.slice(1)
 }
 
-function dayLabel(date: Date, now: Date) {
-    const key = localDayKey(date)
-    if (key === localDayKey(now)) return 'Today'
-    if (key === localDayKey(new Date(now.getTime() + DAY_MS))) return 'Tomorrow'
-    if (key === localDayKey(new Date(now.getTime() - DAY_MS))) return 'Yesterday'
-    return date.toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' })
-}
-
-export function groupByDay(events: EsportsEvent[], now = new Date()): EsportsDayGroup[] {
+export function groupByDay(events: EsportsEvent[], now = new Date(), timeZone = getLocalTimeZone()): EsportsDayGroup[] {
+    const today = toCalendarDate(fromDate(now, timeZone))
     const groups = new Map<string, EsportsDayGroup>()
     for (const event of events) {
         const date = new Date(event.startTime)
-        const key = localDayKey(date)
-        const group = groups.get(key) ?? { key, label: dayLabel(date, now), events: [] }
+        const day = toCalendarDate(fromDate(date, timeZone))
+        const key = day.toString()
+        const group = groups.get(key) ?? { key, label: dayLabel(date, day, today, timeZone), events: [] }
         group.events.push(event)
         groups.set(key, group)
     }
