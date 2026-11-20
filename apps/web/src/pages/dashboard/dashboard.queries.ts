@@ -1,4 +1,4 @@
-import { keepPreviousData, queryOptions } from '@tanstack/react-query'
+import { keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query'
 import { adminApi, type ProfileRequestStatus } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 
@@ -17,6 +17,12 @@ export const adminKeys = {
     pentakillVideos: ['admin', 'pentakill-videos'] as const,
     seasons: ['admin', 'seasons'] as const,
     profileRequests: ['admin', 'profile-requests'] as const,
+}
+
+// A shared browser must not keep dashboard rows in memory once nobody is signed in. Called only
+// after the dashboard pages are gone, so no mounted page refetches what was just removed.
+export function forgetAdminData(queryClient: QueryClient) {
+    queryClient.removeQueries({ queryKey: adminKeys.all })
 }
 
 // Pages keep showing the previous page of rows while the next one loads.

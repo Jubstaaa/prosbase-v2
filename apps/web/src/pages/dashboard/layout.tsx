@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { adminApi, ApiError } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { cn } from '@/lib/utils.ts'
+import { forgetAdminData } from './dashboard.queries.ts'
 import { RouterScrollRestoration } from '@/components/layout/router-scroll-restoration.tsx'
 
 export function DashboardLayout() {
@@ -16,8 +17,10 @@ export function DashboardLayout() {
         } catch (error) {
             if (!(error instanceof ApiError)) throw error
         }
-        queryClient.removeQueries({ queryKey: ADMIN_SESSION_QUERY_KEY })
+        // Leave first, so no dashboard page is still mounted to refetch what is removed next.
         await navigate('/dashboard/login')
+        queryClient.removeQueries({ queryKey: ADMIN_SESSION_QUERY_KEY })
+        forgetAdminData(queryClient)
     }, [navigate, queryClient])
 
     const navItems = [
