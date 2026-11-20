@@ -1,7 +1,7 @@
 import { db, leagues, players, summoners, teams } from '@prosbase/db'
 import { and, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
 import { containsPattern } from './like-pattern.ts'
-import { parseRiotId } from '../services/search.service.ts'
+import { parseRiotId } from '../features/search/search.service.ts'
 
 // One definition of "matches the search box" for every list filter, so the dashboard,
 // leaderboard, pros, pentakills and ghosts pages all find the same things the global

@@ -1,0 +1,88 @@
+import { extname } from 'node:path'
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
+import { slugify } from '@prosbase/types'
+import { env } from '../../env.ts'
+import { createLogger } from '../../logger.ts'
+
+const log = createLogger('uploads')
+
+const {
+    DO_SPACES_BUCKET: spacesBucket,
+    DO_SPACES_REGION: spacesRegion,
+    DO_SPACES_ENDPOINT: spacesEndpoint,
+    DO_SPACES_PUBLIC_URL: spacesPublicUrl,
+    DO_SPACES_KEY: spacesKey,
+    DO_SPACES_SECRET: spacesSecret,
+} = env
+
+const spacesClient =
+    spacesBucket && spacesRegion && spacesEndpoint && spacesKey && spacesSecret
+        ? new S3Client({
+              region: spacesRegion,
+              endpoint: spacesEndpoint,
+              forcePathStyle: false,
+              credentials: {
+                  accessKeyId: spacesKey,
+                  secretAccessKey: spacesSecret,
+              },
+          })
+        : null
+
+let sharpModulePromise: Promise<(typeof import('sharp'))['default'] | null> | null = null
+
+async function getSharpModule() {
+    if (!sharpModulePromise) {
+        sharpModulePromise = import('sharp')
+            .then((module) => module.default)
+            .catch((error) => {
+                log.error({ err: error }, 'sharp could not be loaded, image uploads are unavailable')
+                return null
+            })
+    }
+
+    return sharpModulePromise
+}
+
+export function isImageStorageConfigured() {
+    return Boolean(spacesClient && spacesBucket && spacesPublicUrl)
+}
+
+// Resolves to null when sharp is missing: without it the upload would be stored as sent,
+// under the client's own extension and content type, on a public bucket.
+export async function uploadPlayerImage(file: File): Promise<string | null> {
+    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw new Error('Object storage is not configured')
+
+    const sharp = await getSharpModule()
+    if (!sharp) return null
+
+    const extensionFromName = extname(file.name || '').toLowerCase()
+    const fileNameBase = extensionFromName ? file.name.slice(0, -extensionFromName.length) : file.name || 'player'
+    const sanitizedBaseName = slugify(fileNameBase) || 'player'
+    const bodyBuffer = await sharp(Buffer.from(await file.arrayBuffer()))
+        .rotate()
+        .resize({
+            width: 1200,
+            height: 1200,
+            fit: 'inside',
+            withoutEnlargement: true,
+        })
+        .webp({
+            quality: 82,
+            effort: 5,
+        })
+        .toBuffer()
+    const fileName = `players/${Date.now()}-${sanitizedBaseName}.webp`
+
+    await spacesClient.send(
+        new PutObjectCommand({
+            Bucket: spacesBucket,
+            Key: fileName,
+            Body: bodyBuffer,
+            ACL: 'public-read',
+            ContentType: 'image/webp',
+            CacheControl: 'public, max-age=31536000, immutable',
+        }),
+    )
+
+    return `${spacesPublicUrl.replace(/\/$/, '')}/${fileName}`
+}

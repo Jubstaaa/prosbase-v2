@@ -1,0 +1,292 @@
+import { describe, expect, spyOn, test } from 'bun:test'
+import { createLogger } from '../../logger.ts'
+import { resolveMeta, type MetaLoaders } from './meta.service.ts'
+
+const SITE = 'https://prosbase.com'
+const REMIX_PHOTO = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/1a/FNC_Remix.png'
+
+const loaders: MetaLoaders = {
+    player: async (slug) =>
+        slug.toLowerCase() === 'remix'
+            ? {
+                  slug: 'remix',
+                  rosterName: 'Remix',
+                  realName: 'R',
+                  teamName: 'Fnatic',
+                  role: 'MID',
+                  photo: REMIX_PHOTO,
+                  hasSummoners: true,
+              }
+            : slug === 'nopenta'
+              ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, photo: null, hasSummoners: true }
+              : slug === 'pentaonly'
+                ? {
+                      slug: 'pentaonly',
+                      rosterName: 'PentaOnly',
+                      realName: null,
+                      teamName: null,
+                      role: null,
+                      photo: null,
+                      hasSummoners: false,
+                  }
+                : null,
+    team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
+    league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
+    champion: async (slug) => (slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
+    esportsMatch: async (matchId) =>
+        matchId === '113475871523985211'
+            ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
+            : null,
+    playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
+    patchExists: async (patch) => patch === '16.15' || patch === '16.14',
+}
+
+describe('resolveMeta', () => {
+    // Regression: the fallback was silent, so a database outage showed up only as generic
+    // titles in search results.
+    test('a failing loader falls back to the unavailable meta and says why', async () => {
+        const logged = spyOn(createLogger('meta'), 'error')
+        const outage = new Error('connection refused')
+
+        const meta = await resolveMeta(SITE, '/teams/t1', {
+            ...loaders,
+            team: async () => {
+                throw outage
+            },
+        })
+
+        expect(meta.status).toBe(503)
+        expect(logged).toHaveBeenCalledWith({ err: outage, path: '/teams/t1' }, expect.stringContaining('/teams/t1'))
+        logged.mockRestore()
+    })
+
+    test('static route', async () => {
+        const meta = await resolveMeta(SITE, '/probuilds', loaders)
+        expect(meta.title).toContain('Pro Builds')
+        expect(meta.noindex).toBeUndefined()
+        expect(meta.status).toBeUndefined()
+    })
+
+    test('leaderboards is its own indexable route', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.noindex).toBeUndefined()
+        expect(meta.title).toContain('Leaderboards')
+        expect(meta.canonical).toBe('https://prosbase.com/leaderboards')
+        expect(meta.h1).toBeTruthy()
+    })
+
+    test('static route ships server-rendered content', async () => {
+        const meta = await resolveMeta(SITE, '/', loaders)
+        expect(meta.h1).toBeTruthy()
+        expect(meta.intro).toBeTruthy()
+        expect(meta.jsonLd?.some((node) => node['@type'] === 'WebSite')).toBe(true)
+    })
+
+    test('player detail', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix', loaders)
+        expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
+        expect(meta.h1).toBe('Remix — Pro Builds and Stats')
+        expect(meta.intro).toContain('Fnatic')
+        expect(meta.jsonLd?.[0]?.['@type']).toBe('Person')
+    })
+
+    test('player pages carry the photo so the hero image can be preloaded', async () => {
+        expect((await resolveMeta(SITE, '/player/remix', loaders)).playerPhoto).toBe(REMIX_PHOTO)
+        expect((await resolveMeta(SITE, '/player/remix/stats', loaders)).playerPhoto).toBe(REMIX_PHOTO)
+        expect((await resolveMeta(SITE, '/player/nopenta', loaders)).playerPhoto).toBeUndefined()
+    })
+
+    test('unresolved player slug -> 404 noindex', async () => {
+        const meta = await resolveMeta(SITE, '/player/ghost', loaders)
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
+        expect(meta.canonical).toBe('https://prosbase.com/player/ghost')
+    })
+
+    test('team detail', async () => {
+        const meta = await resolveMeta(SITE, '/teams/t1', loaders)
+        expect(meta.title).toBe('T1 — Roster & Pro Builds | Prosbase')
+        expect(meta.intro).toContain('Faker')
+        expect(meta.jsonLd?.[0]?.['@type']).toBe('SportsTeam')
+    })
+
+    test('unresolved team -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/teams/nope', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('league detail', async () => {
+        const meta = await resolveMeta(SITE, '/leagues/lck', loaders)
+        expect(meta.title).toBe('LCK — Teams & Players | Prosbase')
+        expect(meta.intro).toContain('T1')
+    })
+
+    test('champion detail', async () => {
+        const meta = await resolveMeta(SITE, '/champions/Ahri', loaders)
+        expect(meta.title).toContain('Ahri Pro Builds')
+        expect(meta.h1).toContain('Ahri Pro Builds')
+    })
+
+    test('extra segment on team route -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/teams/t1/roster', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('dashboard -> noindex 200', async () => {
+        const meta = await resolveMeta(SITE, '/dashboard/players', loaders)
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBeUndefined()
+    })
+
+    test('stream overlay -> noindex 200', async () => {
+        const meta = await resolveMeta(SITE, '/stream-overlay', loaders)
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBeUndefined()
+    })
+
+    test('unknown path -> 404 noindex', async () => {
+        const meta = await resolveMeta(SITE, '/totally/unknown', loaders)
+        expect(meta.noindex).toBe(true)
+        expect(meta.status).toBe(404)
+    })
+
+    test('player slug in another casing -> 301 to the stored slug', async () => {
+        const meta = await resolveMeta(SITE, '/player/ReMix', loaders)
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix')
+    })
+
+    test('player tab in another casing keeps the tab on redirect', async () => {
+        const meta = await resolveMeta(SITE, '/player/REMIX/probuilds', loaders)
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix/probuilds')
+    })
+
+    test('legacy bare player slug in another casing -> 301 to the stored slug', async () => {
+        const meta = await resolveMeta(SITE, '/ReMix', loaders)
+        expect(meta.redirect).toBe('/player/remix')
+    })
+
+    test('legacy bare player slug -> 301 to /player', async () => {
+        const meta = await resolveMeta(SITE, '/remix', loaders)
+        expect(meta.status).toBe(301)
+        expect(meta.redirect).toBe('/player/remix')
+    })
+
+    test('unknown bare slug -> 404, not a redirect', async () => {
+        const meta = await resolveMeta(SITE, '/not-a-player', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.redirect).toBeUndefined()
+    })
+
+    test('player probuilds tab', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/probuilds', loaders)
+        expect(meta.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('player tab breadcrumb points at the player page', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/stats', loaders)
+        const crumb = meta.jsonLd?.find((node) => node['@type'] === 'BreadcrumbList')
+        expect(JSON.stringify(crumb)).toContain('https://prosbase.com/player/remix')
+    })
+
+    test('player pentakills tab indexable when player has pentakills', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/pentakills', loaders)
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('pentakills tab noindex when player has none', async () => {
+        const meta = await resolveMeta(SITE, '/player/nopenta/pentakills', loaders)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('pentakills tab noindex when player has pentakills but no summoners', async () => {
+        const meta = await resolveMeta(SITE, '/player/pentaonly/pentakills', loaders)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('player live tab always noindex', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/live', loaders)
+        expect(meta.title).toBe('Remix Live Game | Prosbase')
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('unknown player tab -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/player/remix/bogus', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('tab on unresolved player -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/player/ghost/probuilds', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('loader throwing -> 503, never a 404 and never rejects', async () => {
+        const throwing: MetaLoaders = {
+            ...loaders,
+            player: async () => {
+                throw new Error('db down')
+            },
+        }
+        const meta = await resolveMeta(SITE, '/player/remix', throwing)
+        expect(meta.status).toBe(503)
+        expect(meta.noindex).toBe(true)
+    })
+
+    test('role landing page', async () => {
+        const meta = await resolveMeta(SITE, '/pros/mid', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.h1).toBe('Professional Mid Lane Players')
+        expect(meta.canonical).toBe(`${SITE}/pros/mid`)
+        expect(meta.noindex).toBeUndefined()
+    })
+
+    test('unknown role -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/pros/carry', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('region leaderboard', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards/euw', loaders)
+        expect(meta.h1).toBe('Europe West Pro Player Leaderboard')
+        expect(meta.title).toContain('EUW')
+        expect(meta.canonical).toBe(`${SITE}/leaderboards/euw`)
+    })
+
+    test('unknown region -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/leaderboards/mars', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('patch probuilds', async () => {
+        const meta = await resolveMeta(SITE, '/probuilds/patch/16.15', loaders)
+        expect(meta.h1).toBe('Patch 16.15 Pro Builds')
+        expect(meta.canonical).toBe(`${SITE}/probuilds/patch/16.15`)
+    })
+
+    test('unknown patch -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/probuilds/patch/9.99', loaders)
+        expect(meta.status).toBe(404)
+    })
+
+    test('esports hub is a static route', async () => {
+        const meta = await resolveMeta(SITE, '/esports', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.title).toContain('Esports')
+    })
+
+    test('esports match carries the matchup and a SportsEvent', async () => {
+        const meta = await resolveMeta(SITE, '/esports/match/113475871523985211', loaders)
+        expect(meta.title).toBe("T1 vs Anyone's Legend — Worlds Quarterfinals | Prosbase")
+        expect(meta.jsonLd?.[0]).toMatchObject({ '@type': 'SportsEvent', startDate: '2025-10-31T07:00:00Z' })
+    })
+
+    test('unknown or malformed esports match is a 404', async () => {
+        expect((await resolveMeta(SITE, '/esports/match/999999999', loaders)).status).toBe(404)
+        expect((await resolveMeta(SITE, '/esports/match/abc', loaders)).status).toBe(404)
+    })
+})
