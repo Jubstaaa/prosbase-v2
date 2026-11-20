@@ -9,6 +9,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
@@ -62,6 +63,7 @@ export function DashboardAssignPage() {
     const [actionError, setActionError] = useState('')
     const [regionFilter, setRegionFilter] = useState('')
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
+    const summonerMutations = useSummonerMutations()
     const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
     const {
@@ -69,7 +71,6 @@ export function DashboardAssignPage() {
         isLoading,
         isError,
         error: loadFailure,
-        refetch,
     } = useQuery(
         adminQueries.summoners({
             page,
@@ -110,27 +111,25 @@ export function DashboardAssignPage() {
             if (!selectedSummoner) return
             setActionError('')
             try {
-                await adminApi.assignPlayer(selectedSummoner.id, playerId)
+                await summonerMutations.assign.mutateAsync({ summonerId: selectedSummoner.id, playerId })
                 closeAssignModal()
-                await refetch()
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to assign player'))
             }
         },
-        [selectedSummoner, closeAssignModal, refetch],
+        [selectedSummoner, closeAssignModal, summonerMutations.assign],
     )
 
     const handleUnassign = useCallback(
         async (summoner: Summoner) => {
             setActionError('')
             try {
-                await adminApi.assignPlayer(summoner.id, null)
-                await refetch()
+                await summonerMutations.assign.mutateAsync({ summonerId: summoner.id, playerId: null })
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to unassign player'))
             }
         },
-        [refetch],
+        [summonerMutations.assign],
     )
 
     const handleDelete = useCallback(
@@ -143,13 +142,12 @@ export function DashboardAssignPage() {
 
             setActionError('')
             try {
-                await adminApi.deleteSummoner(summoner.id)
-                await refetch()
+                await summonerMutations.remove.mutateAsync(summoner.id)
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to delete summoner'))
             }
         },
-        [confirm, refetch],
+        [confirm, summonerMutations.remove],
     )
 
     const handleFetch = useCallback(async () => {
@@ -177,16 +175,15 @@ export function DashboardAssignPage() {
         setIsSaving(true)
 
         try {
-            await adminApi.createSummoner(fetchedData)
+            await summonerMutations.create.mutateAsync(fetchedData)
             resetAddModal()
             setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
-            await refetch()
         } catch (error) {
             setError(getErrorMessage(error, 'Failed to save summoner'))
         } finally {
             setIsSaving(false)
         }
-    }, [fetchedData, refetch, resetAddModal])
+    }, [fetchedData, resetAddModal, summonerMutations.create])
 
     return (
         <PageContent title="Summoners" subtitle="Add, assign, reassign, and manage summoners from one place">

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { usePlayerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players-form.ts'
 import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players.types.ts'
@@ -15,7 +16,7 @@ interface ManualPlayersQuery {
 }
 
 export function useManualPlayers({ page, search, source, accounts }: ManualPlayersQuery) {
-    const { data, isLoading, isError, error, refetch } = useQuery(
+    const { data, isLoading, isError, error } = useQuery(
         adminQueries.manualPlayers({ page, limit: 20, search: search || undefined, source, accounts: accounts || undefined }),
     )
 
@@ -24,15 +25,15 @@ export function useManualPlayers({ page, search, source, accounts }: ManualPlaye
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
 
-    return { players, loadError, total, totalPages, isLoading, refetch }
+    return { players, loadError, total, totalPages, isLoading }
 }
 
-export function usePlayerActions(refetch: () => Promise<unknown>) {
+export function usePlayerActions() {
+    const mutations = usePlayerMutations()
     const [isEditorOpen, setIsEditorOpen] = useState(false)
     const [isMergeOpen, setIsMergeOpen] = useState(false)
     const [editingPlayer, setEditingPlayer] = useState<ManualPlayer | null>(null)
     const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
-    const [isSubmitting, setIsSubmitting] = useState(false)
     const [isUploading, setIsUploading] = useState(false)
     const [actionError, setActionError] = useState('')
     const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
@@ -84,7 +85,6 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
     const savePlayer = useCallback(async () => {
         if (!form.rosterName.trim()) return
 
-        setIsSubmitting(true)
         setActionError('')
 
         try {
@@ -108,20 +108,12 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
                     .filter((entry) => entry.platform && entry.link),
             }
 
-            if (editingPlayer) {
-                await adminApi.updateManualPlayer(editingPlayer.id, payload)
-            } else {
-                await adminApi.createManualPlayer(payload)
-            }
-
+            await mutations.save.mutateAsync({ id: editingPlayer?.id ?? null, payload })
             resetForm()
-            await refetch()
         } catch (error) {
             setActionError(getErrorMessage(error, 'Failed to save player'))
-        } finally {
-            setIsSubmitting(false)
         }
-    }, [editingPlayer, form, refetch, resetForm])
+    }, [editingPlayer, form, mutations.save, resetForm])
 
     const deletePlayer = useCallback(
         async (player: ManualPlayer) => {
@@ -133,43 +125,37 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
 
             setActionError('')
             try {
-                await adminApi.deleteManualPlayer(player.id)
-                await refetch()
+                await mutations.remove.mutateAsync(player.id)
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to delete player'))
             }
         },
-        [confirm, refetch],
+        [confirm, mutations.remove],
     )
 
     const toggleWomenLeague = useCallback(
         async (player: ManualPlayer) => {
             setActionError('')
             try {
-                await adminApi.setPlayerWomenLeague(player.id, !player.womenLeague)
-                await refetch()
+                await mutations.setWomenLeague.mutateAsync({ id: player.id, womenLeague: !player.womenLeague })
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to update player'))
             }
         },
-        [refetch],
+        [mutations.setWomenLeague],
     )
 
     const mergePlayer = useCallback(async () => {
         if (!editingPlayer || !mergeTargetId) return
 
-        setIsSubmitting(true)
         setActionError('')
         try {
-            await adminApi.mergeManualPlayer(editingPlayer.id, Number(mergeTargetId))
+            await mutations.merge.mutateAsync({ id: editingPlayer.id, targetPlayerId: Number(mergeTargetId) })
             closeMergeModal()
-            await refetch()
         } catch (error) {
             setActionError(getErrorMessage(error, 'Failed to merge player'))
-        } finally {
-            setIsSubmitting(false)
         }
-    }, [closeMergeModal, editingPlayer, mergeTargetId, refetch])
+    }, [closeMergeModal, editingPlayer, mergeTargetId, mutations.merge])
 
     const handleUploadClick = useCallback(() => {
         fileInputRef.current?.click()
@@ -200,7 +186,7 @@ export function usePlayerActions(refetch: () => Promise<unknown>) {
         isMergeOpen,
         editingPlayer,
         form,
-        isSubmitting,
+        isSubmitting: mutations.save.isPending || mutations.merge.isPending,
         isUploading,
         actionError,
         mergeTargetId,

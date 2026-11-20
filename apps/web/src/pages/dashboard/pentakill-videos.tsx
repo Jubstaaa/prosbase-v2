@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { useChampions } from '@/lib/use-ddragon.ts'
-import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getChampionIcon } from '@/lib/ddragon.ts'
@@ -34,7 +35,6 @@ const emptyForm = {
 }
 
 export function DashboardPentakillVideosPage() {
-    const queryClient = useQueryClient()
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState(emptyForm)
@@ -62,37 +62,12 @@ export function DashboardPentakillVideosPage() {
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
 
-    const invalidateList = async () => {
-        await queryClient.invalidateQueries({ queryKey: adminKeys.pentakillVideos })
-    }
-
-    const createMutation = useMutation({
-        mutationFn: adminApi.createPentakillVideo,
-        onSuccess: async () => {
-            closeModal()
-            await invalidateList()
-        },
-    })
-
-    const updateMutation = useMutation({
-        mutationFn: ({ id, ...payload }: { id: number; playerId: number; championId: number; url: string }) =>
-            adminApi.updatePentakillVideo(id, payload),
-        onSuccess: async () => {
-            closeModal()
-            await invalidateList()
-        },
-    })
-
-    const deleteMutation = useMutation({
-        mutationFn: adminApi.deletePentakillVideo,
-        onSuccess: invalidateList,
-    })
+    const { save: saveMutation, remove: deleteMutation } = usePentakillVideoMutations()
 
     const closeModal = () => {
         setIsModalOpen(false)
         setForm(emptyForm)
-        createMutation.reset()
-        updateMutation.reset()
+        saveMutation.reset()
     }
 
     const submitDisabled = !form.playerId || !form.championId || !form.url.trim()
@@ -258,18 +233,14 @@ export function DashboardPentakillVideosPage() {
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            isDisabled={submitDisabled || createMutation.isPending || updateMutation.isPending}
+                            isDisabled={submitDisabled || saveMutation.isPending}
                             onClick={() => {
-                                const payload = {
+                                const video = {
                                     playerId: Number(form.playerId),
                                     championId: Number(form.championId),
                                     url: form.url.trim(),
                                 }
-                                if (form.id) {
-                                    updateMutation.mutate({ id: form.id, ...payload })
-                                    return
-                                }
-                                createMutation.mutate(payload)
+                                saveMutation.mutate({ id: form.id, video }, { onSuccess: closeModal })
                             }}
                         >
                             {form.id ? 'Save Changes' : 'Create Entry'}
@@ -346,7 +317,7 @@ export function DashboardPentakillVideosPage() {
                         />
                     </div>
 
-                    <DashboardError message={(createMutation.error ?? updateMutation.error)?.message} />
+                    <DashboardError message={saveMutation.error?.message} />
                 </div>
             </DashboardModal>
         </PageContent>

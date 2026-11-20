@@ -19,13 +19,13 @@ export function DashboardPlayersPage() {
     const [accountsFilter, setAccountsFilter] = useState<AccountsFilter>('')
     const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
 
-    const { players, loadError, total, totalPages, isLoading, refetch } = useManualPlayers({
+    const { players, loadError, total, totalPages, isLoading } = useManualPlayers({
         page,
         search: debouncedSearch,
         source: sourceFilter,
         accounts: accountsFilter,
     })
-    const actions = usePlayerActions(refetch)
+    const actions = usePlayerActions()
 
     return (
         <PageContent
