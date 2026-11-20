@@ -5,7 +5,7 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import type { RiotChallengerLeague } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { dropLeaderboardResponseCache, processLeaderboardUpdate } from './leaderboard-update.ts'
+import { dropLeaderboardResponseCache, onePerPuuid, processLeaderboardUpdate } from './leaderboard-update.ts'
 import type { LeaderboardUpdateDeps } from './leaderboard-update.ts'
 
 type Row = Record<string, unknown>
@@ -136,6 +136,20 @@ describe('dropLeaderboardResponseCache', () => {
     })
 })
 
+describe('onePerPuuid', () => {
+    const challenger = { ...ladderEntry('p', 900), rankLabel: 'CHALLENGER I' as const }
+    const grandmaster = { ...ladderEntry('p', 700), rankLabel: 'GRANDMASTER I' as const }
+    const laterGrandmaster = { ...ladderEntry('p', 750), rankLabel: 'GRANDMASTER I' as const }
+
+    test.each([
+        ['Challenger first', [challenger, grandmaster], challenger],
+        ['Grandmaster first', [grandmaster, challenger], challenger],
+        ['the same tier twice', [grandmaster, laterGrandmaster], laterGrandmaster],
+    ])('keeps one entry per puuid with %s', (_case, entries, kept) => {
+        expect(onePerPuuid(entries)).toEqual([kept])
+    })
+})
+
 describe('processLeaderboardUpdate', () => {
     test('asks Riot for both ladders of every supported region', async () => {
         const { run, state } = setup()
@@ -162,6 +176,37 @@ describe('processLeaderboardUpdate', () => {
 
         expect(writtenFor('promoted')).toHaveLength(1)
         expect(state.written.map((row) => row.id).sort()).toEqual(['gm', 'promoted'])
+    })
+
+    // Riot lists a promoted player on both ladders until the move settles; the player has
+    // reached the higher tier, so that entry is the one shown.
+    test('a puuid that sits in both tiers is written with its Challenger entry', async () => {
+        const { run, writtenFor } = setup({
+            ladders: {
+                [firstRegion.code]: {
+                    challenger: [ladderEntry('promoted', 900)],
+                    grandmaster: [ladderEntry('promoted', 700)],
+                },
+            },
+        })
+
+        await run()
+
+        const [row, ...extra] = writtenFor('promoted')
+        expect(extra).toHaveLength(0)
+        expect(row).toMatchObject({ rank: 'CHALLENGER I', leaguePoints: 900, peakedRank: 'CHALLENGER I', peakedLp: 900 })
+    })
+
+    test('a puuid listed twice in one tier keeps the later entry', async () => {
+        const { run, writtenFor } = setup({
+            ladders: { [firstRegion.code]: { grandmaster: [ladderEntry('twice', 600), ladderEntry('twice', 650)] } },
+        })
+
+        await run()
+
+        const [row, ...extra] = writtenFor('twice')
+        expect(extra).toHaveLength(0)
+        expect(row).toMatchObject({ rank: 'GRANDMASTER I', leaguePoints: 650 })
     })
 
     test('ignores ladder entries that carry no puuid', async () => {
