@@ -4,9 +4,9 @@ import type { PlayerOverview } from '@prosbase/types'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { loadPeakHistory, toPeak, type PeakRow } from './peaks.ts'
 import { findPlacement, getPlacementRows } from './placements.ts'
-import { visiblePlayerCondition } from './visibility.ts'
+import { visiblePlayerCondition, playerNotFound } from './visibility.ts'
 
-export async function getPlayerOverviewBySlug(slug: string): Promise<PlayerOverview<Date> | null> {
+export async function getPlayerOverviewBySlug(slug: string): Promise<PlayerOverview<Date>> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -14,7 +14,7 @@ export async function getPlayerOverviewBySlug(slug: string): Promise<PlayerOverv
         },
     })
 
-    if (!player) return null
+    if (!player) throw playerNotFound()
 
     const summonerList = await db
         .select({

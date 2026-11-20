@@ -5,11 +5,9 @@ import { adminAuth } from '../../middleware/auth.ts'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { riotIdQuerySchema } from '../../lib/riot-schemas.ts'
-import { SUMMONER_NOT_FOUND, checkLiveGame, checkPlayerLiveGameBySlug } from './live-game.service.ts'
+import { checkLiveGame, checkPlayerLiveGameBySlug } from './live-game.service.ts'
 import { getActiveProGames } from './active-games.service.ts'
-import { createLogger } from '../../logger.ts'
-
-const log = createLogger('live')
+import { NotFoundError, UpstreamError, failsAs } from '../../lib/errors.ts'
 
 // Sits behind the cache so only requests that spend Riot quota count against the limit.
 const liveLookupLimit = ipRateLimit('live-game', 30, 60_000)
@@ -44,28 +42,17 @@ export const liveGameRoutes = new Hono()
             const game = await checkLiveGame(region, gameName, tagLine)
             return c.json({ active: !!game, gameLength: game?.gameLength ?? null })
         } catch (error) {
-            if (error instanceof Error && error.message === SUMMONER_NOT_FOUND) {
-                return c.json({ active: false, gameLength: null })
-            }
+            if (error instanceof NotFoundError) return c.json({ active: false, gameLength: null })
             // Must not be a 200: the desktop keeps spectating when a check fails, and it would
             // leave a live game if a Riot or database failure read as "game ended".
-            log.error({ err: error, region, gameName, tagLine }, 'Status check failed')
-            return c.json({ error: 'Failed to check game status' }, 502)
+            throw new UpstreamError('Failed to check game status', { cause: error })
         }
     })
     .get('/check', queryParams(riotIdQuerySchema), cache(30, liveCheckKey), liveLookupLimit, async (c) => {
         const { region, gameName, tagLine } = c.req.valid('query')
 
-        try {
-            const game = await checkLiveGame(region, gameName, tagLine)
-            return c.json(game)
-        } catch (error) {
-            if (error instanceof Error && error.message === SUMMONER_NOT_FOUND) {
-                return c.json({ error: SUMMONER_NOT_FOUND }, 404)
-            }
-            log.error({ err: error, region, gameName, tagLine }, 'Check failed')
-            return c.json({ error: 'Failed to check live game' }, 500)
-        }
+        const game = await checkLiveGame(region, gameName, tagLine).catch(failsAs('Failed to check live game'))
+        return c.json(game)
     })
     .get(
         '/player/:slug',

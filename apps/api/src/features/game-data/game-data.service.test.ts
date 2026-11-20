@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { RANKS, SUMMONER_REGIONS } from '@prosbase/types'
+import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, renderedWhere, type RecordedQuery } from '../../test/setup.ts'
 import {
     getCountries,
     getCountriesPaginated,
+    findLeagueBySlug,
     getLeagueBySlug,
     getLeagues,
     getGameVersions,
@@ -166,11 +168,17 @@ describe('getLeagueBySlug', () => {
         rankScore,
     })
 
-    test('an unknown league is null', async () => {
+    test('an unknown league is not found', async () => {
         answerByTable({ leagues: () => [] })
 
-        expect(await getLeagueBySlug('nope')).toBeNull()
+        await expect(getLeagueBySlug('nope')).rejects.toThrow(new NotFoundError('League not found'))
         expect(database.queries).toBe(1)
+    })
+
+    test('looking an unknown league up for page meta finds nothing', async () => {
+        answerByTable({ leagues: () => [] })
+
+        expect(await findLeagueBySlug('nope')).toBeNull()
     })
 
     test('shows its teams and its three best players by rank, then LP', async () => {
@@ -202,10 +210,10 @@ describe('getLeagueBySlug', () => {
 })
 
 describe('getTeamBySlug', () => {
-    test('an unknown or disbanded team is null', async () => {
+    test('an unknown or disbanded team is not found', async () => {
         const asked = answerByTable({ teams: () => [] })
 
-        expect(await getTeamBySlug('nope')).toBeNull()
+        await expect(getTeamBySlug('nope')).rejects.toThrow(new NotFoundError('Team not found'))
         expect(renderedWhere(asked[0]!)!.sql).toContain('"teams"."is_disbanded" = $')
     })
 

@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { queryParams, slugParam } from '../../middleware/validate.ts'
 import { flag, lenientInt, optionalText } from '../../lib/query-params.ts'
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'
@@ -25,38 +25,18 @@ export const playersRoutes = new Hono()
     .get('/', cache(120, queryKey('players', PLAYER_LIST_PARAMS)), queryParams(playerListQuery), async (c) => {
         return c.json(await getPlayers(c.req.valid('query')))
     })
-    .get('/:slug', cache(120, playerKey), async (c) => {
-        const slug = c.req.param('slug')
-        if (!slug) return c.json({ error: 'Slug required' }, 400)
-        const data = await getPlayerBySlug(slug)
-        if (!data) return c.json({ error: 'Player not found' }, 404)
-        return c.json(data)
+    .get('/:slug', cache(120, playerKey), slugParam, async (c) => {
+        return c.json(await getPlayerBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/overview', cache(120, playerKey), async (c) => {
-        const slug = c.req.param('slug')
-        if (!slug) return c.json({ error: 'Slug required' }, 400)
-        const data = await getPlayerOverviewBySlug(slug)
-        if (!data) return c.json({ error: 'Player not found' }, 404)
-        return c.json(data)
+    .get('/:slug/overview', cache(120, playerKey), slugParam, async (c) => {
+        return c.json(await getPlayerOverviewBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/records', cache(120, playerKey), async (c) => {
-        const slug = c.req.param('slug')
-        if (!slug) return c.json({ error: 'Slug required' }, 400)
-        const data = await getPlayerRecords(slug)
-        if (!data) return c.json({ error: 'Player not found' }, 404)
-        return c.json(data)
+    .get('/:slug/records', cache(120, playerKey), slugParam, async (c) => {
+        return c.json(await getPlayerRecords(c.req.valid('param').slug))
     })
-    .get('/:slug/pentakills', cache(120, playerKey), async (c) => {
-        const slug = c.req.param('slug')
-        if (!slug) return c.json({ error: 'Slug required' }, 400)
-        const data = await getPlayerPentakillsBySlug(slug)
-        if (!data) return c.json({ error: 'Player not found' }, 404)
-        return c.json(data)
+    .get('/:slug/pentakills', cache(120, playerKey), slugParam, async (c) => {
+        return c.json(await getPlayerPentakillsBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/stats', cache(300, playerKey), async (c) => {
-        const slug = c.req.param('slug')
-        if (!slug) return c.json({ error: 'Slug required' }, 400)
-        const data = await getPlayerStatsBySlug(slug)
-        if (!data) return c.json({ error: 'Player not found' }, 404)
-        return c.json(data)
+    .get('/:slug/stats', cache(300, playerKey), slugParam, async (c) => {
+        return c.json(await getPlayerStatsBySlug(c.req.valid('param').slug))
     })

@@ -14,6 +14,7 @@ import {
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
 import { eq, and, asc, desc, inArray, sql, count, isNull, type SQL } from 'drizzle-orm'
 import { leagueFilter, teamFilter } from '../../lib/search-filters.ts'
+import { NotFoundError } from '../../lib/errors.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
 
 interface ListFilters {
@@ -191,7 +192,7 @@ export async function getCountriesPaginated(filters: ListFilters) {
     }
 }
 
-export async function getLeagueBySlug(slug: string) {
+export async function findLeagueBySlug(slug: string) {
     const [league] = await db.select().from(leagues).where(eq(leagues.slug, slug)).limit(1)
 
     if (!league) return null
@@ -286,7 +287,7 @@ export async function getLeagueBySlug(slug: string) {
     }
 }
 
-export async function getTeamBySlug(slug: string) {
+export async function findTeamBySlug(slug: string) {
     const [team] = await db
         .select()
         .from(teams)
@@ -379,6 +380,18 @@ export async function getTeamBySlug(slug: string) {
         leagues: teamLeagueData,
         socialLinks,
     }
+}
+
+export async function getLeagueBySlug(slug: string) {
+    const league = await findLeagueBySlug(slug)
+    if (!league) throw new NotFoundError('League not found')
+    return league
+}
+
+export async function getTeamBySlug(slug: string) {
+    const team = await findTeamBySlug(slug)
+    if (!team) throw new NotFoundError('Team not found')
+    return team
 }
 
 export async function getSeasons() {

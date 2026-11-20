@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { queryParams, slugParam } from '../../middleware/validate.ts'
 import {
     getRanks,
     getRegions,
@@ -50,17 +50,11 @@ export const gameDataRoutes = new Hono()
         const { data, total } = await getTeams({ search, league, limit, offset: pageOffset({ page, limit }) })
         return c.json(paginatedResponse(data, total, page, limit))
     })
-    .get('/leagues/:slug', cache(300, staticKey), async (c) => {
-        const slug = c.req.param('slug')!
-        const data = await getLeagueBySlug(slug)
-        if (!data) return c.json({ error: 'League not found' }, 404)
-        return c.json(data)
+    .get('/leagues/:slug', cache(300, staticKey), slugParam, async (c) => {
+        return c.json(await getLeagueBySlug(c.req.valid('param').slug))
     })
-    .get('/teams/:slug', cache(300, staticKey), async (c) => {
-        const slug = c.req.param('slug')!
-        const data = await getTeamBySlug(slug)
-        if (!data) return c.json({ error: 'Team not found' }, 404)
-        return c.json(data)
+    .get('/teams/:slug', cache(300, staticKey), slugParam, async (c) => {
+        return c.json(await getTeamBySlug(c.req.valid('param').slug))
     })
     .get('/seasons', cache(3600, staticKey), async (c) => {
         return c.json(await getSeasons())

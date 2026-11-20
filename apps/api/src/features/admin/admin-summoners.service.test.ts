@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
+import { ConflictError } from '../../lib/errors.ts'
 import { database } from '../../test/setup.ts'
 import { createSummoner, isForeignKeyViolation } from './admin-summoners.service.ts'
 
@@ -48,16 +49,16 @@ describe('createSummoner', () => {
 
         const result = await createSummoner(input)
 
-        expect(result.created).toEqual({ id: 'new-puuid' } as never)
+        expect(result).toEqual({ id: 'new-puuid' } as never)
         // lookup, insert, then the link update
         expect(database.queries).toBe(3)
         expect(answers).toEqual([])
     })
 
-    test('links nothing when the account already exists', async () => {
-        database.query = async () => ({ id: 'new-puuid' }) as never
+    test('refuses an account that already exists and links nothing', async () => {
+        database.query = async () => ({ id: 'new-puuid', gameName: 'Faker', tagLine: 'KR1', region: 'KR', player: null }) as never
 
-        await createSummoner(input)
+        await expect(createSummoner(input)).rejects.toBeInstanceOf(ConflictError)
 
         expect(database.queries).toBe(1)
     })

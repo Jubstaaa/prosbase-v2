@@ -35,7 +35,7 @@ export async function getStreams(filters: StreamFilters): Promise<StreamPage> {
     return { data, total }
 }
 
-export async function getStreamByPlayerSlug(playerSlug: string): Promise<LiveStream | null> {
+export async function findStreamByPlayerSlug(playerSlug: string): Promise<LiveStream | null> {
     const all = await readLiveStreams()
     return all.find((s) => s.player.slug === playerSlug) ?? null
 }

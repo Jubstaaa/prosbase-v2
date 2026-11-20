@@ -3,7 +3,6 @@ import { bodyLimit } from 'hono/body-limit'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { z } from 'zod'
 import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
-import { isRiotNotFound } from '@prosbase/riot-api'
 import {
     ADMIN_COOKIE,
     acceptsAdminCode,
@@ -19,7 +18,6 @@ import {
 import { ipRateLimit, sharedFailureLimit } from '../../middleware/rate-limit.ts'
 import { jsonBody, pathParams, queryParams } from '../../middleware/validate.ts'
 import {
-    alreadyAddedMessage,
     assignSummoner,
     createSummoner,
     deleteSummoner,
@@ -53,7 +51,7 @@ import {
     updateSplit,
     upsertRegionWindow,
 } from './admin-seasons.service.ts'
-import { isImageStorageConfigured, uploadPlayerImage } from './admin-uploads.service.ts'
+import { requireImageStorage, uploadPlayerImage } from './admin-uploads.service.ts'
 import { getSeasons } from '../game-data/game-data.service.ts'
 import { listProfileRequests, updateProfileRequestStatus } from '../profile-requests/profile-requests.service.ts'
 import { xlsxResponse } from './xlsx.ts'
@@ -62,6 +60,7 @@ import { pageOffset } from '../../lib/pagination.ts'
 import { lenientInt, optionalText, paginationQuery } from '../../lib/query-params.ts'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
+import { TooManyRequestsError, UnauthorizedError, UnavailableError, ValidationError, failsAs } from '../../lib/errors.ts'
 import {
     loginSchema,
     manualPlayerSchema,
@@ -138,18 +137,18 @@ export const adminRoutes = new Hono()
 
             // Checked before the password for everyone, so the lock cannot tell a caller whether the
             // password they sent was right.
-            if (await adminCodesLocked()) return c.json({ error: TOO_MANY_LOGINS }, 429)
+            if (await adminCodesLocked()) throw new TooManyRequestsError(TOO_MANY_LOGINS)
 
             if (!isAdminPassword(password)) {
                 log.warn({ address }, `Failed login from ${address}`)
-                return c.json({ error: isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password' }, 401)
+                throw new UnauthorizedError(isAdminCodeRequired() ? 'Invalid password or code' : 'Invalid password')
             }
 
             // The code is only checked, and so only spent, once the password is right. Both failures
             // get the same answer so the response does not confirm a guessed password.
             if (!(await acceptsAdminCode(code))) {
                 log.error({ address }, `Right password with a wrong code from ${address}; if this was not you, change ADMIN_PASSWORD`)
-                return c.json({ error: 'Invalid password or code' }, 401)
+                throw new UnauthorizedError('Invalid password or code')
             }
 
             setCookie(c, ADMIN_COOKIE, await createAdminToken(), { ...adminCookieOptions, maxAge: TOKEN_TTL_SECONDS })
@@ -162,11 +161,10 @@ export const adminRoutes = new Hono()
         // The cookie is cleared even when revocation fails, so this browser is always logged out;
         // the error status tells the caller the token itself is still valid elsewhere.
         deleteCookie(c, ADMIN_COOKIE, adminCookieOptions)
-        try {
-            if (token) await revokeAdminToken(token)
-        } catch (error) {
-            log.error({ err: error }, 'Failed to revoke token on logout')
-            return c.json({ error: 'Logged out here, but the session could not be revoked' }, 503)
+        if (token) {
+            await revokeAdminToken(token).catch((error: unknown) => {
+                throw new UnavailableError('Logged out here, but the session could not be revoked', { cause: error })
+            })
         }
         return c.json({ success: true })
     })
@@ -184,30 +182,10 @@ export const adminRoutes = new Hono()
     })
     .post('/summoners/fetch', adminAuth, jsonBody(summonerFetchSchema), async (c) => {
         const { gameName, tagLine, region } = c.req.valid('json')
-
-        try {
-            const result = await lookupRiotSummoner(gameName, tagLine, region)
-            if (result.existing) return c.json({ error: alreadyAddedMessage(result.existing) }, 409)
-
-            return c.json(result.account)
-        } catch (error) {
-            const notFound = isRiotNotFound(error)
-            if (notFound) log.warn({ gameName, tagLine, region }, 'Fetch summoner: no such Riot account')
-            else log.error({ err: error, gameName, tagLine, region }, 'Fetch summoner failed')
-            return c.json(
-                { error: notFound ? `No Riot account named ${gameName}#${tagLine}` : 'Riot API error, try again' },
-                notFound ? 404 : 502,
-            )
-        }
+        return c.json(await lookupRiotSummoner(gameName, tagLine, region))
     })
     .post('/summoners', adminAuth, jsonBody(summonerCreateSchema), async (c) => {
-        const { existing, created } = await createSummoner(c.req.valid('json'))
-
-        if (existing) {
-            return c.json({ error: alreadyAddedMessage(existing), summoner: existing }, 409)
-        }
-
-        return c.json(created, 201)
+        return c.json(await createSummoner(c.req.valid('json')), 201)
     })
     .get('/summoners', adminAuth, queryParams(summonerListQuery), async (c) => {
         const query = c.req.valid('query')
@@ -217,19 +195,10 @@ export const adminRoutes = new Hono()
         return c.json({ data, pagination: pagination(page, limit, total) })
     })
     .patch('/summoners/:id', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
-        const updated = await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId)
-
-        if (!updated) {
-            return c.json({ error: 'Summoner not found' }, 404)
-        }
-
-        return c.json(updated)
+        return c.json(await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId))
     })
     .delete('/summoners/:id', adminAuth, puuidParam, async (c) => {
-        if ((await deleteSummoner(c.req.valid('param').id)) === 'referenced') {
-            return c.json({ error: 'This summoner is still referenced by other records and cannot be deleted yet' }, 409)
-        }
-
+        await deleteSummoner(c.req.valid('param').id)
         return c.json({ success: true })
     })
     .get('/players', adminAuth, queryParams(playerSearchQuery), async (c) => {
@@ -243,31 +212,14 @@ export const adminRoutes = new Hono()
             onError: (c) => c.json({ error: 'Image is too large' }, 413),
         }),
         async (c) => {
-            if (!isImageStorageConfigured()) {
-                return c.json({ error: 'Object storage is not configured' }, 500)
-            }
+            requireImageStorage()
 
-            const body = await c.req.parseBody()
-            const file = body.file
+            // The body limit above already caps the file, so its size needs no check of its own.
+            const { file } = await c.req.parseBody()
+            if (!(file instanceof File)) throw new ValidationError('file is required')
+            if (!file.type.startsWith('image/')) throw new ValidationError('file must be an image')
 
-            if (!(file instanceof File)) {
-                return c.json({ error: 'file is required' }, 400)
-            }
-
-            if (!file.type.startsWith('image/')) {
-                return c.json({ error: 'file must be an image' }, 400)
-            }
-
-            if (file.size > MAX_IMAGE_BYTES) {
-                return c.json({ error: 'Image is too large' }, 413)
-            }
-
-            const url = await uploadPlayerImage(file)
-            if (!url) {
-                return c.json({ error: 'Image processing is unavailable' }, 503)
-            }
-
-            return c.json({ url }, 201)
+            return c.json({ url: await uploadPlayerImage(file) }, 201)
         },
     )
     .get('/export/summoners', adminAuth, queryParams(summonerFilters), async (c) => {
@@ -326,87 +278,40 @@ export const adminRoutes = new Hono()
         return c.json(await createManualPlayer(c.req.valid('json')), 201)
     })
     .patch('/manual-players/:id', adminAuth, idParam, jsonBody(manualPlayerSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await updateManualPlayer(id, c.req.valid('json'))
-
-        if (!updated) {
-            return c.json({ error: 'Manual player not found' }, 404)
-        }
-
-        return c.json(updated)
+        return c.json(await updateManualPlayer(c.req.valid('param').id, c.req.valid('json')))
     })
     .delete('/manual-players/:id', adminAuth, idParam, async (c) => {
-        const id = c.req.valid('param').id
-
-        if (!(await deleteManualPlayer(id))) {
-            return c.json({ error: 'Manual player not found' }, 404)
-        }
-
+        await deleteManualPlayer(c.req.valid('param').id)
         return c.json({ success: true })
     })
     .patch('/players/:id/women-league', adminAuth, idParam, jsonBody(womenLeagueSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const player = await setWomenLeague(id, c.req.valid('json').womenLeague)
-        if (!player) return c.json({ error: 'Player not found' }, 404)
-
-        return c.json(player)
+        return c.json(await setWomenLeague(c.req.valid('param').id, c.req.valid('json').womenLeague))
     })
     .post('/manual-players/:id/merge', adminAuth, idParam, jsonBody(mergePlayerSchema), async (c) => {
-        const manualPlayerId = c.req.valid('param').id
-
-        const outcome = await mergeManualPlayer(manualPlayerId, c.req.valid('json').targetPlayerId)
-
-        if (outcome === 'manual-not-found') {
-            return c.json({ error: 'Manual player not found' }, 404)
-        }
-
-        if (outcome === 'target-not-found') {
-            return c.json({ error: 'Target fandom player not found' }, 404)
-        }
-
+        await mergeManualPlayer(c.req.valid('param').id, c.req.valid('json').targetPlayerId)
         return c.json({ success: true })
     })
     .get('/pentakills', adminAuth, queryParams(searchListQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
         const offset = pageOffset({ page, limit })
 
-        try {
-            const { rows, patch, total } = await listPentakills({ search, limit, offset })
+        const { rows, patch, total } = await listPentakills({ search, limit, offset }).catch(failsAs('Failed to fetch pentakills'))
 
-            return c.json({ data: rows, patch, pagination: pagination(page, limit, total) })
-        } catch (error) {
-            log.error({ err: error }, 'Listing pentakills failed')
-            return c.json({ error: 'Failed to fetch pentakills' }, 500)
-        }
+        return c.json({ data: rows, patch, pagination: pagination(page, limit, total) })
     })
     .get('/pentakill-videos', adminAuth, queryParams(searchListQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
         const offset = pageOffset({ page, limit })
 
-        try {
-            const { rows, total } = await listPentakillVideos({ search, limit, offset })
+        const { rows, total } = await listPentakillVideos({ search, limit, offset }).catch(failsAs('Failed to fetch pentakill videos'))
 
-            return c.json({ data: rows, pagination: pagination(page, limit, total) })
-        } catch (error) {
-            log.error({ err: error }, 'Listing pentakill videos failed')
-            return c.json({ error: 'Failed to fetch pentakill videos' }, 500)
-        }
+        return c.json({ data: rows, pagination: pagination(page, limit, total) })
     })
     .post('/pentakill-videos', adminAuth, jsonBody(pentakillVideoSchema), async (c) => {
         return c.json(await createPentakillVideo(c.req.valid('json')), 201)
     })
     .patch('/pentakill-videos/:id', adminAuth, idParam, jsonBody(pentakillVideoSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await updatePentakillVideo(id, c.req.valid('json'))
-
-        if (!updated) {
-            return c.json({ error: 'Pentakill video not found' }, 404)
-        }
-
-        return c.json(updated)
+        return c.json(await updatePentakillVideo(c.req.valid('param').id, c.req.valid('json')))
     })
     .delete('/pentakill-videos/:id', adminAuth, idParam, async (c) => {
         const id = c.req.valid('param').id
@@ -421,42 +326,22 @@ export const adminRoutes = new Hono()
         return c.json(await createSeason(c.req.valid('json')), 201)
     })
     .patch('/seasons/:id', adminAuth, idParam, jsonBody(seasonSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await updateSeason(id, c.req.valid('json'))
-        if (!updated) return c.json({ error: 'Season not found' }, 404)
-
-        return c.json(updated)
+        return c.json(await updateSeason(c.req.valid('param').id, c.req.valid('json')))
     })
     .post('/splits', adminAuth, jsonBody(splitCreateSchema), async (c) => {
         return c.json(await createSplit(c.req.valid('json')), 201)
     })
     .patch('/splits/:id', adminAuth, idParam, jsonBody(splitUpdateSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await updateSplit(id, c.req.valid('json'))
-        if (!updated) return c.json({ error: 'Split not found' }, 404)
-
-        return c.json(updated)
+        return c.json(await updateSplit(c.req.valid('param').id, c.req.valid('json')))
     })
     .post('/splits/:id/current', adminAuth, idParam, async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await setCurrentSplit(id)
-        if (!updated) return c.json({ error: 'Split not found' }, 404)
-
-        return c.json(updated)
+        return c.json(await setCurrentSplit(c.req.valid('param').id))
     })
     .post('/split-region-windows', adminAuth, jsonBody(regionWindowSchema), async (c) => {
         return c.json(await upsertRegionWindow(c.req.valid('json')), 201)
     })
     .patch('/split-region-windows/:id', adminAuth, idParam, jsonBody(regionWindowUpdateSchema), async (c) => {
-        const id = c.req.valid('param').id
-
-        const updated = await updateRegionWindow(id, c.req.valid('json'))
-        if (!updated) return c.json({ error: 'Window not found' }, 404)
-
-        return c.json(updated)
+        return c.json(await updateRegionWindow(c.req.valid('param').id, c.req.valid('json')))
     })
     .get('/profile-requests', adminAuth, queryParams(profileRequestListQuery), async (c) => {
         const { page, limit, status } = c.req.valid('query')
@@ -465,8 +350,5 @@ export const adminRoutes = new Hono()
         return c.json({ data: rows, pagination: pagination(page, limit, total) })
     })
     .patch('/profile-requests/:id', adminAuth, idParam, jsonBody(profileRequestStatusSchema), async (c) => {
-        const updated = await updateProfileRequestStatus(c.req.valid('param').id, c.req.valid('json').status)
-        if (!updated) return c.json({ error: 'Profile request not found' }, 404)
-
-        return c.json(updated)
+        return c.json(await updateProfileRequestStatus(c.req.valid('param').id, c.req.valid('json').status))
     })

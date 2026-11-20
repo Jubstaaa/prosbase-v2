@@ -1,10 +1,10 @@
 import { db, playerPentakillVideos } from '@prosbase/db'
 import { desc, eq } from 'drizzle-orm'
-import { findVisiblePlayerId } from './visibility.ts'
+import { findVisiblePlayerId, playerNotFound } from './visibility.ts'
 
 export async function getPlayerPentakillsBySlug(slug: string) {
     const playerId = await findVisiblePlayerId(slug)
-    if (playerId === null) return null
+    if (playerId === null) throw playerNotFound()
 
     const rows = await db
         .select({

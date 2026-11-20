@@ -1,20 +1,29 @@
 import { zValidator } from '@hono/zod-validator'
-import type { Context } from 'hono'
 import { z } from 'zod'
 import type { ZodType } from 'zod'
+import { ValidationError } from '../lib/errors.ts'
+
+type ValidationResult = { success: true } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } }
 
 function rejectInvalid(fallback: string) {
-    return (result: { success: true } | { success: false; error: { issues: { path: PropertyKey[]; message: string }[] } }, c: Context) => {
+    return (result: ValidationResult) => {
         if (result.success) return
 
         const issue = result.error.issues[0]
         const field = issue?.path.join('.')
-        return c.json({ error: field ? `${field}: ${issue?.message}` : fallback }, 400)
+        throw new ValidationError(field ? `${field}: ${issue?.message}` : fallback)
     }
 }
 
 export function jsonBody<T extends ZodType>(schema: T) {
     return zValidator('json', schema, rejectInvalid('Invalid request body'))
+}
+
+// A form shows one message for the whole form rather than zod's wording for the first field.
+export function formBody<T extends ZodType>(schema: T, error: string) {
+    return zValidator('json', schema, (result) => {
+        if (!result.success) throw new ValidationError(error)
+    })
 }
 
 // A repeated param (?q=a&q=b) arrives as an array. Only its first value is read, the one
@@ -36,7 +45,11 @@ export function queryParams<T extends ZodType>(schema: T) {
 // Keeps each route's own message for a bad id: clients show it, and zod's wording
 // ("Too small: expected number to be >0") means nothing to the person reading it.
 export function pathParams<T extends ZodType>(schema: T, error: string) {
-    return zValidator('param', schema, (result, c) => {
-        if (!result.success) return c.json({ error }, 400)
+    return zValidator('param', schema, (result) => {
+        if (!result.success) throw new ValidationError(error)
     })
 }
+
+// A matched `:slug` is never empty, so this never rejects; it types the slug for the
+// handler and the typed client.
+export const slugParam = pathParams(z.object({ slug: z.string() }), 'Invalid slug')

@@ -2,10 +2,11 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { pathParams } from '../../middleware/validate.ts'
+import { NotFoundError, UnavailableError } from '../../lib/errors.ts'
 import {
     ESPORTS_ID_PATTERN,
-    getEsportsMatch,
-    getEsportsSchedule,
+    findEsportsMatch,
+    findEsportsSchedule,
     getEsportsStandings,
     getEsportsTimeline,
     getEsportsTournaments,
@@ -27,19 +28,19 @@ const esportsKey = queryKey('esports')
 
 export const esportsRoutes = new Hono()
     .get('/schedule', async (c) => {
-        const schedule = await getEsportsSchedule()
+        const schedule = await findEsportsSchedule()
         if (!schedule) {
             c.header('Cache-Control', 'no-store')
-            return c.json({ error: 'Esports schedule is not available yet' }, 503)
+            throw new UnavailableError('Esports schedule is not available yet')
         }
         edgeCache(c, 15)
         return c.json(schedule)
     })
     .get('/matches/:matchId', pathParams(z.object({ matchId: esportsId }), 'Invalid match id'), async (c) => {
-        const match = await getEsportsMatch(c.req.valid('param').matchId)
+        const match = await findEsportsMatch(c.req.valid('param').matchId)
         if (!match) {
             edgeCache(c, 300)
-            return c.json({ error: 'Match not found' }, 404)
+            throw new NotFoundError('Match not found')
         }
         edgeCache(c, isMissingFinalFrames(match) ? 60 : EDGE_TTL_S[match.state])
         return c.json(match)
@@ -57,8 +58,6 @@ export const esportsRoutes = new Hono()
         pathParams(z.object({ tournamentId: esportsId }), 'Invalid tournament id'),
         cache(300, esportsKey),
         async (c) => {
-            const standings = await getEsportsStandings(c.req.valid('param').tournamentId)
-            if (!standings) return c.json({ error: 'Standings not found' }, 404)
-            return c.json(standings)
+            return c.json(await getEsportsStandings(c.req.valid('param').tournamentId))
         },
     )

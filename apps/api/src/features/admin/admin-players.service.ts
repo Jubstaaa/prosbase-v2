@@ -1,4 +1,5 @@
 import { db } from '@prosbase/db'
+import { NotFoundError } from '../../lib/errors.ts'
 import { summoners, players, teams, playerPentakillVideos, playerNationalities, playerSocialLinks } from '@prosbase/db/schema'
 import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
@@ -242,7 +243,7 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 }
 
 export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
-    if (!(await findManualPlayer(id))) return null
+    if (!(await findManualPlayer(id))) throw new NotFoundError('Manual player not found')
 
     const updated = await db.transaction(async (tx) => {
         await lockManualPlayers(tx)
@@ -285,11 +286,12 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
     })
 
     await invalidatePlayerCaches()
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Manual player not found')
+    return updated
 }
 
 export async function deleteManualPlayer(id: number) {
-    if (!(await findManualPlayer(id))) return false
+    if (!(await findManualPlayer(id))) throw new NotFoundError('Manual player not found')
 
     await db.transaction(async (tx) => {
         await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(eq(summoners.playerId, id))
@@ -297,7 +299,6 @@ export async function deleteManualPlayer(id: number) {
     })
 
     await invalidatePlayerCaches()
-    return true
 }
 
 export async function setWomenLeague(id: number, womenLeague: boolean) {
@@ -307,8 +308,9 @@ export async function setWomenLeague(id: number, womenLeague: boolean) {
         .where(eq(players.id, id))
         .returning({ id: players.id, womenLeague: players.womenLeague })
 
-    if (player) await invalidatePlayerCaches()
-    return player ?? null
+    if (!player) throw new NotFoundError('Player not found')
+    await invalidatePlayerCaches()
+    return player
 }
 
 export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: number) {
@@ -322,8 +324,8 @@ export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: 
         columns: { id: true, slug: true, rosterName: true },
     })
 
-    if (!manualPlayer) return 'manual-not-found'
-    if (!targetPlayer) return 'target-not-found'
+    if (!manualPlayer) throw new NotFoundError('Manual player not found')
+    if (!targetPlayer) throw new NotFoundError('Target fandom player not found')
 
     await db.transaction(async (tx) => {
         await tx.update(summoners).set({ playerId: targetPlayer.id, updatedAt: new Date() }).where(eq(summoners.playerId, manualPlayer.id))
@@ -355,5 +357,4 @@ export async function mergeManualPlayer(manualPlayerId: number, targetPlayerId: 
     })
 
     await invalidatePlayerCaches()
-    return 'merged'
 }

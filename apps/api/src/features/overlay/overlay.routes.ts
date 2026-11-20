@@ -5,6 +5,7 @@ import { redis } from '../../redis.ts'
 import { adminAuth, matchesSecret } from '../../middleware/auth.ts'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'
 import { jsonBody, queryParams } from '../../middleware/validate.ts'
+import { UnauthorizedError, UnavailableError } from '../../lib/errors.ts'
 import { overlayStateSchema } from './overlay-schema.ts'
 
 import type { Context, Next } from 'hono'
@@ -20,8 +21,8 @@ function isOverlayKey(key: string | undefined): boolean {
 }
 
 function overlayKeyAuth(c: Context, next: Next) {
-    if (!OVERLAY_KEY) return c.json({ error: 'Overlay not configured' }, 503)
-    if (!isOverlayKey(c.req.query('key') || c.req.header('X-Overlay-Key'))) return c.json({ error: 'Invalid overlay key' }, 401)
+    if (!OVERLAY_KEY) throw new UnavailableError('Overlay not configured')
+    if (!isOverlayKey(c.req.query('key') || c.req.header('X-Overlay-Key'))) throw new UnauthorizedError('Invalid overlay key')
     return next()
 }
 

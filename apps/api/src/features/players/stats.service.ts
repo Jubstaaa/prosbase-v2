@@ -1,6 +1,6 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { eq } from 'drizzle-orm'
-import { findVisiblePlayerId } from './visibility.ts'
+import { findVisiblePlayerId, playerNotFound } from './visibility.ts'
 
 interface StatAgg {
     games: number
@@ -84,7 +84,7 @@ function finalizeAgg(agg: StatAgg) {
 
 export async function getPlayerStatsBySlug(slug: string) {
     const playerId = await findVisiblePlayerId(slug)
-    if (!playerId) return null
+    if (!playerId) throw playerNotFound()
 
     const rows = await db
         .select({

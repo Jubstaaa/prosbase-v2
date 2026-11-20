@@ -2,12 +2,12 @@ import { db, leagues, players, summoners, teamLeagues, teams } from '@prosbase/d
 import { and, eq, sql } from 'drizzle-orm'
 import type { PlayerProfile } from '@prosbase/types'
 import { playerSlugIs } from '../../lib/player-slug.ts'
-import { getStreamByPlayerSlug } from '../streams/streams.service.ts'
-import { visiblePlayerCondition } from './visibility.ts'
+import { findStreamByPlayerSlug } from '../streams/streams.service.ts'
+import { visiblePlayerCondition, playerNotFound } from './visibility.ts'
 
 // What the SSR meta templates read, in one query: the full profile below costs five and
 // runs for every unknown single-segment path a bot probes.
-export async function getPlayerMetaBySlug(slug: string) {
+export async function findPlayerMetaBySlug(slug: string) {
     const [row] = await db
         .select({
             slug: players.slug,
@@ -26,7 +26,7 @@ export async function getPlayerMetaBySlug(slug: string) {
     return row ?? null
 }
 
-export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date> | null> {
+export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date>> {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
         with: {
@@ -36,7 +36,7 @@ export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date>
         },
     })
 
-    if (!player) return null
+    if (!player) throw playerNotFound()
 
     const [summonerList, leagueData, stream] = await Promise.all([
         db
@@ -64,7 +64,7 @@ export async function getPlayerBySlug(slug: string): Promise<PlayerProfile<Date>
                   .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
                   .where(eq(teamLeagues.teamId, player.teamId))
             : Promise.resolve([]),
-        getStreamByPlayerSlug(player.slug),
+        findStreamByPlayerSlug(player.slug),
     ])
 
     return {

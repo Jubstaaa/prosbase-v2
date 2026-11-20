@@ -3,6 +3,7 @@ import { profileRequests } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
 import { postDiscordWebhook } from '@prosbase/types'
 import { desc, eq, sql } from 'drizzle-orm'
+import { NotFoundError } from '../../lib/errors.ts'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
 
@@ -37,7 +38,8 @@ export async function listProfileRequests({ status, limit, offset }: { status?: 
 export async function updateProfileRequestStatus(id: number, status: ProfileRequestStatus) {
     const [updated] = await db.update(profileRequests).set({ status }).where(eq(profileRequests.id, id)).returning()
 
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Profile request not found')
+    return updated
 }
 
 async function announceProfileRequest(request: ProfileRequest) {

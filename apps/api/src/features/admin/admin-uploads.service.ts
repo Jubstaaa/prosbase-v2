@@ -3,6 +3,7 @@ import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
 import { slugify } from '@prosbase/types'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
+import { InternalError, UnavailableError } from '../../lib/errors.ts'
 
 const log = createLogger('uploads')
 
@@ -43,17 +44,22 @@ async function getSharpModule() {
     return sharpModulePromise
 }
 
-export function isImageStorageConfigured() {
-    return Boolean(spacesClient && spacesBucket && spacesPublicUrl)
+function storageNotConfigured() {
+    return new InternalError('Object storage is not configured')
 }
 
-// Resolves to null when sharp is missing: without it the upload would be stored as sent,
-// under the client's own extension and content type, on a public bucket.
-export async function uploadPlayerImage(file: File): Promise<string | null> {
-    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw new Error('Object storage is not configured')
+// Checked before the upload is read, so a server without storage says so whatever was sent.
+export function requireImageStorage() {
+    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw storageNotConfigured()
+}
+
+// Refused when sharp is missing: without it the upload would be stored as sent, under the
+// client's own extension and content type, on a public bucket.
+export async function uploadPlayerImage(file: File): Promise<string> {
+    if (!spacesClient || !spacesBucket || !spacesPublicUrl) throw storageNotConfigured()
 
     const sharp = await getSharpModule()
-    if (!sharp) return null
+    if (!sharp) throw new UnavailableError('Image processing is unavailable')
 
     const extensionFromName = extname(file.name || '').toLowerCase()
     const fileNameBase = extensionFromName ? file.name.slice(0, -extensionFromName.length) : file.name || 'player'

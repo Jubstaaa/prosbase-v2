@@ -4,7 +4,8 @@ import { createLogger } from '../../logger.ts'
 import { createAdminToken } from '../../middleware/auth.ts'
 import { answerByTable, cacheRedis, database } from '../../test/setup.ts'
 
-const log = createLogger('live')
+// Failures are logged once, by the central error handler.
+const log = createLogger('api-error')
 let errorLog: ReturnType<typeof spyOn>
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }

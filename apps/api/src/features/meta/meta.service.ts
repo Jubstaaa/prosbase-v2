@@ -16,12 +16,12 @@ import {
     unavailableMeta,
     type PlayerTab,
 } from './meta-templates.ts'
-import { getChampionBySlug } from '../../lib/champions.ts'
+import { findChampionBySlug } from '../../lib/champions.ts'
 import { playerHasPentakills } from '../players/pentakills.service.ts'
-import { getPlayerMetaBySlug } from '../players/profile.service.ts'
+import { findPlayerMetaBySlug } from '../players/profile.service.ts'
 import { patchExists } from '../probuilds/probuilds.service.ts'
-import { getLeagueBySlug, getTeamBySlug } from '../game-data/game-data.service.ts'
-import { ESPORTS_ID_PATTERN, getEsportsMatch } from '../esports/esports.service.ts'
+import { findLeagueBySlug, findTeamBySlug } from '../game-data/game-data.service.ts'
+import { ESPORTS_ID_PATTERN, findEsportsMatch } from '../esports/esports.service.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('meta')
@@ -51,9 +51,9 @@ export interface MetaLoaders {
 }
 
 const defaultLoaders: MetaLoaders = {
-    player: (slug) => getPlayerMetaBySlug(slug),
+    player: (slug) => findPlayerMetaBySlug(slug),
     team: async (slug) => {
-        const t = await getTeamBySlug(slug)
+        const t = await findTeamBySlug(slug)
         if (!t || !t.name) return null
         return {
             name: t.name,
@@ -66,7 +66,7 @@ const defaultLoaders: MetaLoaders = {
         }
     },
     league: async (slug) => {
-        const l = await getLeagueBySlug(slug)
+        const l = await findLeagueBySlug(slug)
         if (!l || !l.name) return null
         return {
             name: l.name,
@@ -77,11 +77,11 @@ const defaultLoaders: MetaLoaders = {
         }
     },
     champion: async (slug) => {
-        const champion = await getChampionBySlug(slug)
+        const champion = await findChampionBySlug(slug)
         return champion ? { name: champion.name, title: champion.title } : null
     },
     esportsMatch: async (matchId) => {
-        const m = await getEsportsMatch(matchId)
+        const m = await findEsportsMatch(matchId)
         if (!m) return null
         return { teams: m.teams.map((t) => t.name), league: m.league.name, blockName: m.blockName, startTime: m.startTime }
     },

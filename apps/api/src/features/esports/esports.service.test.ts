@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'b
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { EsportsSchedule } from '@prosbase/types'
 import { answerByTable, database, queriedTable, redis, type RecordedQuery } from '../../test/setup.ts'
-import { clearEsportsCaches, getEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
+import { clearEsportsCaches, findEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
 
 const TEN_MINUTES = 10 * 60_000
 const SCHEDULE: EsportsSchedule = { leagues: [], live: [], upcoming: [], recent: [], updatedAt: '2026-01-01T00:00:00Z' }
@@ -46,20 +46,20 @@ describe('entity index', () => {
     test('is reused for ten minutes, then rebuilt', async () => {
         const asked = indexAnswers()
 
-        await getEsportsSchedule()
+        await findEsportsSchedule()
         jest.advanceTimersByTime(TEN_MINUTES - 1)
-        await getEsportsSchedule()
+        await findEsportsSchedule()
         expect(countOn(asked, 'teams')).toBe(1)
 
         jest.advanceTimersByTime(2)
-        await getEsportsSchedule()
+        await findEsportsSchedule()
         expect(countOn(asked, 'teams')).toBe(2)
     })
 
     test('concurrent requests share one build', async () => {
         const asked = indexAnswers()
 
-        await Promise.all([getEsportsSchedule(), getEsportsSchedule(), getEsportsSchedule()])
+        await Promise.all([findEsportsSchedule(), findEsportsSchedule(), findEsportsSchedule()])
 
         expect(countOn(asked, 'teams')).toBe(1)
     })
@@ -68,9 +68,9 @@ describe('entity index', () => {
         const asked = indexAnswers()
 
         failing = true
-        await expect(getEsportsSchedule()).rejects.toThrow('statement timeout')
+        await expect(findEsportsSchedule()).rejects.toThrow('statement timeout')
         failing = false
-        expect(await getEsportsSchedule()).toEqual(SCHEDULE)
+        expect(await findEsportsSchedule()).toEqual(SCHEDULE)
         expect(countOn(asked, 'teams')).toBe(2)
     })
 })

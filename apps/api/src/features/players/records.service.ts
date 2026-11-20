@@ -3,13 +3,13 @@ import { and } from 'drizzle-orm'
 import type { PlayerPeak } from '@prosbase/types'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { loadPeakHistory, toPeak } from './peaks.ts'
-import { visiblePlayerCondition } from './visibility.ts'
+import { visiblePlayerCondition, playerNotFound } from './visibility.ts'
 
 export async function getPlayerRecords(slug: string) {
     const player = await db.query.players.findFirst({
         where: and(playerSlugIs(slug), visiblePlayerCondition()),
     })
-    if (!player) return null
+    if (!player) throw playerNotFound()
 
     const archived = (await loadPeakHistory(player.id)).filter((row) => row.splitId !== null)
     const seasonsById = new Map<

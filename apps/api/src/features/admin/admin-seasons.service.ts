@@ -1,6 +1,7 @@
 import { db } from '@prosbase/db'
 import { seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
 import { eq, ne } from 'drizzle-orm'
+import { NotFoundError } from '../../lib/errors.ts'
 import type { RegionWindowInput, RegionWindowUpdateInput, SeasonInput, SplitCreateInput, SplitUpdateInput } from './admin-schemas.ts'
 
 export async function createSeason(input: SeasonInput) {
@@ -15,7 +16,8 @@ export async function updateSeason(id: number, input: SeasonInput) {
         .where(eq(seasons.id, id))
         .returning()
 
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Season not found')
+    return updated
 }
 
 export async function createSplit(input: SplitCreateInput) {
@@ -42,7 +44,8 @@ export async function updateSplit(id: number, input: SplitUpdateInput) {
         .where(eq(splits.id, id))
         .returning()
 
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Split not found')
+    return updated
 }
 
 // Target first: an unknown id leaves the previous current split untouched instead of
@@ -50,7 +53,7 @@ export async function updateSplit(id: number, input: SplitUpdateInput) {
 export function setCurrentSplit(id: number) {
     return db.transaction(async (tx) => {
         const [target] = await tx.update(splits).set({ isCurrent: true, updatedAt: new Date() }).where(eq(splits.id, id)).returning()
-        if (!target) return null
+        if (!target) throw new NotFoundError('Split not found')
 
         await tx.update(splits).set({ isCurrent: false, updatedAt: new Date() }).where(ne(splits.id, id))
         return target
@@ -91,5 +94,6 @@ export async function updateRegionWindow(id: number, input: RegionWindowUpdateIn
         .where(eq(splitRegionWindows.id, id))
         .returning()
 
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Window not found')
+    return updated
 }

@@ -44,9 +44,7 @@ export const probuildsRoutes = new Hono<{ Variables: { timelineFailed: boolean }
             (_body, c) => !c.get('timelineFailed'),
         ),
         async (c) => {
-            const matchId = c.req.param('matchId') as string
-            const result = await getProbuildDetail(matchId)
-            if (!result) return c.json({ error: 'Not found' }, 404)
+            const result = await getProbuildDetail(c.req.param('matchId') as string)
             c.set('timelineFailed', result.timelineFailed)
             return c.json(result.detail)
         },

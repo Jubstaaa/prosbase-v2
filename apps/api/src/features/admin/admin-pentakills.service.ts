@@ -2,6 +2,7 @@ import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
 import { eq, desc, sql, and, gte, inArray } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
+import { NotFoundError } from '../../lib/errors.ts'
 import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
 import { getLatestPatch } from '../probuilds/probuilds.service.ts'
 import type { PentakillVideoInput } from './admin-schemas.ts'
@@ -103,8 +104,9 @@ export async function updatePentakillVideo(id: number, input: PentakillVideoInpu
         .where(eq(playerPentakillVideos.id, id))
         .returning()
 
-    if (updated) await invalidatePlayerCaches()
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Pentakill video not found')
+    await invalidatePlayerCaches()
+    return updated
 }
 
 export async function deletePentakillVideo(id: number) {

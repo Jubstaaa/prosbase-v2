@@ -1,7 +1,8 @@
 import { db, linkEarlierMatches } from '@prosbase/db'
 import { summoners, players, deletedSummoners } from '@prosbase/db/schema'
 import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
-import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid } from '@prosbase/riot-api'
+import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid, isRiotNotFound } from '@prosbase/riot-api'
+import { ConflictError, DomainError, NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { playerFilter, summonerFilter, parseRiotId } from '../../lib/search-filters.ts'
 import { prefixPattern } from '../../lib/like-pattern.ts'
@@ -28,7 +29,7 @@ function findSummonerWithPlayer(puuid: string) {
     })
 }
 
-export function alreadyAddedMessage(summoner: {
+function alreadyAddedMessage(summoner: {
     gameName: string
     tagLine: string
     region: string
@@ -40,11 +41,23 @@ export function alreadyAddedMessage(summoner: {
         : `${account} is already added but not assigned to a player; find it in the list below and assign it`
 }
 
+// Any failure of the lookup reads as Riot's, a 404 from any of its calls as "no such account".
 export async function lookupRiotSummoner(gameName: string, tagLine: string, region: string) {
+    try {
+        return await fetchRiotSummoner(gameName, tagLine, region)
+    } catch (error) {
+        if (error instanceof DomainError) throw error
+        if (!isRiotNotFound(error)) throw new UpstreamError('Riot API error, try again', { cause: error })
+        log.warn({ gameName, tagLine, region }, 'Fetch summoner: no such Riot account')
+        throw new NotFoundError(`No Riot account named ${gameName}#${tagLine}`, { cause: error })
+    }
+}
+
+async function fetchRiotSummoner(gameName: string, tagLine: string, region: string) {
     const account = await getAccountByRiotId(gameName, tagLine, region)
 
     const existing = await findSummonerWithPlayer(account.puuid)
-    if (existing) return { existing }
+    if (existing) throw new ConflictError(alreadyAddedMessage(existing))
 
     // The region picked in the form may be stale after a transfer; Riot knows where
     // the account plays now, and summoner/league calls must go there.
@@ -57,24 +70,22 @@ export async function lookupRiotSummoner(gameName: string, tagLine: string, regi
     const soloQueue = leagueEntries.find((e) => e.queueType === 'RANKED_SOLO_5x5')
 
     return {
-        account: {
-            puuid: account.puuid,
-            gameName: account.gameName,
-            tagLine: account.tagLine,
-            profileIcon: summoner.profileIconId,
-            summonerLevel: summoner.summonerLevel,
-            region: activeRegion,
-            rank: soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null,
-            leaguePoints: soloQueue?.leaguePoints ?? 0,
-            wins: soloQueue?.wins ?? 0,
-            losses: soloQueue?.losses ?? 0,
-        },
+        puuid: account.puuid,
+        gameName: account.gameName,
+        tagLine: account.tagLine,
+        profileIcon: summoner.profileIconId,
+        summonerLevel: summoner.summonerLevel,
+        region: activeRegion,
+        rank: soloQueue ? `${soloQueue.tier} ${soloQueue.rank}` : null,
+        leaguePoints: soloQueue?.leaguePoints ?? 0,
+        wins: soloQueue?.wins ?? 0,
+        losses: soloQueue?.losses ?? 0,
     }
 }
 
 export async function createSummoner(input: SummonerCreateInput) {
     const existing = await findSummonerWithPlayer(input.puuid)
-    if (existing) return { existing }
+    if (existing) throw new ConflictError(alreadyAddedMessage(existing), { details: { summoner: existing } })
 
     const [created] = await db
         .insert(summoners)
@@ -96,7 +107,7 @@ export async function createSummoner(input: SummonerCreateInput) {
 
     await linkEarlierMatches(db, [input.puuid])
     await invalidatePlayerCaches()
-    return { created }
+    return created
 }
 
 function summonerListQuery(query: SummonerListFilters) {
@@ -172,8 +183,9 @@ export function exportSummoners(filters: SummonerListFilters) {
 export async function assignSummoner(puuid: string, playerId: number | null) {
     const [updated] = await db.update(summoners).set({ playerId, updatedAt: new Date() }).where(eq(summoners.id, puuid)).returning()
 
-    if (updated) await invalidatePlayerCaches()
-    return updated ?? null
+    if (!updated) throw new NotFoundError('Summoner not found')
+    await invalidatePlayerCaches()
+    return updated
 }
 
 const FOREIGN_KEY_VIOLATION = '23503'
@@ -189,7 +201,7 @@ export function isForeignKeyViolation(error: unknown): boolean {
 // Every table that references a summoner has a delete rule, so this is expected to succeed.
 // A violation means a database the schema has not been pushed to yet, or a new table without
 // a rule; the caller gets to say so instead of answering 500.
-export async function deleteSummoner(puuid: string): Promise<'deleted' | 'referenced'> {
+export async function deleteSummoner(puuid: string) {
     try {
         // Same transaction as the delete, so a blocked delete never leaves the account
         // hidden from ghost discovery while it still exists.
@@ -203,9 +215,8 @@ export async function deleteSummoner(puuid: string): Promise<'deleted' | 'refere
     } catch (error) {
         if (!isForeignKeyViolation(error)) throw error
         log.warn({ err: error, puuid }, 'Summoner delete blocked by a foreign key')
-        return 'referenced'
+        throw new ConflictError('This summoner is still referenced by other records and cannot be deleted yet', { cause: error })
     }
 
     await invalidatePlayerCaches()
-    return 'deleted'
 }

@@ -18,6 +18,7 @@ import {
     writeJson,
 } from '@prosbase/lolesports'
 import type { GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
+import { NotFoundError } from '../../lib/errors.ts'
 import type {
     EsportsGame,
     EsportsGameEvent,
@@ -131,7 +132,7 @@ function singleFlight<T>(key: string, build: () => Promise<T>): Promise<T> {
     return promise
 }
 
-export async function getEsportsSchedule(): Promise<EsportsSchedule | null> {
+export async function findEsportsSchedule(): Promise<EsportsSchedule | null> {
     const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
     return schedule ? linkSchedule(schedule, await getEntityIndex()) : null
 }
@@ -211,7 +212,7 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     return match
 }
 
-export async function getEsportsMatch(matchId: string): Promise<EsportsMatch | null> {
+export async function findEsportsMatch(matchId: string): Promise<EsportsMatch | null> {
     const cached = await redis.get(ESPORTS_KEYS.match(matchId))
     if (cached) return cached === NONE ? null : (JSON.parse(cached) as EsportsMatch)
     return singleFlight(`match:${matchId}`, () => buildMatch(matchId))
@@ -281,10 +282,10 @@ export async function getEsportsTournaments(): Promise<EsportsLeagueTournaments[
     return (await readJson<EsportsLeagueTournaments[]>(redis, ESPORTS_KEYS.catalog)) ?? []
 }
 
-export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings | null> {
+export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings> {
     const res = await fetchStandings(tournamentId)
     if (res.status === 'error') throw new Error(`Esports feed unavailable: ${res.reason}`)
-    if (res.status !== 'ok') return null
+    if (res.status !== 'ok') throw new NotFoundError('Standings not found')
 
     const catalog = await getEsportsTournaments()
     const leagueSlug = catalog.find((entry) => entry.tournaments.some((tournament) => tournament.id === tournamentId))?.league.slug ?? null

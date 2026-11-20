@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as matchDb from '@prosbase/match-db'
 import { createLogger } from '../../logger.ts'
+import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, cacheRedis, database, redis, renderedWhere } from '../../test/setup.ts'
 import {
     getLatestMatchEnd,
@@ -204,10 +205,10 @@ describe('getProbuildDetail', () => {
         ;(matchDb.getTimelineCollection as unknown as { mockRestore?(): void }).mockRestore?.()
     })
 
-    test('an unknown match is null', async () => {
+    test('an unknown match is not found', async () => {
         answerByTable({ matchList: () => undefined })
 
-        expect(await getProbuildDetail('KR_404')).toBeNull()
+        await expect(getProbuildDetail('KR_404')).rejects.toThrow(new NotFoundError('Not found'))
     })
 
     test('splits the players into teams in lane order, with objectives and build timelines', async () => {

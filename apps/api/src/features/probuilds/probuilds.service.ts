@@ -3,6 +3,7 @@ import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from
 import { getTimelineCollection } from '@prosbase/match-db'
 import { cursorResponse, encodeCursor, decodeCursor } from '../../lib/pagination.ts'
 import { cacheRedis, redis } from '../../redis.ts'
+import { NotFoundError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/types'
 import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
@@ -213,12 +214,12 @@ export async function patchExists(patch: string): Promise<boolean> {
     return exists
 }
 
-export async function getProbuildDetail(matchId: string): Promise<ProbuildDetailResult | null> {
+export async function getProbuildDetail(matchId: string): Promise<ProbuildDetailResult> {
     const match = await db.query.matchList.findFirst({
         where: eq(matchList.matchId, matchId),
     })
 
-    if (!match) return null
+    if (!match) throw new NotFoundError('Not found')
 
     const [allPlayers, teamRows] = await Promise.all([
         db

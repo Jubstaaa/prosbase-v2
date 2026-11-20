@@ -1,10 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, redis, renderedWhere } from '../../test/setup.ts'
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'
 import { getPlayerPentakillsBySlug, playerHasPentakills } from './pentakills.service.ts'
-import { getPlayerBySlug, getPlayerMetaBySlug } from './profile.service.ts'
+import { getPlayerBySlug, findPlayerMetaBySlug } from './profile.service.ts'
 import { getPlayerRecords } from './records.service.ts'
 import { getPlayerStatsBySlug } from './stats.service.ts'
 
@@ -31,7 +32,7 @@ describe('slug resolution', () => {
     test('matches the slug in any casing and only among visible players', async () => {
         const asked = answerByTable({ players: () => [] })
 
-        expect(await getPlayerMetaBySlug('FAKER')).toBeNull()
+        expect(await findPlayerMetaBySlug('FAKER')).toBeNull()
 
         const where = renderedWhere(asked[0]!)!
         expect(where.sql).toContain('lower(p.slug) = lower(')
@@ -43,16 +44,16 @@ describe('slug resolution', () => {
         const row = { slug: 'faker', rosterName: 'Faker', realName: null, teamName: 'T1', role: 'MID', photo: null, hasSummoners: true }
         answerByTable({ players: () => [row] })
 
-        expect(await getPlayerMetaBySlug('faker')).toEqual(row)
+        expect(await findPlayerMetaBySlug('faker')).toEqual(row)
         expect(database.queries).toBe(1)
     })
 })
 
 describe('getPlayerBySlug', () => {
-    test('an unknown player is null and costs no further queries', async () => {
+    test('an unknown player is not found and costs no further queries', async () => {
         answerByTable({ players: () => undefined })
 
-        expect(await getPlayerBySlug('nobody')).toBeNull()
+        await expect(getPlayerBySlug('nobody')).rejects.toThrow(new NotFoundError('Player not found'))
         expect(database.queries).toBe(1)
     })
 
@@ -152,10 +153,10 @@ describe('getPlayerOverviewBySlug', () => {
         })
     }
 
-    test('an unknown player is null', async () => {
+    test('an unknown player is not found', async () => {
         answerByTable({ players: () => undefined })
 
-        expect(await getPlayerOverviewBySlug('nobody')).toBeNull()
+        await expect(getPlayerOverviewBySlug('nobody')).rejects.toThrow(new NotFoundError('Player not found'))
     })
 
     test('summarises every account, with the best one as the current rank', async () => {
@@ -283,10 +284,10 @@ describe('getPlayerStatsBySlug', () => {
         ...overrides,
     })
 
-    test('an unknown player is null', async () => {
+    test('an unknown player is not found', async () => {
         answerByTable({ players: () => undefined })
 
-        expect(await getPlayerStatsBySlug('nobody')).toBeNull()
+        await expect(getPlayerStatsBySlug('nobody')).rejects.toThrow(new NotFoundError('Player not found'))
     })
 
     test('a player with no pro games has no career yet', async () => {
@@ -339,7 +340,7 @@ describe('pentakills', () => {
     test('an unknown player has no pentakill list and no pentakills', async () => {
         answerByTable({ players: () => undefined })
 
-        expect(await getPlayerPentakillsBySlug('nobody')).toBeNull()
+        await expect(getPlayerPentakillsBySlug('nobody')).rejects.toThrow(new NotFoundError('Player not found'))
         expect(await playerHasPentakills('nobody')).toBe(false)
         expect(database.queries).toBe(2)
     })
@@ -466,10 +467,10 @@ describe('getPlayerRecords', () => {
         splitOrder: splitId,
     })
 
-    test('an unknown player is null', async () => {
+    test('an unknown player is not found', async () => {
         answerByTable({ players: () => undefined })
 
-        expect(await getPlayerRecords('nobody')).toBeNull()
+        await expect(getPlayerRecords('nobody')).rejects.toThrow(new NotFoundError('Player not found'))
     })
 
     test('groups archived split peaks by season, oldest season first, and leaves out the live split', async () => {
