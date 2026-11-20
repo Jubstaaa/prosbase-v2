@@ -6,7 +6,7 @@ import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { playerFilter, parseRiotId } from '../../lib/search-filters.ts'
 import { slugify } from '@prosbase/types'
 import { playerSourceCell } from './fandom.ts'
-import { playerMatches, playerRelevance } from '../search/search.service.ts'
+import { playerMatches, playerRelevance } from '../../lib/fuzzy-search.ts'
 import type { ManualPlayerInput } from './admin-schemas.ts'
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]

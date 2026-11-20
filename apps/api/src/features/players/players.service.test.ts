@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { NotFoundError } from '../../lib/errors.ts'
-import { answerByTable, database, queriedTable, redis, renderedWhere } from '../../test/setup.ts'
+import { answerByTable, database, queriedTable, redis, whereParams } from '../../test/setup.ts'
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'
 import { getPlayerPentakillsBySlug, playerHasPentakills } from './pentakills.service.ts'
@@ -28,16 +28,13 @@ afterAll(() => {
 })
 
 describe('slug resolution', () => {
-    // Old links use other casings (/player/FAKER), and deceased players are hidden.
-    test('matches the slug in any casing and only among visible players', async () => {
+    // Old links use other casings (/player/FAKER); playerSlugIs resolves them in the query,
+    // so the slug is asked for exactly as it was typed.
+    test('asks for the slug as typed and is null when no visible player has it', async () => {
         const asked = answerByTable({ players: () => [] })
 
         expect(await findPlayerMetaBySlug('FAKER')).toBeNull()
-
-        const where = renderedWhere(asked[0]!)!
-        expect(where.sql).toContain('lower(p.slug) = lower(')
-        expect(where.sql).toContain('"players"."deathdate" is null')
-        expect(where.params).toContain('FAKER')
+        expect(whereParams(asked[0]!)).toEqual(['FAKER', 'FAKER'])
     })
 
     test('the SEO lookup answers in one query', async () => {
@@ -387,9 +384,8 @@ describe('getPlayers', () => {
 
         await getPlayers({ cursor: '800_2' })
 
-        const where = renderedWhere(asked[0]!)!
-        expect(where.sql).toContain('"players"."peak_lp" < $')
-        expect(where.params).toEqual(expect.arrayContaining([800, 2]))
+        // Rows below 800 LP, or at 800 LP with an id below 2.
+        expect(whereParams(asked[0]!)).toEqual([800, 800, 2])
     })
 
     test('an empty page asks nothing more', async () => {
@@ -418,37 +414,22 @@ describe('getPlayers', () => {
         ])
     })
 
-    // Players complained that short names ("ham", "iu") found nothing. They must reach the
-    // database as substring matches on the names, with no minimum length and no trigram cut-off,
-    // which drops short strings.
-    test.each(['iu', 'ham', 'IU'])('a short search %p matches names as a substring', async (search) => {
+    // Players complained that short names ("ham", "iu") found nothing. The search box's
+    // filter (playerFilter, tested in lib) gets every search, with no minimum length.
+    test.each(['iu', 'ham', 'IU', 'ham-1'])('a search %p is asked for as typed and as a substring', async (search) => {
         const asked = answerByTable({ players: () => [] })
 
         await getPlayers({ search })
 
-        const where = renderedWhere(asked[0]!)!
-        expect(where.sql).toContain('"players"."roster_name" ilike $')
-        expect(where.sql).toContain('"players"."real_name" ilike $')
-        expect(where.sql).not.toContain(' % ')
-        expect(where.params).toContain(`%${search}%`)
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `%${search}%`]))
     })
 
-    test('a search for a slug like "ham-1" finds that exact player', async () => {
-        const asked = answerByTable({ players: () => [] })
-
-        await getPlayers({ search: 'ham-1' })
-
-        const where = renderedWhere(asked[0]!)!
-        expect(where.sql).toContain('"players"."slug" = lower($')
-        expect(where.params).toContain('ham-1')
-    })
-
-    test('a Riot ID search matches the name part on players', async () => {
+    test('a Riot ID search asks for the name part on players and the full ID on accounts', async () => {
         const asked = answerByTable({ players: () => [] })
 
         await getPlayers({ search: 'Hide on bush#KR1' })
 
-        expect(renderedWhere(asked[0]!)!.params).toContain('%Hide on bush%')
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', '%Hide on bush%', '%KR1%']))
     })
 })
 

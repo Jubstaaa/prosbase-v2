@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import { playerMatches, playerRelevance } from './search.service.ts'
+import { playerMatches, playerRelevance } from './fuzzy-search.ts'
 
 const render = (fragment: Parameters<PgDialect['sqlToQuery']>[0]) => new PgDialect().sqlToQuery(fragment)
 

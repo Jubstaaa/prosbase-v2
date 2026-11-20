@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from './index.ts'
-import { cacheRedis, database, redis, renderedWhere } from './test/setup.ts'
+import { cacheRedis, database, redis, whereParams } from './test/setup.ts'
 
 const realFetch = globalThis.fetch
 const from = (ip: string) => ({ headers: { 'CF-Connecting-IP': ip } })
@@ -120,7 +120,7 @@ describe('malformed query params', () => {
     test('a non-numeric championId is ignored rather than compared with NaN', async () => {
         const params: unknown[] = []
         database.query = async (query) => {
-            params.push(...(renderedWhere(query)?.params ?? []))
+            params.push(...whereParams(query))
             return []
         }
 

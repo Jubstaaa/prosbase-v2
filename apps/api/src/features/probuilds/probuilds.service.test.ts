@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import * as matchDb from '@prosbase/match-db'
 import { createLogger } from '../../logger.ts'
 import { NotFoundError } from '../../lib/errors.ts'
-import { answerByTable, cacheRedis, database, redis, renderedWhere } from '../../test/setup.ts'
+import { answerByTable, cacheRedis, database, redis, whereParams } from '../../test/setup.ts'
 import {
     getLatestMatchEnd,
     getLatestPatch,
@@ -64,9 +64,9 @@ describe('getProbuilds', () => {
 
         await getProbuilds({ role: 'mid', region: 'kr', patch: '16.22', championId: 103, rank: 'grandmaster' })
 
-        const where = renderedWhere(asked[0]!)!
-        expect(where.params).toEqual(expect.arrayContaining(['MIDDLE', 'KR', '16.22', 103, 'GRANDMASTER', 'CHALLENGER']))
-        expect(where.params).not.toContain('MASTER')
+        const params = whereParams(asked[0]!)
+        expect(params).toEqual(expect.arrayContaining(['MIDDLE', 'KR', '16.22', 103, 'GRANDMASTER', 'CHALLENGER']))
+        expect(params).not.toContain('MASTER')
     })
 
     test('an unknown rank tier does not filter', async () => {
@@ -74,7 +74,7 @@ describe('getProbuilds', () => {
 
         await getProbuilds({ rank: 'wood' })
 
-        expect(renderedWhere(asked[0]!)!.sql).not.toContain('split_part')
+        expect(whereParams(asked[0]!)).toEqual([])
     })
 })
 

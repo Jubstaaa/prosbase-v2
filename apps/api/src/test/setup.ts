@@ -118,8 +118,15 @@ function queryChain(first: PropertyKey) {
     const chain: () => unknown = new Proxy(() => chain, {
         get: (_target, prop) => {
             // A query nested in another one's condition (inArray(col, db.select()...)) renders
-            // as a placeholder instead of recursing through the chain forever.
-            if (prop === 'getSQL') return () => sql.raw(`(subquery ${recorded.path.join('.')})`)
+            // as a placeholder carrying its own WHERE, so what it asks for shows up in the outer
+            // query's parameters, instead of recursing through the chain forever.
+            if (prop === 'getSQL') {
+                return () => {
+                    const where = recorded.calls.find((call) => call.method === 'where')?.args[0] as SQL | undefined
+                    const label = sql.raw(`(subquery ${recorded.path.join('.')}`)
+                    return where ? sql`${label} where ${where})` : sql`${label})`
+                }
+            }
             if (prop !== 'then') {
                 recorded.path.push(prop)
                 return chain
@@ -148,14 +155,17 @@ export function queriedTable(query: RecordedQuery): string {
     return ''
 }
 
-// The WHERE condition a recorded query was built with, as Postgres would receive it.
-export function renderedWhere(query: RecordedQuery) {
+// The values a recorded query filters on, as the bound parameters of its WHERE condition:
+// what a service asked the database for. Service tests assert these and what the service
+// makes of the rows it gets back, never the SQL text, so a rewritten query that asks for the
+// same thing still passes. The SQL builders in lib/ are tested on their own output.
+export function whereParams(query: RecordedQuery): unknown[] {
     const where =
         query.path[0] === 'query'
             ? (query.calls.at(-1)?.args[0] as { where?: SQL })?.where
             : query.calls.find((call) => call.method === 'where')?.args[0]
-    if (!where) return null
-    return new PgDialect().sqlToQuery(where as SQL)
+    if (!where) return []
+    return new PgDialect().sqlToQuery(where as SQL).params
 }
 
 // Answers each query by the table it reads (or by the builder method, e.g. `execute`, for

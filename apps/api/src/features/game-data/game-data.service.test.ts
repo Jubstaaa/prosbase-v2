@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { RANKS, SUMMONER_REGIONS } from '@prosbase/types'
 import { NotFoundError } from '../../lib/errors.ts'
-import { answerByTable, database, queriedTable, renderedWhere, type RecordedQuery } from '../../test/setup.ts'
+import { answerByTable, database, queriedTable, whereParams, type RecordedQuery } from '../../test/setup.ts'
 import {
     getCountries,
     getCountriesPaginated,
@@ -109,10 +109,10 @@ describe('getLeagues', () => {
 
         await getLeagues({ search: ' lc ' })
 
-        const where = renderedWhere(asked[0]!)!
-        expect(where.params).toEqual(expect.arrayContaining(['lc', '%lc%']))
-        // The count uses the same filter, so the total matches the list.
-        expect(renderedWhere(asked.at(-1)!)).toEqual(where)
+        const params = whereParams(asked[0]!)
+        expect(params).toEqual(expect.arrayContaining(['lc', '%lc%']))
+        // The count asks for the same rows, so the total matches the list.
+        expect(whereParams(asked.at(-1)!)).toEqual(params)
     })
 })
 
@@ -138,14 +138,12 @@ describe('getTeams', () => {
         ])
     })
 
-    test('filters by league slug', async () => {
+    test('filters by league slug and search', async () => {
         const asked = answerByTable({ teams: (query) => (isCount(query) ? [{ total: 0 }] : []) })
 
         await getTeams({ league: 'lck', search: 'T1' })
 
-        const where = renderedWhere(asked[0]!)!
-        expect(where.sql).toContain('"teams"."id" in')
-        expect(where.params).toEqual(expect.arrayContaining(['T1', '%T1%']))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', '%T1%']))
     })
 })
 
@@ -214,7 +212,8 @@ describe('getTeamBySlug', () => {
         const asked = answerByTable({ teams: () => [] })
 
         await expect(getTeamBySlug('nope')).rejects.toThrow(new NotFoundError('Team not found'))
-        expect(renderedWhere(asked[0]!)!.sql).toContain('"teams"."is_disbanded" = $')
+        // The slug, among teams that are not disbanded.
+        expect(whereParams(asked[0]!)).toEqual(['nope', false])
     })
 
     // Accounts arrive best first per player, so the first one is the one shown.
