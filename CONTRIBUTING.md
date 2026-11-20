@@ -32,6 +32,8 @@ Format: `type(scope): summary in the imperative`. Types in use: `feat`, `fix`, `
 
 `bun install` sets up lefthook. The `pre-commit` hook runs Prettier on the staged files only; `commit-msg` runs commitlint. Both take a second or two; type-check and tests stay in CI. If the hooks are missing (for example after cloning with a different Bun), run `bunx lefthook install`.
 
+For a throwaway checkout (a review, a measurement, a scratch clone or a `git worktree`), install with `CI=1 bunx bun@1.4.4 install --frozen-lockfile`. The `prepare` script (`scripts/install-git-hooks.mjs`) skips `lefthook install` whenever `CI` is set to any non-empty value, as it is on CI runners. Without it, the install rewrites the git hooks, and a worktree shares those with your main checkout.
+
 Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.prettierrc.json`) and `.editorconfig`. Linting is ESLint with the flat config in `eslint.config.mjs`: typescript-eslint's type-aware `recommendedTypeChecked` preset on every file, with `no-explicit-any` as an error, and `--max-warnings 0`, so a warning fails the build just like an error. An `eslint-disable` needs a `-- reason` and is only for a wrong third-party type. VS Code users get the recommended extensions offered from `.vscode/extensions.json`.
 
 ## Dependencies
