@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { ChampionDetailPage } from './champion-detail.tsx'
 import { ChampionsPage } from './champions.tsx'
@@ -73,7 +73,7 @@ describe('ChampionsPage', () => {
     })
 
     test('a failed load is reported once, not also as "champion not found"', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         renderRoute(<ChampionsPage />, { path: '/champions' })
 
@@ -90,6 +90,7 @@ describe('ChampionDetailPage', () => {
     test("shows the champion with its skills and asks for that champion's builds", async () => {
         api = mockApi({
             ...DDRAGON,
+            '/runesReforged.json': unavailable(),
             '/champion/Ahri.json': {
                 data: {
                     Ahri: {
@@ -125,7 +126,7 @@ describe('ChampionDetailPage', () => {
     })
 
     test('a failed champion list is reported instead of loading forever', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         renderDetail('Ahri')
 

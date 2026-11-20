@@ -3,7 +3,7 @@ import { cleanup, fireEvent, screen, within } from '@testing-library/react'
 import type { ProbuildDetail, ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/shared'
 
 import type { DdragonRuneTree } from '@/lib/ddragon.ts'
-import { failRequestsExcept, mockApi, renderRoute } from '@/test/render.tsx'
+import { failRequestsExcept, mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { ProbuildRow } from './probuild-row.tsx'
 
 const BUILD = {
@@ -202,7 +202,7 @@ describe('ProbuildRow', () => {
     })
 
     test("opens on the owner's build: runes, skill order, starters, complete build and build path", async () => {
-        const api = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL })
+        const api = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() })
         restoreFetch = api.restore
         renderRoute(<ProbuildRow build={BUILD} runes={RUNES} />)
 
@@ -225,7 +225,7 @@ describe('ProbuildRow', () => {
     })
 
     test('the summary tab shows both teams with pros linked, other players named and unknown ones hidden', async () => {
-        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL }).restore
+        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() }).restore
         renderRoute(<ProbuildRow build={BUILD} runes={RUNES} />)
 
         expand()
@@ -245,7 +245,7 @@ describe('ProbuildRow', () => {
     })
 
     test('without the owner in the match it goes straight to the scoreboard', async () => {
-        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL }).restore
+        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() }).restore
         renderRoute(<ProbuildRow build={{ ...BUILD, matchInfoId: 999 }} runes={RUNES} />)
 
         expand()

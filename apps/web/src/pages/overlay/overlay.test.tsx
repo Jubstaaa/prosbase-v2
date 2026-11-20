@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
-import { cleanup, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, screen, waitFor } from '@testing-library/react'
+import type { QueryClient } from '@tanstack/react-query'
 import type { OverlayActiveGame, OverlayPoll, OverlayState } from '@prosbase/shared'
 
 import { mockApi, renderRoute } from '@/test/render.tsx'
@@ -62,14 +63,21 @@ const GAME: OverlayActiveGame = {
     ],
 }
 
+// Waits until every request the page has made is answered and React has drawn the result, so
+// a check that something did not happen runs after it could have.
+async function settled(queryClient: QueryClient) {
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    await act(async () => {})
+}
+
 describe('OverlayPage', () => {
     test('renders nothing and asks for no state without an overlay key', async () => {
         window.history.replaceState(null, '', '/stream-overlay')
         const api = serve({ mode: 'idle' })
 
-        const { container } = renderRoute(<OverlayPage />)
+        const { container, queryClient } = renderRoute(<OverlayPage />)
 
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await settled(queryClient)
         expect(container.textContent).toBe('')
         expect(api.requests).toEqual([])
     })
@@ -77,9 +85,10 @@ describe('OverlayPage', () => {
     test('renders nothing when the key is rejected', async () => {
         const api = serve({ mode: 'poll', poll: poll() }, { '/overlay/verify': { valid: false } })
 
-        const { container } = renderRoute(<OverlayPage />)
+        const { container, queryClient } = renderRoute(<OverlayPage />)
 
         await waitFor(() => expect(api.requests.map((r) => r.path)).toContain('/api/overlay/verify'))
+        await settled(queryClient)
         expect(api.requests[0]?.query.get('key')).toBe('obs-key')
         expect(container.textContent).toBe('')
         expect(api.requests.some((r) => r.path.endsWith('/overlay/state'))).toBe(false)
@@ -123,10 +132,10 @@ describe('OverlayPage', () => {
     ])('%s renders nothing', async (_name, state) => {
         const api = serve(state)
 
-        const { container } = renderRoute(<OverlayPage />)
+        const { container, queryClient } = renderRoute(<OverlayPage />)
 
         await waitFor(() => expect(api.requests.some((r) => r.path.endsWith('/overlay/state'))).toBe(true))
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await settled(queryClient)
         expect(container.textContent).toBe('')
     })
 

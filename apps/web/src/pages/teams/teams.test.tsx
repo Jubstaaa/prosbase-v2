@@ -92,7 +92,7 @@ describe('TeamsPage', () => {
         cleanup()
         api.restore()
 
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderTeams()
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
     })

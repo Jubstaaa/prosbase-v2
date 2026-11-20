@@ -31,7 +31,8 @@ describe('EsportsGoldChart', () => {
 
         renderRoute(<EsportsGoldChart isBlueLeft={false} blueCode="T1" redCode="GEN" gameId="113" />)
 
-        const chart = await screen.findByRole('img', { name: 'Gold lead over time, GEN above the line and T1 below' })
+        // The first test to draw the chart pays for loading its charting code.
+        const chart = await screen.findByRole('img', { name: 'Gold lead over time, GEN above the line and T1 below' }, { timeout: 5000 })
         expect(chart.textContent).toContain('GEN +3.0k')
         expect(chart.textContent).toContain('T1 +3.0k')
         for (const tick of ['0m', '10m', '20m']) expect(screen.getByText(tick)).toBeDefined()

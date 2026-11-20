@@ -2,8 +2,11 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { LiveGamePage } from './live-game.tsx'
+
+// The game's champion and rune art is not what these tests look at.
+const DDRAGON_DOWN = { '/runesReforged.json': unavailable(), '/champion.json': unavailable() }
 
 let api = mockApi()
 api.restore()
@@ -75,7 +78,7 @@ describe('LiveGamePage', () => {
     })
 
     test('a search asks the API for that summoner, then puts it in the address and shows the game', async () => {
-        api = mockApi({ '/live/check': GAME })
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': GAME })
         renderLive()
 
         await fillForm()
@@ -88,7 +91,7 @@ describe('LiveGamePage', () => {
     })
 
     test('a summoner the API cannot find keeps the form and says why', async () => {
-        api = mockApi({ '/live/check': () => Response.json({ error: 'Summoner not found' }, { status: 404 }) })
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': () => Response.json({ error: 'Summoner not found' }, { status: 404 }) })
         renderLive()
 
         await fillForm()
@@ -100,7 +103,7 @@ describe('LiveGamePage', () => {
     })
 
     test('a shared link shows the game straight away, with the region and the running clock', async () => {
-        api = mockApi({ '/live/check': GAME })
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': GAME })
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
@@ -111,7 +114,7 @@ describe('LiveGamePage', () => {
     })
 
     test('says so when the summoner is not in a game', async () => {
-        api = mockApi({ '/live/check': null })
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': null })
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
@@ -119,7 +122,7 @@ describe('LiveGamePage', () => {
     })
 
     test('shows the reason when the check fails', async () => {
-        api = mockApi({ '/live/check': () => Response.json({ error: 'Riot API is unavailable' }, { status: 503 }) })
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': () => Response.json({ error: 'Riot API is unavailable' }, { status: 503 }) })
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 

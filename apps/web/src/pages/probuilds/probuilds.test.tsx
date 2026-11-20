@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { ProbuildsPage } from './probuilds.tsx'
 
 let api = mockApi()
@@ -20,7 +20,12 @@ function feedRequests() {
     return api.requests.filter((request) => request.path.endsWith('/probuilds')).map((request) => Object.fromEntries(request.query))
 }
 
-const ANSWERS = { '/probuilds/patches': ['15.2', '15.1'], '/probuilds': { data: [], meta: { nextCursor: null } } }
+const ANSWERS = {
+    '/runesReforged.json': unavailable(),
+    '/champion.json': unavailable(),
+    '/probuilds/patches': ['15.2', '15.1'],
+    '/probuilds': { data: [], meta: { nextCursor: null } },
+}
 
 describe('ProbuildsPage', () => {
     test('shows the latest builds of the newest patch', async () => {

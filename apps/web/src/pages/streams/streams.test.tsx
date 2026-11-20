@@ -78,7 +78,7 @@ describe('StreamsPage', () => {
         cleanup()
         api.restore()
 
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderStreams()
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
     })

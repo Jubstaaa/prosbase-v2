@@ -38,7 +38,11 @@ interface DashboardErrorProps {
 export function DashboardError({ message }: DashboardErrorProps) {
     if (!message) return null
 
-    return <p className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">{message}</p>
+    return (
+        <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">
+            {message}
+        </p>
+    )
 }
 
 interface DashboardModalProps {

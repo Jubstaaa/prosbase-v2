@@ -100,7 +100,7 @@ describe('ProsPage', () => {
     })
 
     test('reports a failed load as an error instead of an empty list', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         renderPros()
 

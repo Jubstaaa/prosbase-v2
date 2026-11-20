@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import type { EsportsSchedule, PlayerProfile } from '@prosbase/shared'
 
-import { mockApi } from '@/test/render.tsx'
+import { mockApi, unavailable } from '@/test/render.tsx'
 import { PlayerPage } from './player.tsx'
 import { PlayerPentakillsTab } from './player-pentakills.tsx'
 import { PlayerProbuildsRoute } from './player-probuilds-route.tsx'
@@ -69,7 +69,7 @@ function renderPlayer(url: string) {
 }
 
 function serve(answers: Record<string, unknown>) {
-    const api = mockApi({ '/live/player/faker': null, ...answers })
+    const api = mockApi({ '/live/player/faker': null, '/esports/schedule': unavailable(), ...answers })
     restoreFetch = api.restore
     return api
 }
@@ -190,7 +190,7 @@ describe('PlayerPage', () => {
     })
 
     test('a failed load says so', async () => {
-        serve({})
+        serve({ '/players/faker': unavailable() })
 
         renderPlayer('/player/faker')
 
@@ -208,7 +208,7 @@ describe('PlayerPage', () => {
     })
 
     test('the live tab says when the player is not in a game', async () => {
-        serve({ '/players/faker': player() })
+        serve({ '/players/faker': player(), '/runesReforged.json': unavailable(), '/champion.json': unavailable() })
 
         renderPlayer('/player/faker/live')
 

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import type { PlayerOverview, PlayerOverviewAccount, PlayerProfile } from '@prosbase/shared'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { PlayerOverviewTab } from './player-overview.tsx'
 
 let restoreFetch = () => {}
@@ -134,6 +134,7 @@ describe('PlayerOverviewTab', () => {
     test('a Twitch link that is not live says so', async () => {
         restoreFetch = mockApi({
             '/players/faker': { ...PLAYER, summoners: [], socialLinks: [{ platform: 'TWITCH', link: 'https://www.twitch.tv/faker' }] },
+            '/players/faker/overview': unavailable(),
         }).restore
 
         renderRoute(<PlayerOverviewTab />, { path: '/player/:slug', url: '/player/faker' })

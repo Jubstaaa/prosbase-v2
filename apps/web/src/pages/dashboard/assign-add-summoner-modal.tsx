@@ -4,7 +4,13 @@ import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
-import { DashboardModal, dashboardInputClass, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import {
+    DashboardError,
+    DashboardModal,
+    dashboardInputClass,
+    dashboardInsetCardClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
 
@@ -185,7 +191,7 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
                 </div>
             )}
 
-            {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">{error}</div> : null}
+            <DashboardError message={error} />
         </DashboardModal>
     )
 }

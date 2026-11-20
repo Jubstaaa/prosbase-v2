@@ -99,7 +99,7 @@ describe('GhostsPage', () => {
         cleanup()
         api.restore()
 
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderGhosts()
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
     })

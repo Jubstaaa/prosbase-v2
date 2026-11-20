@@ -9,15 +9,20 @@ export function PlayerPentakillsTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
 
-    const { data, isLoading, isLoadingError, refetch } = useQuery({ ...playerQueries.pentakills(slug ?? ''), enabled: !!slug })
+    // A player without accounts is sent to the overview below, so there is nothing to fetch.
+    const hasAccounts = (player?.summoners?.length ?? 0) > 0
+    const { data, isLoading, isLoadingError, refetch } = useQuery({
+        ...playerQueries.pentakills(slug ?? ''),
+        enabled: !!slug && hasAccounts,
+    })
 
-    if (player && (player.summoners?.length ?? 0) === 0) return <Navigate to={`/player/${slug}`} replace />
+    if (player && !hasAccounts) return <Navigate to={`/player/${slug}`} replace />
     if (isLoadingError) return <ErrorMessage message="Failed to load this player's pentakills." onRetry={() => void refetch()} />
 
     return (
         <PentakillVideoGrid
             rows={data?.data ?? []}
-            isLoading={isLoading}
+            isLoading={isLoading || !player}
             emptyMessage="No pentakill videos available for this player yet."
         />
     )

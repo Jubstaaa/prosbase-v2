@@ -5,7 +5,7 @@ import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { mockApi } from '@/test/render.tsx'
 import { App } from './app.tsx'
 
-let api = mockApi()
+let api = mockApi({}, { offline: true })
 api.restore()
 
 afterEach(() => {
@@ -32,8 +32,22 @@ function openApp(url: string) {
     )
 }
 
-function requested(path: string) {
-    return api.requests.some((request) => request.path.endsWith(path))
+// `path?name=value` also asks for those query values, which is what tells /pros/mid from /pros.
+function requested(expected: string) {
+    const [path = '', query = ''] = expected.split('?', 2)
+    const values = [...new URLSearchParams(query)]
+    return api.requests.some((request) => request.path.endsWith(path) && values.every(([name, value]) => request.query.get(name) === value))
+}
+
+const PLAYER = {
+    id: 1,
+    slug: 'faker',
+    rosterName: 'Faker',
+    summoners: [{ id: 'puuid-1', gameName: 'Hide on bush', tagLine: 'KR1', region: { code: 'KR', name: 'Korea' }, rank: 'CHALLENGER' }],
+    socialLinks: [],
+    leagues: [],
+    nationalities: [],
+    stream: null,
 }
 
 const FAILED = 'Failed to load data. Please try again later.'
@@ -43,7 +57,7 @@ const FAILED = 'Failed to load data. Please try again later.'
 const ROUTES: [url: string, shows: string, request: string | null][] = [
     ['/', 'Track League of Legends pro players, builds and live games', '/champion-stats/popular'],
     ['/leaderboards', FAILED, '/leaderboard'],
-    ['/leaderboards/kr', FAILED, '/leaderboard'],
+    ['/leaderboards/kr', FAILED, '/leaderboard?region=KR'],
     ['/player/faker', FAILED, '/players/faker'],
     ['/player/faker/stats', FAILED, '/players/faker'],
     ['/player/faker/records', FAILED, '/players/faker'],
@@ -54,7 +68,7 @@ const ROUTES: [url: string, shows: string, request: string | null][] = [
     ['/probuilds/patch/15.1', 'Patch 15.1 Pro Builds', '/probuilds'],
     ['/pentakills', FAILED, '/pentakills/videos'],
     ['/pros', FAILED, '/players'],
-    ['/pros/mid', FAILED, '/players'],
+    ['/pros/mid', FAILED, '/players?role=mid'],
     ['/teams', FAILED, '/teams'],
     ['/teams/t1', 'Team not found', '/teams/t1'],
     ['/champions', 'Full roster of League of Legends', null],
@@ -86,43 +100,67 @@ const DASHBOARD_ROUTES: [url: string, heading: string, request: string | null][]
 
 describe('App routes', () => {
     test.each(ROUTES)('%s loads its own page inside the layout', async (url, shows, request) => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp(url)
 
-        expect((await screen.findAllByText(shows, {}, { timeout: 3000 })).length).toBeGreaterThan(0)
+        expect((await screen.findAllByText(shows, {}, { timeout: 5000 })).length).toBeGreaterThan(0)
         expect(screen.getAllByRole('link', { name: 'Leaderboards' }).length).toBeGreaterThan(0)
         expect(screen.queryByText('Page Not Found')).toBeNull()
         expect(screen.queryByText('Something went wrong.')).toBeNull()
         if (request) expect(requested(request)).toBe(true)
     })
 
-    test.each(DASHBOARD_ROUTES)('%s loads its dashboard page for a signed-in admin', async (url, heading, request) => {
-        api = mockApi({ '/admin/me': { authenticated: true } })
+    // While the API is down a player's tabs all look alike: each fails on the player request they
+    // share. With that request answered, each asks for its own data, or (the probuilds feed) shows
+    // what only it shows.
+    test.each([
+        ['/player/faker', '/players/faker/overview'],
+        ['/player/faker/stats', '/players/faker/stats'],
+        ['/player/faker/records', '/players/faker/records'],
+        ['/player/faker/probuilds', 'All Champions'],
+        ['/player/faker/pentakills', '/players/faker/pentakills'],
+    ])('%s asks for its own data', async (url, request) => {
+        api = mockApi(
+            {
+                '/players/faker': PLAYER,
+            },
+            { offline: true },
+        )
 
         openApp(url)
 
-        expect(await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 3000 })).toBeTruthy()
+        await waitFor(() => expect(request.startsWith('/') ? requested(request) : screen.queryAllByText(request).length > 0).toBe(true), {
+            timeout: 5000,
+        })
+    })
+
+    test.each(DASHBOARD_ROUTES)('%s loads its dashboard page for a signed-in admin', async (url, heading, request) => {
+        api = mockApi({ '/admin/me': { authenticated: true } }, { offline: true })
+
+        openApp(url)
+
+        expect(await screen.findByRole('heading', { level: 1, name: heading }, { timeout: 5000 })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'Logout' })).toBeTruthy()
         expect(screen.queryByText('Something went wrong.')).toBeNull()
         if (request) await waitFor(() => expect(requested(request)).toBe(true))
     })
 
     test('the dashboard login page renders on its own, outside the site layout', async () => {
-        api = mockApi({ '/admin/me': { authenticated: false } })
+        api = mockApi({ '/admin/me': { authenticated: false } }, { offline: true })
 
         openApp('/dashboard/login')
 
-        expect(await screen.findByText('Admin Login', {}, { timeout: 3000 })).toBeTruthy()
+        expect(await screen.findByText('Admin Login', {}, { timeout: 5000 })).toBeTruthy()
         expect(screen.queryByRole('link', { name: 'Leaderboards' })).toBeNull()
     })
 
     test('the stream overlay checks its key and renders without the site layout', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp('/stream-overlay?key=secret')
 
-        await waitFor(() => expect(requested('/overlay/verify')).toBe(true), { timeout: 3000 })
+        await waitFor(() => expect(requested('/overlay/verify')).toBe(true), { timeout: 5000 })
         expect(api.requests.find((request) => request.path.endsWith('/overlay/verify'))?.query.get('key')).toBe('secret')
         expect(screen.queryByRole('link', { name: 'Leaderboards' })).toBeNull()
     })
@@ -130,7 +168,7 @@ describe('App routes', () => {
 
 describe('App redirects', () => {
     test('an old top-level player link moves to /player/:slug and keeps its query and hash', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp('/faker?tab=stats#top')
 
@@ -140,7 +178,7 @@ describe('App redirects', () => {
     })
 
     test('an old /lol link drops the prefix', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp('/lol/pros/mid?x=1')
 
@@ -149,7 +187,7 @@ describe('App redirects', () => {
     })
 
     test('a bare /lol link goes home', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp('/lol')
 
@@ -157,16 +195,16 @@ describe('App redirects', () => {
     })
 
     test('the old dashboard summoners page moves to assign', async () => {
-        api = mockApi({ '/admin/me': { authenticated: true } })
+        api = mockApi({ '/admin/me': { authenticated: true } }, { offline: true })
 
         openApp('/dashboard/summoners')
 
         await waitFor(() => expect(window.location.pathname).toBe('/dashboard/assign'))
-        expect(await screen.findByRole('heading', { level: 1, name: 'Summoners' }, { timeout: 3000 })).toBeTruthy()
+        expect(await screen.findByRole('heading', { level: 1, name: 'Summoners' }, { timeout: 5000 })).toBeTruthy()
     })
 
     test('a signed-out visitor to the dashboard is sent to login', async () => {
-        api = mockApi({ '/admin/me': { authenticated: false } })
+        api = mockApi({ '/admin/me': { authenticated: false } }, { offline: true })
 
         openApp('/dashboard/players')
 
@@ -174,7 +212,7 @@ describe('App redirects', () => {
     })
 
     test('an unknown nested path is the not-found page', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         openApp('/no/such/page')
 

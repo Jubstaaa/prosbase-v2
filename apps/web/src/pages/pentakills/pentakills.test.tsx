@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, type ApiRequest, unavailable } from '@/test/render.tsx'
 import { PentakillsPage } from './pentakills.tsx'
 
 let api = mockApi()
@@ -28,6 +28,7 @@ function videoRequests() {
 describe('PentakillsPage', () => {
     test('lists videos with the player who scored them, and filters by a player picked from the search', async () => {
         api = mockApi({
+            '/champion.json': unavailable(),
             '/pentakills/videos': (request: ApiRequest) =>
                 request.query.get('player') === 'faker'
                     ? { data: [video(2, 'faker', 'Faker')], meta: { page: 1, hasNextPage: false } }
@@ -52,6 +53,7 @@ describe('PentakillsPage', () => {
 
     test('loads the next page on request', async () => {
         api = mockApi({
+            '/champion.json': unavailable(),
             '/pentakills/videos': (request: ApiRequest) =>
                 request.query.get('page') === '2'
                     ? { data: [video(2, 'faker', 'Faker')], meta: { page: 2, hasNextPage: false } }
@@ -66,13 +68,13 @@ describe('PentakillsPage', () => {
     })
 
     test('says when there are no videos, and reports a failed load as an error', async () => {
-        api = mockApi({ '/pentakills/videos': { data: [], meta: { page: 1, hasNextPage: false } } })
+        api = mockApi({ '/champion.json': unavailable(), '/pentakills/videos': { data: [], meta: { page: 1, hasNextPage: false } } })
         renderRoute(<PentakillsPage />, { path: '/pentakills' })
         expect(await screen.findByText('No pentakill videos found.')).toBeTruthy()
         cleanup()
         api.restore()
 
-        api = mockApi()
+        api = mockApi({ '/champion.json': unavailable() }, { offline: true })
         renderRoute(<PentakillsPage />, { path: '/pentakills' })
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
     })

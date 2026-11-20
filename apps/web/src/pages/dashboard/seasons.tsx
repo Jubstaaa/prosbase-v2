@@ -76,7 +76,8 @@ export function DashboardSeasonsPage() {
                         </Button>
                     </div>
 
-                    <DashboardError message={(setCurrentSplit.error ?? upsertWindow.error)?.message} />
+                    <DashboardError message={setCurrentSplit.error?.message} />
+                    <DashboardError message={upsertWindow.error?.message} />
                     <DashboardError message={isError ? getErrorMessage(error, 'Failed to load seasons') : null} />
                 </DashboardSection>
 

@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router-dom'
 
+import { API_URL } from '@/lib/api.ts'
+
 const noop = () => {}
 
 // Renders a screen as the app would: its route params, the layout's outlet context and a
@@ -26,7 +28,12 @@ export function renderRoute(element: ReactElement, { path = '/', url = path }: {
 // Answers the listed API paths with their bodies; every other request fails the way the API
 // does when it is down behind the proxy. Returns the function that restores fetch.
 export function failRequestsExcept(answers: Record<string, unknown> = {}) {
-    return mockApi(answers).restore
+    return mockApi(answers, { offline: true }).restore
+}
+
+// The proxy's answer while the API is down, for a test that lists a request it means to fail.
+export function unavailable() {
+    return Response.json({ error: 'Service unavailable' }, { status: 503 })
 }
 
 export interface ApiRequest {
@@ -36,13 +43,30 @@ export interface ApiRequest {
     body: unknown
 }
 
+// The API's paths are matched whole, `:name` standing for one segment, so `/players` never
+// answers `/admin/players`. Other hosts (Data Dragon) carry a version in the path, so their
+// keys are matched against the end of it.
+function matchesPath(input: string, url: URL, keyPath: string) {
+    if (!input.startsWith(API_URL)) return url.pathname.endsWith(keyPath)
+
+    const requested = input.slice(API_URL.length).split('?', 1)[0]!.split('/')
+    const expected = keyPath.split('/')
+    return requested.length === expected.length && expected.every((segment, i) => segment.startsWith(':') || segment === requested[i])
+}
+
 // Stands in for the API behind the client: each key is `METHOD /path` or just `/path` (any
-// method), matched against the end of the request path, the longest key winning. An answer is
-// the body to send, a Response, or a function of the ApiRequest returning either. Unlisted requests get the proxy's 503. Every request is recorded,
-// so a test can assert what the screen sent.
-export function mockApi(answers: Record<string, unknown> = {}) {
+// method), the longest matching key winning. An answer is the body to send, a Response, or a
+// function of the ApiRequest returning either. Every request is recorded, so a test can assert
+// what the screen sent.
+//
+// A request no key answers still gets the proxy's 503, so the screen behaves as it would, but
+// restore() then fails the test: a forgotten or mistyped key must not pass as an outage. Tests
+// that mean to simulate the API being down pass `offline: true`.
+export function mockApi(answers: Record<string, unknown> = {}, { offline = false }: { offline?: boolean } = {}) {
     const realFetch = globalThis.fetch
     const requests: ApiRequest[] = []
+    const unhandled: string[] = []
+    const answerErrors: Error[] = []
     const keys = Object.keys(answers).sort((a, b) => b.length - a.length)
 
     // The client always calls fetch with a URL string.
@@ -55,13 +79,25 @@ export function mockApi(answers: Record<string, unknown> = {}) {
 
         const key = keys.find((candidate) => {
             const [keyMethod, keyPath] = candidate.includes(' ') ? candidate.split(' ', 2) : [undefined, candidate]
-            return (keyMethod === undefined || keyMethod === method) && keyPath !== undefined && url.pathname.endsWith(keyPath)
+            return (keyMethod === undefined || keyMethod === method) && keyPath !== undefined && matchesPath(input, url, keyPath)
         })
-        if (key === undefined) return Response.json({ error: 'Service unavailable' }, { status: 503 })
+        if (key === undefined) {
+            if (!offline) unhandled.push(`${method} ${url.pathname}`)
+            return unavailable()
+        }
 
         const answer = answers[key]
-        const result = typeof answer === 'function' ? (answer as (request: ApiRequest) => unknown)(request) : answer
-        return result instanceof Response ? result : Response.json(result)
+        let result: unknown
+        try {
+            result = typeof answer === 'function' ? (answer as (request: ApiRequest) => unknown)(request) : answer
+        } catch (error) {
+            // A throwing answer is a bug in the test; keep it for restore() instead of letting it
+            // pass for a network failure the screen then reports.
+            answerErrors.push(error instanceof Error ? error : new Error(String(error)))
+            throw error
+        }
+        // A Response body can be read once; the same answer may serve several requests.
+        return result instanceof Response ? result.clone() : Response.json(result)
     }
 
     // The executor turns a throw (a body that is not JSON) into a rejected fetch, as fetch would.
@@ -72,6 +108,10 @@ export function mockApi(answers: Record<string, unknown> = {}) {
         requests,
         restore: () => {
             globalThis.fetch = realFetch
+            const [answerError] = answerErrors.splice(0)
+            if (answerError !== undefined) throw answerError
+            const missed = unhandled.splice(0)
+            if (missed.length > 0) throw new Error(`mockApi: no answer for ${[...new Set(missed)].join(', ')}`)
         },
     }
 }

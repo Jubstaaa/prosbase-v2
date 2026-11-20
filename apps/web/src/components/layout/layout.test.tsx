@@ -3,7 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom'
 
-import { mockApi } from '@/test/render.tsx'
+import { mockApi, unavailable } from '@/test/render.tsx'
 import { Layout } from './layout.tsx'
 import type { LayoutOutletContext } from './layout.types.ts'
 import { RouteError } from './route-error.tsx'
@@ -57,7 +57,7 @@ const META = {
 
 describe('Layout', () => {
     test('puts the page inside the site navigation and footer', () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         renderLayout()
 
@@ -69,7 +69,7 @@ describe('Layout', () => {
     })
 
     test("writes the API's title, description, canonical and robots tags for the page into the head", async () => {
-        api = mockApi({ '/meta': META })
+        api = mockApi({ '/meta': META, '/esports/schedule': unavailable() })
 
         renderLayout()
 
@@ -82,7 +82,7 @@ describe('Layout', () => {
     })
 
     test('leaves the head alone when the API has no meta for the page', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
 
         renderLayout()
 
@@ -91,7 +91,7 @@ describe('Layout', () => {
     })
 
     test('the sidebar button, the page and ⌘K all open the search palette', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderLayout()
 
         fireEvent.click(screen.getByRole('button', { name: /Search\.\.\./ }))
@@ -109,7 +109,7 @@ describe('Layout', () => {
     })
 
     test('the menu button opens the mobile menu', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderLayout()
 
         fireEvent.click(screen.getByRole('button', { name: 'Open menu' }))
@@ -118,7 +118,7 @@ describe('Layout', () => {
     })
 
     test('a new page starts scrolled to the top of the content', async () => {
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderLayout()
         const container = document.getElementById('scroll-container')
         if (!container) throw new Error('No scroll container')

@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-libra
 import type { EsportsStandings } from '@prosbase/shared'
 
 import { esportsEvent, esportsSchedule, esportsTeam } from '@/test/esports-schedule.ts'
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, type ApiRequest, unavailable } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { LeagueDetailPage } from './league-detail.tsx'
 import { LeaguesPage } from './leagues.tsx'
@@ -72,7 +72,7 @@ describe('LeaguesPage', () => {
         cleanup()
         api.restore()
 
-        api = mockApi()
+        api = mockApi({}, { offline: true })
         renderLeagues()
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
     })
@@ -128,7 +128,7 @@ describe('LeagueDetailPage', () => {
     }
 
     test('shows the league, its top players and its teams', async () => {
-        api = mockApi({ '/leagues/lck': LEAGUE_DETAIL, '/esports/tournaments': [] })
+        api = mockApi({ '/leagues/lck': LEAGUE_DETAIL, '/esports/tournaments': [], '/esports/schedule': unavailable() })
 
         renderLeague()
 
