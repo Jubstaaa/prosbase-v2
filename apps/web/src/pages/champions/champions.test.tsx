@@ -85,16 +85,17 @@ describe('ChampionsPage', () => {
 
 describe('ChampionDetailPage', () => {
     function Address() {
-        return <output aria-label="address">{useLocation().pathname}</output>
+        const { pathname, search, hash } = useLocation()
+        return <output aria-label="address">{`${pathname}${search}${hash}`}</output>
     }
 
-    function renderDetail(slug: string) {
+    function renderDetail(slugAndQuery: string) {
         return renderRoute(
             <>
                 <ChampionDetailPage />
                 <Address />
             </>,
-            { path: '/champions/:slug', url: `/champions/${slug}` },
+            { path: '/champions/:slug', url: `/champions/${slugAndQuery}` },
         )
     }
 
@@ -141,6 +142,15 @@ describe('ChampionDetailPage', () => {
 
         expect(await screen.findByRole('heading', { level: 1, name: 'Ahri' })).toBeTruthy()
         expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/champions/Ahri')
+    })
+
+    test('the redirect keeps the query and the fragment', async () => {
+        api = mockApi(AHRI_DETAIL)
+
+        renderDetail('ahri?patch=15.1#builds')
+
+        expect(await screen.findByRole('heading', { level: 1, name: 'Ahri' })).toBeTruthy()
+        expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('/champions/Ahri?patch=15.1#builds')
     })
 
     test('a champion that does not exist is a page not found, not a load failure', async () => {

@@ -9,6 +9,8 @@ import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 // Links and the sitemap use Data Dragon's id ("Ahri"), but a typed or shared address may differ in case.
 function findChampion(champions: Record<string, DdragonChampion> | undefined, slug: string | undefined) {
     if (!champions || !slug) return undefined
+    const exact = champions[slug]
+    if (exact) return exact
     const wanted = slug.toLowerCase()
     return Object.values(champions).find((champion) => champion.id.toLowerCase() === wanted)
 }
