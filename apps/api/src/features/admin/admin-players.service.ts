@@ -2,10 +2,10 @@ import { db } from '@prosbase/db'
 import { summoners, players, teams, playerPentakillVideos, playerNationalities, playerSocialLinks } from '@prosbase/db/schema'
 import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
-import { playerFilter } from '../../lib/search-filters.ts'
+import { playerFilter, parseRiotId } from '../../lib/search-filters.ts'
 import { slugify } from '@prosbase/types'
 import { playerSourceCell } from './fandom.ts'
-import { parseRiotId, playerMatches, playerRelevance } from '../search/search.service.ts'
+import { playerMatches, playerRelevance } from '../search/search.service.ts'
 import type { ManualPlayerInput } from './admin-schemas.ts'
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]

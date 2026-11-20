@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { getPentakills, getPentakillVideos } from './pentakill.service.ts'
-import { optionalText, pageOffset, paginatedResponse, paginationQuery } from '../../lib/utils.ts'
+import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
+import { optionalText, paginationQuery } from '../../lib/query-params.ts'
 
 const PENTAKILL_PARAMS = ['page', 'limit', 'search'] as const
 const VIDEO_PARAMS = ['page', 'limit', 'player'] as const

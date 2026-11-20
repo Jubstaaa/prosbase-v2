@@ -1,7 +1,7 @@
 import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
 import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { fixRole, cursorResponse, encodeCursor, decodeCursor } from '../../lib/utils.ts'
+import { cursorResponse, encodeCursor, decodeCursor } from '../../lib/pagination.ts'
 import { cacheRedis, redis } from '../../redis.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/types'
@@ -9,6 +9,18 @@ import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, 
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('probuilds')
+
+function fixRole(role: string | undefined): string | undefined {
+    if (!role) return undefined
+    const map: Record<string, string> = {
+        mid: 'MIDDLE',
+        bot: 'BOTTOM',
+        support: 'UTILITY',
+        top: 'TOP',
+        jungle: 'JUNGLE',
+    }
+    return map[role.toLowerCase()] ?? role.toUpperCase()
+}
 
 interface ProbuildDetailResult {
     timelineFailed: boolean

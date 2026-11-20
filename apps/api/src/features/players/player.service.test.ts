@@ -1,16 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { SHARED_REDIS_KEYS } from '@prosbase/types'
 import { answerByTable, database, queriedTable, redis, renderedWhere } from '../../test/setup.ts'
-import {
-    getPlayerBySlug,
-    getPlayerMetaBySlug,
-    getPlayerOverviewBySlug,
-    getPlayerPentakillsBySlug,
-    getPlayerRecords,
-    getPlayers,
-    getPlayerStatsBySlug,
-    playerHasPentakills,
-} from './player.service.ts'
+import { getPlayers } from './list.ts'
+import { getPlayerOverviewBySlug } from './overview.ts'
+import { getPlayerPentakillsBySlug, playerHasPentakills } from './pentakills.ts'
+import { getPlayerBySlug, getPlayerMetaBySlug } from './profile.ts'
+import { getPlayerRecords } from './records.ts'
+import { getPlayerStatsBySlug } from './stats.ts'
 
 const FAKER = { id: 1, slug: 'faker', rosterName: 'Faker', realName: 'Lee Sang-hyeok', role: 'MID', teamId: 10, deathdate: null }
 

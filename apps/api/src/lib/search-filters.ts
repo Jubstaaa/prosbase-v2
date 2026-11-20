@@ -1,11 +1,21 @@
 import { db, leagues, players, summoners, teams } from '@prosbase/db'
 import { and, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
 import { containsPattern } from './like-pattern.ts'
-import { parseRiotId } from '../features/search/search.service.ts'
 
 // One definition of "matches the search box" for every list filter, so the dashboard,
 // leaderboard, pros, pentakills and ghosts pages all find the same things the global
 // search does: a player by slug ("ham-1"), roster or real name, or any Riot ID they own.
+
+// Riot IDs are written "Name#TAG". Searching the whole string against game_name alone
+// would never match, so the tag is split off and applied as its own condition.
+export function parseRiotId(query: string) {
+    const hashIndex = query.indexOf('#')
+    if (hashIndex < 0) return { name: query, tagLine: null }
+
+    const name = query.slice(0, hashIndex).trim()
+    const tagLine = query.slice(hashIndex + 1).trim()
+    return { name: name || query, tagLine: tagLine || null }
+}
 
 export function summonerFilter(term: string): SQL {
     const { name, tagLine } = parseRiotId(term.trim())

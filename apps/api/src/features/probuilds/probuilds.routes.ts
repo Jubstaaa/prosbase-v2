@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
-import { lenientInt, optionalText } from '../../lib/utils.ts'
+import { lenientInt, optionalText } from '../../lib/query-params.ts'
 import { getProbuilds, getProbuildDetail, getLatestPatch, getPatches } from './probuilds.service.ts'
 
 const PROBUILD_PARAMS = ['championId', 'playerSlug', 'rank', 'role', 'region', 'cursor', 'limit', 'patch'] as const

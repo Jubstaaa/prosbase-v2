@@ -2,7 +2,8 @@ import { Hono } from 'hono'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { getGhostPlayers } from './ghost.service.ts'
-import { optionalText, paginatedResponse, paginationQuery } from '../../lib/utils.ts'
+import { paginatedResponse } from '../../lib/pagination.ts'
+import { optionalText, paginationQuery } from '../../lib/query-params.ts'
 
 const GHOST_PARAMS = ['page', 'limit', 'search', 'region'] as const
 const ghostQuery = paginationQuery().extend({ search: optionalText, region: optionalText })

@@ -2,15 +2,13 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
-import { flag, lenientInt, optionalText } from '../../lib/utils.ts'
-import {
-    getPlayers,
-    getPlayerBySlug,
-    getPlayerOverviewBySlug,
-    getPlayerPentakillsBySlug,
-    getPlayerRecords,
-    getPlayerStatsBySlug,
-} from './player.service.ts'
+import { flag, lenientInt, optionalText } from '../../lib/query-params.ts'
+import { getPlayers } from './list.ts'
+import { getPlayerOverviewBySlug } from './overview.ts'
+import { getPlayerPentakillsBySlug } from './pentakills.ts'
+import { getPlayerBySlug } from './profile.ts'
+import { getPlayerRecords } from './records.ts'
+import { getPlayerStatsBySlug } from './stats.ts'
 
 const PLAYER_LIST_PARAMS = ['search', 'role', 'women', 'cursor', 'limit'] as const
 const playerKey = queryKey('players')

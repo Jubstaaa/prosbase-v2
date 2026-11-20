@@ -10,6 +10,7 @@ import { db, leagues, playerNationalities, players, summoners, summonerNameChang
 import { and, eq, inArray, isNull, or, sql, type SQLWrapper } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../../lib/champions.ts'
 import { prefixPattern } from '../../lib/like-pattern.ts'
+import { parseRiotId } from '../../lib/search-filters.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('search')
@@ -139,17 +140,6 @@ async function searchLeagues(query: string): Promise<SearchLeagueResult[]> {
         .where(or(matches(leagues.name, query), matches(leagues.shortName, query)))
         .orderBy(sql`(lower(coalesce(${leagues.shortName}, '')) = lower(${query})) desc`, ...relevance(leagues.name, query))
         .limit(RESULT_LIMIT)
-}
-
-// Riot IDs are written "Name#TAG". Searching the whole string against game_name alone
-// would never match, so the tag is split off and applied as its own condition.
-export function parseRiotId(query: string) {
-    const hashIndex = query.indexOf('#')
-    if (hashIndex < 0) return { name: query, tagLine: null }
-
-    const name = query.slice(0, hashIndex).trim()
-    const tagLine = query.slice(hashIndex + 1).trim()
-    return { name: name || query, tagLine: tagLine || null }
 }
 
 async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {

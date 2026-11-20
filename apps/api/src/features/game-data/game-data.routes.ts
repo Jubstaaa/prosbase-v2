@@ -13,7 +13,8 @@ import {
     getPatches,
     getCountriesPaginated,
 } from './game-data.service.ts'
-import { optionalText, pageOffset, paginatedResponse, paginationQuery } from '../../lib/utils.ts'
+import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
+import { optionalText, paginationQuery } from '../../lib/query-params.ts'
 
 const LIST_PARAMS = ['page', 'limit', 'search'] as const
 const TEAM_LIST_PARAMS = [...LIST_PARAMS, 'league'] as const

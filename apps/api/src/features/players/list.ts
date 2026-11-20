@@ -2,7 +2,7 @@ import { db, playerNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
 import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/types'
 import { playerFilter } from '../../lib/search-filters.ts'
-import { decodeCursor, encodeCursor } from '../../lib/utils.ts'
+import { decodeCursor, encodeCursor } from '../../lib/pagination.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
 export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
