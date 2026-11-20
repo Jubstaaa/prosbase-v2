@@ -46,6 +46,12 @@ async function asAdmin(path: string, init: RequestInit = {}) {
     })
 }
 
+// Riot answers, so a failure after it is the database's.
+const riotFindsAGame = (async (input: RequestInfo | URL) =>
+    String(input).includes('/spectator/')
+        ? Response.json({ gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] })
+        : Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' })) as unknown as typeof fetch
+
 function failingDatabase() {
     database.query = async () => {
         throw new Error('connection refused')
@@ -182,8 +188,9 @@ describe('upstream failures', () => {
         expect(await snapshot(res)).toEqual(json(404, '{"error":"Summoner not found"}'))
     })
 
-    test('the live check failing', async () => {
-        globalThis.fetch = riot(500)
+    test('the live check failing on our side', async () => {
+        globalThis.fetch = riotFindsAGame
+        failingDatabase()
 
         const res = await app.request('/api/live/check?gameName=Faker&tagLine=KR1&region=KR')
 
@@ -297,7 +304,7 @@ describe('logging', () => {
         ],
     ])('a failure of %s is logged as an error with what it was doing', async (path, message, context) => {
         failingDatabase()
-        globalThis.fetch = (async () => Response.json({}, { status: 500 })) as unknown as typeof fetch
+        globalThis.fetch = riotFindsAGame
 
         await app.request(path, { headers: { Authorization: `Bearer ${await createAdminToken()}` } })
 
@@ -314,5 +321,45 @@ describe('logging', () => {
             expect.objectContaining({ gameName: 'Faker', tagLine: 'KR1', region: 'KR' }),
             'Fetch summoner failed',
         ])
+    })
+})
+
+// Production logged 13 lines an hour of "Unhandled error" at level 50 when Riot's spectator
+// call timed out on a player's live tab; main answered those with a bare 500.
+describe('Riot not answering on the live routes', () => {
+    const timedOut = (async () => {
+        throw new DOMException('The operation was timed out.', 'TimeoutError')
+    }) as unknown as typeof fetch
+    const RIOT_DOWN = '{"error":"Riot did not answer, try again"}'
+
+    beforeEach(() => {
+        globalThis.fetch = timedOut
+    })
+
+    test("a player's live game is a 502 logged at warn with the account", async () => {
+        answerByTable({ players: () => [{ id: 1 }], summoners: () => [{ puuid: 'p', region: 'KR' }] })
+
+        const res = await app.request('/api/live/player/faker')
+
+        expect(await snapshot(res)).toEqual(json(502, RIOT_DOWN))
+        expect(handlerLines()).toEqual({ error: 0, warn: 1 })
+        expect(spies[1]!.mock.calls[0]![0]).toMatchObject({ region: 'KR', puuid: 'p' })
+    })
+
+    test('the live check is a 502 logged at warn with the Riot ID', async () => {
+        const res = await app.request('/api/live/check?gameName=Faker&tagLine=KR1&region=kr')
+
+        expect(await snapshot(res)).toEqual(json(502, RIOT_DOWN))
+        expect(handlerLines()).toEqual({ error: 0, warn: 1 })
+        expect(spies[1]!.mock.calls[0]![0]).toMatchObject({ region: 'KR', gameName: 'Faker', tagLine: 'KR1' })
+    })
+
+    test('the desktop status check keeps its 502 and logs at warn', async () => {
+        const res = await app.request('/api/live/status?gameName=Faker&tagLine=KR1&region=kr', {
+            headers: { Authorization: `Bearer ${await createAdminToken()}` },
+        })
+
+        expect(await snapshot(res)).toEqual(json(502, '{"error":"Failed to check game status"}'))
+        expect(handlerLines()).toEqual({ error: 0, warn: 1 })
     })
 })

@@ -49,6 +49,8 @@ export const liveGameRoutes = new Hono()
                 cause: error,
                 context: { region, gameName, tagLine },
                 logMessage: 'Status check failed',
+                // Riot being down is an outage there; anything else (the database) is a fault here.
+                log: error instanceof UpstreamError ? 'warn' : 'error',
             })
         }
     })

@@ -1,12 +1,23 @@
 import { db, summoners, players, playerNationalities } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
-import { getActiveGame, getAccountByRiotId, isRiotNotFound } from '@prosbase/riot-api'
+import { getActiveGame, getAccountByRiotId, isRiotNotFound, isRiotUnavailable } from '@prosbase/riot-api'
 import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 
-async function loadLiveGame(puuid: string, region: string) {
-    const activeGame = await getActiveGame(puuid, region)
+type LookupContext = Record<string, string>
+
+// Riot not answering is an outage on its side, not a fault here: a 502 the client can retry,
+// logged at warn with the lookup it interrupted. Any other failure is left as it is.
+function whenRiotIsDown(context: LookupContext) {
+    return (error: unknown): never => {
+        if (!isRiotUnavailable(error)) throw error
+        throw new UpstreamError('Riot did not answer, try again', { cause: error, context, log: 'warn', logMessage: 'Riot did not answer' })
+    }
+}
+
+async function loadLiveGame(puuid: string, region: string, context: LookupContext = { region, puuid }) {
+    const activeGame = await getActiveGame(puuid, region).catch(whenRiotIsDown(context))
     if (!activeGame) return null
     if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
 
@@ -65,11 +76,13 @@ async function loadLiveGame(puuid: string, region: string) {
 }
 
 export async function checkLiveGame(region: string, gameName: string, tagLine: string) {
-    const account = await getAccountByRiotId(gameName, tagLine, region).catch((error) => {
-        throw isRiotNotFound(error) ? new NotFoundError('Summoner not found', { cause: error }) : error
+    const context = { region, gameName, tagLine }
+    const account = await getAccountByRiotId(gameName, tagLine, region).catch((error: unknown) => {
+        if (isRiotNotFound(error)) throw new NotFoundError('Summoner not found', { cause: error })
+        return whenRiotIsDown(context)(error)
     })
 
-    return loadLiveGame(account.puuid, region)
+    return loadLiveGame(account.puuid, region, context)
 }
 
 async function checkPlayerLiveGame(playerId: number) {

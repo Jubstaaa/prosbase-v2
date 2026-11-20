@@ -7,6 +7,7 @@ import { answerByTable, cacheRedis, database } from '../../test/setup.ts'
 // Failures are logged once, by the central error handler.
 const log = createLogger('api-error')
 let errorLog: ReturnType<typeof spyOn>
+let warnLog: ReturnType<typeof spyOn>
 
 const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
@@ -42,10 +43,12 @@ beforeEach(() => {
     database.reset()
     database.query = async () => []
     errorLog = spyOn(log, 'error')
+    warnLog = spyOn(log, 'warn')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
     errorLog.mockRestore()
+    warnLog.mockRestore()
 })
 
 describe('GET /api/live/status', () => {
@@ -93,7 +96,9 @@ describe('GET /api/live/status', () => {
 
         expect(res.status).toBe(502)
         expect(await res.json()).not.toHaveProperty('active')
-        expect(errorLog).toHaveBeenCalled()
+        // A Riot outage is logged, at warn: it is Riot's, not a fault here.
+        expect(warnLog).toHaveBeenCalled()
+        expect(errorLog).not.toHaveBeenCalled()
     })
 
     test('a database failure is an error too', async () => {
