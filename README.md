@@ -236,7 +236,7 @@ The two other worker processes run on their own: `cd apps/worker && bun run src/
 
 `bun run test` runs `bun test` in every workspace through Turbo. Tests need no `.env` and no running datastores: the API's test preload (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
 
-CI (`.github/workflows/check.yml`) also runs `bun audit` and checks that the Dockerfiles use the pinned Bun; pull requests that touch the desktop app add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows.
+CI (`.github/workflows/check.yml`) also runs `bun audit` and checks that the Dockerfiles use the pinned Bun; pull requests that touch the Rust crate (`apps/desktop/src-tauri/`) add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows. The desktop front end is built on Linux in every run.
 
 ## Contributing
 

@@ -6,7 +6,7 @@ The rules below keep `main` deployable: every merge to `main` goes to production
 
 1. Branch from `main`, named by the kind of change: `feat/...`, `fix/...`, `refactor/...`, `docs/...`, `chore/...`.
 2. Open a pull request against `main` and fill in the template. Keep one concern per PR.
-3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, `bun audit` and the Bun version check, plus the Windows Rust checks when desktop files change. Run `bun run check` locally first; it runs the same lint, format, type-check and test steps.
+3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, `bun audit` and the Bun version check, plus the Windows Rust checks (a required check, skipped unless the PR touches `apps/desktop/src-tauri/`, the `desktop-*` workflows or the `desktop` job in `check.yml`). Run `bun run check` locally first; it runs the same lint, format, type-check and test steps.
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
 5. The merge deploys automatically (`.github/workflows/deploy.yml`) unless the PR changes only Markdown or desktop files. Watch the run; if production misbehaves, use the `Rollback Production` workflow and revert the commit ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
 

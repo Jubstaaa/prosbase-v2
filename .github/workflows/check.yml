@@ -52,11 +52,17 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE" "$HEAD")
           files=$(git diff --name-only "$base" "$HEAD")
-          if grep -Eq '^(apps/desktop/|packages/shared/|bun\.lock$|\.github/workflows/(check|desktop-).*)' <<< "$files"; then
-            echo "desktop=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "desktop=false" >> "$GITHUB_OUTPUT"
+          # The crate reads nothing outside src-tauri at build time (frontendDist gets a
+          # placeholder below), so bun.lock, packages/shared and the desktop front end do not
+          # need Windows: the Linux check job lints, tests and builds them.
+          desktop=false
+          if grep -Eq '^(apps/desktop/src-tauri/|\.github/workflows/desktop-)' <<< "$files"; then
+            desktop=true
+          elif grep -qx '.github/workflows/check.yml' <<< "$files"; then
+            job() { git show "$1:.github/workflows/check.yml" | yq -o=json '.jobs.desktop'; }
+            [ "$(job "$base")" = "$(job "$HEAD")" ] || desktop=true
           fi
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
 
   check:
     runs-on: ubuntu-latest
@@ -115,6 +121,11 @@ jobs:
       - name: Test
         run: bun run test
 
+      # Moved off the Windows desktop job so that one only runs when the Rust crate changes.
+      - name: Build desktop frontend
+        working-directory: apps/desktop
+        run: bun run build
+
       # Unused files, exports and dependencies. knip.json lists the known false positives.
       - name: Knip
         run: bun run knip
@@ -144,18 +155,11 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # tauri-build fails when frontendDist (apps/desktop/dist) does not exist yet.
-      - name: Build frontend
-        working-directory: apps/desktop
-        run: bun run build
+      # tauri-build fails when frontendDist (apps/desktop/dist) does not exist, but none of the
+      # checks below look inside it. The real front-end build runs in the Linux check job, so
+      # Windows needs no Bun and no node_modules.
+      - name: Placeholder frontend
+        run: mkdir -p apps/desktop/dist && echo '<!doctype html>' > apps/desktop/dist/index.html
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
