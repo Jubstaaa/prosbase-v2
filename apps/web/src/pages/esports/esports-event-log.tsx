@@ -6,7 +6,22 @@ import { cn, formatDuration } from '@/lib/utils.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
 import { eventHeadline } from './esports.utils.ts'
-import type { EsportsEventIconProps, EsportsEventLogProps, EsportsEventPlayersProps } from './esports.types.ts'
+import type { EsportsGameEvent, EsportsEventPlayer } from '@prosbase/types'
+
+interface EsportsEventLogProps {
+    blueCode: string
+    redCode: string
+    events: EsportsGameEvent[]
+}
+
+interface EsportsEventPlayersProps {
+    players: EsportsEventPlayer[]
+    className: string
+}
+
+interface EsportsEventIconProps {
+    event: EsportsGameEvent
+}
 
 const SIDE_TEXT = { blue: 'text-blue-300', red: 'text-red-300' }
 const SIDE_BAR = { blue: 'bg-pb-blue', red: 'bg-pb-red' }

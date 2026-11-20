@@ -1,16 +1,18 @@
+import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Spinner } from '@heroui/react'
-import { adminApi } from '@/lib/api.ts'
-import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
+import { adminQueries, forgetAdminData } from './dashboard.queries.ts'
 
 export function DashboardGuard() {
-    const { data, isLoading } = useQuery({
-        queryKey: ADMIN_SESSION_QUERY_KEY,
-        queryFn: adminApi.me,
-        staleTime: 0,
-        retry: false,
-    })
+    const queryClient = useQueryClient()
+    const { data, isLoading } = useQuery(adminQueries.session())
+    const isSignedOut = data?.authenticated === false
+
+    // An expired session (a 401 re-checks it) lands here once the page that hit it is unmounted.
+    useEffect(() => {
+        if (isSignedOut) forgetAdminData(queryClient)
+    }, [isSignedOut, queryClient])
 
     if (isLoading) {
         return (

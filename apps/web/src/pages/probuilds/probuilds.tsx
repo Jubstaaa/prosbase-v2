@@ -25,7 +25,6 @@ export function ProbuildsPage() {
             <ProbuildsFeed
                 key={patch}
                 baseFilters={baseFilters}
-                queryKey={patch ? `probuilds-patch-${patch}` : 'probuilds-page'}
                 emptyMessage="No builds found"
                 showChampionFilter
                 useVirtualList

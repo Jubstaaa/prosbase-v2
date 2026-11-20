@@ -1,7 +1,7 @@
 import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 import type { OverlaySpectateTarget, OverlayState } from '@prosbase/types'
 import { ApiError, api, request, type ApiResult } from '@/lib/api.ts'
-import { fetchChampions } from '@/lib/ddragon.ts'
+import { ddragonQueries } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
 export const GAME_POLL_MS = 15000
@@ -39,11 +39,9 @@ export function overlayKeyQuery(key: string) {
 
 export function overlayChampionsQuery(authorized: boolean) {
     return queryOptions({
+        ...ddragonQueries.champions(),
         ...unattended,
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
         enabled: authorized,
-        staleTime: Infinity,
         refetchInterval: retryUntilLoaded,
     })
 }

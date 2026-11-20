@@ -5,7 +5,7 @@ import { PageContent } from '@/components/page-content.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/players.hooks.ts'
+import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/use-manual-players.ts'
 import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players.types.ts'
 import { PlayersToolbar } from '@/pages/dashboard/players-toolbar.tsx'
 import { PlayerRow } from '@/pages/dashboard/players-row.tsx'
@@ -19,13 +19,13 @@ export function DashboardPlayersPage() {
     const [accountsFilter, setAccountsFilter] = useState<AccountsFilter>('')
     const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
 
-    const { players, loadError, total, totalPages, isLoading, refetch } = useManualPlayers({
+    const { players, loadError, total, totalPages, isLoading } = useManualPlayers({
         page,
         search: debouncedSearch,
         source: sourceFilter,
         accounts: accountsFilter,
     })
-    const actions = usePlayerActions(refetch)
+    const actions = usePlayerActions()
 
     return (
         <PageContent

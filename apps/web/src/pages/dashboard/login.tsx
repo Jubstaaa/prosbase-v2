@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button, Input } from '@heroui/react'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
+import { adminQueries } from './dashboard.queries.ts'
 import type { FormEvent } from 'react'
 import { DashboardSection, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
@@ -38,7 +39,7 @@ export function DashboardLoginPage() {
     const [password, setPassword] = useState('')
     const [code, setCode] = useState('')
     const [error, setError] = useState('')
-    const { data: session } = useQuery({ queryKey: ADMIN_SESSION_QUERY_KEY, queryFn: adminApi.me, staleTime: 0, retry: false })
+    const { data: session } = useQuery(adminQueries.session())
     const codeRequired = session?.codeRequired ?? false
     const loginMutation = useMutation({
         mutationFn: () => adminApi.login(password, codeRequired ? code : undefined),

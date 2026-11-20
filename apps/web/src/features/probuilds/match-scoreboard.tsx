@@ -9,7 +9,7 @@ import { MatchSummary } from './match-team-summary.tsx'
 import type { MatchScoreboardProps, ScoreboardTeam, ScoreboardPlayer } from './match-scoreboard.types.ts'
 
 export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
-    const getChampById = (key: number) => Object.values(champions ?? {}).find((c) => Number(c.key) === key)
+    const getChampById = (key: number) => champions?.get(key)
 
     const maxDamage = useMemo(() => {
         const damages = teams.flatMap((t) => t.players.map((p) => p.damage ?? 0))

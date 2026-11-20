@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
+import { getScrollParent } from './virtual-scroll.utils.ts'
 import { VirtuosoGrid } from 'react-virtuoso'
 import type { GridComponents } from 'react-virtuoso'
 import { useColumns } from '@/components/use-columns.ts'
@@ -20,11 +21,6 @@ interface VirtualGridProps<T> {
     gap?: number
     renderItem: (item: T, index: number) => ReactNode
     className?: string
-}
-
-function getScrollParent() {
-    if (typeof document === 'undefined') return null
-    return document.getElementById('scroll-container') ?? document.scrollingElement ?? document.documentElement
 }
 
 interface GridLayout {
@@ -58,7 +54,7 @@ export function VirtualGrid<T>({ items, columns, estimateRowSize, gap = 12, rend
         <VirtuosoGrid
             data={items}
             className={className}
-            customScrollParent={scrollParent as HTMLElement | undefined}
+            customScrollParent={scrollParent}
             overscan={{ main: estimateRowSize * 8, reverse: estimateRowSize * 14 }}
             increaseViewportBy={{ top: estimateRowSize * 10, bottom: estimateRowSize * 6 }}
             totalCount={items.length}

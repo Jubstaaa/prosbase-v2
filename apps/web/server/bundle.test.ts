@@ -19,10 +19,10 @@ describe('bundled web server', () => {
         await writeFile(join(dir, 'dist', 'assets', 'app-abc123.js'), 'console.log(1)')
         await writeFile(join(dir, 'dist', 'robots.txt'), 'User-agent: *')
 
-        const build = await Bun.build({ entrypoints: [join(import.meta.dir, 'serve.app.ts')], target: 'bun', outdir: dir })
+        const build = await Bun.build({ entrypoints: [join(import.meta.dir, 'app.ts')], target: 'bun', outdir: dir })
         expect(build.success).toBe(true)
 
-        const { createApp } = await import(join(dir, 'serve.app.js'))
+        const { createApp } = await import(join(dir, 'app.js'))
         app = createApp({ indexHtml: '<html></html>', apiOrigin: 'http://127.0.0.1:1', siteUrl: 'https://prosbase.com' })
 
         // The static root is relative to the working directory, as it is in the image.

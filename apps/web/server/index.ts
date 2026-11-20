@@ -1,8 +1,10 @@
 import { normalizeSiteUrl } from '@prosbase/types'
-import { createApp } from './serve.app.ts'
+import { createApp } from './app.ts'
 
 const app = createApp({
-    indexHtml: await Bun.file(`${import.meta.dir}/dist/index.html`).text(),
+    // Relative to the working directory, like the static root in app.ts: the image runs the
+    // bundle from /app next to dist, and the source runs from apps/web.
+    indexHtml: await Bun.file('dist/index.html').text(),
     apiOrigin: (process.env.API_ORIGIN ?? 'http://api:3001').replace(/\/+$/, ''),
     siteUrl: normalizeSiteUrl(process.env.SITE_URL),
 })

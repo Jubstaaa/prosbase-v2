@@ -1,8 +1,8 @@
 import { useState, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useChampions } from '@/lib/use-ddragon.ts'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { fetchChampions, getChampionIcon, classIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon, classIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
@@ -14,15 +14,7 @@ export function ChampionsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 500)
 
-    const {
-        data: champData,
-        isLoading,
-        isError,
-    } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: champData, isLoading, isError } = useChampions()
 
     const items = useMemo(() => {
         if (!champData) return []

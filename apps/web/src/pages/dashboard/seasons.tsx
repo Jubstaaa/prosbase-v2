@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
+import { getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import {
     DashboardError,
@@ -17,7 +19,6 @@ import {
 import { cn } from '@/lib/utils.ts'
 
 export function DashboardSeasonsPage() {
-    const queryClient = useQueryClient()
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
     const [seasonName, setSeasonName] = useState('')
     const [seasonOrder, setSeasonOrder] = useState('')
@@ -25,42 +26,9 @@ export function DashboardSeasonsPage() {
     const [openSeasonIds, setOpenSeasonIds] = useState<number[]>([])
     const [openSplitIds, setOpenSplitIds] = useState<number[]>([])
 
-    const {
-        data: seasons = [],
-        isLoading,
-        isError,
-        error,
-    } = useQuery({
-        queryKey: ['dashboard-seasons'],
-        queryFn: adminApi.getSeasons,
-    })
+    const { data: seasons = [], isLoading, isError, error } = useQuery(adminQueries.seasons())
 
-    const invalidate = () => queryClient.invalidateQueries({ queryKey: ['dashboard-seasons'] })
-
-    const createSeason = useMutation({
-        mutationFn: adminApi.createSeason,
-        onSuccess: async () => {
-            setSeasonName('')
-            setSeasonOrder('')
-            setIsCreateModalOpen(false)
-            await invalidate()
-        },
-    })
-
-    const createSplit = useMutation({
-        mutationFn: adminApi.createSplit,
-        onSuccess: invalidate,
-    })
-
-    const setCurrentSplit = useMutation({
-        mutationFn: adminApi.setCurrentSplit,
-        onSuccess: invalidate,
-    })
-
-    const upsertWindow = useMutation({
-        mutationFn: adminApi.upsertSplitRegionWindow,
-        onSuccess: invalidate,
-    })
+    const { createSeason, createSplit, setCurrentSplit, upsertWindow } = useSeasonMutations()
 
     const seasonStats = useMemo(
         () => ({
@@ -312,7 +280,18 @@ export function DashboardSeasonsPage() {
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             isDisabled={!seasonName.trim() || !seasonOrder || createSeason.isPending}
-                            onClick={() => createSeason.mutate({ name: seasonName.trim(), order: Number(seasonOrder) })}
+                            onClick={() =>
+                                createSeason.mutate(
+                                    { name: seasonName.trim(), order: Number(seasonOrder) },
+                                    {
+                                        onSuccess: () => {
+                                            setSeasonName('')
+                                            setSeasonOrder('')
+                                            setIsCreateModalOpen(false)
+                                        },
+                                    },
+                                )
+                            }
                         >
                             Create Season
                         </Button>

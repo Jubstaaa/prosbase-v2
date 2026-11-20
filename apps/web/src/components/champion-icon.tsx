@@ -1,6 +1,6 @@
 import { memo } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { dd, fetchChampions, getLatestVersion } from '@/lib/ddragon.ts'
+import { dd } from '@/lib/ddragon.ts'
+import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import { cn } from '@/lib/utils.ts'
 
 interface ChampionIconProps {
@@ -22,23 +22,9 @@ const SIZE_PX = {
 }
 
 export const ChampionIcon = memo(function ChampionIcon({ championId, size = 'md', className }: ChampionIconProps) {
-    const { data: champions } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: champions } = useChampionsByKey()
 
-    useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
-
-    if (!championId || !champions) {
-        return <div className={cn('bg-pb-graylight rounded-lg', SIZE_MAP[size], className)} />
-    }
-
-    const champ = Object.values(champions).find((c) => parseInt(c.key) === championId)
+    const champ = championId ? champions?.get(championId) : undefined
     if (!champ) {
         return <div className={cn('bg-pb-graylight rounded-lg', SIZE_MAP[size], className)} />
     }

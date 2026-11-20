@@ -1,7 +1,14 @@
 import { cn } from '@/lib/utils.ts'
 
 import { ALL_LEAGUES, FOLLOWING } from './esports.constants.ts'
-import type { EsportsLeagueFilterProps } from './esports.types.ts'
+import type { EsportsLeagueRef } from '@prosbase/types'
+
+interface EsportsLeagueFilterProps {
+    selected: string
+    followingCount: number
+    leagues: EsportsLeagueRef[]
+    onChange: (slug: string) => void
+}
 
 export function EsportsLeagueFilter({ selected, followingCount, leagues, onChange }: EsportsLeagueFilterProps) {
     const options = [

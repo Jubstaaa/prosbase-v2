@@ -79,6 +79,7 @@
       "dependencies": {
         "@heroui/react": "^3.2.7",
         "@heroui/styles": "^3.2.7",
+        "@internationalized/date": "3.12.4",
         "@lolmath/ddragon": "^2.0.4",
         "@prosbase/types": "workspace:*",
         "@tanstack/react-query": "5.106.1",
@@ -99,8 +100,11 @@
         "use-debounce": "^10.1.1",
       },
       "devDependencies": {
+        "@happy-dom/global-registrator": "^21.0.4",
         "@prosbase/api": "workspace:*",
         "@tailwindcss/vite": "^4.3.5",
+        "@testing-library/dom": "^10.4.2",
+        "@testing-library/react": "^16.3.3",
         "@types/react": "^19.3.0",
         "@types/react-dom": "^19.3.0",
         "@vitejs/plugin-react": "^6.2.1",

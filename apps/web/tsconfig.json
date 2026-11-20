@@ -1,11 +1,10 @@
 {
     "extends": "../../tsconfig.json",
     "compilerOptions": {
-        "noUncheckedIndexedAccess": false,
         "baseUrl": ".",
         "paths": {
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src", "serve*.ts", "scripts"]
+    "include": ["src", "server", "scripts"]
 }

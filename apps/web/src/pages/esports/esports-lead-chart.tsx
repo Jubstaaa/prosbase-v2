@@ -2,7 +2,32 @@ import { useId, useMemo } from 'react'
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
-import type { EsportsLeadChartProps, EsportsLeadTooltipProps } from './esports.types.ts'
+import type { EsportsChartMode } from './esports.types.ts'
+import type { EsportsGoldPoint } from '@prosbase/types'
+
+interface EsportsLeadValue {
+    minute: number
+    value: number
+    point: EsportsGoldPoint
+}
+
+interface EsportsLeadChartProps {
+    isBlueTop: boolean
+    mode: EsportsChartMode
+    maxAbs: number
+    bottomCode: string
+    topCode: string
+    bottomLabel: string
+    topLabel: string
+    values: EsportsLeadValue[]
+}
+
+interface EsportsLeadTooltipProps {
+    isBlueTop: boolean
+    bottomCode: string
+    topCode: string
+    value: EsportsLeadValue
+}
 
 const BLUE = 'var(--color-pb-blue)'
 const RED = 'var(--color-pb-red)'
@@ -12,7 +37,8 @@ function LeadTooltip({ isBlueTop, bottomCode, topCode, value }: EsportsLeadToolt
     const [topGold, bottomGold] = isBlueTop ? [point.blue, point.red] : [point.red, point.blue]
     const lead = topGold - bottomGold
     const topWin = point.blueWinProbability === undefined ? null : isBlueTop ? point.blueWinProbability : 1 - point.blueWinProbability
-    const stats = point.stats && (isBlueTop ? [point.stats.blue, point.stats.red] : [point.stats.red, point.stats.blue])
+    const stats =
+        point.stats && (isBlueTop ? ([point.stats.blue, point.stats.red] as const) : ([point.stats.red, point.stats.blue] as const))
     const [topText, bottomText] = isBlueTop ? ['text-blue-400', 'text-red-400'] : ['text-red-400', 'text-blue-400']
     const rows = stats
         ? [

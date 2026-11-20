@@ -4,24 +4,22 @@ import { useQuery } from '@tanstack/react-query'
 import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
 import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
-import { api } from '@/lib/api.ts'
+import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn } from '@/lib/utils.ts'
-import type { LeagueEsportsProps } from './league-esports.types.ts'
 import { Skeleton } from '@heroui/react'
+
+interface LeagueEsportsProps {
+    leagueSlug: string
+}
 
 const MATCH_LIMIT = 5
 const TOURNAMENT_LIMIT = 4
-const CATALOG_STALE_MS = 10 * 60_000
 
 export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
     const [tournamentId, setTournamentId] = useState<string | null>(null)
     const [openedAt] = useState(() => Date.now())
 
-    const { data: catalog } = useQuery({
-        queryKey: ['esports-tournaments'],
-        queryFn: api.esportsTournaments,
-        staleTime: CATALOG_STALE_MS,
-    })
+    const { data: catalog } = useQuery(esportsQueries.tournaments())
     const { data: schedule } = useEsportsSchedule()
 
     const entry = useMemo(() => catalog?.find((item) => item.prosbaseSlugs.includes(leagueSlug)) ?? null, [catalog, leagueSlug])
@@ -34,11 +32,7 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
         tournaments[0]?.id ??
         null
 
-    const { data: standings } = useQuery({
-        queryKey: ['esports-standings', activeTournamentId],
-        queryFn: () => api.esportsStandings(activeTournamentId!),
-        enabled: !!activeTournamentId,
-    })
+    const { data: standings } = useQuery({ ...esportsQueries.standings(activeTournamentId ?? ''), enabled: !!activeTournamentId })
 
     const matches = useMemo(() => {
         if (!entry || !schedule) return { next: [], recent: [] }

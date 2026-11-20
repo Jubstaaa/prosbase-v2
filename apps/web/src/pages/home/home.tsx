@@ -1,14 +1,19 @@
 import { useMemo } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
-import { fetchChampions } from '@/lib/ddragon.ts'
+import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
+import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
+import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
+import { streamQueries } from '@/pages/streams/streams.queries.ts'
+import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import { getPlayerImage, kdaString, matchEndedAt, timeAgo } from '@/lib/utils.ts'
 import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
 import { HomeEsports } from './home-esports.tsx'
@@ -21,6 +26,15 @@ const LIVE_STREAMS = 6
 const LATEST_BUILDS = 5
 const PENTAKILLS = 4
 const POPULAR_CHAMPIONS = 8
+
+function popularChampionsQuery(limit: number) {
+    return queryOptions({ queryKey: ['champion-stats', 'popular', limit], queryFn: () => api.popularChampions(limit) })
+}
+
+function SectionError({ query }: { query: { isLoadingError: boolean; refetch: () => Promise<unknown> } }) {
+    if (!query.isLoadingError) return null
+    return <ErrorMessage message="Failed to load this section." onRetry={() => void query.refetch()} className="py-6" />
+}
 
 function SectionSkeleton({ rows }: { rows: number }) {
     return (
@@ -35,36 +49,18 @@ function SectionSkeleton({ rows }: { rows: number }) {
 export function HomePage() {
     const { openSearch } = useOutletContext<LayoutOutletContext>()
 
-    const { data: leaderboard, isLoading: isLoadingLeaderboard } = useQuery({
-        queryKey: ['home-leaderboard'],
-        queryFn: () => api.leaderboard({ page: 1, limit: TOP_PLAYERS }),
-    })
+    const leaderboardQuery = useQuery(leaderboardQueries.top(TOP_PLAYERS))
+    const streamsQuery = useQuery(streamQueries.live(LIVE_STREAMS))
+    const buildsQuery = useQuery(probuildQueries.latest(LATEST_BUILDS))
+    const pentakillsQuery = useQuery(pentakillQueries.latest(PENTAKILLS))
+    const popularQuery = useQuery(popularChampionsQuery(POPULAR_CHAMPIONS))
+    const { data: leaderboard, isLoading: isLoadingLeaderboard } = leaderboardQuery
+    const { data: streams, isLoading: isLoadingStreams } = streamsQuery
+    const { data: builds, isLoading: isLoadingBuilds } = buildsQuery
+    const { data: pentakills, isLoading: isLoadingPentakills } = pentakillsQuery
+    const { data: popular, isLoading: isLoadingPopular } = popularQuery
 
-    const { data: streams, isLoading: isLoadingStreams } = useQuery({
-        queryKey: ['home-streams'],
-        queryFn: () => api.streams({ page: 1, limit: LIVE_STREAMS }),
-    })
-
-    const { data: builds, isLoading: isLoadingBuilds } = useQuery({
-        queryKey: ['home-probuilds'],
-        queryFn: () => api.probuilds({ limit: LATEST_BUILDS }),
-    })
-
-    const { data: pentakills, isLoading: isLoadingPentakills } = useQuery({
-        queryKey: ['home-pentakills'],
-        queryFn: () => api.pentakillVideos({ page: 1, limit: PENTAKILLS }),
-    })
-
-    const { data: popular, isLoading: isLoadingPopular } = useQuery({
-        queryKey: ['home-popular-champions'],
-        queryFn: () => api.popularChampions(POPULAR_CHAMPIONS),
-    })
-
-    const { data: ddragonChampions } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: championsByKey } = useChampionsByKey()
 
     const topPlayers = useMemo(() => leaderboard?.data ?? [], [leaderboard])
     const liveStreams = useMemo(() => streams?.data ?? [], [streams])
@@ -83,19 +79,9 @@ export function HomePage() {
     )
     const pentakillRows = useMemo(() => pentakills?.data ?? [], [pentakills])
 
-    // The API returns numeric champion ids; ddragon keys them by name, so build a
-    // lookup to resolve each id to its display name and route slug.
-    const championsById = useMemo(() => {
-        const map = new Map<number, { id: string; name: string }>()
-        for (const champion of Object.values(ddragonChampions ?? {})) {
-            map.set(Number(champion.key), { id: champion.id, name: champion.name })
-        }
-        return map
-    }, [ddragonChampions])
-
     const popularChampions = useMemo(
-        () => (popular?.data ?? []).map((entry) => ({ ...entry, champion: championsById.get(entry.championId) })),
-        [popular, championsById],
+        () => (popular?.data ?? []).map((entry) => ({ ...entry, champion: championsByKey?.get(entry.championId) })),
+        [popular, championsByKey],
     )
 
     return (
@@ -106,7 +92,8 @@ export function HomePage() {
 
             <HomeSection icon="streams" title="Live Now" viewAllTo="/streams">
                 {isLoadingStreams && <SectionSkeleton rows={2} />}
-                {!isLoadingStreams && liveStreams.length === 0 && (
+                <SectionError query={streamsQuery} />
+                {!isLoadingStreams && !streamsQuery.isLoadingError && liveStreams.length === 0 && (
                     <p className="text-xs text-white/50">No pro players are streaming right now.</p>
                 )}
                 {liveStreams.length > 0 && (
@@ -141,6 +128,7 @@ export function HomePage() {
 
             <HomeSection icon="leaderboard" title="Top Ranked Pros" viewAllTo="/leaderboards">
                 {isLoadingLeaderboard && <SectionSkeleton rows={TOP_PLAYERS} />}
+                <SectionError query={leaderboardQuery} />
                 {topPlayers.length > 0 && (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                         {topPlayers.map((row, index) => (
@@ -152,6 +140,7 @@ export function HomePage() {
 
             <HomeSection icon="probuilds" title="Latest Pro Builds" viewAllTo="/probuilds">
                 {isLoadingBuilds && <SectionSkeleton rows={LATEST_BUILDS} />}
+                <SectionError query={buildsQuery} />
                 {latestBuilds.length > 0 && (
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
                         {latestBuilds.map((build) => (
@@ -182,6 +171,7 @@ export function HomePage() {
 
             <HomeSection icon="champions" title="Most Played Champions" viewAllTo="/champions">
                 {isLoadingPopular && <SectionSkeleton rows={2} />}
+                <SectionError query={popularQuery} />
                 {popularChampions.length > 0 && (
                     <>
                         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -207,12 +197,15 @@ export function HomePage() {
             </HomeSection>
 
             <HomeSection icon="baron" title="Recent Pentakills" viewAllTo="/pentakills">
-                <PentakillVideoGrid
-                    rows={pentakillRows}
-                    isLoading={isLoadingPentakills}
-                    emptyMessage="No pentakill videos yet."
-                    showPlayer
-                />
+                <SectionError query={pentakillsQuery} />
+                {!pentakillsQuery.isLoadingError && (
+                    <PentakillVideoGrid
+                        rows={pentakillRows}
+                        isLoading={isLoadingPentakills}
+                        emptyMessage="No pentakill videos yet."
+                        showPlayer
+                    />
+                )}
             </HomeSection>
 
             <section className="flex flex-col items-start gap-3 rounded-2xl border border-white/5 bg-pb-graymid px-6 py-8">

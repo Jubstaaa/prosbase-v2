@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import { fetchChampions, fetchRunes, getLatestVersion } from './ddragon.ts'
+import { fetchChampions, fetchRunes, getLatestVersion, getPerkIcon, groupItemsByTimestamp, type DdragonRuneTree } from './ddragon.ts'
 
 const realFetch = globalThis.fetch
 
@@ -60,6 +60,45 @@ describe('fetchChampions', () => {
         ddragon()
 
         expect(Object.keys(await fetchChampions())).toEqual(['Ahri'])
+    })
+})
+
+describe('groupItemsByTimestamp', () => {
+    test('groups purchases within the threshold of the first one in each shop visit, in time order', () => {
+        const groups = groupItemsByTimestamp([
+            { itemId: 3, timestamp: 400_000 },
+            { itemId: 1, timestamp: 0 },
+            { itemId: 2, timestamp: 25_000 },
+            { itemId: 4, timestamp: 425_000 },
+            { itemId: 5, timestamp: 431_000 },
+        ])
+
+        expect(groups.map((group) => group.map((item) => item.itemId))).toEqual([[1, 2], [3, 4], [5]])
+        expect(groups[1]?.[0]).toMatchObject({ minutes: '6', seconds: '40' })
+    })
+
+    test('returns no groups for no purchases', () => {
+        expect(groupItemsByTimestamp([])).toEqual([])
+    })
+})
+
+describe('getPerkIcon', () => {
+    function tree(id: number, perkId: number): DdragonRuneTree {
+        const perk = { id: perkId, key: `perk${perkId}`, icon: `perk-images/${perkId}.png`, name: `Perk ${perkId}` }
+        return { id, key: `tree${id}`, icon: `perk-images/${id}.png`, name: `Tree ${id}`, slots: [{ runes: [perk] }] }
+    }
+
+    test('finds a perk in the trees it is given, whatever was looked up before', () => {
+        const precision = tree(8000, 8005)
+        const domination = tree(8100, 8112)
+
+        expect(getPerkIcon(8005, [precision])).toContain('8005.png')
+        expect(getPerkIcon(8112, [precision, domination])).toContain('8112.png')
+        expect(getPerkIcon(8112, [domination])).toContain('8112.png')
+    })
+
+    test('returns an empty string for a perk the trees do not contain', () => {
+        expect(getPerkIcon(9999, [tree(8000, 8005)])).toBe('')
     })
 })
 

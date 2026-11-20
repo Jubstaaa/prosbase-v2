@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ApiResult } from '@/lib/api.ts'
+import type { ApiResult } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
+import { useChampions } from '@/lib/use-ddragon.ts'
+import { playerQueries } from '@/pages/player/player.queries.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Skeleton } from '@heroui/react'
 
 const COLUMNS = [
@@ -196,17 +199,8 @@ export function PlayerStatsTab() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<string | null>(null)
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['player-stats', slug],
-        queryFn: () => api.playerStats(slug!),
-        enabled: !!slug,
-    })
-
-    const { data: champData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data, isLoading, isLoadingError, refetch } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
+    const { data: champData } = useChampions()
 
     const champIcon = useMemo(() => {
         const map = new Map<string, string>()
@@ -225,6 +219,8 @@ export function PlayerStatsTab() {
             </div>
         )
     }
+
+    if (isLoadingError) return <ErrorMessage message="Failed to load this player's statistics." onRetry={() => void refetch()} />
 
     const tournaments = data?.tournaments ?? []
     const career = data?.career ?? null

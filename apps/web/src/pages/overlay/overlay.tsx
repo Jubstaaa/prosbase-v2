@@ -288,7 +288,8 @@ function MatchCard({ match, game, champions }: { match: OverlayPollOption; game?
 }
 
 function PollView({ poll, games, champions }: { poll: OverlayPoll; games: OverlayActiveGame[]; champions: Champions }) {
-    const maxVoteItem = poll.options.reduce((max, o) => (o.votes > max.votes ? o : max), poll.options[0])
+    // The first option keeps the lead on a tie; a poll with no options has no leader.
+    const maxVoteItem = poll.options.reduce<OverlayPollOption | undefined>((max, o) => (max && max.votes >= o.votes ? max : o), undefined)
     const isEnded = poll.status === 'ended'
     const visibleOptions = poll.options.slice(0, 4)
 

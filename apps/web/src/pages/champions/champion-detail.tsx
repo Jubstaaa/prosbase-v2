@@ -1,14 +1,6 @@
 import { useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import {
-    fetchChampions,
-    fetchChampionDetail,
-    getChampionIcon,
-    getChampionSplash,
-    classIcon,
-    spellIcon,
-    passiveIcon,
-} from '@/lib/ddragon.ts'
+import { useChampionDetail, useChampions } from '@/lib/use-ddragon.ts'
+import { getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
@@ -16,20 +8,9 @@ import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
 export function ChampionDetailPage() {
     const { slug } = useParams()
 
-    const { data: champions, isLoading } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
-
-    const champion = champions ? champions[slug!] : null
-
-    const { data: detail } = useQuery({
-        queryKey: ['ddragon-champion-detail', champion?.id],
-        queryFn: () => fetchChampionDetail(champion!.id),
-        enabled: !!champion,
-        staleTime: Infinity,
-    })
+    const { data: champions, isLoading } = useChampions()
+    const champion = slug ? champions?.[slug] : undefined
+    const { data: detail } = useChampionDetail(champion?.id)
 
     const skills = detail
         ? [

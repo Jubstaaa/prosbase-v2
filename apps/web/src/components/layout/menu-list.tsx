@@ -38,7 +38,7 @@ const MENUS: Array<MenuLink | MenuGroup> = [
     { text: 'Live Game', to: '/live', icon: 'streams', badge: 'Live' },
 ]
 
-function MenuGroupItem({ group }: { group: MenuGroup }) {
+function MenuGroupItem({ group, onNavigate }: { group: MenuGroup; onNavigate?: () => void }) {
     const { pathname } = useLocation()
     const isActive = group.children.some((child) => pathname.startsWith(child.to))
 
@@ -59,7 +59,7 @@ function MenuGroupItem({ group }: { group: MenuGroup }) {
             <Disclosure.Content>
                 <Disclosure.Body className="flex flex-col gap-1 pl-4">
                     {group.children.map((child) => (
-                        <MenuItem key={child.to} {...child} />
+                        <MenuItem key={child.to} {...child} onNavigate={onNavigate} />
                     ))}
                 </Disclosure.Body>
             </Disclosure.Content>
@@ -67,11 +67,19 @@ function MenuGroupItem({ group }: { group: MenuGroup }) {
     )
 }
 
-export function MenuList() {
+interface MenuListProps {
+    onNavigate?: () => void
+}
+
+export function MenuList({ onNavigate }: MenuListProps) {
     return (
         <>
             {MENUS.map((menu) =>
-                'children' in menu ? <MenuGroupItem key={menu.text} group={menu} /> : <MenuItem key={menu.to} {...menu} />,
+                'children' in menu ? (
+                    <MenuGroupItem key={menu.text} group={menu} onNavigate={onNavigate} />
+                ) : (
+                    <MenuItem key={menu.to} {...menu} onNavigate={onNavigate} />
+                ),
             )}
         </>
     )

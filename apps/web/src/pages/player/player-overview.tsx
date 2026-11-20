@@ -3,22 +3,28 @@ import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { api } from '@/lib/api.ts'
-import { getProfileIconUrl, useDdragonVersion } from '@/lib/ddragon.ts'
+import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
-import { getStreamSource } from '@/pages/player/player-utils.ts'
+import { usePlayerQuery } from '@/pages/player/use-player.ts'
+import { playerQueries } from '@/pages/player/player.queries.ts'
+import { getStreamSource } from '@/pages/player/player.utils.ts'
 import { PlayerPeakContext } from './player-peak-context.tsx'
 import type { PlayerOverview, PlayerOverviewAccount, PlayerPeak, PlayerProfile, PlayerSummoner } from '@prosbase/types'
 
 export function PlayerOverviewTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
-    const { data: overview } = useQuery({ queryKey: ['player-overview', slug], queryFn: () => api.playerOverview(slug!), enabled: !!slug })
+    const {
+        data: overview,
+        isLoadingError: isOverviewError,
+        refetch: refetchOverview,
+    } = useQuery({ ...playerQueries.overview(slug ?? ''), enabled: !!slug })
 
     const sortedAccounts = useMemo(
         () => [...(player?.summoners ?? [])].sort((a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)),
@@ -54,6 +60,13 @@ export function PlayerOverviewTab() {
             <div className="flex flex-col gap-6">
                 {hasAccounts && (
                     <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
+                        {isOverviewError && (
+                            <ErrorMessage
+                                message="Failed to load this player's ranked overview."
+                                onRetry={() => void refetchOverview()}
+                                className="py-4"
+                            />
+                        )}
                         <OverviewSummaryCard
                             player={player}
                             overview={overview}
@@ -317,7 +330,8 @@ function PlacementCard({
     const [rolePart, countryPart] = label.split('/')
     const isCountry = /^[A-Z]{2,3}$/.test(label)
     const isRole = ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(normalizedLabel)
-    const isRoleCountry = Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart?.toLowerCase())
+    const isRoleCountry =
+        rolePart !== undefined && Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart.toLowerCase())
     const isRegion = SUMMONER_REGIONS.some((region) => region.code === label.toUpperCase())
 
     return (

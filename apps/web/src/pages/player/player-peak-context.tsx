@@ -1,4 +1,8 @@
-import type { PlayerPeakContextProps } from './player.types.ts'
+import type { PlayerPeak } from '@prosbase/types'
+
+interface PlayerPeakContextProps {
+    peak?: PlayerPeak | null
+}
 
 export function PlayerPeakContext({ peak }: PlayerPeakContextProps) {
     if (!peak?.rank || !peak.region) return null

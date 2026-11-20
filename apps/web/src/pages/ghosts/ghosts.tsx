@@ -31,18 +31,10 @@ export function GhostsPage() {
     }, [debouncedSearch, region])
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['ghosts', filters],
-        queryFn: ({ pageParam = 1 }) =>
-            api.ghosts({
-                ...filters,
-                page: pageParam,
-                limit: 9,
-            }),
+        queryKey: ['ghosts', 'list', filters],
+        queryFn: ({ pageParam }) => api.ghosts({ ...filters, page: pageParam, limit: 9 }),
         initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta?.hasNextPage ? meta.page + 1 : undefined
-        },
+        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
     })
 
     const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])

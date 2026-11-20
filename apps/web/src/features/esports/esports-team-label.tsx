@@ -1,6 +1,12 @@
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
-import type { EsportsTeamLabelProps } from './esports.types.ts'
+import type { EsportsTeamRef } from '@prosbase/types'
+
+interface EsportsTeamLabelProps {
+    showName?: boolean
+    team: EsportsTeamRef
+    className?: string
+}
 
 export function EsportsTeamLabel({ showName = false, team, className }: EsportsTeamLabelProps) {
     const placeholder = isPlaceholderTeam(team)

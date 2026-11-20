@@ -1,11 +1,14 @@
 import { useMemo, useState } from 'react'
-import { useMutation, useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
+import { useChampions } from '@/lib/use-ddragon.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
@@ -32,18 +35,13 @@ const emptyForm = {
 }
 
 export function DashboardPentakillVideosPage() {
-    const queryClient = useQueryClient()
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
     const [form, setForm] = useState(emptyForm)
     const [isModalOpen, setIsModalOpen] = useState(false)
     const [page, setPage] = useFilteredPage(debouncedSearch)
 
-    const { data: championData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: championData } = useChampions()
 
     const championOptions = useMemo(() => {
         if (!championData) return []
@@ -55,54 +53,21 @@ export function DashboardPentakillVideosPage() {
         [championOptions, form.championId],
     )
 
-    const { data, isLoading, isError, error } = useQuery({
-        queryKey: ['dashboard-pentakill-videos', page, debouncedSearch],
-        queryFn: () =>
-            adminApi.getPentakillVideos({
-                page,
-                limit: 20,
-                search: debouncedSearch || undefined,
-            }),
-        placeholderData: keepPreviousData,
-        staleTime: 30_000,
-    })
+    const { data, isLoading, isError, error } = useQuery(
+        adminQueries.pentakillVideos({ page, limit: 20, search: debouncedSearch || undefined }),
+    )
 
     const rows: PentakillVideoRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakill videos') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
 
-    const invalidateList = async () => {
-        await queryClient.invalidateQueries({ queryKey: ['dashboard-pentakill-videos'] })
-    }
-
-    const createMutation = useMutation({
-        mutationFn: adminApi.createPentakillVideo,
-        onSuccess: async () => {
-            closeModal()
-            await invalidateList()
-        },
-    })
-
-    const updateMutation = useMutation({
-        mutationFn: ({ id, ...payload }: { id: number; playerId: number; championId: number; url: string }) =>
-            adminApi.updatePentakillVideo(id, payload),
-        onSuccess: async () => {
-            closeModal()
-            await invalidateList()
-        },
-    })
-
-    const deleteMutation = useMutation({
-        mutationFn: adminApi.deletePentakillVideo,
-        onSuccess: invalidateList,
-    })
+    const { save: saveMutation, remove: deleteMutation } = usePentakillVideoMutations()
 
     const closeModal = () => {
         setIsModalOpen(false)
         setForm(emptyForm)
-        createMutation.reset()
-        updateMutation.reset()
+        saveMutation.reset()
     }
 
     const submitDisabled = !form.playerId || !form.championId || !form.url.trim()
@@ -268,18 +233,14 @@ export function DashboardPentakillVideosPage() {
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            isDisabled={submitDisabled || createMutation.isPending || updateMutation.isPending}
+                            isDisabled={submitDisabled || saveMutation.isPending}
                             onClick={() => {
-                                const payload = {
+                                const video = {
                                     playerId: Number(form.playerId),
                                     championId: Number(form.championId),
                                     url: form.url.trim(),
                                 }
-                                if (form.id) {
-                                    updateMutation.mutate({ id: form.id, ...payload })
-                                    return
-                                }
-                                createMutation.mutate(payload)
+                                saveMutation.mutate({ id: form.id, video }, { onSuccess: closeModal })
                             }}
                         >
                             {form.id ? 'Save Changes' : 'Create Entry'}
@@ -291,7 +252,7 @@ export function DashboardPentakillVideosPage() {
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Player</label>
                         <AsyncSelect
-                            queryKey="dashboard-pentakill-video-players"
+                            queryKey={['admin', 'options', 'pentakill-video-players']}
                             placeholder="Search player..."
                             value={form.playerId ? String(form.playerId) : null}
                             onChange={(value, option) => {
@@ -326,7 +287,7 @@ export function DashboardPentakillVideosPage() {
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Champion</label>
                         <AsyncSelect
-                            queryKey="dashboard-pentakill-video-champions"
+                            queryKey={['admin', 'options', 'pentakill-video-champions']}
                             placeholder="Select champion"
                             value={form.championId || null}
                             onChange={(value) => setForm((prev) => ({ ...prev, championId: typeof value === 'string' ? value : '' }))}
@@ -356,7 +317,7 @@ export function DashboardPentakillVideosPage() {
                         />
                     </div>
 
-                    <DashboardError message={(createMutation.error ?? updateMutation.error)?.message} />
+                    <DashboardError message={saveMutation.error?.message} />
                 </div>
             </DashboardModal>
         </PageContent>

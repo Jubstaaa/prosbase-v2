@@ -4,7 +4,7 @@ import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
 import { LRUCache } from 'lru-cache'
 import type { RouteMeta } from '@prosbase/types'
-import { canonicalPath, injectHead, injectShell, metaResponse } from './serve.utils.ts'
+import { canonicalPath, injectHead, injectShell, metaResponse } from './app.utils.ts'
 
 // 3s was cutting off cold reads that finish in ~3.2s and serving them as 503s, which for a
 // crawler means the page does not get indexed at all. Waiting a little longer beats that.

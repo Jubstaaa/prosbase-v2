@@ -21,8 +21,8 @@ export function TeamsPage() {
     const [debouncedSearch] = useDebounce(search, 700)
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['teams', debouncedSearch, league],
-        queryFn: ({ pageParam = 1 }): Promise<TeamListPage> =>
+        queryKey: ['teams', 'list', { search: debouncedSearch, league }],
+        queryFn: ({ pageParam }): Promise<TeamListPage> =>
             api.teams({
                 page: pageParam,
                 limit: 50,
@@ -30,10 +30,7 @@ export function TeamsPage() {
                 ...(league ? { league } : {}),
             }),
         initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta?.hasNextPage ? meta.page + 1 : undefined
-        },
+        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
     })
 
     const teams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
@@ -51,7 +48,7 @@ export function TeamsPage() {
             />
             <div className="w-full sm:w-[240px]">
                 <AsyncSelect
-                    queryKey="teams-leagues"
+                    queryKey={['options', 'teams-leagues']}
                     value={league}
                     onChange={(value) => setLeague(typeof value === 'string' ? value : null)}
                     startIcon={<Icon type="leagues" className="w-[18px] h-[18px]" />}

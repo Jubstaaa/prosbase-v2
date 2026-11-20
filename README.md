@@ -41,7 +41,7 @@ flowchart LR
     cache[(cache-redis<br/>response cache)]
 
     api[API<br/>apps/api]
-    web[Web SPA + serve.ts<br/>apps/web]
+    web[Web SPA + server<br/>apps/web]
     overlay[OBS overlay<br/>/stream-overlay]
     desktop[Desktop app<br/>apps/desktop]
 
@@ -76,7 +76,7 @@ flowchart LR
 - **Match worker** (`match.ts`): consumes the `match-process` queue the match collection fills, fetches each match and its timeline, and writes participants to Postgres and the timeline events to Mongo. Its own process, so a heavy job in the main worker cannot stall it.
 - **Esports worker** (`esports.ts`): polls lolesports.com for the schedule, live games and frames, and publishes them to Redis for the API. It also records finished series into Postgres, retrains the win-probability model and posts "match is live" to Discord.
 - **API** (`apps/api`, Hono): serves `/api/*` from Postgres, Mongo and the worker-written Redis keys, caches public responses in `cache-redis`, and runs the admin endpoints behind a JWT.
-- **Web** (`apps/web`): a React SPA (Vite). In production `serve.ts` serves the build, proxies `/api` to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
+- **Web** (`apps/web`): a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
 - **Desktop** (`apps/desktop`, Tauri): always talks to the production API (`/api/live/*`, `/api/overlay/state`, `/api/admin/login`).
 - **Production topology**: Cloudflare → tunnel (`cloudflared`) → `web` → `api`. No public host port. Deploys never touch the datastores. Details in [docs/operations.md](docs/operations.md).
 
@@ -98,7 +98,7 @@ flowchart LR
 prosbase-v2/
 ├── apps/
 │   ├── api/          # Hono API server, one folder per feature (see apps/api/README.md)
-│   ├── web/          # React SPA (Vite), production server serve.ts, OBS overlay at /stream-overlay
+│   ├── web/          # React SPA (Vite), production server in server/, OBS overlay at /stream-overlay
 │   ├── worker/       # Background jobs, run as three processes (worker, match-worker, esports-worker)
 │   └── desktop/      # PROSBASE Stream Manager (Tauri 2: Rust + React, Windows)
 ├── packages/
@@ -205,7 +205,7 @@ Every variable is listed, with comments, in [`.env.example`](.env.example); the 
 | Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
 | Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
 | Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
-| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `serve.ts` reads `API_ORIGIN`, `SITE_URL`, `PORT`                  |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `server/index.ts` reads `API_ORIGIN`, `SITE_URL`, `PORT`           |
 
 `REDIS_URL` defaults to `redis://localhost:6379`. `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md). The preview stack has its own list in [`.env.preview.example`](.env.preview.example).
 

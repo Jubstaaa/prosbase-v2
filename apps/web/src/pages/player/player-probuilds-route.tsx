@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { PlayerProbuilds } from '@/pages/player/player-probuilds.tsx'
-import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { usePlayerQuery } from '@/pages/player/use-player.ts'
 
 export function PlayerProbuildsRoute() {
     const { slug } = useParams()

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Copy } from 'lucide-react'
+import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { ProfileRequest, ProfileRequestStatus } from '@/lib/api.ts'
 import { cn, formatDateTime, roleLabel } from '@/lib/utils.ts'
@@ -47,15 +48,10 @@ export function DashboardProfileRequestsPage() {
 
     const updateStatus = useMutation({
         mutationFn: ({ id, status }: { id: number; status: ProfileRequestStatus }) => adminApi.updateProfileRequestStatus(id, status),
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['dashboard-profile-requests'] }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.profileRequests }),
     })
 
-    const { data, isLoading, isError, error } = useQuery({
-        queryKey: ['dashboard-profile-requests', status, page],
-        queryFn: () => adminApi.getProfileRequests({ page, limit: 20, status: status || undefined }),
-        placeholderData: keepPreviousData,
-        staleTime: 30_000,
-    })
+    const { data, isLoading, isError, error } = useQuery(adminQueries.profileRequests({ page, limit: 20, status: status || undefined }))
 
     const rows: ProfileRequest[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load profile requests') : null
@@ -67,7 +63,7 @@ export function DashboardProfileRequestsPage() {
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <AsyncSelect
-                        queryKey="dashboard-profile-request-status"
+                        queryKey={['admin', 'options', 'profile-request-status']}
                         placeholder="All statuses"
                         value={status || null}
                         selectedOptions={STATUS_OPTIONS.filter((option) => option.value === status)}

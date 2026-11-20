@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/types'
 import { CDN_URL } from './images.ts'
@@ -21,7 +21,7 @@ export interface DdragonChampion {
     image: { full: string }
 }
 
-export interface DdragonRune {
+interface DdragonRune {
     id: number
     key: string
     icon: string
@@ -32,7 +32,7 @@ export interface DdragonRuneTree extends DdragonRune {
     slots: Array<{ runes: DdragonRune[] }>
 }
 
-export interface DdragonSpell {
+interface DdragonSpell {
     id: string
     name: string
     image: { full: string }
@@ -63,14 +63,6 @@ export function getLatestVersion(): Promise<string> {
     return versionPromise
 }
 
-export function useDdragonVersion() {
-    return useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
-}
-
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
     return fetchDdragonChampions<DdragonChampion>(await getLatestVersion())
 }
@@ -92,29 +84,31 @@ export function getChampionSplash(id: string): string {
     return dd.images.splash(id, 0)
 }
 
-let perkIconCache: Map<number, string> | null = null
+export function runeIcon(iconPath: string): string {
+    return dd.images.rune(iconPath)
+}
 
-function buildPerkCache(runes: DdragonRuneTree[]): Map<number, string> {
-    if (runes.length === 0) return new Map()
-    if (perkIconCache?.size) return perkIconCache
+const perkIconsByRunes = new WeakMap<DdragonRuneTree[], Map<number, string>>()
 
-    const nextCache = new Map<number, string>()
+function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
+    const cached = perkIconsByRunes.get(runes)
+    if (cached) return cached
+
+    const icons = new Map<number, string>()
     for (const style of runes) {
-        nextCache.set(style.id, dd.images.rune(style.icon))
+        icons.set(style.id, runeIcon(style.icon))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                nextCache.set(perk.id, dd.images.rune(perk.icon))
+                icons.set(perk.id, runeIcon(perk.icon))
             }
         }
     }
-
-    perkIconCache = nextCache
-    return nextCache
+    perkIconsByRunes.set(runes, icons)
+    return icons
 }
 
 export function getPerkIcon(perkId: number, runes: DdragonRuneTree[]): string {
-    const cache = buildPerkCache(runes)
-    return cache.get(perkId) ?? ''
+    return perkIcons(runes).get(perkId) ?? ''
 }
 
 const SUMMONER_SPELL_MAP: Record<number, string> = {
@@ -191,38 +185,48 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-const championDetailCache = new Map<string, DdragonChampionDetail | undefined>()
-
-export async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
-    if (championDetailCache.has(championId)) return championDetailCache.get(championId)
+async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
     const data = await fetchDdragonJson<{ data: Record<string, DdragonChampionDetail> }>(
         `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`,
     )
-    const champ = Object.values(data.data)[0]
-    championDetailCache.set(championId, champ)
-    return champ
+    return Object.values(data.data)[0]
 }
 
-export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000) {
-    if (!items.length) return []
-    const sorted = [...items].sort((a, b) => a.timestamp - b.timestamp)
-    const groups: Array<Array<{ itemId: number; timestamp: number; minutes: string; seconds: string }>> = []
-    let current: (typeof groups)[0] = []
+// Data Dragon files are immutable for a given version, so nothing here ever goes stale.
+export const ddragonQueries = {
+    version: () => queryOptions({ queryKey: ['ddragon', 'version'], queryFn: getLatestVersion, staleTime: Infinity }),
+    champions: () => queryOptions({ queryKey: ['ddragon', 'champions'], queryFn: fetchChampions, staleTime: Infinity }),
+    runes: () => queryOptions({ queryKey: ['ddragon', 'runes'], queryFn: fetchRunes, staleTime: Infinity }),
+    championDetail: (championId: string) =>
+        queryOptions({
+            queryKey: ['ddragon', 'champion-detail', championId],
+            queryFn: () => fetchChampionDetail(championId),
+            staleTime: Infinity,
+        }),
+}
 
-    for (const item of sorted) {
+interface TimedItem {
+    itemId: number
+    timestamp: number
+    minutes: string
+    seconds: string
+}
+
+type ItemGroup = [TimedItem, ...TimedItem[]]
+
+// Purchases within thresholdMs of the first one in a group were one trip to the shop.
+export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000): ItemGroup[] {
+    const groups: ItemGroup[] = []
+    for (const item of items.toSorted((a, b) => a.timestamp - b.timestamp)) {
         const mins = Math.floor(item.timestamp / 60000)
         const secs = Math.floor((item.timestamp % 60000) / 1000)
         const entry = { ...item, minutes: String(mins), seconds: String(secs).padStart(2, '0') }
 
-        if (current.length === 0 || item.timestamp - current[0].timestamp <= thresholdMs) {
-            current.push(entry)
-        } else {
-            groups.push(current)
-            current = [entry]
-        }
+        const current = groups.at(-1)
+        if (current && item.timestamp - current[0].timestamp <= thresholdMs) current.push(entry)
+        else groups.push([entry])
     }
-    if (current.length > 0) groups.push(current)
     return groups
 }

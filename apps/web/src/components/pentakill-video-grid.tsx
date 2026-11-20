@@ -1,6 +1,6 @@
-import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
+import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import LiteYouTubeEmbed from 'react-lite-youtube-embed'
 import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
@@ -33,11 +33,7 @@ interface PentakillVideoGridProps {
 }
 
 export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentakill videos found.', showPlayer }: PentakillVideoGridProps) {
-    const { data: championData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: champions } = useChampionsByKey()
 
     if (isLoading) {
         return (
@@ -65,7 +61,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
     return (
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {rows.map((row) => {
-                const champion = championData ? Object.values(championData).find((item) => Number(item.key) === row.championId) : null
+                const champion = row.championId == null ? undefined : champions?.get(row.championId)
                 const video = getYoutubeVideo(row.url)
 
                 return (

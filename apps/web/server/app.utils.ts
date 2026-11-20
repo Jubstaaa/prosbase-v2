@@ -1,5 +1,5 @@
 import type { JsonLdNode, RouteMeta } from '@prosbase/types'
-import { getPlayerHeroImage } from './src/lib/images.ts'
+import { getPlayerHeroImage } from '../src/lib/images.ts'
 
 const SHELL_NAV = [
     { label: 'Esports', href: '/esports' },

@@ -1,12 +1,15 @@
 import { useState, useCallback } from 'react'
 import { Button } from '@heroui/react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
+import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { useDdragonVersion } from '@/lib/use-ddragon.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
@@ -40,11 +43,7 @@ async function loadRegionOptions({ search }: { search: string }) {
 }
 
 export function DashboardAssignPage() {
-    const { data: ddragonVersion } = useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
+    const { data: ddragonVersion } = useDdragonVersion()
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
@@ -64,6 +63,7 @@ export function DashboardAssignPage() {
     const [actionError, setActionError] = useState('')
     const [regionFilter, setRegionFilter] = useState('')
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
+    const summonerMutations = useSummonerMutations()
     const [page, setPage] = useFilteredPage(debouncedSearchSummoner, showUnassigned, regionFilter)
 
     const {
@@ -71,19 +71,15 @@ export function DashboardAssignPage() {
         isLoading,
         isError,
         error: loadFailure,
-        refetch,
-    } = useQuery({
-        queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
-        queryFn: () =>
-            adminApi.getSummoners({
-                page,
-                limit: 20,
-                unassigned: showUnassigned,
-                region: regionFilter || undefined,
-                search: debouncedSearchSummoner || undefined,
-            }),
-        placeholderData: keepPreviousData,
-    })
+    } = useQuery(
+        adminQueries.summoners({
+            page,
+            limit: 20,
+            unassigned: showUnassigned,
+            region: regionFilter || undefined,
+            search: debouncedSearchSummoner || undefined,
+        }),
+    )
 
     const summoners: Summoner[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
@@ -115,27 +111,25 @@ export function DashboardAssignPage() {
             if (!selectedSummoner) return
             setActionError('')
             try {
-                await adminApi.assignPlayer(selectedSummoner.id, playerId)
+                await summonerMutations.assign.mutateAsync({ summonerId: selectedSummoner.id, playerId })
                 closeAssignModal()
-                await refetch()
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to assign player'))
             }
         },
-        [selectedSummoner, closeAssignModal, refetch],
+        [selectedSummoner, closeAssignModal, summonerMutations.assign],
     )
 
     const handleUnassign = useCallback(
         async (summoner: Summoner) => {
             setActionError('')
             try {
-                await adminApi.assignPlayer(summoner.id, null)
-                await refetch()
+                await summonerMutations.assign.mutateAsync({ summonerId: summoner.id, playerId: null })
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to unassign player'))
             }
         },
-        [refetch],
+        [summonerMutations.assign],
     )
 
     const handleDelete = useCallback(
@@ -148,13 +142,12 @@ export function DashboardAssignPage() {
 
             setActionError('')
             try {
-                await adminApi.deleteSummoner(summoner.id)
-                await refetch()
+                await summonerMutations.remove.mutateAsync(summoner.id)
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to delete summoner'))
             }
         },
-        [confirm, refetch],
+        [confirm, summonerMutations.remove],
     )
 
     const handleFetch = useCallback(async () => {
@@ -182,16 +175,15 @@ export function DashboardAssignPage() {
         setIsSaving(true)
 
         try {
-            await adminApi.createSummoner(fetchedData)
+            await summonerMutations.create.mutateAsync(fetchedData)
             resetAddModal()
             setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
-            await refetch()
         } catch (error) {
             setError(getErrorMessage(error, 'Failed to save summoner'))
         } finally {
             setIsSaving(false)
         }
-    }, [fetchedData, refetch, resetAddModal])
+    }, [fetchedData, resetAddModal, summonerMutations.create])
 
     return (
         <PageContent title="Summoners" subtitle="Add, assign, reassign, and manage summoners from one place">
@@ -228,7 +220,7 @@ export function DashboardAssignPage() {
                         </button>
 
                         <AsyncSelect
-                            queryKey="dashboard-summoner-regions"
+                            queryKey={['admin', 'options', 'summoner-regions']}
                             placeholder="All servers"
                             value={regionFilter || null}
                             selectedOptions={regionFilter ? [{ value: regionFilter, label: regionFilter }] : []}
@@ -366,7 +358,7 @@ export function DashboardAssignPage() {
                 description="Search and select a player."
             >
                 <AsyncSelect
-                    queryKey="dashboard-assign-player-select"
+                    queryKey={['admin', 'options', 'assign-player-select']}
                     placeholder="Search player..."
                     value={selectedSummoner?.player ? String(selectedSummoner.player.id) : null}
                     onChange={(value, option) => {
@@ -455,7 +447,7 @@ export function DashboardAssignPage() {
                         <div>
                             <label className={dashboardLabelClass}>Region</label>
                             <AsyncSelect
-                                queryKey="dashboard-summoner-regions"
+                                queryKey={['admin', 'options', 'summoner-regions']}
                                 placeholder="Select region"
                                 value={region || null}
                                 onChange={(value) => setRegion(typeof value === 'string' ? value : '')}

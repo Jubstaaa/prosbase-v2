@@ -1,16 +1,33 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
-import { useDebounce } from 'use-debounce'
 import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField, Spinner } from '@heroui/react'
-import { api } from '@/lib/api.ts'
+import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
 import { Icon } from '../icons.tsx'
-import type { CommandPaletteItem, CommandPaletteProps, CommandPaletteSection } from './command-palette.types.ts'
 
-const MIN_QUERY_LENGTH = 2
-const DEBOUNCE_MS = 250
+interface CommandPaletteProps {
+    isOpen: boolean
+    onClose: () => void
+}
+
+type CommandPaletteGroup = 'players' | 'teams' | 'leagues' | 'champions' | 'summoners'
+
+interface CommandPaletteItem {
+    id: string
+    group: CommandPaletteGroup
+    to: string
+    label: string
+    hint: string | null
+    image: string | null
+    fallbackIcon: 'pros' | 'teams' | 'leagues' | 'champions' | 'ghosts'
+}
+
+interface CommandPaletteSection {
+    group: CommandPaletteGroup
+    title: string
+    items: CommandPaletteItem[]
+}
 
 const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
     players: 'Players',
@@ -48,15 +65,7 @@ function CommandPaletteSearch({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
 
     const [query, setQuery] = useState('')
 
-    const [debouncedQuery] = useDebounce(query.trim(), DEBOUNCE_MS)
-    const isSearchable = debouncedQuery.length >= MIN_QUERY_LENGTH
-
-    const { data: results, isFetching } = useQuery({
-        queryKey: ['search', debouncedQuery],
-        queryFn: () => api.search(debouncedQuery),
-        enabled: isSearchable,
-        placeholderData: (previous) => previous,
-    })
+    const { data: results, isFetching, term: debouncedQuery, isSearchable } = useSearch(query)
 
     const sections = useMemo<CommandPaletteSection[]>(() => {
         if (!results) return []
@@ -173,7 +182,7 @@ function CommandPaletteSearch({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
 
             <div className="max-h-[60vh] overflow-y-auto p-2">
                 {!isSearchable && (
-                    <p className="px-3 py-8 text-center text-xs text-white/50">Type at least {MIN_QUERY_LENGTH} characters to search</p>
+                    <p className="px-3 py-8 text-center text-xs text-white/50">Type at least {MIN_SEARCH_LENGTH} characters to search</p>
                 )}
 
                 <ListBox

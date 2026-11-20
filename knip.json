@@ -4,10 +4,7 @@
     // goes once its file stops exporting what nothing imports.
     "ignoreIssues": {
         "apps/desktop/src/hooks/use-game-scan.ts": ["types"],
-        "apps/desktop/src/lib/game-monitor.ts": ["types"],
-        "apps/web/src/components/layout/command-palette.types.ts": ["types"],
-        "apps/web/src/lib/ddragon.ts": ["types"],
-        "apps/web/src/pages/esports/esports.types.ts": ["types"]
+        "apps/desktop/src/lib/game-monitor.ts": ["types"]
     },
     "workspaces": {
         ".": {
@@ -18,7 +15,7 @@
             "ignoreDependencies": ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"]
         },
         "apps/web": {
-            "entry": ["serve.ts", "scripts/*.ts"]
+            "entry": ["server/index.ts", "server/**/*.test.ts", "scripts/*.ts"]
         },
         "apps/worker": {
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]

@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
-import ReactGA from 'react-ga4'
+import { trackPageView } from '@/lib/analytics.ts'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
@@ -25,14 +25,10 @@ export function Layout() {
     const openSearch = useCallback(() => setIsSearchOpen(true), [])
     const closeSearch = useCallback(() => setIsSearchOpen(false), [])
 
-    const handleOpenSearchFromMenu = useCallback(() => {
+    function handleOpenSearchFromMenu() {
         menuState.close()
         setIsSearchOpen(true)
-    }, [menuState])
-
-    useEffect(() => {
-        menuState.close()
-    }, [pathname])
+    }
 
     useEffect(() => {
         function handleShortcut(event: KeyboardEvent) {
@@ -46,8 +42,7 @@ export function Layout() {
     }, [])
 
     useEffect(() => {
-        if (!import.meta.env.VITE_GA_MEASUREMENT_ID) return
-        ReactGA.send({ hitType: 'pageview', page: `${pathname}${search}` })
+        trackPageView(`${pathname}${search}`)
     }, [pathname, search])
 
     return (

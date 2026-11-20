@@ -94,7 +94,7 @@ export function CreateProfilePage() {
                             <div className="space-y-2">
                                 <label className={dashboardLabelClass}>Role</label>
                                 <AsyncSelect
-                                    queryKey="create-profile-role"
+                                    queryKey={['options', 'create-profile-role']}
                                     placeholder="Select role"
                                     value={form.role || null}
                                     selectedOptions={ROLE_OPTIONS.filter((option) => option.value === form.role)}

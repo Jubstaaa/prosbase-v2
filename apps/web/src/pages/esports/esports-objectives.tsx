@@ -2,7 +2,16 @@ import { Icon } from '@/components/icons.tsx'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
-import type { EsportsObjectivesProps } from './esports.types.ts'
+import type { EsportsSide } from '@prosbase/types'
+
+interface EsportsObjectivesProps {
+    isBlueLeft: boolean
+    blueWinProbability: number | null
+    blueCode: string
+    redCode: string
+    blue: EsportsSide
+    red: EsportsSide
+}
 
 const SIDE_STYLES = {
     blue: { text: 'text-blue-400', bar: 'bg-pb-blue', chip: 'bg-pb-blue/15 text-blue-300' },

@@ -1,16 +1,19 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { SUMMONER_REGIONS } from '@prosbase/types'
-import { api } from '@/lib/api.ts'
-import { dd, fetchChampions } from '@/lib/ddragon.ts'
-import { cn, getPlayerImage, matchEndedAt } from '@/lib/utils.ts'
+import { playerOptions } from '@/lib/player-options.ts'
+import { dd } from '@/lib/ddragon.ts'
+import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
+import { cn, matchEndedAt } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { ProbuildRow, useRunes } from '@/features/probuilds/probuild-row.tsx'
+import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
+import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { ProbuildQuery } from '@prosbase/types'
@@ -35,7 +38,6 @@ const RANKS = [
 
 interface ProbuildsFeedProps {
     baseFilters?: ProbuildQuery
-    queryKey: string
     emptyMessage: string
     showChampionFilter?: boolean
     useVirtualList?: boolean
@@ -44,7 +46,6 @@ interface ProbuildsFeedProps {
 
 export function ProbuildsFeed({
     baseFilters = {},
-    queryKey,
     emptyMessage,
     showChampionFilter = true,
     useVirtualList = false,
@@ -53,20 +54,11 @@ export function ProbuildsFeed({
     const [filters, setFilters] = useState<ProbuildQuery>(baseFilters)
     const { data: runes } = useRunes()
 
-    const { data: patches, isPending: isPatchesPending } = useQuery({
-        queryKey: ['probuild-patches'],
-        queryFn: api.probuildPatches,
-        staleTime: 1000 * 60 * 60,
-    })
+    const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
 
     const patch = filters.patch ?? patches?.[0]
 
-    const { data: champData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-        enabled: showChampionFilter,
-    })
+    const { data: champData } = useChampions({ enabled: showChampionFilter })
 
     const champions = useMemo(
         () => [...Object.values(champData ?? {})].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
@@ -85,18 +77,9 @@ export function ProbuildsFeed({
         [baseFilters],
     )
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
-        queryKey: [queryKey, filters, patch],
-        queryFn: ({ pageParam }) =>
-            api.probuilds({
-                ...filters,
-                patch,
-                cursor: pageParam,
-                limit: 20,
-            }),
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, isError, refetch } = useInfiniteQuery({
+        ...probuildQueries.list({ ...filters, patch }),
         enabled: patch !== undefined || !isPatchesPending,
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
     })
 
     // Rows arrive ordered by kickoff, because that is the indexed column — ordering by end
@@ -149,25 +132,17 @@ export function ProbuildsFeed({
 
             <div className="flex w-full flex-wrap items-center gap-2.5">
                 <AsyncSelect
-                    queryKey={`${queryKey}-player-filter`}
+                    {...playerOptions}
                     placeholder="Select Player"
                     value={filters.playerSlug ?? null}
                     onChange={(value) => handleFilterChange('playerSlug', value)}
                     startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
-                    loadOptions={async ({ search, limit }) => {
-                        const result = await api.players({ search, limit })
-                        return result.data.map((player) => ({
-                            value: player.slug,
-                            label: player.rosterName ?? '',
-                            imageUrl: getPlayerImage(player.photo),
-                        }))
-                    }}
                 />
 
                 {showChampionFilter && (
                     <AsyncSelect
-                        queryKey={`${queryKey}-champion-filter`}
+                        queryKey={['options', 'champions']}
                         placeholder="All Champions"
                         value={filters.championId ?? null}
                         onChange={(value) => handleFilterChange('championId', value)}
@@ -204,7 +179,7 @@ export function ProbuildsFeed({
                 </div>
 
                 <AsyncSelect
-                    queryKey={`${queryKey}-patch-filter`}
+                    queryKey={['options', 'probuild-patches', patches]}
                     placeholder="Patch"
                     value={patch ?? null}
                     onChange={(value) => handleFilterChange('patch', value)}
@@ -219,7 +194,7 @@ export function ProbuildsFeed({
                 />
 
                 <AsyncSelect
-                    queryKey={`${queryKey}-rank-filter`}
+                    queryKey={['options', 'probuild-ranks']}
                     placeholder="Select rank"
                     value={filters.rank ?? null}
                     onChange={(value) => handleFilterChange('rank', value)}
@@ -260,7 +235,9 @@ export function ProbuildsFeed({
 
             <DataFreshness freshness={freshness} />
 
-            {isPending && items.length === 0 ? (
+            {isError && items.length === 0 ? (
+                <ErrorMessage message="Failed to load builds." onRetry={() => void refetch()} />
+            ) : isPending && items.length === 0 ? (
                 <div className="flex justify-center py-10">
                     <Spinner color="current" className="size-5 text-brand-500" />
                 </div>

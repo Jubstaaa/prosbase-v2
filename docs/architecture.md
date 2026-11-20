@@ -10,7 +10,7 @@ How the processes fit together and the conventions they share. The [README](../R
 | Main worker      | `apps/worker/src/index.ts`   | `worker`           | Postgres, Redis, cache-redis, Riot API, Leaguepedia, Twitch                |
 | Match worker     | `apps/worker/src/match.ts`   | `match-worker`     | Postgres, Mongo, Redis (queue), Riot API                                   |
 | Esports worker   | `apps/worker/src/esports.ts` | `esports-worker`   | Redis, Postgres (recording), lolesports, Discord                           |
-| Web server       | `apps/web/serve.ts`          | `web`              | API (proxies `/api`)                                                       |
+| Web server       | `apps/web/server/index.ts`   | `web`              | API (proxies `/api`)                                                       |
 | Schema migration | `packages/db/Dockerfile`     | `migrate`          | Postgres, as the owner role; runs once per deploy and exits                |
 
 The three worker processes share one image and one codebase and differ only in the entry point. They are separate so that a memory-heavy job in the main worker cannot stall match processing into BullMQ lock expiry, and so that the unofficial lolesports polling stays apart from the Riot API work.
