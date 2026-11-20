@@ -53,6 +53,15 @@ describe('GhostsPage', () => {
         expect(submitLinks).toContain('/create-profile?ghost_name=Hide%20on%20bush%23KR1')
     })
 
+    test('the submit link says which account it submits', async () => {
+        api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 30, 10)], meta: { page: 1, hasNextPage: false } } })
+
+        renderGhosts()
+
+        const link = await screen.findByRole('link', { name: 'Submit Hide on bush#KR1 as a pro player' })
+        expect(link.getAttribute('href')).toBe('/create-profile?ghost_name=Hide%20on%20bush%23KR1')
+    })
+
     test('a region chosen in the filter, then a search, narrow the list', async () => {
         api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
         renderGhosts()
