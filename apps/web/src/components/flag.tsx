@@ -1,5 +1,4 @@
 import ReactCountryFlag from 'react-country-flag'
-import { Tooltip } from '@heroui/react'
 import { Globe } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 
@@ -11,20 +10,19 @@ interface FlagProps {
 export function Flag({ code, className }: FlagProps) {
     if (!code) {
         return (
-            <Tooltip delay={200}>
-                <Tooltip.Trigger>
-                    <div
-                        aria-label="Unknown country"
-                        className={cn(
-                            'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/50',
-                            className,
-                        )}
-                    >
-                        <Globe className="h-3/4 w-3/4" />
-                    </div>
-                </Tooltip.Trigger>
-                <Tooltip.Content>Unknown country</Tooltip.Content>
-            </Tooltip>
+            // A static marker, so a native title rather than a tooltip trigger, which would add a
+            // focusable role="button" inside the links and options that show flags.
+            <div
+                role="img"
+                aria-label="Unknown country"
+                title="Unknown country"
+                className={cn(
+                    'inline-flex items-center justify-center overflow-hidden rounded-sm flex-shrink-0 shadow-sm border border-white/5 bg-white/5 text-white/50',
+                    className,
+                )}
+            >
+                <Globe className="h-3/4 w-3/4" aria-hidden />
+            </div>
         )
     }
 
