@@ -164,6 +164,37 @@ describe('processLeaderboardUpdate', () => {
         expect(state.written.map((row) => row.id).sort()).toEqual(['gm', 'promoted'])
     })
 
+    // Riot lists a promoted player on both ladders until the move settles; the player has
+    // reached the higher tier, so that entry is the one shown.
+    test('a puuid that sits in both tiers is written with its Challenger entry', async () => {
+        const { run, writtenFor } = setup({
+            ladders: {
+                [firstRegion.code]: {
+                    challenger: [ladderEntry('promoted', 900)],
+                    grandmaster: [ladderEntry('promoted', 700)],
+                },
+            },
+        })
+
+        await run()
+
+        const [row, ...extra] = writtenFor('promoted')
+        expect(extra).toHaveLength(0)
+        expect(row).toMatchObject({ rank: 'CHALLENGER I', leaguePoints: 900, peakedRank: 'CHALLENGER I', peakedLp: 900 })
+    })
+
+    test('a puuid listed twice in one tier keeps the later entry', async () => {
+        const { run, writtenFor } = setup({
+            ladders: { [firstRegion.code]: { grandmaster: [ladderEntry('twice', 600), ladderEntry('twice', 650)] } },
+        })
+
+        await run()
+
+        const [row, ...extra] = writtenFor('twice')
+        expect(extra).toHaveLength(0)
+        expect(row).toMatchObject({ rank: 'GRANDMASTER I', leaguePoints: 650 })
+    })
+
     test('ignores ladder entries that carry no puuid', async () => {
         const { run, state } = setup({ ladders: { [firstRegion.code]: { challenger: [ladderEntry(''), ladderEntry('real')] } } })
 

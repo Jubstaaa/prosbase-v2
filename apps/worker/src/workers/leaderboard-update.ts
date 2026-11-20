@@ -12,7 +12,8 @@ import { inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
-import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
+import { RANKS, SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
+import type { RiotChallengerLeague } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('leaderboard-update')
@@ -85,6 +86,22 @@ async function upsertRows(db: Database, rows: SummonerRow[]) {
     }
 }
 
+type RankedEntry = RiotChallengerLeague['entries'][number] & { rankLabel: (typeof RANKS)[number] }
+
+// A puuid can briefly appear in both tiers while Riot settles a promotion. The higher tier
+// wins whatever order the ladders arrive in, since the player has already reached it; within
+// one tier the later entry wins. One row per puuid also keeps the bulk upsert from touching
+// the same row twice, which Postgres rejects outright.
+function onePerPuuid<T extends RankedEntry>(entries: T[]) {
+    const byPuuid = new Map<string, T>()
+    for (const entry of entries) {
+        if (!entry.puuid) continue
+        const kept = byPuuid.get(entry.puuid)
+        if (!kept || RANKS.indexOf(entry.rankLabel) >= RANKS.indexOf(kept.rankLabel)) byPuuid.set(entry.puuid, entry)
+    }
+    return [...byPuuid.values()]
+}
+
 export async function processLeaderboardUpdate(
     cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>,
     overrides: Partial<LeaderboardUpdateDeps> = {},
@@ -102,19 +119,10 @@ export async function processLeaderboardUpdate(
         try {
             const [challenger, grandmaster] = await Promise.all([getChallengerLeague(region.code), getGrandmasterLeague(region.code)])
 
-            // A puuid can briefly appear in both tiers while Riot settles a promotion.
-            // Deduping keeps the bulk upsert from touching the same row twice, which
-            // Postgres rejects outright.
-            const entries = [
-                ...new Map(
-                    [
-                        ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' })),
-                        ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' })),
-                    ]
-                        .filter((entry) => entry.puuid)
-                        .map((entry) => [entry.puuid, entry] as const),
-                ).values(),
-            ]
+            const entries = onePerPuuid([
+                ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' as const })),
+                ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' as const })),
+            ])
 
             // Rank, LP and W/L already come inside the league entry. Riot is only needed
             // for identity (name, icon, level), so known puuids skip the API entirely.
