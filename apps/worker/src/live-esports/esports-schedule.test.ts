@@ -1,6 +1,14 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import type { FeedResult, RawEventDetailsResponse, RawGame, RawScheduleEvent, RawScheduleResponse, RawWindow } from '@prosbase/lolesports'
+import type {
+    FeedResult,
+    RawEventDetailsResponse,
+    RawGame,
+    RawLeaguesResponse,
+    RawScheduleEvent,
+    RawScheduleResponse,
+    RawWindow,
+} from '@prosbase/lolesports'
 import type { EsportsEvent, EsportsSchedule } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { SCHEDULE_LOOP, pollSchedule } from './esports-schedule.ts'
@@ -81,19 +89,32 @@ interface Feed {
     details?: Record<string, RawGame[]>
     latestWindows?: Record<string, FeedResult<RawWindow>>
     firstWindows?: Record<string, FeedResult<RawWindow>>
+    leagues?: FeedResult<RawLeaguesResponse>
+    detailsFailing?: Record<string, FeedResult<never> | Error>
 }
 
 // Pages are keyed by token; the first page has none.
-function setup({ pages = {}, live = ok(page([])), details: games = {}, latestWindows = {}, firstWindows = {} }: Feed = {}) {
+function setup({
+    pages = {},
+    live = ok(page([])),
+    details: games = {},
+    latestWindows = {},
+    firstWindows = {},
+    leagues = ok({ data: { leagues: [] } }),
+    detailsFailing = {},
+}: Feed = {}) {
     const store = memoryStore()
     const detailCalls: string[] = []
     const announced: EsportsEvent[][] = []
     const deps: ScheduleDeps = {
         fetchSchedule: (_leagueIds, token) => Promise.resolve(pages[token ?? 'first'] ?? ok(page([]))),
         fetchLive: () => Promise.resolve(live),
-        fetchLeagues: () => Promise.resolve(ok({ data: { leagues: [] } })),
+        fetchLeagues: () => Promise.resolve(leagues),
         fetchEventDetails: (matchId) => {
             detailCalls.push(matchId)
+            const failure = detailsFailing[matchId]
+            if (failure instanceof Error) return Promise.reject(failure)
+            if (failure) return Promise.resolve(failure)
             return Promise.resolve(ok(details(games[matchId] ?? [])))
         },
         fetchLatestWindow: (gameId) => Promise.resolve(latestWindows[gameId] ?? { status: 'empty' }),
@@ -226,5 +247,43 @@ describe('pollSchedule', () => {
         await run()
 
         expect(detailCalls).toEqual(['recent'])
+    })
+
+    test('publishes a match whose details do not answer without a live game', async () => {
+        const { run, schedule, liveGames } = setup({
+            live: ok(page([scheduleEvent('quiet', 'inProgress', NOW - HOUR), scheduleEvent('running', 'inProgress', NOW - HOUR)])),
+            details: { running: [{ id: 'g1', number: 1, state: 'inProgress' }] },
+            detailsFailing: { quiet: failed('502') },
+        })
+
+        await run()
+
+        expect(schedule()?.live.map((event) => event.matchId)).toEqual(['quiet', 'running'])
+        expect(liveGames()).toEqual([expect.objectContaining({ gameId: 'g1', matchId: 'running' })])
+    })
+
+    // League images only decorate the schedule, so their absence must not hold it back.
+    test('builds the schedule without league images when getLeagues fails', async () => {
+        const { run, schedule } = setup({
+            pages: { first: ok(page([scheduleEvent('later', 'unstarted', NOW + HOUR)])) },
+            leagues: failed('503'),
+        })
+
+        await run()
+
+        expect(schedule()?.upcoming.map((event) => ({ id: event.matchId, image: event.league.image }))).toEqual([
+            { id: 'later', image: null },
+        ])
+    })
+
+    // Rejecting lets the guarded loop log the failure; nothing half-built is written.
+    test('rejects without writing when a feed call throws', async () => {
+        const { store, run } = setup({
+            live: ok(page([scheduleEvent('running', 'inProgress', NOW - HOUR)])),
+            detailsFailing: { running: new Error('socket hang up') },
+        })
+
+        await expect(run()).rejects.toThrow('socket hang up')
+        expect(store.entries.size).toBe(0)
     })
 })

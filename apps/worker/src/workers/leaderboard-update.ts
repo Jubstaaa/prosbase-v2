@@ -92,7 +92,7 @@ type RankedEntry = RiotChallengerLeague['entries'][number] & { rankLabel: (typeo
 // wins whatever order the ladders arrive in, since the player has already reached it; within
 // one tier the later entry wins. One row per puuid also keeps the bulk upsert from touching
 // the same row twice, which Postgres rejects outright.
-function onePerPuuid<T extends RankedEntry>(entries: T[]) {
+export function onePerPuuid<T extends RankedEntry>(entries: T[]) {
     const byPuuid = new Map<string, T>()
     for (const entry of entries) {
         if (!entry.puuid) continue

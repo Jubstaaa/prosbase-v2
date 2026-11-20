@@ -5,7 +5,7 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import type { RiotChallengerLeague } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { dropLeaderboardResponseCache, processLeaderboardUpdate } from './leaderboard-update.ts'
+import { dropLeaderboardResponseCache, onePerPuuid, processLeaderboardUpdate } from './leaderboard-update.ts'
 import type { LeaderboardUpdateDeps } from './leaderboard-update.ts'
 
 type Row = Record<string, unknown>
@@ -133,6 +133,20 @@ describe('dropLeaderboardResponseCache', () => {
 
         expect(cacheRedis.patterns).toEqual([SHARED_REDIS_KEYS.leaderboardCachePattern])
         expect([...cacheRedis.entries].sort()).toEqual(['lbsnap:abc:cur', 'players:/api/players/faker:'])
+    })
+})
+
+describe('onePerPuuid', () => {
+    const challenger = { ...ladderEntry('p', 900), rankLabel: 'CHALLENGER I' as const }
+    const grandmaster = { ...ladderEntry('p', 700), rankLabel: 'GRANDMASTER I' as const }
+    const laterGrandmaster = { ...ladderEntry('p', 750), rankLabel: 'GRANDMASTER I' as const }
+
+    test.each([
+        ['Challenger first', [challenger, grandmaster], challenger],
+        ['Grandmaster first', [grandmaster, challenger], challenger],
+        ['the same tier twice', [grandmaster, laterGrandmaster], laterGrandmaster],
+    ])('keeps one entry per puuid with %s', (_case, entries, kept) => {
+        expect(onePerPuuid(entries)).toEqual([kept])
     })
 })
 
