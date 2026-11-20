@@ -92,7 +92,7 @@ const adminCookieOptions = {
 } as const
 
 const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
-const puuidParam = pathParams(z.object({ id: z.string().min(1).max(100) }), 'Invalid id')
+const puuidParam = pathParams(z.object({ puuid: z.string().min(1).max(100) }), 'Invalid puuid')
 
 const LOGIN_WINDOW_MS = 15 * 60_000
 const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
@@ -195,11 +195,11 @@ export const adminRoutes = new Hono()
 
         return c.json(paginatedResponse(data, total, page, limit))
     })
-    .patch('/summoners/:id', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
-        return c.json(await assignSummoner(c.req.valid('param').id, c.req.valid('json').playerId))
+    .patch('/summoners/:puuid', adminAuth, puuidParam, jsonBody(summonerAssignSchema), async (c) => {
+        return c.json(await assignSummoner(c.req.valid('param').puuid, c.req.valid('json').playerId))
     })
-    .delete('/summoners/:id', adminAuth, puuidParam, async (c) => {
-        await deleteSummoner(c.req.valid('param').id)
+    .delete('/summoners/:puuid', adminAuth, puuidParam, async (c) => {
+        await deleteSummoner(c.req.valid('param').puuid)
         return c.json({ success: true })
     })
     .get('/players', adminAuth, queryParams(playerSearchQuery), async (c) => {

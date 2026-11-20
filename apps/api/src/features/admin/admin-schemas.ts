@@ -47,7 +47,7 @@ export const manualPlayerSchema = z.object({
     photo: optionalText,
     nationalities: z.array(z.string()).optional(),
     socialLinks: z.array(z.object({ platform: z.string(), link: z.string() })).optional(),
-    summonerIds: z.array(z.string()).optional(),
+    puuids: z.array(z.string()).optional(),
 })
 
 export const womenLeagueSchema = z.object({

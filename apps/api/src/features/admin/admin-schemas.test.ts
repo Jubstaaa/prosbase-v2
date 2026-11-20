@@ -89,7 +89,7 @@ describe('manual player schema', () => {
             teamId: null,
             photo: null,
             nationalities: ['TR'],
-            summonerIds: ['puuid-1'],
+            puuids: ['puuid-1'],
             socialLinks: [{ platform: 'TWITCH', link: 'https://twitch.tv/remix' }],
         }
         expect(manualPlayerSchema.parse(payload)).toEqual(payload)
@@ -98,7 +98,7 @@ describe('manual player schema', () => {
     test('rejects a blank roster name and malformed lists', () => {
         expect(manualPlayerSchema.safeParse({ rosterName: ' ' }).success).toBe(false)
         expect(manualPlayerSchema.safeParse({}).success).toBe(false)
-        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', summonerIds: 'puuid-1' }).success).toBe(false)
+        expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', puuids: 'puuid-1' }).success).toBe(false)
         expect(manualPlayerSchema.safeParse({ rosterName: 'Remix', socialLinks: [{ platform: 'X' }] }).success).toBe(false)
     })
 })

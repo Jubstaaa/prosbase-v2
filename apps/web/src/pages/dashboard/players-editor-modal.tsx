@@ -176,11 +176,11 @@ export function PlayerEditorModal({
                         queryKey={['admin', 'options', 'manual-player-summoners']}
                         aria-label="Summoners"
                         placeholder="Search summoners..."
-                        value={form.summonerIds}
+                        value={form.puuids}
                         multiple
                         selectedOptions={form.summonerOptions}
                         onChange={(value, option) => {
-                            setField('summonerIds', Array.isArray(value) ? value : [])
+                            setField('puuids', Array.isArray(value) ? value : [])
                             setField('summonerOptions', Array.isArray(option) ? option : [])
                         }}
                         loadOptions={async ({ search: term, page, limit }) => {

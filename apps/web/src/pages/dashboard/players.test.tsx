@@ -152,7 +152,7 @@ describe('DashboardPlayersPage', () => {
                     teamId: 1,
                     photo: 'https://img.test/faker.png',
                     nationalities: ['KR'],
-                    summonerIds: ['puuid-1'],
+                    puuids: ['puuid-1'],
                     socialLinks: [{ platform: 'YOUTUBE', link: 'https://youtube.com/@faker' }],
                 },
             },
@@ -192,7 +192,7 @@ describe('DashboardPlayersPage', () => {
                 teamId: null,
                 photo: null,
                 nationalities: [],
-                summonerIds: [],
+                puuids: [],
                 socialLinks: [],
             },
         })

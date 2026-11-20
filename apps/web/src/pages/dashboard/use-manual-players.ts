@@ -99,7 +99,7 @@ export function usePlayerActions() {
                     .split(',')
                     .map((value) => value.trim().toUpperCase())
                     .filter(Boolean),
-                summonerIds: form.summonerIds,
+                puuids: form.puuids,
                 socialLinks: form.socialLinks
                     .map((entry) => ({
                         platform: entry.platform.trim().toUpperCase(),

@@ -91,8 +91,8 @@ function manualPlayerFields(input: ManualPlayerInput, slug: string) {
     }
 }
 
-function assignedSummonerIds(input: ManualPlayerInput) {
-    return [...new Set((input.summonerIds ?? []).filter(Boolean))]
+function assignedPuuids(input: ManualPlayerInput) {
+    return [...new Set((input.puuids ?? []).filter(Boolean))]
 }
 
 function findManualPlayer(id: number) {
@@ -241,9 +241,9 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 
         await syncPlayerRelations(tx, player.id, input)
 
-        const summonerIds = assignedSummonerIds(input)
-        if (summonerIds.length > 0) {
-            await tx.update(summoners).set({ playerId: player.id, updatedAt: new Date() }).where(inArray(summoners.id, summonerIds))
+        const puuids = assignedPuuids(input)
+        if (puuids.length > 0) {
+            await tx.update(summoners).set({ playerId: player.id, updatedAt: new Date() }).where(inArray(summoners.id, puuids))
         }
 
         return player
@@ -271,15 +271,15 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
             columns: { id: true },
         })
 
-        const nextSummonerIds = assignedSummonerIds(input)
-        const currentSummonerIds = currentlyAssigned.map((summoner) => summoner.id)
+        const nextPuuids = assignedPuuids(input)
+        const currentPuuids = currentlyAssigned.map((summoner) => summoner.id)
 
-        if (currentSummonerIds.length > 0) {
-            await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(inArray(summoners.id, currentSummonerIds))
+        if (currentPuuids.length > 0) {
+            await tx.update(summoners).set({ playerId: null, updatedAt: new Date() }).where(inArray(summoners.id, currentPuuids))
         }
 
-        if (nextSummonerIds.length > 0) {
-            await tx.update(summoners).set({ playerId: id, updatedAt: new Date() }).where(inArray(summoners.id, nextSummonerIds))
+        if (nextPuuids.length > 0) {
+            await tx.update(summoners).set({ playerId: id, updatedAt: new Date() }).where(inArray(summoners.id, nextPuuids))
         }
 
         await syncPlayerRelations(tx, id, input)

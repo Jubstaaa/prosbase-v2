@@ -5,7 +5,7 @@ import { app } from '../../index.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
-import { database, redis, type LogSpy } from '../../test/setup.ts'
+import { answerByStatement, argumentOf, database, redis, statementOf, whereParams, type LogSpy } from '../../test/setup.ts'
 import { adminRoutes, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
 
 const adminLog = createLogger('admin')
@@ -379,7 +379,7 @@ describe('POST /api/admin/summoners/fetch', () => {
     })
 })
 
-describe('DELETE /api/admin/summoners/:id', () => {
+describe('DELETE /api/admin/summoners/:puuid', () => {
     test('deletes the summoner', async () => {
         database.query = () => Promise.resolve([])
 
@@ -407,6 +407,25 @@ describe('DELETE /api/admin/summoners/:id', () => {
         database.query = () => Promise.reject(new Error('connection refused'))
 
         expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(500)
+    })
+})
+
+describe('POST /api/admin/manual-players', () => {
+    test('assigns the accounts listed by puuid', async () => {
+        const asked = answerByStatement({
+            execute: () => [],
+            'select players': () => [{ nextId: -1 }],
+            'query players': () => [],
+            'insert players': (query) => [argumentOf(query, 'values')],
+            'delete player_nationalities': () => [],
+            'delete player_social_links': () => [],
+            'update summoners': () => [],
+        })
+
+        const res = await asAdmin('/manual-players', { method: 'POST', body: JSON.stringify({ rosterName: 'Faker', puuids: ['puuid-a'] }) })
+
+        expect(res.status).toBe(201)
+        expect(asked.filter((query) => statementOf(query) === 'update summoners').map(whereParams)).toEqual([['puuid-a']])
     })
 })
 
