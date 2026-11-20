@@ -213,22 +213,22 @@ Every variable is listed, with comments, in [`.env.example`](.env.example); the 
 
 Run from the repository root.
 
-| Command                   | Does                                                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                            |
-| `bun run dev:db`          | Start local Postgres, Mongo and Redis and wait until they are healthy                                     |
-| `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                  |
-| `bun run dev:all`         | `dev:db` then `dev`                                                                                       |
-| `bun run db:setup`        | Install the Postgres extensions, then push the schema (first run, or after a volume reset)                |
-| `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                   |
-| `bun run db:studio`       | Drizzle Studio on the local database                                                                      |
-| `bun run test`            | Every workspace's tests (Turbo)                                                                           |
-| `bun run type-check`      | Type-check every workspace                                                                                |
-| `bun run lint`            | ESLint every workspace and the root scripts                                                               |
-| `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                               |
-| `bun run check`           | What CI runs: format check, lint, type-check, tests, knip. Run it before opening a PR                     |
-| `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                       |
-| `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app)) |
+| Command                   | Does                                                                                                         |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                               |
+| `bun run dev:db`          | Start local Postgres, Mongo and Redis and wait until they are healthy                                        |
+| `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                     |
+| `bun run dev:all`         | `dev:db` then `dev`                                                                                          |
+| `bun run db:setup`        | Install the Postgres extensions, then push the schema (first run, or after a volume reset)                   |
+| `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                      |
+| `bun run db:studio`       | Drizzle Studio on the local database                                                                         |
+| `bun run test`            | Every workspace's tests (Turbo)                                                                              |
+| `bun run type-check`      | Type-check every workspace                                                                                   |
+| `bun run lint`            | ESLint every workspace and the root scripts                                                                  |
+| `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                                  |
+| `bun run check`           | What CI runs: format check, lint, type-check, tests, knip, `dupes`, `deps:graph`. Run it before opening a PR |
+| `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                          |
+| `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app))    |
 
 The two other worker processes run on their own: `cd apps/worker && bun run src/match.ts` or `bun run src/esports.ts`.
 
@@ -236,7 +236,7 @@ The two other worker processes run on their own: `cd apps/worker && bun run src/
 
 `bun run test` runs `bun test` in every workspace through Turbo. Tests need no `.env` and no running datastores: the API's test preload (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
 
-CI (`.github/workflows/check.yml`) also runs `bun audit` and checks that the Dockerfiles use the pinned Bun; pull requests that touch the Rust crate (`apps/desktop/src-tauri/`) add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows. The desktop front end is built on Linux in every run.
+CI (`.github/workflows/check.yml`) also runs `bun audit`, Trivy (`trivy.yaml`; `bun run security:fs` locally) and checks that the Dockerfiles use the pinned Bun; pull requests that touch the Rust crate (`apps/desktop/src-tauri/`) add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows. The desktop front end is built on Linux in every run.
 
 ## Contributing
 

@@ -6,7 +6,13 @@ The rules below keep `main` deployable: every merge to `main` goes to production
 
 1. Branch from `main`, named by the kind of change: `feat/...`, `fix/...`, `refactor/...`, `docs/...`, `chore/...`.
 2. Open a pull request against `main` and fill in the template. Keep one concern per PR.
-3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, `bun audit` and the Bun version check, plus the Windows Rust checks (a required check, skipped unless the PR touches `apps/desktop/src-tauri/`, the `desktop-*` workflows or the `desktop` job in `check.yml`). Run `bun run check` locally first; it runs the same lint, format, type-check and test steps.
+3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, the desktop front-end build, knip, duplication (jscpd), the dependency graph (dependency-cruiser), `bun audit`, Trivy and the Bun version check, plus the Windows Rust checks (a required check, skipped unless the PR touches `apps/desktop/src-tauri/`, the `desktop-*` workflows or the `desktop` job in `check.yml`). Run `bun run check` locally first; it runs the same lint, format, type-check, test, knip, duplication and dependency-graph steps. Trivy runs only in CI; `bun run security:fs` runs it locally if the `trivy` binary is installed.
+
+The duplication and dependency-graph gates were set at the green state of 2026-11-20 and must not slide back:
+
+- `.jscpd.json` fails above 0.3 % duplicated lines (measured 0.27 %) over source code, tests and fixtures excluded. Remove a clone rather than raise the threshold.
+- `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json`, and unresolvable imports.
+
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
 5. The merge deploys automatically (`.github/workflows/deploy.yml`) unless the PR changes only Markdown or desktop files. Watch the run; if production misbehaves, use the `Rollback Production` workflow and revert the commit ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
 

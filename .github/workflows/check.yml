@@ -130,10 +130,32 @@ jobs:
       - name: Knip
         run: bun run knip
 
+      # Fails when duplicated code lines pass the threshold in .jscpd.json (tests and fixtures excluded).
+      - name: Duplication
+        run: bun run dupes
+
+      # Import cycles, orphan modules, devDependencies in shipped code, phantom and unresolvable
+      # imports. Rules in .dependency-cruiser.cjs.
+      - name: Dependency graph
+        run: bun run deps:graph
+
       # Ignored advisory: basic-ftp (GHSA-c475-qrg2-pj4r) is reachable only through release-it's
       # exact-pinned proxy-agent chain, has no fix in its 5.x line, and never runs in production.
       - name: Dependency audit
         run: bun audit --audit-level=high --ignore=GHSA-c475-qrg2-pj4r
+
+      # HIGH/CRITICAL vulnerabilities in bun.lock and Cargo.lock, committed secrets and Dockerfile
+      # misconfigurations, with the settings in trivy.yaml (shared with `bun run security:fs`).
+      # The action caches the vulnerability database per day.
+      - name: Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: trivy.yaml
+          version: v0.76.1
 
   desktop:
     needs: changes
