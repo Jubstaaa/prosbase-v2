@@ -139,7 +139,10 @@ function LiveGameForm({
                     </div>
                 </div>
                 {submitError ? (
-                    <div className="w-full rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">
+                    <div
+                        role="alert"
+                        className="w-full rounded-xl border border-red-500/20 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300"
+                    >
                         {submitError}
                     </div>
                 ) : null}

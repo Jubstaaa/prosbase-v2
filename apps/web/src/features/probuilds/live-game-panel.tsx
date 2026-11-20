@@ -116,7 +116,11 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
 
     if (isError || !match) {
         return (
-            <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50">
+            // A failed check is an error to announce; no game is a result, read out politely.
+            <div
+                role={isError ? 'alert' : 'status'}
+                className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50"
+            >
                 {isError ? error?.message || emptyMessage : emptyMessage}
             </div>
         )

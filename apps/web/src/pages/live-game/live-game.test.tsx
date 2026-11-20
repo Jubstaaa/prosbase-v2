@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
 import { mockApi, renderRoute } from '@/test/render.tsx'
@@ -94,7 +94,7 @@ describe('LiveGamePage', () => {
         await fillForm()
         fireEvent.click(screen.getByRole('button', { name: 'Check Live Game' }))
 
-        expect(await screen.findByText('Summoner not found')).toBeTruthy()
+        expect((await screen.findByRole('alert')).textContent).toBe('Summoner not found')
         expect(screen.getByRole('button', { name: 'Check Live Game' })).toBeTruthy()
         expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('')
     })
@@ -115,7 +115,7 @@ describe('LiveGamePage', () => {
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
-        expect(await screen.findByText('Summoner is not currently in a ranked solo game')).toBeTruthy()
+        expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Summoner is not currently in a ranked solo game')
     })
 
     test('shows the reason when the check fails', async () => {
@@ -123,6 +123,6 @@ describe('LiveGamePage', () => {
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
-        await waitFor(() => expect(screen.getByText('Riot API is unavailable')).toBeTruthy())
+        expect((await screen.findByRole('alert')).textContent).toBe('Riot API is unavailable')
     })
 })
