@@ -453,6 +453,24 @@ describe('admin input validation', () => {
         expect(database.queries).toBe(0)
     })
 
+    // Regression: manual players get negative ids, and the positive-id check answered 400 to
+    // every edit, delete and merge of one.
+    test('the manual player routes take the negative ids manual players have, and only those', async () => {
+        database.query = (query) => Promise.resolve(query.path.at(-1) === 'findFirst' ? undefined : [])
+        const requests = [
+            ['PATCH', '/manual-players/%s', { rosterName: 'Faker' }],
+            ['DELETE', '/manual-players/%s', undefined],
+            ['POST', '/manual-players/%s/merge', { targetPlayerId: 7 }],
+        ] as const
+
+        for (const [method, path, body] of requests) {
+            const send = (id: string) => asAdmin(path.replace('%s', id), { method, body: body && JSON.stringify(body) })
+
+            expect([method, path, (await send('-3')).status]).toEqual([method, path, 404])
+            expect([method, path, (await send('3')).status]).toEqual([method, path, 400])
+        }
+    })
+
     test('a malformed list query is answered with the default page, not an error', async () => {
         database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 0 }] : [])
 
