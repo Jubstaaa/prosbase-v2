@@ -94,6 +94,16 @@ const adminCookieOptions = {
 const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
 // Manual players are numbered downwards from -1, apart from the Leaguepedia ids.
 const manualPlayerIdParam = pathParams(z.object({ id: z.coerce.number().int().negative() }), 'Invalid id')
+// Any player: Leaguepedia players have positive ids, manual players negative ones.
+const playerIdParam = pathParams(
+    z.object({
+        id: z.coerce
+            .number()
+            .int()
+            .refine((id) => id !== 0),
+    }),
+    'Invalid id',
+)
 const puuidParam = pathParams(z.object({ puuid: z.string().min(1).max(100) }), 'Invalid puuid')
 
 const LOGIN_WINDOW_MS = 15 * 60_000
@@ -287,7 +297,7 @@ export const adminRoutes = new Hono()
         await deleteManualPlayer(c.req.valid('param').id)
         return c.json({ success: true })
     })
-    .patch('/players/:id/women-league', adminAuth, idParam, jsonBody(womenLeagueSchema), async (c) => {
+    .patch('/players/:id/women-league', adminAuth, playerIdParam, jsonBody(womenLeagueSchema), async (c) => {
         return c.json(await setWomenLeague(c.req.valid('param').id, c.req.valid('json').womenLeague))
     })
     .post('/manual-players/:id/merge', adminAuth, manualPlayerIdParam, jsonBody(mergePlayerSchema), async (c) => {

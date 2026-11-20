@@ -530,6 +530,18 @@ describe('admin input validation', () => {
         }
     })
 
+    // The women's league flag is shown for every player in the dashboard, manual (negative id)
+    // and Leaguepedia (positive id) alike.
+    test('the women league toggle takes both manual and Leaguepedia player ids', async () => {
+        database.query = () => Promise.resolve([])
+        const send = (id: string) =>
+            asAdmin(`/players/${id}/women-league`, { method: 'PATCH', body: JSON.stringify({ womenLeague: true }) })
+
+        expect((await send('-3')).status).toBe(404)
+        expect((await send('3')).status).toBe(404)
+        expect((await send('0')).status).toBe(400)
+    })
+
     test('a malformed list query is answered with the default page, not an error', async () => {
         database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 0 }] : [])
 
