@@ -120,7 +120,9 @@ describe('LiveGamePage', () => {
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
         expect(await screen.findByText('7:00')).toBeTruthy()
 
-        act(() => jest.advanceTimersByTime(2000))
+        act(() => {
+            jest.advanceTimersByTime(2000)
+        })
 
         expect(screen.getByText('7:02')).toBeTruthy()
     })
