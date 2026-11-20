@@ -2,6 +2,10 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import type { LeaderboardResponse, LeaderboardRow } from '@prosbase/shared'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { render } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+
 import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
 import { LeaderboardPage } from './leaderboard.tsx'
 
@@ -88,7 +92,6 @@ describe('LeaderboardPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'mid' }))
         fireEvent.click(screen.getByRole('button', { name: 'support' }))
         fireEvent.click(screen.getByRole('button', { name: 'No Team' }))
-        // The tooltip trigger wraps the toggle in a second element named after it.
         fireEvent.click(screen.getByRole('button', { name: 'Women', pressed: false }))
 
         await waitFor(() =>
@@ -157,5 +160,55 @@ describe('LeaderboardPage', () => {
 
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
         expect(screen.queryByText('No players found')).toBeNull()
+    })
+
+    async function pick(placeholder: string, option: RegExp) {
+        fireEvent.click(screen.getByRole('button', { name: new RegExp(placeholder) }))
+        fireEvent.click(await screen.findByRole('option', { name: option }, { timeout: 2000 }))
+    }
+
+    test('countries, leagues and teams picked from their lists become query params', async () => {
+        const api = mockApi({
+            'GET /leaderboard': page([row('Faker', 1500)]),
+            'GET /countries': { data: [{ code: 'KR', name: 'South Korea' }], meta: { page: 1, hasNextPage: false } },
+            'GET /leagues': {
+                data: [{ id: 3, name: 'League of Legends Champions Korea', shortName: 'LCK' }],
+                meta: { page: 1, hasNextPage: false },
+            },
+            'GET /teams': { data: [{ id: 5, name: 'T1', logo: null, leagues: [{ name: 'LCK' }] }], meta: { page: 1, hasNextPage: false } },
+        })
+        restoreFetch = api.restore
+        renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
+        await screen.findByText('Faker')
+
+        await pick('Select country', /South Korea/)
+        await waitFor(() => expect(leaderboardRequests(api.requests).at(-1)).toMatchObject({ country: 'KR' }))
+        await pick('Select league', /LCK/)
+        await waitFor(() => expect(leaderboardRequests(api.requests).at(-1)).toMatchObject({ country: 'KR', league: '3' }))
+        await pick('Select team', /T1/)
+
+        await waitFor(() =>
+            expect(leaderboardRequests(api.requests).at(-1)).toEqual({ country: 'KR', league: '3', team: '5', page: '1', limit: '50' }),
+        )
+    })
+
+    test('picking a player opens their page', async () => {
+        const players = { data: [{ slug: 'faker', rosterName: 'Faker', photo: null, team: { name: 'T1' } }] }
+        restoreFetch = mockApi({ 'GET /leaderboard': page([row('Chovy', 1400)]), 'GET /players': players }).restore
+        render(
+            <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+                <MemoryRouter initialEntries={['/leaderboards']}>
+                    <Routes>
+                        <Route path="/leaderboards" element={<LeaderboardPage />} />
+                        <Route path="/player/:slug" element={<p>player page</p>} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        )
+        await screen.findByText('Chovy')
+
+        await pick('Select player', /Faker/)
+
+        expect(await screen.findByText('player page')).toBeDefined()
     })
 })
