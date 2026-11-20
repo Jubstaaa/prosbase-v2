@@ -21,7 +21,8 @@ describe('groupByDay', () => {
         process.env.TZ = LONDON
     })
     afterAll(() => {
-        process.env.TZ = systemTimeZone
+        if (systemTimeZone === undefined) delete process.env.TZ
+        else process.env.TZ = systemTimeZone
     })
 
     test('labels the next calendar day Tomorrow on the night clocks go forward', () => {
