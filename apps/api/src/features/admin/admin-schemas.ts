@@ -38,10 +38,24 @@ export const summonerAssignSchema = z.object({
     playerId: id.nullable(),
 })
 
-// The player page renders a stored link as an href, so only web links are kept.
+const URL_SCHEME = /^[a-z][a-z\d+.-]*:/i
+
+// The player page renders a stored link as an href, so only web links are kept. The old
+// dashboard stored links without a scheme and the editor sends stored links back on every
+// save, so those are read as https rather than refused.
+const webLink = z
+    .string()
+    .trim()
+    .transform((link) => (URL_SCHEME.test(link) ? link : `https://${link}`))
+    .pipe(z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(512))
+    .refine((link) => {
+        const { username, password } = new URL(link)
+        return !username && !password
+    }, 'A link cannot carry a user name or password')
+
 const socialLink = z.strictObject({
     platform: z.string().max(50),
-    link: z.url({ protocol: /^https?$/, hostname: z.regexes.domain }).max(512),
+    link: webLink,
 })
 
 // Strict, because a field this schema does not know is a client from another release: zod

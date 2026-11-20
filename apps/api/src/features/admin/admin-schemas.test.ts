@@ -135,7 +135,19 @@ describe('manual player schema', () => {
         expect(accepts('javascript:alert(1)//twitch.tv/')).toBe(false)
         expect(accepts('data:text/html,<script>alert(1)</script>')).toBe(false)
         expect(accepts('ftp://example.com/remix')).toBe(false)
-        expect(accepts('twitch.tv/remix')).toBe(false)
+        expect(accepts('https://user:secret@twitch.tv/remix')).toBe(false)
+        expect(accepts('user@twitch.tv/remix')).toBe(false)
+    })
+
+    // The old dashboard stored links without a scheme, and the editor sends stored links back on
+    // every save, so those have to keep saving.
+    test('stores a link without a scheme as https, trimmed', () => {
+        const linkOf = (link: string) =>
+            manualPlayerSchema.parse({ rosterName: 'Remix', socialLinks: [{ platform: 'TWITCH', link }] }).socialLinks?.[0]?.link
+
+        expect(linkOf('twitch.tv/remix')).toBe('https://twitch.tv/remix')
+        expect(linkOf('  www.twitter.com/remix ')).toBe('https://www.twitter.com/remix')
+        expect(linkOf(' http://twitter.com/remix ')).toBe('http://twitter.com/remix')
     })
 })
 
