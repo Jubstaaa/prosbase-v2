@@ -12,7 +12,7 @@ import { EsportsGameTabs } from './esports-game-tabs.tsx'
 import { EsportsMatchHeader } from './esports-match-header.tsx'
 import { EsportsMediaLinks } from './esports-media-links.tsx'
 import { EsportsScoreboard } from './esports-scoreboard.tsx'
-import { useLiveAnnouncement } from './esports.hooks.ts'
+import { useLiveAnnouncement } from './use-live-announcement.ts'
 import { matchRefetchInterval } from './esports.utils.ts'
 
 export function EsportsMatchPage() {

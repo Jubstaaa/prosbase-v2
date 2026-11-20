@@ -1,6 +1,6 @@
 import { Navigate, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'

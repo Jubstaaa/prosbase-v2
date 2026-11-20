@@ -1,6 +1,6 @@
 import { useParams } from 'react-router-dom'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
-import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 
 export function PlayerLiveRoute() {
