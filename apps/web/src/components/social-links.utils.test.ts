@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { toSocialUrl } from './social-icons.tsx'
+import { toSocialUrl } from './social-links.utils.ts'
 
 describe('toSocialUrl', () => {
     test('keeps full URLs', () => {
