@@ -1,18 +1,14 @@
 import { useMemo, useState } from 'react'
-import { queryOptions, useQueryClient } from '@tanstack/react-query'
+import { useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react'
 
-import { api } from '@/lib/api.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
+import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'
 
 import { SUMMONER_REGIONS } from '@prosbase/types'
-
-function liveGameQuery(region: string, gameName: string, tagLine: string) {
-    return queryOptions({ queryKey: ['live', region, gameName, tagLine], queryFn: () => api.liveGame(region, gameName, tagLine) })
-}
 
 export function LiveGamePage() {
     const queryClient = useQueryClient()
@@ -26,7 +22,7 @@ export function LiveGamePage() {
             <LiveGameForm
                 regions={[...SUMMONER_REGIONS]}
                 onSearch={async (data) => {
-                    await queryClient.fetchQuery(liveGameQuery(data.region, data.game_name, data.tag_line))
+                    await searchLiveGame(queryClient, data.region, data.game_name, data.tag_line)
                     setSearchParams(data)
                 }}
             />
