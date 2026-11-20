@@ -30,13 +30,12 @@ Services and routes report an expected failure by throwing one of the classes in
 
 ## Lists
 
-`src/lib/pagination.ts` builds the three list shapes clients read:
+`src/lib/pagination.ts` builds the two list shapes clients read:
 
-| Shape                            | Used by                                 | Built with          |
-| -------------------------------- | --------------------------------------- | ------------------- |
-| `{ data, meta: PageMeta }`       | public numbered pages (`?page=&limit=`) | `paginatedResponse` |
-| `{ data, meta: CursorMeta }`     | feeds (`?cursor=&limit=`)               | `cursorResponse`    |
-| `{ data, pagination: PageInfo }` | dashboard tables                        | `pageInfo`          |
+| Shape                        | Used by                                                     | Built with          |
+| ---------------------------- | ----------------------------------------------------------- | ------------------- |
+| `{ data, meta: PageMeta }`   | numbered pages (`?page=&limit=`), dashboard tables included | `paginatedResponse` |
+| `{ data, meta: CursorMeta }` | feeds (`?cursor=&limit=`)                                   | `cursorResponse`    |
 
 ## Tests
 
@@ -68,4 +67,6 @@ Errors and logging are described under [Errors](#errors) above.
 
 - **Admin auth.** `POST /api/admin/login` checks `ADMIN_PASSWORD` (and the TOTP code when `ADMIN_TOTP_SECRET` is set) and sets a JWT signed with `JWT_SECRET` (`hono/jwt`), valid for 7 days, as the `admin_token` cookie. `adminAuth` accepts the cookie or an `Authorization: Bearer` header. Logout puts the token on a revocation list in Redis.
 - **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [docs/architecture.md](../../docs/architecture.md#rate-limiting).
+- **Admin request bodies are strict.** `manualPlayerSchema` answers 400 to a field it does not know instead of dropping it, so a dashboard tab from an older release fails loudly rather than saving half a player. A manual player's accounts are listed as `puuids`: left out, the player keeps the accounts it has; an empty list releases them all.
+- **`uuid` override.** The root `package.json` pins `uuid` to 11.1.1 through `overrides`. exceljs (the xlsx exports) is the only package that depends on uuid, and its latest release, 4.4.0, still asks for uuid 8, which has GHSA-w5hq-g745-h8pq. exceljs only calls `v4()`, through `require`, and 11.1.1 is the fixed release that still ships CommonJS. Remove the override once an exceljs release no longer depends on uuid 8.
 - **Response cache.** `cache(ttl, key)` from `src/middleware/cache.ts` stores 200 responses in cache-redis and sets the `Cache-Control` header Cloudflare caches on. Admin writes call `invalidatePlayerCaches()`.
