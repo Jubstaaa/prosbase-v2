@@ -91,6 +91,10 @@ function manualPlayerFields(input: ManualPlayerInput, slug: string) {
     }
 }
 
+function assignedSummonerIds(input: ManualPlayerInput) {
+    return [...new Set((input.summonerIds ?? []).filter(Boolean))]
+}
+
 function findManualPlayer(id: number) {
     return db.query.players.findFirst({
         where: and(eq(players.id, id), eq(players.source, 'manual')),
@@ -237,7 +241,7 @@ export async function createManualPlayer(input: ManualPlayerInput) {
 
         await syncPlayerRelations(tx, player.id, input)
 
-        const summonerIds = [...new Set((input.summonerIds ?? []).filter(Boolean))]
+        const summonerIds = assignedSummonerIds(input)
         if (summonerIds.length > 0) {
             await tx.update(summoners).set({ playerId: player.id, updatedAt: new Date() }).where(inArray(summoners.id, summonerIds))
         }
@@ -267,7 +271,7 @@ export async function updateManualPlayer(id: number, input: ManualPlayerInput) {
             columns: { id: true },
         })
 
-        const nextSummonerIds = [...new Set((input.summonerIds ?? []).filter(Boolean))]
+        const nextSummonerIds = assignedSummonerIds(input)
         const currentSummonerIds = currentlyAssigned.map((summoner) => summoner.id)
 
         if (currentSummonerIds.length > 0) {
