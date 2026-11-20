@@ -55,6 +55,21 @@ jobs:
           echo "verified=$verified" >> "$GITHUB_OUTPUT"
           echo "Reuse the PR check: $verified"
 
+      # PR runs can only restore caches saved on main, and the check that would save the Trivy
+      # database there is usually reused instead of re-run. Saving it from this job keeps PR
+      # runs from downloading it; once today's key exists, actions/cache skips the save.
+      # Nothing here gates the deploy.
+      - name: Warm the Trivy database cache
+        continue-on-error: true
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,misconfig
+          version: v0.76.1
+
   check:
     needs: gate
     if: needs.gate.outputs.verified != 'true'

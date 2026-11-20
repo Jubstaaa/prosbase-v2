@@ -145,7 +145,7 @@ bun run dev:desktop          # Vite on http://localhost:3003 plus the Tauri wind
 bun run tauri build          # installers, the same command CI runs
 bun test                     # React hooks and lib tests (happy-dom)
 
-# From apps/desktop/src-tauri, what CI runs on Windows
+# From apps/desktop/src-tauri, what CI runs on Windows (needs ../dist: run `bun run build` first)
 cargo fmt --check
 cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked

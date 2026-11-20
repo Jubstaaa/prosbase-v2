@@ -3,7 +3,9 @@
     "workspaces": {
         ".": {
             "entry": ["scripts/*.{js,mjs}", "scripts/test-guard/*.test.ts"],
-            "ignoreDependencies": ["k6"]
+            "ignoreDependencies": ["k6"],
+            // A system binary (`bun run security:fs`), like k6; CI installs it with trivy-action.
+            "ignoreBinaries": ["trivy"]
         },
         "apps/api": {
             "ignoreDependencies": ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"]

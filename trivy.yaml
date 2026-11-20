@@ -1,0 +1,19 @@
+# Read by `bun run security:fs` and by the Trivy step in .github/workflows/check.yml.
+# bun.lock and Cargo.lock list every installed package, so node_modules and the Rust target
+# directory add only scan time. .cache is where the CI step keeps the Trivy database.
+severity:
+    - HIGH
+    - CRITICAL
+exit-code: 1
+scan:
+    scanners:
+        - vuln
+        - secret
+        - misconfig
+    skip-dirs:
+        - '**/node_modules'
+        - '**/dist'
+        - apps/desktop/src-tauri/target
+        - .cache
+        - .turbo
+        - .claude/worktrees

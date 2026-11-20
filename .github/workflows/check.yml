@@ -52,11 +52,23 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE" "$HEAD")
           files=$(git diff --name-only "$base" "$HEAD")
-          if grep -Eq '^(apps/desktop/|packages/shared/|bun\.lock$|\.github/workflows/(check|desktop-).*)' <<< "$files"; then
-            echo "desktop=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "desktop=false" >> "$GITHUB_OUTPUT"
+          # The crate reads nothing outside src-tauri at build time (frontendDist gets a
+          # placeholder below), so bun.lock, packages/shared and the desktop front end do not
+          # need Windows: the Linux check job lints, tests and builds them.
+          desktop=false
+          if grep -Eq '^(apps/desktop/src-tauri/|\.github/workflows/desktop-)' <<< "$files"; then
+            desktop=true
+          elif grep -qx '.github/workflows/check.yml' <<< "$files"; then
+            # One command per line so set -e stops on any failure instead of reading it as
+            # "unchanged" and skipping Windows.
+            command -v yq >/dev/null || { echo "::error::yq is not installed on the runner"; exit 1; }
+            git show "$base:.github/workflows/check.yml" > "$RUNNER_TEMP/base.yml"
+            git show "$HEAD:.github/workflows/check.yml" > "$RUNNER_TEMP/head.yml"
+            yq -o=json '.jobs.desktop' "$RUNNER_TEMP/base.yml" > "$RUNNER_TEMP/base.json"
+            yq -o=json '.jobs.desktop' "$RUNNER_TEMP/head.yml" > "$RUNNER_TEMP/head.json"
+            cmp -s "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json" || desktop=true
           fi
+          echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
 
   check:
     runs-on: ubuntu-latest
@@ -115,20 +127,50 @@ jobs:
       - name: Test
         run: bun run test
 
+      # Moved off the Windows desktop job so that one only runs when the Rust crate changes.
+      - name: Build desktop frontend
+        working-directory: apps/desktop
+        run: bun run build
+
       # Unused files, exports and dependencies. knip.json lists the known false positives.
       - name: Knip
         run: bun run knip
+
+      # Fails when duplicated code lines pass the threshold in .jscpd.json (tests and fixtures excluded).
+      - name: Duplication
+        run: bun run dupes
+
+      # Import cycles, orphan modules, devDependencies in shipped code, phantom and unresolvable
+      # imports. Rules in .dependency-cruiser.cjs.
+      - name: Dependency graph
+        run: bun run deps:graph
 
       # Ignored advisory: basic-ftp (GHSA-c475-qrg2-pj4r) is reachable only through release-it's
       # exact-pinned proxy-agent chain, has no fix in its 5.x line, and never runs in production.
       - name: Dependency audit
         run: bun audit --audit-level=high --ignore=GHSA-c475-qrg2-pj4r
 
+      # HIGH/CRITICAL vulnerabilities in bun.lock and Cargo.lock, committed secrets and Dockerfile
+      # misconfigurations, with the settings in trivy.yaml (shared with `bun run security:fs`).
+      # The action caches the vulnerability database per day.
+      - name: Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        env:
+          TRIVY_SKIP_VERSION_CHECK: 'true'
+        with:
+          scan-type: fs
+          scan-ref: .
+          trivy-config: trivy.yaml
+          version: v0.76.1
+
   desktop:
     needs: changes
+    # Fails closed: when the changes job did not succeed, its output is empty and a skip would
+    # pass the required check, so Windows runs instead.
     if: >-
-      always() && (inputs.desktop ||
-      (github.event_name == 'pull_request' && needs.changes.outputs.desktop == 'true'))
+      !cancelled() && (inputs.desktop ||
+      (github.event_name == 'pull_request' &&
+      (needs.changes.result != 'success' || needs.changes.outputs.desktop == 'true')))
     # Windows on purpose: the cfg(target_os = "windows") blocks in src-tauri/src are
     # what ships, and Linux would skip them. Linux would need the webkit2gtk system packages
     # and would still leave those blocks uncompiled.
@@ -144,18 +186,11 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      - name: Setup Bun
-        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
-        with:
-          bun-version-file: package.json
-
-      - name: Install dependencies
-        run: bun install --frozen-lockfile
-
-      # tauri-build fails when frontendDist (apps/desktop/dist) does not exist yet.
-      - name: Build frontend
-        working-directory: apps/desktop
-        run: bun run build
+      # tauri-build fails when frontendDist (apps/desktop/dist) does not exist, but none of the
+      # checks below look inside it. The real front-end build runs in the Linux check job, so
+      # Windows needs no Bun and no node_modules.
+      - name: Placeholder frontend
+        run: mkdir -p apps/desktop/dist && echo '<!doctype html>' > apps/desktop/dist/index.html
 
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
