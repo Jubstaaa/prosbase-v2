@@ -17,6 +17,13 @@ export function resolveLogLevel(value: string | undefined): LogLevel {
     return isLogLevel(value) ? value : DEFAULT_LOG_LEVEL
 }
 
+// pino's redact paths have no recursive wildcard, so each depth is listed. A fetch error can
+// sit under a domain error, a drizzle or service wrapper and the driver's own error.
+const MAX_CAUSE_DEPTH = 5
+const CAUSE_PATHS = Array.from({ length: MAX_CAUSE_DEPTH + 1 }, (_, depth) =>
+    ['err', ...Array<string>(depth).fill('cause'), 'path'].join('.'),
+)
+
 interface ServiceLoggerOptions {
     level?: string
     destination?: DestinationStream
@@ -36,7 +43,7 @@ export function createServiceLogger(service: string, options: ServiceLoggerOptio
             serializers: { err: pino.stdSerializers.errWithCause },
             // Bun's fetch errors carry the request URL in `path`; for a Discord webhook that URL is the
             // secret. The Discord helper already strips it; this keeps any other fetch from logging one.
-            redact: { paths: ['err.path', 'err.cause.path'], remove: true },
+            redact: { paths: CAUSE_PATHS, remove: true },
         },
         options.destination ?? pino.destination({ dest: 1, sync: true }),
     )

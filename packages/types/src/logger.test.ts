@@ -90,6 +90,21 @@ describe('secrets in errors', () => {
         expect(JSON.stringify(lines)).not.toContain('secret-token')
         expect(JSON.stringify(lines)).toContain('Unable to connect')
     })
+
+    // The API wraps a failure in a domain error, which drizzle or a service may already have
+    // wrapped, so the fetch error that carries the url can sit several causes deep.
+    test('drops the request url on causes several levels deep', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('api', { destination, level: 'info' })
+        let err: Error = Object.assign(new Error('Unable to connect'), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+        for (const level of [1, 2, 3, 4])
+            err = Object.assign(new Error(`wrapper ${level}`, { cause: err }), { path: `secret-token-${level}` })
+
+        log.error({ err }, 'webhook failed')
+
+        expect(JSON.stringify(lines)).not.toContain('secret-token')
+        expect(JSON.stringify(lines)).toContain('Unable to connect')
+    })
 })
 
 describe('shared package loggers', () => {
