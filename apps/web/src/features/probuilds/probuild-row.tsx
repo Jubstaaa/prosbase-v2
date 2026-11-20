@@ -15,6 +15,7 @@ import { useChampionDetail, useChampionsByKey } from '@/lib/use-ddragon.ts'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 
@@ -200,7 +201,7 @@ function MatchDetail({
 }) {
     const [tab, setTab] = useState<'build' | 'summary'>('build')
 
-    const { data, isLoading } = useQuery(probuildQueries.detail(matchId))
+    const { data, isLoading, isError, refetch } = useQuery(probuildQueries.detail(matchId))
     const { data: champions } = useChampionsByKey()
 
     const scoreboardTeams = useMemo<ScoreboardTeam[]>(() => {
@@ -266,6 +267,10 @@ function MatchDetail({
                 <Spinner color="current" className="size-5 text-brand-500" />
             </div>
         )
+    }
+
+    if (isError) {
+        return <ErrorMessage message="Failed to load this match." onRetry={() => void refetch()} className="border-t border-white/5 py-6" />
     }
 
     if (!data?.teams) return null

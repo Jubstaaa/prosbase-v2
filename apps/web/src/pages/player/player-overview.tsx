@@ -6,6 +6,7 @@ import { SUMMONER_REGIONS } from '@prosbase/types'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -19,7 +20,11 @@ import type { PlayerOverview, PlayerOverviewAccount, PlayerPeak, PlayerProfile, 
 export function PlayerOverviewTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
-    const { data: overview } = useQuery({ ...playerQueries.overview(slug ?? ''), enabled: !!slug })
+    const {
+        data: overview,
+        isError: isOverviewError,
+        refetch: refetchOverview,
+    } = useQuery({ ...playerQueries.overview(slug ?? ''), enabled: !!slug })
 
     const sortedAccounts = useMemo(
         () => [...(player?.summoners ?? [])].sort((a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)),
@@ -55,6 +60,13 @@ export function PlayerOverviewTab() {
             <div className="flex flex-col gap-6">
                 {hasAccounts && (
                     <div className="bg-pb-graymid rounded-[28px] border border-white/5 p-5 lg:p-6">
+                        {isOverviewError && (
+                            <ErrorMessage
+                                message="Failed to load this player's ranked overview."
+                                onRetry={() => void refetchOverview()}
+                                className="py-4"
+                            />
+                        )}
                         <OverviewSummaryCard
                             player={player}
                             overview={overview}

@@ -7,6 +7,7 @@ import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampions } from '@/lib/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Skeleton } from '@heroui/react'
 
 const COLUMNS = [
@@ -198,7 +199,7 @@ export function PlayerStatsTab() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<string | null>(null)
 
-    const { data, isLoading } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
+    const { data, isLoading, isError, refetch } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
     const { data: champData } = useChampions()
 
     const champIcon = useMemo(() => {
@@ -218,6 +219,8 @@ export function PlayerStatsTab() {
             </div>
         )
     }
+
+    if (isError) return <ErrorMessage message="Failed to load this player's statistics." onRetry={() => void refetch()} />
 
     const tournaments = data?.tournaments ?? []
     const career = data?.career ?? null

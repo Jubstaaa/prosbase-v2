@@ -8,6 +8,7 @@ import { cn, matchEndedAt } from '@/lib/utils.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
@@ -76,7 +77,7 @@ export function ProbuildsFeed({
         [baseFilters],
     )
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, isError, refetch } = useInfiniteQuery({
         ...probuildQueries.list({ ...filters, patch }),
         enabled: patch !== undefined || !isPatchesPending,
     })
@@ -234,7 +235,9 @@ export function ProbuildsFeed({
 
             <DataFreshness freshness={freshness} />
 
-            {isPending && items.length === 0 ? (
+            {isError && items.length === 0 ? (
+                <ErrorMessage message="Failed to load builds." onRetry={() => void refetch()} />
+            ) : isPending && items.length === 0 ? (
                 <div className="flex justify-center py-10">
                     <Spinner color="current" className="size-5 text-brand-500" />
                 </div>

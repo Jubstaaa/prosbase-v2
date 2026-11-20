@@ -1,5 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
@@ -18,7 +19,7 @@ const CHART_MODES: { id: EsportsChartMode; label: string }[] = [
 export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: EsportsGoldChartProps) {
     const [mode, setMode] = useState<EsportsChartMode>('gold')
 
-    const { data: points, isLoading } = useQuery(esportsQueries.timeline(gameId))
+    const { data: points, isLoading, isError, refetch } = useQuery(esportsQueries.timeline(gameId))
 
     const hasWinChance = useMemo(() => !!points?.length && points.every((point) => typeof point.blueWinProbability === 'number'), [points])
     const showWin = mode === 'win' && hasWinChance
@@ -53,6 +54,15 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
     }, [points, showWin, isBlueLeft, blueCode, redCode])
 
     if (isLoading) return <Skeleton animationType="pulse" className="h-48 rounded-2xl bg-pb-graymid" />
+    if (isError) {
+        return (
+            <ErrorMessage
+                message="Failed to load the gold chart."
+                onRetry={() => void refetch()}
+                className="rounded-2xl border border-white/5 bg-pb-graymid py-8"
+            />
+        )
+    }
     if (!points || points.length < 3 || !plot) return null
 
     return (
