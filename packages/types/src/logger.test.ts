@@ -71,6 +71,37 @@ describe('lines', () => {
         expect(err.cause.stack).toContain('logger.test.ts')
     })
 
+    // Regression: every timeout line carried DOMException's 25 legacy constants (INDEX_SIZE_ERR, …).
+    test('a timeout keeps what describes it and none of DOMException’s constants', async () => {
+        const { lines, destination } = capture()
+        const signal = AbortSignal.timeout(1)
+        const timeout = await new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))).catch(
+            (error: unknown) => error,
+        )
+
+        createServiceLogger('api', { level: 'info', destination }).warn({ err: timeout }, 'spectator call timed out')
+
+        const err = lines[0]!.err as Record<string, unknown>
+        expect(Object.keys(err).sort()).toEqual(['code', 'message', 'name', 'stack', 'type'])
+        expect(err).toMatchObject({ type: 'DOMException', name: 'TimeoutError', code: 23 })
+    })
+
+    test('an error keeps its own fields and its cause chain', () => {
+        const { lines, destination } = capture()
+        const cause = Object.assign(new Error('connection reset'), { code: 'ECONNRESET' })
+        const err = Object.assign(new Error('insert failed', { cause }), { status: 502, details: { table: 'players' } })
+
+        createServiceLogger('api', { level: 'info', destination }).error({ err }, 'save failed')
+
+        expect(lines[0]!.err).toMatchObject({
+            type: 'Error',
+            message: 'insert failed',
+            status: 502,
+            details: { table: 'players' },
+            cause: { type: 'Error', message: 'connection reset', code: 'ECONNRESET' },
+        })
+    })
+
     test('the factory hands every caller of a module the same logger', () => {
         const createLogger = createLoggerFactory('api', { destination: capture().destination })
         expect(createLogger('cache')).toBe(createLogger('cache'))
@@ -84,6 +115,21 @@ describe('secrets in errors', () => {
         const log = createServiceLogger('api', { destination, level: 'info' })
         const cause = Object.assign(new Error('Unable to connect'), { path: 'https://discord.com/api/webhooks/1/secret-token' })
         const err = Object.assign(new Error('post failed', { cause }), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+
+        log.error({ err }, 'webhook failed')
+
+        expect(JSON.stringify(lines)).not.toContain('secret-token')
+        expect(JSON.stringify(lines)).toContain('Unable to connect')
+    })
+
+    // The API wraps a failure in a domain error, which drizzle or a service may already have
+    // wrapped, so the fetch error that carries the url can sit several causes deep.
+    test('drops the request url on causes several levels deep', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('api', { destination, level: 'info' })
+        let err: Error = Object.assign(new Error('Unable to connect'), { path: 'https://discord.com/api/webhooks/1/secret-token' })
+        for (const level of [1, 2, 3, 4])
+            err = Object.assign(new Error(`wrapper ${level}`, { cause: err }), { path: `secret-token-${level}` })
 
         log.error({ err }, 'webhook failed')
 

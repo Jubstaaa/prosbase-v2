@@ -1,20 +1,50 @@
 # @prosbase/api
 
-The Hono API behind prosbase.com, the OBS overlay and the desktop app. Every route is under `/api`; `GET /api/health` is the health check.
+The Hono API behind prosbase.com, the dashboard and the desktop Stream Manager. `src/index.ts` mounts every feature's router in one chain under `/api`; the web app's typed client (`hono/client`) is built from the exported `AppType`.
 
 ## Layout
 
-| Path                | What                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------ |
-| `src/index.ts`      | Entry point: middleware order, CORS, body limit, error handler, route mounting, the exported `AppType` |
-| `src/env.ts`        | zod schema of the environment; the process exits on startup if it does not parse                       |
-| `src/routes/`       | One Hono router per resource (`players`, `leaderboard`, `esports`, `live`, `admin`, `overlay`, ...)    |
-| `src/services/`     | Queries and business logic the routes call                                                             |
-| `src/middleware/`   | Admin auth, response cache, rate limits, request log, validation, error handler                        |
-| `src/lib/`          | Helpers shared by several routes or services                                                           |
-| `src/test/setup.ts` | Test preload: replaces every service URL with a closed port and stubs Postgres and Redis               |
+```
+src/
+├── features/<name>/   one folder per URL segment (/players, /ghosts, /admin, …)
+│   ├── <name>.routes.ts          the router, exported as `<name>Routes`
+│   ├── <name>.service.ts         data access and domain rules
+│   └── …                         schemas and helpers only this feature uses, with tests
+├── lib/               helpers used by two or more features (errors, pagination, query params,
+│                      search filters, …); nothing feature-specific
+├── middleware/        cross-cutting middleware: auth, cache, error handler, rate limits,
+│                      request log, validators
+├── test/setup.ts      test preload: stubs Redis and the database (see "Tests")
+└── index.ts, env.ts, logger.ts, redis.ts
+```
 
-The web app's typed client (`hono/client`) is built from `AppType`, so routes are registered in one chain in `src/index.ts`. Keep it that way, or the new route is invisible to the client.
+Code lives next to its only user and moves to `lib/` once a second feature needs it. A feature may import another feature's service (meta reads players, game-data, probuilds and esports), but `lib/` never imports from a feature. Folder, file and router names follow the URL segment, in its plural form; `game-data` (mounted at `/`) and `live-game` (`/live`) are the two exceptions.
+
+## Errors
+
+Services and routes report an expected failure by throwing one of the classes in `src/lib/errors.ts`: `ValidationError` (400), `UnauthorizedError` (401), `NotFoundError` (404), `ConflictError` (409), `TooManyRequestsError` (429), `InternalError` (500 with a message for the client), `UpstreamError` (502) and `UnavailableError` (503). The error handler in `src/middleware/error.ts` maps each to its status and the body `{ "error": message, ...details }`. Anything else is a 500 `{ "error": "Internal server error" }`, which never shows its message. Routes do not build error JSON; only middleware whose options take a response (`bodyLimit`, the rate limiters) does.
+
+- **Naming.** A lookup named `find…` returns `null` when nothing matches; use it where that is a normal answer (page meta, a player's live stream). A lookup named `get…` throws `NotFoundError` instead.
+- **Logging.** The handler logs a domain error at its `logLevel`: 4xx not at all, 503 (a known state) at warn, other 5xx at error. A throw can pass `log: false` for an expected state, `context` for fields the log line should carry, and `logMessage` when the line should read differently from the client's message.
+- **Naming a 500.** `promise.catch(failsAs('Failed to …'))` gives a failure a message for the client without a try/catch in the route.
+
+## Lists
+
+`src/lib/pagination.ts` builds the three list shapes clients read:
+
+| Shape                            | Used by                                 | Built with          |
+| -------------------------------- | --------------------------------------- | ------------------- |
+| `{ data, meta: PageMeta }`       | public numbered pages (`?page=&limit=`) | `paginatedResponse` |
+| `{ data, meta: CursorMeta }`     | feeds (`?cursor=&limit=`)               | `cursorResponse`    |
+| `{ data, pagination: PageInfo }` | dashboard tables                        | `pageInfo`          |
+
+## Tests
+
+`bun test` (from this folder, or `bun run test` at the root). `src/test/setup.ts` replaces Redis with an in-memory fake and the database with a recorder: a test decides what each query answers.
+
+- **Service tests** assert what the service asks for (`whereParams`: the values a query filters on; `whereIncludes`: whether it applies a shared condition such as `visiblePlayerCondition()`) and what it makes of the rows it gets back. They never assert SQL text.
+- **SQL builders** (`lib/search-filters.ts`, `lib/fuzzy-search.ts`, `lib/player-slug.ts`, `features/players/visibility.ts`) are tested on the SQL they produce.
+- **Error responses.** `src/error-responses.test.ts` pins the exact error responses clients receive.
 
 ## Scripts
 
@@ -34,7 +64,8 @@ Optional: `REDIS_URL` (default `redis://localhost:6379`), `CACHE_REDIS_URL` (res
 
 ## Things to know
 
+Errors and logging are described under [Errors](#errors) above.
+
 - **Admin auth.** `POST /api/admin/login` checks `ADMIN_PASSWORD` (and the TOTP code when `ADMIN_TOTP_SECRET` is set) and sets a JWT signed with `JWT_SECRET` (`hono/jwt`), valid for 7 days, as the `admin_token` cookie. `adminAuth` accepts the cookie or an `Authorization: Bearer` header. Logout puts the token on a revocation list in Redis.
 - **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [docs/architecture.md](../../docs/architecture.md#rate-limiting).
 - **Response cache.** `cache(ttl, key)` from `src/middleware/cache.ts` stores 200 responses in cache-redis and sets the `Cache-Control` header Cloudflare caches on. Admin writes call `invalidatePlayerCaches()`.
-- **Errors.** Throw `HTTPException` for an expected failure; anything else is logged and answered with `500 { "error": "Internal server error" }`.

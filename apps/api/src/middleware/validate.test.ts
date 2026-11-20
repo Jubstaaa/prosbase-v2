@@ -1,12 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { z } from 'zod'
+import { errorHandler } from './error.ts'
 import { pathParams, queryParams } from './validate.ts'
 
 describe('pathParams', () => {
     const app = new Hono().get('/items/:id', pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id'), (c) =>
         c.json(c.req.valid('param')),
     )
+    // A rejection is thrown and answered by the app's error handler, as in index.ts.
+    app.onError(errorHandler)
 
     test('passes the parsed params on', async () => {
         expect(await (await app.request('/items/12')).json()).toEqual({ id: 12 })

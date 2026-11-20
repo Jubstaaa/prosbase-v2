@@ -4,6 +4,7 @@ import { getCookie } from 'hono/cookie'
 import { Secret, TOTP } from 'otpauth'
 import { env } from '../env.ts'
 import { createToken, verifyToken } from '../lib/admin-token.ts'
+import { UnauthorizedError } from '../lib/errors.ts'
 import { createLogger } from '../logger.ts'
 import { redis } from '../redis.ts'
 
@@ -116,15 +117,8 @@ export function adminTokenFrom(c: Context): string | undefined {
 export async function adminAuth(c: Context, next: Next) {
     const token = adminTokenFrom(c)
 
-    if (!token) {
-        return c.json({ error: 'Unauthorized' }, 401)
-    }
-
-    const isValid = await verifyAdminToken(token)
-
-    if (!isValid) {
-        return c.json({ error: 'Invalid or expired token' }, 401)
-    }
+    if (!token) throw new UnauthorizedError('Unauthorized')
+    if (!(await verifyAdminToken(token))) throw new UnauthorizedError('Invalid or expired token')
 
     await next()
 }
