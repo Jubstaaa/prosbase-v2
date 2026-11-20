@@ -92,7 +92,8 @@ const adminCookieOptions = {
 } as const
 
 const idParam = pathParams(z.object({ id: z.coerce.number().int().positive() }), 'Invalid id')
-// Manual players are numbered downwards from -1, apart from the Leaguepedia ids.
+// Manual players are numbered downwards from -1, so they never collide with Leaguepedia's
+// positive ids; these routes only take manual players.
 const manualPlayerIdParam = pathParams(z.object({ id: z.coerce.number().int().negative() }), 'Invalid id')
 // Any player: Leaguepedia players have positive ids, manual players negative ones.
 const playerIdParam = pathParams(

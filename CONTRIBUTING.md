@@ -68,6 +68,7 @@ The API and the web deploy one after the other, open tabs keep running the previ
 
 - **Rename request fields additively.** Accept the old and the new name for one release, then drop the old one. A schema that silently drops an unknown field turns the stale name into "field left out".
 - Where a field can only be renamed outright, make the schema strict (`z.strictObject`) so the stale name is a 400, not a silent loss. The admin manual-player body (`summonerIds` became `puuids`) took this route: it is used only by the dashboard, and a reload fixes the 400.
+- **Change response shapes additively.** Send the new field next to the old one for a release, so clients on either side of a deploy or rollback can read it. An endpoint used only by the dashboard may change outright, as the admin lists did (`pagination` became `meta`), when the PR says that every open `/dashboard` tab must be reloaded after the deploy and after a rollback.
 
 ## Code
 
