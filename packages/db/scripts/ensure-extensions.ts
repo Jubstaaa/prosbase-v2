@@ -37,8 +37,15 @@ try {
     // At the default 10% this 12M-row table was analyzed about every three weeks, so a new
     // patch was never in the statistics: the planner estimated one row for it and walked the
     // whole patch for a single player's pro builds (1 s; 12 ms once analyzed).
-    await sql`alter table summoners_match_info set (autovacuum_analyze_scale_factor = 0.005)`
-    console.log('[ensure-extensions] summoners_match_info analyzes every 0.5% of changes')
+    // This runs before push, so on an empty database the table does not exist yet; the next
+    // run (every deploy, or db:setup again) applies it once push has created the table.
+    const [{ exists }] = await sql<[{ exists: boolean }]>`select to_regclass('summoners_match_info') is not null as exists`
+    if (exists) {
+        await sql`alter table summoners_match_info set (autovacuum_analyze_scale_factor = 0.005)`
+        console.log('[ensure-extensions] summoners_match_info analyzes every 0.5% of changes')
+    } else {
+        console.log('[ensure-extensions] summoners_match_info not created yet; its analyze setting waits for the next run')
+    }
 } catch (error) {
     console.error('[ensure-extensions] failed:', error instanceof Error ? error.message : String(error))
     process.exit(1)
