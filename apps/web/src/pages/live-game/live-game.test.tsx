@@ -6,7 +6,7 @@ import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { LiveGamePage } from './live-game.tsx'
 
 // The game's champion and rune art is not what these tests look at.
-const DDRAGON_DOWN = { '/runesReforged.json': unavailable(), '/champion.json': unavailable() }
+const DDRAGON_DOWN = { '/versions.json': unavailable(), '/runesReforged.json': unavailable(), '/champion.json': unavailable() }
 
 let api = mockApi()
 api.restore()
