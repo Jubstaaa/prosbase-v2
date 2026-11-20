@@ -8,7 +8,6 @@ interface EsportsTabOption {
 export const LIVE_MATCH_REFETCH_MS = 10_000
 export const PENDING_MATCH_REFETCH_MS = 60_000
 export const ESPORTS_SOUNDS_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/sounds/esports'
-export const FEED_SETTLED_MS = 10 * 60_000
 export const ANNOUNCEMENT_MS = 5000
 
 export const ALL_LEAGUES = 'all'

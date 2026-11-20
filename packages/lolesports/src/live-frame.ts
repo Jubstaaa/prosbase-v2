@@ -1,5 +1,12 @@
 import { mapAsync } from 'es-toolkit'
-import type { EsportsFrameState, EsportsGameSnapshot, EsportsGoldPoint, EsportsPlayerLine, EsportsSide } from '@prosbase/types'
+import {
+    FEED_SETTLED_MS,
+    type EsportsFrameState,
+    type EsportsGameSnapshot,
+    type EsportsGoldPoint,
+    type EsportsPlayerLine,
+    type EsportsSide,
+} from '@prosbase/types'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
 import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw-schemas.ts'
 import type { WinSide } from './win-model.ts'
@@ -8,9 +15,6 @@ import type { WinSide } from './win-model.ts'
 // its last ~20 seconds, so 90 seconds back is the newest window it reliably serves. A
 // finished game answers the same request with its final frames.
 const LIVE_LAG_SECONDS = 90
-// The feed does not always mark a game's last frame "finished": some end on "in_game". A
-// frame that has not advanced for this long is the final one regardless of its label.
-const FEED_SETTLED_MS = 10 * 60_000
 const TIMELINE_CONCURRENCY = 6
 const ROLE_ORDER = ['top', 'jungle', 'mid', 'bottom', 'support']
 

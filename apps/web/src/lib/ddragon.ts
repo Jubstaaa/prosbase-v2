@@ -21,7 +21,7 @@ export interface DdragonChampion {
     image: { full: string }
 }
 
-export interface DdragonRune {
+interface DdragonRune {
     id: number
     key: string
     icon: string
@@ -32,7 +32,7 @@ export interface DdragonRuneTree extends DdragonRune {
     slots: Array<{ runes: DdragonRune[] }>
 }
 
-export interface DdragonSpell {
+interface DdragonSpell {
     id: string
     name: string
     image: { full: string }
@@ -185,7 +185,7 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-export async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
+async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
     const data = await fetchDdragonJson<{ data: Record<string, DdragonChampionDetail> }>(

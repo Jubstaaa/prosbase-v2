@@ -201,3 +201,7 @@ export interface EsportsLeagueTournaments {
     prosbaseSlugs: string[]
     tournaments: EsportsTournament[]
 }
+
+// The lolesports feed does not always mark a game's last frame "finished": some end on
+// "in_game". A frame that has not advanced for this long is the final one regardless.
+export const FEED_SETTLED_MS = 10 * 60_000
