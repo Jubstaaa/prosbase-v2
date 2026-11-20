@@ -1,6 +1,6 @@
 import { db, peakScore, splits, summoners } from '@prosbase/db'
 import { and, desc, eq } from 'drizzle-orm'
-import type { PlayerOverview } from '@prosbase/types'
+import type { PlayerOverview } from '@prosbase/shared'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { loadPeakHistory, toPeak, type PeakRow } from './peaks.ts'
 import { findPlacement, getPlacementRows } from './placements.ts'

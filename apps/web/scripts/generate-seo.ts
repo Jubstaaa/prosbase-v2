@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chunk } from 'es-toolkit'
 import postgres from 'postgres'
-import { SUMMONER_REGIONS, fetchDdragonChampions, fetchLatestDdragonVersion, normalizeSiteUrl } from '@prosbase/types'
+import { SUMMONER_REGIONS, fetchDdragonChampions, fetchLatestDdragonVersion, normalizeSiteUrl } from '@prosbase/shared'
 
 const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')

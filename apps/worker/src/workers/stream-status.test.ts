@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { playerNationalities, playerSocialLinks, players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { processStreamStatus } from './stream-status.ts'
 import type { StreamStatusDeps } from './stream-status.ts'
 

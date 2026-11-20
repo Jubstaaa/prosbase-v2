@@ -11,7 +11,7 @@ import {
     seasons,
     splits,
 } from '@prosbase/db'
-import { SUMMONER_REGIONS, RANKS } from '@prosbase/types'
+import { SUMMONER_REGIONS, RANKS } from '@prosbase/shared'
 import { eq, and, asc, desc, inArray, sql, count, isNull, type SQL } from 'drizzle-orm'
 import { leagueFilter, teamFilter } from '../../lib/search-filters.ts'
 import { NotFoundError } from '../../lib/errors.ts'

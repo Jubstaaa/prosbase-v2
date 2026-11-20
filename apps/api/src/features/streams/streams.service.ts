@@ -1,6 +1,6 @@
 import { redis } from '../../redis.ts'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
-import type { LiveStream, StreamFilters } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import type { LiveStream, StreamFilters } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('streams')

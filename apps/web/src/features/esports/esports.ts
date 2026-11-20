@@ -1,4 +1,4 @@
-import type { EsportsTeamRef } from '@prosbase/types'
+import type { EsportsTeamRef } from '@prosbase/shared'
 
 export function isPlaceholderTeam(team: EsportsTeamRef) {
     return team.code === 'TBD' || team.name === 'TBD'

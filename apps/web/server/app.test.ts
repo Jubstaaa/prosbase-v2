@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
-import type { RouteMeta } from '@prosbase/types'
+import type { RouteMeta } from '@prosbase/shared'
 
 import { createApp } from './app.ts'
 

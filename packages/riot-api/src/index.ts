@@ -9,8 +9,8 @@ import type {
     RiotMatchResponse,
     RiotMatchTimeline,
     RiotActiveGame,
-} from '@prosbase/types'
-import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/types'
+} from '@prosbase/shared'
+import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/shared'
 import { isRiotNotFound } from './errors.ts'
 
 export { isRiotNotFound, isRiotUnavailable, riotErrorStatus } from './errors.ts'

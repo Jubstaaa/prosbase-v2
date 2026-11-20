@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent } from '@prosbase/shared'
 
 import { groupByDay } from './esports.utils.ts'
 

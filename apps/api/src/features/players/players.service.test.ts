@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, redis, whereParams } from '../../test/setup.ts'
 import { getPlayers } from './list.service.ts'

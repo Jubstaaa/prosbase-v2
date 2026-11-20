@@ -1,5 +1,5 @@
 import { sql, eq, and } from 'drizzle-orm'
-import { APEX_TIERS, RANK_TIERS, RANKS } from '@prosbase/types'
+import { APEX_TIERS, RANK_TIERS, RANKS } from '@prosbase/shared'
 import { QueryBuilder } from 'drizzle-orm/pg-core'
 import type { AnyColumn, SQL } from 'drizzle-orm'
 import { db } from './connection.ts'
@@ -12,7 +12,7 @@ const ARCHIVE_TOP_POSITIONS = 100
 type RankExpression = AnyColumn | SQL
 
 // The only two places a rank is turned into a comparable number, both generated from
-// RANKS in @prosbase/types. Tier names are compile-time constants, so inlining them is safe.
+// RANKS in @prosbase/shared. Tier names are compile-time constants, so inlining them is safe.
 const quoted = (value: string) => `'${value}'`
 const highestFirst = <T>(values: readonly T[]) => [...values].reverse()
 

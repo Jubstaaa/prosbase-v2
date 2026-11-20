@@ -6,7 +6,7 @@ import {
     type EsportsGoldPoint,
     type EsportsPlayerLine,
     type EsportsSide,
-} from '@prosbase/types'
+} from '@prosbase/shared'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
 import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw-schemas.ts'
 import type { WinSide } from './win-model.ts'

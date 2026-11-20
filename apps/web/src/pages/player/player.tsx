@@ -17,7 +17,7 @@ import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { getStreamSource } from '@/pages/player/player.utils.ts'
 import { CopyButton } from '@/components/copy-button.tsx'
-import type { PlayerProfile } from '@prosbase/types'
+import type { PlayerProfile } from '@prosbase/shared'
 
 type PlayerTab = 'overview' | 'stats' | 'records' | 'probuilds' | 'pentakills' | 'live-game'
 

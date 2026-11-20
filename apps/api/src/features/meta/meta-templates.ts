@@ -1,4 +1,4 @@
-import type { JsonLdNode, RouteMeta } from '@prosbase/types'
+import type { JsonLdNode, RouteMeta } from '@prosbase/shared'
 
 const BRAND = 'Prosbase'
 const LEGAL_ENTITY = 'TOGSEL-FZCO'

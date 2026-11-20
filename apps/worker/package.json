@@ -13,7 +13,7 @@
         "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "bullmq": "^6.7.0",
         "drizzle-orm": "^0.45.4",
         "entities": "^9.0.0",

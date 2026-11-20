@@ -29,7 +29,7 @@ describe('peakScore', () => {
 
 const squish = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-// Both scores are now generated from RANKS in @prosbase/types. Stored peak sort keys and the
+// Both scores are now generated from RANKS in @prosbase/shared. Stored peak sort keys and the
 // leaderboard order depend on the exact values, so the SQL must stay what it was.
 describe('scores generated from RANKS', () => {
     test('peakScore renders the same SQL it always has', () => {

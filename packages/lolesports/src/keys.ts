@@ -1,5 +1,5 @@
-import type { EsportsEvent, EsportsGameEvent, EsportsLeagueRef, EsportsSchedule } from '@prosbase/types'
-import { sharedLogger } from '@prosbase/types/logger'
+import type { EsportsEvent, EsportsGameEvent, EsportsLeagueRef, EsportsSchedule } from '@prosbase/shared'
+import { sharedLogger } from '@prosbase/shared/logger'
 import { z } from 'zod'
 
 // Redis contract between the esports worker (writer) and the API (reader).

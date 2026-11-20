@@ -9,7 +9,7 @@ COPY packages/db/package.json ./packages/db/
 COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
-COPY packages/types/package.json ./packages/types/
+COPY packages/shared/package.json ./packages/shared/
 
 FROM manifests AS build
 RUN bun install --frozen-lockfile

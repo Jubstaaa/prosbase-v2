@@ -3,7 +3,7 @@ import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YA
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import type { EsportsChartMode } from './esports.types.ts'
-import type { EsportsGoldPoint } from '@prosbase/types'
+import type { EsportsGoldPoint } from '@prosbase/shared'
 
 interface EsportsLeadValue {
     minute: number

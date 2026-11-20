@@ -9,7 +9,7 @@
         "lint": "eslint ."
     },
     "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "mongodb": "^7.9.0"
     }
 }

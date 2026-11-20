@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { OverlayState } from '@prosbase/types'
+import type { OverlayState } from '@prosbase/shared'
 
 // Unknown keys are stripped, not rejected: the desktop forwards /api/live/active games
 // as-is, and their spectator encryption key has no business on the public overlay.

@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils.ts'
 
 import { eventHeadline } from './esports.utils.ts'
-import type { EsportsGameEvent } from '@prosbase/types'
+import type { EsportsGameEvent } from '@prosbase/shared'
 
 interface EsportsAnnouncementBannerProps {
     blueCode: string

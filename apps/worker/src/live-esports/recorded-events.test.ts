@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import type { EsportsGameEvent } from '@prosbase/types'
+import type { EsportsGameEvent } from '@prosbase/shared'
 import { appendGameEvents } from './recorded-events.ts'
 
 function memoryStore(initial: Record<string, string> = {}) {

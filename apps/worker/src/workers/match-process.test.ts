@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { matchInfo, matchList, summoners, teamMatchInfo } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import type { RiotMatchParticipant, RiotMatchResponse, RiotMatchTeam, RiotMatchTimeline } from '@prosbase/types'
+import type { RiotMatchParticipant, RiotMatchResponse, RiotMatchTeam, RiotMatchTimeline } from '@prosbase/shared'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
 import { PARTICIPANT_CONFLICT, processMatch } from './match-process.ts'

@@ -1,4 +1,4 @@
-import type { RiotLeagueEntry } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
 
 export const EMPTY_RESPONSES_BEFORE_UNRANKED = 3
 

@@ -1,7 +1,7 @@
 import { db } from '@prosbase/db'
 import { profileRequests } from '@prosbase/db/schema'
 import type { ProfileRequestStatus } from '@prosbase/db/schema'
-import { postDiscordWebhook } from '@prosbase/types'
+import { postDiscordWebhook } from '@prosbase/shared'
 import { desc, eq, sql } from 'drizzle-orm'
 import { NotFoundError } from '../../lib/errors.ts'
 import { env } from '../../env.ts'

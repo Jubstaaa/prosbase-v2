@@ -1,6 +1,6 @@
 import { players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { slugify } from '@prosbase/types'
+import { slugify } from '@prosbase/shared'
 import type { CargoValue } from '../cargo.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 

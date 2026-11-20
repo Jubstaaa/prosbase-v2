@@ -5,7 +5,7 @@ import type {
     SearchResults,
     SearchSummonerResult,
     SearchTeamResult,
-} from '@prosbase/types'
+} from '@prosbase/shared'
 import { db, leagues, playerNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
 import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../../lib/champions.ts'

@@ -53,7 +53,7 @@ From the browser inwards:
 2. **cache-redis.** The same middleware stores the response body under a key built from the path and an allow-list of query parameters, sorted, so unknown parameters cannot mint new keys. TTLs are per route, from 30 s (live game, streams) to an hour (static game data). It is a separate Redis with `allkeys-lru`, so a traffic spike evicts cache entries instead of filling the `noeviction` Redis that queues depend on. Without `CACHE_REDIS_URL` it falls back to `REDIS_URL`.
 3. **Worker-written Redis data.** The esports worker and the stream-status job write finished JSON to the main Redis with TTLs that outlive several missed runs, so a failed poll keeps serving the last good data instead of overwriting it with nothing.
 
-Invalidation: after admin writes the API deletes the player-related cache patterns; the leaderboard job deletes cached leaderboard responses once fresh ranks are stored. Shared key names that one process writes and another reads live in `packages/types` (`SHARED_REDIS_KEYS`) and `packages/lolesports` (`ESPORTS_KEYS`); production data sits under those exact strings, so they never change without a migration.
+Invalidation: after admin writes the API deletes the player-related cache patterns; the leaderboard job deletes cached leaderboard responses once fresh ranks are stored. Shared key names that one process writes and another reads live in `packages/shared` (`SHARED_REDIS_KEYS`) and `packages/lolesports` (`ESPORTS_KEYS`); production data sits under those exact strings, so they never change without a migration.
 
 ## Rate limiting
 

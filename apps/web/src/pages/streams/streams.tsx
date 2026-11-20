@@ -12,7 +12,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
-import type { LiveStream } from '@prosbase/types'
+import type { LiveStream } from '@prosbase/shared'
 import { SearchField, Skeleton } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent } from '@prosbase/shared'
 import { announceLiveMatches } from './esports-discord.ts'
 import { createLogger } from '../runtime/logger.ts'
 

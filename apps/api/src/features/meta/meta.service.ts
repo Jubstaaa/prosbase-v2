@@ -1,5 +1,5 @@
-import type { RouteMeta } from '@prosbase/types'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import type { RouteMeta } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import {
     championMeta,
     esportsMatchMeta,

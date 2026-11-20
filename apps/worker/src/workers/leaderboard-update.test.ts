@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { dropLeaderboardResponseCache } from './leaderboard-update.ts'
 
 function fakeCacheRedis(keys: string[]) {

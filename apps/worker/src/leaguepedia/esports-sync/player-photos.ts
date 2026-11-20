@@ -1,4 +1,4 @@
-import { slugify } from '@prosbase/types'
+import { slugify } from '@prosbase/shared'
 import { z } from 'zod'
 import { cargoValue, type CargoValue } from '../cargo.ts'
 import { decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } from './wiki-text.ts'

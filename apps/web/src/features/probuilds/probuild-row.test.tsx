@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import type { ProbuildListRow } from '@prosbase/types'
+import type { ProbuildListRow } from '@prosbase/shared'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
 import { ProbuildRow } from './probuild-row.tsx'

@@ -1,6 +1,6 @@
 import type { Context, Next } from 'hono'
 import type Redis from 'ioredis'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { createLogger } from '../logger.ts'
 import { cacheRedis } from '../redis.ts'
 

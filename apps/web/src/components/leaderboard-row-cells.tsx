@@ -4,7 +4,7 @@ import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import type { LeaderboardLeague, LeaderboardPlayer, LeaderboardRow as LeaderboardRowData, LeaderboardTeam } from '@prosbase/types'
+import type { LeaderboardLeague, LeaderboardPlayer, LeaderboardRow as LeaderboardRowData, LeaderboardTeam } from '@prosbase/shared'
 
 type LeaderboardRowEntry = Omit<LeaderboardRowData, 'peakedLp' | 'peakedRank'>
 

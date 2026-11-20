@@ -1,5 +1,5 @@
 import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
-import type { OverlaySpectateTarget, OverlayState } from '@prosbase/types'
+import type { OverlaySpectateTarget, OverlayState } from '@prosbase/shared'
 import { ApiError, api, request, type ApiResult } from '@/lib/api.ts'
 import { ddragonQueries } from '@/lib/ddragon.ts'
 

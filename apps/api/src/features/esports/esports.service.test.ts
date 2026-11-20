@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import type { EsportsSchedule } from '@prosbase/types'
+import type { EsportsSchedule } from '@prosbase/shared'
 import { answerByTable, database, queriedTable, redis, type RecordedQuery } from '../../test/setup.ts'
 import { clearEsportsCaches, findEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
 

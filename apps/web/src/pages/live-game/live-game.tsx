@@ -8,7 +8,7 @@ import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'
 
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 
 export function LiveGamePage() {
     const queryClient = useQueryClient()

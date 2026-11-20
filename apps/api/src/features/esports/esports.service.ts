@@ -27,7 +27,7 @@ import type {
     EsportsMatch,
     EsportsSchedule,
     EsportsStandings,
-} from '@prosbase/types'
+} from '@prosbase/shared'
 import { ttlLoader } from '../../lib/ttl-loader.ts'
 import { createLogger } from '../../logger.ts'
 import { redis } from '../../redis.ts'

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { RiotLeagueEntry } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
 import { EMPTY_RESPONSES_BEFORE_UNRANKED, nextRankState } from './summoner-refresh.utils.ts'
 
 const stored = { rank: 'CHALLENGER I', leaguePoints: 1200, wins: 300, losses: 250 }

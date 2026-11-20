@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pg-proxy'
-import { sharedLogger } from '@prosbase/types/logger'
+import { sharedLogger } from '@prosbase/shared/logger'
 import type { Database } from './connection.ts'
 
 delete process.env.DATABASE_URL

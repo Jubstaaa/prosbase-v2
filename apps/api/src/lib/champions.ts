@@ -1,4 +1,4 @@
-import { fetchDdragonChampions, fetchLatestDdragonVersion } from '@prosbase/types'
+import { fetchDdragonChampions, fetchLatestDdragonVersion } from '@prosbase/shared'
 import { ttlLoader } from './ttl-loader.ts'
 
 export interface ChampionEntry {

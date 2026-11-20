@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { summonerNameChangeLogs, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import type { RiotLeagueEntry } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
 import { processSummonerRefresh } from './summoner-refresh.ts'
 import type { SummonerRefreshDeps } from './summoner-refresh.ts'
 

@@ -6,7 +6,7 @@ import { cn, formatDuration } from '@/lib/utils.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
 import { eventHeadline } from './esports.utils.ts'
-import type { EsportsGameEvent, EsportsEventPlayer } from '@prosbase/types'
+import type { EsportsGameEvent, EsportsEventPlayer } from '@prosbase/shared'
 
 interface EsportsEventLogProps {
     blueCode: string

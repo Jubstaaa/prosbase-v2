@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import type { LeaderboardQuery } from '@prosbase/types'
+import type { LeaderboardQuery } from '@prosbase/shared'
 import { api } from '@/lib/api.ts'
 
 export const leaderboardQueries = {

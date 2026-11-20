@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/types'
+import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/shared'
 import { stripTeamCode } from './live-frame.ts'
 import type { RawWindow, RawWindowFrame, RawWindowTeam } from './raw-schemas.ts'
 

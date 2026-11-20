@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { playerOptions } from '@/lib/player-options.ts'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
@@ -16,7 +16,7 @@ import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
-import type { ProbuildQuery } from '@prosbase/types'
+import type { ProbuildQuery } from '@prosbase/shared'
 import { Spinner } from '@heroui/react'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>

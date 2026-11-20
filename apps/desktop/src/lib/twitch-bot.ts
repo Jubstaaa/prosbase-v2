@@ -1,6 +1,6 @@
 import { StaticAuthProvider } from '@twurple/auth'
 import { ChatClient } from '@twurple/chat'
-import type { OverlayPoll, OverlayPollOption } from '@prosbase/types'
+import type { OverlayPoll, OverlayPollOption } from '@prosbase/shared'
 
 // The poll the bot runs is the one posted to /api/overlay/state; the bot always knows the
 // game behind an option and the poll length, which the overlay type leaves optional.

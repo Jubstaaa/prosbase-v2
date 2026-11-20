@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
-import type { OverlayState } from '@prosbase/types'
+import type { OverlayState } from '@prosbase/shared'
 import {
     GAME_POLL_MS,
     RETRY_MS,

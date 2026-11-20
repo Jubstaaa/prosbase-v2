@@ -12,8 +12,8 @@ import type { Database } from '@prosbase/db'
 import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
-import type { RiotLeagueEntry } from '@prosbase/types'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('ghost-discovery')

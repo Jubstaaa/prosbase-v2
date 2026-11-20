@@ -1,6 +1,6 @@
 import { db, peakHistory, seasons, splits } from '@prosbase/db'
 import { desc, eq, sql } from 'drizzle-orm'
-import type { PlayerPeak } from '@prosbase/types'
+import type { PlayerPeak } from '@prosbase/shared'
 
 export type PeakRow = Awaited<ReturnType<typeof loadPeakHistory>>[number]
 

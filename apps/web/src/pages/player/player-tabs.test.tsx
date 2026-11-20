@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, screen } from '@testing-library/react'
-import type { PlayerProfile } from '@prosbase/types'
+import type { PlayerProfile } from '@prosbase/shared'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
 import { PlayerOverviewTab } from './player-overview.tsx'

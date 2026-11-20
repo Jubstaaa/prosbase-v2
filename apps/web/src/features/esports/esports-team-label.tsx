@@ -1,6 +1,6 @@
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
-import type { EsportsTeamRef } from '@prosbase/types'
+import type { EsportsTeamRef } from '@prosbase/shared'
 
 interface EsportsTeamLabelProps {
     showName?: boolean

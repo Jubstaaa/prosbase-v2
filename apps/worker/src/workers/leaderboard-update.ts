@@ -12,7 +12,7 @@ import { inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
-import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('leaderboard-update')

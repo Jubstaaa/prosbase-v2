@@ -1,6 +1,6 @@
 import { db } from '@prosbase/db'
 import { and } from 'drizzle-orm'
-import type { PlayerPeak } from '@prosbase/types'
+import type { PlayerPeak } from '@prosbase/shared'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { loadPeakHistory, toPeak } from './peaks.ts'
 import { visiblePlayerCondition, playerNotFound } from './visibility.ts'

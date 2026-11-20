@@ -1,5 +1,5 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
-import type { ProbuildQuery } from '@prosbase/types'
+import type { ProbuildQuery } from '@prosbase/shared'
 import { api } from '@/lib/api.ts'
 
 const PAGE_SIZE = 20

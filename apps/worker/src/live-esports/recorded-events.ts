@@ -1,5 +1,5 @@
 import { ESPORTS_KEYS, gameEventSchema, readStoredJson, writeJson, type JsonStore } from '@prosbase/lolesports'
-import type { EsportsGameEvent } from '@prosbase/types'
+import type { EsportsGameEvent } from '@prosbase/shared'
 import { z } from 'zod'
 
 const gameEvents = z.array(gameEventSchema)

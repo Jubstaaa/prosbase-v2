@@ -4,7 +4,7 @@ import { queryParams } from '../../middleware/validate.ts'
 import { getStreams } from './streams.service.ts'
 import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
 import { optionalText, paginationQuery } from '../../lib/query-params.ts'
-import type { LiveStream, PaginatedResponse } from '@prosbase/types'
+import type { LiveStream, PaginatedResponse } from '@prosbase/shared'
 
 const STREAM_PARAMS = ['page', 'limit', 'search'] as const
 const streamQuery = paginationQuery().extend({ search: optionalText })

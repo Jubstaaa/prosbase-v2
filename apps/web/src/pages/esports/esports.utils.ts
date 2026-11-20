@@ -1,5 +1,5 @@
 import { fromDate, getLocalTimeZone, toCalendarDate, type CalendarDate } from '@internationalized/date'
-import { FEED_SETTLED_MS, type EsportsEvent, type EsportsGameEvent, type EsportsMatch } from '@prosbase/types'
+import { FEED_SETTLED_MS, type EsportsEvent, type EsportsGameEvent, type EsportsMatch } from '@prosbase/shared'
 import { DRAGON_ALIASES, DRAGON_LABELS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS, MULTIKILL_LABELS } from './esports.constants.ts'
 
 interface EsportsDayGroup {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import type { RouteMeta } from '@prosbase/types'
+import type { RouteMeta } from '@prosbase/shared'
 
 import { canonicalPath, escapeHtml, injectHead, injectShell, metaResponse } from './app.utils.ts'
 

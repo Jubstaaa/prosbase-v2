@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { RANKS, SUMMONER_REGIONS } from '@prosbase/types'
+import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared'
 import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, whereParams, type RecordedQuery } from '../../test/setup.ts'
 import {

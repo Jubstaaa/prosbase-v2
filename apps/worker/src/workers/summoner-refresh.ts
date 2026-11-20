@@ -6,7 +6,7 @@ import type { Database } from '@prosbase/db'
 import { desc, inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid, isRiotNotFound } from '@prosbase/riot-api'
-import type { RiotLeagueEntry } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { nextRankState } from './summoner-refresh.utils.ts'
 

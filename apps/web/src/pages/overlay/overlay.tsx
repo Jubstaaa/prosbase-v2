@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import type { OverlayActiveGame, OverlayPoll, OverlayPollOption, OverlayProPlayer } from '@prosbase/types'
+import type { OverlayActiveGame, OverlayPoll, OverlayPollOption, OverlayProPlayer } from '@prosbase/shared'
 import type { ApiResult } from '@/lib/api.ts'
 import { CDN_URL } from '@/lib/images.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'

@@ -33,7 +33,7 @@
         "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "exceljs": "^4.4.0",
         "hono": "^4.13.19",
@@ -49,7 +49,7 @@
       "name": "@prosbase/desktop",
       "version": "0.1.18",
       "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "@tauri-apps/api": "~2.12.4",
         "@tauri-apps/plugin-process": "~2.4.0",
         "@tauri-apps/plugin-updater": "~2.14.1",
@@ -81,7 +81,7 @@
         "@heroui/styles": "^3.2.7",
         "@internationalized/date": "3.12.4",
         "@lolmath/ddragon": "^2.0.4",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "@tanstack/react-query": "5.106.1",
         "clsx": "^2.1.1",
         "embla-carousel-react": "^8.6.0",
@@ -123,7 +123,7 @@
         "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "bullmq": "^6.7.0",
         "drizzle-orm": "^0.45.4",
         "entities": "^9.0.0",
@@ -135,7 +135,7 @@
     "packages/db": {
       "name": "@prosbase/db",
       "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "es-toolkit": "1.53.1",
         "ioredis": "^6.0.0",
@@ -148,7 +148,7 @@
     "packages/lolesports": {
       "name": "@prosbase/lolesports",
       "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "es-toolkit": "1.53.1",
         "leven": "4.1.0",
         "ml-matrix": "6.15.1",
@@ -158,20 +158,20 @@
     "packages/match-db": {
       "name": "@prosbase/match-db",
       "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "mongodb": "^7.9.0",
       },
     },
     "packages/riot-api": {
       "name": "@prosbase/riot-api",
       "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "es-toolkit": "1.53.1",
         "twisted": "^1.83.0",
       },
     },
-    "packages/types": {
-      "name": "@prosbase/types",
+    "packages/shared": {
+      "name": "@prosbase/shared",
       "dependencies": {
         "pino": "10.4.0",
       },
@@ -673,7 +673,7 @@
 
     "@prosbase/riot-api": ["@prosbase/riot-api@workspace:packages/riot-api"],
 
-    "@prosbase/types": ["@prosbase/types@workspace:packages/types"],
+    "@prosbase/shared": ["@prosbase/shared@workspace:packages/shared"],
 
     "@prosbase/web": ["@prosbase/web@workspace:apps/web"],
 

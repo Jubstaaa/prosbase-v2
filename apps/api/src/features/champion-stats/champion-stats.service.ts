@@ -1,4 +1,4 @@
-import type { DataFreshness, PopularChampion } from '@prosbase/types'
+import type { DataFreshness, PopularChampion } from '@prosbase/shared'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
 import { getLatestPatch, getLatestMatchEnd } from '../probuilds/probuilds.service.ts'

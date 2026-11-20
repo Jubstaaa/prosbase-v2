@@ -3,7 +3,7 @@ import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
 import { LRUCache } from 'lru-cache'
-import type { RouteMeta } from '@prosbase/types'
+import type { RouteMeta } from '@prosbase/shared'
 import { canonicalPath, injectHead, injectShell, metaResponse } from './app.utils.ts'
 
 // 3s was cutting off cold reads that finish in ~3.2s and serving them as 503s, which for a

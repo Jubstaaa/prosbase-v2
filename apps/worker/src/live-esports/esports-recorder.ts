@@ -7,7 +7,7 @@ import {
     loadGameRecord as defaultLoadGameRecord,
     trainWinModel,
 } from '@prosbase/lolesports'
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent } from '@prosbase/shared'
 import type { GameRecord, WinSample } from '@prosbase/lolesports'
 import { createLogger } from '../runtime/logger.ts'
 

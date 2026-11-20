@@ -1,5 +1,5 @@
 import { teams } from '@prosbase/db'
-import type { Logger } from '@prosbase/types/logger'
+import type { Logger } from '@prosbase/shared/logger'
 import { z } from 'zod'
 import { cargoValue } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'

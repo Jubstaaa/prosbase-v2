@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Languages } from 'lucide-react'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import type { EsportsMedia } from '@prosbase/types'
+import type { EsportsMedia } from '@prosbase/shared'
 
 interface EsportsMediaLinksProps {
     title: string

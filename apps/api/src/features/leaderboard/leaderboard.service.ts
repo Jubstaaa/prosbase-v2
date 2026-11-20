@@ -9,7 +9,7 @@ import { cacheRedis } from '../../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
-import type { LeaderboardFilters, LeaderboardLeague, LeaderboardRow } from '@prosbase/types'
+import type { LeaderboardFilters, LeaderboardLeague, LeaderboardRow } from '@prosbase/shared'
 
 interface LeaderboardSnapshotRow {
     rank: string | null
