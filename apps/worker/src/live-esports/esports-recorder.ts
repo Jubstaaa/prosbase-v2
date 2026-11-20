@@ -2,18 +2,22 @@ import { db as defaultDb, esportsGameFrames, esportsGames, esportsWinModels } fr
 import type { Database } from '@prosbase/db'
 import { desc, gte, inArray } from 'drizzle-orm'
 import {
+    ESPORTS_KEYS,
     fetchEventDetails as defaultFetchEventDetails,
     isTrustworthy,
     loadGameRecord as defaultLoadGameRecord,
+    readValidJson,
+    scheduleSchema,
     trainWinModel,
 } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/shared'
-import type { GameRecord, WinSample } from '@prosbase/lolesports'
+import type { GameRecord, JsonStore, WinSample } from '@prosbase/lolesports'
 import { createLogger } from '../runtime/logger.ts'
 
-// Named like the loops that run these, so a loop's failures and its own lines share a module.
-const recorderLog = createLogger('esports-recorder')
-const winModelLog = createLogger('esports-win-model')
+export const RECORDER_LOOP = 'esports-recorder'
+export const WIN_MODEL_LOOP = 'esports-win-model'
+const recorderLog = createLogger(RECORDER_LOOP)
+const winModelLog = createLogger(WIN_MODEL_LOOP)
 
 // A year spans enough patches to calibrate well while still dropping stale metas.
 const TRAINING_WINDOW_MS = 365 * 24 * 60 * 60_000
@@ -130,6 +134,12 @@ export async function recordRecentSeries(events: EsportsEvent[], gameBudget: num
     }
     if (recorded > 0) recorderLog.info({ recorded }, `Recorded ${recorded} games`)
     return recorded
+}
+
+// The recent series of the schedule the schedule loop last published.
+export async function recordFinishedSeries(store: JsonStore, gameBudget: number, deps: Partial<RecorderDeps> = {}) {
+    const schedule = await readValidJson(store, ESPORTS_KEYS.schedule, scheduleSchema)
+    return schedule ? recordRecentSeries(schedule.recent, gameBudget, deps) : 0
 }
 
 export async function retrainWinModel({ force = false, db = defaultDb }: { force?: boolean; db?: Database } = {}) {
