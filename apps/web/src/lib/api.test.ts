@@ -5,9 +5,16 @@ import { adminApi, api, ApiError, getErrorMessage, request, toQueryString } from
 const realFetch = globalThis.fetch
 
 function mockFetch(response: Response) {
-    const fetchMock = mock(async (_input: RequestInfo | URL, _init?: RequestInit) => response)
+    // The client always calls fetch with a URL string.
+    const fetchMock = mock((_url: string, _init?: RequestInit) => Promise.resolve(response))
     globalThis.fetch = fetchMock as unknown as typeof fetch
     return fetchMock
+}
+
+function sentJson(fetchMock: ReturnType<typeof mockFetch>): unknown {
+    const body = fetchMock.mock.calls[0]?.[1]?.body
+    if (typeof body !== 'string') throw new Error('Expected a JSON string body')
+    return JSON.parse(body)
 }
 
 afterEach(() => {
@@ -38,7 +45,7 @@ describe('request', () => {
         const fetchMock = mockFetch(Response.json({ id: 1 }))
 
         expect(await request<{ id: number }>('/players/faker')).toEqual({ id: 1 })
-        expect(String(fetchMock.mock.calls[0]?.[0])).toEndWith('/players/faker')
+        expect(fetchMock.mock.calls[0]?.[0]).toEndWith('/players/faker')
     })
 
     test('throws the API error message and status on a non-2xx response', async () => {
@@ -79,7 +86,7 @@ describe('adminApi', () => {
 
         await adminApi.login('secret', '123456')
 
-        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ password: 'secret', code: '123456' })
+        expect(sentJson(fetchMock)).toEqual({ password: 'secret', code: '123456' })
     })
 
     test('login leaves the code out when the form asked for none', async () => {
@@ -87,7 +94,7 @@ describe('adminApi', () => {
 
         await adminApi.login('secret')
 
-        expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({ password: 'secret' })
+        expect(sentJson(fetchMock)).toEqual({ password: 'secret' })
     })
 
     test('me maps 401 to an unauthenticated session', async () => {
@@ -149,7 +156,7 @@ describe('api (typed client)', () => {
 
         await run()
 
-        expect(String(fetchMock.mock.calls[0]?.[0])).toEndWith(expected)
+        expect(fetchMock.mock.calls[0]?.[0]).toEndWith(expected)
         expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('GET')
     })
 
@@ -162,20 +169,19 @@ describe('api (typed client)', () => {
     test('throws the API error message and status on a non-2xx response', async () => {
         mockFetch(Response.json({ error: 'Player not found' }, { status: 404 }))
 
-        const error = await api.player('nobody').catch((caught) => caught)
+        const error = await api.player('nobody').catch((caught: unknown) => caught)
 
         expect(error).toBeInstanceOf(ApiError)
-        expect(error.message).toBe('Player not found')
-        expect(error.status).toBe(404)
+        expect(error).toMatchObject({ message: 'Player not found', status: 404 })
     })
 
     test('tolerates a non-JSON error body', async () => {
         mockFetch(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
-        const error = await api.leaderboard({}).catch((caught) => caught)
+        const error = await api.leaderboard({}).catch((caught: unknown) => caught)
 
         expect(error).toBeInstanceOf(ApiError)
-        expect(error.message).toBe('Request failed with status 502')
+        expect(error).toMatchObject({ message: 'Request failed with status 502' })
     })
 })
 
@@ -208,7 +214,7 @@ describe('path parameters', () => {
 
         await run(value)
 
-        const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+        const url = new URL(fetchMock.mock.calls[0]?.[0] ?? '')
         expect(url.search).toBe('')
         expect(url.pathname.startsWith(prefix)).toBe(true)
         expect(url.pathname.endsWith(suffix)).toBe(true)
@@ -237,7 +243,7 @@ describe('path parameters', () => {
 
         await api.liveGame('EUW&search=x', 'Hide on bush', 'KR#1')
 
-        const url = new URL(String(fetchMock.mock.calls[0]?.[0]))
+        const url = new URL(fetchMock.mock.calls[0]?.[0] ?? '')
         expect(url.pathname).toBe('/api/live/check')
         expect(Object.fromEntries(url.searchParams)).toEqual({ gameName: 'Hide on bush', tagLine: 'KR#1', region: 'EUW&search=x' })
     })

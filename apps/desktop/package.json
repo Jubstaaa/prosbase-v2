@@ -10,12 +10,12 @@
         "tauri": "tauri",
         "tauri:dev": "tauri dev",
         "tauri:build": "tauri build",
-        "lint": "eslint .",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test",
         "release": "release-it"
     },
     "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "@tauri-apps/api": "~2.12.4",
         "@tauri-apps/plugin-process": "~2.4.0",
         "@tauri-apps/plugin-updater": "~2.14.1",

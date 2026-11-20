@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { DataFreshness as Freshness } from '@prosbase/types'
+import type { DataFreshness as Freshness } from '@prosbase/shared'
 import { DataFreshness } from './data-freshness.tsx'
 
 interface PageContentProps {

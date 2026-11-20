@@ -4,7 +4,7 @@ import { createLoggerFactory, createServiceLogger, resolveLogLevel, setSharedLog
 
 function capture() {
     const lines: Record<string, unknown>[] = []
-    const destination: DestinationStream = { write: (line: string) => void lines.push(JSON.parse(line)) }
+    const destination: DestinationStream = { write: (line: string) => void lines.push(JSON.parse(line) as Record<string, unknown>) }
     return { lines, destination }
 }
 
@@ -75,9 +75,9 @@ describe('lines', () => {
     test('a timeout keeps what describes it and none of DOMException’s constants', async () => {
         const { lines, destination } = capture()
         const signal = AbortSignal.timeout(1)
-        const timeout = await new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason))).catch(
-            (error: unknown) => error,
-        )
+        const timeout = await new Promise((_resolve, reject) =>
+            signal.addEventListener('abort', () => reject(signal.reason as DOMException)),
+        ).catch((error: unknown) => error)
 
         createServiceLogger('api', { level: 'info', destination }).warn({ err: timeout }, 'spectator call timed out')
 

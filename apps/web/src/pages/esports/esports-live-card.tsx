@@ -3,7 +3,7 @@ import { LivePulse } from '@/components/live-pulse.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 
-import type { EsportsEvent, EsportsEventTeam } from '@prosbase/types'
+import type { EsportsEvent, EsportsEventTeam } from '@prosbase/shared'
 
 interface EsportsLiveCardProps {
     event: EsportsEvent

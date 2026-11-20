@@ -8,17 +8,6 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 const REACT_FILES = ['apps/web/src/**/*.{ts,tsx}', 'apps/desktop/src/**/*.{ts,tsx}']
-
-// Only files that belong to a workspace tsconfig can be linted with type information.
-const TYPED_FILES = [
-    'apps/*/src/**/*.{ts,tsx}',
-    'packages/*/src/**/*.{ts,tsx}',
-    'apps/web/server/**/*.ts',
-    'apps/web/scripts/**/*.ts',
-    'packages/db/scripts/**/*.ts',
-    'packages/db/drizzle.config.ts',
-]
-
 export default defineConfig([
     globalIgnores([
         '**/dist/**',
@@ -38,13 +27,15 @@ export default defineConfig([
     ]),
     {
         files: ['**/*.{ts,tsx,js,mjs,cjs}'],
-        extends: [js.configs.recommended, tseslint.configs.recommended],
-        linterOptions: { reportUnusedDisableDirectives: 'warn' },
+        extends: [js.configs.recommended, tseslint.configs.recommendedTypeChecked],
+        languageOptions: {
+            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
+        },
+        linterOptions: { reportUnusedDisableDirectives: 'error' },
         rules: {
-            // Pervasive in the existing code: reported as typing debt to burn down, not a gate.
-            '@typescript-eslint/no-explicit-any': 'warn',
+            '@typescript-eslint/no-explicit-any': 'error',
             '@typescript-eslint/no-unused-vars': [
-                'warn',
+                'error',
                 {
                     argsIgnorePattern: '^_',
                     varsIgnorePattern: '^_',
@@ -56,24 +47,20 @@ export default defineConfig([
         },
     },
     {
-        files: TYPED_FILES,
-        languageOptions: {
-            parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname },
-        },
-        rules: {
-            '@typescript-eslint/no-floating-promises': 'error',
-            '@typescript-eslint/no-misused-promises': 'error',
-        },
-    },
-    {
         files: REACT_FILES,
         extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
         languageOptions: { globals: globals.browser },
         rules: {
             // React ignores a handler's return value, so `onClick={async () => …}` is idiomatic here.
             '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
-            // Only affects Fast Refresh granularity in dev, never production behaviour.
-            'react-refresh/only-export-components': 'warn',
+        },
+    },
+    {
+        files: ['**/*.test.{ts,tsx}'],
+        rules: {
+            // bun-types declares the `.rejects`/`.resolves` matchers as returning void, but they return
+            // promises that must be awaited; every hit of this rule in tests is that false positive.
+            '@typescript-eslint/await-thenable': 'off',
         },
     },
     {
@@ -81,8 +68,9 @@ export default defineConfig([
         languageOptions: { globals: globals.node },
     },
     {
-        // k6 script: runs in the k6 runtime, not Node or Bun.
+        // k6 script: runs in the k6 runtime, not Node or Bun, and k6 ships no types to check it with.
         files: ['scripts/load-test.js'],
+        extends: [tseslint.configs.disableTypeChecked],
         languageOptions: { globals: { __ENV: 'readonly', __VU: 'readonly', __ITER: 'readonly' } },
     },
     prettier,

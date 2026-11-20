@@ -1,5 +1,5 @@
-import { SUMMONER_REGIONS } from '@prosbase/types'
-import type { SummonerRegionCode } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
+import type { SummonerRegionCode } from '@prosbase/shared'
 import { z } from 'zod'
 
 const REGION_CODES = new Map<string, SummonerRegionCode>(

@@ -1,7 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm'
 import type { PgColumn } from 'drizzle-orm/pg-core'
 import { chunk } from 'es-toolkit'
-import type { Logger } from '@prosbase/types/logger'
+import type { Logger } from '@prosbase/shared/logger'
 
 const UPSERT_CHUNK = 500
 

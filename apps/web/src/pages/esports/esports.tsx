@@ -14,7 +14,7 @@ import { EsportsLeagueFilter } from './esports-league-filter.tsx'
 import { EsportsLiveCard } from './esports-live-card.tsx'
 import { ALL_LEAGUES, ESPORTS_TABS, FOLLOWING } from './esports.constants.ts'
 import { groupByDay } from './esports.utils.ts'
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent } from '@prosbase/shared'
 import type { EsportsTab } from './esports.types.ts'
 
 const EMPTY_MESSAGES: Record<EsportsTab, string> = {

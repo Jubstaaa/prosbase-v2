@@ -6,14 +6,14 @@
         "dev": "bun --watch src/index.ts",
         "type-check": "tsc --noEmit",
         "test": "bun test",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
         "@prosbase/db": "workspace:*",
         "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "bullmq": "^6.7.0",
         "drizzle-orm": "^0.45.4",
         "entities": "^9.0.0",

@@ -12,7 +12,7 @@
         "build": "bun build src/index.ts --outdir dist --target bun",
         "type-check": "tsc --noEmit",
         "test": "bun test",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1171.0",
@@ -23,7 +23,7 @@
         "@prosbase/lolesports": "workspace:*",
         "@prosbase/match-db": "workspace:*",
         "@prosbase/riot-api": "workspace:*",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "exceljs": "^4.4.0",
         "hono": "^4.13.19",

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
 
-import type { OverlayState } from '@prosbase/types'
+import type { OverlayState } from '@prosbase/shared'
 import {
     GAME_POLL_MS,
     RETRY_MS,
@@ -20,11 +20,12 @@ const CAPS = { region: 'euw1', gameName: 'Caps', tagLine: 'EUW' }
 
 function respondWith(handler: (url: URL) => Response) {
     const calls: URL[] = []
-    globalThis.fetch = (async (input: RequestInfo | URL) => {
-        const url = new URL(String(input))
+    // The client always calls fetch with a URL string.
+    globalThis.fetch = ((input: string) => {
+        const url = new URL(input)
         calls.push(url)
-        return handler(url)
-    }) as typeof fetch
+        return Promise.resolve(handler(url))
+    }) as unknown as typeof fetch
     return calls
 }
 

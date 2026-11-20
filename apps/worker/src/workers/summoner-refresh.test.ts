@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import { summonerNameChangeLogs, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
-import type { RiotLeagueEntry } from '@prosbase/types'
+import type { RiotLeagueEntry } from '@prosbase/shared'
 import { processSummonerRefresh } from './summoner-refresh.ts'
 import type { SummonerRefreshDeps } from './summoner-refresh.ts'
 
@@ -47,8 +47,8 @@ function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failure
     const db = {
         select: () => ({
             from: () => ({
-                orderBy: () => ({ limit: async () => stored }),
-                where: () => ({ orderBy: () => ({ limit: async () => [] }) }),
+                orderBy: () => ({ limit: () => Promise.resolve(stored) }),
+                where: () => ({ orderBy: () => ({ limit: () => Promise.resolve([]) }) }),
             }),
         }),
         insert: (table: unknown) => ({
@@ -56,42 +56,42 @@ function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failure
                 if (table === summonerNameChangeLogs) return Promise.resolve()
                 if (table !== summoners) throw new Error('unexpected insert')
                 return {
-                    onConflictDoUpdate: async () => {
+                    onConflictDoUpdate: () => {
                         state.upserted.push(...rows)
+                        return Promise.resolve()
                     },
                 }
             },
         }),
         update: () => ({
             set: () => ({
-                where: async (condition: Parameters<PgDialect['sqlToQuery']>[0]) => {
+                where: (condition: Parameters<PgDialect['sqlToQuery']>[0]) => {
                     state.staleIds.push(...dialect.sqlToQuery(condition).params)
+                    return Promise.resolve()
                 },
             }),
         }),
     }
 
-    const unexpected = async () => {
-        throw new Error('unexpected Riot call')
-    }
+    const unexpected = () => Promise.reject(new Error('unexpected Riot call'))
 
     const deps: SummonerRefreshDeps = {
         db: db as unknown as Database,
         dataRedis: {
-            incr: async (key) => {
+            incr: (key) => {
                 state.bumped.push(String(key))
-                return failureStreak
+                return Promise.resolve(failureStreak)
             },
-            expire: async () => 1,
-            unlink: async (...keys: unknown[]) => {
+            expire: () => Promise.resolve(1),
+            unlink: (...keys: unknown[]) => {
                 state.unlinked.push(...keys.map(String))
-                return keys.length
+                return Promise.resolve(keys.length)
             },
-        } as SummonerRefreshDeps['dataRedis'],
-        getLeagueEntriesByPuuid: async (puuid) => {
+        },
+        getLeagueEntriesByPuuid: (puuid) => {
             const answer = leagueAnswers[puuid]!
-            if (answer instanceof Error) throw answer
-            return answer
+            if (answer instanceof Error) return Promise.reject(answer)
+            return Promise.resolve(answer)
         },
         getActiveRegion: unexpected,
         getAccountByPuuid: unexpected,

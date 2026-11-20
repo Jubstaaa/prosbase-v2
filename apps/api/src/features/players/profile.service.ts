@@ -1,6 +1,6 @@
 import { db, leagues, players, summoners, teamLeagues, teams } from '@prosbase/db'
 import { and, eq, sql } from 'drizzle-orm'
-import type { PlayerProfile } from '@prosbase/types'
+import type { PlayerProfile } from '@prosbase/shared'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { findStreamByPlayerSlug } from '../streams/streams.service.ts'
 import { visiblePlayerCondition, playerNotFound } from './visibility.ts'

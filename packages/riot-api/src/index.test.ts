@@ -11,8 +11,9 @@ let requested: string[] = []
 
 function riotAnswers(respond: (url: string) => Promise<Response>) {
     globalThis.fetch = ((input: RequestInfo | URL) => {
-        requested.push(String(input))
-        return respond(String(input))
+        const url = input instanceof Request ? input.url : input.toString()
+        requested.push(url)
+        return respond(url)
     }) as typeof fetch
 }
 
@@ -67,20 +68,20 @@ describe('when Riot never answers', () => {
 
 describe('when Riot answers', () => {
     test('the response body is returned', async () => {
-        riotAnswers(async () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' }))
+        riotAnswers(() => Promise.resolve(Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })))
 
         expect(await riot.getAccountByRiotId('Hide on bush', 'KR1', 'kr')).toEqual({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
         expect(requested).toEqual(['https://asia.api.riotgames.com/riot/account/v1/accounts/by-riot-id/Hide%20on%20bush/KR1'])
     })
 
     test('a spectator 404 means the player is not in a game', async () => {
-        riotAnswers(async () => Response.json({ status: { status_code: 404 } }, { status: 404 }))
+        riotAnswers(() => Promise.resolve(Response.json({ status: { status_code: 404 } }, { status: 404 })))
 
         expect(await riot.getActiveGame('p', 'kr')).toBeNull()
     })
 
     test('any other spectator failure is thrown with its status', async () => {
-        riotAnswers(async () => Response.json({ status: { status_code: 403 } }, { status: 403 }))
+        riotAnswers(() => Promise.resolve(Response.json({ status: { status_code: 403 } }, { status: 403 })))
 
         expect(await riot.getActiveGame('p', 'kr').catch((error) => riot.riotErrorStatus(error))).toBe(403)
     })

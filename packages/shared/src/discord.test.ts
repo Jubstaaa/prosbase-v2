@@ -4,10 +4,12 @@ import { postDiscordWebhook } from './discord.ts'
 const realFetch = globalThis.fetch
 
 function captureRequests(respond: () => Response) {
-    const requests: { url: string; init: RequestInit | undefined }[] = []
-    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
-        requests.push({ url: String(input), init })
-        return respond()
+    const requests: { url: string; method: string | undefined; body: unknown }[] = []
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+        const url = input instanceof Request ? input.url : input.toString()
+        const body: unknown = typeof init?.body === 'string' ? JSON.parse(init.body) : init?.body
+        requests.push({ url, method: init?.method, body })
+        return Promise.resolve(respond())
     }) as typeof fetch
     return requests
 }
@@ -24,8 +26,8 @@ describe('postDiscordWebhook', () => {
 
         expect(requests).toHaveLength(1)
         expect(requests[0]?.url).toBe('https://discord.test/webhook')
-        expect(requests[0]?.init?.method).toBe('POST')
-        expect(JSON.parse(String(requests[0]?.init?.body))).toEqual({
+        expect(requests[0]?.method).toBe('POST')
+        expect(requests[0]?.body).toEqual({
             embeds: [{ title: '@everyone Faker is live' }],
             allowed_mentions: { parse: [] },
         })
@@ -37,7 +39,7 @@ describe('postDiscordWebhook', () => {
 
         await postDiscordWebhook('https://discord.test/webhook', message)
 
-        expect(JSON.parse(String(requests[0]?.init?.body)).allowed_mentions).toEqual({ parse: [] })
+        expect(requests[0]?.body).toHaveProperty('allowed_mentions', { parse: [] })
     })
 
     test('throws on an error response without leaking the webhook url', async () => {
@@ -52,12 +54,13 @@ describe('postDiscordWebhook', () => {
 
     // Bun's fetch puts the full request URL in `path` on connection and DNS failures.
     test('rethrows a network failure without the webhook url anywhere on the error', async () => {
-        const failing = async (url: string) => {
-            throw Object.assign(new Error('Unable to connect. Is the computer able to access the url?'), {
-                code: 'ConnectionRefused',
-                path: url,
-            })
-        }
+        const failing = (url: string) =>
+            Promise.reject(
+                Object.assign(new Error('Unable to connect. Is the computer able to access the url?'), {
+                    code: 'ConnectionRefused',
+                    path: url,
+                }),
+            )
 
         const error = await postDiscordWebhook('https://discord.test/webhook/secret-token', { content: 'hi' }, failing).catch(
             (err: unknown) => err,

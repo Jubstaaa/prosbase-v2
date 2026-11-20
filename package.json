@@ -19,7 +19,7 @@
         "test": "turbo run test",
         "type-check": "turbo run type-check",
         "lint": "turbo run lint //#lint:root --continue",
-        "lint:root": "eslint scripts eslint.config.mjs",
+        "lint:root": "eslint --max-warnings 0 scripts eslint.config.mjs commitlint.config.mjs",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "knip": "knip",

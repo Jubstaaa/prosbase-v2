@@ -56,7 +56,7 @@ export function Layout() {
                 className="flex flex-col w-full h-full overflow-x-hidden overflow-y-auto relative bg-pb-graydark lg:rounded-tl-[32px] border-t border-l border-white/5"
             >
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
-                    <Navbar onOpenMenu={menuState.open} />
+                    <Navbar onOpenMenu={() => menuState.open()} />
                     {/* Reserving a screen keeps the footer below the fold while a page loads; without
                         it the footer is painted mid-screen and jumps when the data arrives (CLS). */}
                     <div className="flex-1 pb-20 mt-6 min-h-dvh">

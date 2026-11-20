@@ -1,5 +1,5 @@
 {
-    "name": "@prosbase/types",
+    "name": "@prosbase/shared",
     "private": true,
     "type": "module",
     "main": "./src/index.ts",
@@ -10,7 +10,7 @@
     },
     "scripts": {
         "type-check": "tsc --noEmit",
-        "lint": "eslint .",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test"
     },
     "dependencies": {

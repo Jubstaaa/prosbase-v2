@@ -291,7 +291,7 @@ export function DashboardPentakillVideosPage() {
                             placeholder="Select champion"
                             value={form.championId || null}
                             onChange={(value) => setForm((prev) => ({ ...prev, championId: typeof value === 'string' ? value : '' }))}
-                            loadOptions={async ({ search }) => ({
+                            loadOptions={({ search }) => ({
                                 data: championOptions
                                     .filter(
                                         (champion) => !search.trim() || champion.name.toLowerCase().includes(search.trim().toLowerCase()),

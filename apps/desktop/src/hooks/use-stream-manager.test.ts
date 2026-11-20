@@ -3,6 +3,8 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import type { SetStateAction } from 'react'
 
+import { rejectCommand } from '../test/reject-command.ts'
+
 import type { ActiveGame, AppConfig, CommandError, LiveGame } from '../lib/tauri.ts'
 import type { AutoUpdater } from '../lib/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
@@ -18,11 +20,12 @@ type CommandHandler = (args: Args) => unknown
 let commands: Record<string, CommandHandler> = {}
 const invokeCalls: Array<{ command: string; args: Args }> = []
 
-const invoke = mock(async (command: string, args: Args = {}) => {
+const invoke = mock((command: string, args: Args = {}) => {
     invokeCalls.push({ command, args })
     const handler = commands[command]
-    if (!handler) throw new Error(`Unexpected command ${command}`)
-    return handler(args)
+    if (!handler) return Promise.reject(new Error(`Unexpected command ${command}`))
+    // A handler that throws must still reject, as the command would.
+    return new Promise((resolve) => resolve(handler(args)))
 })
 
 await mock.module('@tauri-apps/api/core', () => ({ invoke }))
@@ -179,7 +182,10 @@ function setup() {
     const updaterEvents: string[] = []
     const updater = {
         streamStarted: mock(() => void updaterEvents.push('streamStarted')),
-        runEnded: mock(async (reason: string) => void updaterEvents.push(`runEnded:${reason}`)),
+        runEnded: mock((reason: string) => {
+            updaterEvents.push(`runEnded:${reason}`)
+            return Promise.resolve()
+        }),
     }
     const updaterRef = { current: updater as unknown as AutoUpdater }
 
@@ -284,9 +290,7 @@ describe('useStreamManager start', () => {
     })
 
     test('a failed scan is logged and the run keeps going', async () => {
-        commands.fetch_active_games = () => {
-            throw httpError('API error: 502')
-        }
+        commands.fetch_active_games = () => rejectCommand(httpError('API error: 502'))
         const { hook, logs } = await started()
 
         expect(logs).toContain('Scan failed: API error: 502')
@@ -336,9 +340,7 @@ describe('useStreamManager spectating', () => {
 
     test('a failed live-game fetch is reported as a failure, not a missing game, and retried on the next scan', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        commands.fetch_live_game = () => {
-            throw httpError('Live game check failed: 500 Internal Server Error')
-        }
+        commands.fetch_live_game = () => rejectCommand(httpError('Live game check failed: 500 Internal Server Error'))
         const { hook, logs } = await started()
 
         expect(logs).toContain('Spectate failed: Live game check failed: 500 Internal Server Error')
@@ -422,9 +424,7 @@ describe('useStreamManager spectating', () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
         const { logs, hook } = await started()
 
-        commands.check_game_status = () => {
-            throw httpError('Game status check failed: 502 Bad Gateway')
-        }
+        commands.check_game_status = () => rejectCommand(httpError('Game status check failed: 502 Bad Gateway'))
         await advance(30000)
         await advance(30000)
         await advance(30000)
@@ -439,9 +439,7 @@ describe('useStreamManager spectating', () => {
 
         commands.check_game_status = () => ({ active: true, gameLength: 900 })
         await advance(30000)
-        commands.check_game_status = () => {
-            throw httpError('Game status check failed: 502 Bad Gateway')
-        }
+        commands.check_game_status = () => rejectCommand(httpError('Game status check failed: 502 Bad Gateway'))
         await advance(30000)
         expect(logs.filter((l) => l.startsWith('Game status check failed, still spectating'))).toHaveLength(2)
     })
@@ -640,9 +638,7 @@ describe('useStreamManager expired session', () => {
 
         const edited = { ...CONFIG, twitch_channel: '#renamed' }
         configRef.current = edited
-        commands.check_game_status = () => {
-            throw unauthorizedError('Game status check failed: 401 Unauthorized')
-        }
+        commands.check_game_status = () => rejectCommand(unauthorizedError('Game status check failed: 401 Unauthorized'))
         await advance(30000)
 
         const cleared = { ...edited, auth_token: '' }
@@ -663,9 +659,7 @@ describe('useStreamManager expired session', () => {
     })
 
     test('a 401 from the scan logs out once', async () => {
-        commands.fetch_active_games = () => {
-            throw unauthorizedError('API error: 401')
-        }
+        commands.fetch_active_games = () => rejectCommand(unauthorizedError('API error: 401'))
         const { hook, logs, updaterEvents } = await started()
 
         expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
@@ -678,12 +672,8 @@ describe('useStreamManager expired session', () => {
     })
 
     test('a failed save of the cleared config is logged', async () => {
-        commands.fetch_active_games = () => {
-            throw unauthorizedError('API error: 401')
-        }
-        commands.save_config = () => {
-            throw 'disk full'
-        }
+        commands.fetch_active_games = () => rejectCommand(unauthorizedError('API error: 401'))
+        commands.save_config = () => rejectCommand('disk full')
         const { logs } = await started()
 
         expect(logs).toContain('Config save failed: disk full')
@@ -711,9 +701,7 @@ describe('useStreamManager latest callbacks', () => {
         expect(laterLogs).not.toContain('Spectator delay over — scanning for new games...')
         expect(hook.result.current.status).toBe('No active pro games found')
 
-        commands.fetch_active_games = () => {
-            throw httpError('API error: 502')
-        }
+        commands.fetch_active_games = () => rejectCommand(httpError('API error: 502'))
         await advance(60000)
         expect(logs.filter((l) => l === 'Scan failed: API error: 502')).toHaveLength(1)
         expect(laterLogs).not.toContain('Scan failed: API error: 502')

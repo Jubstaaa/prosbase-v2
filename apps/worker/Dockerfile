@@ -9,7 +9,7 @@ COPY packages/db/package.json ./packages/db/
 COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
-COPY packages/types/package.json ./packages/types/
+COPY packages/shared/package.json ./packages/shared/
 # The filter limits the install to the worker and the workspace packages it imports;
 # --production leaves out every devDependency, the root's lint and release tooling included.
 RUN bun install --frozen-lockfile --production --filter @prosbase/worker
@@ -25,6 +25,6 @@ COPY packages/db ./packages/db
 COPY packages/lolesports ./packages/lolesports
 COPY packages/match-db ./packages/match-db
 COPY packages/riot-api ./packages/riot-api
-COPY packages/types ./packages/types
+COPY packages/shared ./packages/shared
 USER bun
 CMD ["bun", "--smol", "run", "apps/worker/src/index.ts"]

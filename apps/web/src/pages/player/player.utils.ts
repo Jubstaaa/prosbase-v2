@@ -1,4 +1,4 @@
-import type { PlayerProfile } from '@prosbase/types'
+import type { PlayerProfile } from '@prosbase/shared'
 
 export function getStreamSource(player: PlayerProfile | undefined) {
     if (player?.stream) {

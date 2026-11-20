@@ -14,10 +14,10 @@
         "test": "bun test",
         "db:push": "drizzle-kit push",
         "db:studio": "drizzle-kit studio",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
         "es-toolkit": "1.53.1",
         "ioredis": "^6.0.0",

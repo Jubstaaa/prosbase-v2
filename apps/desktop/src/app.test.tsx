@@ -1,6 +1,8 @@
 import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
+import { rejectCommand } from './test/reject-command.ts'
+
 import type { AppConfig } from './lib/tauri.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
@@ -18,14 +20,14 @@ const CONFIG: AppConfig = {
 
 let saveConfig: (args: Args) => unknown = () => []
 
-const invoke = mock(async (command: string, args: Args = {}) => {
-    if (command === 'get_config') return { config: CONFIG, warnings: [] }
-    if (command === 'save_config') return saveConfig(args)
-    throw new Error(`Unexpected command ${command}`)
+const invoke = mock((command: string, args: Args = {}) => {
+    if (command === 'get_config') return Promise.resolve({ config: CONFIG, warnings: [] })
+    if (command === 'save_config') return Promise.resolve(saveConfig(args))
+    return Promise.reject(new Error(`Unexpected command ${command}`))
 })
 
 await mock.module('@tauri-apps/api/core', () => ({ invoke }))
-await mock.module('@tauri-apps/plugin-updater', () => ({ check: async () => null }))
+await mock.module('@tauri-apps/plugin-updater', () => ({ check: () => Promise.resolve(null) }))
 await mock.module('@tauri-apps/plugin-process', () => ({ relaunch: async () => {} }))
 
 const { act, cleanup, fireEvent, render, screen } = await import('@testing-library/react')
@@ -43,7 +45,7 @@ async function openSettings() {
 }
 
 function channelInput() {
-    return screen.getByPlaceholderText('jubstaaa') as HTMLInputElement
+    return screen.getByPlaceholderText<HTMLInputElement>('jubstaaa')
 }
 
 // The activity log prefixes every entry with its time.
@@ -53,14 +55,15 @@ function logEntry(message: string) {
 
 async function saveChannel(channel: string) {
     fireEvent.change(channelInput(), { target: { value: channel } })
-    await act(async () => {
+    await act(() => {
         fireEvent.click(screen.getByRole('button', { name: 'Save Settings' }))
+        return Promise.resolve()
     })
 }
 
 describe('saving settings', () => {
     test('a failed save keeps what was typed, shows why and logs it', async () => {
-        saveConfig = () => Promise.reject({ kind: 'platform', message: 'config.json: Access is denied.' })
+        saveConfig = () => rejectCommand({ kind: 'platform', message: 'config.json: Access is denied.' })
         await openSettings()
 
         await saveChannel('#newchannel')

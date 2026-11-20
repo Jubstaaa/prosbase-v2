@@ -1,12 +1,13 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test'
 import { createLogger } from './logger.ts'
 import { runShutdown } from './shutdown.ts'
 
 describe('runShutdown', () => {
-    let errorLog: ReturnType<typeof spyOn>
+    const log = createLogger('shutdown')
+    let errorLog: Mock<typeof log.error>
 
     beforeEach(() => {
-        errorLog = spyOn(createLogger('shutdown'), 'error')
+        errorLog = spyOn(log, 'error')
     })
 
     afterEach(() => {
@@ -30,12 +31,7 @@ describe('runShutdown', () => {
     test('a step that fails is logged and the remaining steps still run', async () => {
         let closed = false
 
-        await runShutdown([
-            async () => {
-                throw new Error('worker would not close')
-            },
-            () => void (closed = true),
-        ])
+        await runShutdown([() => Promise.reject(new Error('worker would not close')), () => void (closed = true)])
 
         expect(closed).toBe(true)
         expect(errorLog.mock.calls[0]![1]).toBe('Shutdown step failed')

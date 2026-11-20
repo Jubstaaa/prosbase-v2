@@ -8,7 +8,7 @@ ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
 ENV DATABASE_URL=$DATABASE_URL
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
-COPY packages/types/package.json ./packages/types/
+COPY packages/shared/package.json ./packages/shared/
 COPY packages/db/package.json ./packages/db/
 COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/match-db/package.json ./packages/match-db/

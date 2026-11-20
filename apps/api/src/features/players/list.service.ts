@@ -1,6 +1,6 @@
 import { db, playerNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
-import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/types'
+import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/shared'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { cursorResponse, decodeCursor, encodeCursor } from '../../lib/pagination.ts'
 import { visiblePlayerCondition } from './visibility.ts'

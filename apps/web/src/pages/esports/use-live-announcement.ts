@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSound } from '@/features/esports/esports.ts'
-import type { EsportsGame, EsportsGameEvent } from '@prosbase/types'
+import type { EsportsGame, EsportsGameEvent } from '@prosbase/shared'
 import { ANNOUNCEMENT_MS, ESPORTS_SOUNDS_URL } from './esports.constants.ts'
 import { eventSound, eventWeight } from './esports.utils.ts'
 

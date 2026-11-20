@@ -1,6 +1,6 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { DEFAULT_SITE_URL } from '@prosbase/types'
+import { DEFAULT_SITE_URL } from '@prosbase/shared'
 import { errorMessage, isAuthError } from '../lib/tauri.ts'
 import { toPollOptions } from '../lib/poll-options.ts'
 import type { GameMonitor } from '../lib/game-monitor.ts'

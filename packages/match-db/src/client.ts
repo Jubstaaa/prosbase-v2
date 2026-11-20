@@ -1,4 +1,4 @@
-import { sharedLogger } from '@prosbase/types/logger'
+import { sharedLogger } from '@prosbase/shared/logger'
 import { MongoClient } from 'mongodb'
 import type { MatchTimelineDocument } from './models/match-timeline.ts'
 

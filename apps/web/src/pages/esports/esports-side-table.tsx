@@ -4,7 +4,7 @@ import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn, formatNumber, getPlayerImage } from '@/lib/utils.ts'
 
 import { percent } from './esports.utils.ts'
-import type { EsportsEventTeam, EsportsSide, EsportsPlayerLine } from '@prosbase/types'
+import type { EsportsEventTeam, EsportsSide, EsportsPlayerLine } from '@prosbase/shared'
 
 interface EsportsSideTableProps {
     hasStats: boolean

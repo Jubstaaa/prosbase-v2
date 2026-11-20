@@ -1,6 +1,6 @@
 import { and, eq, gt, inArray, isNotNull, isNull, notExists, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { sharedLogger } from '@prosbase/types/logger'
+import { sharedLogger } from '@prosbase/shared/logger'
 import type { Database } from './connection.ts'
 import { matchInfo } from './schema/matches.ts'
 import { deletedSummoners } from './schema/summoners.ts'

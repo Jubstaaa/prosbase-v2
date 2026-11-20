@@ -1,4 +1,4 @@
-import type { JsonLdNode, RouteMeta } from '@prosbase/types'
+import type { JsonLdNode, RouteMeta } from '@prosbase/shared'
 import { getPlayerHeroImage } from '../src/lib/images.ts'
 
 const SHELL_NAV = [

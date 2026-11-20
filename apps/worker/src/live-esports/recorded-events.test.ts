@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import type { EsportsGameEvent } from '@prosbase/types'
+import type { EsportsGameEvent } from '@prosbase/shared'
 import { appendGameEvents } from './recorded-events.ts'
 
 function memoryStore(initial: Record<string, string> = {}) {
     const entries = new Map(Object.entries(initial))
     return {
         entries,
-        get: async (key: string) => entries.get(key) ?? null,
-        set: async (key: string, value: string) => {
+        get: (key: string) => Promise.resolve(entries.get(key) ?? null),
+        set: (key: string, value: string) => {
             entries.set(key, value)
-            return 'OK'
+            return Promise.resolve('OK')
         },
     }
 }

@@ -22,7 +22,7 @@ describe('bundled web server', () => {
         const build = await Bun.build({ entrypoints: [join(import.meta.dir, 'app.ts')], target: 'bun', outdir: dir })
         expect(build.success).toBe(true)
 
-        const { createApp } = await import(join(dir, 'app.js'))
+        const { createApp } = (await import(join(dir, 'app.js'))) as typeof import('./app.ts')
         app = createApp({ indexHtml: '<html></html>', apiOrigin: 'http://127.0.0.1:1', siteUrl: 'https://prosbase.com' })
 
         // The static root is relative to the working directory, as it is in the image.

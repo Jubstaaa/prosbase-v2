@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
-import type { EsportsEvent } from '@prosbase/types'
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test'
+import type { EsportsEvent } from '@prosbase/shared'
 import { announceLiveMatches } from './esports-discord.ts'
 import { createLogger } from '../runtime/logger.ts'
 
@@ -19,10 +19,20 @@ function memoryRedis() {
     return { entries, set }
 }
 
+interface WebhookBody {
+    embeds: { url: string }[]
+    allowed_mentions?: unknown
+}
+
+function webhookBody(init: RequestInit): WebhookBody {
+    if (typeof init.body !== 'string') throw new Error('expected a JSON string body')
+    return JSON.parse(init.body) as WebhookBody
+}
+
 function discord({ status = 204, delayMs = 5 }: { status?: number; delayMs?: number } = {}) {
-    const posts: { url: string; body: { embeds: { url: string }[]; allowed_mentions?: unknown } }[] = []
+    const posts: { url: string; body: WebhookBody }[] = []
     const fetch = async (url: string, init: RequestInit) => {
-        posts.push({ url, body: JSON.parse(String(init.body)) })
+        posts.push({ url, body: webhookBody(init) })
         await Bun.sleep(delayMs)
         return new Response(null, { status })
     }
@@ -43,9 +53,10 @@ const event = (matchId: string, home = 'T1', away = 'Gen.G'): EsportsEvent => ({
     streams: [],
 })
 
-let warn: ReturnType<typeof spyOn>
+const log = createLogger('esports-discord')
+let warn: Mock<typeof log.warn>
 beforeEach(() => {
-    warn = spyOn(createLogger('esports-discord'), 'warn')
+    warn = spyOn(log, 'warn')
 })
 afterEach(() => warn.mockRestore())
 
@@ -117,11 +128,11 @@ describe('announceLiveMatches', () => {
     test('a network error on one match does not stop the others', async () => {
         const redis = memoryRedis()
         const posted: string[] = []
-        const fetch = async (_url: string, init: RequestInit) => {
-            const url: string = JSON.parse(String(init.body)).embeds[0].url
-            if (url.endsWith('/m1')) throw new Error('ECONNRESET')
+        const fetch = (_url: string, init: RequestInit) => {
+            const url = webhookBody(init).embeds[0]!.url
+            if (url.endsWith('/m1')) return Promise.reject(new Error('ECONNRESET'))
             posted.push(url)
-            return new Response(null, { status: 204 })
+            return Promise.resolve(new Response(null, { status: 204 }))
         }
 
         await announceLiveMatches(redis, [event('m1'), event('m2')], { ...site, webhookUrl: WEBHOOK, fetch })

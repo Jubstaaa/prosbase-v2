@@ -96,7 +96,7 @@ export function PlayerEditorModal({
                             value={form.role || null}
                             selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
                             onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
-                            loadOptions={async ({ search }) => {
+                            loadOptions={({ search }) => {
                                 const filtered = ROLE_OPTIONS.filter((role) => role.toLowerCase().includes(search.toLowerCase())).map(
                                     (role) => ({
                                         value: role,

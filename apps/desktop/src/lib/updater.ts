@@ -55,7 +55,7 @@ export class AutoUpdater {
             this.deps.log(`Update ${update.version} downloaded`)
             this.ready = update
         } catch (err) {
-            this.deps.log(`Update check failed: ${err}`)
+            this.deps.log(`Update check failed: ${String(err)}`)
         } finally {
             this.checking = false
         }
@@ -81,7 +81,7 @@ export class AutoUpdater {
             // Dropping the download makes the next check fetch a fresh copy.
             this.ready = null
             this.deferralLogged = false
-            this.deps.log(`Update install failed: ${err}`)
+            this.deps.log(`Update install failed: ${String(err)}`)
         } finally {
             this.installing = false
         }

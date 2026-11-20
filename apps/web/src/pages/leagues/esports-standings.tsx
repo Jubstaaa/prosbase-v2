@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from '@/features/esports/esports-team-label.tsx'
-import type { EsportsBracketMatch, EsportsStandingRow, EsportsStandings as Standings } from '@prosbase/types'
+import type { EsportsBracketMatch, EsportsStandingRow, EsportsStandings as Standings } from '@prosbase/shared'
 
 interface EsportsStandingsProps {
     standings: Standings

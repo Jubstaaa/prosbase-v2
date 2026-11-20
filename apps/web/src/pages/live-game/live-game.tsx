@@ -8,7 +8,7 @@ import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'
 
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 
 export function LiveGamePage() {
     const queryClient = useQueryClient()
@@ -128,7 +128,7 @@ function LiveGameForm({
                             value={region}
                             onChange={(value) => setRegion(Array.isArray(value) ? (value[0] ?? null) : value)}
                             startIcon={<Icon type="region" className="w-[18px] h-[18px]" />}
-                            loadOptions={async ({ search }) => {
+                            loadOptions={({ search }) => {
                                 const q = search.trim().toLowerCase()
                                 return regionOptions.filter(
                                     (option) => !q || option.label.toLowerCase().includes(q) || option.subtitle?.toLowerCase().includes(q),

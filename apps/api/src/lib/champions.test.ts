@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
 import { clearChampionCache, filterChampions, findChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
+import { requestUrl } from '../test/setup.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -63,11 +64,11 @@ describe('champion data cache', () => {
     beforeAll(() => {
         jest.useFakeTimers()
         jest.advanceTimersByTime(1)
-        globalThis.fetch = (async (input: RequestInfo | URL) => {
+        globalThis.fetch = ((input: RequestInfo | URL) => {
             requests++
-            if (!ddragonUp) return new Response('<html>outage</html>', { status: 503 })
-            if (String(input).endsWith('/api/versions.json')) return Response.json(['15.1.1'])
-            return Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } })
+            if (!ddragonUp) return Promise.resolve(new Response('<html>outage</html>', { status: 503 }))
+            if (requestUrl(input).endsWith('/api/versions.json')) return Promise.resolve(Response.json(['15.1.1']))
+            return Promise.resolve(Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } }))
         }) as typeof fetch
     })
     afterAll(() => {

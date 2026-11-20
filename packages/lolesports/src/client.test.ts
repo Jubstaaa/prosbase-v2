@@ -4,7 +4,7 @@ import { fetchDetails, fetchEventDetails, fetchWindow } from './endpoints.ts'
 const realFetch = globalThis.fetch
 
 function respondWith(body: string, status = 200) {
-    globalThis.fetch = (async () => new Response(body, { status })) as unknown as typeof fetch
+    globalThis.fetch = (() => Promise.resolve(new Response(body, { status }))) as unknown as typeof fetch
 }
 
 afterEach(() => {

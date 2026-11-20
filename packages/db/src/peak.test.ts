@@ -29,7 +29,7 @@ describe('peakScore', () => {
 
 const squish = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-// Both scores are now generated from RANKS in @prosbase/types. Stored peak sort keys and the
+// Both scores are now generated from RANKS in @prosbase/shared. Stored peak sort keys and the
 // leaderboard order depend on the exact values, so the SQL must stay what it was.
 describe('scores generated from RANKS', () => {
     test('peakScore renders the same SQL it always has', () => {
@@ -82,7 +82,7 @@ describe('keepHigherPeak', () => {
     test('moves the LP together with the rank', () => {
         const rank = dialect.sqlToQuery(keepHigherPeak.peakedRank).sql
         const lp = dialect.sqlToQuery(keepHigherPeak.peakedLp).sql
-        expect(lp.split(' THEN excluded.league_points')[0]).toBe(rank.split(' THEN excluded.rank')[0]!)
+        expect(lp.split(' THEN excluded.league_points')[0]).toBe(rank.split(' THEN excluded.rank')[0])
         expect(lp).toEndWith('THEN excluded.league_points ELSE "summoners"."peaked_lp" END')
     })
 })

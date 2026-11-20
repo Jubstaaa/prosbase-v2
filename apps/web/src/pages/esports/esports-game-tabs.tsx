@@ -1,7 +1,7 @@
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { cn } from '@/lib/utils.ts'
 
-import type { EsportsGame } from '@prosbase/types'
+import type { EsportsGame } from '@prosbase/shared'
 
 interface EsportsGameTabsProps {
     selectedId: string | null

@@ -4,10 +4,9 @@ import { createLogger } from './logger.ts'
 
 const log = createLogger('heartbeat')
 
-// Read by the compose healthcheck, which fails once the file is older than STALE_AFTER_MS.
+// Read by the compose healthcheck, which fails once the file is older than 90 s (three beats).
 const HEARTBEAT_FILE = '/tmp/worker-heartbeat'
 const HEARTBEAT_INTERVAL_MS = 30_000
-const STALE_AFTER_MS = 90_000
 const PING_TIMEOUT_MS = 5_000
 
 interface HeartbeatOptions {

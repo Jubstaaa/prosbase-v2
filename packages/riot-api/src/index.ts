@@ -9,8 +9,8 @@ import type {
     RiotMatchResponse,
     RiotMatchTimeline,
     RiotActiveGame,
-} from '@prosbase/types'
-import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/types'
+} from '@prosbase/shared'
+import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/shared'
 import { isRiotNotFound } from './errors.ts'
 
 export { isRiotNotFound, isRiotUnavailable, riotErrorStatus } from './errors.ts'
@@ -27,13 +27,13 @@ function riotCall<T>(request: () => Promise<T>): Promise<T> {
 export async function getAccountByRiotId(gameName: string, tagLine: string, region = 'euw1'): Promise<RiotAccountResponse> {
     const api = getRiotApi()
     const { response } = await riotCall(() => api.Account.getByRiotId(gameName, tagLine, toAccountRegionGroup(region)))
-    return response as RiotAccountResponse
+    return response
 }
 
 export async function getAccountByPuuid(puuid: string, region = 'euw1'): Promise<RiotAccountResponse> {
     const api = getRiotApi()
     const { response } = await riotCall(() => api.Account.getByPUUID(puuid, toAccountRegionGroup(region)))
-    return response as RiotAccountResponse
+    return response
 }
 
 // The region the account plays on now. summoner-v4 keeps answering on the old platform
@@ -47,31 +47,31 @@ export async function getActiveRegion(puuid: string, region: string): Promise<st
 export async function getSummonerByPuuid(puuid: string, region: string): Promise<RiotSummonerResponse> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.Summoner.getByPUUID(puuid, toRegion(region)))
-    return response as unknown as RiotSummonerResponse
+    return response
 }
 
 export async function getLeagueEntriesByPuuid(puuid: string, region: string): Promise<RiotLeagueEntry[]> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.League.byPUUID(puuid, toRegion(region)))
-    return response as unknown as RiotLeagueEntry[]
+    return response
 }
 
 export async function getChallengerLeague(region: string): Promise<RiotChallengerLeague> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.League.getChallengerLeaguesByQueue(Constants.Queues.RANKED_SOLO_5x5, toRegion(region)))
-    return response as unknown as RiotChallengerLeague
+    return response
 }
 
 export async function getGrandmasterLeague(region: string): Promise<RiotChallengerLeague> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.League.getGrandMasterLeagueByQueue(Constants.Queues.RANKED_SOLO_5x5, toRegion(region)))
-    return response as unknown as RiotChallengerLeague
+    return response
 }
 
 export async function getMasterLeague(region: string): Promise<RiotChallengerLeague> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.League.getMasterLeagueByQueue(Constants.Queues.RANKED_SOLO_5x5, toRegion(region)))
-    return response as unknown as RiotChallengerLeague
+    return response
 }
 
 export async function getMatchIdsByPuuid(puuid: string, region: string, count = 20): Promise<string[]> {
@@ -96,14 +96,14 @@ export async function getMatchById(matchId: string, region: string): Promise<Rio
 export async function getMatchTimeline(matchId: string, region: string): Promise<RiotMatchTimeline> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.MatchV5.timeline(matchId, toRegionGroup(region)))
-    return response as unknown as RiotMatchTimeline
+    return response
 }
 
 export async function getActiveGame(puuid: string, region: string): Promise<RiotActiveGame | null> {
     const api = getLolApi()
     try {
         const result = await riotCall(() => api.SpectatorV5.activeGame(puuid, toRegion(region)))
-        return 'response' in result ? (result.response as unknown as RiotActiveGame) : null
+        return 'response' in result ? (result.response as RiotActiveGame) : null
     } catch (error) {
         if (isRiotNotFound(error)) return null
         throw error

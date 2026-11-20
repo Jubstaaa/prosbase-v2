@@ -7,7 +7,7 @@ import { EsportsGoldChart } from './esports-gold-chart.tsx'
 import { EsportsObjectives } from './esports-objectives.tsx'
 import { EsportsSideTable } from './esports-side-table.tsx'
 import { Skeleton } from '@heroui/react'
-import type { EsportsGame, EsportsEventTeam } from '@prosbase/types'
+import type { EsportsGame, EsportsEventTeam } from '@prosbase/shared'
 
 interface EsportsScoreboardProps {
     game: EsportsGame

@@ -49,7 +49,7 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
 
     // A run is identified by its bot: Start creates one and teardown drops it, so anything
     // still awaiting can tell that it was cancelled by comparing against botRef.
-    const teardown = useCallback(async () => {
+    const teardown = useCallback(() => {
         const bot = botRef.current
         botRef.current = null
 
@@ -62,10 +62,11 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         setPoll(null)
         syncOverlay({ mode: 'idle' })
 
-        await bot?.disconnect()
+        bot?.disconnect()
     }, [stopTimers, syncOverlay, setConnected, setPoll])
 
-    const handleAuthExpired = useCallback(async () => {
+    // Returns a promise because the game scan and monitor await their auth-expiry callback.
+    const handleAuthExpired = useCallback((): Promise<void> => {
         addLog('Auth expired')
         setStatus('Idle')
         setToken(null)
@@ -81,8 +82,9 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
                 .catch((err) => addLog(`Config save failed: ${errorMessage(err)}`))
         }
 
-        await teardown()
+        teardown()
         void updaterRef.current?.runEnded('auth-expired')
+        return Promise.resolve()
     }, [addLog, teardown, setToken, setConfig, configRef, updaterRef])
 
     const { scanForGames, spectateGame } = useGameScan({
@@ -155,8 +157,8 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         }, 60000)
     }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog, updaterRef])
 
-    const handleStop = useCallback(async () => {
-        await teardown()
+    const handleStop = useCallback(() => {
+        teardown()
         setStatus('Stopped')
         addLog('Stream manager stopped')
         // Last, so the restart cannot cut the teardown short.
@@ -166,8 +168,7 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
     useEffect(() => {
         return () => {
             stopTimers()
-            // Nothing is left to report to on unmount; disconnect() catches its own failures.
-            void botRef.current?.disconnect()
+            botRef.current?.disconnect()
         }
     }, [stopTimers])
 

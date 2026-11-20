@@ -1,4 +1,4 @@
-import { normalizeSiteUrl } from '@prosbase/types'
+import { normalizeSiteUrl } from '@prosbase/shared'
 import { createApp } from './app.ts'
 
 const app = createApp({

@@ -9,7 +9,7 @@ import { cacheRedis } from '../../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
-import type { LeaderboardFilters, LeaderboardLeague, LeaderboardRow } from '@prosbase/types'
+import type { LeaderboardFilters, LeaderboardLeague, LeaderboardRow } from '@prosbase/shared'
 
 interface LeaderboardSnapshotRow {
     rank: string | null
@@ -137,13 +137,13 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
 
     const pinned = snapshots && reqVersion ? await readSnapshot(`lbsnap:${fh}:${reqVersion}`) : null
     if (pinned) {
-        rows = JSON.parse(pinned)
+        rows = JSON.parse(pinned) as LeaderboardSnapshotRow[]
         version = reqVersion!
     } else {
         const curVersion = snapshots ? await readSnapshot(`lbsnap:${fh}:cur`) : null
         const curSnap = curVersion ? await readSnapshot(`lbsnap:${fh}:${curVersion}`) : null
         if (curSnap && curVersion) {
-            rows = JSON.parse(curSnap)
+            rows = JSON.parse(curSnap) as LeaderboardSnapshotRow[]
             version = curVersion
         } else {
             rows = await db

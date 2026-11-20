@@ -13,7 +13,7 @@ import { GhostIcon } from '@/pages/ghosts/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, md: 3 }

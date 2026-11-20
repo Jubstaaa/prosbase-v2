@@ -1,4 +1,4 @@
-import type { CursorResponse, DataFreshness, PaginatedResponse } from '@prosbase/types'
+import type { CursorResponse, DataFreshness, PaginatedResponse } from '@prosbase/shared'
 
 // Every list the API answers has one of three shapes, and clients read each as it is:
 //

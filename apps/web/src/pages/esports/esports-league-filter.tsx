@@ -1,7 +1,7 @@
 import { cn } from '@/lib/utils.ts'
 
 import { ALL_LEAGUES, FOLLOWING } from './esports.constants.ts'
-import type { EsportsLeagueRef } from '@prosbase/types'
+import type { EsportsLeagueRef } from '@prosbase/shared'
 
 interface EsportsLeagueFilterProps {
     selected: string

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import { Constants } from 'twisted'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { toAccountRegionGroup, toRegion, toRegionGroup } from './client.ts'
 
 describe('toRegion', () => {

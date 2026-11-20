@@ -3,7 +3,7 @@ import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YA
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import type { EsportsChartMode } from './esports.types.ts'
-import type { EsportsGoldPoint } from '@prosbase/types'
+import type { EsportsGoldPoint } from '@prosbase/shared'
 
 interface EsportsLeadValue {
     minute: number
@@ -116,16 +116,12 @@ export function EsportsLeadChart({ isBlueTop, mode, maxAbs, bottomCode, topCode,
                         <Tooltip
                             cursor={{ stroke: 'rgba(255,255,255,0.25)', strokeWidth: 1 }}
                             isAnimationActive={false}
-                            content={({ active, payload }) =>
-                                active && payload?.[0] ? (
-                                    <LeadTooltip
-                                        isBlueTop={isBlueTop}
-                                        bottomCode={bottomCode}
-                                        topCode={topCode}
-                                        value={payload[0].payload}
-                                    />
-                                ) : null
-                            }
+                            content={({ active, payload }) => {
+                                if (!active || !payload?.[0]) return null
+                                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- recharts types a tooltip entry's datum as any; it is one of the values this chart was given
+                                const value: EsportsLeadValue = payload[0].payload
+                                return <LeadTooltip isBlueTop={isBlueTop} bottomCode={bottomCode} topCode={topCode} value={value} />
+                            }}
                         />
                         <Area
                             type="linear"

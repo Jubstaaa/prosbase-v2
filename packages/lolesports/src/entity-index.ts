@@ -1,5 +1,5 @@
 import leven from 'leven'
-import type { EsportsMatch, EsportsSchedule, EsportsSide, EsportsStandings, EsportsTeamRef } from '@prosbase/types'
+import type { EsportsMatch, EsportsSchedule, EsportsSide, EsportsStandings, EsportsTeamRef } from '@prosbase/shared'
 import { trackedLeague } from './leagues.ts'
 
 export interface IndexTeam {

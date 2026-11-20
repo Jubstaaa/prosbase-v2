@@ -7,7 +7,7 @@ type GtagWindow = Window & { dataLayer?: IArguments[]; gtag?: unknown }
 
 // What gtag.js would read: every gtag() call is queued on window.dataLayer.
 function commands() {
-    return ((window as GtagWindow).dataLayer ?? []).map((args) => [...args])
+    return ((window as GtagWindow).dataLayer ?? []).map((args): unknown[] => [...args])
 }
 
 // gtag.js sends a page_view for every `config` command unless it says send_page_view: false.

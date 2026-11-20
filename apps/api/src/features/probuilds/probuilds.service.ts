@@ -5,8 +5,8 @@ import { cursorResponse, encodeCursor, decodeCursor } from '../../lib/pagination
 import { cacheRedis, redis } from '../../redis.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
-import { tiersAtOrAbove } from '@prosbase/types'
-import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/types'
+import { tiersAtOrAbove } from '@prosbase/shared'
+import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('probuilds')

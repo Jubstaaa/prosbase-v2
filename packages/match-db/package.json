@@ -6,10 +6,10 @@
     "types": "./src/index.ts",
     "scripts": {
         "type-check": "tsc --noEmit",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "mongodb": "^7.9.0"
     }
 }

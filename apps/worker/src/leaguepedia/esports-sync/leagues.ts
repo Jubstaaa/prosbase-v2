@@ -1,5 +1,5 @@
 import { leagues } from '@prosbase/db'
-import { slugify } from '@prosbase/types'
+import { slugify } from '@prosbase/shared'
 import { z } from 'zod'
 import { cargoText } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'

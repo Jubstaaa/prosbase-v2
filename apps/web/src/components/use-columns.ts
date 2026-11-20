@@ -37,7 +37,7 @@ function resolve(config: BreakpointColumns): number {
     const w = typeof window !== 'undefined' ? window.innerWidth : 0
     for (const bp of ORDERED) {
         if (config[bp] !== undefined && w >= BREAKPOINTS[bp]) {
-            return config[bp]!
+            return config[bp]
         }
     }
     return config.default

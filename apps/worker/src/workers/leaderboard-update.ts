@@ -12,7 +12,7 @@ import { inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
-import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('leaderboard-update')
@@ -214,7 +214,9 @@ async function processLeaderboardUpdate(cacheRedis: Pick<Redis, 'scanStream' | '
 }
 
 export async function dropLeaderboardResponseCache(cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
-    for await (const keys of cacheRedis.scanStream({ match: SHARED_REDIS_KEYS.leaderboardCachePattern, count: 500 })) {
+    const scan = cacheRedis.scanStream({ match: SHARED_REDIS_KEYS.leaderboardCachePattern, count: 500 })
+    // ioredis types the stream as a plain Readable; a SCAN stream emits one array of keys per batch.
+    for await (const keys of scan as AsyncIterable<string[]>) {
         if (keys.length > 0) await cacheRedis.unlink(...keys)
     }
 }

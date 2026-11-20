@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
@@ -30,7 +30,7 @@ import { Pagination } from '@/pages/dashboard/pagination.tsx'
 type Summoner = AdminApiResult<'getSummoners'>['data'][number]
 type FetchedSummoner = AdminApiResult<'fetchSummoner'>
 
-async function loadRegionOptions({ search }: { search: string }) {
+function loadRegionOptions({ search }: { search: string }) {
     const normalized = search.trim().toLowerCase()
 
     return {

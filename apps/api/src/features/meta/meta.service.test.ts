@@ -6,39 +6,43 @@ const SITE = 'https://prosbase.com'
 const REMIX_PHOTO = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/1a/FNC_Remix.png'
 
 const loaders: MetaLoaders = {
-    player: async (slug) =>
-        slug.toLowerCase() === 'remix'
-            ? {
-                  slug: 'remix',
-                  rosterName: 'Remix',
-                  realName: 'R',
-                  teamName: 'Fnatic',
-                  role: 'MID',
-                  photo: REMIX_PHOTO,
-                  hasSummoners: true,
-              }
-            : slug === 'nopenta'
-              ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, photo: null, hasSummoners: true }
-              : slug === 'pentaonly'
+    player: (slug) =>
+        Promise.resolve(
+            slug.toLowerCase() === 'remix'
                 ? {
-                      slug: 'pentaonly',
-                      rosterName: 'PentaOnly',
-                      realName: null,
-                      teamName: null,
-                      role: null,
-                      photo: null,
-                      hasSummoners: false,
+                      slug: 'remix',
+                      rosterName: 'Remix',
+                      realName: 'R',
+                      teamName: 'Fnatic',
+                      role: 'MID',
+                      photo: REMIX_PHOTO,
+                      hasSummoners: true,
                   }
+                : slug === 'nopenta'
+                  ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, photo: null, hasSummoners: true }
+                  : slug === 'pentaonly'
+                    ? {
+                          slug: 'pentaonly',
+                          rosterName: 'PentaOnly',
+                          realName: null,
+                          teamName: null,
+                          role: null,
+                          photo: null,
+                          hasSummoners: false,
+                      }
+                    : null,
+        ),
+    team: (slug) => Promise.resolve(slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
+    league: (slug) => Promise.resolve(slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
+    champion: (slug) => Promise.resolve(slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
+    esportsMatch: (matchId) =>
+        Promise.resolve(
+            matchId === '113475871523985211'
+                ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
                 : null,
-    team: async (slug) => (slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
-    league: async (slug) => (slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
-    champion: async (slug) => (slug === 'Ahri' ? { name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
-    esportsMatch: async (matchId) =>
-        matchId === '113475871523985211'
-            ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
-            : null,
-    playerHasPentakills: async (slug) => slug === 'remix' || slug === 'pentaonly',
-    patchExists: async (patch) => patch === '16.15' || patch === '16.14',
+        ),
+    playerHasPentakills: (slug) => Promise.resolve(slug === 'remix' || slug === 'pentaonly'),
+    patchExists: (patch) => Promise.resolve(patch === '16.15' || patch === '16.14'),
 }
 
 describe('resolveMeta', () => {
@@ -50,9 +54,7 @@ describe('resolveMeta', () => {
 
         const meta = await resolveMeta(SITE, '/teams/t1', {
             ...loaders,
-            team: async () => {
-                throw outage
-            },
+            team: () => Promise.reject(outage),
         })
 
         expect(meta.status).toBe(503)
@@ -228,9 +230,7 @@ describe('resolveMeta', () => {
     test('loader throwing -> 503, never a 404 and never rejects', async () => {
         const throwing: MetaLoaders = {
             ...loaders,
-            player: async () => {
-                throw new Error('db down')
-            },
+            player: () => Promise.reject(new Error('db down')),
         }
         const meta = await resolveMeta(SITE, '/player/remix', throwing)
         expect(meta.status).toBe(503)

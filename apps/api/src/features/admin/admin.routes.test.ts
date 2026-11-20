@@ -5,14 +5,14 @@ import { app } from '../../index.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
-import { database, redis } from '../../test/setup.ts'
+import { database, redis, type LogSpy } from '../../test/setup.ts'
 import { adminRoutes, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
 
 const adminLog = createLogger('admin')
 const rateLimitLog = createLogger('rate-limit')
-let warnLog: ReturnType<typeof spyOn>
-let errorLog: ReturnType<typeof spyOn>
-let rateLimitErrorLog: ReturnType<typeof spyOn>
+let warnLog: LogSpy
+let errorLog: LogSpy
+let rateLimitErrorLog: LogSpy
 
 function login(password: string, ip: string, code?: string) {
     return app.request('/api/admin/login', {
@@ -90,7 +90,7 @@ describe('admin auth', () => {
         for (let attempt = 0; attempt <= SHARED_FAILED_LOGINS; attempt++)
             statuses.push((await login(`guess-${attempt}`, `203.0.${Math.floor(attempt / 200)}.${attempt % 200}`)).status)
 
-        expect(statuses.slice(0, SHARED_FAILED_LOGINS)).toEqual(Array(SHARED_FAILED_LOGINS).fill(401))
+        expect(statuses.slice(0, SHARED_FAILED_LOGINS)).toEqual(Array<number>(SHARED_FAILED_LOGINS).fill(401))
         expect(statuses[SHARED_FAILED_LOGINS]).toBe(429)
         expect((await login('correct horse battery staple', '203.0.113.200')).status).toBe(429)
     })
@@ -125,6 +125,7 @@ describe('admin auth', () => {
 
             expect(res.status).toBe(429)
             expect(await res.json()).toEqual({ error: 'Too many login attempts. Please try again later.' })
+            // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
             expect(rateLimitErrorLog).toHaveBeenCalledWith(expect.objectContaining({ err: expect.any(Error) }), expect.any(String))
         } finally {
             outage.mockRestore()
@@ -256,7 +257,7 @@ describe('admin logout', () => {
     const seasons = (token: string) => app.request('/api/admin/seasons', { headers: { Authorization: `Bearer ${token}` } })
 
     beforeEach(() => {
-        database.query = async () => []
+        database.query = () => Promise.resolve([])
     })
 
     // Regression: logout only deleted the cookie, so a copied token kept working until it
@@ -344,7 +345,7 @@ describe('admin logout', () => {
 
 describe('POST /api/admin/summoners/fetch', () => {
     const riotFails = (status: number, statusText = '') => {
-        globalThis.fetch = (async () => Response.json({}, { status, statusText })) as unknown as typeof fetch
+        globalThis.fetch = (() => Promise.resolve(Response.json({}, { status, statusText }))) as unknown as typeof fetch
     }
     const fetchSummoner = (body: object) => asAdmin('/summoners/fetch', { method: 'POST', body: JSON.stringify(body) })
     const hide = { gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }
@@ -368,9 +369,9 @@ describe('POST /api/admin/summoners/fetch', () => {
         { ...hide, gameName: 'a?b' },
     ])('rejects %j before Riot is asked', async (body) => {
         let asked = false
-        globalThis.fetch = (async () => {
+        globalThis.fetch = (() => {
             asked = true
-            return Response.json({})
+            return Promise.resolve(Response.json({}))
         }) as unknown as typeof fetch
 
         expect((await fetchSummoner(body)).status).toBe(400)
@@ -380,7 +381,7 @@ describe('POST /api/admin/summoners/fetch', () => {
 
 describe('DELETE /api/admin/summoners/:id', () => {
     test('deletes the summoner', async () => {
-        database.query = async () => []
+        database.query = () => Promise.resolve([])
 
         const res = await asAdmin('/summoners/p', { method: 'DELETE' })
 
@@ -391,9 +392,9 @@ describe('DELETE /api/admin/summoners/:id', () => {
     // Regression: a row elsewhere that still referenced the summoner turned the delete
     // into a 500 with no explanation.
     test('a summoner that other rows still reference is a 409 with a reason', async () => {
-        database.query = async () => {
+        database.query = () => {
             const violation = Object.assign(new Error('violates foreign key constraint'), { code: '23503' })
-            throw new Error('Failed query: delete from "summoners"', { cause: violation })
+            return Promise.reject(new Error('Failed query: delete from "summoners"', { cause: violation }))
         }
 
         const res = await asAdmin('/summoners/p', { method: 'DELETE' })
@@ -403,9 +404,7 @@ describe('DELETE /api/admin/summoners/:id', () => {
     })
 
     test('any other database failure is still a 500', async () => {
-        database.query = async () => {
-            throw new Error('connection refused')
-        }
+        database.query = () => Promise.reject(new Error('connection refused'))
 
         expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(500)
     })
@@ -413,7 +412,7 @@ describe('DELETE /api/admin/summoners/:id', () => {
 
 describe('admin input validation', () => {
     beforeEach(() => {
-        database.query = async () => []
+        database.query = () => Promise.resolve([])
     })
 
     // Regression: a non-numeric id became 0 and the profile request update answered 404, and
@@ -436,7 +435,7 @@ describe('admin input validation', () => {
     })
 
     test('a malformed list query is answered with the default page, not an error', async () => {
-        database.query = async (query) => (query.path.includes('select') ? [{ count: 0 }] : [])
+        database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 0 }] : [])
 
         const res = await asAdmin('/profile-requests?page=abc&limit=1.5&status=nonsense')
 

@@ -19,7 +19,7 @@ function counting<T>(produce: (call: number) => Promise<T>) {
 
 describe('ttlLoader', () => {
     test('serves the loaded value until the TTL passes, then reloads', async () => {
-        const source = counting(async (call) => ({ call }))
+        const source = counting((call) => Promise.resolve({ call }))
         const get = ttlLoader(1000, source.load)
 
         expect(await get()).toEqual({ call: 1 })
@@ -31,7 +31,7 @@ describe('ttlLoader', () => {
     })
 
     test('concurrent misses share one load', async () => {
-        const source = counting(async (call) => ({ call }))
+        const source = counting((call) => Promise.resolve({ call }))
         const get = ttlLoader(1000, source.load)
 
         const results = await Promise.all([get(), get(), get()])
@@ -41,10 +41,7 @@ describe('ttlLoader', () => {
     })
 
     test('a failed load reaches every waiting caller and is retried on the next call', async () => {
-        const source = counting(async (call) => {
-            if (call === 1) throw new Error('down')
-            return { call }
-        })
+        const source = counting((call) => (call === 1 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
         const get = ttlLoader(1000, source.load)
 
         const failed = await Promise.allSettled([get(), get()])
@@ -55,10 +52,7 @@ describe('ttlLoader', () => {
     })
 
     test('a failed reload does not serve the expired value', async () => {
-        const source = counting(async (call) => {
-            if (call === 2) throw new Error('down')
-            return { call }
-        })
+        const source = counting((call) => (call === 2 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
         const get = ttlLoader(1000, source.load)
 
         await get()

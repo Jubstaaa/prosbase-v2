@@ -5,7 +5,7 @@ import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 
-import type { EsportsEventTeam, EsportsMatch } from '@prosbase/types'
+import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared'
 
 interface EsportsHeaderTeamProps {
     isLoser: boolean

@@ -1,4 +1,4 @@
-import { sharedLogger } from '@prosbase/types/logger'
+import { sharedLogger } from '@prosbase/shared/logger'
 import { z } from 'zod'
 
 // Upstream payload shapes, trimmed to the fields the normalizers read. The feed is

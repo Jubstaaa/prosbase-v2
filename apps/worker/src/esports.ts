@@ -25,7 +25,7 @@ import {
     startGameEvents,
     writeJson,
 } from '@prosbase/lolesports'
-import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/types'
+import type { EsportsLeagueTournaments, EsportsSchedule } from '@prosbase/shared'
 import type { LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { z } from 'zod'
 import { announceLiveMatches } from './live-esports/esports-discord.ts'

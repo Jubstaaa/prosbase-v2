@@ -4,7 +4,7 @@ import { kickoffDay, kickoffTime } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from './esports-team-label.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
-import type { EsportsEvent } from '@prosbase/types'
+import type { EsportsEvent } from '@prosbase/shared'
 
 interface EsportsMatchRowProps {
     showDate?: boolean

@@ -34,7 +34,22 @@ function newAgg(): StatAgg {
     }
 }
 
-function addToAgg(agg: StatAgg, row: any) {
+type StatRow = Pick<
+    typeof scoreboardPlayers.$inferSelect,
+    | 'win'
+    | 'kills'
+    | 'deaths'
+    | 'assists'
+    | 'cs'
+    | 'visionScore'
+    | 'gold'
+    | 'damageToChampions'
+    | 'teamKills'
+    | 'teamGold'
+    | 'gameLengthMin'
+>
+
+function addToAgg(agg: StatAgg, row: StatRow) {
     agg.games += 1
     agg.wins += row.win ? 1 : 0
     agg.kills += row.kills ?? 0

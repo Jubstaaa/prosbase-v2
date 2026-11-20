@@ -312,9 +312,10 @@ describe('insertChunked', () => {
         const errorLog = spyOn(log, 'error')
         const saved: number[] = []
 
-        const count = await insertChunked(log, 'Team leagues', [1, 2, 3], async (chunk) => {
-            if (chunk.includes(2)) throw new Error('violates foreign key constraint')
+        const count = await insertChunked(log, 'Team leagues', [1, 2, 3], (chunk) => {
+            if (chunk.includes(2)) return Promise.reject(new Error('violates foreign key constraint'))
             saved.push(...chunk)
+            return Promise.resolve()
         })
 
         const calls = errorLog.mock.calls as [{ err: Error; row: unknown }, string][]
@@ -333,9 +334,9 @@ describe('insertChunked', () => {
         const errorLog = spyOn(log, 'error')
         let calls = 0
 
-        const count = await insertChunked(log, 'Team social links', ['a', 'b'], async () => {
-            if (calls++ === 0) throw new Error('connection terminated')
-        })
+        const count = await insertChunked(log, 'Team social links', ['a', 'b'], () =>
+            calls++ === 0 ? Promise.reject(new Error('connection terminated')) : Promise.resolve(),
+        )
 
         const warned = warnLog.mock.calls as [{ err: Error }, string][]
         const errors = errorLog.mock.calls.length

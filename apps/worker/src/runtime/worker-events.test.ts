@@ -1,16 +1,18 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test'
 import { EventEmitter } from 'node:events'
 import type { Worker } from 'bullmq'
 import { createLogger } from './logger.ts'
 import { logConnectionErrors, superviseWorkers } from './worker-events.ts'
 
 describe('error listeners', () => {
-    let workerErrorLog: ReturnType<typeof spyOn>
-    let redisErrorLog: ReturnType<typeof spyOn>
+    const workerLog = createLogger('match-process')
+    const redisLog = createLogger('redis')
+    let workerErrorLog: Mock<typeof workerLog.error>
+    let redisErrorLog: Mock<typeof redisLog.error>
 
     beforeEach(() => {
-        workerErrorLog = spyOn(createLogger('match-process'), 'error')
-        redisErrorLog = spyOn(createLogger('redis'), 'error')
+        workerErrorLog = spyOn(workerLog, 'error')
+        redisErrorLog = spyOn(redisLog, 'error')
     })
 
     afterEach(() => {

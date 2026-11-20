@@ -10,7 +10,7 @@ import type {
     EsportsSchedule,
     EsportsStandings,
     EsportsTeamRef,
-} from '@prosbase/types'
+} from '@prosbase/shared'
 import { TRACKED_LEAGUES, leagueRank, trackedLeague } from './leagues.ts'
 import type {
     RawEventDetailsResponse,

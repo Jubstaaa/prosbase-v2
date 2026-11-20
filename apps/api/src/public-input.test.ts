@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { app } from './index.ts'
-import { cacheRedis, database, redis, whereParams } from './test/setup.ts'
+import { cacheRedis, database, redis, whereParams, requestUrl } from './test/setup.ts'
 
 const realFetch = globalThis.fetch
 const from = (ip: string) => ({ headers: { 'CF-Connecting-IP': ip } })
@@ -16,10 +16,10 @@ beforeEach(() => {
     redis.entries.clear()
     cacheRedis.entries.clear()
     database.reset()
-    database.query = async () => []
+    database.query = () => Promise.resolve([])
     // Search lists champions from Data Dragon; an empty list keeps that off the network.
-    globalThis.fetch = (async (input: RequestInfo | URL) =>
-        Response.json(String(input).endsWith('versions.json') ? ['1.1.1'] : { data: {} })) as typeof fetch
+    globalThis.fetch = ((input: RequestInfo | URL) =>
+        Promise.resolve(Response.json(requestUrl(input).endsWith('versions.json') ? ['1.1.1'] : { data: {} }))) as typeof fetch
 })
 afterEach(() => {
     globalThis.fetch = realFetch
@@ -83,9 +83,9 @@ describe('malformed query params', () => {
     // Every value a list route binds for LIMIT and OFFSET, so a test can see what reached SQL.
     function boundPaging() {
         const bound: unknown[] = []
-        database.query = async (query) => {
+        database.query = (query) => {
             for (const call of query.calls) if (call.method === 'limit' || call.method === 'offset') bound.push(...call.args)
-            return []
+            return Promise.resolve([])
         }
         return bound
     }
@@ -119,9 +119,9 @@ describe('malformed query params', () => {
 
     test('a non-numeric championId is ignored rather than compared with NaN', async () => {
         const params: unknown[] = []
-        database.query = async (query) => {
+        database.query = (query) => {
             params.push(...whereParams(query))
-            return []
+            return Promise.resolve([])
         }
 
         expect((await app.request('/api/probuilds?championId=abc&patch=all')).status).toBe(200)
@@ -132,9 +132,11 @@ describe('malformed query params', () => {
 describe('repeated query params and the cache', () => {
     // One row per LIMIT, so a response shows which limit the handler really used.
     function answerWithLimitRows() {
-        database.query = async (query) => {
+        database.query = (query) => {
             const limit = query.calls.find((call) => call.method === 'limit')?.args[0]
-            return typeof limit === 'number' ? Array.from({ length: limit }, (_, i) => ({ championId: i + 1, picks: 1, share: 1 })) : []
+            return Promise.resolve(
+                typeof limit === 'number' ? Array.from({ length: limit }, (_, i) => ({ championId: i + 1, picks: 1, share: 1 })) : [],
+            )
         }
     }
 

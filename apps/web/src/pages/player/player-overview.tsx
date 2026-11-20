@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
-import { SUMMONER_REGIONS } from '@prosbase/types'
+import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
@@ -15,7 +15,7 @@ import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { getStreamSource } from '@/pages/player/player.utils.ts'
 import { PlayerPeakContext } from './player-peak-context.tsx'
-import type { PlayerOverview, PlayerOverviewAccount, PlayerPeak, PlayerProfile, PlayerSummoner } from '@prosbase/types'
+import type { PlayerOverview, PlayerOverviewAccount, PlayerPeak, PlayerProfile, PlayerSummoner } from '@prosbase/shared'
 
 export function PlayerOverviewTab() {
     const { slug } = useParams()

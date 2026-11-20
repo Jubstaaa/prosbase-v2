@@ -1,5 +1,5 @@
 import { teams, teamSocialLinks } from '@prosbase/db'
-import { slugify } from '@prosbase/types'
+import { slugify } from '@prosbase/shared'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 import { cargoText, cargoValue } from '../cargo.ts'

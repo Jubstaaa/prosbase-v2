@@ -24,11 +24,11 @@ const listQuery = paginationQuery().extend({ search: optionalText })
 const teamListQuery = listQuery.extend({ league: optionalText })
 
 export const gameDataRoutes = new Hono()
-    .get('/ranks', cache(3600, staticKey), async (c) => {
-        return c.json(await getRanks())
+    .get('/ranks', cache(3600, staticKey), (c) => {
+        return c.json(getRanks())
     })
-    .get('/regions', cache(3600, staticKey), async (c) => {
-        return c.json(await getRegions())
+    .get('/regions', cache(3600, staticKey), (c) => {
+        return c.json(getRegions())
     })
     .get('/countries', cache(3600, listKey), queryParams(listQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
-import type { RouteMeta } from '@prosbase/types'
+import type { RouteMeta } from '@prosbase/shared'
 
 import { createApp } from './app.ts'
 
@@ -15,7 +15,7 @@ const META: RouteMeta = {
 
 type FetchApi = (request: Request) => Promise<Response>
 
-function appWith(fetchApi: FetchApi = async () => Response.json(META)) {
+function appWith(fetchApi: FetchApi = () => Promise.resolve(Response.json(META))) {
     const requests: Request[] = []
     const app = createApp({
         indexHtml: HTML,
@@ -47,7 +47,7 @@ describe('security headers', () => {
     })
 
     test('proxied API responses and redirects carry them too', async () => {
-        const { app } = appWith(async () => Response.json({ ok: true }))
+        const { app } = appWith(() => Promise.resolve(Response.json({ ok: true })))
 
         const api = await app.request('http://prosbase.com/api/health')
         const redirect = await app.request('http://prosbase.com/lol/pros')
@@ -114,7 +114,9 @@ describe('host redirect', () => {
 
 describe('API proxy', () => {
     test('forwards the method, path, query, headers and body to the API origin', async () => {
-        const { app, requests } = appWith(async () => Response.json({ id: 7 }, { status: 201, headers: { 'Set-Cookie': 'session=abc' } }))
+        const { app, requests } = appWith(() =>
+            Promise.resolve(Response.json({ id: 7 }, { status: 201, headers: { 'Set-Cookie': 'session=abc' } })),
+        )
 
         const res = await app.request('http://prosbase.com/api/admin/players?source=manual', {
             method: 'POST',
@@ -134,7 +136,7 @@ describe('API proxy', () => {
     })
 
     test('passes API errors through unchanged', async () => {
-        const { app } = appWith(async () => Response.json({ error: 'Player not found' }, { status: 404 }))
+        const { app } = appWith(() => Promise.resolve(Response.json({ error: 'Player not found' }, { status: 404 })))
 
         const res = await app.request('http://prosbase.com/api/players/nobody')
 
@@ -144,9 +146,7 @@ describe('API proxy', () => {
 
     test('answers 502 and logs when the API is unreachable', async () => {
         const errors = silenceErrors()
-        const { app } = appWith(async () => {
-            throw new TypeError('connection refused')
-        })
+        const { app } = appWith(() => Promise.reject(new TypeError('connection refused')))
 
         const res = await app.request('http://prosbase.com/api/players')
 
@@ -169,9 +169,7 @@ describe('pages', () => {
 
     test('answer 503 without caching and log why when meta cannot be loaded', async () => {
         const errors = silenceErrors()
-        const { app } = appWith(async () => {
-            throw new TypeError('connection refused')
-        })
+        const { app } = appWith(() => Promise.reject(new TypeError('connection refused')))
 
         const res = await app.request('http://prosbase.com/player/faker')
 
@@ -231,10 +229,9 @@ describe('meta cache', () => {
     test('replays the last good meta for as long as the API stays away', async () => {
         const errors = silenceErrors()
         let healthy = true
-        const { app, requests } = appWith(async () => {
-            if (!healthy) throw new TypeError('connection refused')
-            return Response.json(META)
-        })
+        const { app, requests } = appWith(() =>
+            healthy ? Promise.resolve(Response.json(META)) : Promise.reject(new TypeError('connection refused')),
+        )
 
         await app.request(PAGE)
         healthy = false
@@ -253,7 +250,7 @@ describe('meta cache', () => {
     test('never caches a redirect or a 404, nor lets one replace the last good meta', async () => {
         const errors = silenceErrors()
         let answer: () => Response = () => Response.json(META)
-        const { app, requests } = appWith(async () => answer())
+        const { app, requests } = appWith(() => Promise.try(answer))
 
         await app.request(PAGE)
         jest.advanceTimersByTime(61_000)

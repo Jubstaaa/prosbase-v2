@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
-import { database } from '../../test/setup.ts'
+import { database, requestUrl, type LogSpy } from '../../test/setup.ts'
 import { createLogger } from '../../logger.ts'
 import { getActiveProGames } from './active-games.service.ts'
 
-let warnLog: ReturnType<typeof spyOn>
+let warnLog: LogSpy
 
 const SCAN_DEADLINE_MS = 8000
 
@@ -44,7 +44,7 @@ const game = (gameId: number, participants: Array<{ puuid: string; championId?: 
 // The scan's queries arrive in a fixed order: the Challenger/GM pros, their nationalities,
 // then per game found the pros in it (and nationalities of any pro not seen yet).
 function databaseAnswers(...answers: unknown[][]) {
-    database.query = async () => answers.shift() ?? []
+    database.query = () => Promise.resolve(answers.shift() ?? [])
 }
 
 type SpectatorAnswer = Response | 'hang'
@@ -55,7 +55,7 @@ let riotStalled = Promise.withResolvers<void>()
 
 function riotAnswers(answer: (puuid: string) => SpectatorAnswer) {
     globalThis.fetch = (async (input: RequestInfo | URL) => {
-        const url = String(input)
+        const url = requestUrl(input)
         if (!url.includes('/spectator/')) throw new Error(`Unexpected request to ${url}`)
         const puuid = decodeURIComponent(url.split('/').pop()!.split('?')[0]!)
         spectatorRequests.push(puuid)
@@ -120,6 +120,7 @@ describe('getActiveProGames', () => {
                 gameStartTime: 1_700_000_000_000,
                 gameLength: 400,
                 region: 'KR',
+                // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment -- bun-types types asymmetric matchers as any
                 proPlayers: [
                     expect.objectContaining({ rosterName: 'Pro1', slug: 'pro1', nationalities: ['KR'], championId: 7, teamId: 100 }),
                     expect.objectContaining({ rosterName: 'Pro2', slug: 'pro2', nationalities: ['VN'], championId: 99, teamId: 200 }),
@@ -179,9 +180,7 @@ describe('getActiveProGames', () => {
     })
 
     test('a database failure is an error, not an empty list', async () => {
-        database.query = async () => {
-            throw new Error('connection refused')
-        }
+        database.query = () => Promise.reject(new Error('connection refused'))
 
         await expect(getActiveProGames()).rejects.toThrow('connection refused')
     })

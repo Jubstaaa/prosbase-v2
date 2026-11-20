@@ -9,14 +9,14 @@
         "preview": "vite preview",
         "type-check": "tsc --noEmit",
         "test": "bun test --preload ./src/test/dom.ts ./src && bun test ./server",
-        "lint": "eslint ."
+        "lint": "eslint --max-warnings 0 ."
     },
     "dependencies": {
         "@heroui/react": "^3.2.7",
         "@heroui/styles": "^3.2.7",
         "@internationalized/date": "3.12.4",
         "@lolmath/ddragon": "^2.0.4",
-        "@prosbase/types": "workspace:*",
+        "@prosbase/shared": "workspace:*",
         "@tanstack/react-query": "5.106.1",
         "clsx": "^2.1.1",
         "embla-carousel-react": "^8.6.0",

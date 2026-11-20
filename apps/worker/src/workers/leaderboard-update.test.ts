@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { dropLeaderboardResponseCache } from './leaderboard-update.ts'
 
 function fakeCacheRedis(keys: string[]) {
@@ -11,11 +11,11 @@ function fakeCacheRedis(keys: string[]) {
         scanStream: ({ match }: { match: string }) => {
             patterns.push(match)
             const prefix = match.replace(/\*$/, '')
-            return (async function* () {
+            return (function* () {
                 yield [...entries].filter((key) => key.startsWith(prefix))
             })()
         },
-        unlink: async (...unlinked: string[]) => unlinked.filter((key) => entries.delete(key)).length,
+        unlink: (...unlinked: string[]) => Promise.resolve(unlinked.filter((key) => entries.delete(key)).length),
     }
 }
 

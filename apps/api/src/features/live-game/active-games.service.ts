@@ -1,7 +1,7 @@
 import { db, summoners, players, playerNationalities } from '@prosbase/db'
 import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
 import { getActiveGame } from '@prosbase/riot-api'
-import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
+import { RANKED_SOLO_QUEUE_ID } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('live')

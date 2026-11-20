@@ -9,13 +9,13 @@ function fakeQueue() {
     const runs: string[] = []
     return {
         runs,
-        upsertJobScheduler: async () => ({}),
-        add: async (name: string, _data: unknown, options: JobsOptions = {}) => {
+        upsertJobScheduler: () => Promise.resolve({}),
+        add: (name: string, _data: unknown, options: JobsOptions = {}) => {
             const id = options.jobId ?? `${name}-${runs.length}`
-            if (stored.has(id)) return {}
+            if (stored.has(id)) return Promise.resolve({})
             stored.set(id, options)
             runs.push(id)
-            return {}
+            return Promise.resolve({})
         },
         failAll: () => {
             for (const [id, options] of stored) if (options.removeOnFail === true) stored.delete(id)

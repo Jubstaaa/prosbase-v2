@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { Languages } from 'lucide-react'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import type { EsportsMedia } from '@prosbase/types'
+import type { EsportsMedia } from '@prosbase/shared'
 
 interface EsportsMediaLinksProps {
     title: string
@@ -46,7 +46,7 @@ export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
                     onChange={(value) => setMediaLanguage(typeof value === 'string' ? value : null)}
                     startIcon={<Languages className="h-4 w-4" />}
                     className="w-48"
-                    loadOptions={async ({ search }) => ({
+                    loadOptions={({ search }) => ({
                         data: languages.filter((option) => option.label.toLowerCase().includes(search.toLowerCase())),
                     })}
                 />

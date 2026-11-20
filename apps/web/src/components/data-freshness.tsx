@@ -1,4 +1,4 @@
-import type { DataFreshness as Freshness } from '@prosbase/types'
+import type { DataFreshness as Freshness } from '@prosbase/shared'
 import { timeAgo } from '@/lib/utils.ts'
 
 interface DataFreshnessProps {

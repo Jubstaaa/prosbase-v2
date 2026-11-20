@@ -8,7 +8,7 @@ beforeEach(() => {
     redis.entries.clear()
     cacheRedis.entries.clear()
     database.reset()
-    database.query = async () => []
+    database.query = () => Promise.resolve([])
 })
 
 describe('leaderboard snapshots', () => {

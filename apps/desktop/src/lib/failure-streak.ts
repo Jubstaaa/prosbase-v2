@@ -7,10 +7,10 @@ export function createFailureStreak(log: (message: string) => void, label: strin
     let lastMessage: string | null = null
 
     return {
-        succeeded() {
+        succeeded: () => {
             lastMessage = null
         },
-        failed(err: unknown) {
+        failed: (err: unknown) => {
             const message = errorMessage(err)
             if (message !== lastMessage) log(`${label}: ${message}`)
             lastMessage = message

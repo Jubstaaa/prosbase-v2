@@ -11,6 +11,10 @@ if (!version) {
 
 const tauriDir = fileURLToPath(new URL('../apps/desktop/src-tauri/', import.meta.url))
 
+/**
+ * @param {string} file
+ * @param {(text: string) => string} edit
+ */
 function update(file, edit) {
     const path = tauriDir + file
     const before = readFileSync(path, 'utf8')

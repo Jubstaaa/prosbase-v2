@@ -1,4 +1,4 @@
-import type { OverlayActiveGame } from '@prosbase/types'
+import type { OverlayActiveGame } from '@prosbase/shared'
 
 export interface AppConfig {
     twitch_channel: string

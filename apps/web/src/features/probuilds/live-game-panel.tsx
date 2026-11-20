@@ -117,7 +117,7 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
     if (isError || !match) {
         return (
             <div className="text-center py-20 bg-pb-graymid rounded-[28px] border border-white/5 font-bold text-white/50">
-                {isError ? (error as Error)?.message || emptyMessage : emptyMessage}
+                {isError ? error?.message || emptyMessage : emptyMessage}
             </div>
         )
     }

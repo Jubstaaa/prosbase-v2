@@ -1,7 +1,7 @@
 import { db, summoners, players, playerNationalities } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
 import { getActiveGame, getAccountByRiotId, isRiotNotFound, isRiotUnavailable } from '@prosbase/riot-api'
-import { RANKED_SOLO_QUEUE_ID } from '@prosbase/types'
+import { RANKED_SOLO_QUEUE_ID } from '@prosbase/shared'
 import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 

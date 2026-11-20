@@ -9,7 +9,7 @@ import type {
     PlayerListFilters,
     ProbuildQuery,
     StreamQuery,
-} from '@prosbase/types'
+} from '@prosbase/shared'
 import { hc } from 'hono/client'
 import type { ClientResponse, InferRequestType, InferResponseType, parseResponse } from 'hono/client'
 

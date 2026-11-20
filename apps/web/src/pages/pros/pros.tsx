@@ -12,7 +12,7 @@ import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
-import type { PlayerListFilters } from '@prosbase/types'
+import type { PlayerListFilters } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
 
 const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']

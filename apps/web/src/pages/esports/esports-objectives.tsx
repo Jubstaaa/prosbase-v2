@@ -2,7 +2,7 @@ import { Icon } from '@/components/icons.tsx'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
-import type { EsportsSide } from '@prosbase/types'
+import type { EsportsSide } from '@prosbase/shared'
 
 interface EsportsObjectivesProps {
     isBlueLeft: boolean

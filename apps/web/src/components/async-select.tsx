@@ -23,7 +23,7 @@ interface AsyncSelectProps {
     'aria-label'?: string
     value: string | string[] | null | undefined
     onChange: (value: string | string[] | null, option?: AsyncSelectOption | AsyncSelectOption[] | null) => void
-    loadOptions: (params: { search: string; page: number; limit: number }) => Promise<AsyncSelectLoadResult>
+    loadOptions: (params: { search: string; page: number; limit: number }) => AsyncSelectLoadResult | Promise<AsyncSelectLoadResult>
     multiple?: boolean
     limit?: number
     startIcon?: ReactNode

@@ -1,5 +1,5 @@
-import { normalizeSiteUrl } from '@prosbase/types'
-import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/types/logger'
+import { normalizeSiteUrl } from '@prosbase/shared'
+import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/shared/logger'
 import { z } from 'zod'
 
 // Optional features (overlay, image uploads, Discord posts) stay optional: each one switches

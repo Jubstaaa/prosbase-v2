@@ -33,7 +33,7 @@ describe('buildSchedule', () => {
     })
 
     test('getLive overrides a stale schedule entry', () => {
-        const staleId = live.data.schedule.events.find((event) => event.type === 'match')!.match!.id
+        const staleId = live.data.schedule.events.find((event) => event.type === 'match')!.match.id
         const stale: RawScheduleResponse = {
             data: { schedule: { events: [{ ...live.data.schedule.events.find((event) => event.type === 'match')!, state: 'unstarted' }] } },
         }

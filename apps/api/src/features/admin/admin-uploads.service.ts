@@ -1,6 +1,6 @@
 import { extname } from 'node:path'
 import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3'
-import { slugify } from '@prosbase/types'
+import { slugify } from '@prosbase/shared'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
 import { InternalError, UnavailableError } from '../../lib/errors.ts'

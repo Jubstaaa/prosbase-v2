@@ -6,8 +6,8 @@ import { queryParams } from '../../middleware/validate.ts'
 import { getLeaderboard } from './leaderboard.service.ts'
 import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
 import { flag, idList, optionalText, paginationQuery, textList } from '../../lib/query-params.ts'
-import { SHARED_REDIS_KEYS } from '@prosbase/types'
-import type { LeaderboardResponse } from '@prosbase/types'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import type { LeaderboardResponse } from '@prosbase/shared'
 
 const LEADERBOARD_PARAMS = [
     'page',
