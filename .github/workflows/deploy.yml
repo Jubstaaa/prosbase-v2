@@ -13,11 +13,60 @@ permissions:
   contents: read
 
 jobs:
+  # A squash merge of a PR that was up to date with main produces exactly the tree the PR's
+  # check already tested. Re-running the full check on main for that tree only spends Actions
+  # minutes, so the gate proves the trees match and the PR check passed; anything else (a direct
+  # push, a PR merged while behind main, a failed or missing check) runs the full check below.
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    steps:
+      - name: Find the merged PR and compare what it tested
+        id: verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          verified=false
+          head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty')
+          if [ -n "$head" ]; then
+            main_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
+            head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
+            # Every run of the PR's `check` job on that head must have passed, and there must be one.
+            runs=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check" --jq '.check_runs | length')
+            failed=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check" \
+              --jq '[.check_runs[] | select(.conclusion != "success")] | length')
+            if [ "$main_tree" = "$head_tree" ] && [ "$runs" -gt 0 ] && [ "$failed" -eq 0 ]; then
+              verified=true
+            fi
+            echo "PR head $head: main tree $main_tree, PR tree $head_tree, check runs $runs, not passed $failed"
+          else
+            echo "No merged PR for $SHA"
+          fi
+          echo "verified=$verified" >> "$GITHUB_OUTPUT"
+          echo "Reuse the PR check: $verified"
+
   check:
+    needs: gate
+    if: needs.gate.outputs.verified != 'true'
     uses: ./.github/workflows/check.yml
 
   deploy:
-    needs: check
+    needs: [gate, check]
+    # `always()` lets the deploy run when the check was skipped because the gate verified the PR
+    # check; it still never runs after a failed or cancelled check.
+    if: >-
+      always() && !cancelled() &&
+      (needs.check.result == 'success' ||
+       (needs.check.result == 'skipped' && needs.gate.outputs.verified == 'true'))
     runs-on: ubuntu-latest
     timeout-minutes: 75
     environment:
@@ -33,7 +82,7 @@ jobs:
       - name: Deploy via SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
-          SHA: ${{ needs.check.outputs.sha }}
+          SHA: ${{ needs.check.outputs.sha || github.sha }}
         with:
           host: ${{ secrets.DO_HOST }}
           # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
