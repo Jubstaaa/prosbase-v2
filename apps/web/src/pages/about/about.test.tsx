@@ -1,0 +1,19 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { cleanup, screen } from '@testing-library/react'
+
+import { renderRoute } from '@/test/render.tsx'
+import { AboutPage } from './about.tsx'
+
+afterEach(cleanup)
+
+describe('AboutPage', () => {
+    test('explains where the data comes from and how to reach the team', () => {
+        renderRoute(<AboutPage />)
+
+        expect(screen.getByRole('heading', { level: 1, name: 'How Prosbase Works' })).toBeTruthy()
+        expect(screen.getByRole('heading', { name: 'Where the data comes from' })).toBeTruthy()
+        const hrefs = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+        expect(hrefs).toContain('/ghosts')
+        expect(hrefs).toContain('mailto:contact@prosbase.com')
+    })
+})

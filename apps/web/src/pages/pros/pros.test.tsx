@@ -1,0 +1,110 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+
+import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { InViewport } from '@/test/viewport.tsx'
+import { ProsPage } from './pros.tsx'
+
+const FAKER = { slug: 'faker', rosterName: 'Faker', role: 'mid', photo: null, team: { name: 'T1', logo: null } }
+const CANYON = { slug: 'canyon', rosterName: 'Canyon', role: 'jungle', photo: null, team: null }
+
+let api = mockApi()
+
+afterEach(() => {
+    api.restore()
+    cleanup()
+})
+
+function renderPros(url = '/pros') {
+    return renderRoute(
+        <InViewport>
+            <ProsPage />
+        </InViewport>,
+        { path: url.startsWith('/pros/') ? '/pros/:role' : '/pros', url },
+    )
+}
+
+function listRequests() {
+    return api.requests.filter((request) => request.path.endsWith('/players')).map((request) => Object.fromEntries(request.query))
+}
+
+describe('ProsPage', () => {
+    test('lists players with their team, or as a free agent, each linking to the player page', async () => {
+        api = mockApi({ '/players': { data: [FAKER, CANYON], meta: { nextCursor: null } } })
+
+        renderPros()
+
+        const faker = await screen.findByRole('link', { name: /Faker/ })
+        expect(faker.getAttribute('href')).toBe('/player/faker')
+        expect(faker.textContent).toContain('T1')
+        expect(screen.getByRole('link', { name: /Canyon/ }).textContent).toContain('Free Agent')
+        expect(screen.queryByRole('button', { name: 'Load More' })).toBeNull()
+    })
+
+    test('a role in the address filters the list and names the role in the heading', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+
+        renderPros('/pros/MID')
+
+        expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Professional Mid Lane Players')
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(listRequests()).toEqual([{ role: 'mid', limit: '27' }])
+        expect(screen.getByRole('button', { name: 'mid' }).getAttribute('aria-pressed')).toBe('true')
+    })
+
+    test('an unknown role is a missing page, not an empty list', async () => {
+        api = mockApi({ '/players': { data: [], meta: { nextCursor: null } } })
+
+        renderPros('/pros/carry')
+
+        expect(await screen.findByText('Page Not Found')).toBeTruthy()
+    })
+
+    test('search waits for typing to pause and the women toggle adds its filter', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+        renderPros()
+        await screen.findByRole('link', { name: /Faker/ })
+
+        fireEvent.click(screen.getByRole('button', { name: 'Women' }))
+        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fa' } })
+        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fak' } })
+        // Bun's fake timers also fake performance.now, which leaves React's scheduler stalled for
+        // the tests after this one, so the debounce runs on the real clock.
+        await waitFor(() => expect(listRequests()).toHaveLength(3), { timeout: 2000 })
+
+        expect(listRequests()).toEqual([{ limit: '27' }, { women: 'true', limit: '27' }, { search: 'fak', women: 'true', limit: '27' }])
+    })
+
+    test('load more asks for the next page with the cursor the API returned', async () => {
+        api = mockApi({
+            '/players': (request: ApiRequest) =>
+                request.query.get('cursor') === 'c2'
+                    ? { data: [CANYON], meta: { nextCursor: null } }
+                    : { data: [FAKER], meta: { nextCursor: 'c2' } },
+        })
+        renderPros()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+
+        await screen.findByRole('link', { name: /Canyon/ })
+        expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
+        expect(listRequests().at(-1)).toEqual({ cursor: 'c2', limit: '27' })
+    })
+
+    test('says so when there are no players', async () => {
+        api = mockApi({ '/players': { data: [], meta: { nextCursor: null } } })
+
+        renderPros()
+
+        expect(await screen.findByText('No players found')).toBeTruthy()
+    })
+
+    test('reports a failed load as an error instead of an empty list', async () => {
+        api = mockApi()
+
+        renderPros()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByText('No players found')).toBeNull()
+    })
+})

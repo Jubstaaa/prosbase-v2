@@ -1,0 +1,97 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+
+import { mockApi, renderRoute } from '@/test/render.tsx'
+import { InViewport } from '@/test/viewport.tsx'
+import { GhostsPage } from './ghosts.tsx'
+
+let api = mockApi()
+api.restore()
+
+afterEach(() => {
+    api.restore()
+    cleanup()
+})
+
+const ghost = (gameName: string, wins: number | null, losses: number | null) => ({
+    gameName,
+    tagLine: 'KR1',
+    rank: 'CHALLENGER',
+    leaguePoints: 1200,
+    wins,
+    losses,
+    region: { code: 'KR' },
+})
+
+function renderGhosts() {
+    return renderRoute(
+        <InViewport>
+            <GhostsPage />
+        </InViewport>,
+        { path: '/ghosts' },
+    )
+}
+
+function ghostRequests() {
+    return api.requests.filter((request) => request.path.endsWith('/ghosts')).map((request) => Object.fromEntries(request.query))
+}
+
+describe('GhostsPage', () => {
+    test('shows each account with its record and a link to submit it as a pro', async () => {
+        api = mockApi({
+            '/ghosts': { data: [ghost('Hide on bush', 30, 10), ghost('Fresh', null, null)], meta: { page: 1, hasNextPage: false } },
+        })
+
+        renderGhosts()
+
+        expect(await screen.findByText('Hide on bush#KR1')).toBeTruthy()
+        expect(screen.getByText('30/10')).toBeTruthy()
+        expect(screen.getByText('75%')).toBeTruthy()
+        expect(screen.getByText('0/0')).toBeTruthy()
+        expect(screen.getByText('—')).toBeTruthy()
+        const submitLinks = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+        expect(submitLinks).toContain('/create-profile?ghost_name=Hide%20on%20bush%23KR1')
+    })
+
+    test('a region chosen in the filter, then a search, narrow the list', async () => {
+        api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
+        renderGhosts()
+        await screen.findByText('Hide on bush#KR1')
+
+        act(() => {
+            fireEvent.change(screen.getByRole('combobox', { name: 'Region' }), { target: { value: 'KR' } })
+        })
+        fireEvent.change(screen.getByPlaceholderText('Search Summoner'), { target: { value: 'hide' } })
+        await waitFor(() => expect(ghostRequests()).toHaveLength(3), { timeout: 2000 })
+
+        expect(ghostRequests()).toEqual([
+            { page: '1', limit: '9' },
+            { region: 'KR', page: '1', limit: '9' },
+            { search: 'hide', region: 'KR', page: '1', limit: '9' },
+        ])
+    })
+
+    test('the region buttons toggle a region on and off', async () => {
+        api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
+        renderGhosts()
+        await screen.findByText('Hide on bush#KR1')
+
+        act(() => screen.getByRole('button', { name: 'EUW' }).click())
+        await waitFor(() => expect(ghostRequests().at(-1)?.region).toBe('EUW'))
+        act(() => screen.getByRole('button', { name: 'EUW' }).click())
+
+        await waitFor(() => expect(ghostRequests().at(-1)?.region).toBeUndefined())
+    })
+
+    test('says when there are none, and reports a failed load as an error', async () => {
+        api = mockApi({ '/ghosts': { data: [], meta: { page: 1, hasNextPage: false } } })
+        renderGhosts()
+        expect(await screen.findByText('No ghost players found')).toBeTruthy()
+        cleanup()
+        api.restore()
+
+        api = mockApi()
+        renderGhosts()
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+    })
+})

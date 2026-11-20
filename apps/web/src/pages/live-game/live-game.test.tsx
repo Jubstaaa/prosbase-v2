@@ -1,0 +1,128 @@
+import { afterEach, describe, expect, test } from 'bun:test'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
+
+import { mockApi, renderRoute } from '@/test/render.tsx'
+import { LiveGamePage } from './live-game.tsx'
+
+let api = mockApi()
+api.restore()
+
+afterEach(() => {
+    api.restore()
+    cleanup()
+})
+
+function participant(teamId: number, championId: number, name: string, pro?: { rosterName: string; slug: string }) {
+    return {
+        teamId,
+        championId,
+        spell1Id: 4,
+        spell2Id: 14,
+        perks: { perkIds: [8112], perkSubStyle: 8300 },
+        riotId: `${name}#KR1`,
+        summoner: pro
+            ? { gameName: name, tagLine: 'KR1', playerId: 1, rank: 'CHALLENGER', leaguePoints: 1500, wins: 10, losses: 5 }
+            : { gameName: name, tagLine: 'KR1' },
+        player: pro ? { ...pro, role: 'mid', photo: null } : null,
+    }
+}
+
+const GAME = {
+    gameLength: 300,
+    platformId: 'KR',
+    bannedChampions: [],
+    participants: [
+        participant(200, 103, 'Hide on bush', { rosterName: 'Faker', slug: 'faker' }),
+        ...[1, 2, 3, 4].map((n) => participant(200, n, `Blue ${n}`)),
+        ...[5, 6, 7, 8, 9].map((n) => participant(100, n, `Red ${n}`)),
+    ],
+}
+
+function Address() {
+    const location = useLocation()
+    return <output aria-label="address">{location.search}</output>
+}
+
+function renderLive(url = '/live') {
+    return renderRoute(
+        <>
+            <LiveGamePage />
+            <Address />
+        </>,
+        { path: '/live', url },
+    )
+}
+
+function checks() {
+    return api.requests.filter((request) => request.path.endsWith('/live/check')).map((request) => Object.fromEntries(request.query))
+}
+
+async function fillForm() {
+    fireEvent.change(screen.getByRole('textbox', { name: 'Game Name' }), { target: { value: 'Hide on bush' } })
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tag Line' }), { target: { value: 'KR1' } })
+    fireEvent.click(screen.getByRole('button', { name: /Select region/ }))
+    fireEvent.click(await screen.findByRole('option', { name: /^KR/ }))
+}
+
+describe('LiveGamePage', () => {
+    test('cannot be submitted until a region is picked', () => {
+        api = mockApi()
+
+        renderLive()
+
+        expect(screen.getByRole('button', { name: 'Check Live Game' }).hasAttribute('disabled')).toBe(true)
+    })
+
+    test('a search asks the API for that summoner, then puts it in the address and shows the game', async () => {
+        api = mockApi({ '/live/check': GAME })
+        renderLive()
+
+        await fillForm()
+        fireEvent.click(screen.getByRole('button', { name: 'Check Live Game' }))
+
+        expect(await screen.findByText('Ranked Solo/Duo')).toBeTruthy()
+        expect(checks()[0]).toEqual({ gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' })
+        expect(new URLSearchParams(screen.getByRole('status', { name: 'address' }).textContent ?? '').get('game_name')).toBe('Hide on bush')
+        expect(screen.getAllByRole('link', { name: /Faker/ })[0]?.getAttribute('href')).toBe('/player/faker')
+    })
+
+    test('a summoner the API cannot find keeps the form and says why', async () => {
+        api = mockApi({ '/live/check': () => Response.json({ error: 'Summoner not found' }, { status: 404 }) })
+        renderLive()
+
+        await fillForm()
+        fireEvent.click(screen.getByRole('button', { name: 'Check Live Game' }))
+
+        expect(await screen.findByText('Summoner not found')).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'Check Live Game' })).toBeTruthy()
+        expect(screen.getByRole('status', { name: 'address' }).textContent).toBe('')
+    })
+
+    test('a shared link shows the game straight away, with the region and the running clock', async () => {
+        api = mockApi({ '/live/check': GAME })
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+
+        expect(await screen.findByText('Ranked Solo/Duo')).toBeTruthy()
+        expect(screen.getByText('KR')).toBeTruthy()
+        expect(screen.getByText('7:00')).toBeTruthy()
+        expect(checks()).toEqual([{ gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }])
+    })
+
+    test('says so when the summoner is not in a game', async () => {
+        api = mockApi({ '/live/check': null })
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+
+        expect(await screen.findByText('Summoner is not currently in a ranked solo game')).toBeTruthy()
+    })
+
+    test('shows the reason when the check fails', async () => {
+        api = mockApi({ '/live/check': () => Response.json({ error: 'Riot API is unavailable' }, { status: 503 }) })
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+
+        await waitFor(() => expect(screen.getByText('Riot API is unavailable')).toBeTruthy())
+    })
+})
