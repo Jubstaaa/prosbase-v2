@@ -64,21 +64,26 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     return [...games].sort((a, b) => b.proPlayers.length - a.proPlayers.length)
 }
 
+// An account linked to a pro player, as the scan reads it and as a found game shows it.
+const proSummonerColumns = {
+    id: summoners.id,
+    gameName: summoners.gameName,
+    tagLine: summoners.tagLine,
+    region: summoners.region,
+    rank: summoners.rank,
+    leaguePoints: summoners.leaguePoints,
+    playerId: summoners.playerId,
+    playerRosterName: players.rosterName,
+    playerSlug: players.slug,
+    playerRole: players.role,
+    playerPhoto: players.photo,
+}
+
 async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<ActiveGameSummary[]> {
     const deadline = Date.now() + SCAN_DEADLINE_MS
     const teamSummoners = await db
         .select({
-            id: summoners.id,
-            gameName: summoners.gameName,
-            tagLine: summoners.tagLine,
-            region: summoners.region,
-            rank: summoners.rank,
-            leaguePoints: summoners.leaguePoints,
-            playerId: summoners.playerId,
-            playerRosterName: players.rosterName,
-            playerSlug: players.slug,
-            playerRole: players.role,
-            playerPhoto: players.photo,
+            ...proSummonerColumns,
             playerTeamId: players.teamId,
         })
         .from(summoners)
@@ -132,19 +137,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                     const gamePuuids = game.participants.map((p) => p.puuid)
 
                     const allGameSummoners = await db
-                        .select({
-                            id: summoners.id,
-                            gameName: summoners.gameName,
-                            tagLine: summoners.tagLine,
-                            region: summoners.region,
-                            rank: summoners.rank,
-                            leaguePoints: summoners.leaguePoints,
-                            playerId: summoners.playerId,
-                            playerRosterName: players.rosterName,
-                            playerSlug: players.slug,
-                            playerRole: players.role,
-                            playerPhoto: players.photo,
-                        })
+                        .select(proSummonerColumns)
                         .from(summoners)
                         .innerJoin(players, sql`${summoners.playerId} = ${players.id}`)
                         .where(inArray(summoners.id, gamePuuids))

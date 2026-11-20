@@ -11,7 +11,6 @@ const log = createLogger('profile-requests')
 
 type ProfileRequest = typeof profileRequests.$inferSelect
 
-const { PROFILE_DISCORD_WEBHOOK_URL: WEBHOOK_URL, SITE_URL } = env
 const REQUEST_COLOR = 0x3b82f6
 
 export async function createProfileRequest(input: typeof profileRequests.$inferInsert) {
@@ -42,8 +41,10 @@ export async function updateProfileRequestStatus(id: number, status: ProfileRequ
     return updated
 }
 
+// The webhook is read when a request comes in, not at import, so a test can switch it on.
 async function announceProfileRequest(request: ProfileRequest) {
-    if (!WEBHOOK_URL) return
+    const { PROFILE_DISCORD_WEBHOOK_URL: webhookUrl, SITE_URL: siteUrl } = env
+    if (!webhookUrl) return
     const fields = [
         { name: 'Ghost account', value: request.ghostName },
         { name: 'Role', value: request.role },
@@ -54,11 +55,11 @@ async function announceProfileRequest(request: ProfileRequest) {
         .filter((field): field is { name: string; value: string } => Boolean(field.value))
         .map((field) => ({ ...field, value: field.value.slice(0, 1024), inline: field.name === 'Role' }))
 
-    await postDiscordWebhook(WEBHOOK_URL, {
+    await postDiscordWebhook(webhookUrl, {
         embeds: [
             {
                 title: `New profile request: ${request.rosterName}`,
-                url: `${SITE_URL}/dashboard/profile-requests`,
+                url: `${siteUrl}/dashboard/profile-requests`,
                 color: REQUEST_COLOR,
                 fields,
                 timestamp: request.createdAt.toISOString(),

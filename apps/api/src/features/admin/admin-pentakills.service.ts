@@ -5,6 +5,7 @@ import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
 import { getLatestPatch } from '../probuilds/probuilds.service.ts'
+import { pentakillColumns } from '../pentakills/pentakills.service.ts'
 import type { PentakillVideoInput } from './admin-schemas.ts'
 
 interface PentakillListFilters {
@@ -28,17 +29,7 @@ export async function listPentakills({ search, limit, offset }: PentakillListFil
         db
             .select({
                 summonerId: matchInfo.summonerId,
-                kills: matchInfo.kills,
-                assists: matchInfo.assists,
-                deaths: matchInfo.deaths,
-                pentaKills: matchInfo.pentaKills,
-                championId: matchInfo.championId,
-                createdAt: matchInfo.createdAt,
-                summonerGameName: summoners.gameName,
-                summonerTagLine: summoners.tagLine,
-                playerRosterName: players.rosterName,
-                playerPhoto: players.photo,
-                playerSlug: players.slug,
+                ...pentakillColumns,
             })
             .from(matchInfo)
             .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
