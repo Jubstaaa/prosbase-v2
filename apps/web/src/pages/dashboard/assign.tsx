@@ -3,14 +3,10 @@ import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
-import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
-import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
-import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
@@ -20,30 +16,15 @@ import {
     DashboardModal,
     DashboardSection,
     dashboardInputClass,
-    dashboardInsetCardClass,
-    dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-
-type Summoner = AdminApiResult<'getSummoners'>['data'][number]
-type FetchedSummoner = AdminApiResult<'fetchSummoner'>
-
-function loadRegionOptions({ search }: { search: string }) {
-    const normalized = search.trim().toLowerCase()
-
-    return {
-        data: SUMMONER_REGIONS.filter((entry) => `${entry.code} ${entry.name}`.toLowerCase().includes(normalized)).map((entry) => ({
-            value: entry.code,
-            label: entry.code,
-            subtitle: entry.name,
-        })),
-    }
-}
+import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
+import { AddSummonerModal } from '@/pages/dashboard/assign-add-summoner-modal.tsx'
+import { SummonerRow, type Summoner } from '@/pages/dashboard/assign-summoner-row.tsx'
 
 export function DashboardAssignPage() {
-    const { data: ddragonVersion } = useDdragonVersion()
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
@@ -52,15 +33,9 @@ export function DashboardAssignPage() {
     const [selectedPlayerLabel, setSelectedPlayerLabel] = useState('')
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false)
-    const [gameName, setGameName] = useState('')
-    const [tagLine, setTagLine] = useState('')
-    const [region, setRegion] = useState('')
-    const [isFetching, setIsFetching] = useState(false)
-    const [isSaving, setIsSaving] = useState(false)
-    const [fetchedData, setFetchedData] = useState<FetchedSummoner | null>(null)
-    const [error, setError] = useState('')
     const [success, setSuccess] = useState('')
     const [actionError, setActionError] = useState('')
+
     const [regionFilter, setRegionFilter] = useState('')
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
     const summonerMutations = useSummonerMutations()
@@ -92,13 +67,16 @@ export function DashboardAssignPage() {
         setActionError('')
     }, [])
 
-    const resetAddModal = useCallback(() => {
+    const closeAddModal = useCallback(() => setIsAddModalOpen(false), [])
+
+    const handleSummonerSaved = useCallback((message: string) => {
         setIsAddModalOpen(false)
-        setGameName('')
-        setTagLine('')
-        setRegion('')
-        setFetchedData(null)
-        setError('')
+        setSuccess(message)
+    }, [])
+
+    const openAssignModal = useCallback((summoner: Summoner) => {
+        setSelectedSummoner(summoner)
+        setSelectedPlayerLabel(summoner.player?.rosterName ?? '')
     }, [])
 
     const openAddModal = useCallback(() => {
@@ -149,41 +127,6 @@ export function DashboardAssignPage() {
         },
         [confirm, summonerMutations.remove],
     )
-
-    const handleFetch = useCallback(async () => {
-        if (!gameName || !tagLine || !region) return
-
-        setError('')
-        setSuccess('')
-        setFetchedData(null)
-        setIsFetching(true)
-
-        try {
-            setFetchedData(await adminApi.fetchSummoner({ gameName, tagLine, region }))
-        } catch (error) {
-            setError(getErrorMessage(error, 'Failed to fetch summoner'))
-        } finally {
-            setIsFetching(false)
-        }
-    }, [gameName, tagLine, region])
-
-    const handleSave = useCallback(async () => {
-        if (!fetchedData) return
-
-        setError('')
-        setSuccess('')
-        setIsSaving(true)
-
-        try {
-            await summonerMutations.create.mutateAsync(fetchedData)
-            resetAddModal()
-            setSuccess(`Summoner "${fetchedData.gameName}#${fetchedData.tagLine}" added successfully!`)
-        } catch (error) {
-            setError(getErrorMessage(error, 'Failed to save summoner'))
-        } finally {
-            setIsSaving(false)
-        }
-    }, [fetchedData, resetAddModal, summonerMutations.create])
 
     return (
         <PageContent title="Summoners" subtitle="Add, assign, reassign, and manage summoners from one place">
@@ -279,68 +222,14 @@ export function DashboardAssignPage() {
                                 estimateSize={58}
                                 className="min-h-[240px]"
                                 renderItem={(summoner, index) => (
-                                    <div
+                                    <SummonerRow
                                         key={summoner.id}
-                                        className={`grid min-h-[58px] grid-cols-[minmax(0,1.6fr)_100px_180px_minmax(0,1.1fr)_260px] items-center border-b border-white/5 px-4 last:border-0 ${index % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
-                                    >
-                                        <div className="min-w-0 py-2.5">
-                                            <span className="text-sm font-bold">{summoner.gameName}</span>
-                                            <span className="text-sm text-white/40">#{summoner.tagLine}</span>
-                                        </div>
-                                        <div className="px-4 py-2.5 text-xs font-bold text-white/60">{summoner.region}</div>
-                                        <div className="px-4 py-2.5">
-                                            {summoner.rank ? (
-                                                <RatingCell rank={summoner.rank} leaguePoints={summoner.leaguePoints ?? 0} />
-                                            ) : (
-                                                <span className="text-sm text-white/40">Unranked</span>
-                                            )}
-                                        </div>
-                                        <div className="min-w-0 px-4 py-2.5">
-                                            {summoner.player ? (
-                                                <div className="flex items-center gap-2">
-                                                    <img
-                                                        referrerPolicy="no-referrer"
-                                                        src={getPlayerImage(summoner.player.photo)}
-                                                        alt={summoner.player.rosterName ?? undefined}
-                                                        className="h-7 w-7 rounded-md object-cover"
-                                                    />
-                                                    <span className="truncate text-sm font-bold text-brand-500">
-                                                        {summoner.player.rosterName}
-                                                    </span>
-                                                </div>
-                                            ) : (
-                                                <span className="text-white/30">&mdash;</span>
-                                            )}
-                                        </div>
-                                        <div className="flex gap-2 px-4 py-2.5">
-                                            <Button
-                                                size="sm"
-                                                onClick={() => {
-                                                    setSelectedSummoner(summoner)
-                                                    setSelectedPlayerLabel(summoner.player?.rosterName ?? '')
-                                                }}
-                                                className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
-                                            >
-                                                {summoner.player ? 'Reassign' : 'Assign'}
-                                            </Button>
-                                            {summoner.player ? (
-                                                <Button
-                                                    size="sm"
-                                                    onClick={() => handleUnassign(summoner)}
-                                                    className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
-                                                >
-                                                    Unassign
-                                                </Button>
-                                            ) : null}
-                                            <Button
-                                                size="sm"
-                                                onClick={() => handleDelete(summoner)}
-                                                className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
-                                            >
-                                                Delete
-                                            </Button>
-                                        </div>
-                                    </div>
+                                        summoner={summoner}
+                                        index={index}
+                                        onAssign={openAssignModal}
+                                        onUnassign={handleUnassign}
+                                        onDelete={handleDelete}
+                                    />
                                 )}
                             />
                         </div>
@@ -385,119 +274,7 @@ export function DashboardAssignPage() {
                 <DashboardError message={actionError} />
             </DashboardModal>
 
-            <DashboardModal
-                isOpen={isAddModalOpen}
-                onClose={resetAddModal}
-                size="md"
-                title="Add Summoner"
-                description="Fetch from Riot API and save the summoner to the database."
-                footer={
-                    fetchedData ? (
-                        <>
-                            <Button
-                                onClick={resetAddModal}
-                                variant="ghost"
-                                className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            >
-                                Cancel
-                            </Button>
-                            <Button
-                                onClick={handleSave}
-                                isDisabled={isSaving}
-                                className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            >
-                                {isSaving ? 'Saving...' : 'Save to Database'}
-                            </Button>
-                        </>
-                    ) : (
-                        <Button
-                            onClick={handleFetch}
-                            isDisabled={isFetching || !gameName || !tagLine || !region}
-                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                        >
-                            {isFetching ? 'Fetching...' : 'Fetch from Riot'}
-                        </Button>
-                    )
-                }
-            >
-                {!fetchedData ? (
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
-                        <div className="md:col-span-2">
-                            <label className={dashboardLabelClass}>Game Name</label>
-                            <input
-                                type="text"
-                                placeholder="Hide on bush"
-                                className={dashboardInputClass}
-                                value={gameName}
-                                onChange={(e) => setGameName(e.target.value)}
-                            />
-                        </div>
-
-                        <div>
-                            <label className={dashboardLabelClass}>Tag</label>
-                            <input
-                                type="text"
-                                placeholder="KR1"
-                                className={dashboardInputClass}
-                                value={tagLine}
-                                onChange={(e) => setTagLine(e.target.value)}
-                            />
-                        </div>
-
-                        <div>
-                            <label className={dashboardLabelClass}>Region</label>
-                            <AsyncSelect
-                                queryKey={['admin', 'options', 'summoner-regions']}
-                                placeholder="Select region"
-                                value={region || null}
-                                onChange={(value) => setRegion(typeof value === 'string' ? value : '')}
-                                loadOptions={loadRegionOptions}
-                            />
-                        </div>
-                    </div>
-                ) : (
-                    <div className="space-y-4">
-                        <div className="flex items-center gap-4">
-                            <img
-                                referrerPolicy="no-referrer"
-                                src={getProfileIconUrl(fetchedData.profileIcon, ddragonVersion)}
-                                alt="Profile Icon"
-                                className="w-16 h-16 rounded-lg"
-                            />
-                            <div>
-                                <div className="text-lg font-bold">
-                                    {fetchedData.gameName}
-                                    <span className="text-white/40">#{fetchedData.tagLine}</span>
-                                </div>
-                                <div className="text-sm text-white/50">
-                                    {fetchedData.region} • Level {fetchedData.summonerLevel}
-                                </div>
-                            </div>
-                        </div>
-
-                        <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-                            <div className={`p-3 ${dashboardInsetCardClass}`}>
-                                <div className="text-white/50">Rank</div>
-                                <div className="font-bold">{fetchedData.rank ?? 'Unranked'}</div>
-                            </div>
-                            <div className={`p-3 ${dashboardInsetCardClass}`}>
-                                <div className="text-white/50">LP</div>
-                                <div className="font-bold">{fetchedData.leaguePoints}</div>
-                            </div>
-                            <div className={`p-3 ${dashboardInsetCardClass}`}>
-                                <div className="text-white/50">Wins</div>
-                                <div className="font-bold text-green-400">{fetchedData.wins}</div>
-                            </div>
-                            <div className={`p-3 ${dashboardInsetCardClass}`}>
-                                <div className="text-white/50">Losses</div>
-                                <div className="font-bold text-red-400">{fetchedData.losses}</div>
-                            </div>
-                        </div>
-                    </div>
-                )}
-
-                {error ? <div className="rounded-lg border border-red-500/30 bg-red-500/10 p-4 text-red-400">{error}</div> : null}
-            </DashboardModal>
+            <AddSummonerModal isOpen={isAddModalOpen} onClose={closeAddModal} onSaved={handleSummonerSaved} />
 
             <DashboardConfirmDialog {...confirmDialogProps} />
         </PageContent>
