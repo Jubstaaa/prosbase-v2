@@ -23,7 +23,7 @@ A League of Legends pro player tracking platform: leaderboards, probuilds, live 
 ```
 prosbase-v2/
 ├── apps/
-│   ├── api/          # Hono API server
+│   ├── api/          # Hono API server, one folder per feature (see apps/api/README.md)
 │   ├── web/          # React SPA (Vite); also serves the OBS overlay at /stream-overlay
 │   ├── worker/       # BullMQ workers, run as three processes (see below)
 │   └── desktop/      # PROSBASE Stream Manager (Tauri, Windows)
