@@ -175,7 +175,8 @@ interface SelectedValueProps {
 }
 
 function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: SelectedValueProps) {
-    if (selectedOptions.length === 0) return <span className="text-white/50">{placeholder}</span>
+    const [option] = selectedOptions
+    if (!option) return <span className="text-white/50">{placeholder}</span>
 
     if (multiple) {
         return (
@@ -194,7 +195,6 @@ function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: 
         )
     }
 
-    const [option] = selectedOptions
     return (
         <span className="block truncate text-white">
             {renderValue ? (

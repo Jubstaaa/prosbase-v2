@@ -207,24 +207,26 @@ export const ddragonQueries = {
         }),
 }
 
-export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000) {
-    if (!items.length) return []
-    const sorted = [...items].sort((a, b) => a.timestamp - b.timestamp)
-    const groups: Array<Array<{ itemId: number; timestamp: number; minutes: string; seconds: string }>> = []
-    let current: (typeof groups)[0] = []
+interface TimedItem {
+    itemId: number
+    timestamp: number
+    minutes: string
+    seconds: string
+}
 
-    for (const item of sorted) {
+type ItemGroup = [TimedItem, ...TimedItem[]]
+
+// Purchases within thresholdMs of the first one in a group were one trip to the shop.
+export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000): ItemGroup[] {
+    const groups: ItemGroup[] = []
+    for (const item of items.toSorted((a, b) => a.timestamp - b.timestamp)) {
         const mins = Math.floor(item.timestamp / 60000)
         const secs = Math.floor((item.timestamp % 60000) / 1000)
         const entry = { ...item, minutes: String(mins), seconds: String(secs).padStart(2, '0') }
 
-        if (current.length === 0 || item.timestamp - current[0].timestamp <= thresholdMs) {
-            current.push(entry)
-        } else {
-            groups.push(current)
-            current = [entry]
-        }
+        const current = groups.at(-1)
+        if (current && item.timestamp - current[0].timestamp <= thresholdMs) current.push(entry)
+        else groups.push([entry])
     }
-    if (current.length > 0) groups.push(current)
     return groups
 }

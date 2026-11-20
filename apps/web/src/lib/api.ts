@@ -84,7 +84,7 @@ function segment(value: string | number): string {
 }
 
 function apiPath(parts: TemplateStringsArray, ...values: (string | number)[]): string {
-    return parts.reduce((path, part, index) => path + part + (index < values.length ? segment(values[index]) : ''), '')
+    return String.raw({ raw: parts }, ...values.map(segment))
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {

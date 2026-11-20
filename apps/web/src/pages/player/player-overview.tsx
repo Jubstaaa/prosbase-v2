@@ -330,7 +330,8 @@ function PlacementCard({
     const [rolePart, countryPart] = label.split('/')
     const isCountry = /^[A-Z]{2,3}$/.test(label)
     const isRole = ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(normalizedLabel)
-    const isRoleCountry = Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart?.toLowerCase())
+    const isRoleCountry =
+        rolePart !== undefined && Boolean(countryPart) && ['top', 'jungle', 'mid', 'adc', 'support', 'bot'].includes(rolePart.toLowerCase())
     const isRegion = SUMMONER_REGIONS.some((region) => region.code === label.toUpperCase())
 
     return (

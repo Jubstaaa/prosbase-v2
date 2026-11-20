@@ -12,7 +12,8 @@ function LeadTooltip({ isBlueTop, bottomCode, topCode, value }: EsportsLeadToolt
     const [topGold, bottomGold] = isBlueTop ? [point.blue, point.red] : [point.red, point.blue]
     const lead = topGold - bottomGold
     const topWin = point.blueWinProbability === undefined ? null : isBlueTop ? point.blueWinProbability : 1 - point.blueWinProbability
-    const stats = point.stats && (isBlueTop ? [point.stats.blue, point.stats.red] : [point.stats.red, point.stats.blue])
+    const stats =
+        point.stats && (isBlueTop ? ([point.stats.blue, point.stats.red] as const) : ([point.stats.red, point.stats.blue] as const))
     const [topText, bottomText] = isBlueTop ? ['text-blue-400', 'text-red-400'] : ['text-red-400', 'text-blue-400']
     const rows = stats
         ? [

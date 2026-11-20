@@ -334,6 +334,7 @@ function PlayerBuild({
     const skillLevelUps = useMemo(() => [...(timeline?.skillLevelUps ?? [])].sort((a, b) => a.timestamp - b.timestamp), [timeline])
 
     const itemGroups = useMemo(() => groupItemsByTimestamp(timeline?.itemPurchases ?? []), [timeline])
+    const starterGroup = itemGroups[0]
 
     const primaryTree = useMemo(
         () => runes.find((r) => r.id === (p.primaryStyle ?? lp.primaryStyle)),
@@ -430,13 +431,13 @@ function PlayerBuild({
                         </div>
                     </div>
 
-                    {itemGroups.length > 0 && (
+                    {starterGroup && (
                         <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden">
                             <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
                                 Starters
                             </div>
                             <div className="flex px-4 py-3 gap-1">
-                                {itemGroups[0].map((item, i) => (
+                                {starterGroup.map((item, i) => (
                                     <img
                                         referrerPolicy="no-referrer"
                                         key={i}
