@@ -213,6 +213,11 @@ export class TwitchStreamBot {
         const maxVotes = Math.max(...this.poll.options.map((o) => o.votes))
         const topOptions = this.poll.options.filter((o) => o.votes === maxVotes)
         const winner = topOptions[Math.floor(Math.random() * topOptions.length)]
+        if (!winner) {
+            this.resetPoll()
+            this.handler({ type: 'log', message: 'Poll ended without options' })
+            return
+        }
 
         this.poll.status = 'ended'
         this.poll.timeLeft = 0
@@ -238,19 +243,20 @@ export class TwitchStreamBot {
 
     private handleMessage(sender: ChatSender, user: string, message: string) {
         const trimmed = message.trim().toLowerCase()
-        const voteMatch = trimmed.match(/^!vote(\d+)$/)
+        const digits = trimmed.match(/^!vote(\d+)$/)?.[1]
 
-        if (!voteMatch || this.poll.status !== 'active') return
+        if (!digits || this.poll.status !== 'active') return
 
-        const optionIndex = parseInt(voteMatch[1], 10)
+        const optionIndex = parseInt(digits, 10)
         const userId = sender.userId || user
         const username = sender.displayName || user || 'Anonymous'
 
-        if (optionIndex < 1 || optionIndex > this.poll.options.length) return
+        const option = this.poll.options[optionIndex - 1]
+        if (!option) return
         if (this.votes.has(userId)) return
 
         this.votes.set(userId, optionIndex)
-        this.poll.options[optionIndex - 1].votes += 1
+        option.votes += 1
         this.poll.totalVotes += 1
 
         this.handler({ type: 'vote', username, optionIndex })

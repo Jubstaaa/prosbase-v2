@@ -18,6 +18,7 @@ reqwest = { version = "0.13", features = ["json", "query", "cookies"] }
 percent-encoding = "2.3"
 # v1 picks the native store per target: Credential Manager on Windows, Keychain on macOS.
 keyring = { version = "4.2", default-features = false, features = ["v1"] }
+thiserror = "2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62", features = [

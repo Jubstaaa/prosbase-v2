@@ -45,3 +45,27 @@ Services and routes report an expected failure by throwing one of the classes in
 - **Service tests** assert what the service asks for (`whereParams`: the values a query filters on; `whereIncludes`: whether it applies a shared condition such as `visiblePlayerCondition()`) and what it makes of the rows it gets back. They never assert SQL text.
 - **SQL builders** (`lib/search-filters.ts`, `lib/fuzzy-search.ts`, `lib/player-slug.ts`, `features/players/visibility.ts`) are tested on the SQL they produce.
 - **Error responses.** `src/error-responses.test.ts` pins the exact error responses clients receive.
+
+## Scripts
+
+| Script               | Does                                    |
+| -------------------- | --------------------------------------- |
+| `bun run dev`        | `bun --watch src/index.ts` on port 3001 |
+| `bun run build`      | Bundle to `dist/` (used by the image)   |
+| `bun run test`       | `bun test`, no datastores needed        |
+| `bun run type-check` | `tsc --noEmit`                          |
+| `bun run lint`       | ESLint                                  |
+
+## Environment
+
+Required: `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL`.
+
+Optional: `REDIS_URL` (default `redis://localhost:6379`), `CACHE_REDIS_URL` (response cache; falls back to `REDIS_URL`), `PORT` (default 3001), `CORS_ORIGIN` (comma-separated, default `http://localhost:3000`), `SITE_URL`, `LOG_LEVEL`, `NODE_ENV`, `OVERLAY_KEY` (overlay endpoints), `PROFILE_DISCORD_WEBHOOK_URL` (profile request notifications), `DO_SPACES_*` (player image uploads), `ADMIN_TOTP_SECRET` (second factor for admin login), `RIOT_API_KEY` (live-game and admin account lookups, read by `@prosbase/riot-api`), `LOLESPORTS_API_KEY` (read by `@prosbase/lolesports`). An empty value counts as unset, and each optional feature switches itself off without its keys.
+
+## Things to know
+
+Errors and logging are described under [Errors](#errors) above.
+
+- **Admin auth.** `POST /api/admin/login` checks `ADMIN_PASSWORD` (and the TOTP code when `ADMIN_TOTP_SECRET` is set) and sets a JWT signed with `JWT_SECRET` (`hono/jwt`), valid for 7 days, as the `admin_token` cookie. `adminAuth` accepts the cookie or an `Authorization: Bearer` header. Logout puts the token on a revocation list in Redis.
+- **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [docs/architecture.md](../../docs/architecture.md#rate-limiting).
+- **Response cache.** `cache(ttl, key)` from `src/middleware/cache.ts` stores 200 responses in cache-redis and sets the `Cache-Control` header Cloudflare caches on. Admin writes call `invalidatePlayerCaches()`.

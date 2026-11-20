@@ -1,5 +1,6 @@
 mod api;
 mod config;
+mod error;
 mod scoreboard;
 mod spectator;
 mod twitch;

@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { Login } from './components/login.tsx'
 import { Settings } from './components/settings.tsx'
@@ -10,6 +10,7 @@ import { useAppConfig } from './hooks/use-app-config.ts'
 import { useOverlaySync } from './hooks/use-overlay-sync.ts'
 import { useStreamManager } from './hooks/use-stream-manager.ts'
 
+import { errorMessage } from './lib/tauri.ts'
 import type { AppConfig } from './lib/tauri.ts'
 
 export function App() {
@@ -17,8 +18,12 @@ export function App() {
     const { logs, addLog } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
     const { config, setConfig, token, setToken, configRef, handleLogin } = useAppConfig(addLog)
-    const syncOverlay = useOverlaySync(config, token, addLog)
-    const { running, connected, poll, status, currentGame, handleStart, handleStop } = useStreamManager({
+    // The stream manager pushes the overlay, and an overlay push that is refused has to run the
+    // stream manager's logout; the ref lets the overlay sync be created first.
+    const authExpiredRef = useRef<() => Promise<void>>(async () => {})
+    const onOverlayAuthExpired = useCallback(() => authExpiredRef.current(), [])
+    const syncOverlay = useOverlaySync(config, token, addLog, onOverlayAuthExpired)
+    const { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired } = useStreamManager({
         config,
         token,
         setConfig,
@@ -29,9 +34,20 @@ export function App() {
         syncOverlay,
     })
 
+    useLayoutEffect(() => {
+        authExpiredRef.current = handleAuthExpired
+    }, [handleAuthExpired])
+
     const handleSaveConfig = useCallback(
         async (newConfig: AppConfig) => {
-            const warnings = await invoke<string[]>('save_config', { config: newConfig })
+            let warnings: string[]
+            try {
+                warnings = await invoke<string[]>('save_config', { config: newConfig })
+            } catch (err) {
+                addLog(`Config save failed: ${errorMessage(err)}`)
+                // Settings stays open with what was typed and shows the failure there too.
+                throw err
+            }
             setConfig(newConfig)
             setView('dashboard')
             addLog('Config saved')

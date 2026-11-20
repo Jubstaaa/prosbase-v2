@@ -1,5 +1,5 @@
 import { createFailureStreak } from './failure-streak.ts'
-import { isAuthError } from './tauri.ts'
+import { errorMessage, isAuthError } from './tauri.ts'
 
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
 
@@ -71,12 +71,12 @@ export class GameMonitor {
                 }
 
                 // A failed status check says nothing about the game; keep spectating.
-                if (!statusCheckFailing) log(`Game status check failed, still spectating: ${err}`)
+                if (!statusCheckFailing) log(`Game status check failed, still spectating: ${errorMessage(err)}`)
                 statusCheckFailing = true
             }
         }
         const statusTimer = setInterval(() => {
-            checkStatus(statusTimer).catch((err) => log(`Game status check failed: ${err}`))
+            checkStatus(statusTimer).catch((err) => log(`Game status check failed: ${errorMessage(err)}`))
         }, GAME_STATUS_INTERVAL_MS)
         this.statusTimer = statusTimer
 
