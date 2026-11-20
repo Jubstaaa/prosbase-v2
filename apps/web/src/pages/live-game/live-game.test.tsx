@@ -127,6 +127,36 @@ describe('LiveGamePage', () => {
         expect(screen.getByText('7:02')).toBeTruthy()
     })
 
+    test('a game with no length yet shows a stopped clock', async () => {
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': { ...GAME, gameLength: 0 } })
+        jest.useFakeTimers()
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('0:00')).toBeTruthy()
+
+        act(() => {
+            jest.advanceTimersByTime(3000)
+        })
+
+        expect(screen.getByText('0:00')).toBeTruthy()
+    })
+
+    test('a refreshed game with a new length restarts the clock from it', async () => {
+        let game = GAME
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': () => game })
+        jest.useFakeTimers()
+        const { queryClient } = renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('7:00')).toBeTruthy()
+        act(() => {
+            jest.advanceTimersByTime(5000)
+        })
+
+        game = { ...GAME, gameLength: 600 }
+        await act(() => queryClient.refetchQueries())
+
+        expect(await screen.findByText('12:00')).toBeTruthy()
+    })
+
     // Screen readers announce a change inside a live region that is already on the page; a region
     // inserted together with its text is often read out by none.
     test('says so when the summoner is not in a game, in a live region that was there before the answer', async () => {

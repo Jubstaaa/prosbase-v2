@@ -132,6 +132,12 @@ describe('resolveMeta', () => {
         expect(meta.canonical).toBe(`${SITE}/champions/Ahri`)
     })
 
+    test('unknown champion -> 404, not a redirect', async () => {
+        const meta = await resolveMeta(SITE, '/champions/notachampion', loaders)
+        expect(meta.status).toBe(404)
+        expect(meta.redirect).toBeUndefined()
+    })
+
     test('champion in another casing -> 301 to the Data Dragon id', async () => {
         const meta = await resolveMeta(SITE, '/champions/ahri', loaders)
         expect(meta.status).toBe(301)
