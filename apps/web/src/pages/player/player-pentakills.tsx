@@ -9,10 +9,10 @@ export function PlayerPentakillsTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
 
-    const { data, isLoading, isError, refetch } = useQuery({ ...playerQueries.pentakills(slug ?? ''), enabled: !!slug })
+    const { data, isLoading, isLoadingError, refetch } = useQuery({ ...playerQueries.pentakills(slug ?? ''), enabled: !!slug })
 
     if (player && (player.summoners?.length ?? 0) === 0) return <Navigate to={`/player/${slug}`} replace />
-    if (isError) return <ErrorMessage message="Failed to load this player's pentakills." onRetry={() => void refetch()} />
+    if (isLoadingError) return <ErrorMessage message="Failed to load this player's pentakills." onRetry={() => void refetch()} />
 
     return (
         <PentakillVideoGrid

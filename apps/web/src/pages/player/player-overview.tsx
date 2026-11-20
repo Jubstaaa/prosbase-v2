@@ -22,7 +22,7 @@ export function PlayerOverviewTab() {
     const { data: player } = usePlayerQuery(slug)
     const {
         data: overview,
-        isError: isOverviewError,
+        isLoadingError: isOverviewError,
         refetch: refetchOverview,
     } = useQuery({ ...playerQueries.overview(slug ?? ''), enabled: !!slug })
 

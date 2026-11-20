@@ -201,7 +201,7 @@ function MatchDetail({
 }) {
     const [tab, setTab] = useState<'build' | 'summary'>('build')
 
-    const { data, isLoading, isError, refetch } = useQuery(probuildQueries.detail(matchId))
+    const { data, isLoading, isLoadingError, refetch } = useQuery(probuildQueries.detail(matchId))
     const { data: champions } = useChampionsByKey()
 
     const scoreboardTeams = useMemo<ScoreboardTeam[]>(() => {
@@ -269,7 +269,7 @@ function MatchDetail({
         )
     }
 
-    if (isError) {
+    if (isLoadingError) {
         return <ErrorMessage message="Failed to load this match." onRetry={() => void refetch()} className="border-t border-white/5 py-6" />
     }
 

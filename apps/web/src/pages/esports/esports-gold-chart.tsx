@@ -26,7 +26,7 @@ const CHART_MODES: { id: EsportsChartMode; label: string }[] = [
 export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: EsportsGoldChartProps) {
     const [mode, setMode] = useState<EsportsChartMode>('gold')
 
-    const { data: points, isLoading, isError, refetch } = useQuery(esportsQueries.timeline(gameId))
+    const { data: points, isLoading, isLoadingError, refetch } = useQuery(esportsQueries.timeline(gameId))
 
     const hasWinChance = useMemo(() => !!points?.length && points.every((point) => typeof point.blueWinProbability === 'number'), [points])
     const showWin = mode === 'win' && hasWinChance
@@ -61,7 +61,7 @@ export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: Espo
     }, [points, showWin, isBlueLeft, blueCode, redCode])
 
     if (isLoading) return <Skeleton animationType="pulse" className="h-48 rounded-2xl bg-pb-graymid" />
-    if (isError) {
+    if (isLoadingError) {
         return (
             <ErrorMessage
                 message="Failed to load the gold chart."

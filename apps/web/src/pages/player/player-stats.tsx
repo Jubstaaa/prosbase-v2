@@ -199,7 +199,7 @@ export function PlayerStatsTab() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<string | null>(null)
 
-    const { data, isLoading, isError, refetch } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
+    const { data, isLoading, isLoadingError, refetch } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
     const { data: champData } = useChampions()
 
     const champIcon = useMemo(() => {
@@ -220,7 +220,7 @@ export function PlayerStatsTab() {
         )
     }
 
-    if (isError) return <ErrorMessage message="Failed to load this player's statistics." onRetry={() => void refetch()} />
+    if (isLoadingError) return <ErrorMessage message="Failed to load this player's statistics." onRetry={() => void refetch()} />
 
     const tournaments = data?.tournaments ?? []
     const career = data?.career ?? null

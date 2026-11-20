@@ -31,8 +31,8 @@ function popularChampionsQuery(limit: number) {
     return queryOptions({ queryKey: ['champion-stats', 'popular', limit], queryFn: () => api.popularChampions(limit) })
 }
 
-function SectionError({ query }: { query: { isError: boolean; refetch: () => Promise<unknown> } }) {
-    if (!query.isError) return null
+function SectionError({ query }: { query: { isLoadingError: boolean; refetch: () => Promise<unknown> } }) {
+    if (!query.isLoadingError) return null
     return <ErrorMessage message="Failed to load this section." onRetry={() => void query.refetch()} className="py-6" />
 }
 
@@ -93,7 +93,7 @@ export function HomePage() {
             <HomeSection icon="streams" title="Live Now" viewAllTo="/streams">
                 {isLoadingStreams && <SectionSkeleton rows={2} />}
                 <SectionError query={streamsQuery} />
-                {!isLoadingStreams && !streamsQuery.isError && liveStreams.length === 0 && (
+                {!isLoadingStreams && !streamsQuery.isLoadingError && liveStreams.length === 0 && (
                     <p className="text-xs text-white/50">No pro players are streaming right now.</p>
                 )}
                 {liveStreams.length > 0 && (
@@ -198,7 +198,7 @@ export function HomePage() {
 
             <HomeSection icon="baron" title="Recent Pentakills" viewAllTo="/pentakills">
                 <SectionError query={pentakillsQuery} />
-                {!pentakillsQuery.isError && (
+                {!pentakillsQuery.isLoadingError && (
                     <PentakillVideoGrid
                         rows={pentakillRows}
                         isLoading={isLoadingPentakills}

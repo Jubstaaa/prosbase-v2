@@ -33,7 +33,7 @@ const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
 export function PlayerPage() {
     const { slug } = useParams()
 
-    const { data: player, isLoading, isError, error } = usePlayerQuery(slug)
+    const { data: player, isLoading, error } = usePlayerQuery(slug)
 
     const hasSummoners = (player?.summoners?.length ?? 0) > 0
     const streamSource = getStreamSource(player)
@@ -44,7 +44,7 @@ export function PlayerPage() {
 
     if (isLoading) return <Loading />
     if ((error as { status?: number } | null)?.status === 404) return <NotFoundPage />
-    if (isError || !player) return <ErrorMessage />
+    if (!player) return <ErrorMessage />
 
     const visibleTabs = TABS.filter((tab) => {
         if (tab.id === 'stats') return true

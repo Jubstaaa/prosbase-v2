@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { act, cleanup, screen } from '@testing-library/react'
 import type { PlayerProfile } from '@prosbase/types'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
@@ -31,6 +31,8 @@ const PLAYER = {
     stream: null,
 } as unknown as PlayerProfile
 
+const PEAK = { rank: 'CHALLENGER', leaguePoints: 1200, region: 'KR', split: null, regionPosition: 1 }
+
 let restoreFetch = () => {}
 
 afterEach(() => {
@@ -50,5 +52,23 @@ describe('player tabs when their data fails to load', () => {
         renderRoute(element, { path: '/player/:slug', url: '/player/faker' })
 
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+    })
+
+    test('a failed background refresh keeps the records already on screen', async () => {
+        const records = { seasons: [{ seasonId: 1, seasonName: 'S2026', seasonPeak: PEAK, splits: [] }] }
+        restoreFetch = failRequestsExcept({ '/players/faker': PLAYER, '/players/faker/records': records })
+        const { queryClient } = renderRoute(<PlayerRecordsTab />, { path: '/player/:slug', url: '/player/faker' })
+        await screen.findByText(/S2026 Season Peak Rank/)
+
+        restoreFetch()
+        restoreFetch = failRequestsExcept({ '/players/faker': PLAYER })
+        await act(async () => {
+            await queryClient.refetchQueries()
+            // react-query tells observers about the result on its next scheduler tick.
+            await Bun.sleep(20)
+        })
+
+        expect(screen.queryByRole('alert')).toBeNull()
+        expect(screen.getByText(/S2026 Season Peak Rank/)).toBeDefined()
     })
 })

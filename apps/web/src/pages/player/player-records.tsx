@@ -10,12 +10,12 @@ import { Skeleton } from '@heroui/react'
 export function PlayerRecordsTab() {
     const { slug } = useParams()
     const { data: player } = usePlayerQuery(slug)
-    const { data: records, isError, refetch } = useQuery({ ...playerQueries.records(slug ?? ''), enabled: !!slug })
+    const { data: records, isLoadingError, refetch } = useQuery({ ...playerQueries.records(slug ?? ''), enabled: !!slug })
     const seasons = records?.seasons ?? []
 
     if (player && (player.summoners?.length ?? 0) === 0) return <Navigate to={`/player/${slug}`} replace />
 
-    if (isError) return <ErrorMessage message="Failed to load this player's records." onRetry={() => void refetch()} />
+    if (isLoadingError) return <ErrorMessage message="Failed to load this player's records." onRetry={() => void refetch()} />
 
     if (!records) {
         return (

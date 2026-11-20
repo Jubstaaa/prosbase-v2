@@ -9,7 +9,7 @@ const noop = () => {}
 // query client that reports a failure at once instead of retrying.
 export function renderRoute(element: ReactElement, { path = '/', url = path }: { path?: string; url?: string } = {}) {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    return render(
+    const view = render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>
                 <Routes>
@@ -20,6 +20,7 @@ export function renderRoute(element: ReactElement, { path = '/', url = path }: {
             </MemoryRouter>
         </QueryClientProvider>,
     )
+    return { ...view, queryClient }
 }
 
 // Answers the listed API paths with their bodies; every other request fails the way the API
