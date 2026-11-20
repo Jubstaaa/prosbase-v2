@@ -1,7 +1,8 @@
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players-form.ts'
 import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players.types.ts'
@@ -14,18 +15,9 @@ interface ManualPlayersQuery {
 }
 
 export function useManualPlayers({ page, search, source, accounts }: ManualPlayersQuery) {
-    const { data, isLoading, isError, error, refetch } = useQuery({
-        queryKey: ['dashboard-manual-players', page, search, source, accounts],
-        queryFn: () =>
-            adminApi.getManualPlayers({
-                page,
-                limit: 20,
-                search: search || undefined,
-                source,
-                accounts: accounts || undefined,
-            }),
-        placeholderData: keepPreviousData,
-    })
+    const { data, isLoading, isError, error, refetch } = useQuery(
+        adminQueries.manualPlayers({ page, limit: 20, search: search || undefined, source, accounts: accounts || undefined }),
+    )
 
     const players: ManualPlayer[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null

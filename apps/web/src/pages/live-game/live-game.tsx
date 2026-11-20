@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { queryOptions, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams } from 'react-router-dom'
 import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react'
 
@@ -9,6 +9,10 @@ import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 
 import { SUMMONER_REGIONS } from '@prosbase/types'
+
+function liveGameQuery(region: string, gameName: string, tagLine: string) {
+    return queryOptions({ queryKey: ['live', region, gameName, tagLine], queryFn: () => api.liveGame(region, gameName, tagLine) })
+}
 
 export function LiveGamePage() {
     const queryClient = useQueryClient()
@@ -22,9 +26,7 @@ export function LiveGamePage() {
             <LiveGameForm
                 regions={[...SUMMONER_REGIONS]}
                 onSearch={async (data) => {
-                    const queryKey = ['live-game', data.region, data.game_name, data.tag_line] as const
-                    const result = await api.liveGame(data.region, data.game_name, data.tag_line)
-                    queryClient.setQueryData(queryKey, result)
+                    await queryClient.fetchQuery(liveGameQuery(data.region, data.game_name, data.tag_line))
                     setSearchParams(data)
                 }}
             />
@@ -33,8 +35,7 @@ export function LiveGamePage() {
 
     return (
         <LiveGamePanel
-            queryKey={['live-game', region, gameName, tagLine]}
-            queryFn={() => api.liveGame(region, gameName, tagLine)}
+            query={liveGameQuery(region, gameName, tagLine)}
             regionLabel={region}
             emptyMessage="Summoner is not currently in a ranked solo game"
         />
@@ -126,7 +127,7 @@ function LiveGameForm({
                     <div className="flex flex-col gap-2">
                         <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">Region</Label>
                         <AsyncSelect
-                            queryKey="live-game-regions"
+                            queryKey={['options', 'live-game-regions']}
                             placeholder="Select region"
                             value={region}
                             onChange={(value) => setRegion(Array.isArray(value) ? (value[0] ?? null) : value)}

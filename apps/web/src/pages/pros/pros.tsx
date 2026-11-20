@@ -1,5 +1,5 @@
 import { useState, useMemo } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
@@ -28,6 +28,15 @@ const ROLE_LABELS: Record<string, string> = {
     support: 'Support',
 }
 
+function prosQuery(filters: PlayerListFilters) {
+    return infiniteQueryOptions({
+        queryKey: ['players', 'list', filters],
+        queryFn: ({ pageParam }) => api.players({ ...filters, cursor: pageParam, limit: 27 }),
+        initialPageParam: undefined as string | undefined,
+        getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
+    })
+}
+
 export function ProsPage() {
     // /pros/:role is an indexable landing page, so the role lives in the URL rather than
     // in local state — that keeps the address, the heading and the list in agreement.
@@ -46,17 +55,7 @@ export function ProsPage() {
         return f
     }, [role, debouncedSearch, womenOnly])
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['pros', filters],
-        queryFn: ({ pageParam }) =>
-            api.players({
-                ...filters,
-                cursor: pageParam,
-                limit: 27,
-            }),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: (lastPage) => lastPage.meta.nextCursor ?? undefined,
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(prosQuery(filters))
 
     const players = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 

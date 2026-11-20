@@ -73,8 +73,8 @@ export function TeamDetailPage() {
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['team', slug],
-        queryFn: () => api.team(slug!),
+        queryKey: ['teams', 'detail', slug],
+        queryFn: () => api.team(slug ?? ''),
         enabled: !!slug,
     })
 

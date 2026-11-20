@@ -1,10 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { playerQueries } from './player.queries.ts'
 
 export function usePlayerQuery(slug: string | undefined) {
-    return useQuery({
-        queryKey: ['player', slug],
-        queryFn: () => api.player(slug!),
-        enabled: !!slug,
-    })
+    return useQuery({ ...playerQueries.detail(slug ?? ''), enabled: !!slug })
 }

@@ -5,7 +5,7 @@ import { ErrorMessage } from '@/components/error-message.tsx'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { api } from '@/lib/api.ts'
+import { esportsQueries } from '@/features/esports/esports.queries.ts'
 
 import { EsportsAnnouncementBanner } from './esports-announcement.tsx'
 import { EsportsGameTabs } from './esports-game-tabs.tsx'
@@ -26,8 +26,7 @@ export function EsportsMatchPage() {
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['esports-match', matchId],
-        queryFn: () => api.esportsMatch(matchId!),
+        ...esportsQueries.match(matchId ?? ''),
         enabled: !!matchId,
         refetchInterval: (query) => matchRefetchInterval(query.state.data),
     })

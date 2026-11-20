@@ -21,8 +21,8 @@ export function LeagueDetailPage() {
         isLoading,
         isError,
     } = useQuery({
-        queryKey: ['league', slug],
-        queryFn: () => api.league(slug!),
+        queryKey: ['leagues', 'detail', slug],
+        queryFn: () => api.league(slug ?? ''),
         enabled: !!slug,
     })
 

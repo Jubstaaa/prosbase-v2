@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
-import { fetchChampions, fetchRunes } from '@/lib/ddragon.ts'
+import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
+import { useChampionsByKey, useRunes } from '@/lib/use-ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/utils.ts'
@@ -9,36 +9,24 @@ import type { ApiResult } from '@/lib/api.ts'
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 import { Spinner } from '@heroui/react'
 
-interface LiveGamePanelProps {
-    queryKey: readonly unknown[]
+type LiveGame = ApiResult<'playerLiveGame'>
+
+interface LiveGamePanelProps<TQueryKey extends QueryKey> {
     // /live/check and /live/player/:slug answer with the same game, or null when there is none.
-    queryFn: () => Promise<ApiResult<'playerLiveGame'>>
+    query: UseQueryOptions<LiveGame, Error, LiveGame, TQueryKey>
     regionLabel?: string
     emptyMessage?: string
 }
 
-export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = 'Player is not currently in game' }: LiveGamePanelProps) {
-    const { data: runes } = useQuery({
-        queryKey: ['ddragon-runes'],
-        queryFn: fetchRunes,
-        staleTime: Infinity,
-    })
+export function LiveGamePanel<TQueryKey extends QueryKey>({
+    query,
+    regionLabel,
+    emptyMessage = 'Player is not currently in game',
+}: LiveGamePanelProps<TQueryKey>) {
+    const { data: runes } = useRunes()
+    const { data: champions } = useChampionsByKey()
 
-    const { data: champions } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
-
-    const {
-        data: match,
-        isLoading,
-        isError,
-        error,
-    } = useQuery({
-        queryKey: [...queryKey],
-        queryFn,
-    })
+    const { data: match, isLoading, isError, error } = useQuery(query)
 
     const [timer, setTime] = useState(0)
     const [timedGameLength, setTimedGameLength] = useState<number | undefined>(undefined)
@@ -58,11 +46,9 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
     const teams = useMemo<ScoreboardTeam[]>(() => {
         if (!match?.participants) return []
 
-        const getChampById = (key: number) => Object.values(champions ?? {}).find((c) => Number(c.key) === key)
-
         const mapParticipants = (participants: typeof match.participants) =>
             participants.map((p) => {
-                const champ = getChampById(p.championId)
+                const champ = champions?.get(p.championId)
                 const gameName = p.summoner?.gameName || p.riotId || ''
                 const tagLine = p.summoner?.tagLine || null
                 const normalizedName = gameName.toLowerCase()
@@ -142,7 +128,7 @@ export function LiveGamePanel({ queryKey, queryFn, regionLabel, emptyMessage = '
         <MatchScoreboard
             teams={teams}
             mode="live"
-            champions={champions ?? {}}
+            champions={champions}
             runes={runes ?? []}
             header={
                 <div className="bg-pb-graymid rounded-[28px] p-4 border border-white/[0.02] shadow-2xl">

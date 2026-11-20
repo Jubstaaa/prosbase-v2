@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { Link, useOutletContext } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -8,7 +8,11 @@ import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { api } from '@/lib/api.ts'
-import { fetchChampions } from '@/lib/ddragon.ts'
+import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
+import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
+import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
+import { streamQueries } from '@/pages/streams/streams.queries.ts'
+import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import { getPlayerImage, kdaString, matchEndedAt, timeAgo } from '@/lib/utils.ts'
 import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
 import { HomeEsports } from './home-esports.tsx'
@@ -21,6 +25,10 @@ const LIVE_STREAMS = 6
 const LATEST_BUILDS = 5
 const PENTAKILLS = 4
 const POPULAR_CHAMPIONS = 8
+
+function popularChampionsQuery(limit: number) {
+    return queryOptions({ queryKey: ['champion-stats', 'popular', limit], queryFn: () => api.popularChampions(limit) })
+}
 
 function SectionSkeleton({ rows }: { rows: number }) {
     return (
@@ -35,36 +43,13 @@ function SectionSkeleton({ rows }: { rows: number }) {
 export function HomePage() {
     const { openSearch } = useOutletContext<LayoutOutletContext>()
 
-    const { data: leaderboard, isLoading: isLoadingLeaderboard } = useQuery({
-        queryKey: ['home-leaderboard'],
-        queryFn: () => api.leaderboard({ page: 1, limit: TOP_PLAYERS }),
-    })
+    const { data: leaderboard, isLoading: isLoadingLeaderboard } = useQuery(leaderboardQueries.top(TOP_PLAYERS))
+    const { data: streams, isLoading: isLoadingStreams } = useQuery(streamQueries.live(LIVE_STREAMS))
+    const { data: builds, isLoading: isLoadingBuilds } = useQuery(probuildQueries.latest(LATEST_BUILDS))
+    const { data: pentakills, isLoading: isLoadingPentakills } = useQuery(pentakillQueries.latest(PENTAKILLS))
+    const { data: popular, isLoading: isLoadingPopular } = useQuery(popularChampionsQuery(POPULAR_CHAMPIONS))
 
-    const { data: streams, isLoading: isLoadingStreams } = useQuery({
-        queryKey: ['home-streams'],
-        queryFn: () => api.streams({ page: 1, limit: LIVE_STREAMS }),
-    })
-
-    const { data: builds, isLoading: isLoadingBuilds } = useQuery({
-        queryKey: ['home-probuilds'],
-        queryFn: () => api.probuilds({ limit: LATEST_BUILDS }),
-    })
-
-    const { data: pentakills, isLoading: isLoadingPentakills } = useQuery({
-        queryKey: ['home-pentakills'],
-        queryFn: () => api.pentakillVideos({ page: 1, limit: PENTAKILLS }),
-    })
-
-    const { data: popular, isLoading: isLoadingPopular } = useQuery({
-        queryKey: ['home-popular-champions'],
-        queryFn: () => api.popularChampions(POPULAR_CHAMPIONS),
-    })
-
-    const { data: ddragonChampions } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: championsByKey } = useChampionsByKey()
 
     const topPlayers = useMemo(() => leaderboard?.data ?? [], [leaderboard])
     const liveStreams = useMemo(() => streams?.data ?? [], [streams])
@@ -83,19 +68,9 @@ export function HomePage() {
     )
     const pentakillRows = useMemo(() => pentakills?.data ?? [], [pentakills])
 
-    // The API returns numeric champion ids; ddragon keys them by name, so build a
-    // lookup to resolve each id to its display name and route slug.
-    const championsById = useMemo(() => {
-        const map = new Map<number, { id: string; name: string }>()
-        for (const champion of Object.values(ddragonChampions ?? {})) {
-            map.set(Number(champion.key), { id: champion.id, name: champion.name })
-        }
-        return map
-    }, [ddragonChampions])
-
     const popularChampions = useMemo(
-        () => (popular?.data ?? []).map((entry) => ({ ...entry, champion: championsById.get(entry.championId) })),
-        [popular, championsById],
+        () => (popular?.data ?? []).map((entry) => ({ ...entry, champion: championsByKey?.get(entry.championId) })),
+        [popular, championsByKey],
     )
 
     return (

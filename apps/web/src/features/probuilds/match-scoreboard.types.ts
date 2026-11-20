@@ -60,7 +60,8 @@ export interface ScoreboardTeam {
 export interface MatchScoreboardProps {
     teams: ScoreboardTeam[]
     mode: 'live' | 'completed'
-    champions: Record<string, DdragonChampion>
+    /** By numeric champion key; undefined while Data Dragon loads. */
+    champions: Map<number, DdragonChampion> | undefined
     runes: DdragonRuneTree[]
     header?: ReactNode
 }

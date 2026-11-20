@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { ChevronDown, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
+import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import {
@@ -25,17 +26,9 @@ export function DashboardSeasonsPage() {
     const [openSeasonIds, setOpenSeasonIds] = useState<number[]>([])
     const [openSplitIds, setOpenSplitIds] = useState<number[]>([])
 
-    const {
-        data: seasons = [],
-        isLoading,
-        isError,
-        error,
-    } = useQuery({
-        queryKey: ['dashboard-seasons'],
-        queryFn: adminApi.getSeasons,
-    })
+    const { data: seasons = [], isLoading, isError, error } = useQuery(adminQueries.seasons())
 
-    const invalidate = () => queryClient.invalidateQueries({ queryKey: ['dashboard-seasons'] })
+    const invalidate = () => queryClient.invalidateQueries({ queryKey: adminKeys.seasons })
 
     const createSeason = useMutation({
         mutationFn: adminApi.createSeason,

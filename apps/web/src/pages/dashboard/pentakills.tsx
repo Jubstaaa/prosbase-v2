@@ -1,13 +1,14 @@
-import { useCallback, useState } from 'react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
-import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
+import { useChampionsByKey } from '@/lib/use-ddragon.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
+import { getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime, getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
@@ -19,36 +20,14 @@ export function DashboardPentakillsPage() {
     const [debouncedSearch] = useDebounce(search, 350)
     const [page, setPage] = useFilteredPage(debouncedSearch)
 
-    const { data: championData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data: champions } = useChampionsByKey()
 
-    const { data, isLoading, isError, error } = useQuery({
-        queryKey: ['dashboard-pentakills', page, debouncedSearch],
-        queryFn: () =>
-            adminApi.getPentakills({
-                page,
-                limit: 20,
-                search: debouncedSearch || undefined,
-            }),
-        placeholderData: keepPreviousData,
-        staleTime: 30_000,
-    })
+    const { data, isLoading, isError, error } = useQuery(adminQueries.pentakills({ page, limit: 20, search: debouncedSearch || undefined }))
 
     const rows: PentakillRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
     const total = data?.pagination?.total ?? 0
     const totalPages = data?.pagination?.totalPages ?? 1
-
-    const getChampion = useCallback(
-        (championId: number | null): DdragonChampion | null => {
-            if (!championData) return null
-            return Object.values(championData).find((champion) => Number(champion.key) === championId) ?? null
-        },
-        [championData],
-    )
 
     return (
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">
@@ -95,7 +74,7 @@ export function DashboardPentakillsPage() {
                                 estimateSize={56}
                                 className="min-h-[240px]"
                                 renderItem={(row, idx) => {
-                                    const champion = getChampion(row.championId)
+                                    const champion = row.championId == null ? undefined : champions?.get(row.championId)
 
                                     return (
                                         <div

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
-import { api } from '@/lib/api.ts'
 import { cn, getTeamLogo } from '@/lib/utils.ts'
 import { getPlayerHeroImage } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
@@ -15,6 +14,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/player.hooks.ts'
+import { playerQueries } from '@/pages/player/player.queries.ts'
 import { getStreamSource } from '@/pages/player/player-utils.ts'
 import { CopyButton } from '@/components/copy-button.tsx'
 import type { PlayerProfile } from '@prosbase/types'
@@ -40,11 +40,7 @@ export function PlayerPage() {
     const hasStream = !!streamSource
     const hasDetailSections = hasSummoners || hasStream
 
-    const { data: liveGame } = useQuery({
-        queryKey: ['player-live-game', slug],
-        queryFn: () => api.playerLiveGame(slug!),
-        enabled: !!slug,
-    })
+    const { data: liveGame } = useQuery({ ...playerQueries.liveGame(slug ?? ''), enabled: !!slug })
 
     if (isLoading) return <Loading />
     if ((error as { status?: number } | null)?.status === 404) return <NotFoundPage />

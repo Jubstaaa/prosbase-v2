@@ -1,6 +1,6 @@
 import { EmptyState } from '@/components/empty-state.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { useDdragonVersion } from '@/lib/ddragon.ts'
+import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 
 import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'

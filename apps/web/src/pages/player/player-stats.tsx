@@ -1,9 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ApiResult } from '@/lib/api.ts'
+import type { ApiResult } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
-import { fetchChampions, getChampionIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
+import { useChampions } from '@/lib/use-ddragon.ts'
+import { playerQueries } from '@/pages/player/player.queries.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Skeleton } from '@heroui/react'
 
@@ -196,17 +198,8 @@ export function PlayerStatsTab() {
     const { slug } = useParams()
     const [activeTab, setActiveTab] = useState<string | null>(null)
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['player-stats', slug],
-        queryFn: () => api.playerStats(slug!),
-        enabled: !!slug,
-    })
-
-    const { data: champData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data, isLoading } = useQuery({ ...playerQueries.stats(slug ?? ''), enabled: !!slug })
+    const { data: champData } = useChampions()
 
     const champIcon = useMemo(() => {
         const map = new Map<string, string>()

@@ -49,7 +49,7 @@ export function PlayersToolbar({
                     onChange={(event) => onSearchChange(event.target.value)}
                 />
                 <AsyncSelect
-                    queryKey="dashboard-player-source"
+                    queryKey={['admin', 'options', 'player-source']}
                     placeholder="Manual"
                     value={sourceFilter}
                     selectedOptions={SOURCE_OPTIONS.filter((option) => option.value === sourceFilter)}
@@ -58,7 +58,7 @@ export function PlayersToolbar({
                     loadOptions={async () => ({ data: SOURCE_OPTIONS })}
                 />
                 <AsyncSelect
-                    queryKey="dashboard-player-accounts"
+                    queryKey={['admin', 'options', 'player-accounts']}
                     placeholder="Any accounts"
                     value={accountsFilter || null}
                     selectedOptions={ACCOUNT_OPTIONS.filter((option) => option.value === accountsFilter)}

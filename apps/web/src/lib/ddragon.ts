@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/types'
 import { CDN_URL } from './images.ts'
@@ -63,14 +63,6 @@ export function getLatestVersion(): Promise<string> {
     return versionPromise
 }
 
-export function useDdragonVersion() {
-    return useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
-}
-
 export async function fetchChampions(): Promise<Record<string, DdragonChampion>> {
     return fetchDdragonChampions<DdragonChampion>(await getLatestVersion())
 }
@@ -92,6 +84,10 @@ export function getChampionSplash(id: string): string {
     return dd.images.splash(id, 0)
 }
 
+export function runeIcon(iconPath: string): string {
+    return dd.images.rune(iconPath)
+}
+
 const perkIconsByRunes = new WeakMap<DdragonRuneTree[], Map<number, string>>()
 
 function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
@@ -100,10 +96,10 @@ function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
 
     const icons = new Map<number, string>()
     for (const style of runes) {
-        icons.set(style.id, dd.images.rune(style.icon))
+        icons.set(style.id, runeIcon(style.icon))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                icons.set(perk.id, dd.images.rune(perk.icon))
+                icons.set(perk.id, runeIcon(perk.icon))
             }
         }
     }
@@ -189,18 +185,26 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-const championDetailCache = new Map<string, DdragonChampionDetail | undefined>()
-
 export async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
-    if (championDetailCache.has(championId)) return championDetailCache.get(championId)
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
     const data = await fetchDdragonJson<{ data: Record<string, DdragonChampionDetail> }>(
         `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`,
     )
-    const champ = Object.values(data.data)[0]
-    championDetailCache.set(championId, champ)
-    return champ
+    return Object.values(data.data)[0]
+}
+
+// Data Dragon files are immutable for a given version, so nothing here ever goes stale.
+export const ddragonQueries = {
+    version: () => queryOptions({ queryKey: ['ddragon', 'version'], queryFn: getLatestVersion, staleTime: Infinity }),
+    champions: () => queryOptions({ queryKey: ['ddragon', 'champions'], queryFn: fetchChampions, staleTime: Infinity }),
+    runes: () => queryOptions({ queryKey: ['ddragon', 'runes'], queryFn: fetchRunes, staleTime: Infinity }),
+    championDetail: (championId: string) =>
+        queryOptions({
+            queryKey: ['ddragon', 'champion-detail', championId],
+            queryFn: () => fetchChampionDetail(championId),
+            staleTime: Infinity,
+        }),
 }
 
 export function groupItemsByTimestamp(items: Array<{ itemId: number; timestamp: number }>, thresholdMs = 30000) {

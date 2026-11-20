@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
 import { Autocomplete, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { useDebounce } from 'use-debounce'
@@ -16,7 +16,8 @@ import {
 export type { AsyncSelectOption } from '@/components/async-select.utils.ts'
 
 interface AsyncSelectProps {
-    queryKey: string
+    /** Identifies the option source; the search term is appended. */
+    queryKey: QueryKey
     placeholder: string
     /** Accessible name; the placeholder when left out, since callers' visible labels are not linked to the field. */
     'aria-label'?: string
@@ -54,7 +55,7 @@ export function AsyncSelect({
     const selectedValues = useMemo(() => selectedValuesOf(value), [value])
 
     const query = useInfiniteQuery({
-        queryKey: [queryKey, debouncedSearch],
+        queryKey: [...queryKey, debouncedSearch],
         queryFn: async ({ pageParam }) =>
             toAsyncSelectPage(await loadOptions({ search: debouncedSearch, page: pageParam, limit }), pageParam),
         initialPageParam: 1,

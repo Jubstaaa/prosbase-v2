@@ -90,7 +90,7 @@ export function PlayerEditorModal({
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Role</label>
                         <AsyncSelect
-                            queryKey="dashboard-manual-player-role"
+                            queryKey={['admin', 'options', 'manual-player-role']}
                             aria-label="Role"
                             placeholder="Select role"
                             value={form.role || null}
@@ -117,7 +117,7 @@ export function PlayerEditorModal({
                     <div className="space-y-2">
                         <label className={dashboardLabelClass}>Team</label>
                         <AsyncSelect
-                            queryKey="dashboard-manual-player-team"
+                            queryKey={['admin', 'options', 'manual-player-team']}
                             aria-label="Team"
                             placeholder="Search team..."
                             value={form.teamId}
@@ -173,7 +173,7 @@ export function PlayerEditorModal({
                 <div className="space-y-2">
                     <label className={dashboardLabelClass}>Summoners</label>
                     <AsyncSelect
-                        queryKey="dashboard-manual-player-summoners"
+                        queryKey={['admin', 'options', 'manual-player-summoners']}
                         aria-label="Summoners"
                         placeholder="Search summoners..."
                         value={form.summonerIds}
@@ -206,7 +206,7 @@ export function PlayerEditorModal({
                 <div className="space-y-2">
                     <label className={dashboardLabelClass}>Nationalities</label>
                     <AsyncSelect
-                        queryKey="dashboard-manual-player-nationalities"
+                        queryKey={['admin', 'options', 'manual-player-nationalities']}
                         aria-label="Nationalities"
                         placeholder="Select nationalities"
                         value={form.nationalities

@@ -17,13 +17,8 @@ export function LeaguesPage() {
     const [debouncedSearch] = useDebounce(search, 700)
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['leagues', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) =>
-            api.leagues({
-                page: pageParam,
-                limit: 6,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-            }),
+        queryKey: ['leagues', 'list', debouncedSearch],
+        queryFn: ({ pageParam }) => api.leagues({ page: pageParam, limit: 6, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
         initialPageParam: 1,
         getNextPageParam: (lastPage) => {
             const meta = lastPage.meta

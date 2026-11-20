@@ -3,7 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { useDebounce } from 'use-debounce'
 import { Play } from 'lucide-react'
-import { api } from '@/lib/api.ts'
+import { streamQueries } from './streams.queries.ts'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -21,17 +21,9 @@ export function StreamsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['streams', debouncedSearch],
-        queryFn: ({ pageParam = 1 }) =>
-            api.streams({
-                page: pageParam,
-                limit: 9,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-            }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(
+        streamQueries.list(debouncedSearch),
+    )
 
     const streams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 

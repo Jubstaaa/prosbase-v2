@@ -1,16 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import { Spinner } from '@heroui/react'
-import { adminApi } from '@/lib/api.ts'
-import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
+import { adminQueries } from './dashboard.queries.ts'
 
 export function DashboardGuard() {
-    const { data, isLoading } = useQuery({
-        queryKey: ADMIN_SESSION_QUERY_KEY,
-        queryFn: adminApi.me,
-        staleTime: 0,
-        retry: false,
-    })
+    const { data, isLoading } = useQuery(adminQueries.session())
 
     if (isLoading) {
         return (

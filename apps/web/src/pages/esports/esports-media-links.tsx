@@ -35,7 +35,7 @@ export function EsportsMediaLinks({ title, media }: EsportsMediaLinksProps) {
             <span className="mr-1 text-xs font-black uppercase tracking-[0.15em] text-white/50">{title}</span>
             {languages.length > 1 && (
                 <AsyncSelect
-                    queryKey={`esports-media-languages:${languages.map((option) => option.value).join(',')}`}
+                    queryKey={['options', 'esports-media-languages', languages]}
                     placeholder="Language"
                     value={selected}
                     selectedOptions={languages.filter((option) => option.value === selected)}

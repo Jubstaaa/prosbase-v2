@@ -1,6 +1,6 @@
 import { Suspense, lazy, useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'
 
 import type { EsportsChartMode, EsportsGoldChartProps } from './esports.types.ts'
@@ -18,11 +18,7 @@ const CHART_MODES: { id: EsportsChartMode; label: string }[] = [
 export function EsportsGoldChart({ isBlueLeft, blueCode, redCode, gameId }: EsportsGoldChartProps) {
     const [mode, setMode] = useState<EsportsChartMode>('gold')
 
-    const { data: points, isLoading } = useQuery({
-        queryKey: ['esports-timeline', gameId],
-        queryFn: () => api.esportsTimeline(gameId),
-        staleTime: Infinity,
-    })
+    const { data: points, isLoading } = useQuery(esportsQueries.timeline(gameId))
 
     const hasWinChance = useMemo(() => !!points?.length && points.every((point) => typeof point.blueWinProbability === 'number'), [points])
     const showWin = mode === 'win' && hasWinChance

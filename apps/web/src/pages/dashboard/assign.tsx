@@ -1,12 +1,14 @@
 import { useState, useCallback } from 'react'
 import { Button } from '@heroui/react'
-import { useQuery, keepPreviousData } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
 import { Check, Download, Plus } from 'lucide-react'
 import { SUMMONER_REGIONS } from '@prosbase/types'
 import { adminApi, getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { getLatestVersion, getProfileIconUrl } from '@/lib/ddragon.ts'
+import { getProfileIconUrl } from '@/lib/ddragon.ts'
+import { useDdragonVersion } from '@/lib/use-ddragon.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 import { getPlayerImage } from '@/lib/utils.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
@@ -40,11 +42,7 @@ async function loadRegionOptions({ search }: { search: string }) {
 }
 
 export function DashboardAssignPage() {
-    const { data: ddragonVersion } = useQuery({
-        queryKey: ['ddragon-version'],
-        queryFn: getLatestVersion,
-        staleTime: Infinity,
-    })
+    const { data: ddragonVersion } = useDdragonVersion()
     const [showUnassigned, setShowUnassigned] = useState(false)
     const [searchSummoner, setSearchSummoner] = useState('')
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
@@ -72,18 +70,15 @@ export function DashboardAssignPage() {
         isError,
         error: loadFailure,
         refetch,
-    } = useQuery({
-        queryKey: ['dashboard-summoners', page, debouncedSearchSummoner, showUnassigned, regionFilter],
-        queryFn: () =>
-            adminApi.getSummoners({
-                page,
-                limit: 20,
-                unassigned: showUnassigned,
-                region: regionFilter || undefined,
-                search: debouncedSearchSummoner || undefined,
-            }),
-        placeholderData: keepPreviousData,
-    })
+    } = useQuery(
+        adminQueries.summoners({
+            page,
+            limit: 20,
+            unassigned: showUnassigned,
+            region: regionFilter || undefined,
+            search: debouncedSearchSummoner || undefined,
+        }),
+    )
 
     const summoners: Summoner[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
@@ -228,7 +223,7 @@ export function DashboardAssignPage() {
                         </button>
 
                         <AsyncSelect
-                            queryKey="dashboard-summoner-regions"
+                            queryKey={['admin', 'options', 'summoner-regions']}
                             placeholder="All servers"
                             value={regionFilter || null}
                             selectedOptions={regionFilter ? [{ value: regionFilter, label: regionFilter }] : []}
@@ -366,7 +361,7 @@ export function DashboardAssignPage() {
                 description="Search and select a player."
             >
                 <AsyncSelect
-                    queryKey="dashboard-assign-player-select"
+                    queryKey={['admin', 'options', 'assign-player-select']}
                     placeholder="Search player..."
                     value={selectedSummoner?.player ? String(selectedSummoner.player.id) : null}
                     onChange={(value, option) => {
@@ -455,7 +450,7 @@ export function DashboardAssignPage() {
                         <div>
                             <label className={dashboardLabelClass}>Region</label>
                             <AsyncSelect
-                                queryKey="dashboard-summoner-regions"
+                                queryKey={['admin', 'options', 'summoner-regions']}
                                 placeholder="Select region"
                                 value={region || null}
                                 onChange={(value) => setRegion(typeof value === 'string' ? value : '')}

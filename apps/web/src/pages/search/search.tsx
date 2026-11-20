@@ -1,19 +1,14 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { useDebounce } from 'use-debounce'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { api } from '@/lib/api.ts'
+import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { formatRank, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
 import { Spinner } from '@heroui/react'
-
-const MIN_QUERY_LENGTH = 2
-const DEBOUNCE_MS = 250
 
 function SearchSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
     return (
@@ -30,21 +25,9 @@ function SearchSection({ title, count, children }: { title: string; count: numbe
 export function SearchPage() {
     const [searchParams] = useSearchParams()
     const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
-    const [debouncedSearch] = useDebounce(search.trim(), DEBOUNCE_MS)
     const inputRef = useRef<HTMLInputElement | null>(null)
 
-    const isSearchable = debouncedSearch.length >= MIN_QUERY_LENGTH
-
-    const {
-        data: results,
-        isFetching,
-        isError,
-    } = useQuery({
-        queryKey: ['search', debouncedSearch],
-        queryFn: () => api.search(debouncedSearch),
-        enabled: isSearchable,
-        placeholderData: (previous) => previous,
-    })
+    const { data: results, isFetching, isError, term: debouncedSearch, isSearchable } = useSearch(search)
 
     useEffect(() => {
         inputRef.current?.focus()
@@ -75,7 +58,7 @@ export function SearchPage() {
 
     return (
         <PageContent title="Search" subtitle="Find pro players, teams, leagues, champions or a Riot ID" filters={filterContent}>
-            {!isSearchable && <EmptyState message={`Type at least ${MIN_QUERY_LENGTH} characters to search`} icon="search" />}
+            {!isSearchable && <EmptyState message={`Type at least ${MIN_SEARCH_LENGTH} characters to search`} icon="search" />}
 
             {isSearchable && isError && !isFetching && <ErrorMessage />}
 

@@ -1,8 +1,10 @@
 import { useState, useMemo, useCallback } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
+import { playerOptions } from '@/lib/player-options.ts'
+import { leaderboardQueries } from './leaderboard.queries.ts'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
-import { cn, getTeamLogo, getPlayerImage } from '@/lib/utils.ts'
+import { cn, getTeamLogo } from '@/lib/utils.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -73,18 +75,7 @@ export function LeaderboardPage() {
         return f
     }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, womenOnly])
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['leaderboard', filters],
-        queryFn: ({ pageParam }) =>
-            api.leaderboard({
-                ...filters,
-                page: pageParam.page,
-                version: pageParam.version,
-                limit: 50,
-            }),
-        initialPageParam: { page: 1, version: undefined } as { page: number; version?: string },
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? { page: meta.page + 1, version: meta.version } : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(leaderboardQueries.list(filters))
 
     const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
@@ -164,7 +155,7 @@ export function LeaderboardPage() {
                 <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly((prev) => !prev)} />
 
                 <AsyncSelect
-                    queryKey="leaderboard-players"
+                    {...playerOptions}
                     placeholder="Select player"
                     value={null}
                     onChange={(value) => {
@@ -172,23 +163,11 @@ export function LeaderboardPage() {
                     }}
                     startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
                     className="flex-1 min-w-0 basis-full sm:basis-0"
-                    loadOptions={async ({ search, limit }) => {
-                        const result = await api.players({ search, limit })
-                        return {
-                            data: result.data.map((player) => ({
-                                value: player.slug,
-                                label: player.rosterName ?? '',
-                                subtitle: player.team?.name ?? null,
-                                imageUrl: getPlayerImage(player.photo),
-                            })),
-                            meta: { hasNextPage: false },
-                        }
-                    }}
                 />
             </div>
 
             <AsyncSelect
-                queryKey="leaderboard-countries"
+                queryKey={['options', 'leaderboard-countries']}
                 placeholder="Select country"
                 value={selectedCountries}
                 onChange={(value) => setSelectedCountries(Array.isArray(value) ? value : value ? [value] : [])}
@@ -229,7 +208,7 @@ export function LeaderboardPage() {
             />
 
             <AsyncSelect
-                queryKey="leaderboard-leagues"
+                queryKey={['options', 'leaderboard-leagues']}
                 placeholder="Select league"
                 value={selectedLeagueIds}
                 onChange={(value) => setSelectedLeagueIds(Array.isArray(value) ? value : value ? [value] : [])}
@@ -250,7 +229,7 @@ export function LeaderboardPage() {
             />
 
             <AsyncSelect
-                queryKey="leaderboard-teams"
+                queryKey={['options', 'leaderboard-teams']}
                 placeholder="Select team"
                 value={selectedTeamIds}
                 onChange={(value) => setSelectedTeamIds(Array.isArray(value) ? value : value ? [value] : [])}

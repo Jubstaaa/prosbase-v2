@@ -1,11 +1,8 @@
 import { useState, useMemo, memo } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
 import {
-    fetchChampions,
-    fetchChampionDetail,
-    fetchRunes,
     itemIcon,
+    runeIcon,
     summonerSpellIcon,
     spellIcon,
     getPerkIcon,
@@ -14,6 +11,8 @@ import {
     groupItemsByTimestamp,
     type DdragonRuneTree,
 } from '@/lib/ddragon.ts'
+import { useChampionDetail, useChampionsByKey } from '@/lib/use-ddragon.ts'
+import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -188,14 +187,6 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
     )
 })
 
-export function useRunes() {
-    return useQuery({
-        queryKey: ['ddragon-runes'],
-        queryFn: fetchRunes,
-        staleTime: Infinity,
-    })
-}
-
 function MatchDetail({
     matchId,
     runes,
@@ -209,16 +200,8 @@ function MatchDetail({
 }) {
     const [tab, setTab] = useState<'build' | 'summary'>('build')
 
-    const { data, isLoading } = useQuery({
-        queryKey: ['probuild-detail', matchId],
-        queryFn: () => api.probuildDetail(matchId),
-    })
-
-    const { data: champions } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
+    const { data, isLoading } = useQuery(probuildQueries.detail(matchId))
+    const { data: champions } = useChampionsByKey()
 
     const scoreboardTeams = useMemo<ScoreboardTeam[]>(() => {
         if (!data?.teams) return []
@@ -318,7 +301,7 @@ function MatchDetail({
 
             {tab === 'summary' && (
                 <div className="p-3">
-                    <MatchScoreboard teams={scoreboardTeams} mode="completed" champions={champions ?? {}} runes={runes} />
+                    <MatchScoreboard teams={scoreboardTeams} mode="completed" champions={champions} runes={runes} />
                 </div>
             )}
         </div>
@@ -339,24 +322,8 @@ function PlayerBuild({
     const p = player
     const lp = listingPerks
 
-    const { data: champData } = useQuery({
-        queryKey: ['ddragon-champions'],
-        queryFn: fetchChampions,
-        staleTime: Infinity,
-    })
-
-    const champStringId = useMemo(() => {
-        if (!champData) return null
-        const champ = Object.values(champData).find((c) => parseInt(c.key) === p.championId)
-        return champ?.id ?? null
-    }, [champData, p.championId])
-
-    const { data: champDetail } = useQuery({
-        queryKey: ['ddragon-champion-detail', champStringId],
-        queryFn: () => fetchChampionDetail(champStringId!),
-        enabled: !!champStringId,
-        staleTime: Infinity,
-    })
+    const { data: champions } = useChampionsByKey()
+    const { data: champDetail } = useChampionDetail(p.championId == null ? undefined : champions?.get(p.championId)?.id)
 
     const timeline = p.timeline
     const skillLevelUps = useMemo(() => [...(timeline?.skillLevelUps ?? [])].sort((a, b) => a.timestamp - b.timestamp), [timeline])
@@ -571,12 +538,7 @@ function RuneTree({
     return (
         <div className="flex-1 flex flex-col justify-start items-start rounded-xl border border-white/5 overflow-hidden flex-shrink-0 min-w-0">
             <div className="w-full flex px-4 py-2.5 items-center gap-2 bg-[#202020]">
-                <img
-                    referrerPolicy="no-referrer"
-                    src={getPerkIcon(tree.id, [tree])}
-                    className="w-6 h-6 object-contain rounded-full"
-                    alt=""
-                />
+                <img referrerPolicy="no-referrer" src={runeIcon(tree.icon)} className="w-6 h-6 object-contain rounded-full" alt="" />
                 <span className="text-sm font-bold" style={{ color: treeColor }}>
                     {tree.name}
                 </span>
@@ -590,7 +552,7 @@ function RuneTree({
                             <div className="p-1 flex-shrink-0" key={rune.id}>
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={getPerkIcon(rune.id, [tree])}
+                                    src={runeIcon(rune.icon)}
                                     className={cn('w-14 h-14 object-contain rounded-full', selected ? '' : 'grayscale opacity-40')}
                                     alt={rune.name}
                                 />
@@ -611,7 +573,7 @@ function RuneTree({
                             <div className="flex justify-center" key={rune.id}>
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={getPerkIcon(rune.id, [tree])}
+                                    src={runeIcon(rune.icon)}
                                     className={cn(
                                         'w-9 h-9 object-contain rounded-full transition-all',
                                         selected ? '' : 'grayscale opacity-40',
