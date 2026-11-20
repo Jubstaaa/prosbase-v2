@@ -1,15 +1,24 @@
-import { useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { useChampionDetail, useChampions } from '@/lib/use-ddragon.ts'
-import { getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon } from '@/lib/ddragon.ts'
+import { getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon, type DdragonChampion } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
+
+// Links and the sitemap use Data Dragon's id ("Ahri"), but a typed or shared address may differ in case.
+function findChampion(champions: Record<string, DdragonChampion> | undefined, slug: string | undefined) {
+    if (!champions || !slug) return undefined
+    const wanted = slug.toLowerCase()
+    return Object.values(champions).find((champion) => champion.id.toLowerCase() === wanted)
+}
 
 export function ChampionDetailPage() {
     const { slug } = useParams()
+    const location = useLocation()
 
-    const { data: champions, isLoading } = useChampions()
-    const champion = slug ? champions?.[slug] : undefined
+    const { data: champions, isLoading, isError, refetch } = useChampions()
+    const champion = findChampion(champions, slug)
     const { data: detail } = useChampionDetail(champion?.id)
 
     const skills = detail
@@ -23,7 +32,9 @@ export function ChampionDetailPage() {
         : []
 
     if (isLoading) return <Loading />
-    if (!champion) return <ErrorMessage />
+    if (isError) return <ErrorMessage onRetry={() => void refetch()} />
+    if (!champion) return <NotFoundPage />
+    if (champion.id !== slug) return <Navigate to={`/champions/${champion.id}${location.search}${location.hash}`} replace />
 
     return (
         <div className="flex flex-col gap-10">
