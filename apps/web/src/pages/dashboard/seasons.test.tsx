@@ -135,6 +135,18 @@ describe('DashboardSeasonsPage', () => {
         expect(writes(requests)).toMatchObject([{ method: 'POST', path: '/api/admin/splits/11/current' }])
     })
 
+    test('a split header is two separate controls: the expand toggle and Set Current', async () => {
+        setup()
+        await openSeason('Season 2026')
+
+        const setCurrent = screen.getByRole('button', { name: 'Set Current' })
+        expect(setCurrent.parentElement?.closest('button')).toBeNull()
+        const toggle = screen.getByRole('button', { name: /Summer/ })
+        expect(toggle.getAttribute('aria-expanded')).toBe('false')
+        fireEvent.click(toggle)
+        expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    })
+
     test('a region end date is saved when the field loses focus, and clearing it sends null', async () => {
         const { requests } = setup({ 'POST /admin/split-region-windows': { success: true } })
         await openSeason('Season 2026')
