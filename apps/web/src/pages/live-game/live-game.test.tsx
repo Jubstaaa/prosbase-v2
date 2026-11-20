@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
@@ -12,6 +12,7 @@ let api = mockApi()
 api.restore()
 
 afterEach(() => {
+    jest.useRealTimers()
     api.restore()
     cleanup()
 })
@@ -109,8 +110,19 @@ describe('LiveGamePage', () => {
 
         expect(await screen.findByText('Ranked Solo/Duo')).toBeTruthy()
         expect(screen.getByText('KR')).toBeTruthy()
-        expect(screen.getByText('7:00')).toBeTruthy()
         expect(checks()).toEqual([{ gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }])
+    })
+
+    test('the clock starts two minutes past the game length and ticks every second', async () => {
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': GAME })
+        jest.useFakeTimers()
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('7:00')).toBeTruthy()
+
+        act(() => jest.advanceTimersByTime(2000))
+
+        expect(screen.getByText('7:02')).toBeTruthy()
     })
 
     // Screen readers announce a change inside a live region that is already on the page; a region

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-query'
 import { useChampionsByKey, useRunes } from '@/lib/use-ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
@@ -29,21 +29,6 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
     const { data: champions } = useChampionsByKey()
 
     const { data: match, isLoading, isError, error } = useQuery(query)
-
-    const [timer, setTime] = useState(0)
-    const [timedGameLength, setTimedGameLength] = useState<number | undefined>(undefined)
-    if (timedGameLength !== match?.gameLength) {
-        setTimedGameLength(match?.gameLength)
-        if (match?.gameLength) setTime(match.gameLength + 120)
-    }
-
-    useEffect(() => {
-        if (!match?.gameLength) return
-
-        const interval = setInterval(() => setTime((t) => t + 1), 1000)
-
-        return () => clearInterval(interval)
-    }, [match?.gameLength])
 
     const teams = useMemo<ScoreboardTeam[]>(() => {
         if (!match?.participants) return []
@@ -129,7 +114,7 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
                         </div>
                         <div className="flex items-center gap-3 bg-pb-grayhover px-4 lg:px-5 py-2 rounded-xl border border-white/5 shadow-inner">
                             <Icon type="clock" className="w-5 h-5 text-brand-500" />
-                            <span className="text-lg font-black text-white tabular-nums">{formatDuration(timer)}</span>
+                            <LiveClock key={match.gameLength} gameLength={match.gameLength} />
                         </div>
                     </div>
                 </div>
@@ -146,19 +131,40 @@ export function LiveGamePanel<TQueryKey extends QueryKey>({
             <div role="status" className={noGame ? MESSAGE_BOX : undefined}>
                 {noGame ? emptyMessage : null}
             </div>
-            {isLoading ? (
-                <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
-                    <Spinner color="current" className="text-brand-500" />
-                    <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
-                </div>
-            ) : isError ? (
-                // A failed check is an error, announced at once.
-                <div role="alert" className={MESSAGE_BOX}>
-                    {error.message || 'Could not check for a live game.'}
-                </div>
-            ) : (
-                scoreboard
-            )}
+            <LiveGameBody isLoading={isLoading} error={error} scoreboard={scoreboard} />
         </>
     )
+}
+
+function LiveGameBody({ isLoading, error, scoreboard }: { isLoading: boolean; error: Error | null; scoreboard: ReactNode }) {
+    if (isLoading) {
+        return (
+            <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
+                <Spinner color="current" className="text-brand-500" />
+                <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">Synchronizing Game Data...</span>
+            </div>
+        )
+    }
+    // A failed check is an error, announced at once.
+    if (error) {
+        return (
+            <div role="alert" className={MESSAGE_BOX}>
+                {error.message || 'Could not check for a live game.'}
+            </div>
+        )
+    }
+    return scoreboard
+}
+
+// Owns the per-second tick so it re-renders only itself, not the scoreboard around it.
+function LiveClock({ gameLength }: { gameLength: number }) {
+    const [seconds, setSeconds] = useState(gameLength ? gameLength + 120 : 0)
+
+    useEffect(() => {
+        if (!gameLength) return
+        const interval = setInterval(() => setSeconds((current) => current + 1), 1000)
+        return () => clearInterval(interval)
+    }, [gameLength])
+
+    return <span className="text-lg font-black text-white tabular-nums">{formatDuration(seconds)}</span>
 }
