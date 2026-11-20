@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { Link, MemoryRouter, Route, Routes, useOutletContext } from 'react-router-dom'
+import { Link, MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useOutletContext } from 'react-router-dom'
 
 import { mockApi, unavailable } from '@/test/render.tsx'
 import { Layout } from './layout.tsx'
@@ -133,10 +133,29 @@ describe('Layout', () => {
 })
 
 describe('RouteError', () => {
-    test('says something went wrong and offers to try again', () => {
-        render(<RouteError />)
+    afterEach(() => mock.restore())
+
+    function Broken(): never {
+        throw new Error('render failed')
+    }
+
+    test('a page that throws while rendering shows the error page instead', () => {
+        spyOn(console, 'error').mockImplementation(() => {})
+        const router = createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteError /> }])
+
+        render(<RouterProvider router={router} />)
 
         expect(screen.getByText('Something went wrong.')).toBeTruthy()
-        expect(screen.getByRole('button', { name: 'Try Again' })).toBeTruthy()
+    })
+
+    // The likeliest cause is a page chunk from an older deploy, which only a fresh load of
+    // the page recovers.
+    test('Try Again loads the page again', () => {
+        const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
+        render(<RouteError />)
+
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+        expect(reload).toHaveBeenCalledTimes(1)
     })
 })
