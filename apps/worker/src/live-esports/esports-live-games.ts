@@ -23,7 +23,9 @@ const LIVE_SNAPSHOT_TTL_S = 3 * 60
 const EVENTS_TTL_S = 14 * 24 * 60 * 60
 
 // A game whose recording throws on every poll would otherwise cost feed calls every 10 s
-// for as long as the list is rewritten; 90 polls is a quarter of an hour.
+// for as long as the list is rewritten; 90 polls is a quarter of an hour. A game given up on
+// stays listed, without feed calls, while the schedule still offers it as live, so the next
+// poll does not start it again from zero.
 const MAX_RECORDING_FAILURES = 90
 
 const liveGameRefs = z.array(liveGameRefSchema)
@@ -68,7 +70,9 @@ async function recordGameEvents(store: JsonStore, ref: LiveGameRef, window: RawW
 }
 
 // The game as it should be followed next poll, or null once there is nothing left to follow.
-async function followGame(store: JsonStore, game: FollowedGame, window: RawWindow | undefined, deps: LiveGamesDeps) {
+async function followGame(store: JsonStore, game: FollowedGame, isLive: boolean, window: RawWindow | undefined, deps: LiveGamesDeps) {
+    const givenUp = { ...game, recordingFailures: MAX_RECORDING_FAILURES }
+    if (game.recordingFailures >= MAX_RECORDING_FAILURES) return isLive ? givenUp : null
     try {
         const open = await recordGameEvents(store, game, window, deps)
         return open ? { ...game, recordingFailures: 0 } : null
@@ -79,7 +83,7 @@ async function followGame(store: JsonStore, game: FollowedGame, window: RawWindo
                 { gameId: game.gameId, failures: recordingFailures },
                 `Giving up on events for game ${game.gameId} after ${recordingFailures} failed polls`,
             )
-            return null
+            return isLive ? givenUp : null
         }
         log.warn({ err, gameId: game.gameId }, `Recording events for game ${game.gameId} failed`)
         return { ...game, recordingFailures }
@@ -111,7 +115,9 @@ export async function pollLiveGames(store: JsonStore, overrides: Partial<LiveGam
     const following: FollowedGame[] = [...(liveGames ?? []), ...(eventGames ?? []).filter((ref) => !liveIds.has(ref.gameId))].map(
         (ref) => ({ ...ref, recordingFailures: failures.get(ref.gameId) ?? 0 }),
     )
-    const stillFollowed = await Promise.all(following.map((game) => followGame(store, game, windows.get(game.gameId), deps)))
+    const stillFollowed = await Promise.all(
+        following.map((game) => followGame(store, game, liveIds.has(game.gameId), windows.get(game.gameId), deps)),
+    )
     await writeJson(
         store,
         ESPORTS_KEYS.eventGames,

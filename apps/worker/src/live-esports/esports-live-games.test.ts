@@ -53,10 +53,16 @@ interface Scenario {
 
 function setup({ stored = {}, snapshots = {}, latestWindows = {}, firstWindows = {}, failingFirstWindows = [] }: Scenario = {}) {
     const store = memoryStore(stored)
+    // Window calls made to record events; snapshots go through loadGameSnapshot instead.
+    const windowCalls: string[] = []
     const deps: LiveGamesDeps = {
         loadGameSnapshot: (gameId) => Promise.resolve(snapshots[gameId] ?? { status: 'empty' }),
-        fetchLatestWindow: (gameId) => Promise.resolve(latestWindows[gameId] ? ok(latestWindows[gameId]) : { status: 'empty' }),
+        fetchLatestWindow: (gameId) => {
+            windowCalls.push(gameId)
+            return Promise.resolve(latestWindows[gameId] ? ok(latestWindows[gameId]) : { status: 'empty' })
+        },
         fetchWindow: (gameId) => {
+            windowCalls.push(gameId)
             if (failingFirstWindows.includes(gameId)) return Promise.reject(new Error('socket hang up'))
             return Promise.resolve(firstWindows[gameId] ? ok(firstWindows[gameId]) : { status: 'empty' })
         },
@@ -66,7 +72,7 @@ function setup({ stored = {}, snapshots = {}, latestWindows = {}, firstWindows =
     const followed = () => store.read<LiveGameRef[]>(ESPORTS_KEYS.eventGames)?.map((game) => game.gameId)
     const events = (gameId: string) => store.read<EsportsGameEvent[]>(ESPORTS_KEYS.events(gameId))
     const cursor = (gameId: string) => store.read<GameEventCursor>(ESPORTS_KEYS.eventCursor(gameId))
-    return { store, run, followed, events, cursor }
+    return { store, run, followed, events, cursor, windowCalls }
 }
 
 describe('pollLiveGames', () => {
@@ -199,6 +205,35 @@ describe('pollLiveGames', () => {
             await run()
 
             expect(failures(store)).toEqual([['g1', 11]])
+        })
+
+        // The schedule rewrites the live list every minute while Riot shows the game running.
+        test('stays given up while the schedule still lists the game as live', async () => {
+            const { store, run, windowCalls } = setup({
+                stored: {
+                    [ESPORTS_KEYS.liveGames]: [ref('g1')],
+                    [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 89 }],
+                },
+                failingFirstWindows: ['g1'],
+            })
+
+            await run()
+            const callsWhenGivingUp = windowCalls.length
+            await run()
+
+            expect(windowCalls).toHaveLength(callsWhenGivingUp)
+            expect(failures(store)).toEqual([['g1', 90]])
+        })
+
+        test('is forgotten once it has left the live schedule', async () => {
+            const { run, followed, windowCalls } = setup({
+                stored: { [ESPORTS_KEYS.liveGames]: [], [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 90 }] },
+            })
+
+            await run()
+
+            expect(followed()).toEqual([])
+            expect(windowCalls).toEqual([])
         })
 
         test('starts counting afresh after a poll that records', async () => {
