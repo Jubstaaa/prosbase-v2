@@ -36,7 +36,7 @@ function row(name: string) {
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {
-    const api = mockApi({ 'GET /admin/summoners': summonerPage, ...answers })
+    const api = mockApi({ '/api/versions.json': ['15.1.1'], 'GET /admin/summoners': summonerPage, ...answers })
     restoreFetch = api.restore
     const view = renderRoute(<DashboardAssignPage />)
     return { ...view, requests: api.requests }
