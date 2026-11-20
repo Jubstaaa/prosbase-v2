@@ -1,7 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 import { useOverlayState } from '@heroui/react'
-import ReactGA from 'react-ga4'
+import { trackPageView } from '@/lib/analytics.ts'
 import { Sidebar } from './sidebar.tsx'
 import { Navbar } from './navbar.tsx'
 import { Footer } from './footer.tsx'
@@ -46,8 +46,7 @@ export function Layout() {
     }, [])
 
     useEffect(() => {
-        if (!import.meta.env.VITE_GA_MEASUREMENT_ID) return
-        ReactGA.send({ hitType: 'pageview', page: `${pathname}${search}` })
+        trackPageView(`${pathname}${search}`)
     }, [pathname, search])
 
     return (
