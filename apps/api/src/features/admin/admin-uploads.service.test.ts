@@ -23,6 +23,11 @@ const errorLog = createLogger('api-error')
 
 let sent: PutObjectCommandInput[]
 
+// Other test files share this process and env, so it gets back what it had, not nothing.
+const originalStorage = Object.fromEntries(Object.keys(STORAGE).map((key) => [key, env[key as keyof typeof STORAGE]])) as Partial<
+    typeof STORAGE
+>
+
 function configureStorage(config: Partial<typeof STORAGE>) {
     for (const key of Object.keys(STORAGE) as Array<keyof typeof STORAGE>) env[key] = config[key]
 }
@@ -38,7 +43,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-    configureStorage({})
+    configureStorage(originalStorage)
     setSystemTime()
     mock.restore()
 })

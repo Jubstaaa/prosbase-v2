@@ -301,7 +301,8 @@ describe('mergeManualPlayer', () => {
             // The manual player is looked up first, then the Leaguepedia one.
             'query players': () => (lookups++ === 0 ? found.manual : found.target),
             'update summoners': answer('update summoners', []),
-            'select player_pentakill_videos': () => videos,
+            // Answers only the players the query asks for, as the database would.
+            'select player_pentakill_videos': (query) => videos.filter((row) => whereParams(query).includes(row.playerId)),
             'update player_pentakill_videos': answer('update player_pentakill_videos', []),
             execute: answer('execute', []),
             'update players': answer('update players', []),
@@ -346,6 +347,9 @@ describe('mergeManualPlayer', () => {
 
         await mergeManualPlayer(manual.id, target.id)
 
+        // The target's videos must be read too, or a duplicate cannot be recognised.
+        const read = asked.filter((query) => statementOf(query) === 'select player_pentakill_videos')
+        expect(read.map(whereParams)).toEqual([[manual.id, target.id]])
         const moved = asked.filter((query) => statementOf(query) === 'update player_pentakill_videos')
         expect(moved.map(whereParams)).toEqual([[12]])
     })
