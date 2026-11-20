@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import type { Database } from '@prosbase/db'
 import type { SQL } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
@@ -16,6 +16,10 @@ const dialect = new PgDialect()
 
 const [firstRegion, secondRegion] = SUMMONER_REGIONS
 
+// Every run logs a line per region; tests that check logging spy on top of these.
+beforeEach(() => {
+    for (const level of ['debug', 'info', 'warn', 'error'] as const) spyOn(log, level).mockImplementation(() => undefined)
+})
 afterEach(() => mock.restore())
 
 function fakeCacheRedis(keys: string[]) {
