@@ -15,7 +15,7 @@ Automatically spectate pro League of Legends games on your stream. Twitch chat v
 
 ### 1. Download
 
-Go to [Releases](https://github.com/Jubstaaa/prosbase-v2/releases) and download:
+The repository is private, so the first install comes from the GitHub release (draft or published) by someone with repo access; after that the app updates itself (see [Releases and signing](#releases-and-signing)). Download:
 
 - **Windows**: `.exe` installer or `.msi`
 
@@ -126,28 +126,50 @@ Watch The Legends: https://prosbase.com/player/faker, https://prosbase.com/playe
 
 ## Development
 
+> [!WARNING]
+> The app always talks to the production API, in dev mode too: the host is the `API_URL` constant in
+> `src-tauri/src/api.rs`. Dev mode logs in with the production admin password, and starting a
+> session overwrites the live overlay state on prosbase.com. To test against a local API, change
+> `API_URL` temporarily and do not commit it.
+
+Needs Rust stable (`rustup`) in addition to the [repository prerequisites](../../README.md#prerequisites).
+The Tauri CLI is the npm package `@tauri-apps/cli` in this workspace, installed by `bun install`;
+nothing is installed with cargo.
+
 ```bash
-# Install dependencies
+# From the repository root
 bun install
+bun run dev:desktop          # Vite on http://localhost:3003 plus the Tauri window
 
-# Run desktop app (dev mode)
-bun run dev:desktop
+# From apps/desktop
+bun run tauri build          # installers, the same command CI runs
+bun test                     # React hooks and lib tests (happy-dom)
 
-# Build for production (from apps/desktop; the same command CI runs)
-bun run tauri build
-
-# Release new version
-bun run release:desktop
+# From apps/desktop/src-tauri, what CI runs on Windows
+cargo fmt --check
+cargo clippy --all-targets --locked -- -D warnings
+cargo test --locked
 ```
 
-The API host is hardcoded to `https://prosbase.com` (`src-tauri/src/lib.rs`), in dev mode too.
-Dev mode logs in with the production admin password, and starting a session overwrites the live
-overlay state. To test against a local API, change `API_URL` temporarily.
+| Path                        | What                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `src/`                      | React UI: `components/`, `hooks/` (stream manager, game scan, overlay sync, auto-updater), `lib/`          |
+| `src-tauri/src/`            | Rust commands, one module per feature: `api.rs`, `config.rs`, `scoreboard.rs`, `spectator.rs`, `twitch.rs` |
+| `src-tauri/tauri.conf.json` | App id, version, bundle targets (NSIS, MSI), updater endpoint and public key                               |
+| `CHANGELOG.md`              | Generated at release time from conventional commits that touch `apps/desktop`                              |
 
-Releases: `release:desktop` only works from `main`. Pushing the `desktop-v*` tag starts
-`.github/workflows/desktop-release.yml`, which runs the checks, verifies the tag matches
-`tauri.conf.json`, and creates a **draft** GitHub release. Publish the draft after installing the
-build once. The installers are not code-signed, so Windows SmartScreen warns on first run.
+The app reads no environment variables of its own; Tauri sets `TAURI_ENV_DEBUG` for dev builds.
+
+### Releases and signing
+
+The release steps (version bump PR, `desktop-v*` tag, draft release, test install, publish,
+automatic update) are in [CONTRIBUTING.md](../../CONTRIBUTING.md#releasing-the-desktop-app).
+
+- **Updater signature: yes.** Every installer is signed with the Tauri updater key, and installed
+  apps only accept an update whose signature matches the public key in `tauri.conf.json`. Losing
+  the private key means installed apps can never update again.
+- **Windows code signing (Authenticode): no.** Windows SmartScreen therefore warns on the first
+  install ("More info", then "Run anyway"). Each release ships `SHA256SUMS.txt` to verify the download.
 
 ## Requirements
 
