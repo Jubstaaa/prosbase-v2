@@ -27,9 +27,10 @@
             "dependsOn": ["transit"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
         },
+        // The env tests parse the root .env.example, which sits outside every workspace.
         "test": {
             "dependsOn": ["transit"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json", "$TURBO_ROOT$/.env.example"]
         }
     }
 }

@@ -28,22 +28,15 @@ export function isAdminPassword(candidate: string): boolean {
     return matchesSecret(candidate, ADMIN_PASSWORD)
 }
 
-// Read on each call rather than at startup so the second factor can be switched on or off by
-// changing the env file and restarting, without a code change. It stays optional so the web
-// panel and the desktop app can learn to send a code before any login requires one.
+// Read from env on each call, not captured at import, so tests can switch the second factor on
+// and off. env validated the secret at startup.
 function adminAuthenticator(): TOTP | null {
-    const value = process.env.ADMIN_TOTP_SECRET
+    const value = env.ADMIN_TOTP_SECRET
     if (!value) return null
-
-    // The base32 decoder drops spaces and stray bits, so " " or "A" would quietly become an
-    // empty key that anyone can compute codes for.
-    const secret = Secret.fromBase32(value)
-    if (secret.bytes.length < 16) throw new Error('ADMIN_TOTP_SECRET must decode to at least 16 bytes')
-    return new TOTP({ issuer: 'Prosbase', label: 'admin', secret })
+    return new TOTP({ issuer: 'Prosbase', label: 'admin', secret: Secret.fromBase32(value) })
 }
 
-// A malformed secret would fail every login with a 500; failing at startup instead makes
-// the deploy's health check roll the release back. The log line shows a lost env value.
+// Logged so a secret lost from the env file shows up in the startup output.
 log.info(`Second factor ${adminAuthenticator() ? 'required' : 'off'} for admin login`)
 
 export function isAdminCodeRequired(): boolean {
