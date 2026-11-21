@@ -6,6 +6,7 @@ import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getMatchIdsByPuuid } from '@prosbase/riot-api'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 import type { MatchProcessPayload } from './match-process.ts'
 
 const log = createLogger('match-collection')
@@ -141,10 +142,5 @@ export async function processMatchCollection(overrides: Partial<MatchCollectionD
 }
 
 export function createMatchCollectionWorker(connection: ConnectionOptions, deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
-    return new Worker('match-collection', () => processMatchCollection(deps), {
-        connection,
-        concurrency: 1,
-        lockDuration: 600000,
-        lockRenewTime: 300000,
-    })
+    return new Worker(QUEUE_NAMES.matchCollection, () => processMatchCollection(deps), { connection, ...SWEEP_WORKER_OPTIONS })
 }

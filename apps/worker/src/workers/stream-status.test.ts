@@ -1,10 +1,21 @@
-import { describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { playerNationalities, playerSocialLinks, players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import type { LiveStream } from '@prosbase/shared'
-import { processStreamStatus } from './stream-status.ts'
+import { liveStreamList, processStreamStatus } from './stream-status.ts'
 import type { StreamStatusDeps } from './stream-status.ts'
+import { createLogger } from '../runtime/logger.ts'
+
+afterEach(() => mock.restore())
+
+function logLines() {
+    const lines: { level: string; fields: unknown }[] = []
+    const log = createLogger('stream-status')
+    for (const level of ['debug', 'info', 'warn', 'error'] as const)
+        spyOn(log, level).mockImplementation((fields: unknown) => void lines.push({ level, fields }))
+    return lines
+}
 
 type Player = { id: number; rosterName: string; slug: string; photo: string | null; role: string | null }
 
@@ -139,6 +150,29 @@ describe('processStreamStatus', () => {
         expect(requested).toEqual([])
     })
 
+    // Every link failing to parse means the links changed shape, not that nobody streams.
+    test('warns when no Twitch link could be read as a channel', async () => {
+        const lines = logLines()
+        const links = ['https://www.twitch.tv/', 'not a link'].map((link, i) => ({ playerId: i, link }))
+
+        await run(memoryRedis(), { db: fakeDb({ links }), fetch: twitch({}).fetch })
+
+        expect(lines).toContainEqual({ level: 'warn', fields: { links: 2, unreadable: 2 } })
+    })
+
+    test('counts the links it could not read and the batches Twitch failed in the run summary', async () => {
+        const lines = logLines()
+        const links = [
+            ...Array.from({ length: 150 }, (_, i) => ({ playerId: i, link: `https://www.twitch.tv/streamer_${i}` })),
+            { playerId: 999, link: 'not a link' },
+        ]
+        const db = fakeDb({ links, playerRows: [player(149, 'Last')] })
+
+        await run(memoryRedis(), { db, fetch: twitch({ streamer_149: 20 }, { failBatch: 1 }).fetch })
+
+        expect(lines).toContainEqual({ level: 'info', fields: { streams: 1, unreadableLinks: 1, failedBatches: 1 } })
+    })
+
     test('leaves out a live channel whose player no longer exists', async () => {
         const redis = memoryRedis()
         const db = fakeDb({ links: [{ playerId: 9, link: 'https://www.twitch.tv/ghost' }], playerRows: [] })
@@ -220,5 +254,53 @@ describe('processStreamStatus', () => {
 
         expect(requested).toEqual([])
         expect(redis.entries.get(KEY)).toBe('[{"username":"faker"}]')
+    })
+})
+
+describe('liveStreamList', () => {
+    const faker = player(1, 'Faker')
+    const chovy = player(2, 'Chovy')
+    const profiles = new Map([
+        [1, faker],
+        [2, chovy],
+    ])
+
+    test('lists the live channels of known players, most watched first, with their nationalities', () => {
+        const list = liveStreamList({
+            viewersByLogin: new Map([
+                ['faker', 500],
+                ['chovy', 900],
+            ]),
+            playerIdByLogin: new Map([
+                ['faker', 1],
+                ['chovy', 2],
+            ]),
+            profiles,
+            nationalities: new Map([[1, ['KR']]]),
+        })
+
+        expect(list.map((stream) => [stream.username, stream.viewerCount])).toEqual([
+            ['chovy', 900],
+            ['faker', 500],
+        ])
+        expect(list[1]!.player).toEqual({ rosterName: 'Faker', slug: 'faker', photo: null, role: 'MID', nationalities: [{ code: 'KR' }] })
+        expect(list[0]!.player.nationalities).toEqual([])
+    })
+
+    test('leaves out channels with no viewers and channels whose player is gone', () => {
+        const list = liveStreamList({
+            viewersByLogin: new Map([
+                ['faker', 0],
+                ['ghost', 50],
+            ]),
+            playerIdByLogin: new Map([
+                ['faker', 1],
+                ['ghost', 99],
+            ]),
+            profiles,
+            nationalities: new Map(),
+        })
+
+        expect(list).toEqual([])
     })
 })

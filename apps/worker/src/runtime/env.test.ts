@@ -25,6 +25,25 @@ describe('parseWorkerEnv', () => {
         expect(parseWorkerEnv(esportsWorkerEnvSchema, database).ESPORTS_RECORD).toBe(true)
     })
 
+    // ESPORTS_RECORD is what keeps preview from writing Postgres, so a spelling it does not
+    // understand must stop the worker instead of quietly turning recording on.
+    test.each(['false', 'False', 'FALSE', '0', 'no', 'off'])('ESPORTS_RECORD=%s turns recording off', (value) => {
+        expect(parseWorkerEnv(esportsWorkerEnvSchema, { ESPORTS_RECORD: value }).ESPORTS_RECORD).toBe(false)
+    })
+
+    test.each(['true', 'True', '1', 'yes', 'on'])('ESPORTS_RECORD=%s turns recording on', (value) => {
+        expect(parseWorkerEnv(esportsWorkerEnvSchema, { ...database, ESPORTS_RECORD: value }).ESPORTS_RECORD).toBe(true)
+    })
+
+    test.each(['disable', 'nope', 'flase'])('ESPORTS_RECORD=%s fails at startup', (value) => {
+        expect(() => parseWorkerEnv(esportsWorkerEnvSchema, { ...database, ESPORTS_RECORD: value })).toThrow('ESPORTS_RECORD')
+    })
+
+    test('reads LOLESPORTS_API_KEY as an optional override', () => {
+        expect(parseWorkerEnv(esportsWorkerEnvSchema, { ...database, LOLESPORTS_API_KEY: 'rotated' }).LOLESPORTS_API_KEY).toBe('rotated')
+        expect(parseWorkerEnv(esportsWorkerEnvSchema, { ...database, LOLESPORTS_API_KEY: '' }).LOLESPORTS_API_KEY).toBeUndefined()
+    })
+
     test('applies defaults and leaves optional features off', () => {
         const env = parseWorkerEnv(mainWorkerEnvSchema, {
             ...database,

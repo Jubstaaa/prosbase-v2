@@ -37,7 +37,7 @@ async function main() {
     ]
 
     superviseWorkers(workers)
-    startHeartbeat({ redis, isRunning: () => workers.every((worker) => worker.isRunning()) })
+    startHeartbeat({ redis, workers })
 
     const loops = [startEsportsSyncLoop({ health: redisSyncHealthStore(dataRedis) }), startStatsSyncLoop()]
 

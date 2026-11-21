@@ -5,7 +5,7 @@ import { PgDialect } from 'drizzle-orm/pg-core'
 import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import type { RiotChallengerLeague } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
-import { dropLeaderboardResponseCache, onePerPuuid, processLeaderboardUpdate } from './leaderboard-update.ts'
+import { dropLeaderboardResponseCache, onePerPuuid, processLeaderboardUpdate, splitByKnown } from './leaderboard-update.ts'
 import type { LeaderboardUpdateDeps } from './leaderboard-update.ts'
 
 type Row = Record<string, unknown>
@@ -150,6 +150,37 @@ describe('onePerPuuid', () => {
     })
 })
 
+describe('splitByKnown', () => {
+    const entry = (puuid: string) => ({ ...ladderEntry(puuid, 777), rankLabel: 'GRANDMASTER I' as const })
+    const known = new Map([['stored', { gameName: 'Stored', tagLine: 'OLD' }]])
+
+    test('turns a known account into a row with its stored identity and the ladder region', () => {
+        const { knownRows } = splitByKnown([entry('stored')], known, 'KR')
+
+        expect(knownRows).toEqual([
+            {
+                id: 'stored',
+                gameName: 'Stored',
+                tagLine: 'OLD',
+                region: 'KR',
+                rank: 'GRANDMASTER I',
+                leaguePoints: 777,
+                wins: 100,
+                losses: 50,
+                peakedLp: 777,
+                peakedRank: 'GRANDMASTER I',
+            },
+        ])
+    })
+
+    test('leaves an account the database does not have for an identity lookup', () => {
+        const { knownRows, newEntries } = splitByKnown([entry('stored'), entry('fresh')], known, 'KR')
+
+        expect(knownRows.map((row) => row.id)).toEqual(['stored'])
+        expect(newEntries.map((newEntry) => newEntry.puuid)).toEqual(['fresh'])
+    })
+})
+
 describe('processLeaderboardUpdate', () => {
     test('asks Riot for both ladders of every supported region', async () => {
         const { run, state } = setup()
@@ -254,7 +285,8 @@ describe('processLeaderboardUpdate', () => {
 
         await run()
 
-        expect(state.accountLookups).toEqual([{ puuid: 'fresh', region: firstRegion.region }])
+        // The same region code the ladder was fetched with, as summoners.region stores it.
+        expect(state.accountLookups).toEqual([{ puuid: 'fresh', region: firstRegion.code }])
         const [fresh] = writtenFor('fresh')
         expect(fresh).toMatchObject({
             gameName: 'riot-fresh',

@@ -25,7 +25,7 @@ try {
 const matchProcessWorker = createMatchProcessWorker(redis)
 
 superviseWorkers([matchProcessWorker])
-startHeartbeat({ redis, isRunning: () => matchProcessWorker.isRunning() })
+startHeartbeat({ redis, workers: [matchProcessWorker] })
 
 shutdownOnSignal([() => matchProcessWorker.close(), () => Promise.all([redis.quit(), mongo.client.close()])])
 

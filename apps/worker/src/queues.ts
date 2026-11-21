@@ -1,8 +1,27 @@
-import { Queue, type JobsOptions } from 'bullmq'
+import { Queue, type JobsOptions, type WorkerOptions } from 'bullmq'
 import type Redis from 'ioredis'
 import { createLogger } from './runtime/logger.ts'
 
 const log = createLogger('scheduler')
+
+export const QUEUE_NAMES = {
+    leaderboard: 'leaderboard-update',
+    matchCollection: 'match-collection',
+    matchProcess: 'match-process',
+    ghostDiscovery: 'ghost-discovery',
+    summonerRefresh: 'summoner-refresh',
+    streamStatus: 'stream-status',
+    seasonArchive: 'season-archive',
+} as const
+
+// The Riot sweeps run for minutes, paced by the quota rather than the CPU. One job at a time
+// keeps two sweeps from spending the same bucket, and the long lock keeps BullMQ from
+// declaring a slow but healthy sweep stalled and starting a second copy of it.
+export const SWEEP_WORKER_OPTIONS = {
+    concurrency: 1,
+    lockDuration: 600_000,
+    lockRenewTime: 300_000,
+} satisfies Omit<WorkerOptions, 'connection'>
 
 const defaultJobOptions = {
     removeOnComplete: { age: 3600, count: 50 },
@@ -17,13 +36,13 @@ const STARTUP_JOB_OPTIONS = { removeOnComplete: true, removeOnFail: true } satis
 export function createQueues(connection: Redis) {
     const queue = (name: string) => new Queue(name, { connection, defaultJobOptions })
     return {
-        leaderboard: queue('leaderboard-update'),
-        matchCollection: queue('match-collection'),
-        matchProcess: queue('match-process'),
-        ghostDiscovery: queue('ghost-discovery'),
-        summonerRefresh: queue('summoner-refresh'),
-        streamStatus: queue('stream-status'),
-        seasonArchive: queue('season-archive'),
+        leaderboard: queue(QUEUE_NAMES.leaderboard),
+        matchCollection: queue(QUEUE_NAMES.matchCollection),
+        matchProcess: queue(QUEUE_NAMES.matchProcess),
+        ghostDiscovery: queue(QUEUE_NAMES.ghostDiscovery),
+        summonerRefresh: queue(QUEUE_NAMES.summonerRefresh),
+        streamStatus: queue(QUEUE_NAMES.streamStatus),
+        seasonArchive: queue(QUEUE_NAMES.seasonArchive),
     }
 }
 
@@ -31,12 +50,16 @@ type SchedulerQueue = Pick<Queue, 'add' | 'upsertJobScheduler'>
 type SchedulerQueues = Record<Exclude<keyof ReturnType<typeof createQueues>, 'matchProcess'>, SchedulerQueue>
 
 export async function setupSchedulers(queues: SchedulerQueues) {
-    await queues.leaderboard.upsertJobScheduler('leaderboard-cron', { every: 5 * 60 * 1000 }, { name: 'leaderboard-update' })
-    await queues.matchCollection.upsertJobScheduler('match-collection-cron', { every: 5 * 60 * 1000 }, { name: 'match-collection' })
-    await queues.ghostDiscovery.upsertJobScheduler('ghost-discovery-cron', { every: 10 * 60 * 1000 }, { name: 'ghost-discovery' })
-    await queues.summonerRefresh.upsertJobScheduler('summoner-refresh-cron', { every: 10 * 1000 }, { name: 'summoner-refresh' })
-    await queues.streamStatus.upsertJobScheduler('stream-status-cron', { every: 2 * 60 * 1000 }, { name: 'stream-status' })
-    await queues.seasonArchive.upsertJobScheduler('season-archive-cron', { every: 6 * 60 * 60 * 1000 }, { name: 'season-archive' })
+    await queues.leaderboard.upsertJobScheduler('leaderboard-cron', { every: 5 * 60 * 1000 }, { name: QUEUE_NAMES.leaderboard })
+    await queues.matchCollection.upsertJobScheduler(
+        'match-collection-cron',
+        { every: 5 * 60 * 1000 },
+        { name: QUEUE_NAMES.matchCollection },
+    )
+    await queues.ghostDiscovery.upsertJobScheduler('ghost-discovery-cron', { every: 10 * 60 * 1000 }, { name: QUEUE_NAMES.ghostDiscovery })
+    await queues.summonerRefresh.upsertJobScheduler('summoner-refresh-cron', { every: 10 * 1000 }, { name: QUEUE_NAMES.summonerRefresh })
+    await queues.streamStatus.upsertJobScheduler('stream-status-cron', { every: 2 * 60 * 1000 }, { name: QUEUE_NAMES.streamStatus })
+    await queues.seasonArchive.upsertJobScheduler('season-archive-cron', { every: 6 * 60 * 60 * 1000 }, { name: QUEUE_NAMES.seasonArchive })
 
     log.info('Triggering immediate jobs')
 
