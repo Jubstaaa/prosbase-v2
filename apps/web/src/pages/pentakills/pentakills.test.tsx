@@ -67,6 +67,42 @@ describe('PentakillsPage', () => {
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Load More' })).toBeNull())
     })
 
+    test('a failed next page keeps the loaded videos and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/champion.json': unavailable(),
+            '/pentakills/videos': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [video(1, 'caps', 'Caps')], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [video(2, 'faker', 'Faker')], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderRoute(<PentakillsPage />, { path: '/pentakills' })
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: 'Caps' })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: 'Faker' })).toBeTruthy()
+    })
+
+    test('Try Again after a failed first load asks the API again', async () => {
+        let fail = true
+        api = mockApi({
+            '/champion.json': unavailable(),
+            '/pentakills/videos': () =>
+                fail ? unavailable() : { data: [video(1, 'caps', 'Caps')], meta: { page: 1, hasNextPage: false } },
+        })
+        renderRoute(<PentakillsPage />, { path: '/pentakills' })
+
+        await screen.findByRole('alert')
+        fail = false
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+        expect(await screen.findByRole('link', { name: 'Caps' })).toBeTruthy()
+    })
+
     test('says when there are no videos, and reports a failed load as an error', async () => {
         api = mockApi({ '/champion.json': unavailable(), '/pentakills/videos': { data: [], meta: { page: 1, hasNextPage: false } } })
         renderRoute(<PentakillsPage />, { path: '/pentakills' })
