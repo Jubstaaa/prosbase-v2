@@ -62,8 +62,13 @@ describe('getPlayerBySlug', () => {
             summoners: () => [{ id: 'puuid', gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR', rank: 'CHALLENGER I' }],
             team_leagues: () => [{ id: 1, name: 'LCK', slug: 'lck' }],
         })
-        const stream = { username: 'faker', player: { slug: 'faker' } }
-        redis.entries.set(SHARED_REDIS_KEYS.liveStreams, JSON.stringify([{ username: 'other', player: { slug: 'other' } }, stream]))
+        const liveStream = (slug: string) => ({
+            username: slug,
+            viewerCount: 100,
+            player: { rosterName: slug, slug, photo: null, role: 'mid', nationalities: [] },
+        })
+        const stream = liveStream('faker')
+        redis.entries.set(SHARED_REDIS_KEYS.liveStreams, JSON.stringify([liveStream('other'), stream]))
 
         const profile = await getPlayerBySlug('faker')
 

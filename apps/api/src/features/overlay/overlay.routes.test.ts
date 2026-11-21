@@ -116,6 +116,13 @@ describe('overlay key', () => {
         expect(await res.json()).toEqual({ mode: 'idle' })
     })
 
+    // A state stored by an older release, or edited by hand, must not reach the overlay page.
+    test('a stored state that no longer matches the schema reads as idle', async () => {
+        redis.entries.set('overlay:state', JSON.stringify({ mode: 'poll', poll: { status: 'counting' } }))
+
+        expect(await (await readState('overlay-key')).json()).toEqual({ mode: 'idle' })
+    })
+
     test('verify answers for the right key only', async () => {
         const verify = async (key: string) =>
             ((await (await app.request(`/api/overlay/verify?key=${key}`)).json()) as { valid: boolean }).valid

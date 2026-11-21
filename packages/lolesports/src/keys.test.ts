@@ -1,6 +1,14 @@
 import { describe, expect, test } from 'bun:test'
-import { liveGameRefSchema, readValidJson, type JsonStore } from './keys.ts'
+import {
+    gameSnapshotSchema,
+    goldTimelineSchema,
+    leagueTournamentsSchema,
+    liveGameRefSchema,
+    readValidJson,
+    type JsonStore,
+} from './keys.ts'
 import { z } from 'zod'
+import type { EsportsGameSnapshot } from '@prosbase/shared'
 
 function store(value: string | null): JsonStore {
     return { get: () => Promise.resolve(value), set: () => Promise.resolve('OK') }
@@ -24,5 +32,39 @@ describe('readValidJson', () => {
 
     test('reads a value that is not JSON as missing', async () => {
         expect(await readValidJson(store('{oops'), 'k', refs)).toBeNull()
+    })
+})
+
+const side = (teamId: string) => ({ teamId, gold: 0, kills: 0, towers: 0, inhibitors: 0, barons: 0, dragons: [], players: [] })
+
+// The API reads these keys back through the schemas, so a value the worker writes must pass.
+describe('stored esports values', () => {
+    test('a live snapshot', () => {
+        const snapshot: EsportsGameSnapshot = {
+            hasStats: true,
+            frameState: 'in_game',
+            frameTime: null,
+            patch: '16.22',
+            blue: side('b'),
+            red: side('r'),
+        }
+        expect(gameSnapshotSchema.parse(snapshot)).toEqual(snapshot)
+        expect(gameSnapshotSchema.safeParse({ ...snapshot, frameState: 'over' }).success).toBe(false)
+    })
+
+    test('a gold timeline', () => {
+        const timeline = { points: [{ minute: 1, blue: 2500, red: 2400 }], complete: true }
+        expect(goldTimelineSchema.parse(timeline)).toEqual(timeline)
+        expect(goldTimelineSchema.safeParse({ points: [{ minute: '1' }], complete: true }).success).toBe(false)
+    })
+
+    test('the tournament catalog', () => {
+        const entry = {
+            league: { slug: 'lck', name: 'LCK', image: null },
+            prosbaseSlugs: ['lck'],
+            tournaments: [{ id: '1', slug: 'lck_2026', label: 'LCK 2026', startDate: '2026-01-01', endDate: '2026-08-01' }],
+        }
+        expect(leagueTournamentsSchema.parse(entry)).toEqual(entry)
+        expect(leagueTournamentsSchema.safeParse({ ...entry, tournaments: null }).success).toBe(false)
     })
 })
