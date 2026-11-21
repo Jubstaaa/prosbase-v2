@@ -9,7 +9,17 @@ const log = createLogger('api-error')
 let errorLog: LogSpy
 let warnLog: LogSpy
 
-const RANKED_GAME = { gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] }
+// The fields riot-api's spectator schema reads; Riot sends more.
+const RANKED_GAME = {
+    gameId: 1,
+    platformId: 'KR',
+    gameQueueConfigId: 420,
+    gameStartTime: 1,
+    gameLength: 600,
+    observers: { encryptionKey: 'key' },
+    bannedChampions: [],
+    participants: [{ puuid: 'p', championId: 7, teamId: 100, spell1Id: 4, spell2Id: 14 }],
+}
 const account = () => Response.json({ puuid: 'p', gameName: 'Hide on bush', tagLine: 'KR1' })
 const riotError =
     (status: number, statusText = '') =>
@@ -253,7 +263,8 @@ describe('GET /api/live/active scan', () => {
         gameLength: 400,
         gameStartTime: 1,
         observers: { encryptionKey: 'key' },
-        participants: [{ puuid: 'puuid-1', championId: 7, teamId: 100 }],
+        bannedChampions: [],
+        participants: [{ puuid: 'puuid-1', championId: 7, teamId: 100, spell1Id: 4, spell2Id: 14 }],
     }
 
     beforeEach(() => {

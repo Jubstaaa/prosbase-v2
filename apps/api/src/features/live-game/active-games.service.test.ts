@@ -37,7 +37,8 @@ const game = (gameId: number, participants: Array<{ puuid: string; championId?: 
     gameLength: 400,
     gameStartTime: 1_700_000_000_000,
     observers: { encryptionKey: `key-${gameId}` },
-    participants: participants.map((p) => ({ championId: 1, teamId: 100, ...p })),
+    bannedChampions: [],
+    participants: participants.map((p) => ({ championId: 1, teamId: 100, spell1Id: 4, spell2Id: 14, ...p })),
     ...overrides,
 })
 

@@ -80,6 +80,42 @@ describe('when Riot answers', () => {
         expect(await riot.getActiveGame('p', 'kr')).toBeNull()
     })
 
+    // The response is checked where it enters, not where a missing field is first read.
+    test('an active game missing a field we read is refused at the boundary', async () => {
+        riotAnswers(() => Promise.resolve(Response.json({ gameId: 1, participants: [] })))
+
+        await expect(riot.getActiveGame('p', 'kr')).rejects.toBeInstanceOf(riot.RiotResponseError)
+    })
+
+    test('an active game is returned with the fields something reads', async () => {
+        const game = {
+            gameId: 1,
+            gameQueueConfigId: 420,
+            gameStartTime: 0,
+            gameLength: 600,
+            platformId: 'KR',
+            observers: { encryptionKey: 'k' },
+            bannedChampions: [],
+            participants: [{ puuid: 'p', teamId: 100, championId: 1, spell1Id: 4, spell2Id: 14 }],
+        }
+        riotAnswers(() => Promise.resolve(Response.json({ ...game, gameMode: 'CLASSIC' })))
+
+        expect(await riot.getActiveGame('p', 'kr')).toEqual(game)
+    })
+
+    test('a match missing a participant field is refused at the boundary', async () => {
+        riotAnswers(() =>
+            Promise.resolve(
+                Response.json({
+                    metadata: {},
+                    info: { gameDuration: 1, gameStartTimestamp: 0, gameVersion: '1', participants: [{ puuid: 'p' }], teams: [] },
+                }),
+            ),
+        )
+
+        await expect(riot.getMatchById('KR_1', 'kr')).rejects.toBeInstanceOf(riot.RiotResponseError)
+    })
+
     test('any other spectator failure is thrown with its status', async () => {
         riotAnswers(() => Promise.resolve(Response.json({ status: { status_code: 403 } }, { status: 403 })))
 
