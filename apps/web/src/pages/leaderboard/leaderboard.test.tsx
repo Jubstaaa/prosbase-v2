@@ -6,7 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { LeaderboardPage } from './leaderboard.tsx'
 
 let restoreFetch = () => {}
@@ -158,6 +158,24 @@ describe('LeaderboardPage', () => {
         expect(screen.getByText('Faker')).toBeDefined()
         expect(leaderboardRequests(api.requests).at(-1)).toEqual({ page: '2', version: 'v42', limit: '50' })
         await waitFor(() => expect(screen.queryByRole('button', { name: 'Load More' })).toBeNull())
+    })
+
+    test('a failed next page keeps the loaded ranking and retries just that page', async () => {
+        let failNext = true
+        serve((request: ApiRequest) => {
+            if (request.query.get('page') !== '2') return page([row('Faker', 1500)], { hasNextPage: true })
+            return failNext ? unavailable() : page([row('Chovy', 1400)], { page: 2 })
+        })
+        renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
+        await screen.findByText('Faker')
+
+        fireEvent.click(screen.getByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByText('Faker')).toBeDefined()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByText('Chovy')).toBeDefined()
     })
 
     test('says so when no player matches', async () => {

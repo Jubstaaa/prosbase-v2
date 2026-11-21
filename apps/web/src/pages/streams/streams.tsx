@@ -22,13 +22,12 @@ export function StreamsPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(
-        streamQueries.list(debouncedSearch),
-    )
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(streamQueries.list(debouncedSearch))
 
     const streams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <SearchField aria-label="Search streams" value={search} onChange={setSearch} className="flex-1">
@@ -63,7 +62,12 @@ export function StreamsPage() {
 
             {streams.length === 0 && !isLoading && <EmptyState message="No streams currently online" icon="streams" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

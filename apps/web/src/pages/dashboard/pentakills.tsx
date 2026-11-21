@@ -24,7 +24,9 @@ export function DashboardPentakillsPage() {
 
     const { data: champions } = useChampionsByKey()
 
-    const { data, isLoading, isError, error } = useQuery(adminQueries.pentakills({ page, limit: 20, search: debouncedSearch || undefined }))
+    const { data, isLoading, isError, error, refetch } = useQuery(
+        adminQueries.pentakills({ page, limit: 20, search: debouncedSearch || undefined }),
+    )
 
     const rows: PentakillRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakills') : null
@@ -44,7 +46,7 @@ export function DashboardPentakillsPage() {
                     <span className={dashboardHelperClass}>{total} matches with pentakills</span>
                 </div>
 
-                <DashboardError message={loadError} />
+                <DashboardError message={loadError} onRetry={() => void refetch()} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>

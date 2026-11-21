@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { StreamsPage } from './streams.tsx'
 
@@ -48,6 +48,25 @@ describe('StreamsPage', () => {
         fireEvent.click(screen.getAllByRole('button', { name: 'Stream Preview' })[0] as HTMLElement)
 
         expect(document.querySelector('iframe')?.getAttribute('src')).toBe('https://player.twitch.tv/?channel=faker&parent=prosbase.test')
+    })
+
+    test('a failed next page keeps the loaded streams and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/streams': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [stream('faker', 'Faker', 5)], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [stream('caps', 'Caps', 5)], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderStreams()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /Caps/ })).toBeTruthy()
     })
 
     test('search is sent once typing pauses, and more streams load on request', async () => {

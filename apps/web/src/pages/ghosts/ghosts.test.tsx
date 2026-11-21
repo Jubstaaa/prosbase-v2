@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { GhostsPage } from './ghosts.tsx'
 
@@ -37,6 +37,26 @@ function ghostRequests() {
 }
 
 describe('GhostsPage', () => {
+    test('a failed next page keeps the loaded accounts and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/ghosts': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2')
+                    return { data: [ghost('Hide on bush', 30, 10)], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [ghost('Fresh', null, null)], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderGhosts()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /Submit Hide on bush/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /Submit Fresh/ })).toBeTruthy()
+    })
+
     test('shows each account with its record and a link to submit it as a pro', async () => {
         api = mockApi({
             '/ghosts': { data: [ghost('Hide on bush', 30, 10), ghost('Fresh', null, null)], meta: { page: 1, hasNextPage: false } },

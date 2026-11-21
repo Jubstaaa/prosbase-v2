@@ -108,4 +108,21 @@ describe('DashboardPentakillsPage', () => {
         await screen.findByText('Database is down')
         expect(screen.queryByText('No pentakill matches found')).toBeNull()
     })
+
+    test('Retry after a failed load asks the API again', async () => {
+        let fail = true
+        setup({
+            'GET /admin/pentakills': () =>
+                fail
+                    ? Response.json({ error: 'Database is down' }, { status: 500 })
+                    : { data: ROWS, meta: { page: 1, limit: 20, total: 2, totalPages: 1, hasNextPage: false, hasPrevPage: false } },
+        })
+        await screen.findByText('Database is down')
+
+        fail = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+        await screen.findByText('Faker')
+        expect(screen.queryByText('Database is down')).toBeNull()
+    })
 })

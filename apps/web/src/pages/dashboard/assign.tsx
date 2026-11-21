@@ -47,6 +47,7 @@ export function DashboardAssignPage() {
         isLoading,
         isError,
         error: loadFailure,
+        refetch,
     } = useQuery(
         adminQueries.summoners({
             page,
@@ -193,7 +194,7 @@ export function DashboardAssignPage() {
                 </div>
 
                 {!selectedSummoner && <DashboardError message={actionError} />}
-                <DashboardError message={loadError} />
+                <DashboardError message={loadError} onRetry={() => void refetch()} />
 
                 {success ? (
                     <div role="status" className="rounded-lg border border-green-500/30 bg-green-500/10 p-4 text-green-400">

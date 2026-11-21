@@ -57,7 +57,7 @@ export function DashboardPentakillVideosPage() {
         [championOptions, form.championId],
     )
 
-    const { data, isLoading, isError, error } = useQuery(
+    const { data, isLoading, isError, error, refetch } = useQuery(
         adminQueries.pentakillVideos({ page, limit: 20, search: debouncedSearch || undefined }),
     )
 
@@ -110,7 +110,7 @@ export function DashboardPentakillVideosPage() {
                 </div>
 
                 <DashboardError message={deleteMutation.error?.message} />
-                <DashboardError message={loadError} />
+                <DashboardError message={loadError} onRetry={() => void refetch()} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>

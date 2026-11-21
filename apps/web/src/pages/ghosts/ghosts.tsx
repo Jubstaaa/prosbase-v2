@@ -31,16 +31,17 @@ export function GhostsPage() {
         return f
     }, [debouncedSearch, region])
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['ghosts', 'list', filters],
-        queryFn: ({ pageParam }) => api.ghosts({ ...filters, page: pageParam, limit: 9 }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['ghosts', 'list', filters],
+            queryFn: ({ pageParam }) => api.ghosts({ ...filters, page: pageParam, limit: 9 }),
+            initialPageParam: 1,
+            getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
+        })
 
     const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
@@ -121,7 +122,12 @@ export function GhostsPage() {
 
             {items.length === 0 && !isLoading && <EmptyState message="No ghost players found" icon="ghosts" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

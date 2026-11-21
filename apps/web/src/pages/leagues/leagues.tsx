@@ -16,19 +16,20 @@ export function LeaguesPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['leagues', 'list', debouncedSearch],
-        queryFn: ({ pageParam }) => api.leagues({ page: pageParam, limit: 6, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
-        },
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['leagues', 'list', debouncedSearch],
+            queryFn: ({ pageParam }) => api.leagues({ page: pageParam, limit: 6, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) => {
+                const meta = lastPage.meta
+                return meta.hasNextPage ? meta.page + 1 : undefined
+            },
+        })
 
     const leagues = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <input
@@ -95,7 +96,12 @@ export function LeaguesPage() {
 
             {leagues.length === 0 && !isLoading && <EmptyState message="No leagues found" icon="leagues" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

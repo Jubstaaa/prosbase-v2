@@ -44,6 +44,24 @@ describe('LeaguesPage', () => {
         expect(screen.getByRole('link', { name: /LoL EMEA Championship/ }).textContent).toContain('0Teams')
     })
 
+    test('a failed next page keeps the loaded leagues and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/leagues': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [LCK], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [LEC], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderLeagues()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /LoL EMEA Championship/ })).toBeTruthy()
+    })
+
     test('search is sent once typing pauses, and more pages load on request', async () => {
         api = mockApi({
             '/leagues': (request: ApiRequest) =>

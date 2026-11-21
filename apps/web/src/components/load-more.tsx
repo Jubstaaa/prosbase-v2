@@ -4,15 +4,22 @@ import { cn } from '@/lib/cn.ts'
 interface LoadMoreProps {
     hasMore?: boolean
     loading?: boolean
+    /** The last next-page fetch failed; the button then retries it. */
+    failed?: boolean
     onClick: () => void
     className?: string
 }
 
-export function LoadMore({ hasMore, loading, onClick, className }: LoadMoreProps) {
+export function LoadMore({ hasMore, loading, failed, onClick, className }: LoadMoreProps) {
     if (!hasMore) return null
 
     return (
-        <div className={cn('flex justify-center py-8', className)}>
+        <div className={cn('flex flex-col items-center gap-2 py-8', className)}>
+            {failed && !loading && (
+                <p role="alert" className="text-sm text-white/60">
+                    Could not load more. Please try again.
+                </p>
+            )}
             <Button
                 variant="secondary"
                 isPending={loading}
@@ -22,7 +29,7 @@ export function LoadMore({ hasMore, loading, onClick, className }: LoadMoreProps
                 {({ isPending }) => (
                     <>
                         {isPending && <Spinner size="sm" color="current" />}
-                        {isPending ? 'Loading…' : 'Load More'}
+                        {isPending ? 'Loading…' : failed ? 'Retry' : 'Load More'}
                     </>
                 )}
             </Button>

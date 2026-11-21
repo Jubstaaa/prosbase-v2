@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { esportsEvent, esportsSchedule, esportsTeam } from '@/test/esports-schedule.ts'
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { TeamDetailPage } from './team-detail.tsx'
 import { TeamsPage } from './teams.tsx'
@@ -83,6 +83,25 @@ describe('TeamsPage', () => {
 
         expect(await screen.findByRole('link', { name: /Free Agents/ })).toBeTruthy()
         expect(screen.queryByRole('button', { name: 'Load More' })).toBeNull()
+    })
+
+    test('a failed next page keeps the loaded teams and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/teams': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [T1], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [FREE], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderTeams()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /T1/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /Free Agents/ })).toBeTruthy()
     })
 
     test('says when there are no teams, and reports a failed load as an error', async () => {

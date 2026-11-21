@@ -17,7 +17,7 @@ interface ManualPlayersQuery {
 }
 
 export function useManualPlayers({ page, search, source, accounts }: ManualPlayersQuery) {
-    const { data, isLoading, isError, error } = useQuery(
+    const { data, isLoading, isError, error, refetch } = useQuery(
         adminQueries.manualPlayers({ page, limit: 20, search: search || undefined, source, accounts: accounts || undefined }),
     )
 
@@ -25,7 +25,7 @@ export function useManualPlayers({ page, search, source, accounts }: ManualPlaye
     const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
     const { total, totalPages } = pageTotals(data?.meta)
 
-    return { players, loadError, total, totalPages, isLoading }
+    return { players, loadError, total, totalPages, isLoading, refetch }
 }
 
 export function usePlayerActions() {

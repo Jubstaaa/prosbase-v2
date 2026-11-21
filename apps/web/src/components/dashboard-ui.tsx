@@ -35,15 +35,25 @@ export function DashboardSection({ title, titleLevel: Title = 'h2', description,
 
 interface DashboardErrorProps {
     message?: string | null
+    /** Shown as a Retry button when the failed request can be repeated. */
+    onRetry?: () => void
 }
 
-export function DashboardError({ message }: DashboardErrorProps) {
+export function DashboardError({ message, onRetry }: DashboardErrorProps) {
     if (!message) return null
 
     return (
-        <p role="alert" className="rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300">
-            {message}
-        </p>
+        <div
+            role="alert"
+            className="flex items-center justify-between gap-3 rounded-xl border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-300"
+        >
+            <p>{message}</p>
+            {onRetry && (
+                <Button size="sm" variant="ghost" onPress={onRetry} className="text-red-200">
+                    Retry
+                </Button>
+            )}
+        </div>
     )
 }
 

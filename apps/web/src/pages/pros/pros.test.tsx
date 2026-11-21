@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { ProsPage } from './pros.tsx'
 
@@ -89,6 +89,41 @@ describe('ProsPage', () => {
         await screen.findByRole('link', { name: /Canyon/ })
         expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
         expect(listRequests().at(-1)).toEqual({ cursor: 'c2', limit: '27' })
+    })
+
+    test('a failed next page keeps the loaded players and offers to retry just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/players': (request: ApiRequest) => {
+                if (request.query.get('cursor') !== 'c2') return { data: [FAKER], meta: { nextCursor: 'c2' } }
+                if (failNext) return unavailable()
+                return { data: [CANYON], meta: { nextCursor: null } }
+            },
+        })
+        renderPros()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+        await screen.findByRole('link', { name: /Canyon/ })
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    test('Try Again after a failed first load asks the API again', async () => {
+        let fail = true
+        api = mockApi({ '/players': () => (fail ? unavailable() : { data: [FAKER], meta: { nextCursor: null } }) })
+        renderPros()
+
+        await screen.findByRole('alert')
+        fail = false
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+        await screen.findByRole('link', { name: /Faker/ })
     })
 
     test('says so when there are no players', async () => {

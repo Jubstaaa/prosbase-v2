@@ -55,14 +55,15 @@ export function ProsPage() {
         return f
     }, [role, debouncedSearch, womenOnly])
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(prosQuery(filters))
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(prosQuery(filters))
 
     const players = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     // The API answers 404 for an unknown role, so the page must agree rather than render an
     // empty list under a heading for a role that does not exist.
     if (role && !isRole(role)) return <NotFoundPage />
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <>
@@ -158,7 +159,12 @@ export function ProsPage() {
 
             {players.length === 0 && !isLoading && <EmptyState message="No players found" icon="pros" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

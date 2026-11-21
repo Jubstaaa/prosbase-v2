@@ -19,7 +19,7 @@ export function DashboardPlayersPage() {
     const [accountsFilter, setAccountsFilter] = useState<AccountsFilter>('')
     const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
 
-    const { players, loadError, total, totalPages, isLoading } = useManualPlayers({
+    const { players, loadError, total, totalPages, isLoading, refetch } = useManualPlayers({
         page,
         search: debouncedSearch,
         source: sourceFilter,
@@ -50,7 +50,7 @@ export function DashboardPlayersPage() {
                 />
 
                 {!actions.isEditorOpen && !actions.isMergeOpen && <DashboardError message={actions.actionError} />}
-                <DashboardError message={loadError} />
+                <DashboardError message={loadError} onRetry={() => void refetch()} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>

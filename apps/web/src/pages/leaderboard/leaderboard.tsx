@@ -74,13 +74,14 @@ export function LeaderboardPage() {
         return f
     }, [selectedRegions, selectedRoles, selectedCountries, selectedLeagueIds, selectedTeamIds, hasTeam, womenOnly])
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(leaderboardQueries.list(filters))
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(leaderboardQueries.list(filters))
 
     const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     // The API answers 404 for a region that does not exist, so the page agrees.
     if (landingRegion && !SUMMONER_REGIONS.some((entry) => entry.code === landingRegion)) return <NotFoundPage />
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterBar = (
         <div className="flex w-full flex-wrap items-start gap-3">
@@ -297,7 +298,12 @@ export function LeaderboardPage() {
 
                 {items.length === 0 && !isLoading && <EmptyState message="No players found" icon="leaderboard" />}
 
-                <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+                <LoadMore
+                    hasMore={hasNextPage}
+                    loading={isFetchingNextPage}
+                    failed={isFetchNextPageError}
+                    onClick={() => void fetchNextPage()}
+                />
             </div>
         </PageContent>
     )

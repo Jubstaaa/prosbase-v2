@@ -20,22 +20,23 @@ export function TeamsPage() {
     const [league, setLeague] = useState<string | null>(null)
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['teams', 'list', { search: debouncedSearch, league }],
-        queryFn: ({ pageParam }): Promise<TeamListPage> =>
-            api.teams({
-                page: pageParam,
-                limit: 50,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-                ...(league ? { league } : {}),
-            }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['teams', 'list', { search: debouncedSearch, league }],
+            queryFn: ({ pageParam }): Promise<TeamListPage> =>
+                api.teams({
+                    page: pageParam,
+                    limit: 50,
+                    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+                    ...(league ? { league } : {}),
+                }),
+            initialPageParam: 1,
+            getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
+        })
 
     const teams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <>
@@ -130,7 +131,12 @@ export function TeamsPage() {
 
             {teams.length === 0 && !isLoading && <EmptyState message="No teams found" icon="teams" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

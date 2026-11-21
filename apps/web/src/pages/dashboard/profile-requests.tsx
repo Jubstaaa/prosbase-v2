@@ -53,7 +53,9 @@ export function DashboardProfileRequestsPage() {
         onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.profileRequests }),
     })
 
-    const { data, isLoading, isError, error } = useQuery(adminQueries.profileRequests({ page, limit: 20, status: status || undefined }))
+    const { data, isLoading, isError, error, refetch } = useQuery(
+        adminQueries.profileRequests({ page, limit: 20, status: status || undefined }),
+    )
 
     const rows: ProfileRequest[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load profile requests') : null
@@ -79,7 +81,7 @@ export function DashboardProfileRequestsPage() {
                 </div>
 
                 <DashboardError message={updateStatus.error?.message} />
-                <DashboardError message={loadError} />
+                <DashboardError message={loadError} onRetry={() => void refetch()} />
 
                 {isLoading ? (
                     <div className="py-12 text-center text-white/50">Loading...</div>
