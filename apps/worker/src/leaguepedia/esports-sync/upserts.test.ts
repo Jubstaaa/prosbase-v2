@@ -1,19 +1,22 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { leagues, playerNationalities, players, playerSocialLinks, teams, teamSocialLinks } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { z } from 'zod'
 import type { CargoQuery } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
 import { runLeagueSync } from './leagues.ts'
-import { runPlayerSync } from './players.ts'
+import { playerRecords, playerRow, runPlayerSync } from './players.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 import { runTeamSync } from './teams.ts'
 
 type Row = Record<string, unknown>
 
+afterEach(() => mock.restore())
+
 // Records every insert statement; `rejects` makes the database refuse any statement that
-// carries a matching row, the way a unique or foreign key violation would.
-function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
+// carries a matching row, the way a unique or foreign key violation would. `stored` is what
+// a select from each table returns.
+function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false, stored = new Map<unknown, Row[]>()) {
     const statements: { table: unknown; rows: Row[] }[] = []
     const run = (table: unknown, rows: Row[]) => () => {
         if (rows.some((row) => rejects(table, row))) return Promise.reject(new Error('violates unique constraint'))
@@ -24,7 +27,7 @@ function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
         insert: (table: unknown) => ({
             values: (rows: Row[]) => ({ onConflictDoUpdate: run(table, rows), onConflictDoNothing: run(table, rows) }),
         }),
-        select: () => ({ from: () => Promise.resolve([]) }),
+        select: () => ({ from: (table: unknown) => Promise.resolve(stored.get(table) ?? []) }),
     }
     const rowsOf = (table: unknown) => statements.filter((statement) => statement.table === table).flatMap((statement) => statement.rows)
     const statementsFor = (table: unknown) => statements.filter((statement) => statement.table === table).length
@@ -156,6 +159,25 @@ describe('runTeamSync', () => {
             '600 teams synced',
         ])
     })
+
+    // Team slugs are public URLs. A new Cargo page with a lower id and the same name used to
+    // take the base slug and push the stored team to "-1".
+    test('keeps the slug a stored team already has when a new team shares its name', async () => {
+        const { db, rowsOf } = fakeDb(undefined, new Map([[teams, [{ id: 8, slug: 'gen-g' }]]]))
+        await runTeamSync(
+            syncDeps(db, {
+                Teams: [
+                    { _pageID: 3, OverviewPage: 'Gen.G', Name: 'Gen.G' },
+                    { _pageID: 8, OverviewPage: 'Gen.G', Name: 'Gen.G' },
+                ],
+            }),
+        )
+
+        expect(rowsOf(teams).map((row) => [row.id, row.slug])).toEqual([
+            [3, 'gen-g-1'],
+            [8, 'gen-g'],
+        ])
+    })
 })
 
 describe('runPlayerSync', () => {
@@ -172,5 +194,73 @@ describe('runPlayerSync', () => {
         expect(statementsFor(playerNationalities)).toBe(1)
         expect(rowsOf(playerNationalities)).toEqual([{ playerId: 10, countryCode: 'KR' }])
         expect(rowsOf(playerSocialLinks).map((row) => [row.playerId, row.platform])).toEqual([[10, 'LEAGUEPEDIA']])
+    })
+
+    test('names the nationalities it could not map instead of dropping them silently', async () => {
+        const warnLog = spyOn(createLogger('esports-sync-players'), 'warn').mockImplementation(() => undefined)
+        const { db, rowsOf } = fakeDb()
+
+        await runPlayerSync(syncDeps(db, { Players: [{ ...cargoPlayers[0], Nationality: ['Atlantis'] }] }))
+
+        const calls = warnLog.mock.calls as unknown as [Record<string, unknown>, string][]
+        expect(rowsOf(playerNationalities)).toEqual([{ playerId: 10, countryCode: 'KR' }])
+        const unmapped = calls.find(([fields]) => 'unmappedCountries' in fields)
+        expect(unmapped?.[0]).toEqual({ unmappedCountries: 1 })
+        expect(unmapped?.[1]).toContain('Atlantis (1)')
+    })
+})
+
+describe('playerRecords', () => {
+    const context = {
+        teamIdLookup: new Map([['T1', 7]]),
+        slugById: new Map<number, string>(),
+        photoMap: new Map(),
+        handleCounts: new Map(),
+    }
+
+    test('collects the rows of every player with the team names and countries it could not resolve', () => {
+        const records = playerRecords(
+            [
+                { _pageID: 10, ID: 'Faker', Team: 'T1', Country: 'South Korea', Stream: 'twitch.tv/faker' },
+                { _pageID: 11, ID: 'Rookie', Team: 'Unknown Squad', Nationality: ['Atlantis', 'China'] },
+                { _pageID: 0, ID: 'No page' },
+            ].map((row) => playerRow.parse(row)),
+            context,
+        )
+
+        expect([...records.players.values()].map((row) => [row.id, row.teamId, row.slug])).toEqual([
+            [10, 7, 'faker'],
+            [11, null, 'rookie'],
+        ])
+        expect([...records.nationalities.values()]).toEqual([
+            { playerId: 10, countryCode: 'KR' },
+            { playerId: 11, countryCode: 'CN' },
+        ])
+        expect(records.socialLinks.get('10:TWITCH')).toEqual({ playerId: 10, platform: 'TWITCH', link: 'twitch.tv/faker' })
+        expect(records.unresolvedTeams).toEqual(new Map([['Unknown Squad', 1]]))
+        expect(records.unmappedCountries).toEqual(new Map([['Atlantis', 1]]))
+        expect(records.withoutPageId).toBe(1)
+    })
+
+    test('names the player whose row could not be built and carries on with the others', () => {
+        const errorLog = spyOn(createLogger('esports-sync-players'), 'error').mockImplementation(() => undefined)
+        const brokenCounts = {
+            get: (handle: string) => {
+                if (handle === 'broken') throw new Error('boom')
+                return undefined
+            },
+        } as unknown as Map<string, number>
+
+        const records = playerRecords(
+            [
+                { _pageID: 12, ID: 'Broken', Player: 'broken' },
+                { _pageID: 13, ID: 'Fine' },
+            ].map((row) => playerRow.parse(row)),
+            { ...context, handleCounts: brokenCounts },
+        )
+
+        expect([...records.players.keys()]).toEqual([13])
+        expect(records.failed).toEqual([12])
+        expect(errorLog.mock.calls.map(([fields]) => fields)).toContainEqual(expect.objectContaining({ wikiId: 12 }))
     })
 })

@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { processGhostDiscovery, redisBelowTierMemory } from './ghost-discovery.ts'
+import { processGhostDiscovery, promotionRow, redisBelowTierMemory } from './ghost-discovery.ts'
 import type { BelowTierMemory } from './ghost-discovery.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 type Row = Record<string, unknown>
 
@@ -140,6 +141,23 @@ describe('processGhostDiscovery', () => {
         expect([...remembered]).toEqual(['diamond-one'])
     })
 
+    // Nothing was learned about an account whose match platform is not one we know, so it must
+    // not be filed as below Master; it is counted apart instead.
+    test('does not remember an account whose match platform is unknown as below Master', async () => {
+        const { store, remembered } = memory()
+        const { db } = fakeDb({ candidates: [{ ...candidate('far-away'), platform: 'XX9' }] })
+        const info = spyOn(createLogger('ghost-discovery'), 'info').mockImplementation(() => undefined)
+
+        try {
+            await processGhostDiscovery({ db, belowTierMemory: store, getLeagueEntriesByPuuid: master })
+
+            expect([...remembered]).toEqual([])
+            expect(info.mock.calls.map(([fields]) => fields)).toContainEqual(expect.objectContaining({ belowTier: 0, unknownPlatform: 1 }))
+        } finally {
+            info.mockRestore()
+        }
+    })
+
     test('does not remember an account whose lookup failed, so it is tried again', async () => {
         const { store, remembered } = memory()
         const { db } = fakeDb({ candidates: [candidate('flaky')] })
@@ -202,5 +220,32 @@ describe('redisBelowTierMemory', () => {
 
         expect([...(await store.recent(['a', 'b']))]).toEqual(['a'])
         expect([...expiries.values()]).toEqual([6 * 60 * 60])
+    })
+})
+
+describe('promotionRow', () => {
+    const entry = (queueType: string, tier: string) => ({ queueType, tier, rank: 'I', leaguePoints: 321, wins: 40, losses: 30 })
+
+    test('promotes a solo queue account at Master or above with its rank as peak', () => {
+        expect(promotionRow(candidate('pro'), 'EUW', [entry('RANKED_FLEX_SR', 'IRON'), entry('RANKED_SOLO_5x5', 'master')])).toEqual({
+            id: 'pro',
+            gameName: 'pro',
+            tagLine: 'EUW',
+            region: 'EUW',
+            rank: 'MASTER I',
+            leaguePoints: 321,
+            wins: 40,
+            losses: 30,
+            peakedRank: 'MASTER I',
+            peakedLp: 321,
+        })
+    })
+
+    test.each([
+        ['below Master', [entry('RANKED_SOLO_5x5', 'DIAMOND')]],
+        ['ranked only in flex', [entry('RANKED_FLEX_SR', 'CHALLENGER')]],
+        ['unranked', []],
+    ])('leaves an account %s out', (_case, entries) => {
+        expect(promotionRow(candidate('ladder'), 'EUW', entries)).toBeNull()
     })
 })

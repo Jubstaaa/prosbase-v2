@@ -6,7 +6,6 @@ import { runPlayerSync } from './esports-sync/players.ts'
 import { runTeamLeagueSync } from './esports-sync/team-leagues.ts'
 import { runTeamSync } from './esports-sync/teams.ts'
 
-export { insertChunked } from './esports-sync/insert-chunked.ts'
 export { buildPlayerHandleCounts, buildPlayerPhotoMap, resolvePlayerPhoto } from './esports-sync/player-photos.ts'
 export { assignPlayerSlugs } from './esports-sync/player-slugs.ts'
 export { buildTeamIdLookup } from './esports-sync/team-lookup.ts'
