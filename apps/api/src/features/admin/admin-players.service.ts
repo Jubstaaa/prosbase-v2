@@ -1,6 +1,6 @@
-import { db } from '@prosbase/db'
+import { db, summoners, players, teams, playerPentakillVideos, playerNationalities, playerSocialLinks } from '@prosbase/db'
 import { NotFoundError } from '../../lib/errors.ts'
-import { summoners, players, teams, playerPentakillVideos, playerNationalities, playerSocialLinks } from '@prosbase/db/schema'
+
 import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { playerFilter, parseRiotId } from '../../lib/search-filters.ts'

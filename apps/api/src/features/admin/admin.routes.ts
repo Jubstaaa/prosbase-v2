@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { z } from 'zod'
-import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
+import { PROFILE_REQUEST_STATUSES } from '@prosbase/db'
 import {
     ADMIN_COOKIE,
     acceptsAdminCode,

@@ -67,7 +67,5 @@ export const RANKED_SOLO_QUEUE_ID = 420
 
 export type SummonerRegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 export type Region = (typeof SUMMONER_REGIONS)[number]['region']
-export type RankTier = (typeof RANKS)[number] | 'UNRANKED'
-export type SocialPlatform = 'TWITTER' | 'TWITCH' | 'YOUTUBE' | 'INSTAGRAM' | 'FACEBOOK' | 'WEBSITE'
 export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
 export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'

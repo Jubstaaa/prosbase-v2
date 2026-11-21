@@ -1,5 +1,4 @@
-import { db, linkEarlierMatches } from '@prosbase/db'
-import { summoners, players, deletedSummoners } from '@prosbase/db/schema'
+import { db, linkEarlierMatches, summoners, players, deletedSummoners } from '@prosbase/db'
 import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid, isRiotNotFound } from '@prosbase/riot-api'
 import { ConflictError, DomainError, NotFoundError, UpstreamError } from '../../lib/errors.ts'

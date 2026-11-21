@@ -1,5 +1,4 @@
-import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
+import { db, summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db'
 import { eq, desc, sql, and, gte, inArray } from 'drizzle-orm'
 import type { PgSelect } from 'drizzle-orm/pg-core'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'

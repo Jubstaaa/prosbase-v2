@@ -1,4 +1,4 @@
-import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
+import { PROFILE_REQUEST_STATUSES } from '@prosbase/db'
 import { z } from 'zod'
 import { gameNameSchema, regionSchema, tagLineSchema } from '../../lib/riot-schemas.ts'
 
