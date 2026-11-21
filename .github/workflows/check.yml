@@ -137,9 +137,11 @@ jobs:
       - name: Test
         run: bun run test
 
-      # Moved off the Windows desktop job so that one only runs when the Rust crate changes.
-      - name: Build desktop frontend
-        working-directory: apps/desktop
+      # Every workspace with a build script: the web and desktop front ends (vite) and the API
+      # bundle, so a build break fails here instead of in docker compose build after merge.
+      # Without DATABASE_URL the web sitemap lists only the static and champion routes; the web
+      # server bundle is built and exercised by apps/web/server/bundle.test.ts.
+      - name: Build
         run: bun run build
 
       # Unused files, exports and dependencies. knip.json lists the known false positives.
