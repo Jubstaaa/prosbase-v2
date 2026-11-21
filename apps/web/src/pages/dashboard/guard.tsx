@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Navigate, Outlet } from 'react-router-dom'
+import { Navigate, Outlet } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { Spinner } from '@heroui/react'
 import { adminQueries, forgetAdminData } from './dashboard.queries.ts'

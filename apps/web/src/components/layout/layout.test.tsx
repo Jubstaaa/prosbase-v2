@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { Link, MemoryRouter, Route, RouterProvider, Routes, createMemoryRouter, useOutletContext } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes, createMemoryRouter, useOutletContext } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 
 import { mockApi, unavailable } from '@/test/render.tsx'
 import { Layout } from './layout.tsx'

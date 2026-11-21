@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Skeleton } from '@heroui/react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/utils.ts'

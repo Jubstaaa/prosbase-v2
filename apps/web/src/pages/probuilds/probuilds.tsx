@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { PageContent } from '@/components/page-content.tsx'
 import { ProbuildsFeed } from '@/features/probuilds/probuilds-feed.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'

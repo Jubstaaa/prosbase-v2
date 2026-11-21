@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { cn } from '@/lib/utils.ts'
 import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
 import { Flag } from '@/components/flag.tsx'

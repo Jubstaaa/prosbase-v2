@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'

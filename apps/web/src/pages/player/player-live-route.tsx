@@ -1,4 +1,4 @@
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'

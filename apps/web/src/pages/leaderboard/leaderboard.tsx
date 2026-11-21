@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { playerOptions } from '@/lib/player-options.ts'
 import { leaderboardQueries } from './leaderboard.queries.ts'

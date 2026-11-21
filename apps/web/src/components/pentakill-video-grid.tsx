@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import LiteYouTubeEmbed from 'react-lite-youtube-embed'

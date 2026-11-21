@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from '@/features/esports/esports-team-label.tsx'

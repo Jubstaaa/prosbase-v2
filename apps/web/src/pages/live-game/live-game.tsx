@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router'
 import { Button, Form, TextField, Label, Input, FieldError } from '@heroui/react'
 
 import { AsyncSelect } from '@/components/async-select.tsx'

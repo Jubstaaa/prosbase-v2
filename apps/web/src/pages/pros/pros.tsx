@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
 import { cn, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'

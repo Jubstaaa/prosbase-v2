@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api, type ApiResult } from '@/lib/api.ts'
 import { getRankImage, formatRank } from '@/lib/utils.ts'

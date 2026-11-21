@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { useChampions } from '@/lib/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'

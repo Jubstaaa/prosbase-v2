@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { kickoffDay, kickoffTime } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/utils.ts'
