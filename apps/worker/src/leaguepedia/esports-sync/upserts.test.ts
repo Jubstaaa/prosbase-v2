@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { leagues, playerNationalities, players, playerSocialLinks, teams, teamSocialLinks } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { z } from 'zod'
@@ -10,6 +10,8 @@ import type { EsportsSyncDeps } from './sync-deps.ts'
 import { runTeamSync } from './teams.ts'
 
 type Row = Record<string, unknown>
+
+afterEach(() => mock.restore())
 
 // Records every insert statement; `rejects` makes the database refuse any statement that
 // carries a matching row, the way a unique or foreign key violation would. `stored` is what
@@ -201,7 +203,6 @@ describe('runPlayerSync', () => {
         await runPlayerSync(syncDeps(db, { Players: [{ ...cargoPlayers[0], Nationality: ['Atlantis'] }] }))
 
         const calls = warnLog.mock.calls as unknown as [Record<string, unknown>, string][]
-        warnLog.mockRestore()
         expect(rowsOf(playerNationalities)).toEqual([{ playerId: 10, countryCode: 'KR' }])
         const unmapped = calls.find(([fields]) => 'unmappedCountries' in fields)
         expect(unmapped?.[0]).toEqual({ unmappedCountries: 1 })
@@ -238,5 +239,28 @@ describe('playerRecords', () => {
         expect(records.socialLinks.get('10:TWITCH')).toEqual({ playerId: 10, platform: 'TWITCH', link: 'twitch.tv/faker' })
         expect(records.unresolvedTeams).toEqual(new Map([['Unknown Squad', 1]]))
         expect(records.unmappedCountries).toEqual(new Map([['Atlantis', 1]]))
+        expect(records.withoutPageId).toBe(1)
+    })
+
+    test('names the player whose row could not be built and carries on with the others', () => {
+        const errorLog = spyOn(createLogger('esports-sync-players'), 'error').mockImplementation(() => undefined)
+        const brokenCounts = {
+            get: (handle: string) => {
+                if (handle === 'broken') throw new Error('boom')
+                return undefined
+            },
+        } as unknown as Map<string, number>
+
+        const records = playerRecords(
+            [
+                { _pageID: 12, ID: 'Broken', Player: 'broken' },
+                { _pageID: 13, ID: 'Fine' },
+            ].map((row) => playerRow.parse(row)),
+            { ...context, handleCounts: brokenCounts },
+        )
+
+        expect([...records.players.keys()]).toEqual([13])
+        expect(records.failed).toEqual([12])
+        expect(errorLog.mock.calls.map(([fields]) => fields)).toContainEqual(expect.objectContaining({ wikiId: 12 }))
     })
 })

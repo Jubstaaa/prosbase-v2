@@ -127,6 +127,9 @@ interface PlayerRecords {
     socialLinks: Map<string, typeof playerSocialLinks.$inferInsert>
     unresolvedTeams: Map<string, number>
     unmappedCountries: Map<string, number>
+    withoutPageId: number
+    // Wiki ids whose rows could not be built.
+    failed: number[]
 }
 
 const countUp = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
@@ -192,17 +195,23 @@ export function playerRecords(rows: PlayerRow[], context: PlayerRecordContext): 
         socialLinks: new Map(),
         unresolvedTeams: new Map(),
         unmappedCountries: new Map(),
+        withoutPageId: 0,
+        failed: [],
     }
 
     for (const p of rows) {
         const wikiId = Number(p._pageID)
-        if (!wikiId) continue
+        if (!wikiId) {
+            records.withoutPageId++
+            continue
+        }
         try {
             addPlayer(records, p, wikiId, context)
             addNationalities(records, p, wikiId)
             addSocialLinks(records, p, wikiId)
         } catch (err) {
-            log.error({ err, player: p.Player }, `Player "${p.Player}" failed`)
+            records.failed.push(wikiId)
+            log.error({ err, wikiId, player: p.Player }, `Player "${p.Player}" (${wikiId}) failed`)
         }
     }
 
@@ -312,7 +321,11 @@ export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
 
     logUnresolvedTeams(log, records.unresolvedTeams)
     logUnmappedCountries(records.unmappedCountries)
-    log.info({ synced }, `${synced} players synced`)
+    const { withoutPageId, failed } = records
+    log.info(
+        { synced, withoutPageId, failed: failed.length },
+        `${synced} players synced, ${withoutPageId} rows without a page id, ${failed.length} rows that could not be built`,
+    )
 
     await flagWomenLeaguePlayers({ db, cargoExportAll })
 }
