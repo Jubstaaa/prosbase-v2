@@ -18,7 +18,7 @@ import {
     writeJson,
 } from '@prosbase/lolesports'
 import type { GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import type {
     EsportsGame,
     EsportsGameEvent,
@@ -38,6 +38,10 @@ const log = createLogger('esports')
 export const ESPORTS_ID_PATTERN = /^\d{6,20}$/
 
 const ENTITY_INDEX_TTL_MS = 10 * 60_000
+
+function feedUnavailable(reason: string) {
+    return new UpstreamError('Esports feed unavailable', { context: { reason } })
+}
 const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // A finished game whose feed has nothing (stats never recorded) is remembered briefly so
 // every page view does not ask the feed again.
@@ -179,7 +183,7 @@ export function isMissingFinalFrames(match: EsportsMatch) {
 async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     const cacheKey = ESPORTS_KEYS.match(matchId)
     const [details, scheduled] = await Promise.all([fetchEventDetails(matchId), findScheduled(matchId)])
-    if (details.status === 'error') throw new Error(`Esports feed unavailable: ${details.reason}`)
+    if (details.status === 'error') throw feedUnavailable(details.reason)
 
     const base = details.status === 'ok' ? normalizeMatch(details.data, scheduled) : null
     if (!base) {
@@ -281,7 +285,7 @@ export async function getEsportsTournaments(): Promise<EsportsLeagueTournaments[
 
 export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings> {
     const res = await fetchStandings(tournamentId)
-    if (res.status === 'error') throw new Error(`Esports feed unavailable: ${res.reason}`)
+    if (res.status === 'error') throw feedUnavailable(res.reason)
     if (res.status !== 'ok') throw new NotFoundError('Standings not found')
 
     const catalog = await getEsportsTournaments()

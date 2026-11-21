@@ -1,8 +1,25 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { EsportsSchedule } from '@prosbase/shared'
+import { UpstreamError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, redis, type RecordedQuery } from '../../test/setup.ts'
-import { clearEsportsCaches, findEsportsSchedule, getEsportsTimeline } from './esports.service.ts'
+import { clearEsportsCaches, findEsportsMatch, findEsportsSchedule, getEsportsStandings, getEsportsTimeline } from './esports.service.ts'
+
+// A feed outage is the upstream's failure, answered with a 502, not an unhandled 500.
+describe('feed outages', () => {
+    test.each([
+        ['standings', () => getEsportsStandings('110000000000000000')],
+        ['a match', () => findEsportsMatch('110000000000000001')],
+    ])('loading %s fails as an upstream error', async (_name, load) => {
+        const fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('down', { status: 503 }))
+        database.query = () => Promise.resolve([])
+        try {
+            await expect(load()).rejects.toBeInstanceOf(UpstreamError)
+        } finally {
+            fetchSpy.mockRestore()
+        }
+    })
+})
 
 const TEN_MINUTES = 10 * 60_000
 const SCHEDULE: EsportsSchedule = { leagues: [], live: [], upcoming: [], recent: [], updatedAt: '2026-01-01T00:00:00Z' }
