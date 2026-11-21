@@ -39,10 +39,13 @@ export function DashboardLoginPage() {
     const [password, setPassword] = useState('')
     const [code, setCode] = useState('')
     const [error, setError] = useState('')
-    const { data: session } = useQuery(adminQueries.session())
+    const { data: session, isError: isSessionUnknown } = useQuery(adminQueries.session())
     const codeRequired = session?.codeRequired ?? false
+    // Without the session check nobody knows whether a code is needed, so the field is offered
+    // and sent only when filled in.
+    const showCode = codeRequired || (isSessionUnknown && !session)
     const { mutateAsync, isPending } = useMutation({
-        mutationFn: () => adminApi.login(password, codeRequired ? code : undefined),
+        mutationFn: () => adminApi.login(password, showCode && code ? code : undefined),
     })
 
     const handleSubmit = useCallback(
@@ -83,7 +86,7 @@ export function DashboardLoginPage() {
                         />
                     </div>
 
-                    {codeRequired && (
+                    {showCode && (
                         <div>
                             <label htmlFor="code" className={dashboardLabelClass}>
                                 Authenticator code
