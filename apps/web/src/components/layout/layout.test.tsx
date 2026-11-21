@@ -213,9 +213,20 @@ describe('RouteError', () => {
 
     // The likeliest cause is a page chunk from an older deploy, which only a fresh load of
     // the page recovers.
+    test('logs what went wrong, so the failure is not lost behind the generic page', () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const router = createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteError /> }])
+
+        render(<RouterProvider router={router} />)
+
+        expect(logged.mock.calls.some((args) => args.some((arg) => arg instanceof Error && arg.message === 'render failed'))).toBe(true)
+        expect(logged.mock.calls.some(([first]) => first === 'Route error')).toBe(true)
+    })
+
     test('Try Again loads the page again', () => {
+        spyOn(console, 'error').mockImplementation(() => {})
         const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
-        render(<RouteError />)
+        render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteError /> }])} />)
 
         fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
 
