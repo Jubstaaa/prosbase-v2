@@ -154,13 +154,22 @@ async function findScheduled(matchId: string) {
     return [...schedule.live, ...schedule.upcoming, ...schedule.recent].find((event) => event.matchId === matchId) ?? null
 }
 
+// A copy that is not JSON, or from an older release that no longer parses, is reloaded like a
+// missing one rather than failing the match page.
+function parseStoredSnapshot(raw: string): EsportsGameSnapshot | null {
+    try {
+        return gameSnapshotSchema.safeParse(JSON.parse(raw)).data ?? null
+    } catch {
+        return null
+    }
+}
+
 async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>): Promise<EsportsGameSnapshot | null> {
     const key = ESPORTS_KEYS.finalSnapshot(gameId)
     const cached = await redis.get(key)
     if (cached === NONE) return null
-    // A copy from an older release that no longer parses is reloaded like a missing one.
-    const stored = cached ? gameSnapshotSchema.safeParse(JSON.parse(cached)) : null
-    if (stored?.success) return stored.data
+    const stored = cached ? parseStoredSnapshot(cached) : null
+    if (stored) return stored
 
     const result = await loadGameSnapshot(gameId, teamCodes)
     if (result.status === 'ok' && isSettledFrame(result.snapshot.frameState, result.snapshot.frameTime)) {

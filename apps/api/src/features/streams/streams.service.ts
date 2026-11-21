@@ -41,8 +41,16 @@ async function readLiveStreams(): Promise<LiveStream[]> {
         return null
     })
     if (!raw) return []
-    // Written by the worker, which deploys separately: a list in another shape shows none.
-    const parsed = liveStreamsSchema.safeParse(JSON.parse(raw))
+    // Written by the worker, which deploys separately: a corrupt value or a list in another
+    // shape shows none.
+    let json: unknown
+    try {
+        json = JSON.parse(raw)
+    } catch (error) {
+        log.error({ err: error }, 'Stored live streams are not JSON, showing none')
+        return []
+    }
+    const parsed = liveStreamsSchema.safeParse(json)
     if (parsed.success) return parsed.data
     log.error({ issue: z.prettifyError(parsed.error) }, 'Stored live streams do not match their schema, showing none')
     return []
