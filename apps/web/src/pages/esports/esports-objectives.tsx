@@ -1,5 +1,6 @@
 import { Icon } from '@/components/icons.tsx'
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber } from '@/lib/format.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
 import type { EsportsSide } from '@prosbase/shared'

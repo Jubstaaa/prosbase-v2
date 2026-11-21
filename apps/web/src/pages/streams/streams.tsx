@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { useUrlSearchText } from '@/lib/url-state.ts'
 import { Play } from 'lucide-react'
 import { streamQueries } from './streams.queries.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
+import { twitchEmbedUrl, twitchPreviewUrl } from '@/lib/twitch.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -13,29 +14,22 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { LiveStream } from '@prosbase/shared'
-import { SearchField, Skeleton } from '@heroui/react'
+import { Skeleton } from '@heroui/react'
+import { SearchInput } from '@/components/search-input.tsx'
 
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
 export function StreamsPage() {
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
+    const search = useUrlSearchText('search', 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(
-        streamQueries.list(debouncedSearch),
-    )
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(streamQueries.list(search.committed))
 
     const streams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
-    const filterContent = (
-        <SearchField aria-label="Search streams" value={search} onChange={setSearch} className="flex-1">
-            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 data-[hovered=true]:bg-pb-graydark">
-                <SearchField.Input placeholder="Search Stream" className="px-4 text-sm text-white placeholder:text-white/50" />
-            </SearchField.Group>
-        </SearchField>
-    )
+    const filterContent = <SearchInput label="Search streams" placeholder="Search Stream" value={search.text} onChange={search.setText} />
 
     return (
         <PageContent title="Streams" subtitle="Live streams from professional players" filters={filterContent}>
@@ -62,7 +56,12 @@ export function StreamsPage() {
 
             {streams.length === 0 && !isLoading && <EmptyState message="No streams currently online" icon="streams" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }
@@ -71,8 +70,8 @@ function StreamCard({ stream }: { stream: LiveStream }) {
     const player = stream.player
     const flagCode = player.nationalities[0]?.code
     const [isPlaying, setIsPlaying] = useState(false)
-    const previewUrl = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`
-    const embedUrl = `https://player.twitch.tv/?channel=${stream.username}&parent=${window.location.hostname}`
+    const previewUrl = twitchPreviewUrl(stream.username)
+    const embedUrl = twitchEmbedUrl(stream.username)
 
     return (
         <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">
@@ -104,7 +103,7 @@ function StreamCard({ stream }: { stream: LiveStream }) {
             </Link>
 
             {isPlaying ? (
-                <iframe src={embedUrl} className="aspect-video w-full" allowFullScreen />
+                <iframe title={`${stream.username} on Twitch`} src={embedUrl} className="aspect-video w-full" allowFullScreen />
             ) : (
                 <button type="button" onClick={() => setIsPlaying(true)} className="group relative block w-full text-left">
                     <img referrerPolicy="no-referrer" src={previewUrl} className="aspect-video object-cover w-full" alt="Stream Preview" />

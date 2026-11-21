@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { GhostsPage } from './ghosts.tsx'
 
@@ -37,6 +37,26 @@ function ghostRequests() {
 }
 
 describe('GhostsPage', () => {
+    test('a failed next page keeps the loaded accounts and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/ghosts': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2')
+                    return { data: [ghost('Hide on bush', 30, 10)], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [ghost('Fresh', null, null)], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderGhosts()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /Submit Hide on bush/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /Submit Fresh/ })).toBeTruthy()
+    })
+
     test('shows each account with its record and a link to submit it as a pro', async () => {
         api = mockApi({
             '/ghosts': { data: [ghost('Hide on bush', 30, 10), ghost('Fresh', null, null)], meta: { page: 1, hasNextPage: false } },
@@ -67,10 +87,9 @@ describe('GhostsPage', () => {
         renderGhosts()
         await screen.findByText('Hide on bush#KR1')
 
-        act(() => {
-            fireEvent.change(screen.getByRole('combobox', { name: 'Region' }), { target: { value: 'KR' } })
-        })
-        fireEvent.change(screen.getByPlaceholderText('Search Summoner'), { target: { value: 'hide' } })
+        fireEvent.click(screen.getByRole('button', { name: /Region$/ }))
+        fireEvent.click(await screen.findByRole('option', { name: 'Korea' }))
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search summoners' }), { target: { value: 'hide' } })
         await waitFor(() => expect(ghostRequests()).toHaveLength(3), { timeout: 2000 })
 
         expect(ghostRequests()).toEqual([
@@ -78,6 +97,21 @@ describe('GhostsPage', () => {
             { region: 'KR', page: '1', limit: '9' },
             { search: 'hide', region: 'KR', page: '1', limit: '9' },
         ])
+    })
+
+    test('region and search are read from the address', async () => {
+        api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
+
+        renderRoute(
+            <InViewport>
+                <GhostsPage />
+            </InViewport>,
+            { path: '/ghosts', url: '/ghosts?region=KR&search=hide' },
+        )
+
+        await screen.findByText('Hide on bush#KR1')
+        expect(ghostRequests()).toEqual([{ search: 'hide', region: 'KR', page: '1', limit: '9' }])
+        expect(screen.getByRole('button', { name: 'KR' }).getAttribute('aria-pressed')).toBe('true')
     })
 
     test('the region buttons toggle a region on and off', async () => {

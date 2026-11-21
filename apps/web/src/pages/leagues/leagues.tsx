@@ -3,8 +3,9 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/utils.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import { Icon } from '@/components/icons.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { PageContent } from '@/components/page-content.tsx'
@@ -16,29 +17,22 @@ export function LeaguesPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['leagues', 'list', debouncedSearch],
-        queryFn: ({ pageParam }) => api.leagues({ page: pageParam, limit: 6, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
-        initialPageParam: 1,
-        getNextPageParam: (lastPage) => {
-            const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
-        },
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['leagues', 'list', debouncedSearch],
+            queryFn: ({ pageParam }) => api.leagues({ page: pageParam, limit: 6, ...(debouncedSearch ? { search: debouncedSearch } : {}) }),
+            initialPageParam: 1,
+            getNextPageParam: (lastPage) => {
+                const meta = lastPage.meta
+                return meta.hasNextPage ? meta.page + 1 : undefined
+            },
+        })
 
     const leagues = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
-    const filterContent = (
-        <input
-            type="text"
-            placeholder="Search League"
-            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-        />
-    )
+    const filterContent = <SearchInput label="Search leagues" placeholder="Search League" value={search} onChange={setSearch} />
 
     return (
         <PageContent title="Leagues" subtitle="Professional esports leagues and tournaments" filters={filterContent}>
@@ -95,7 +89,12 @@ export function LeaguesPage() {
 
             {leagues.length === 0 && !isLoading && <EmptyState message="No leagues found" icon="leagues" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

@@ -1,5 +1,5 @@
 import { type DdragonRuneTree, runeIcon, statShardIcon, statShardColor } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 const RUNE_TREE_COLORS: Record<number, string> = {
     8100: '#F83B52',

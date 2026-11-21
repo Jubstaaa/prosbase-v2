@@ -5,12 +5,16 @@ import { Button } from '@heroui/react'
 import { CheckCircle2 } from 'lucide-react'
 import { api } from '@/lib/api.ts'
 import type { ProfileRequestInput } from '@/lib/api.ts'
-import { roleLabel } from '@/lib/utils.ts'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import { roleLabel } from '@/lib/format.ts'
+import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
 import { dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
-const ROLE_OPTIONS: AsyncSelectOption[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'].map((role) => ({
+type ProfileRole = NonNullable<ProfileRequestInput['role']>
+type ProfileTextField = Exclude<keyof ProfileRequestInput, 'role'>
+
+const PROFILE_ROLES: readonly ProfileRole[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
+
+const ROLE_OPTIONS: SelectOption<ProfileRole>[] = PROFILE_ROLES.map((role) => ({
     value: role,
     label: roleLabel(role),
 }))
@@ -22,7 +26,7 @@ export function CreateProfilePage() {
     const [form, setForm] = useState<ProfileRequestInput>(() => ({
         ghostName: searchParams.get('ghost_name') ?? '',
         rosterName: '',
-        role: '',
+        role: undefined,
         discord: '',
         socialLinks: '',
         note: '',
@@ -30,7 +34,7 @@ export function CreateProfilePage() {
 
     const submit = useMutation({ mutationFn: api.createProfileRequest })
 
-    const setField = (key: keyof ProfileRequestInput, value: string) => {
+    const setField = (key: ProfileTextField, value: string) => {
         setForm((current) => ({ ...current, [key]: value }))
     }
 
@@ -92,14 +96,13 @@ export function CreateProfilePage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className={dashboardLabelClass}>Role</label>
-                                <AsyncSelect
-                                    queryKey={['options', 'create-profile-role']}
+                                <span className={dashboardLabelClass}>Role</span>
+                                <OptionSelect
+                                    label="Role"
                                     placeholder="Select role"
-                                    value={form.role || null}
-                                    selectedOptions={ROLE_OPTIONS.filter((option) => option.value === form.role)}
-                                    onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
-                                    loadOptions={() => ({ data: ROLE_OPTIONS })}
+                                    options={ROLE_OPTIONS}
+                                    value={form.role ?? null}
+                                    onChange={(role) => setForm((current) => ({ ...current, role: role ?? undefined }))}
                                 />
                             </div>
                             <div className="space-y-2">

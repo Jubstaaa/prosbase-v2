@@ -1,7 +1,7 @@
 import { ErrorMessage } from '@/components/error-message.tsx'
 import type { DdragonRuneTree } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import { Spinner } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useState, useMemo } from 'react'

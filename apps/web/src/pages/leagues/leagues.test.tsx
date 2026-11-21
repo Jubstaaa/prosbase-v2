@@ -44,6 +44,24 @@ describe('LeaguesPage', () => {
         expect(screen.getByRole('link', { name: /LoL EMEA Championship/ }).textContent).toContain('0Teams')
     })
 
+    test('a failed next page keeps the loaded leagues and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/leagues': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [LCK], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [LEC], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderLeagues()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /LoL EMEA Championship/ })).toBeTruthy()
+    })
+
     test('search is sent once typing pauses, and more pages load on request', async () => {
         api = mockApi({
             '/leagues': (request: ApiRequest) =>
@@ -53,7 +71,7 @@ describe('LeaguesPage', () => {
         })
         renderLeagues()
 
-        fireEvent.change(screen.getByPlaceholderText('Search League'), { target: { value: 'lo' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search leagues' }), { target: { value: 'lo' } })
         await waitFor(() => expect(leagueRequests()).toHaveLength(2), { timeout: 2000 })
         fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
 
@@ -185,11 +203,31 @@ describe('LeagueDetailPage', () => {
         await waitFor(() => expect(within(table()).getByRole('link').getAttribute('href')).toBe('/teams/gen'))
     })
 
-    test('an unknown league says so', async () => {
+    test('an unknown league is a 404 page', async () => {
         api = mockApi({ '/leagues/lck': () => Response.json({ error: 'League not found' }, { status: 404 }) })
 
         renderLeague()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('League not found')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('a server error is reported as a failure, not a missing league, and Try Again asks again', async () => {
+        let calls = 0
+        api = mockApi(
+            {
+                '/leagues/lck': () => {
+                    calls += 1
+                    return unavailable()
+                },
+            },
+            { offline: true },
+        )
+
+        renderLeague()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByRole('heading', { name: 'Page Not Found' })).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(calls).toBe(2))
     })
 })

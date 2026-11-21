@@ -3,7 +3,7 @@ import { useQuery, type QueryKey, type UseQueryOptions } from '@tanstack/react-q
 import { useChampionsByKey, useRunes } from '@/lib/use-ddragon.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
-import { formatDuration } from '@/lib/utils.ts'
+import { formatDuration } from '@/lib/format.ts'
 import type { ApiResult } from '@/lib/api.ts'
 
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'

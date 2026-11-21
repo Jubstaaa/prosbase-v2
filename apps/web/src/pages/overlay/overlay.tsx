@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { OverlayActiveGame, OverlayPoll, OverlayPollOption, OverlayProPlayer } from '@prosbase/shared'
 import type { ApiResult } from '@/lib/api.ts'
-import { CDN_URL } from '@/lib/images.ts'
+import { CDN_URL, getPlayerImage } from '@/lib/images.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
 import { getSpectateTarget, overlayChampionsQuery, overlayGameQuery, overlayKeyQuery, overlayStateQuery } from './overlay.queries.ts'
 
 type Champions = Record<string, DdragonChampion>
@@ -75,7 +74,7 @@ function PlayerRow({ player, champions }: { player: PlayerCard; champions: Champ
             <div className="w-full flex items-center justify-between">
                 <div className="flex flex-col justify-center items-start">
                     <div className="flex gap-1 items-center">
-                        {flagUrl && <img src={flagUrl} className="w-4 h-2.5 rounded-[1px] object-cover" />}
+                        {flagUrl && <img src={flagUrl} alt="" className="w-4 h-2.5 rounded-[1px] object-cover" />}
                         <span className="text-[#fafafa] text-xs font-bold">{player.rosterName}</span>
                     </div>
                     <span className="text-[#fafafa] text-xs font-semibold opacity-70">
@@ -83,7 +82,7 @@ function PlayerRow({ player, champions }: { player: PlayerCard; champions: Champ
                     </span>
                 </div>
                 <div className="flex items-center gap-1 w-16">
-                    <img src={rankIcon} className="w-5 h-auto object-contain" />
+                    <img src={rankIcon} alt="" className="w-5 h-auto object-contain" />
                     <span className="text-[11px] text-[#fafafa] font-semibold">{player.leaguePoints} LP</span>
                 </div>
             </div>

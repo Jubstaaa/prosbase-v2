@@ -1,6 +1,9 @@
 import { useId, useState, memo } from 'react'
 import { itemIcon, summonerSpellIcon, getPerkIcon, type DdragonRuneTree } from '@/lib/ddragon.ts'
-import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { timeAgo, formatDuration } from '@/lib/format.ts'
+import { matchEndedAt } from '@/lib/match-ended-at.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 

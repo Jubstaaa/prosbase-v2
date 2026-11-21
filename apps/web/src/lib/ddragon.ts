@@ -196,13 +196,14 @@ export function statShardColor(shardId: number): string {
     return STAT_SHARD_COLORS[shardId] ?? '#8445FF'
 }
 
-async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | undefined> {
+async function fetchChampionDetail(championId: string): Promise<DdragonChampionDetail | null> {
     const version = await getLatestVersion()
     // dd.data.champion() has a bug (missing slash before "champion/"), build URL manually
     const data = await fetchDdragonJson<{ data: Record<string, DdragonChampionDetail> }>(
         `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`,
     )
-    return Object.values(data.data)[0]
+    // A query may not resolve to undefined; null is "no such champion".
+    return Object.values(data.data)[0] ?? null
 }
 
 // Data Dragon files are immutable for a given version, so nothing here ever goes stale.

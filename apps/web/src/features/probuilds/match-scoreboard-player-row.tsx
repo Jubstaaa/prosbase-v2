@@ -1,7 +1,8 @@
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { type DdragonRuneTree, type DdragonChampion, getPerkIcon, summonerSpellIcon, getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/images.ts'
-import { getRankImage, winRate, cn, csPerMin, kdaRatio } from '@/lib/utils.ts'
+import { getPlayerImage, getRankImage } from '@/lib/images.ts'
+import { winRate } from '@/lib/format.ts'
+import { cn } from '@/lib/cn.ts'
 import { Link } from 'react-router'
 import { DamageBar } from './match-scoreboard-damage-bar.tsx'
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
@@ -273,4 +274,14 @@ function formatKdaRatio(kills: number, deaths: number, assists: number) {
 }
 function MissingRank() {
     return <span className="text-xs font-bold text-white/50">-</span>
+}
+
+function kdaRatio(k: number, d: number, a: number): string {
+    if (d === 0) return 'Perfect'
+    return ((k + a) / d).toFixed(2)
+}
+
+function csPerMin(cs: number, durationSeconds: number): string {
+    if (durationSeconds === 0) return '0.0'
+    return (cs / (durationSeconds / 60)).toFixed(1)
 }

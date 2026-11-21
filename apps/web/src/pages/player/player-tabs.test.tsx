@@ -40,6 +40,33 @@ afterEach(() => {
     cleanup()
 })
 
+describe('PlayerStatsTab', () => {
+    const group = (year: number) => ({
+        year,
+        overviewPage: `LCK/${year}`,
+        tournament: `LCK ${year}`,
+        champions: [],
+        overall: { games: 10, wins: 6, losses: 4 },
+    })
+
+    test('opens on the latest year and switches years as tabs', async () => {
+        restoreFetch = failRequestsExcept({
+            '/players/faker': PLAYER,
+            '/players/faker/stats': { tournaments: [group(2025), group(2026)], career: { champions: [], overall: { games: 20 } } },
+        })
+        renderRoute(<PlayerStatsTab />, { path: '/player/:slug', url: '/player/faker' })
+
+        const latest = await screen.findByRole('tab', { name: '2026' })
+        expect(latest.getAttribute('aria-selected')).toBe('true')
+        expect(screen.getByText('LCK 2026')).toBeDefined()
+
+        act(() => screen.getByRole('tab', { name: '2025' }).click())
+
+        expect(await screen.findByText('LCK 2025')).toBeDefined()
+        expect(screen.queryByText('LCK 2026')).toBeNull()
+    })
+})
+
 describe('player tabs when their data fails to load', () => {
     test.each([
         ['records', <PlayerRecordsTab />],
@@ -62,11 +89,7 @@ describe('player tabs when their data fails to load', () => {
 
         restoreFetch()
         restoreFetch = failRequestsExcept({ '/players/faker': PLAYER })
-        await act(async () => {
-            await queryClient.refetchQueries()
-            // react-query tells observers about the result on its next scheduler tick.
-            await Bun.sleep(20)
-        })
+        await act(() => queryClient.refetchQueries())
 
         expect(screen.queryByRole('alert')).toBeNull()
         expect(screen.getByText(/S2026 Season Peak Rank/)).toBeDefined()

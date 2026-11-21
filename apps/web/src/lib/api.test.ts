@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
-import { adminApi, api, ApiError, getErrorMessage, request, toQueryString } from './api.ts'
+import { adminApi, api, ApiError, getErrorMessage, toQueryString } from './api.ts'
 
 const realFetch = globalThis.fetch
 
@@ -40,18 +40,18 @@ describe('toQueryString', () => {
     })
 })
 
-describe('request', () => {
+describe('reading API responses', () => {
     test('returns the parsed body on success', async () => {
         const fetchMock = mockFetch(Response.json({ id: 1 }))
 
-        expect(await request<{ id: number }>('/players/faker')).toEqual({ id: 1 })
+        expect(await api.player('faker')).toEqual({ id: 1 } as never)
         expect(fetchMock.mock.calls[0]?.[0]).toEndWith('/players/faker')
     })
 
     test('throws the API error message and status on a non-2xx response', async () => {
         mockFetch(Response.json({ error: 'Player not found' }, { status: 404 }))
 
-        const error = (await request('/players/nobody').catch((caught: unknown) => caught)) as ApiError
+        const error = (await api.player('nobody').catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('Player not found')
@@ -61,7 +61,7 @@ describe('request', () => {
     test('tolerates a non-JSON error body', async () => {
         mockFetch(new Response('<html>Bad Gateway</html>', { status: 502 }))
 
-        const error = (await request('/players').catch((caught: unknown) => caught)) as ApiError
+        const error = (await api.players({}).catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('Request failed with status 502')
@@ -71,7 +71,7 @@ describe('request', () => {
     test('rejects a success response whose body is not JSON instead of returning null', async () => {
         mockFetch(new Response('<!doctype html><html></html>', { status: 200 }))
 
-        const error = (await request('/players').catch((caught: unknown) => caught)) as ApiError
+        const error = (await api.players({}).catch((caught: unknown) => caught)) as ApiError
 
         expect(error).toBeInstanceOf(ApiError)
         expect(error.message).toBe('The server sent a response that could not be read')
@@ -100,7 +100,7 @@ describe('adminApi', () => {
     test('me maps 401 to an unauthenticated session', async () => {
         mockFetch(Response.json({ error: 'Unauthorized' }, { status: 401 }))
 
-        expect(await adminApi.me()).toEqual({ authenticated: false })
+        expect(await adminApi.me()).toEqual({ authenticated: false, codeRequired: undefined })
     })
 
     test('me still throws on other failures', async () => {
@@ -118,6 +118,29 @@ describe('adminApi', () => {
         expect(init?.method).toBe('PATCH')
         expect(init?.credentials).toBe('include')
         expect(init?.body).toBe(JSON.stringify({ playerId: 7 }))
+    })
+
+    test('uploads a player image as a multipart form with credentials', async () => {
+        const fetchMock = mockFetch(Response.json({ url: 'https://cdn/faker.webp' }, { status: 201 }))
+        const file = new File(['img'], 'faker.png', { type: 'image/png' })
+
+        expect(await adminApi.uploadPlayerImage(file)).toEqual({ url: 'https://cdn/faker.webp' } as never)
+
+        const [url, init] = fetchMock.mock.calls[0] ?? []
+        expect(url).toEndWith('/admin/player-images')
+        expect(init?.method).toBe('POST')
+        expect(init?.credentials).toBe('include')
+        expect(init?.body).toBeInstanceOf(FormData)
+        expect((init?.body as FormData).get('file')).toBeInstanceOf(File)
+    })
+
+    test('asks for the session past any cache', async () => {
+        const fetchMock = mockFetch(Response.json({ authenticated: true, codeRequired: false }))
+
+        await adminApi.me()
+
+        expect(fetchMock.mock.calls[0]?.[1]?.cache).toBe('no-store')
+        expect(fetchMock.mock.calls[0]?.[1]?.credentials).toBe('include')
     })
 })
 

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { ProbuildDetail, ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/shared'
 
 import type { DdragonRuneTree } from '@/lib/ddragon.ts'
@@ -192,9 +192,9 @@ describe('ProbuildRow', () => {
         expect(row.textContent).toContain('30:00')
     })
 
-    test('the row button says whether the match detail it controls is open', () => {
+    test('the row button says whether the match detail it controls is open', async () => {
         restoreFetch = failRequestsExcept()
-        renderRoute(<ProbuildRow build={BUILD} runes={[]} />)
+        const { queryClient } = renderRoute(<ProbuildRow build={BUILD} runes={[]} />)
 
         const row = screen.getAllByRole('button')[0] as HTMLElement
         expect(row.getAttribute('aria-expanded')).toBe('false')
@@ -204,6 +204,8 @@ describe('ProbuildRow', () => {
         expect(row.getAttribute('aria-expanded')).toBe('true')
         const controlled = document.getElementById(row.getAttribute('aria-controls') ?? '')
         expect(controlled).not.toBeNull()
+        // Let the request the toggle started land while the test still owns the screen.
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     })
 
     test('reports a match detail that failed to load instead of collapsing to nothing', async () => {

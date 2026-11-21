@@ -1,7 +1,7 @@
 import { Icon } from '@/components/icons.tsx'
 import { type DdragonRuneTree, groupItemsByTimestamp, spellIcon, summonerSpellIcon, itemIcon } from '@/lib/ddragon.ts'
 import { useChampionsByKey, useChampionDetail } from '@/lib/use-ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import type { ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/shared'
 import { useMemo } from 'react'
 import { ownedItems } from './owned-items.ts'

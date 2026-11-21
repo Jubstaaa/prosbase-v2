@@ -90,6 +90,22 @@ describe('DashboardLoginPage', () => {
         await screen.findByText('Request failed with status 502')
     })
 
+    test('when the session check fails, the code field is offered and sent only if filled in', async () => {
+        const { requests } = setup({
+            '/admin/me': () => Response.json({ error: 'Service unavailable' }, { status: 503 }),
+            'POST /admin/login': { success: true },
+        })
+
+        const code = await screen.findByPlaceholderText('6-digit code')
+        fireEvent.change(screen.getByPlaceholderText('Enter admin password'), { target: { value: 'hunter2' } })
+        expect(loginButton().hasAttribute('disabled')).toBe(false)
+        fireEvent.change(code, { target: { value: '123456' } })
+        fireEvent.click(loginButton())
+
+        await screen.findByText('dashboard home')
+        expect(requests.find((request) => request.method === 'POST')?.body).toEqual({ password: 'hunter2', code: '123456' })
+    })
+
     test('when the server asks for a code, login waits for six digits and sends them', async () => {
         const { requests } = setup({
             '/admin/me': { authenticated: false, codeRequired: true },

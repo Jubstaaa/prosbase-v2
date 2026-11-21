@@ -112,7 +112,8 @@ describe('PlayerOverviewTab', () => {
         renderRoute(<PlayerOverviewTab />, { path: '/player/:slug', url: '/player/faker' })
         await screen.findByText('1500 LP')
 
-        fireEvent.click(screen.getByRole('button', { name: /Faker2#KR1/ }))
+        expect(screen.getByRole('radio', { name: /Hide on bush#KR1/ }).getAttribute('aria-checked')).toBe('true')
+        fireEvent.click(screen.getByRole('radio', { name: /Faker2#KR1/ }))
 
         expect(await screen.findByText('900 LP')).toBeDefined()
         expect(screen.getByText('75%')).toBeDefined()

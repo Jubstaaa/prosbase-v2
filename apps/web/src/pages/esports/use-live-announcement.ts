@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { playSound } from '@/features/esports/esports.ts'
 import type { EsportsGame, EsportsGameEvent } from '@prosbase/shared'
-import { ANNOUNCEMENT_MS, ESPORTS_SOUNDS_URL } from './esports.constants.ts'
 import { eventSound, eventWeight } from './esports.utils.ts'
+
+const ESPORTS_SOUNDS_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/sounds/esports'
+const ANNOUNCEMENT_MS = 5000
 
 interface EsportsSeenEvents {
     gameId: string

@@ -18,7 +18,7 @@ const CommandPalette = lazy(() => import('./command-palette.tsx').then((m) => ({
 
 export function Layout() {
     const menuState = useOverlayState()
-    const { pathname, search } = useLocation()
+    const { pathname } = useLocation()
 
     const [isSearchOpen, setIsSearchOpen] = useState(false)
 
@@ -41,9 +41,10 @@ export function Layout() {
         return () => window.removeEventListener('keydown', handleShortcut)
     }, [])
 
+    // Filters live in the query, so a page view is counted per path, not per filter change.
     useEffect(() => {
-        trackPageView(`${pathname}${search}`)
-    }, [pathname, search])
+        trackPageView(pathname)
+    }, [pathname])
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">

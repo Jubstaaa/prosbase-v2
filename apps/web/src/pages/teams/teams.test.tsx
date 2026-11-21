@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 
 import { esportsEvent, esportsSchedule, esportsTeam } from '@/test/esports-schedule.ts'
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { TeamDetailPage } from './team-detail.tsx'
 import { TeamsPage } from './teams.tsx'
@@ -63,8 +63,8 @@ describe('TeamsPage', () => {
         renderTeams()
         await screen.findByRole('link', { name: /T1/ })
 
-        fireEvent.change(screen.getByPlaceholderText('Search Team'), { target: { value: 't' } })
-        fireEvent.change(screen.getByPlaceholderText('Search Team'), { target: { value: 't1' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search teams' }), { target: { value: 't' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search teams' }), { target: { value: 't1' } })
 
         await waitFor(() => expect(teamsRequests()).toHaveLength(2), { timeout: 2000 })
         expect(teamsRequests()[1]).toEqual({ page: '1', limit: '50', search: 't1' })
@@ -83,6 +83,25 @@ describe('TeamsPage', () => {
 
         expect(await screen.findByRole('link', { name: /Free Agents/ })).toBeTruthy()
         expect(screen.queryByRole('button', { name: 'Load More' })).toBeNull()
+    })
+
+    test('a failed next page keeps the loaded teams and retries just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/teams': (request: ApiRequest) => {
+                if (request.query.get('page') !== '2') return { data: [T1], meta: { page: 1, hasNextPage: true } }
+                return failNext ? unavailable() : { data: [FREE], meta: { page: 2, hasNextPage: false } }
+            },
+        })
+        renderTeams()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /T1/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('link', { name: /Free Agents/ })).toBeTruthy()
     })
 
     test('says when there are no teams, and reports a failed load as an error', async () => {
@@ -195,11 +214,31 @@ describe('TeamDetailPage', () => {
         expect(banner.textContent).toContain('1–0')
     })
 
-    test('an unknown team says so', async () => {
+    test('an unknown team is a 404 page', async () => {
         api = mockApi({ '/teams/t1': () => Response.json({ error: 'Team not found' }, { status: 404 }) })
 
         renderTeam()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('Team not found')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('a server error is reported as a failure, not a missing team, and Try Again asks again', async () => {
+        let calls = 0
+        api = mockApi(
+            {
+                '/teams/t1': () => {
+                    calls += 1
+                    return unavailable()
+                },
+            },
+            { offline: true },
+        )
+
+        renderTeam()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByRole('heading', { name: 'Page Not Found' })).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(calls).toBe(2))
     })
 })

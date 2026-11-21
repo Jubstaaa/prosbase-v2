@@ -39,10 +39,13 @@ export function DashboardLoginPage() {
     const [password, setPassword] = useState('')
     const [code, setCode] = useState('')
     const [error, setError] = useState('')
-    const { data: session } = useQuery(adminQueries.session())
+    const { data: session, isError: isSessionUnknown } = useQuery(adminQueries.session())
     const codeRequired = session?.codeRequired ?? false
-    const loginMutation = useMutation({
-        mutationFn: () => adminApi.login(password, codeRequired ? code : undefined),
+    // Without the session check nobody knows whether a code is needed, so the field is offered
+    // and sent only when filled in.
+    const showCode = codeRequired || (isSessionUnknown && !session)
+    const { mutateAsync, isPending } = useMutation({
+        mutationFn: () => adminApi.login(password, showCode && code ? code : undefined),
     })
 
     const handleSubmit = useCallback(
@@ -51,14 +54,14 @@ export function DashboardLoginPage() {
             setError('')
 
             try {
-                await loginMutation.mutateAsync()
+                await mutateAsync()
                 queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true, codeRequired })
                 await navigate('/dashboard')
             } catch (error) {
                 setError(getErrorMessage(error, 'Connection error'))
             }
         },
-        [codeRequired, loginMutation, navigate, queryClient],
+        [codeRequired, mutateAsync, navigate, queryClient],
     )
 
     return (
@@ -83,7 +86,7 @@ export function DashboardLoginPage() {
                         />
                     </div>
 
-                    {codeRequired && (
+                    {showCode && (
                         <div>
                             <label htmlFor="code" className={dashboardLabelClass}>
                                 Authenticator code
@@ -109,10 +112,10 @@ export function DashboardLoginPage() {
 
                     <Button
                         type="submit"
-                        isDisabled={loginMutation.isPending || !password || (codeRequired && code.length !== 6)}
+                        isDisabled={isPending || !password || (codeRequired && code.length !== 6)}
                         className="h-10 w-full rounded-xl bg-brand-700 text-sm font-bold text-white"
                     >
-                        {loginMutation.isPending ? 'Logging in...' : 'Login'}
+                        {isPending ? 'Logging in...' : 'Login'}
                     </Button>
                 </form>
             </DashboardSection>

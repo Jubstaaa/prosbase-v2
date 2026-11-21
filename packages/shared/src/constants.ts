@@ -72,3 +72,10 @@ export type RegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 export type PlatformId = (typeof SUMMONER_REGIONS)[number]['region']
 /** @deprecated Use PlatformId; "region" here always meant the platform id. */
 export type Region = PlatformId
+
+export const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
+export type Role = (typeof ROLES)[number]
+
+export function isRole(value: string): value is Role {
+    return (ROLES as readonly string[]).includes(value)
+}

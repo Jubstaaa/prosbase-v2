@@ -1,15 +1,5 @@
 import type { AppType } from '@prosbase/api'
-import type {
-    EsportsGoldPoint,
-    EsportsLeagueTournaments,
-    EsportsMatch,
-    EsportsSchedule,
-    EsportsStandings,
-    LeaderboardQuery,
-    PlayerListFilters,
-    ProbuildQuery,
-    StreamQuery,
-} from '@prosbase/shared'
+import type { LeaderboardQuery, PlayerListFilters, ProbuildQuery, StreamQuery } from '@prosbase/shared'
 import { hc } from 'hono/client'
 import type { ClientResponse, InferRequestType, InferResponseType, parseResponse } from 'hono/client'
 
@@ -53,6 +43,10 @@ export class ApiError extends Error {
     }
 }
 
+export function isNotFound(error: unknown): boolean {
+    return error instanceof ApiError && error.status === 404
+}
+
 export function getErrorMessage(error: unknown, fallback: string) {
     return error instanceof ApiError ? error.message : fallback
 }
@@ -81,14 +75,6 @@ function segment(value: string | number): string {
     const text = String(value)
     if (text === '' || text === '.' || text === '..') throw new ApiError('Not found', 404)
     return encodeURIComponent(text)
-}
-
-function apiPath(parts: TemplateStringsArray, ...values: (string | number)[]): string {
-    return String.raw({ raw: parts }, ...values.map(segment))
-}
-
-export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-    return parseBody<T>(await fetch(`${API_URL}${path}`, init))
 }
 
 const client = hc<AppType>(API_URL)
@@ -126,45 +112,20 @@ interface ManualPlayersParams {
 
 type ManualPlayerInput = InferRequestType<(typeof adminClient)['manual-players']['$post']>['json']
 
-export type ProfileRequestStatus = 'pending' | 'done' | 'rejected'
+export type ProfileRequestInput = InferRequestType<(typeof client)['profile-requests']['$post']>['json']
+export type ProfileRequestStatus = InferRequestType<(typeof adminClient)['profile-requests'][':id']['$patch']>['json']['status']
 
-export interface ProfileRequestInput {
-    ghostName?: string
-    rosterName: string
-    role?: string
-    discord?: string
-    socialLinks?: string
-    note?: string
-}
-
-export interface ProfileRequest {
-    id: number
-    ghostName: string | null
-    rosterName: string
-    role: string | null
-    discord: string | null
-    socialLinks: string | null
-    note: string | null
-    status: ProfileRequestStatus
-    createdAt: string
-}
-
-export interface AdminSession {
-    authenticated: boolean
-    codeRequired?: boolean
-}
+// Never served from a cache: a stale answer would show the dashboard to a signed-out admin.
+const fresh = { init: { cache: 'no-store' } } as const
 
 export const adminApi = {
     login: (password: string, code?: string) => call(adminClient.login.$post({ json: code ? { password, code } : { password } })),
 
     logout: () => call(adminClient.logout.$post()),
 
-    me: (): Promise<AdminSession> =>
-        request<AdminSession>(`/admin/me?_=${Date.now()}`, {
-            credentials: 'include',
-            cache: 'no-store',
-        }).catch((error) => {
-            if (error instanceof ApiError && error.status === 401) return { authenticated: false }
+    me: () =>
+        call(adminClient.me.$get(undefined, fresh)).catch((error: unknown) => {
+            if (error instanceof ApiError && error.status === 401) return { authenticated: false, codeRequired: undefined }
             throw error
         }),
 
@@ -199,11 +160,7 @@ export const adminApi = {
         const formData = new FormData()
         formData.append('file', file)
 
-        return request<InferResponseType<(typeof adminClient)['player-images']['$post'], 201>>('/admin/player-images', {
-            method: 'POST',
-            credentials: 'include',
-            body: formData,
-        })
+        return call(adminClient['player-images'].$post(undefined, { init: { body: formData } }))
     },
 
     createManualPlayer: (data: ManualPlayerInput) => call(adminClient['manual-players'].$post({ json: data })),
@@ -258,12 +215,7 @@ export const adminApi = {
 }
 
 export const api = {
-    createProfileRequest: (data: ProfileRequestInput) =>
-        request<{ success: true; id: number }>('/profile-requests', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(data),
-        }),
+    createProfileRequest: (data: ProfileRequestInput) => call(client['profile-requests'].$post({ json: data })),
 
     // Pro Players
     players: (params: PlayerListFilters) => call(client.players.$get({ query: queryParams(params) })),
@@ -299,11 +251,16 @@ export const api = {
     probuildPatches: () => call(client.probuilds.patches.$get()),
 
     // Esports
-    esportsSchedule: () => request<EsportsSchedule>('/esports/schedule'),
-    esportsMatch: (matchId: string) => request<EsportsMatch>(apiPath`/esports/matches/${matchId}`),
-    esportsTimeline: (gameId: string) => request<EsportsGoldPoint[]>(apiPath`/esports/games/${gameId}/timeline`),
-    esportsTournaments: () => request<EsportsLeagueTournaments[]>('/esports/tournaments'),
-    esportsStandings: (tournamentId: string) => request<EsportsStandings>(apiPath`/esports/tournaments/${tournamentId}/standings`),
+    esportsSchedule: () => call(client.esports.schedule.$get()),
+    esportsMatch: (matchId: string) => call(client.esports.matches[':matchId'].$get({ param: { matchId: segment(matchId) } })),
+    esportsTimeline: (gameId: string) => call(client.esports.games[':gameId'].timeline.$get({ param: { gameId: segment(gameId) } })),
+    esportsTournaments: () => call(client.esports.tournaments.$get()),
+    esportsStandings: (tournamentId: string) =>
+        call(client.esports.tournaments[':tournamentId'].standings.$get({ param: { tournamentId: segment(tournamentId) } })),
+
+    // Overlay (OBS browser source)
+    overlayKeyValid: (key: string) => call(client.overlay.verify.$get({ query: { key } }, fresh)),
+    overlayState: (key: string) => call(client.overlay.state.$get({ query: { key } }, fresh)),
 
     getMeta: (path: string) => call(client.meta.$get({ query: { path } })),
 }

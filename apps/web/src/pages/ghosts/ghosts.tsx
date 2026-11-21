@@ -1,94 +1,63 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { api, type ApiResult } from '@/lib/api.ts'
-import { getRankImage, formatRank } from '@/lib/utils.ts'
+import { getRankImage } from '@/lib/images.ts'
+import { formatRank, winRate } from '@/lib/format.ts'
+import { SearchInput } from '@/components/search-input.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { cn } from '@/lib/utils.ts'
 import { GhostIcon } from '@/pages/ghosts/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
+import { RegionToggleGroup } from '@/components/region-toggle-group.tsx'
 
 const GRID_COLUMNS = { default: 1, md: 3 }
 
+const REGION_OPTIONS = [{ value: '', label: 'All Regions' }, ...SUMMONER_REGIONS.map((r) => ({ value: r.code, label: r.name }))]
+
 export function GhostsPage() {
-    const [search, setSearch] = useState('')
-    const [region, setRegion] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
+    const search = useUrlSearchText('search', 700)
+    const [regionParam, setRegionParam] = useUrlParam('region')
+    const region = REGION_OPTIONS.find((option) => option.value === regionParam)?.value ?? ''
+    const setRegion = (next: string) => setRegionParam(next || null)
 
-    const filters = useMemo(() => {
-        const f: { search?: string; region?: string } = {}
-        if (debouncedSearch) f.search = debouncedSearch
-        if (region) f.region = region
-        return f
-    }, [debouncedSearch, region])
+    const filters: { search?: string; region?: string } = {}
+    if (search.committed) filters.search = search.committed
+    if (region) filters.region = region
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['ghosts', 'list', filters],
-        queryFn: ({ pageParam }) => api.ghosts({ ...filters, page: pageParam, limit: 9 }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['ghosts', 'list', filters],
+            queryFn: ({ pageParam }) => api.ghosts({ ...filters, page: pageParam, limit: 9 }),
+            initialPageParam: 1,
+            getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
+        })
 
     const items = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <button
-                    onClick={() => setRegion('')}
-                    className={cn(
-                        'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                        region === '' && 'text-brand-500 !opacity-100',
-                    )}
-                >
-                    <Icon type="leagues" className="h-5 w-5" />
-                    ALL
-                </button>
-                {SUMMONER_REGIONS.map((r) => (
-                    <button
-                        key={r.code}
-                        onClick={() => setRegion(region === r.code ? '' : r.code)}
-                        className={cn(
-                            'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                            region === r.code && 'text-brand-500 !opacity-100',
-                        )}
-                    >
-                        <RegionIcon region={r.code} alt="" className="h-5 w-5" />
-                        {r.code}
-                    </button>
-                ))}
-            </div>
+            <RegionToggleGroup value={region || null} onChange={(next) => setRegion(next ?? '')} />
             <div className="flex items-center gap-2.5">
-                <input
-                    type="text"
-                    placeholder="Search Summoner"
-                    className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-                <select
-                    aria-label="Region"
+                <SearchInput label="Search summoners" placeholder="Search Summoner" value={search.text} onChange={search.setText} />
+                <OptionSelect
+                    label="Region"
+                    placeholder="All Regions"
+                    options={REGION_OPTIONS}
                     value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
-                >
-                    <option value="">All Regions</option>
-                    {SUMMONER_REGIONS.map((r) => (
-                        <option key={r.code} value={r.code}>
-                            {r.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(next) => setRegion(next ?? '')}
+                    className="w-44 lg:hidden"
+                />
             </div>
         </div>
     )
@@ -120,7 +89,12 @@ export function GhostsPage() {
 
             {items.length === 0 && !isLoading && <EmptyState message="No ghost players found" icon="ghosts" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }
@@ -172,7 +146,7 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
                         <span className="text-3xs text-white/50 uppercase">WR</span>
-                        <span className="text-xs font-bold tabular-nums">{total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}</span>
+                        <span className="text-xs font-bold tabular-nums">{total > 0 ? winRate(wins, losses) : '—'}</span>
                     </div>
                 </div>
                 <Link

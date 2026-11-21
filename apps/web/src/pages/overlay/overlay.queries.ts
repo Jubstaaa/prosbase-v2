@@ -1,6 +1,6 @@
 import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 import type { OverlaySpectateTarget, OverlayState } from '@prosbase/shared'
-import { ApiError, api, request, type ApiResult } from '@/lib/api.ts'
+import { ApiError, api, type ApiResult } from '@/lib/api.ts'
 import { ddragonQueries } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
@@ -30,7 +30,7 @@ export function overlayKeyQuery(key: string) {
     return queryOptions({
         ...unattended,
         queryKey: ['overlay-key', key],
-        queryFn: () => request<{ valid: boolean }>(`/overlay/verify?key=${encodeURIComponent(key)}`, { cache: 'no-store' }),
+        queryFn: () => api.overlayKeyValid(key),
         enabled: key !== '',
         staleTime: Infinity,
         refetchInterval: retryUntilLoaded,
@@ -50,7 +50,7 @@ export function overlayStateQuery(key: string, authorized: boolean) {
     return queryOptions({
         ...unattended,
         queryKey: ['overlay-state', key],
-        queryFn: () => request<OverlayState>(`/overlay/state?key=${encodeURIComponent(key)}`, { cache: 'no-store' }),
+        queryFn: () => api.overlayState(key),
         enabled: authorized,
         refetchInterval: (query) => (query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS),
     })

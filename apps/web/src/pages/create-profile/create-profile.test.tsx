@@ -65,6 +65,17 @@ describe('CreateProfilePage', () => {
         expect(screen.getByRole('link', { name: 'Back to ghosts' }).getAttribute('href')).toBe('/ghosts')
     })
 
+    test('leaves an unpicked role out, since the API only accepts a known role', async () => {
+        api = mockApi({ 'POST /profile-requests': { success: true, id: 1 } })
+        renderRoute(<CreateProfilePage />, { path: '/create-profile' })
+
+        type('Player Name', 'Faker')
+        fireEvent.click(screen.getByRole('button', { name: 'Submit Profile' }))
+
+        await screen.findByRole('heading', { name: 'Thanks, we got it' })
+        expect(submitted()[0]?.body).not.toHaveProperty('role')
+    })
+
     test('shows the reason the API gave when it refuses, and keeps the form filled in', async () => {
         api = mockApi({
             'POST /profile-requests': () => Response.json({ error: 'Too many requests, try again later' }, { status: 429 }),

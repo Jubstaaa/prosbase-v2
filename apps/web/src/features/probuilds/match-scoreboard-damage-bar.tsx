@@ -1,4 +1,5 @@
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber } from '@/lib/format.ts'
 
 export function DamageBar({ damage, maxDamage, className }: { damage: number; maxDamage: number; className?: string }) {
     const width = maxDamage > 0 ? Math.min(100, (damage / maxDamage) * 100) : 0

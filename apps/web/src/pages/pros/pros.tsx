@@ -1,21 +1,22 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { api } from '@/lib/api.ts'
-import { cn, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
-import type { PlayerListFilters } from '@prosbase/shared'
+import { isRole, type PlayerListFilters } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
 
-const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
 
 // Must match the headings in the API's meta templates: the crawler sees the server-rendered
@@ -42,54 +43,35 @@ export function ProsPage() {
     // in local state — that keeps the address, the heading and the list in agreement.
     const { role: roleParam } = useParams()
     const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
     const role = roleParam ? roleParam.toLowerCase() : null
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
-    const [womenOnly, setWomenOnly] = useState(false)
+    const search = useUrlSearchText('search', 700)
+    const [women, setWomen] = useUrlParam('women')
+    const womenOnly = women === 'true'
 
-    const filters = useMemo(() => {
-        const f: PlayerListFilters = {}
-        if (role) f.role = role
-        if (debouncedSearch) f.search = debouncedSearch
-        if (womenOnly) f.women = true
-        return f
-    }, [role, debouncedSearch, womenOnly])
+    const filters: PlayerListFilters = {}
+    if (role) filters.role = role
+    if (search.committed) filters.search = search.committed
+    if (womenOnly) filters.women = true
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(prosQuery(filters))
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(prosQuery(filters))
 
     const players = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     // The API answers 404 for an unknown role, so the page must agree rather than render an
     // empty list under a heading for a role that does not exist.
-    if (role && !ROLES.includes(role)) return <NotFoundPage />
-    if (isError) return <ErrorMessage />
+    if (role && !isRole(role)) return <NotFoundPage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <>
-            <input
-                type="text"
-                placeholder="Search Player"
-                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+            <SearchInput label="Search players" placeholder="Search Player" value={search.text} onChange={search.setText} />
+            <RoleToggleGroup
+                value={role && isRole(role) ? role : null}
+                onChange={(next) => navigate({ pathname: next ? `/pros/${next}` : '/pros', search: searchParams.toString() })}
             />
-            <div className="flex rounded-xl overflow-hidden border border-white/5">
-                {ROLES.map((r) => (
-                    <button
-                        key={r}
-                        onClick={() => navigate(role === r ? '/pros' : `/pros/${r}`)}
-                        aria-label={r}
-                        aria-pressed={role === r}
-                        className={cn(
-                            'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                            role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
-                        )}
-                    >
-                        <RoleIcon role={r} className="h-4 w-4" />
-                    </button>
-                ))}
-            </div>
-            <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly((prev) => !prev)} />
+            <WomenLeagueToggle active={womenOnly} onClick={() => setWomen(womenOnly ? null : 'true')} />
         </>
     )
 
@@ -158,7 +140,12 @@ export function ProsPage() {
 
             {players.length === 0 && !isLoading && <EmptyState message="No players found" icon="pros" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { Link, MemoryRouter, Route, Routes, createMemoryRouter, useOutletContext } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
+import * as analytics from '@/lib/analytics.ts'
 import { mockApi, unavailable } from '@/test/render.tsx'
 import { Layout } from './layout.tsx'
 import type { LayoutOutletContext } from './layout.types.ts'
@@ -162,6 +163,36 @@ describe('Layout', () => {
         expect(await screen.findByText('streams page')).toBeTruthy()
         expect(scrollTo).toHaveBeenCalledWith({ top: 0, left: 0, behavior: 'auto' })
     })
+
+    test('reports a page view per page, not per filter change in the query', async () => {
+        api = mockApi({}, { offline: true })
+        const pageViews = spyOn(analytics, 'trackPageView').mockImplementation(() => {})
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        const router = createMemoryRouter(
+            [
+                {
+                    element: <Layout />,
+                    children: [
+                        { path: '/pros', element: <Page name="pros" /> },
+                        { path: '/streams', element: <Page name="streams" /> },
+                    ],
+                },
+            ],
+            { initialEntries: ['/pros'] },
+        )
+        render(
+            <QueryClientProvider client={queryClient}>
+                <RouterProvider router={router} />
+            </QueryClientProvider>,
+        )
+
+        await act(() => router.navigate('/pros?role=mid'))
+        await act(() => router.navigate('/pros?role=top'))
+        await act(() => router.navigate('/streams'))
+
+        expect(pageViews.mock.calls.map(([page]) => page)).toEqual(['/pros', '/streams'])
+        pageViews.mockRestore()
+    })
 })
 
 describe('RouteError', () => {
@@ -182,9 +213,20 @@ describe('RouteError', () => {
 
     // The likeliest cause is a page chunk from an older deploy, which only a fresh load of
     // the page recovers.
+    test('logs what went wrong, so the failure is not lost behind the generic page', () => {
+        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const router = createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteError /> }])
+
+        render(<RouterProvider router={router} />)
+
+        expect(logged.mock.calls.some((args) => args.some((arg) => arg instanceof Error && arg.message === 'render failed'))).toBe(true)
+        expect(logged.mock.calls.some(([first]) => first === 'Route error')).toBe(true)
+    })
+
     test('Try Again loads the page again', () => {
+        spyOn(console, 'error').mockImplementation(() => {})
         const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
-        render(<RouteError />)
+        render(<RouterProvider router={createMemoryRouter([{ path: '/', element: <Broken />, errorElement: <RouteError /> }])} />)
 
         fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
 

@@ -2,12 +2,14 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { formatRank, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { formatRank } from '@/lib/format.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { Spinner } from '@heroui/react'
 
 function SearchSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
@@ -41,19 +43,17 @@ export function SearchPage() {
     const hasResults = players.length > 0 || teams.length > 0 || leagues.length > 0 || champions.length > 0 || summoners.length > 0
 
     const filterContent = (
-        <div className="relative w-full">
-            <input
-                ref={inputRef}
-                type="text"
-                placeholder="Search players, teams, leagues, champions or a Riot ID"
-                className="w-full bg-pb-graydark border border-white/5 rounded-xl px-4 pr-12 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-            />
-            <div className="absolute right-4 top-1/2 -translate-y-1/2 text-white/30">
-                {isFetching ? <Spinner size="sm" color="current" className="text-brand-500" /> : <Icon type="search" className="w-4 h-4" />}
-            </div>
-        </div>
+        <SearchInput
+            label="Search Prosbase"
+            placeholder="Search players, teams, leagues, champions or a Riot ID"
+            value={search}
+            onChange={setSearch}
+            inputRef={inputRef}
+            className="w-full"
+            endContent={
+                isFetching ? <Spinner size="sm" color="current" className="text-brand-500" /> : <Icon type="search" className="w-4 h-4" />
+            }
+        />
     )
 
     return (

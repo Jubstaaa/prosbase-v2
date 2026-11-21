@@ -1,9 +1,11 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { useParams, Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ApiResult } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/utils.ts'
+import { teamQueries } from './team.queries.ts'
+import { isNotFound, type ApiResult } from '@/lib/api.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
@@ -68,15 +70,7 @@ function TeamRosterSection({ title, players }: { title: string; players: TeamPla
 export function TeamDetailPage() {
     const { slug } = useParams()
 
-    const {
-        data: team,
-        isLoading,
-        isError,
-    } = useQuery({
-        queryKey: ['teams', 'detail', slug],
-        queryFn: () => api.team(slug ?? ''),
-        enabled: !!slug,
-    })
+    const { data: team, isLoading, error, refetch } = useQuery({ ...teamQueries.detail(slug ?? ''), enabled: !!slug })
 
     const sortedPlayers = sortByRole(team?.players ?? [])
     const corePlayers = sortedPlayers.filter((player) => CORE_ROLE_SET.has(normalizeRole(player.role)))
@@ -93,7 +87,8 @@ export function TeamDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !team) return <ErrorMessage message="Team not found" />
+    if (isNotFound(error)) return <NotFoundPage />
+    if (!team) return <ErrorMessage onRetry={() => void refetch()} />
 
     return (
         <div className="flex flex-col gap-8">

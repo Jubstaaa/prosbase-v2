@@ -1,5 +1,5 @@
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import type { EsportsTeamRef } from '@prosbase/shared'
 
 interface EsportsTeamLabelProps {

@@ -1,6 +1,6 @@
 import { useMemo } from 'react'
 import { type DdragonChampion, type DdragonRuneTree } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import { Icon } from '@/components/icons.tsx'
 
 import { MatchSummary } from './match-team-summary.tsx'

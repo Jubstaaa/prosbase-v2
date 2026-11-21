@@ -12,11 +12,12 @@ import { LoadMore } from '@/components/load-more.tsx'
 export function PentakillsPage() {
     const [player, setPlayer] = useState<string | null>(null)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery(pentakillQueries.list(player))
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery(pentakillQueries.list(player))
 
     const rows = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <div className="w-full lg:w-80">
@@ -34,7 +35,12 @@ export function PentakillsPage() {
         <PageContent title="Pentakills" subtitle="Pentakill highlight videos from pro players" filters={filterContent}>
             <PentakillVideoGrid rows={rows} isLoading={isLoading} showPlayer />
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

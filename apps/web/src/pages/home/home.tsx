@@ -14,7 +14,9 @@ import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
 import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
 import { streamQueries } from '@/pages/streams/streams.queries.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { getPlayerImage, kdaString, matchEndedAt, timeAgo } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
+import { matchEndedAt } from '@/lib/match-ended-at.ts'
+import { timeAgo } from '@/lib/format.ts'
 import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
 import { HomeEsports } from './home-esports.tsx'
 import { HomeHero } from './home-hero.tsx'
@@ -158,7 +160,7 @@ export function HomePage() {
                                 </div>
                                 {build.teamPosition && <RoleIcon role={build.teamPosition} className="h-4 w-4 shrink-0 fill-white/40" />}
                                 <span className="shrink-0 text-2xs font-semibold tabular-nums text-white/50">
-                                    {kdaString(build.kills ?? 0, build.deaths ?? 0, build.assists ?? 0)}
+                                    {build.kills ?? 0}/{build.deaths ?? 0}/{build.assists ?? 0}
                                 </span>
                                 <span className={`shrink-0 text-2xs font-bold ${build.win ? 'text-emerald-400' : 'text-red-400'}`}>
                                     {build.win ? 'W' : 'L'}

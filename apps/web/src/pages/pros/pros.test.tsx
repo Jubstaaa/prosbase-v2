@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
+import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'
 import { ProsPage } from './pros.tsx'
 
@@ -49,7 +49,28 @@ describe('ProsPage', () => {
         expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Professional Mid Lane Players')
         await screen.findByRole('link', { name: /Faker/ })
         expect(listRequests()).toEqual([{ role: 'mid', limit: '27' }])
+        expect(screen.getByRole('toolbar', { name: 'Roles' })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'mid' }).getAttribute('aria-pressed')).toBe('true')
+    })
+
+    test('search and the women filter are read from the address, so a filtered list can be shared', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+
+        renderPros('/pros?search=fak&women=true')
+
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(listRequests()).toEqual([{ search: 'fak', women: 'true', limit: '27' }])
+        expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search players' }).value).toBe('fak')
+        expect(screen.getByRole('button', { name: 'Women', pressed: true })).toBeTruthy()
+    })
+
+    test('a women filter value the page does not offer is ignored', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+
+        renderPros('/pros?women=yes')
+
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(listRequests()).toEqual([{ limit: '27' }])
     })
 
     test('an unknown role is a missing page, not an empty list', async () => {
@@ -66,8 +87,8 @@ describe('ProsPage', () => {
         await screen.findByRole('link', { name: /Faker/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Women' }))
-        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fa' } })
-        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fak' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), { target: { value: 'fa' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), { target: { value: 'fak' } })
         // Bun's fake timers also fake performance.now, which leaves React's scheduler stalled for
         // the tests after this one, so the debounce runs on the real clock.
         await waitFor(() => expect(listRequests()).toHaveLength(3), { timeout: 2000 })
@@ -89,6 +110,41 @@ describe('ProsPage', () => {
         await screen.findByRole('link', { name: /Canyon/ })
         expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
         expect(listRequests().at(-1)).toEqual({ cursor: 'c2', limit: '27' })
+    })
+
+    test('a failed next page keeps the loaded players and offers to retry just that page', async () => {
+        let failNext = true
+        api = mockApi({
+            '/players': (request: ApiRequest) => {
+                if (request.query.get('cursor') !== 'c2') return { data: [FAKER], meta: { nextCursor: 'c2' } }
+                if (failNext) return unavailable()
+                return { data: [CANYON], meta: { nextCursor: null } }
+            },
+        })
+        renderPros()
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getByRole('link', { name: /Faker/ })).toBeTruthy()
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+
+        await screen.findByRole('link', { name: /Canyon/ })
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    test('Try Again after a failed first load asks the API again', async () => {
+        let fail = true
+        api = mockApi({ '/players': () => (fail ? unavailable() : { data: [FAKER], meta: { nextCursor: null } }) })
+        renderPros()
+
+        await screen.findByRole('alert')
+        fail = false
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+        await screen.findByRole('link', { name: /Faker/ })
     })
 
     test('says so when there are no players', async () => {

@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
-import { Autocomplete, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
+import { Autocomplete, Button, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { useDebounce } from 'use-debounce'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import {
     nextAsyncSelectPage,
     resolveOption,
@@ -55,7 +55,7 @@ export function AsyncSelect({
     const selectedValues = useMemo(() => selectedValuesOf(value), [value])
 
     const query = useInfiniteQuery({
-        queryKey: [...queryKey, debouncedSearch],
+        queryKey: [...queryKey, debouncedSearch, limit],
         queryFn: async ({ pageParam }) =>
             toAsyncSelectPage(await loadOptions({ search: debouncedSearch, page: pageParam, limit }), pageParam),
         initialPageParam: 1,
@@ -129,9 +129,11 @@ export function AsyncSelect({
 
                     <ListBox
                         className="max-h-72 overflow-y-auto p-2"
-                        renderEmptyState={() =>
-                            query.isLoading ? null : <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
-                        }
+                        renderEmptyState={() => {
+                            if (query.isLoading) return null
+                            if (query.isError) return <OptionsError message="Could not load options" onRetry={() => void query.refetch()} />
+                            return <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
+                        }}
                     >
                         <Collection items={options}>
                             {(option) => (
@@ -150,17 +152,22 @@ export function AsyncSelect({
                                 </ListBox.Item>
                             )}
                         </Collection>
-                        <ListBoxLoadMoreItem
-                            isLoading={query.isFetchingNextPage}
-                            onLoadMore={() => {
-                                // Resolves even when the fetch fails; the failure lands on the query state.
-                                if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
-                            }}
-                            className="flex justify-center py-2"
-                        >
-                            <Spinner size="sm" color="current" className="text-brand-500" />
-                        </ListBoxLoadMoreItem>
+                        {/* Dropped after a failure, or the sentinel would keep asking for the page that failed. */}
+                        {!query.isFetchNextPageError && (
+                            <ListBoxLoadMoreItem
+                                isLoading={query.isFetchingNextPage}
+                                onLoadMore={() => {
+                                    if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
+                                }}
+                                className="flex justify-center py-2"
+                            >
+                                <Spinner size="sm" color="current" className="text-brand-500" />
+                            </ListBoxLoadMoreItem>
+                        )}
                     </ListBox>
+                    {query.isFetchNextPageError && (
+                        <OptionsError message="Could not load more options" onRetry={() => void query.fetchNextPage()} />
+                    )}
                 </Autocomplete.Filter>
             </Autocomplete.Popover>
         </Autocomplete>
@@ -206,6 +213,17 @@ function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: 
                 </span>
             )}
         </span>
+    )
+}
+
+function OptionsError({ message, onRetry }: { message: string; onRetry: () => void }) {
+    return (
+        <div role="alert" className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-white/60">
+            {message}
+            <Button size="sm" variant="ghost" onPress={onRetry} className="text-brand-500">
+                Retry
+            </Button>
+        </div>
     )
 }
 

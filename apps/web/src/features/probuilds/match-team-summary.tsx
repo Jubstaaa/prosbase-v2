@@ -1,5 +1,6 @@
 import { getChampionIcon, type DdragonChampion } from '@/lib/ddragon.ts'
-import { cn, formatNumber, formatDuration } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber, formatDuration } from '@/lib/format.ts'
 import { Icon } from '@/components/icons.tsx'
 
 import type { ScoreboardTeam } from './match-scoreboard.types.ts'

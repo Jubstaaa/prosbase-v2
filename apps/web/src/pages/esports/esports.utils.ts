@@ -1,6 +1,36 @@
 import { fromDate, getLocalTimeZone, toCalendarDate, type CalendarDate } from '@internationalized/date'
 import { FEED_SETTLED_MS, type EsportsEvent, type EsportsGameEvent, type EsportsMatch } from '@prosbase/shared'
-import { DRAGON_ALIASES, DRAGON_LABELS, LIVE_MATCH_REFETCH_MS, PENDING_MATCH_REFETCH_MS, MULTIKILL_LABELS } from './esports.constants.ts'
+import { formatPercent } from '@/lib/format.ts'
+
+const LIVE_MATCH_REFETCH_MS = 10_000
+const PENDING_MATCH_REFETCH_MS = 60_000
+
+export const ALL_LEAGUES = 'all'
+export const FOLLOWING = 'following'
+
+export const DRAGON_LABELS: Record<string, string> = {
+    infernal: 'Infernal',
+    mountain: 'Mountain',
+    ocean: 'Ocean',
+    cloud: 'Cloud',
+    hextech: 'Hextech',
+    chemtech: 'Chemtech',
+    elder: 'Elder',
+}
+
+export const DRAGON_ALIASES: Record<string, string> = {
+    fire: 'infernal',
+    earth: 'mountain',
+    water: 'ocean',
+    air: 'cloud',
+}
+
+const MULTIKILL_LABELS: Record<number, string> = {
+    2: 'Double kill',
+    3: 'Triple kill',
+    4: 'Quadra kill',
+    5: 'Pentakill',
+}
 
 interface EsportsDayGroup {
     key: string
@@ -33,7 +63,7 @@ export function groupByDay(events: EsportsEvent[], now = new Date(), timeZone = 
 
 export function percent(value: number | null) {
     if (value === null) return null
-    return `${Math.round(value <= 1 ? value * 100 : value)}%`
+    return formatPercent(value <= 1 ? value : value / 100)
 }
 
 // A live match refreshes fast. An upcoming one, or a finished one still waiting for its

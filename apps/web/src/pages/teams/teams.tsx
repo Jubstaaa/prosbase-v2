@@ -4,8 +4,9 @@ import { Skeleton } from '@heroui/react'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api, type TeamListPage } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/utils.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -20,32 +21,27 @@ export function TeamsPage() {
     const [league, setLeague] = useState<string | null>(null)
     const [debouncedSearch] = useDebounce(search, 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isError } = useInfiniteQuery({
-        queryKey: ['teams', 'list', { search: debouncedSearch, league }],
-        queryFn: ({ pageParam }): Promise<TeamListPage> =>
-            api.teams({
-                page: pageParam,
-                limit: 50,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-                ...(league ? { league } : {}),
-            }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
-    })
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
+        useInfiniteQuery({
+            queryKey: ['teams', 'list', { search: debouncedSearch, league }],
+            queryFn: ({ pageParam }): Promise<TeamListPage> =>
+                api.teams({
+                    page: pageParam,
+                    limit: 50,
+                    ...(debouncedSearch ? { search: debouncedSearch } : {}),
+                    ...(league ? { league } : {}),
+                }),
+            initialPageParam: 1,
+            getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
+        })
 
     const teams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
-    if (isError) return <ErrorMessage />
+    if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
         <>
-            <input
-                type="text"
-                placeholder="Search Team"
-                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-            />
+            <SearchInput label="Search teams" placeholder="Search Team" value={search} onChange={setSearch} />
             <div className="w-full sm:w-[240px]">
                 <AsyncSelect
                     queryKey={['options', 'teams-leagues']}
@@ -130,7 +126,12 @@ export function TeamsPage() {
 
             {teams.length === 0 && !isLoading && <EmptyState message="No teams found" icon="teams" />}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </PageContent>
     )
 }

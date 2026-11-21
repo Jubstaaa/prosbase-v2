@@ -2,13 +2,14 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiResult } from '@/lib/api.ts'
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber, formatPercent } from '@/lib/format.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampions } from '@/lib/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Skeleton } from '@heroui/react'
+import { Skeleton, Tabs } from '@heroui/react'
 
 const COLUMNS = [
     { key: 'g', label: 'G', w: 'w-10' },
@@ -36,7 +37,7 @@ function dec(n: number, digits = 1) {
     return (n ?? 0).toFixed(digits)
 }
 function pct(n: number) {
-    return `${((n ?? 0) * 100).toFixed(1).replace(/\.0$/, '')}%`
+    return formatPercent(n ?? 0, 1)
 }
 
 type StatGroup = ApiResult<'playerStats'>['tournaments'][number]
@@ -236,39 +237,41 @@ export function PlayerStatsTab() {
     const tabs = ['career', ...years.map(String)]
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="w-full lg:w-fit flex flex-wrap gap-1 bg-pb-graymid rounded-xl p-1">
-                {tabs.map((tab) => (
-                    <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab)}
-                        className={cn(
-                            'px-3.5 h-8 text-xs font-bold rounded-lg transition-colors flex items-center justify-center text-white/70',
-                            currentTab === tab ? 'bg-brand-700 text-white' : 'bg-transparent hover:bg-pb-grayhover hover:text-white',
-                        )}
-                    >
-                        {tab === 'career' ? 'Career' : tab}
-                    </button>
-                ))}
-            </div>
-
-            {currentTab === 'career' ? (
-                career && career.overall.games > 0 ? (
-                    <StatTable title="Career" champions={career.champions} overall={career.overall} champIcon={champIcon} />
-                ) : (
-                    <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
-                )
-            ) : (
-                visibleTournaments.map((t) => (
-                    <StatTable
-                        key={t.overviewPage}
-                        title={t.tournament || t.overviewPage}
-                        champions={t.champions}
-                        overall={t.overall}
-                        champIcon={champIcon}
-                    />
-                ))
-            )}
+        <div className="flex flex-col">
+            <Tabs selectedKey={currentTab} onSelectionChange={(key) => setActiveTab(String(key))}>
+                <Tabs.ListContainer className="w-full lg:w-fit">
+                    <Tabs.List aria-label="Statistics period" className="flex flex-wrap gap-1 rounded-xl bg-pb-graymid p-1">
+                        {tabs.map((tab) => (
+                            <Tabs.Tab
+                                key={tab}
+                                id={tab}
+                                className="flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-bold text-white/70 transition-colors data-[hovered=true]:bg-pb-grayhover data-[hovered=true]:text-white data-[selected=true]:bg-brand-700 data-[selected=true]:text-white"
+                            >
+                                {tab === 'career' ? 'Career' : tab}
+                            </Tabs.Tab>
+                        ))}
+                    </Tabs.List>
+                </Tabs.ListContainer>
+                <Tabs.Panel id={currentTab} className="mt-4 flex flex-col gap-4">
+                    {currentTab === 'career' ? (
+                        career && career.overall.games > 0 ? (
+                            <StatTable title="Career" champions={career.champions} overall={career.overall} champIcon={champIcon} />
+                        ) : (
+                            <EmptyState message="No esports statistics available for this player yet" icon="leaderboard" />
+                        )
+                    ) : (
+                        visibleTournaments.map((t) => (
+                            <StatTable
+                                key={t.overviewPage}
+                                title={t.tournament || t.overviewPage}
+                                champions={t.champions}
+                                overall={t.overall}
+                                champIcon={champIcon}
+                            />
+                        ))
+                    )}
+                </Tabs.Panel>
+            </Tabs>
         </div>
     )
 }

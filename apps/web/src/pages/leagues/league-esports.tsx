@@ -5,7 +5,7 @@ import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
 import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import { Skeleton } from '@heroui/react'
 
 interface LeagueEsportsProps {

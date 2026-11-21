@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 interface RoleIconProps {
     role?: string | null

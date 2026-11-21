@@ -1,11 +1,15 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
-import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatRank, timeAgo, winRate } from '@/lib/format.ts'
+import { getRankImage } from '@/lib/images.ts'
+import { twitchEmbedUrl, twitchUsername } from '@/lib/twitch.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -166,16 +170,22 @@ function OverviewSummaryCard({
                 <div className="flex flex-col items-start justify-center gap-4">
                     <span className="font-bold">Accounts</span>
                     <div className="w-full overflow-hidden" ref={accountsEmblaRef}>
-                        <div className="flex items-center gap-3">
+                        <ToggleButtonGroup
+                            aria-label="Account"
+                            selectionMode="single"
+                            disallowEmptySelection
+                            selectedKeys={selectedSummoner ? [selectedSummoner.id] : []}
+                            onSelectionChange={(keys) => {
+                                const [id] = keys
+                                if (id !== undefined) onSelectAccount(String(id))
+                            }}
+                            className="flex items-center gap-3"
+                        >
                             {sortedAccounts.map((summoner) => (
-                                <button
+                                <ToggleButton
                                     key={summoner.id}
-                                    type="button"
-                                    onClick={() => onSelectAccount(summoner.id)}
-                                    className={cn(
-                                        'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 shrink-0 border border-transparent',
-                                        summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
-                                    )}
+                                    id={summoner.id}
+                                    className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-pb-graydark px-4 text-xs font-bold text-pb-white opacity-70 data-[hovered=true]:bg-pb-graydark data-[selected=true]:border-white/10 data-[selected=true]:bg-pb-graydark data-[selected=true]:opacity-100"
                                 >
                                     {summoner.profileIcon && ddragonVersion ? (
                                         <img
@@ -188,9 +198,9 @@ function OverviewSummaryCard({
                                         <div className="w-4 h-4 rounded-full bg-white/10" />
                                     )}
                                     {summoner.gameName}#{summoner.tagLine}
-                                </button>
+                                </ToggleButton>
                             ))}
-                        </div>
+                        </ToggleButtonGroup>
                     </div>
                 </div>
             </div>
@@ -253,7 +263,6 @@ function RankRow({
     className?: string
 }) {
     const totalGames = (wins ?? 0) + (losses ?? 0)
-    const winRate = totalGames > 0 ? Math.floor(((wins ?? 0) / totalGames) * 100) : 0
     const timestamp = updatedAt ?? createdAt ?? null
 
     return (
@@ -298,7 +307,7 @@ function RankRow({
                         </div>
                         <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
                             <span className="text-brand-500">WR</span>
-                            <span className="opacity-80">{winRate}%</span>
+                            <span className="opacity-80">{winRate(wins ?? 0, losses ?? 0)}</span>
                         </div>
                     </>
                 )}
@@ -369,9 +378,9 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
     }
 
     const stream = source.type === 'live' ? source.stream : null
-    const twitchUsername = stream?.username ?? getTwitchUsername(source.link)
-    const twitchHref = twitchUsername ? `https://twitch.tv/${twitchUsername}` : source.link
-    const canEmbedTwitch = !!twitchUsername
+    const channel = stream?.username ?? twitchUsername(source.link)
+    const twitchHref = channel ? `https://twitch.tv/${encodeURIComponent(channel)}` : source.link
+    const canEmbedTwitch = !!channel
 
     return (
         <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
@@ -397,11 +406,7 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
             </div>
             {canEmbedTwitch ? (
                 stream ? (
-                    <iframe
-                        src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
-                        className="w-full aspect-video"
-                        allowFullScreen
-                    />
+                    <iframe src={twitchEmbedUrl(channel)} title={`${channel} on Twitch`} className="w-full aspect-video" allowFullScreen />
                 ) : (
                     <div className="px-4 pb-4 text-sm text-white/60">Not live right now.</div>
                 )
@@ -410,17 +415,4 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
             )}
         </div>
     )
-}
-
-function getTwitchUsername(link?: string | null) {
-    if (!link) return null
-    try {
-        const url = new URL(link)
-        if (!url.hostname.includes('twitch.tv')) return null
-        const username = url.pathname.replace(/^\/+/, '').split('/')[0]
-        return username || null
-    } catch {
-        // Stream links are stored as free text; one that is not a URL has no username.
-        return null
-    }
 }
