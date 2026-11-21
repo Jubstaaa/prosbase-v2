@@ -8,6 +8,7 @@ import { z } from 'zod'
 import { env } from '../runtime/env.ts'
 import { createLogger } from '../runtime/logger.ts'
 import { QUEUE_NAMES } from '../queues.ts'
+import { twitchLogin } from '../stream-links.ts'
 
 const log = createLogger('stream-status')
 
@@ -34,19 +35,6 @@ const defaultDeps: StreamStatusDeps = {
 }
 
 const twitchStreams = z.object({ data: z.array(z.object({ user_login: z.string(), viewer_count: z.number() })) })
-
-const TWITCH_LOGIN = /^\w{2,25}$/
-
-// Links come from Leaguepedia's free-text Stream field (any scheme, subdomain, query or
-// trailing path) or are a bare login typed in the admin.
-function twitchLogin(link: string): string | null {
-    const trimmed = link.trim()
-    const url = URL.parse(/^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`)
-    if (!url) return null
-    const isTwitch = url.hostname === 'twitch.tv' || url.hostname.endsWith('.twitch.tv')
-    const login = isTwitch ? url.pathname.split('/')[1] : trimmed
-    return login && TWITCH_LOGIN.test(login) ? login.toLowerCase() : null
-}
 
 async function getTwitchStreams(
     usernames: string[],

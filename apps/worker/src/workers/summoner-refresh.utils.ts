@@ -1,4 +1,5 @@
 import type { RiotLeagueEntry } from '@prosbase/shared'
+import { rankLabel } from './ranked.ts'
 
 export const EMPTY_RESPONSES_BEFORE_UNRANKED = 3
 
@@ -15,7 +16,7 @@ export interface RankState {
 export function nextRankState(stored: RankState, soloQueue: RiotLeagueEntry | undefined, emptyStreak: number): RankState {
     if (soloQueue) {
         return {
-            rank: `${soloQueue.tier} ${soloQueue.rank}`,
+            rank: rankLabel(soloQueue),
             leaguePoints: soloQueue.leaguePoints,
             wins: soloQueue.wins,
             losses: soloQueue.losses,

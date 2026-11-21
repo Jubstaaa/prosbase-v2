@@ -4,7 +4,7 @@ import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 import { cargoText, cargoValue } from '../cargo.ts'
 import { getCountryCode } from './codes.ts'
-import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
 import { buildPlayerHandleCounts, buildPlayerPhotoMap, PLAYER_IMAGE_FIELDS, playerImageRow, resolvePlayerPhoto } from './player-photos.ts'
 import { assignPlayerSlugs, loadPlayerSlugs } from './player-slugs.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
@@ -12,6 +12,7 @@ import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey } from './wiki-text.ts'
 import { flagWomenLeaguePlayers } from './women-league.ts'
 import { createLogger } from '../../runtime/logger.ts'
+import { streamPlatform } from '../../stream-links.ts'
 
 const log = createLogger('esports-sync-players')
 
@@ -92,17 +93,6 @@ async function restoreNumericNames(rows: PlayerRow[], wikiFetch: EsportsSyncDeps
             row.OverviewPage = title.overview || row.OverviewPage
         }
     }
-}
-
-function detectStreamPlatform(url: string): string {
-    if (url.includes('twitch.tv')) return 'TWITCH'
-    if (url.includes('kick.com')) return 'KICK'
-    if (url.includes('sooplive') || url.includes('afreecatv')) return 'SOOP'
-    if (url.includes('youtube.com/live') || url.includes('youtube.com/@')) return 'YOUTUBE_LIVE'
-    if (url.includes('douyu')) return 'DOUYU'
-    if (url.includes('huya')) return 'HUYA'
-    if (url.includes('bilibili')) return 'BILIBILI'
-    return 'STREAM'
 }
 
 const SOCIAL_FIELDS: { field: Exclude<keyof PlayerRow, 'Nationality'>; platform: string | null; prefix?: string }[] = [
@@ -188,7 +178,7 @@ export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
             for (const sf of SOCIAL_FIELDS) {
                 const link = buildSocialLink(p[sf.field], sf.prefix)
                 if (!link) continue
-                const platform = sf.platform || detectStreamPlatform(link)
+                const platform = sf.platform || streamPlatform(link)
                 socialLinks.set(`${wikiId}:${platform}`, { playerId: wikiId, platform, link })
             }
 
@@ -201,46 +191,57 @@ export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
         }
     }
 
-    const savedPlayerIds = new Set<number>()
-    const synced = await insertChunked(log, 'Players', [...playerValues.values()], async (batch) => {
-        await db
-            .insert(players)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: players.id,
-                set: {
-                    ...fromExcluded({
-                        source: players.source,
-                        rosterName: players.rosterName,
-                        realName: players.realName,
-                        slug: players.slug,
-                        role: players.role,
-                        photo: players.photo,
-                        teamId: players.teamId,
-                        isRetired: players.isRetired,
-                        birthdate: players.birthdate,
-                        deathdate: players.deathdate,
-                    }),
-                    updatedAt: new Date(),
-                },
-            })
-        for (const player of batch) savedPlayerIds.add(player.id)
+    const savedPlayers = await insertChunked({
+        log,
+        what: 'Players',
+        rows: [...playerValues.values()],
+        insert: (batch) =>
+            db
+                .insert(players)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: players.id,
+                    set: {
+                        ...fromExcluded({
+                            source: players.source,
+                            rosterName: players.rosterName,
+                            realName: players.realName,
+                            slug: players.slug,
+                            role: players.role,
+                            photo: players.photo,
+                            teamId: players.teamId,
+                            isRetired: players.isRetired,
+                            birthdate: players.birthdate,
+                            deathdate: players.deathdate,
+                        }),
+                        updatedAt: new Date(),
+                    },
+                }),
     })
+    const synced = savedPlayers.length
 
     // A player that failed to save keeps none of its rows, so nothing points at a missing player.
+    const savedPlayerIds = new Set(savedPlayers.map((player) => player.id))
     const isSaved = (row: { playerId: number }) => savedPlayerIds.has(row.playerId)
-    await insertChunked(log, 'Player nationalities', [...nationalities.values()].filter(isSaved), (batch) =>
-        db.insert(playerNationalities).values(batch).onConflictDoNothing(),
-    )
-    await insertChunked(log, 'Player social links', [...socialLinks.values()].filter(isSaved), (batch) =>
-        db
-            .insert(playerSocialLinks)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: [playerSocialLinks.playerId, playerSocialLinks.platform],
-                set: fromExcluded({ link: playerSocialLinks.link }),
-            }),
-    )
+    await insertChunked({
+        log,
+        what: 'Player nationalities',
+        rows: [...nationalities.values()].filter(isSaved),
+        insert: (batch) => db.insert(playerNationalities).values(batch).onConflictDoNothing(),
+    })
+    await insertChunked({
+        log,
+        what: 'Player social links',
+        rows: [...socialLinks.values()].filter(isSaved),
+        insert: (batch) =>
+            db
+                .insert(playerSocialLinks)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: [playerSocialLinks.playerId, playerSocialLinks.platform],
+                    set: fromExcluded({ link: playerSocialLinks.link }),
+                }),
+    })
 
     logUnresolvedTeams(log, unresolvedTeams)
     log.info({ synced }, `${synced} players synced`)

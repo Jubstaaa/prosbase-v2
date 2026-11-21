@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { cargoText, cargoValue } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
 import { getRegionCode } from './codes.ts'
-import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } from './wiki-text.ts'
 
@@ -162,41 +162,48 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
         socialLinks.set(`${wikiId}:LEAGUEPEDIA`, { teamId: wikiId, platform: 'LEAGUEPEDIA', link: leaguepediaLink })
     }
 
-    const savedTeamIds = new Set<number>()
-    const synced = await insertChunked(log, 'Teams', [...teamValues.values()], async (batch) => {
-        await db
-            .insert(teams)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: teams.id,
-                set: {
-                    ...fromExcluded({
-                        name: teams.name,
-                        shortName: teams.shortName,
-                        slug: teams.slug,
-                        logo: teams.logo,
-                        regionCode: teams.regionCode,
-                        isDisbanded: teams.isDisbanded,
-                        isRenamed: teams.isRenamed,
-                        hasOrganization: teams.hasOrganization,
-                    }),
-                    updatedAt: new Date(),
-                },
-            })
-        for (const team of batch) savedTeamIds.add(team.id)
+    const savedTeams = await insertChunked({
+        log,
+        what: 'Teams',
+        rows: [...teamValues.values()],
+        insert: (batch) =>
+            db
+                .insert(teams)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: teams.id,
+                    set: {
+                        ...fromExcluded({
+                            name: teams.name,
+                            shortName: teams.shortName,
+                            slug: teams.slug,
+                            logo: teams.logo,
+                            regionCode: teams.regionCode,
+                            isDisbanded: teams.isDisbanded,
+                            isRenamed: teams.isRenamed,
+                            hasOrganization: teams.hasOrganization,
+                        }),
+                        updatedAt: new Date(),
+                    },
+                }),
     })
+    const synced = savedTeams.length
 
     // Links of a team that failed to save are left out, as its row is not there to own them.
-    const savedLinks = [...socialLinks.values()].filter((link) => savedTeamIds.has(link.teamId))
-    await insertChunked(log, 'Team social links', savedLinks, (batch) =>
-        db
-            .insert(teamSocialLinks)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: [teamSocialLinks.teamId, teamSocialLinks.platform],
-                set: fromExcluded({ link: teamSocialLinks.link }),
-            }),
-    )
+    const savedTeamIds = new Set(savedTeams.map((team) => team.id))
+    await insertChunked({
+        log,
+        what: 'Team social links',
+        rows: [...socialLinks.values()].filter((link) => savedTeamIds.has(link.teamId)),
+        insert: (batch) =>
+            db
+                .insert(teamSocialLinks)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: [teamSocialLinks.teamId, teamSocialLinks.platform],
+                    set: fromExcluded({ link: teamSocialLinks.link }),
+                }),
+    })
 
     log.info({ synced }, `${synced} teams synced`)
 }

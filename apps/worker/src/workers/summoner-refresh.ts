@@ -6,9 +6,9 @@ import type { Database } from '@prosbase/db'
 import { desc, inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid, isRiotNotFound } from '@prosbase/riot-api'
-import type { RiotLeagueEntry } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
+import { findSoloQueue } from './ranked.ts'
 import { nextRankState } from './summoner-refresh.utils.ts'
 
 const log = createLogger('summoner-refresh')
@@ -51,10 +51,6 @@ async function bumpStreak(dataRedis: SummonerRefreshDeps['dataRedis'], key: stri
     const streak = await dataRedis.incr(key)
     await dataRedis.expire(key, STREAK_TTL_SECONDS)
     return streak
-}
-
-function findSoloQueue(entries: RiotLeagueEntry[]) {
-    return entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
 }
 
 // Accounts that get checked in the same pass would otherwise come due together

@@ -3,7 +3,7 @@ import type { Database } from '@prosbase/db'
 import { z } from 'zod'
 import { cargoText } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
-import { insertChunked } from './insert-chunked.ts'
+import { insertChunked } from '../../runtime/insert-chunked.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
@@ -46,9 +46,13 @@ export async function runTeamLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
         pairs.set(`${teamId}-${leagueId}`, { teamId, leagueId })
     }
 
-    const linkedCount = await insertChunked(log, 'Team leagues', [...pairs.values()], (batch) =>
-        db.insert(teamLeagues).values(batch).onConflictDoNothing(),
-    )
+    const linked = await insertChunked({
+        log,
+        what: 'Team leagues',
+        rows: [...pairs.values()],
+        insert: (batch) => db.insert(teamLeagues).values(batch).onConflictDoNothing(),
+    })
+    const linkedCount = linked.length
 
     logUnresolvedTeams(log, unresolvedTeams)
     log.info({ synced: linkedCount }, `${linkedCount} team-league relationships synced`)

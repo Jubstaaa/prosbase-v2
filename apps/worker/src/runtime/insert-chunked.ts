@@ -3,24 +3,31 @@ import type { PgColumn } from 'drizzle-orm/pg-core'
 import { chunk } from 'es-toolkit'
 import type { Logger } from '@prosbase/shared/logger'
 
-const UPSERT_CHUNK = 500
+interface InsertChunkedOptions<T> {
+    log: Logger
+    // Names the rows in the log lines.
+    what: string
+    rows: T[]
+    insert: (batch: T[]) => Promise<unknown>
+    chunkSize?: number
+}
 
-// One bad row must not cost the whole chunk, so a failed chunk is retried row by row.
-// `what` names the rows in the log lines.
-export async function insertChunked<T>(log: Logger, what: string, rows: T[], insert: (batch: T[]) => Promise<unknown>) {
-    let saved = 0
+// One bad row must not cost the whole chunk, or the same rows would fail every run, so a
+// failed chunk is retried row by row. Returns the rows that were saved.
+export async function insertChunked<T>({ log, what, rows, insert, chunkSize = 500 }: InsertChunkedOptions<T>): Promise<T[]> {
+    const saved: T[] = []
 
-    for (const batch of chunk(rows, UPSERT_CHUNK)) {
+    for (const batch of chunk(rows, chunkSize)) {
         try {
             await insert(batch)
-            saved += batch.length
+            saved.push(...batch)
         } catch (chunkError) {
             log.warn({ err: chunkError, rows: batch.length }, `${what}: chunk of ${batch.length} failed, saving row by row`)
 
             for (const row of batch) {
                 try {
                     await insert([row])
-                    saved++
+                    saved.push(row)
                 } catch (error) {
                     log.error({ err: error, row }, `${what}: ${JSON.stringify(row)} failed`)
                 }

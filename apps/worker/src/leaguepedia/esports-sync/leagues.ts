@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { cargoText } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
 import { getRegionCode } from './codes.ts'
-import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 
 const log = createLogger('esports-sync-leagues')
@@ -61,24 +61,29 @@ export async function runLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
         })
     }
 
-    const synced = await insertChunked(log, 'Leagues', [...rows.values()], (batch) =>
-        db
-            .insert(leagues)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: leagues.name,
-                set: {
-                    ...fromExcluded({
-                        shortName: leagues.shortName,
-                        slug: leagues.slug,
-                        regionCode: leagues.regionCode,
-                        level: leagues.level,
-                        isOfficial: leagues.isOfficial,
-                    }),
-                    updatedAt: new Date(),
-                },
-            }),
-    )
+    const saved = await insertChunked({
+        log,
+        what: 'Leagues',
+        rows: [...rows.values()],
+        insert: (batch) =>
+            db
+                .insert(leagues)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: leagues.name,
+                    set: {
+                        ...fromExcluded({
+                            shortName: leagues.shortName,
+                            slug: leagues.slug,
+                            regionCode: leagues.regionCode,
+                            level: leagues.level,
+                            isOfficial: leagues.isOfficial,
+                        }),
+                        updatedAt: new Date(),
+                    },
+                }),
+    })
 
+    const synced = saved.length
     log.info({ synced }, `${synced} leagues synced`)
 }

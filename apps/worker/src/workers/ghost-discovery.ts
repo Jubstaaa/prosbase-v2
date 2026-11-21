@@ -16,6 +16,7 @@ import type { RiotLeagueEntry } from '@prosbase/shared'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
+import { findSoloQueue, rankLabel } from './ranked.ts'
 
 const log = createLogger('ghost-discovery')
 
@@ -140,7 +141,7 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & 
                 if (!region) return null
 
                 const entries = await getLeagueEntriesByPuuid(candidate.puuid!, region)
-                const soloQueue = entries.find((entry) => entry.queueType === 'RANKED_SOLO_5x5')
+                const soloQueue = findSoloQueue(entries)
 
                 // A high-elo account is the whole point of the ghost list, and the tier
                 // filter is what keeps it from silting up with ordinary ladder players.
@@ -151,11 +152,11 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & 
                     gameName: candidate.gameName,
                     tagLine: candidate.tagLine,
                     region,
-                    rank: `${soloQueue.tier} ${soloQueue.rank}`,
+                    rank: rankLabel(soloQueue),
                     leaguePoints: soloQueue.leaguePoints,
                     wins: soloQueue.wins,
                     losses: soloQueue.losses,
-                    peakedRank: `${soloQueue.tier} ${soloQueue.rank}`,
+                    peakedRank: rankLabel(soloQueue),
                     peakedLp: soloQueue.leaguePoints,
                 } satisfies Row
             }),
