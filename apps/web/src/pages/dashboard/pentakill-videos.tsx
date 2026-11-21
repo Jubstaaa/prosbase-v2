@@ -25,6 +25,7 @@ import {
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
+import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 type PentakillVideoRow = AdminApiResult<'getPentakillVideos'>['data'][number]
 
@@ -61,8 +62,7 @@ export function DashboardPentakillVideosPage() {
 
     const rows: PentakillVideoRow[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load pentakill videos') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const { total, totalPages } = pageTotals(data?.meta)
 
     const { save: saveMutation, remove: deleteMutation } = usePentakillVideoMutations()
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()

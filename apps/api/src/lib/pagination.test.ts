@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { cursorResponse, decodeCursor, encodeCursor, pageInfo, paginatedResponse } from './pagination.ts'
+import { cursorResponse, decodeCursor, encodeCursor, paginatedResponse } from './pagination.ts'
 
 describe('cursor', () => {
     test('round-trips a date and an id', () => {
@@ -25,10 +25,6 @@ describe('response shapes', () => {
         const freshness = { updatedAt: null, scope: 'EUW' }
         expect(paginatedResponse([], 0, 1, 50, freshness).meta.freshness).toBe(freshness)
         expect(paginatedResponse([], 0, 1, 50).meta).not.toHaveProperty('freshness')
-    })
-
-    test('the admin dashboard reads a bare page summary', () => {
-        expect(JSON.stringify(pageInfo({ page: 1, limit: 20 }, 41))).toBe('{"page":1,"limit":20,"total":41,"totalPages":3}')
     })
 
     test('a cursor page points at its last row, and nowhere once the extra row is gone', () => {

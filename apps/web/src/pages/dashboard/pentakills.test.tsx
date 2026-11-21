@@ -46,7 +46,10 @@ function setup(answers: Parameters<typeof mockApi>[0] = {}) {
     const api = mockApi({
         '/api/versions.json': ['15.1.1'],
         '/champion.json': { data: { Ahri: { id: 'Ahri', key: '103', name: 'Ahri', image: { full: 'Ahri.png' } } } },
-        'GET /admin/pentakills': { data: ROWS, pagination: { page: 1, limit: 20, total: 2, totalPages: 1 } },
+        'GET /admin/pentakills': {
+            data: ROWS,
+            meta: { page: 1, limit: 20, total: 2, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+        },
         ...answers,
     })
     restoreFetch = api.restore
@@ -89,7 +92,12 @@ describe('DashboardPentakillsPage', () => {
     })
 
     test('an empty result says so', async () => {
-        setup({ 'GET /admin/pentakills': { data: [], pagination: { page: 1, limit: 20, total: 0, totalPages: 1 } } })
+        setup({
+            'GET /admin/pentakills': {
+                data: [],
+                meta: { page: 1, limit: 20, total: 0, totalPages: 1, hasNextPage: false, hasPrevPage: false },
+            },
+        })
 
         await screen.findByText('No pentakill matches found')
     })

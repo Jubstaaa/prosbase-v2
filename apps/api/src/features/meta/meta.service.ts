@@ -44,7 +44,7 @@ export interface MetaLoaders {
     } | null>
     team(slug: string): Promise<{ name: string; shortName: string | null; regionCode: string | null; roster: string[] } | null>
     league(slug: string): Promise<{ name: string; teams: string[] } | null>
-    champion(slug: string): Promise<{ name: string; title: string | null } | null>
+    champion(slug: string): Promise<{ id: string; name: string; title: string | null } | null>
     esportsMatch(matchId: string): Promise<{ teams: string[]; league: string; blockName: string | null; startTime: string | null } | null>
     playerHasPentakills(slug: string): Promise<boolean>
     patchExists(patch: string): Promise<boolean>
@@ -78,7 +78,7 @@ const defaultLoaders: MetaLoaders = {
     },
     champion: async (slug) => {
         const champion = await findChampionBySlug(slug)
-        return champion ? { name: champion.name, title: champion.title } : null
+        return champion ? { id: champion.id, name: champion.name, title: champion.title } : null
     },
     esportsMatch: async (matchId) => {
         const m = await findEsportsMatch(matchId)
@@ -155,7 +155,10 @@ export async function resolveMeta(siteUrl: string, path: string, loaders: MetaLo
         }
         if (head === '/champions') {
             const c = await loaders.champion(slug)
-            return c ? championMeta(siteUrl, path, c) : notFoundMeta(siteUrl, path)
+            if (!c) return notFoundMeta(siteUrl, path)
+            // Links use Data Dragon's id ("Ahri"); other casings 301 to it, as player slugs do.
+            const canonicalPath = `/champions/${c.id}`
+            return c.id === slug ? championMeta(siteUrl, canonicalPath, c) : redirectMeta(siteUrl, canonicalPath)
         }
 
         return notFoundMeta(siteUrl, path)

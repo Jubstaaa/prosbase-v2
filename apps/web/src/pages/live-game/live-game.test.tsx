@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useLocation } from 'react-router-dom'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
@@ -12,6 +12,7 @@ let api = mockApi()
 api.restore()
 
 afterEach(() => {
+    jest.useRealTimers()
     api.restore()
     cleanup()
 })
@@ -109,16 +110,64 @@ describe('LiveGamePage', () => {
 
         expect(await screen.findByText('Ranked Solo/Duo')).toBeTruthy()
         expect(screen.getByText('KR')).toBeTruthy()
-        expect(screen.getByText('7:00')).toBeTruthy()
         expect(checks()).toEqual([{ gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }])
     })
 
-    test('says so when the summoner is not in a game', async () => {
+    test('the clock starts two minutes past the game length and ticks every second', async () => {
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': GAME })
+        jest.useFakeTimers()
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('7:00')).toBeTruthy()
+
+        act(() => {
+            jest.advanceTimersByTime(2000)
+        })
+
+        expect(screen.getByText('7:02')).toBeTruthy()
+    })
+
+    test('a game with no length yet shows a stopped clock', async () => {
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': { ...GAME, gameLength: 0 } })
+        jest.useFakeTimers()
+
+        renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('0:00')).toBeTruthy()
+
+        act(() => {
+            jest.advanceTimersByTime(3000)
+        })
+
+        expect(screen.getByText('0:00')).toBeTruthy()
+    })
+
+    test('a refreshed game with a new length restarts the clock from it', async () => {
+        let game = GAME
+        api = mockApi({ ...DDRAGON_DOWN, '/live/check': () => game })
+        jest.useFakeTimers()
+        const { queryClient } = renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
+        expect(await screen.findByText('7:00')).toBeTruthy()
+        act(() => {
+            jest.advanceTimersByTime(5000)
+        })
+
+        game = { ...GAME, gameLength: 600 }
+        await act(() => queryClient.refetchQueries())
+
+        expect(await screen.findByText('12:00')).toBeTruthy()
+    })
+
+    // Screen readers announce a change inside a live region that is already on the page; a region
+    // inserted together with its text is often read out by none.
+    test('says so when the summoner is not in a game, in a live region that was there before the answer', async () => {
         api = mockApi({ ...DDRAGON_DOWN, '/live/check': null })
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
 
-        expect((await screen.findByRole('status', { name: '' })).textContent).toBe('Summoner is not currently in a ranked solo game')
+        const region = screen.getByRole('status', { name: '' })
+        expect(region.textContent).toBe('')
+        await waitFor(() => expect(region.textContent).toBe('Summoner is not currently in a ranked solo game'))
+        expect(screen.getByRole('status', { name: '' })).toBe(region)
     })
 
     test('shows the reason when the check fails', async () => {

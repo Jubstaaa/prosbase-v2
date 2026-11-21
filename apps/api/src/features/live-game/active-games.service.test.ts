@@ -129,6 +129,19 @@ describe('getActiveProGames', () => {
         ])
     })
 
+    // A pro with no nationality rows used to look like one never asked about, so every game
+    // they were found in queried their nationalities again.
+    test('does not ask again for the nationalities of a scanned pro who has none', async () => {
+        const faker = pro(1)
+        databaseAnswers([summonerRow(faker)], [], [summonerRow(faker)])
+        riotAnswers(() => inGame(game(77, [{ puuid: faker.puuid }])))
+
+        const games = await getActiveProGames()
+
+        expect(games[0]!.proPlayers[0]!.nationalities).toEqual([])
+        expect(database.queries).toBe(3)
+    })
+
     test('lists a game once when several scanned pros are in it', async () => {
         const [a, b] = [pro(1), pro(2)]
         databaseAnswers([summonerRow(a), summonerRow(b)], [], [summonerRow(a), summonerRow(b)])

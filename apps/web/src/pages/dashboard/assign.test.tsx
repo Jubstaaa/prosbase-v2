@@ -21,7 +21,7 @@ const SUMMONERS = [
 function summonerPage(request: ApiRequest) {
     const unassigned = request.query.get('unassigned') === 'true'
     const data = unassigned ? SUMMONERS.filter((summoner) => !summoner.player) : SUMMONERS
-    return { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } }
+    return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function summonerRequests(requests: ApiRequest[]) {
@@ -36,7 +36,7 @@ function row(name: string) {
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {
-    const api = mockApi({ 'GET /admin/summoners': summonerPage, ...answers })
+    const api = mockApi({ '/api/versions.json': ['15.1.1'], 'GET /admin/summoners': summonerPage, ...answers })
     restoreFetch = api.restore
     const view = renderRoute(<DashboardAssignPage />)
     return { ...view, requests: api.requests }

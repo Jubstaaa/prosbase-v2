@@ -5,7 +5,16 @@ import { app } from '../../index.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
 import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
-import { database, redis, type LogSpy } from '../../test/setup.ts'
+import {
+    answerByStatement,
+    argumentOf,
+    database,
+    redis,
+    statementOf,
+    whereParams,
+    type LogSpy,
+    type RecordedQuery,
+} from '../../test/setup.ts'
 import { adminRoutes, failedLoginLimit, SHARED_FAILED_LOGINS } from './admin.routes.ts'
 
 const adminLog = createLogger('admin')
@@ -379,7 +388,7 @@ describe('POST /api/admin/summoners/fetch', () => {
     })
 })
 
-describe('DELETE /api/admin/summoners/:id', () => {
+describe('DELETE /api/admin/summoners/:puuid', () => {
     test('deletes the summoner', async () => {
         database.query = () => Promise.resolve([])
 
@@ -410,6 +419,76 @@ describe('DELETE /api/admin/summoners/:id', () => {
     })
 })
 
+describe('POST /api/admin/manual-players', () => {
+    test('assigns the accounts listed by puuid', async () => {
+        const asked = answerByStatement({
+            execute: () => [],
+            'select players': () => [{ nextId: -1 }],
+            'query players': () => [],
+            'insert players': (query) => [argumentOf(query, 'values')],
+            'delete player_nationalities': () => [],
+            'delete player_social_links': () => [],
+            'update summoners': () => [],
+        })
+
+        const res = await asAdmin('/manual-players', { method: 'POST', body: JSON.stringify({ rosterName: 'Faker', puuids: ['puuid-a'] }) })
+
+        expect(res.status).toBe(201)
+        expect(asked.filter((query) => statementOf(query) === 'update summoners').map(whereParams)).toEqual([['puuid-a']])
+    })
+
+    // Regression: a dashboard tab from before the rename sent summonerIds, zod dropped it, and
+    // the update read the missing list as "no accounts" and unlinked every one with a 200.
+    test('a body with a field the schema does not know is a 400 before the database is asked', async () => {
+        database.query = () => Promise.resolve([])
+        const body = JSON.stringify({ rosterName: 'Faker', summonerIds: ['puuid-a'] })
+
+        for (const [method, path] of [
+            ['POST', '/manual-players'],
+            ['PATCH', '/manual-players/-3'],
+        ] as const) {
+            const res = await asAdmin(path, { method, body })
+
+            expect([method, res.status]).toEqual([method, 400])
+            expect(await res.json()).toEqual({ error: 'Unknown fields: summonerIds' })
+        }
+        expect(database.queries).toBe(0)
+    })
+})
+
+describe('PATCH /api/admin/manual-players/:id', () => {
+    function answerUpdate(assigned: string[]) {
+        return answerByStatement({
+            'query players': (query) => (query.path.at(-1) === 'findFirst' ? { id: -3 } : []),
+            execute: () => [],
+            'update players': (query) => [{ id: -3, ...(argumentOf(query, 'set') as object) }],
+            'query summoners': () => assigned.map((id) => ({ id })),
+            'update summoners': () => [],
+            'delete player_nationalities': () => [],
+            'delete player_social_links': () => [],
+        })
+    }
+    const accountWrites = (asked: RecordedQuery[]) =>
+        asked
+            .filter((query) => statementOf(query) === 'update summoners')
+            .map((query) => [(argumentOf(query, 'set') as { playerId: unknown }).playerId, whereParams(query)])
+    const update = (body: object) => asAdmin('/manual-players/-3', { method: 'PATCH', body: JSON.stringify(body) })
+
+    test('leaves the accounts alone when the body does not list them', async () => {
+        const asked = answerUpdate(['old-a'])
+
+        expect((await update({ rosterName: 'Faker' })).status).toBe(200)
+        expect(accountWrites(asked)).toEqual([])
+    })
+
+    test('an empty list releases every account', async () => {
+        const asked = answerUpdate(['old-a', 'old-b'])
+
+        expect((await update({ rosterName: 'Faker', puuids: [] })).status).toBe(200)
+        expect(accountWrites(asked)).toEqual([[null, ['old-a', 'old-b']]])
+    })
+})
+
 describe('admin input validation', () => {
     beforeEach(() => {
         database.query = () => Promise.resolve([])
@@ -434,13 +513,66 @@ describe('admin input validation', () => {
         expect(database.queries).toBe(0)
     })
 
+    // Regression: manual players get negative ids, and the positive-id check answered 400 to
+    // every edit, delete and merge of one.
+    test('the manual player routes take the negative ids manual players have, and only those', async () => {
+        database.query = (query) => Promise.resolve(query.path.at(-1) === 'findFirst' ? undefined : [])
+        const requests = [
+            ['PATCH', '/manual-players/%s', { rosterName: 'Faker' }],
+            ['DELETE', '/manual-players/%s', undefined],
+            ['POST', '/manual-players/%s/merge', { targetPlayerId: 7 }],
+        ] as const
+
+        for (const [method, path, body] of requests) {
+            const send = (id: string) => asAdmin(path.replace('%s', id), { method, body: body && JSON.stringify(body) })
+
+            expect([method, path, (await send('-3')).status]).toEqual([method, path, 404])
+            expect([method, path, (await send('3')).status]).toEqual([method, path, 400])
+            expect([method, path, (await send('0')).status]).toEqual([method, path, 400])
+        }
+    })
+
+    // The women's league flag is shown for every player in the dashboard, manual (negative id)
+    // and Leaguepedia (positive id) alike.
+    test('the women league toggle takes both manual and Leaguepedia player ids', async () => {
+        database.query = () => Promise.resolve([])
+        const send = (id: string) =>
+            asAdmin(`/players/${id}/women-league`, { method: 'PATCH', body: JSON.stringify({ womenLeague: true }) })
+
+        expect((await send('-3')).status).toBe(404)
+        expect((await send('3')).status).toBe(404)
+        expect((await send('0')).status).toBe(400)
+    })
+
     test('a malformed list query is answered with the default page, not an error', async () => {
         database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 0 }] : [])
 
         const res = await asAdmin('/profile-requests?page=abc&limit=1.5&status=nonsense')
 
         expect(res.status).toBe(200)
-        expect(((await res.json()) as { pagination: unknown }).pagination).toEqual({ page: 1, limit: 1, total: 0, totalPages: 0 })
+        expect(((await res.json()) as { meta: unknown }).meta).toEqual({
+            page: 1,
+            limit: 1,
+            total: 0,
+            totalPages: 0,
+            hasNextPage: false,
+            hasPrevPage: false,
+        })
+    })
+
+    // The dashboard's tables page the same way the public lists do, so one client type reads both.
+    test('every paged list answers with the public { data, meta } page shape', async () => {
+        database.query = (query) => Promise.resolve(query.path.includes('select') ? [{ count: 41, total: 41 }] : [])
+
+        for (const path of ['/summoners', '/manual-players', '/pentakills', '/pentakill-videos', '/profile-requests']) {
+            const body = (await (await asAdmin(`${path}?page=2&limit=20`)).json()) as Record<string, unknown>
+
+            expect([path, Object.keys(body).filter((key) => key !== 'patch')]).toEqual([path, ['data', 'meta']])
+            expect([path, body.meta]).toEqual([
+                path,
+                { page: 2, limit: 20, total: 41, totalPages: 3, hasNextPage: true, hasPrevPage: true },
+            ])
+        }
     })
 
     test('adding a summoner in a region that does not exist is a 400', async () => {

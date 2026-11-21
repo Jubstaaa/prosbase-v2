@@ -12,7 +12,7 @@ afterEach(() => {
 })
 
 const MANUAL = {
-    id: 7,
+    id: -7,
     slug: 'faker',
     source: 'manual',
     rosterName: 'Faker',
@@ -43,7 +43,7 @@ const FANDOM = {
 function playerPage(request: ApiRequest) {
     const source = request.query.get('source')
     const data = source === 'fandom' ? [FANDOM] : source === 'all' ? [MANUAL, FANDOM] : [MANUAL]
-    return { data, pagination: { page: 1, limit: 20, total: data.length, totalPages: 1 } }
+    return { data, meta: { page: 1, limit: 20, total: data.length, totalPages: 1, hasNextPage: false, hasPrevPage: false } }
 }
 
 function setup(answers: Parameters<typeof mockApi>[0] = {}) {
@@ -124,7 +124,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('the editor opens with the player filled in, and saving sends the edited player', async () => {
-        const { requests } = setup({ 'PATCH /admin/manual-players/7': { success: true } })
+        const { requests } = setup({ 'PATCH /admin/manual-players/-7': { success: true } })
         await screen.findByText('Faker')
         const loadsBefore = listLoads(requests).length
 
@@ -143,7 +143,7 @@ describe('DashboardPlayersPage', () => {
         expect(writes(requests)).toMatchObject([
             {
                 method: 'PATCH',
-                path: '/api/admin/manual-players/7',
+                path: '/api/admin/manual-players/-7',
                 body: {
                     rosterName: 'Faker the GOAT',
                     realName: null,
@@ -152,7 +152,7 @@ describe('DashboardPlayersPage', () => {
                     teamId: 1,
                     photo: 'https://img.test/faker.png',
                     nationalities: ['KR'],
-                    summonerIds: ['puuid-1'],
+                    puuids: ['puuid-1'],
                     socialLinks: [{ platform: 'YOUTUBE', link: 'https://youtube.com/@faker' }],
                 },
             },
@@ -161,7 +161,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('a rejected save keeps the editor open with the reason', async () => {
-        setup({ 'PATCH /admin/manual-players/7': Response.json({ error: 'Slug already taken' }, { status: 409 }) })
+        setup({ 'PATCH /admin/manual-players/-7': Response.json({ error: 'Slug already taken' }, { status: 409 }) })
         await screen.findByText('Faker')
 
         const dialog = await openEditor('Faker')
@@ -192,7 +192,7 @@ describe('DashboardPlayersPage', () => {
                 teamId: null,
                 photo: null,
                 nationalities: [],
-                summonerIds: [],
+                puuids: [],
                 socialLinks: [],
             },
         })
@@ -212,7 +212,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('removing the photo clears it from the saved player', async () => {
-        const { requests } = setup({ 'PATCH /admin/manual-players/7': { success: true } })
+        const { requests } = setup({ 'PATCH /admin/manual-players/-7': { success: true } })
         await screen.findByText('Faker')
 
         const dialog = await openEditor('Faker')
@@ -230,7 +230,7 @@ describe('DashboardPlayersPage', () => {
     test('an uploaded photo becomes the player photo', async () => {
         const { requests } = setup({
             'POST /admin/player-images': Response.json({ url: 'https://img.test/new.png' }, { status: 201 }),
-            'PATCH /admin/manual-players/7': { success: true },
+            'PATCH /admin/manual-players/-7': { success: true },
         })
         await screen.findByText('Faker')
 
@@ -258,7 +258,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('delete asks first and sends nothing when cancelled', async () => {
-        const { requests } = setup({ 'DELETE /admin/manual-players/7': { success: true } })
+        const { requests } = setup({ 'DELETE /admin/manual-players/-7': { success: true } })
         await screen.findByText('Faker')
 
         fireEvent.click(within(row('Faker')).getByRole('button', { name: 'Delete' }))
@@ -271,7 +271,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('a confirmed delete removes the player and refreshes the list', async () => {
-        const { requests } = setup({ 'DELETE /admin/manual-players/7': { success: true } })
+        const { requests } = setup({ 'DELETE /admin/manual-players/-7': { success: true } })
         await screen.findByText('Faker')
         const loadsBefore = listLoads(requests).length
 
@@ -279,12 +279,12 @@ describe('DashboardPlayersPage', () => {
         fireEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Delete' }))
 
         await waitFor(() => expect(writes(requests)).toHaveLength(1))
-        expect(writes(requests)[0]).toMatchObject({ method: 'DELETE', path: '/api/admin/manual-players/7' })
+        expect(writes(requests)[0]).toMatchObject({ method: 'DELETE', path: '/api/admin/manual-players/-7' })
         await waitFor(() => expect(listLoads(requests).length).toBeGreaterThan(loadsBefore))
     })
 
     test('a failed delete is reported on the page', async () => {
-        setup({ 'DELETE /admin/manual-players/7': Response.json({ error: 'Player has pentakills' }, { status: 409 }) })
+        setup({ 'DELETE /admin/manual-players/-7': Response.json({ error: 'Player has pentakills' }, { status: 409 }) })
         await screen.findByText('Faker')
 
         fireEvent.click(within(row('Faker')).getByRole('button', { name: 'Delete' }))
@@ -294,7 +294,7 @@ describe('DashboardPlayersPage', () => {
     })
 
     test('the women league toggle flips the flag', async () => {
-        const { requests } = setup({ 'PATCH /admin/players/7/women-league': { success: true } })
+        const { requests } = setup({ 'PATCH /admin/players/-7/women-league': { success: true } })
         await screen.findByText('Faker')
 
         const toggle = within(row('Faker')).getByRole('button', { name: 'Women' })
@@ -308,7 +308,7 @@ describe('DashboardPlayersPage', () => {
     test('merging moves the manual player into the chosen Leaguepedia player', async () => {
         const { requests } = setup({
             'GET /admin/players': (request: ApiRequest) => (request.query.get('source') === 'fandom' ? [FANDOM] : []),
-            'POST /admin/manual-players/7/merge': { success: true },
+            'POST /admin/manual-players/-7/merge': { success: true },
         })
         await screen.findByText('Faker')
 
@@ -321,7 +321,7 @@ describe('DashboardPlayersPage', () => {
         await waitFor(() => expect(writes(requests)).toHaveLength(1))
         expect(writes(requests)[0]).toMatchObject({
             method: 'POST',
-            path: '/api/admin/manual-players/7/merge',
+            path: '/api/admin/manual-players/-7/merge',
             body: { targetPlayerId: 9 },
         })
         await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Merge into Fandom Player' }) === null).toBe(true))

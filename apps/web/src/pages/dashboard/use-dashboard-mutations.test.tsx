@@ -78,7 +78,7 @@ describe('useSummonerMutations', () => {
 
 describe('usePlayerMutations', () => {
     type Mutations = ReturnType<typeof usePlayerMutations>
-    const payload = { rosterName: 'Faker', nationalities: [], summonerIds: [], socialLinks: [] }
+    const payload = { rosterName: 'Faker', nationalities: [], puuids: [], socialLinks: [] }
 
     test.each([
         ['create', (m: Mutations) => m.save.mutateAsync({ id: null, payload })],

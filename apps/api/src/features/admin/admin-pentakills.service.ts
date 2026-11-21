@@ -1,6 +1,7 @@
 import { db } from '@prosbase/db'
 import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
 import { eq, desc, sql, and, gte, inArray } from 'drizzle-orm'
+import type { PgSelect } from 'drizzle-orm/pg-core'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
@@ -12,6 +13,11 @@ interface PentakillListFilters {
     search?: string
     limit: number
     offset: number
+}
+
+// Unlike the public list, review also shows pentakills on accounts no player claims yet.
+function joinPentakillAccounts<Query extends PgSelect>(query: Query) {
+    return query.innerJoin(summoners, eq(matchInfo.summonerId, summoners.id)).leftJoin(players, eq(summoners.playerId, players.id))
 }
 
 export async function listPentakills({ search, limit, offset }: PentakillListFilters) {
@@ -26,24 +32,22 @@ export async function listPentakills({ search, limit, offset }: PentakillListFil
     const whereClause = and(...conditions)
 
     const [rows, [counted]] = await Promise.all([
-        db
-            .select({
-                summonerId: matchInfo.summonerId,
-                ...pentakillColumns,
-            })
-            .from(matchInfo)
-            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-            .leftJoin(players, eq(summoners.playerId, players.id))
+        joinPentakillAccounts(
+            db
+                .select({ summonerId: matchInfo.summonerId, ...pentakillColumns })
+                .from(matchInfo)
+                .$dynamic(),
+        )
             .where(whereClause)
             .orderBy(desc(matchInfo.createdAt))
             .limit(limit)
             .offset(offset),
-        db
-            .select({ total: sql<number>`count(*)` })
-            .from(matchInfo)
-            .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-            .leftJoin(players, eq(summoners.playerId, players.id))
-            .where(whereClause),
+        joinPentakillAccounts(
+            db
+                .select({ total: sql<number>`count(*)` })
+                .from(matchInfo)
+                .$dynamic(),
+        ).where(whereClause),
     ])
 
     return { rows, patch, total: Number(counted?.total ?? 0) }

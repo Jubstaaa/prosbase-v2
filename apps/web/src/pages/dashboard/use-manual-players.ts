@@ -7,6 +7,7 @@ import { usePlayerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players-form.ts'
 import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players.types.ts'
+import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 interface ManualPlayersQuery {
     page: number
@@ -22,8 +23,7 @@ export function useManualPlayers({ page, search, source, accounts }: ManualPlaye
 
     const players: ManualPlayer[] = data?.data ?? []
     const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
-    const total = data?.pagination?.total ?? 0
-    const totalPages = data?.pagination?.totalPages ?? 1
+    const { total, totalPages } = pageTotals(data?.meta)
 
     return { players, loadError, total, totalPages, isLoading }
 }
@@ -99,7 +99,7 @@ export function usePlayerActions() {
                     .split(',')
                     .map((value) => value.trim().toUpperCase())
                     .filter(Boolean),
-                summonerIds: form.summonerIds,
+                puuids: form.puuids,
                 socialLinks: form.socialLinks
                     .map((entry) => ({
                         platform: entry.platform.trim().toUpperCase(),

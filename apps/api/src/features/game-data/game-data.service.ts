@@ -1,16 +1,5 @@
 import { db } from '@prosbase/db'
-import {
-    leagues,
-    teams,
-    teamLeagues,
-    players,
-    playerNationalities,
-    teamSocialLinks,
-    matchList,
-    summoners,
-    seasons,
-    splits,
-} from '@prosbase/db'
+import { leagues, teams, teamLeagues, players, playerNationalities, teamSocialLinks, summoners, seasons, splits } from '@prosbase/db'
 import { SUMMONER_REGIONS, RANKS } from '@prosbase/shared'
 import { eq, and, asc, desc, inArray, sql, count, isNull, type SQL } from 'drizzle-orm'
 import { leagueFilter, teamFilter } from '../../lib/search-filters.ts'
@@ -406,14 +395,4 @@ export async function getSeasons() {
         },
         orderBy: [asc(seasons.order)],
     })
-}
-
-export async function getGameVersions() {
-    const result = await db
-        .selectDistinct({ gameVersion: matchList.gameVersion })
-        .from(matchList)
-        .where(sql`${matchList.gameVersion} IS NOT NULL`)
-        .orderBy(desc(matchList.gameVersion))
-
-    return result.map((r) => r.gameVersion).filter(Boolean)
 }

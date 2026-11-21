@@ -133,7 +133,7 @@ describe('createManualPlayer', () => {
     test('assigns each listed account once to the new player', async () => {
         const asked = answerCreate()
 
-        await createManualPlayer({ ...input, summonerIds: ['puuid-a', '', 'puuid-b', 'puuid-a'] })
+        await createManualPlayer({ ...input, puuids: ['puuid-a', '', 'puuid-b', 'puuid-a'] })
 
         const assign = asked.find((query) => statementOf(query) === 'update summoners')!
         expect(argumentOf(assign, 'set')).toMatchObject({ playerId: -1 })
@@ -213,7 +213,7 @@ describe('updateManualPlayer', () => {
     test('releases the accounts it had before assigning the listed ones, in one transaction', async () => {
         const asked = answerUpdate({ assigned: ['old-a', 'old-b'] })
 
-        await updateManualPlayer(-3, { rosterName: 'Faker', summonerIds: ['new-a', 'new-a'] })
+        await updateManualPlayer(-3, { rosterName: 'Faker', puuids: ['new-a', 'new-a'] })
 
         const assignments = asked.filter((query) => statementOf(query) === 'update summoners')
         expect(assignments.map((query) => [(argumentOf(query, 'set') as { playerId: unknown }).playerId, whereParams(query)])).toEqual([
@@ -222,6 +222,25 @@ describe('updateManualPlayer', () => {
         ])
         expectOneTransaction(asked)
         expect(cacheDropped()).toBe(true)
+    })
+
+    test('keeps the accounts it has when the input does not list any', async () => {
+        const asked = answerUpdate({ assigned: ['old-a'] })
+
+        await updateManualPlayer(-3, { rosterName: 'Faker' })
+
+        expect(asked.filter((query) => statementOf(query) === 'update summoners')).toEqual([])
+    })
+
+    test('releases every account for an empty list', async () => {
+        const asked = answerUpdate({ assigned: ['old-a'] })
+
+        await updateManualPlayer(-3, { rosterName: 'Faker', puuids: [] })
+
+        const assignments = asked.filter((query) => statementOf(query) === 'update summoners')
+        expect(assignments.map((query) => [(argumentOf(query, 'set') as { playerId: unknown }).playerId, whereParams(query)])).toEqual([
+            [null, ['old-a']],
+        ])
     })
 
     test('touches no accounts when it had none and none are listed', async () => {
