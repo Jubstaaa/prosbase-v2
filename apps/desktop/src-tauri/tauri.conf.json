@@ -1,6 +1,6 @@
 {
     "productName": "PROSBASE-Stream-Manager",
-    "version": "0.1.19",
+    "version": "0.1.20",
     "identifier": "com.prosbase.stream-manager",
     "build": {
         "frontendDist": "../dist",

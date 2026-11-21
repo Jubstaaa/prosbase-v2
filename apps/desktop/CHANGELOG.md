@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.1.20](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.19...desktop-v0.1.20) (2026-11-21)
+
+### Security
+
+* **desktop:** the admin token is kept only in the backend (credential store and memory); the app window never sees it, and `config.json` never stores a token ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+* **desktop:** the spectator encryption key is no longer written to the activity log or error messages ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+
+### Bug Fixes
+
+* **desktop:** `config.json` is written atomically and readable only by the owner; settings, file and credential store stay consistent when a save fails ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+* **desktop:** a credential-store read that fails at startup no longer lets the next save delete the stored tokens, and a failed logout keeps you logged in with the reason shown ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+* **desktop:** settings that cannot be loaded block with a Retry screen instead of opening empty settings; load and logout warnings show on the login screen ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+* **desktop:** a spectator client that exits right after launch, or a League process that cannot be closed, is reported instead of looking successful ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+* **desktop:** the game is found through the Riot Client install entry, and League is closed without a console window ([#138](https://github.com/Jubstaaa/prosbase-v2/issues/138))
+
 ## [0.1.19](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.18...desktop-v0.1.19) (2026-11-21)
 
 ### Bug Fixes
