@@ -81,6 +81,10 @@ function createChunkedSitemaps(baseName: string, entries: string[], lastmod: str
     }))
 }
 
+export function createSitemapClient(databaseUrl: string) {
+    return postgres(databaseUrl)
+}
+
 async function buildSitemaps() {
     const fallbackDate = new Date().toISOString()
     const staticRoutes = [
@@ -122,7 +126,7 @@ async function buildSitemaps() {
         return sitemapFiles
     }
 
-    const sql = postgres(DATABASE_URL)
+    const sql = createSitemapClient(DATABASE_URL)
     const playerRows = await sql<
         (SlugRow & { id: number })[]
     >`select id, slug, updated_at, created_at from players where slug is not null order by updated_at desc, created_at desc`
@@ -211,7 +215,9 @@ async function main() {
     console.log(`Generated ${ROBOTS_PATH}`)
 }
 
-main().catch((error) => {
-    console.error(error)
-    process.exit(1)
-})
+if (import.meta.main) {
+    main().catch((error) => {
+        console.error(error)
+        process.exit(1)
+    })
+}

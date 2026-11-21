@@ -13,7 +13,7 @@ The Postgres schema (Drizzle ORM), the shared database connection, a few shared 
 There are no migration files. `drizzle-kit push` diffs `src/schema` against the database and applies the difference, locally through `bun run db:push` (root) and in production through the `migrate` service on every deploy (`Dockerfile`: `scripts/ensure-extensions.ts`, then `scripts/push.sh`).
 
 - Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema. See [CONTRIBUTING.md](../../CONTRIBUTING.md#database-schema).
-- `scripts/ensure-extensions.ts` installs `pg_trgm` (the trigram search indexes need it) and sets the similarity threshold. Push cannot install extensions.
+- `scripts/ensure-extensions.ts` installs `pg_trgm` (the trigram search indexes need it), sets the similarity threshold and sets `summoners_match_info` to analyze after 0.5% of its rows change. Push cannot install extensions. It runs before push, so on an empty database the table does not exist yet: the analyze setting is skipped and applied on the next run (the next deploy, or `db:setup` again).
 - `scripts/push.sh` wraps `drizzle-kit push`, which runs its statements one by one, logs a failing one and still exits 0. The wrapper fails unless drizzle printed its own success line, so a deploy never continues on a half-applied schema.
 - `scripts/dedupe-match-info.ts` is the example of a data fix run by hand before a push that adds a unique index. It changes nothing without `--apply`.
 
