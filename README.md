@@ -219,7 +219,7 @@ Run from the repository root.
 | `bun run dev:db`          | Start local Postgres, Mongo and Redis and wait until they are healthy                                        |
 | `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                     |
 | `bun run dev:all`         | `dev:db` then `dev`                                                                                          |
-| `bun run db:setup`        | Install the Postgres extensions, then push the schema (first run, or after a volume reset)                   |
+| `bun run db:setup`        | Install extensions, push the schema; run twice on an empty database for the analyze setting                  |
 | `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                      |
 | `bun run db:studio`       | Drizzle Studio on the local database                                                                         |
 | `bun run test`            | Every workspace's tests (Turbo)                                                                              |

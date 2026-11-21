@@ -1,4 +1,4 @@
-import postgres from 'postgres'
+import postgres, { type Sql } from 'postgres'
 
 // Runs before `drizzle-kit push`. The trigram GIN indexes declared in the schema
 // depend on the gin_trgm_ops operator class, so pg_trgm has to exist before push
@@ -7,24 +7,14 @@ import postgres from 'postgres'
 const EXTENSIONS = ['pg_trgm']
 const SEARCH_SIMILARITY_THRESHOLD = 0.2
 
-const DATABASE_URL = process.env.DATABASE_URL
-
-if (!DATABASE_URL) {
-    console.error('[ensure-extensions] DATABASE_URL is not set')
-    process.exit(1)
-}
-
-const sql = postgres(DATABASE_URL, { max: 1 })
-
-try {
+export async function ensureExtensions(sql: Sql, log: (line: string) => void = console.log) {
     for (const extension of EXTENSIONS) {
-        await sql`select 1 from pg_available_extensions where name = ${extension}`.then((rows) => {
-            if (rows.length === 0) {
-                throw new Error(`extension "${extension}" is not available on this server`)
-            }
-        })
+        const available = await sql`select 1 from pg_available_extensions where name = ${extension}`
+        if (available.length === 0) {
+            throw new Error(`extension "${extension}" is not available on this server`)
+        }
         await sql.unsafe(`create extension if not exists "${extension}"`)
-        console.log(`[ensure-extensions] ${extension} ready`)
+        log(`[ensure-extensions] ${extension} ready`)
     }
 
     // Search matches with the `%` operator because that is what the trigram GIN indexes can
@@ -32,16 +22,38 @@ try {
     // short names. A database-level setting only reaches sessions opened after it is set.
     const [{ name }] = await sql<[{ name: string }]>`select current_database() as name`
     await sql.unsafe(`alter database "${name.replaceAll('"', '""')}" set pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
-    console.log(`[ensure-extensions] pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
+    log(`[ensure-extensions] pg_trgm.similarity_threshold = ${SEARCH_SIMILARITY_THRESHOLD}`)
 
     // At the default 10% this 12M-row table was analyzed about every three weeks, so a new
     // patch was never in the statistics: the planner estimated one row for it and walked the
     // whole patch for a single player's pro builds (1 s; 12 ms once analyzed).
-    await sql`alter table summoners_match_info set (autovacuum_analyze_scale_factor = 0.005)`
-    console.log('[ensure-extensions] summoners_match_info analyzes every 0.5% of changes')
-} catch (error) {
-    console.error('[ensure-extensions] failed:', error instanceof Error ? error.message : String(error))
-    process.exit(1)
-} finally {
-    await sql.end()
+    // This runs before push, so on an empty database the table does not exist yet; the next
+    // run (every deploy, or db:setup again) applies it once push has created the table.
+    const [{ exists }] = await sql<[{ exists: boolean }]>`select to_regclass('summoners_match_info') is not null as exists`
+    if (exists) {
+        await sql`alter table summoners_match_info set (autovacuum_analyze_scale_factor = 0.005)`
+        log('[ensure-extensions] summoners_match_info analyzes every 0.5% of changes')
+    } else {
+        log('[ensure-extensions] summoners_match_info not created yet; its analyze setting waits for the next run')
+    }
+}
+
+if (import.meta.main) {
+    const DATABASE_URL = process.env.DATABASE_URL
+
+    if (!DATABASE_URL) {
+        console.error('[ensure-extensions] DATABASE_URL is not set')
+        process.exit(1)
+    }
+
+    const sql = postgres(DATABASE_URL, { max: 1 })
+
+    try {
+        await ensureExtensions(sql)
+    } catch (error) {
+        console.error('[ensure-extensions] failed:', error instanceof Error ? error.message : String(error))
+        process.exitCode = 1
+    } finally {
+        await sql.end()
+    }
 }
