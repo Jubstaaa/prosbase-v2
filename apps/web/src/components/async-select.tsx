@@ -1,6 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react'
 import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
-import { Autocomplete, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
+import { Autocomplete, Button, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { useDebounce } from 'use-debounce'
 import { cn } from '@/lib/cn.ts'
@@ -129,9 +129,11 @@ export function AsyncSelect({
 
                     <ListBox
                         className="max-h-72 overflow-y-auto p-2"
-                        renderEmptyState={() =>
-                            query.isLoading ? null : <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
-                        }
+                        renderEmptyState={() => {
+                            if (query.isLoading) return null
+                            if (query.isError) return <OptionsError onRetry={() => void query.refetch()} />
+                            return <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
+                        }}
                     >
                         <Collection items={options}>
                             {(option) => (
@@ -206,6 +208,17 @@ function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: 
                 </span>
             )}
         </span>
+    )
+}
+
+function OptionsError({ onRetry }: { onRetry: () => void }) {
+    return (
+        <div role="alert" className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-white/60">
+            Could not load options
+            <Button size="sm" variant="ghost" onPress={onRetry} className="text-brand-500">
+                Retry
+            </Button>
+        </div>
     )
 }
 
