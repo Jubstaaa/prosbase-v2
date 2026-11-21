@@ -38,6 +38,16 @@ export async function ensureExtensions(sql: Sql, log: (line: string) => void = c
     }
 }
 
+// duplicate_object: "create extension if not exists" answers it on every run after the first.
+const ALREADY_EXISTS = '42710'
+
+// postgres.js prints each notice as a multi-line object by default. The expected one is dropped
+// so db:setup and deploy logs stay readable; anything else still shows, on one line.
+export function logNotice(notice: { severity?: string; code?: string; message?: string }, log: (line: string) => void = console.log) {
+    if (notice.severity === 'NOTICE' && notice.code === ALREADY_EXISTS) return
+    log(`[ensure-extensions] ${notice.severity}: ${notice.message}`)
+}
+
 if (import.meta.main) {
     const DATABASE_URL = process.env.DATABASE_URL
 
@@ -46,7 +56,7 @@ if (import.meta.main) {
         process.exit(1)
     }
 
-    const sql = postgres(DATABASE_URL, { max: 1 })
+    const sql = postgres(DATABASE_URL, { max: 1, onnotice: (notice) => logNotice(notice) })
 
     try {
         await ensureExtensions(sql)

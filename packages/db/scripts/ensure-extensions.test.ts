@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Sql } from 'postgres'
-import { ensureExtensions } from './ensure-extensions.ts'
+import { ensureExtensions, logNotice } from './ensure-extensions.ts'
 
 // A stand-in for the postgres client that records every statement and answers the three
 // lookups the script makes. Only what ensureExtensions calls is implemented.
@@ -58,5 +58,28 @@ describe('ensureExtensions', () => {
         const { sql } = fakeClient({ tableExists: true, extensionAvailable: false })
 
         await expect(ensureExtensions(sql, () => {})).rejects.toThrow('extension "pg_trgm" is not available on this server')
+    })
+})
+
+describe('logNotice', () => {
+    // Every run after the first, "create extension if not exists" answers with this notice, which
+    // postgres.js printed as a multi-line object on every db:setup and deploy.
+    test('drops the "already exists, skipping" notice', () => {
+        const logged: string[] = []
+
+        logNotice({ severity: 'NOTICE', code: '42710', message: 'extension "pg_trgm" already exists, skipping' }, (line) =>
+            logged.push(line),
+        )
+
+        expect(logged).toEqual([])
+    })
+
+    test('prints any other notice on one line', () => {
+        const logged: string[] = []
+
+        logNotice({ severity: 'WARNING', code: '01000', message: 'something worth reading' }, (line) => logged.push(line))
+        logNotice({ severity: 'NOTICE', code: '00000', message: 'relation created' }, (line) => logged.push(line))
+
+        expect(logged).toEqual(['[ensure-extensions] WARNING: something worth reading', '[ensure-extensions] NOTICE: relation created'])
     })
 })
