@@ -66,7 +66,7 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
 
 // An account linked to a pro player, as the scan reads it and as a found game shows it.
 const proSummonerColumns = {
-    id: summoners.id,
+    puuid: summoners.id,
     gameName: summoners.gameName,
     tagLine: summoners.tagLine,
     region: summoners.region,
@@ -109,15 +109,15 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
         if (Date.now() >= deadline) break
 
-        const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
+        const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.puuid))
         if (batch.length === 0) continue
 
         const results = await Promise.allSettled(
             batch.map(async (summoner) => {
-                scannedPuuids.add(summoner.id)
+                scannedPuuids.add(summoner.puuid)
 
                 try {
-                    const game = await getActiveGame(summoner.id, summoner.region)
+                    const game = await getActiveGame(summoner.puuid, summoner.region)
                     if (!game) return null
                     if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
                     if (game.gameLength < MIN_GAME_LENGTH_SECONDS) return null
@@ -149,8 +149,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         role: s.playerRole,
                         photo: s.playerPhoto,
                         nationalities: natMap.get(s.playerId!) ?? [],
-                        championId: game.participants.find((p) => p.puuid === s.id)?.championId ?? 0,
-                        teamId: game.participants.find((p) => p.puuid === s.id)?.teamId ?? 0,
+                        championId: game.participants.find((p) => p.puuid === s.puuid)?.championId ?? 0,
+                        teamId: game.participants.find((p) => p.puuid === s.puuid)?.teamId ?? 0,
                         gameName: s.gameName,
                         tagLine: s.tagLine,
                         rank: s.rank,

@@ -2,7 +2,7 @@ import { withTimeout } from 'es-toolkit'
 import { Constants } from 'twisted'
 import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } from './client.ts'
 import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchTimeline } from '@prosbase/shared'
-import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/shared'
+import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS, type RegionCode } from '@prosbase/shared'
 import { isRiotNotFound, parseRiotResponse } from './errors.ts'
 import { activeGameSchema, matchSchema, type RiotActiveGame, type RiotMatch } from './schemas.ts'
 
@@ -32,7 +32,7 @@ export async function getAccountByPuuid(puuid: string, region = 'euw1'): Promise
 
 // The region the account plays on now. summoner-v4 keeps answering on the old platform
 // after a region transfer, so it cannot tell where an account moved; this endpoint can.
-export async function getActiveRegion(puuid: string, region: string): Promise<string | null> {
+export async function getActiveRegion(puuid: string, region: string): Promise<RegionCode | null> {
     const api = getRiotApi()
     const { response } = await riotCall(() => api.Account.getActiveRegion(puuid, Constants.Games.LOL, toAccountRegionGroup(region)))
     return SUMMONER_REGIONS.find((entry) => entry.region === response.region)?.code ?? null

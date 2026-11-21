@@ -8,7 +8,7 @@ export type PeakRow = Awaited<ReturnType<typeof loadPeakHistory>>[number]
 export function loadPeakHistory(playerId: number) {
     return db
         .select({
-            summonerId: peakHistory.summonerId,
+            puuid: peakHistory.summonerId,
             splitId: peakHistory.splitId,
             region: peakHistory.region,
             rank: peakHistory.rank,

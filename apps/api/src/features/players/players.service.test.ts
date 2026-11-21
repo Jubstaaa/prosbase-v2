@@ -118,8 +118,8 @@ describe('getPlayerOverviewBySlug', () => {
         rankScore,
         leaguePoints: 0,
     })
-    const peak = (summonerId: string, splitId: number | null, seasonId: number | null, rank: string) => ({
-        summonerId,
+    const peak = (puuid: string, splitId: number | null, seasonId: number | null, rank: string) => ({
+        puuid,
         splitId,
         region: 'KR',
         rank,
@@ -447,7 +447,7 @@ describe('getPlayers', () => {
 
 describe('getPlayerRecords', () => {
     const archived = (splitId: number | null, seasonId: number | null, seasonOrder: number | null, rank: string) => ({
-        summonerId: 'main',
+        puuid: 'main',
         splitId,
         region: 'KR',
         rank,

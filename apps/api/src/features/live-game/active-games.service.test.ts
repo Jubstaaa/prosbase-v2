@@ -16,7 +16,7 @@ interface Pro {
 const pro = (n: number): Pro => ({ puuid: `puuid-${n}`, playerId: n, name: `Pro${n}` })
 
 const summonerRow = ({ puuid, playerId, name }: Pro) => ({
-    id: puuid,
+    puuid,
     gameName: `${name}Acc`,
     tagLine: 'KR1',
     region: 'KR',

@@ -147,8 +147,8 @@ async function loadPeaks(playerId: number, accounts: Account[]) {
             return [
                 puuid,
                 {
-                    seasonPeak: toPeak(history.find((row) => row.summonerId === puuid && inCurrentSeason(row))),
-                    allTimePeak: toPeak(history.find((row) => row.summonerId === puuid)),
+                    seasonPeak: toPeak(history.find((row) => row.puuid === puuid && inCurrentSeason(row))),
+                    allTimePeak: toPeak(history.find((row) => row.puuid === puuid)),
                 },
             ]
         }),

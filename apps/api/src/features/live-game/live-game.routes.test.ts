@@ -243,7 +243,7 @@ describe('GET /api/live/active', () => {
 
 describe('GET /api/live/active scan', () => {
     const PRO = {
-        id: 'puuid-1',
+        puuid: 'puuid-1',
         gameName: 'Hide on bush',
         tagLine: 'KR1',
         region: 'KR',
