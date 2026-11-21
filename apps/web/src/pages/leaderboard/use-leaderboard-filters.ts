@@ -1,9 +1,17 @@
 import { useCallback } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
-import { SUMMONER_REGIONS, type LeaderboardQuery } from '@prosbase/shared'
+import { isRole, SUMMONER_REGIONS, type LeaderboardQuery } from '@prosbase/shared'
 
 type ListKey = 'region' | 'role' | 'country' | 'league' | 'team'
 export type HasTeamFilter = 'true' | 'false' | null
+
+// A shared or hand-edited link may carry anything; only values the filters offer are applied.
+const COUNTRY_CODE = /^[A-Za-z]{2}$/
+const NUMERIC_ID = /^\d+$/
+
+function isRegionCode(code: string) {
+    return SUMMONER_REGIONS.some((region) => region.code === code)
+}
 
 function toggle(values: string[], value: string) {
     return values.includes(value) ? values.filter((item) => item !== value) : [...values, value]
@@ -21,11 +29,11 @@ export function useLeaderboardFilters() {
     const landingRegionName = SUMMONER_REGIONS.find((entry) => entry.code === landingRegion)?.name ?? null
     const isUnknownRegion = landingRegion !== null && landingRegionName === null
 
-    const regions = landingRegion ? [landingRegion] : searchParams.getAll('region')
-    const roles = searchParams.getAll('role')
-    const countries = searchParams.getAll('country')
-    const leagues = searchParams.getAll('league')
-    const teams = searchParams.getAll('team')
+    const regions = landingRegion ? [landingRegion] : searchParams.getAll('region').filter(isRegionCode)
+    const roles = searchParams.getAll('role').filter(isRole)
+    const countries = searchParams.getAll('country').filter((code) => COUNTRY_CODE.test(code))
+    const leagues = searchParams.getAll('league').filter((id) => NUMERIC_ID.test(id))
+    const teams = searchParams.getAll('team').filter((id) => NUMERIC_ID.test(id))
     const hasTeamParam = searchParams.get('hasTeam')
     const hasTeam: HasTeamFilter = hasTeamParam === 'true' || hasTeamParam === 'false' ? hasTeamParam : null
     const women = searchParams.get('women') === 'true'

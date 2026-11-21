@@ -64,6 +64,15 @@ describe('ProsPage', () => {
         expect(screen.getByRole('button', { name: 'Women', pressed: true })).toBeTruthy()
     })
 
+    test('a women filter value the page does not offer is ignored', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+
+        renderPros('/pros?women=yes')
+
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(listRequests()).toEqual([{ limit: '27' }])
+    })
+
     test('an unknown role is a missing page, not an empty list', async () => {
         api = mockApi({ '/players': { data: [], meta: { nextCursor: null } } })
 

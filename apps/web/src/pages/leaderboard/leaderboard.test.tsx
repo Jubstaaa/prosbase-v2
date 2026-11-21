@@ -111,6 +111,18 @@ describe('LeaderboardPage', () => {
         expect(screen.getByRole('button', { name: 'KR' }).getAttribute('aria-pressed')).toBe('true')
     })
 
+    test('filter values from the address that the page does not offer are ignored', async () => {
+        const api = serve(page([row('Faker', 1500)]))
+
+        renderRoute(<LeaderboardPage />, {
+            path: '/leaderboards',
+            url: '/leaderboards?region=MARS&role=carry&country=Narnia&league=lck&team=t1&hasTeam=maybe&women=yes',
+        })
+
+        await screen.findByText('Faker')
+        expect(leaderboardRequests(api.requests)).toEqual([{ page: '1', limit: '50' }])
+    })
+
     test('a filter change is written to the address', async () => {
         serve(page([row('Faker', 1500)]))
         renderRoute(
