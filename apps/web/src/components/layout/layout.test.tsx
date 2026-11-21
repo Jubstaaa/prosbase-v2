@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { Link, MemoryRouter, Route, Routes, createMemoryRouter, useOutletContext } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 
@@ -67,6 +67,37 @@ describe('Layout', () => {
         expect(screen.getByRole('link', { name: 'Privacy Policy' }).getAttribute('href')).toBe('/privacy-policy')
         expect(screen.getByRole('link', { name: 'contact@prosbase.com' }).getAttribute('href')).toBe('mailto:contact@prosbase.com')
         expect(screen.getByText(new RegExp(`Copyright © 2024–${new Date().getFullYear()}`))).toBeTruthy()
+    })
+
+    test('only the page is the main landmark; the menu is navigation and the footer is contentinfo', () => {
+        api = mockApi({}, { offline: true })
+
+        renderLayout()
+
+        const main = screen.getByRole('main')
+        expect(within(main).getByText('pros page')).toBeTruthy()
+        expect(within(main).queryByRole('link', { name: /Leaderboards/ })).toBeNull()
+        expect(within(screen.getByRole('navigation', { name: 'Main' })).getByRole('link', { name: /Leaderboards/ })).toBeTruthy()
+        expect(within(screen.getByRole('contentinfo')).getByRole('link', { name: 'Privacy Policy' })).toBeTruthy()
+    })
+
+    test('the first tab stop skips the menu and moves focus to the page', () => {
+        api = mockApi({}, { offline: true })
+
+        const { container } = renderLayout()
+
+        const skip = screen.getByRole('link', { name: 'Skip to content' })
+        expect(container.querySelector('a[href], button')).toBe(skip)
+        fireEvent.click(skip)
+        expect(document.activeElement).toBe(screen.getByRole('main'))
+    })
+
+    test('the menu adds no headings ahead of the page heading', () => {
+        api = mockApi({}, { offline: true })
+
+        renderLayout()
+
+        expect(screen.queryAllByRole('heading')).toEqual([])
     })
 
     test("writes the API's title, description, canonical and robots tags for the page into the head", async () => {

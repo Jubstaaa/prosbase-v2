@@ -12,9 +12,9 @@ export function Sidebar({ onOpenSearch }: SidebarProps) {
             <Logo />
 
             <div className="flex flex-col gap-8">
-                <div className="flex flex-col gap-1">
+                <nav aria-label="Main" className="flex flex-col gap-1">
                     <MenuList />
-                </div>
+                </nav>
 
                 <button
                     type="button"

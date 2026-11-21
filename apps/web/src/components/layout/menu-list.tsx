@@ -44,18 +44,17 @@ function MenuGroupItem({ group, onNavigate }: { group: MenuGroup; onNavigate?: (
 
     return (
         <Disclosure defaultExpanded={isActive}>
-            <Disclosure.Heading>
-                <Disclosure.Trigger
-                    className={cn(
-                        'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
-                        isActive ? 'text-white' : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white',
-                    )}
-                >
-                    <Icon type={group.icon} className="w-5 h-5 flex-shrink-0" />
-                    <span className="flex-1 text-left">{group.text}</span>
-                    <Disclosure.Indicator className="w-4 h-4" />
-                </Disclosure.Trigger>
-            </Disclosure.Heading>
+            {/* No Disclosure.Heading: it would put an <h3> in the menu ahead of every page's <h1>. */}
+            <Disclosure.Trigger
+                className={cn(
+                    'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
+                    isActive ? 'text-white' : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white',
+                )}
+            >
+                <Icon type={group.icon} className="w-5 h-5 flex-shrink-0" />
+                <span className="flex-1 text-left">{group.text}</span>
+                <Disclosure.Indicator className="w-4 h-4" />
+            </Disclosure.Trigger>
             <Disclosure.Content>
                 <Disclosure.Body className="flex flex-col gap-1 pl-4">
                     {group.children.map((child) => (

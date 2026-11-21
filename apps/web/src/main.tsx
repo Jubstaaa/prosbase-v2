@@ -16,9 +16,9 @@ initAnalytics(import.meta.env.VITE_GA_MEASUREMENT_ID)
 createRoot(document.getElementById('root')!).render(
     <StrictMode>
         <QueryClientProvider client={queryClient}>
-            <main className="text-foreground bg-background min-h-screen font-sans">
+            <div className="text-foreground bg-background min-h-screen font-sans">
                 <App />
-            </main>
+            </div>
         </QueryClientProvider>
     </StrictMode>,
 )
