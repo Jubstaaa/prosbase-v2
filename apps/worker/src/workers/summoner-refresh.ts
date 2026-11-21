@@ -204,13 +204,51 @@ async function refreshOne(stored: StoredSummoner, ctx: RowContext): Promise<RowO
     }
 }
 
+// Keep a row that cannot be refreshed or saved from blocking the queue head forever:
+// a vanished puuid at once, any other failure after it has kept repeating. A counter that
+// cannot be reached leaves the row in the queue rather than costing the whole pass.
+async function hasFailedTooOften(puuid: string, dataRedis: StreakStore): Promise<boolean> {
+    try {
+        return (await bumpStreak(dataRedis, failureStreakKey(puuid))) >= FAILURES_BEFORE_SKIP
+    } catch (error) {
+        log.warn({ err: error, summonerId: puuid }, `Failure streak for ${puuid} could not be counted`)
+        return false
+    }
+}
+
 async function failedOutcome(stored: StoredSummoner, error: unknown, dataRedis: StreakStore): Promise<RowOutcome> {
-    // Keep a row that cannot be refreshed from blocking the queue head forever:
-    // a vanished puuid at once, any other failure after it has kept repeating.
-    const stale = isRiotNotFound(error) || (await bumpStreak(dataRedis, failureStreakKey(stored.id))) >= FAILURES_BEFORE_SKIP
+    const stale = isRiotNotFound(error) || (await hasFailedTooOften(stored.id, dataRedis))
 
     log.warn({ err: error, summonerId: stored.id, region: stored.region }, `${stored.gameName}#${stored.tagLine} (${stored.region}) failed`)
     return { puuid: stored.id, status: 'failed', stale }
+}
+
+// insertChunked has already logged why the row did not save.
+async function unsavedOutcome(puuid: string, dataRedis: StreakStore): Promise<RowOutcome> {
+    return { puuid, status: 'failed', stale: await hasFailedTooOften(puuid, dataRedis) }
+}
+
+async function saveRefreshed(outcomes: RowOutcome[], deps: SummonerRefreshDeps) {
+    const rows = outcomes.flatMap((outcome) => (outcome.status === 'refreshed' ? [outcome.row] : []))
+    const saved = await insertChunked({
+        log,
+        what: 'Summoners',
+        identify: (row) => ({ summonerId: row.id, region: row.region }),
+        rows,
+        chunkSize: UPSERT_CHUNK,
+        insert: (batch) => upsertSummoners(deps.db, batch),
+    })
+
+    // Streaks are settled and rows given up on from what was saved, not from what Riot answered.
+    const savedIds = new Set(saved.map((row) => row.id))
+    const settled = await Promise.all(
+        outcomes.map((outcome) =>
+            outcome.status === 'refreshed' && !savedIds.has(outcome.puuid)
+                ? unsavedOutcome(outcome.puuid, deps.dataRedis)
+                : Promise.resolve(outcome),
+        ),
+    )
+    return { saved, settled }
 }
 
 async function refreshAll(plan: RefreshPlan<StoredSummoner>, deps: SummonerRefreshDeps): Promise<RowOutcome[]> {
@@ -251,20 +289,13 @@ export async function processSummonerRefresh(overrides: Partial<SummonerRefreshD
         return
     }
 
-    const pass = summarisePass(await refreshAll(plan, deps))
-    const saved = await insertChunked({
-        log,
-        what: 'Summoners',
-        identify: (row) => ({ summonerId: row.id, region: row.region }),
-        rows: pass.rows,
-        chunkSize: UPSERT_CHUNK,
-        insert: (rows) => upsertSummoners(deps.db, rows),
-    })
+    const { saved, settled } = await saveRefreshed(await refreshAll(plan, deps), deps)
+    const pass = summarisePass(settled)
     const nameChanges = await recordNameChanges(deps.db, saved, plan.byId)
     await markStale(deps.db, pass.staleIds)
     if (pass.settledKeys.length > 0) await deps.dataRedis.unlink(...pass.settledKeys)
 
-    const errors = pass.failures + pass.rows.length - saved.length
+    const errors = pass.failures
     // A batch every 10 seconds: debug, or it would outnumber every other worker line.
     log.debug(
         { updated: pass.rows.length, identityChecks: pass.identityChecks, nameChanges, errors },
