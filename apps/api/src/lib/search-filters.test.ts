@@ -120,6 +120,17 @@ describe('findSummonerPuuids', () => {
         expect(rendered(asked[0]!).params.at(-1)).toBe(SUMMONER_SEARCH_LIMIT)
     })
 
+    // A player's exact slug is let through by the filter and ranked first by the global
+    // search, so it must rank as an exact hit here too.
+    test('ranks an exact player slug like an exact name', async () => {
+        const asked = answer([])
+
+        await findSummonerPuuids('ham-1')
+
+        // Once in the filter, once in the score.
+        expect(rendered(asked[0]!).sql.split('"players"."slug" = lower(').length - 1).toBeGreaterThanOrEqual(2)
+    })
+
     // The cap must keep the account the search meant: a short name ("caps") matches far more
     // than the cap by similarity, and ordering by puuid cut the exact hit off at random.
     test('keeps the most relevant accounts under the cap, best first, ties by puuid', async () => {

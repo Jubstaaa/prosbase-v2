@@ -53,7 +53,7 @@ export async function findSummonerPuuids(term: string): Promise<string[]> {
             from ${summoners}
             where ${summonerFilter(term)}
             union all
-            select ${summoners.id}, greatest(${relevanceScore(players.rosterName, name)}, ${relevanceScore(players.realName, name)})
+            select ${summoners.id}, greatest((${players.slug} = lower(${name}))::int * 4, ${relevanceScore(players.rosterName, name)}, ${relevanceScore(players.realName, name)})
             from ${summoners} inner join ${players} on ${summoners.playerId} = ${players.id}
             where ${playerNameFilter(term)}
         ) matches
