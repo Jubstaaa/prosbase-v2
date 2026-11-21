@@ -85,7 +85,7 @@ export const mergePlayerSchema = z.object({
 export const pentakillVideoSchema = z.object({
     playerId: id,
     championId: id,
-    url: requiredText,
+    url: webLink,
 })
 
 export const seasonSchema = z.object({

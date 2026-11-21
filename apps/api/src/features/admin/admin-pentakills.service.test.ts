@@ -108,8 +108,15 @@ describe('pentakill video writes', () => {
         expect(cacheDropped()).toBe(false)
     })
 
+    test('deleting an unknown video answers not found', async () => {
+        answerByStatement({ 'delete player_pentakill_videos': () => [] })
+
+        await expect(deletePentakillVideo(1)).rejects.toBeInstanceOf(NotFoundError)
+        expect(cacheDropped()).toBe(false)
+    })
+
     test('deleting a video drops the caches', async () => {
-        const asked = answerByStatement({ 'delete player_pentakill_videos': () => [] })
+        const asked = answerByStatement({ 'delete player_pentakill_videos': () => [{ id: 1 }] })
 
         await deletePentakillVideo(1)
 

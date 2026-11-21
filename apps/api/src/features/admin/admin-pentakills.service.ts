@@ -104,6 +104,10 @@ export async function updatePentakillVideo(id: number, input: PentakillVideoInpu
 }
 
 export async function deletePentakillVideo(id: number) {
-    await db.delete(playerPentakillVideos).where(eq(playerPentakillVideos.id, id))
+    const deleted = await db
+        .delete(playerPentakillVideos)
+        .where(eq(playerPentakillVideos.id, id))
+        .returning({ id: playerPentakillVideos.id })
+    if (deleted.length === 0) throw new NotFoundError('Pentakill video not found')
     await invalidatePlayerCaches()
 }

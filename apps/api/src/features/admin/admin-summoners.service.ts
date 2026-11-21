@@ -215,13 +215,15 @@ export function isForeignKeyViolation(error: unknown): boolean {
 export async function deleteSummoner(puuid: string) {
     try {
         // Same transaction as the delete, so a blocked delete never leaves the account
-        // hidden from ghost discovery while it still exists.
+        // hidden from ghost discovery while it still exists, and only a stored account
+        // gets a tombstone.
         await db.transaction(async (tx) => {
+            const deleted = await tx.delete(summoners).where(eq(summoners.id, puuid)).returning({ puuid: summoners.id })
+            if (deleted.length === 0) throw new NotFoundError('Summoner not found')
             await tx
                 .insert(deletedSummoners)
                 .values({ puuid })
                 .onConflictDoUpdate({ target: deletedSummoners.puuid, set: { deletedAt: sql`now()` } })
-            await tx.delete(summoners).where(eq(summoners.id, puuid))
         })
     } catch (error) {
         if (!isForeignKeyViolation(error)) throw error

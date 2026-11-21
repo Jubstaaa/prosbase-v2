@@ -205,16 +205,26 @@ describe('summoner list and writes', () => {
     // Ghost discovery skips deleted accounts; marking it in the same transaction as the delete
     // keeps a failed delete from hiding an account that still exists.
     test('marks the account deleted and deletes it in one transaction', async () => {
-        const asked = answerByStatement({ 'insert deleted_summoners': () => [], 'delete summoners': () => [] })
+        const asked = answerByStatement({ 'insert deleted_summoners': () => [], 'delete summoners': () => [{ id: 'p1' }] })
 
         await deleteSummoner('p1')
 
         expect(asked.map((query) => [statementOf(query), query.transaction])).toEqual([
-            ['insert deleted_summoners', 1],
             ['delete summoners', 1],
+            ['insert deleted_summoners', 1],
         ])
-        expect(argumentOf(asked[0]!, 'values')).toEqual({ puuid: 'p1' })
+        expect(argumentOf(asked[1]!, 'values')).toEqual({ puuid: 'p1' })
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(false)
+    })
+
+    // A tombstone hides the puuid from ghost discovery for good, so an id that names no stored
+    // account must not leave one behind.
+    test('answers not found for an unknown account and marks nothing deleted', async () => {
+        const asked = answerByStatement({ 'insert deleted_summoners': () => [], 'delete summoners': () => [] })
+
+        await expect(deleteSummoner('not-a-stored-puuid')).rejects.toBeInstanceOf(NotFoundError)
+        expect(asked.map(statementOf)).not.toContain('insert deleted_summoners')
+        expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(true)
     })
 
     test('passes on a failure that is not a foreign key violation', async () => {

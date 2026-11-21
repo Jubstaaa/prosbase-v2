@@ -373,12 +373,18 @@ describe('POST /api/admin/summoners/fetch', () => {
 
 describe('DELETE /api/admin/summoners/:puuid', () => {
     test('deletes the summoner', async () => {
-        database.query = () => Promise.resolve([])
+        database.query = () => Promise.resolve([{ puuid: 'p' }])
 
         const res = await asAdmin('/summoners/p', { method: 'DELETE' })
 
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ success: true })
+    })
+
+    test('an unknown summoner is a 404', async () => {
+        database.query = () => Promise.resolve([])
+
+        expect((await asAdmin('/summoners/p', { method: 'DELETE' })).status).toBe(404)
     })
 
     // Regression: a row elsewhere that still referenced the summoner turned the delete
