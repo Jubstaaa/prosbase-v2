@@ -50,9 +50,9 @@ export function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
             : null,
         photo: player.photo ?? '',
         nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
-        puuids: player.summoners.map((entry) => entry.id),
+        puuids: player.summoners.map((entry) => entry.puuid),
         summonerOptions: player.summoners.map((entry) => ({
-            value: entry.id,
+            value: entry.puuid,
             label: `${entry.gameName}#${entry.tagLine}`,
             subtitle: entry.region,
         })),

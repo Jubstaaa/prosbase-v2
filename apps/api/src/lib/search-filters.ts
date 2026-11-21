@@ -47,6 +47,8 @@ export const SUMMONER_SEARCH_LIMIT = 1000
 // Summoner ids a search refers to: their own Riot ID, or their player's slug or names.
 // Resolved up front for the match tables: an OR spanning summoners and players makes
 // the planner misjudge the row count and scan every pentakill row (10s on 12.6M rows).
+// The order sorts only the deduplicated matches, never the match tables, and makes the
+// cap keep the same accounts on every request.
 export async function findSummonerPuuids(term: string): Promise<string[]> {
     const rows = await db
         .select({ id: summoners.id })
@@ -58,6 +60,7 @@ export async function findSummonerPuuids(term: string): Promise<string[]> {
                 .from(summoners)
                 .where(inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerNameFilter(term)))),
         )
+        .orderBy(summoners.id)
         .limit(SUMMONER_SEARCH_LIMIT)
     return rows.map((row) => row.id)
 }

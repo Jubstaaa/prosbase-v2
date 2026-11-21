@@ -187,7 +187,7 @@ export function PlayerEditorModal({
                             const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
                             return {
                                 data: result.data.map((summoner) => ({
-                                    value: summoner.id,
+                                    value: summoner.puuid,
                                     label: `${summoner.gameName}#${summoner.tagLine}`,
                                     subtitle: summoner.player
                                         ? `Assigned to ${summoner.player.rosterName ?? summoner.player.slug}`

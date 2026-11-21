@@ -14,8 +14,17 @@ afterEach(() => {
 const FAKER = { id: 7, rosterName: 'Faker', photo: null, slug: 'faker', team: { name: 'T1' } }
 
 const SUMMONERS = [
-    { id: 'puuid-1', gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR', rank: 'CHALLENGER', leaguePoints: 1200, player: FAKER },
-    { id: 'puuid-2', gameName: 'Smurf', tagLine: 'EUW', region: 'EUW', rank: null, leaguePoints: null, player: null },
+    {
+        id: 'puuid-1',
+        puuid: 'puuid-1',
+        gameName: 'Hide on bush',
+        tagLine: 'KR1',
+        region: 'KR',
+        rank: 'CHALLENGER',
+        leaguePoints: 1200,
+        player: FAKER,
+    },
+    { id: 'puuid-2', puuid: 'puuid-2', gameName: 'Smurf', tagLine: 'EUW', region: 'EUW', rank: null, leaguePoints: null, player: null },
 ]
 
 function summonerPage(request: ApiRequest) {

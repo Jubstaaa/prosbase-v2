@@ -8,6 +8,7 @@ import { slugify } from '@prosbase/shared'
 import { playerSourceCell } from './fandom.ts'
 import { playerMatches, playerRelevance } from '../../lib/fuzzy-search.ts'
 import type { ManualPlayerInput } from './admin-schemas.ts'
+import { withPuuid } from './admin-summoners.service.ts'
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
@@ -213,7 +214,7 @@ export async function listManualPlayers(filters: PlayerListFilters, { limit, off
     return {
         data: data.map((player) => ({
             ...player,
-            summoners: linkedSummoners.filter((summoner) => summoner.playerId === player.id),
+            summoners: linkedSummoners.filter((summoner) => summoner.playerId === player.id).map(withPuuid),
         })),
         total: Number(countResult[0]?.count ?? 0),
     }

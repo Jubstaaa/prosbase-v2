@@ -89,7 +89,7 @@ export function DashboardAssignPage() {
             if (!selectedSummoner) return
             setActionError('')
             try {
-                await summonerMutations.assign.mutateAsync({ summonerId: selectedSummoner.id, playerId })
+                await summonerMutations.assign.mutateAsync({ summonerId: selectedSummoner.puuid, playerId })
                 closeAssignModal()
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to assign player'))
@@ -102,7 +102,7 @@ export function DashboardAssignPage() {
         async (summoner: Summoner) => {
             setActionError('')
             try {
-                await summonerMutations.assign.mutateAsync({ summonerId: summoner.id, playerId: null })
+                await summonerMutations.assign.mutateAsync({ summonerId: summoner.puuid, playerId: null })
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to unassign player'))
             }
@@ -120,7 +120,7 @@ export function DashboardAssignPage() {
 
             setActionError('')
             try {
-                await summonerMutations.remove.mutateAsync(summoner.id)
+                await summonerMutations.remove.mutateAsync(summoner.puuid)
             } catch (error) {
                 setActionError(getErrorMessage(error, 'Failed to delete summoner'))
             }
@@ -223,7 +223,7 @@ export function DashboardAssignPage() {
                                 className="min-h-[240px]"
                                 renderItem={(summoner, index) => (
                                     <SummonerRow
-                                        key={summoner.id}
+                                        key={summoner.puuid}
                                         summoner={summoner}
                                         index={index}
                                         onAssign={openAssignModal}

@@ -1,12 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { FeedResult, GameRecord, RawEventDetailsResponse, RecordedFrame, WinSide } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/shared'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
-import { recordFinishedSeries, recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
+import { recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
 import type { RecorderDeps } from './esports-recorder.ts'
 
 type Row = { [column: string]: unknown; gameId?: string; minute?: number; playedAt?: Date; trainedAt?: Date }
@@ -297,41 +296,6 @@ describe('recordRecentSeries', () => {
         expect(fetched).toEqual(['s1', 's2'])
         expect(recorded).toBe(4)
         expect(state.games).toHaveLength(4)
-    })
-})
-
-describe('recordFinishedSeries', () => {
-    const storeWith = (stored: Record<string, unknown>) => ({
-        get: (key: string) => Promise.resolve(key in stored ? JSON.stringify(stored[key]) : null),
-        set: () => Promise.reject(new Error('the recorder only reads the schedule')),
-    })
-
-    test('records the recent series of the published schedule', async () => {
-        const { db, state } = fakeDb()
-        const schedule = { leagues: [], live: [event('live')], upcoming: [], recent: [event('s1')], updatedAt: '2026-11-01T12:00:00Z' }
-
-        const recorded = await recordFinishedSeries(storeWith({ [ESPORTS_KEYS.schedule]: schedule }), 6, {
-            db,
-            fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1),
-            loadGameRecord: records(series).loadGameRecord,
-        })
-
-        expect(recorded).toBe(3)
-        expect(state.games.map((game) => game.gameId)).toEqual(['g1', 'g2', 'g3'])
-    })
-
-    test('records nothing before a schedule has been published', async () => {
-        const fetched: string[] = []
-
-        const recorded = await recordFinishedSeries(storeWith({}), 6, {
-            fetchEventDetails: (matchId) => {
-                fetched.push(matchId)
-                return feed([], won2to1)()
-            },
-        })
-
-        expect(recorded).toBe(0)
-        expect(fetched).toEqual([])
     })
 })
 

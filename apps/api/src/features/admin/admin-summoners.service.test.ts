@@ -57,7 +57,7 @@ describe('createSummoner', () => {
 
         const result = await createSummoner(input)
 
-        expect(result).toEqual({ id: 'new-puuid' } as never)
+        expect(result).toEqual({ id: 'new-puuid', puuid: 'new-puuid' } as never)
         // lookup, insert, then the link update
         expect(database.queries).toBe(3)
         expect(answers).toEqual([])
@@ -165,8 +165,9 @@ describe('summoner list and writes', () => {
             'select summoners': () => [{ count: '12' }],
         })
 
+        // `puuid` names the account id the way requests do; `id` stays for clients a release behind.
         expect(await listSummoners({ search: 'caps', unassigned: 'true', region: 'euw' }, { limit: 10, offset: 0 })).toEqual({
-            data: [{ id: 'p1' }],
+            data: [{ id: 'p1', puuid: 'p1' }],
             total: 12,
         } as never)
         expect(whereParams(asked[1]!)).toContain('EUW')
@@ -189,7 +190,7 @@ describe('summoner list and writes', () => {
     test('assigns an account to a player and drops the player caches', async () => {
         const asked = answerByStatement({ 'update summoners': (query) => [{ id: 'p1', ...(argumentOf(query, 'set') as object) }] })
 
-        expect(await assignSummoner('p1', 5)).toMatchObject({ id: 'p1', playerId: 5 })
+        expect(await assignSummoner('p1', 5)).toMatchObject({ id: 'p1', puuid: 'p1', playerId: 5 })
         expect(whereParams(asked[0]!)).toEqual(['p1'])
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(false)
     })

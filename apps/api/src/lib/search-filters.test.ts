@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { summoners } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { argumentOf, database, type RecordedQuery } from '../test/setup.ts'
 import { findSummonerPuuids, parseRiotId, playerFilter, SUMMONER_SEARCH_LIMIT } from './search-filters.ts'
@@ -72,5 +73,19 @@ describe('findSummonerPuuids', () => {
 
         expect(await findSummonerPuuids('a')).toEqual(['puuid-a'])
         expect(asked.map((query) => argumentOf(query, 'limit'))).toEqual([SUMMONER_SEARCH_LIMIT])
+    })
+
+    // Without an order the cap keeps whichever accounts Postgres reaches first, so the same
+    // search could filter a different set of pentakills from one request to the next.
+    test('caps a stable, puuid-ordered set of accounts', async () => {
+        const asked: RecordedQuery[] = []
+        database.query = (query) => {
+            asked.push(query)
+            return Promise.resolve([])
+        }
+
+        await findSummonerPuuids('a')
+        expect(asked).toHaveLength(1)
+        expect(argumentOf(asked[0]!, 'orderBy')).toBe(summoners.id)
     })
 })

@@ -92,3 +92,13 @@ Preview has its own tunnel (`TUNNEL_TOKEN` in `.env.preview`) pointing at `web-p
 - `LOG_LEVEL=debug` in `/opt/prosbase/.env` adds a line per BullMQ job and per skipped loop tick. Restart the service to apply it.
 - `docker compose kill -s SIGUSR2 <service>` asks a worker process for a heap snapshot (`apps/worker`, heap-snapshot module). Two snapshots taken some time apart, compared in Chrome DevTools, show what is piling up. Writing one pauses the process for a few seconds.
 - Worker healthchecks read a heartbeat file the process writes every 30 seconds while Redis answers and its consumers run; the container turns unhealthy once the file is older than 90 seconds. Docker does not restart an unhealthy container by itself: the status gates the deploy's `--wait` and shows in `docker ps`.
+
+## Database connections
+
+Each service that connects to Postgres sets `PGAPPNAME` to its compose service name (`migrate`, `api`, `worker`, `match-worker`, `esports-worker`, and `api-preview` in the preview stack), which postgres.js and drizzle-kit send as `application_name`. To see who holds connections or runs a slow query:
+
+```bash
+docker compose exec postgres psql -U prosbase -c "SELECT application_name, state, count(*) FROM pg_stat_activity WHERE datname = 'prosbase' GROUP BY 1, 2 ORDER BY 3 DESC"
+```
+
+The web build's sitemap step connects at build time without a name and shows as `postgres.js`.

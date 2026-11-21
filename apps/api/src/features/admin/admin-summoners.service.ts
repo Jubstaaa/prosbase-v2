@@ -113,7 +113,13 @@ export async function createSummoner(input: SummonerCreateInput) {
 
     await linkEarlierMatches(db, [input.puuid])
     await invalidatePlayerCaches()
-    return created
+    return created && withPuuid(created)
+}
+
+// Requests name an account by `puuid`; responses still carry it as `id` for clients a
+// release behind, until `id` is dropped (apps/api/README.md).
+export function withPuuid<T extends { id: string }>(summoner: T) {
+    return { ...summoner, puuid: summoner.id }
 }
 
 function summonerListQuery(query: SummonerListFilters) {
@@ -159,7 +165,7 @@ export async function listSummoners(filters: SummonerListFilters, { limit, offse
             .where(where),
     ])
 
-    return { data, total: Number(countResult[0]?.count ?? 0) }
+    return { data: data.map(withPuuid), total: Number(countResult[0]?.count ?? 0) }
 }
 
 export function exportSummoners(filters: SummonerListFilters) {
@@ -191,7 +197,7 @@ export async function assignSummoner(puuid: string, playerId: number | null) {
 
     if (!updated) throw new NotFoundError('Summoner not found')
     await invalidatePlayerCaches()
-    return updated
+    return withPuuid(updated)
 }
 
 const FOREIGN_KEY_VIOLATION = '23503'

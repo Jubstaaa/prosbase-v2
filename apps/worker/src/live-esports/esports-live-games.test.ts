@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { FeedResult, GameEventCursor, LiveGameRef, RawWindow, RawWindowFrame, SnapshotResult } from '@prosbase/lolesports'
-import type { EsportsGameEvent } from '@prosbase/shared'
+import type { EsportsGameEvent, EsportsGameSnapshot, EsportsSide } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { LIVE_GAMES_LOOP, pollLiveGames } from './esports-live-games.ts'
 import type { LiveGamesDeps } from './esports-live-games.ts'
@@ -41,7 +41,16 @@ function frame(at: string, blueTowers = 0, gameState = 'in_game'): RawWindowFram
     return { rfc460Timestamp: at, gameState, blueTeam: { towers: blueTowers }, redTeam: { towers: 0 } }
 }
 
-const snapshot = (window?: RawWindow): SnapshotResult => ({ status: 'ok', snapshot: { gameId: 'x' } as never, window })
+const side = (teamId: string): EsportsSide => ({ teamId, gold: 0, kills: 0, towers: 0, inhibitors: 0, barons: 0, dragons: [], players: [] })
+const gameSnapshot: EsportsGameSnapshot = {
+    hasStats: true,
+    frameState: 'in_game',
+    frameTime: minute(10),
+    patch: '16.22',
+    blue: side('blue-team'),
+    red: side('red-team'),
+}
+const snapshot = (window?: RawWindow): SnapshotResult => ({ status: 'ok', snapshot: gameSnapshot, window })
 
 interface Scenario {
     stored?: Record<string, unknown>
@@ -84,7 +93,7 @@ describe('pollLiveGames', () => {
 
         await run()
 
-        expect(store.read(ESPORTS_KEYS.liveSnapshot('g1'))).toEqual({ gameId: 'x' })
+        expect(store.read(ESPORTS_KEYS.liveSnapshot('g1'))).toEqual(gameSnapshot)
         expect(store.ttlOf(ESPORTS_KEYS.liveSnapshot('g1'))).toBe(3 * 60)
         expect(store.entries.has(ESPORTS_KEYS.liveSnapshot('g2'))).toBe(false)
     })
