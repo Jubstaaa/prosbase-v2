@@ -85,11 +85,13 @@ async function loadTwitchLogins(db: Database) {
         .where(eq(playerSocialLinks.platform, 'TWITCH'))
 
     const playerIdByLogin = new Map<string, number>()
+    let unreadable = 0
     for (const { playerId, link } of links) {
         const login = twitchLogin(link)
         if (login) playerIdByLogin.set(login, playerId)
+        else unreadable++
     }
-    return { linkCount: links.length, playerIdByLogin }
+    return { linkCount: links.length, unreadable, playerIdByLogin }
 }
 
 async function collectViewers(logins: string[], deps: StreamStatusDeps) {
@@ -162,11 +164,15 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
     log.debug('Checking stream statuses')
     const publish = (list: unknown[]) => dataRedis.set(REDIS_KEY, JSON.stringify(list), 'EX', REDIS_TTL)
 
-    const { linkCount, playerIdByLogin } = await loadTwitchLogins(deps.db)
+    const { linkCount, unreadable, playerIdByLogin } = await loadTwitchLogins(deps.db)
     if (linkCount === 0) {
         log.info('No Twitch links found')
         await publish([])
         return
+    }
+    // Every link failing to parse means the links changed shape, not that nobody streams.
+    if (unreadable === linkCount) {
+        log.warn({ links: linkCount, unreadable }, `None of ${linkCount} Twitch links could be read as a channel`)
     }
 
     const { viewersByLogin, failedBatches } = await collectViewers([...playerIdByLogin.keys()], deps)
@@ -178,14 +184,14 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
     }
 
     const playerIds = [...new Set([...viewersByLogin.keys()].flatMap((login) => playerIdByLogin.get(login) ?? []))]
-    if (playerIds.length === 0) {
-        await publish([])
-        return
-    }
-
-    const streams = liveStreamList({ viewersByLogin, playerIdByLogin, ...(await loadProfiles(deps.db, playerIds)) })
+    const streams =
+        playerIds.length === 0 ? [] : liveStreamList({ viewersByLogin, playerIdByLogin, ...(await loadProfiles(deps.db, playerIds)) })
     await publish(streams)
-    log.info({ streams: streams.length }, `Cached ${streams.length} live streams, TTL ${REDIS_TTL}s`)
+    // A partial Twitch failure still publishes what answered; the counts say how complete it is.
+    log.info(
+        { streams: streams.length, unreadableLinks: unreadable, failedBatches },
+        `Cached ${streams.length} live streams, TTL ${REDIS_TTL}s (${unreadable} unreadable links, ${failedBatches} failed Twitch batches)`,
+    )
 }
 
 export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: StreamCache) {
