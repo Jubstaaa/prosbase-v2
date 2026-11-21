@@ -43,6 +43,7 @@ services:
             LOG_LEVEL: ${LOG_LEVEL:-info}
             PORT: 3001
             DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@postgres:5432/prosbase
+            PGAPPNAME: api-preview
             MONGODB_URL: mongodb://prosbase_ro:${MONGO_RO_PASSWORD}@mongo:27017/prosbase?authSource=admin
             REDIS_URL: redis://redis-preview:6379
             RIOT_API_KEY: ${RIOT_API_KEY}
