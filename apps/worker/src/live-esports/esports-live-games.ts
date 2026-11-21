@@ -12,7 +12,6 @@ import {
 import type { JsonStore, LiveGameRef, RawWindow } from '@prosbase/lolesports'
 import { z } from 'zod'
 import { createLogger } from '../runtime/logger.ts'
-import { reportGivenUpGame } from './esports-discord.ts'
 import { defaultFeedDeps } from './feed-deps.ts'
 import type { FeedDeps } from './feed-deps.ts'
 import { appendGameEvents } from './recorded-events.ts'
@@ -36,13 +35,11 @@ type FollowedGame = LiveGameRef & { recordingFailures: number }
 
 export interface LiveGamesDeps extends FeedDeps {
     loadGameSnapshot: (gameId: string, teamCodes: Map<string, string>) => ReturnType<typeof defaultLoadGameSnapshot>
-    reportGivenUp: (game: LiveGameRef, failures: number) => Promise<void>
 }
 
 const defaultDeps: LiveGamesDeps = {
     ...defaultFeedDeps,
     loadGameSnapshot: (gameId, teamCodes) => defaultLoadGameSnapshot(gameId, teamCodes),
-    reportGivenUp: (game, failures) => reportGivenUpGame(game, failures),
 }
 
 // A game's events are recorded until its feed reaches the last frame, which can be minutes
@@ -86,7 +83,6 @@ async function followGame(store: JsonStore, game: FollowedGame, isLive: boolean,
                 { gameId: game.gameId, failures: recordingFailures },
                 `Giving up on events for game ${game.gameId} after ${recordingFailures} failed polls`,
             )
-            await deps.reportGivenUp(game, recordingFailures)
             return isLive ? givenUp : null
         }
         log.warn({ err, gameId: game.gameId }, `Recording events for game ${game.gameId} failed`)
