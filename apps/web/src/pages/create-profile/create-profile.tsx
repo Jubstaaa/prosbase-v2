@@ -10,7 +10,12 @@ import { AsyncSelect } from '@/components/async-select.tsx'
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
-const ROLE_OPTIONS: AsyncSelectOption[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY'].map((role) => ({
+type ProfileRole = NonNullable<ProfileRequestInput['role']>
+type ProfileTextField = Exclude<keyof ProfileRequestInput, 'role'>
+
+const PROFILE_ROLES: readonly ProfileRole[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
+
+const ROLE_OPTIONS: AsyncSelectOption[] = PROFILE_ROLES.map((role) => ({
     value: role,
     label: roleLabel(role),
 }))
@@ -22,7 +27,7 @@ export function CreateProfilePage() {
     const [form, setForm] = useState<ProfileRequestInput>(() => ({
         ghostName: searchParams.get('ghost_name') ?? '',
         rosterName: '',
-        role: '',
+        role: undefined,
         discord: '',
         socialLinks: '',
         note: '',
@@ -30,7 +35,7 @@ export function CreateProfilePage() {
 
     const submit = useMutation({ mutationFn: api.createProfileRequest })
 
-    const setField = (key: keyof ProfileRequestInput, value: string) => {
+    const setField = (key: ProfileTextField, value: string) => {
         setForm((current) => ({ ...current, [key]: value }))
     }
 
@@ -96,9 +101,11 @@ export function CreateProfilePage() {
                                 <AsyncSelect
                                     queryKey={['options', 'create-profile-role']}
                                     placeholder="Select role"
-                                    value={form.role || null}
+                                    value={form.role ?? null}
                                     selectedOptions={ROLE_OPTIONS.filter((option) => option.value === form.role)}
-                                    onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
+                                    onChange={(value) =>
+                                        setForm((current) => ({ ...current, role: PROFILE_ROLES.find((role) => role === value) }))
+                                    }
                                     loadOptions={() => ({ data: ROLE_OPTIONS })}
                                 />
                             </div>

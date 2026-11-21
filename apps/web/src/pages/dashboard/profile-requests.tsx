@@ -4,7 +4,9 @@ import { Button } from '@heroui/react'
 import { Copy } from 'lucide-react'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
-import type { ProfileRequest, ProfileRequestStatus } from '@/lib/api.ts'
+import type { AdminApiResult, ProfileRequestStatus } from '@/lib/api.ts'
+
+type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]
 import { cn } from '@/lib/cn.ts'
 import { formatDateTime, roleLabel } from '@/lib/format.ts'
 import { PageContent } from '@/components/page-content.tsx'
