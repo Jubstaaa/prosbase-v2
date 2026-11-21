@@ -8,15 +8,15 @@ import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
-import { getPlayerImage } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardModal, DashboardSection } from '@/components/dashboard-ui.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
 import { AddSummonerModal } from '@/pages/dashboard/assign-add-summoner-modal.tsx'
+import { AssignPlayerModal } from './assign-player-modal.tsx'
 import { SummonerRow, type Summoner } from '@/pages/dashboard/assign-summoner-row.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
@@ -26,7 +26,6 @@ export function DashboardAssignPage() {
     const [debouncedSearchSummoner] = useDebounce(searchSummoner, 350)
 
     const [selectedSummoner, setSelectedSummoner] = useState<Summoner | null>(null)
-    const [selectedPlayerLabel, setSelectedPlayerLabel] = useState('')
 
     const [isAddModalOpen, setIsAddModalOpen] = useState(false)
     const [success, setSuccess] = useState('')
@@ -57,12 +56,6 @@ export function DashboardAssignPage() {
     const loadError = isError ? getErrorMessage(loadFailure, 'Failed to load summoners') : null
     const { total, totalPages } = pageTotals(data?.meta)
 
-    const closeAssignModal = useCallback(() => {
-        setSelectedSummoner(null)
-        setSelectedPlayerLabel('')
-        setActionError('')
-    }, [])
-
     const closeAddModal = useCallback(() => setIsAddModalOpen(false), [])
 
     const handleSummonerSaved = useCallback((message: string) => {
@@ -71,28 +64,14 @@ export function DashboardAssignPage() {
     }, [])
 
     const openAssignModal = useCallback((summoner: Summoner) => {
+        setActionError('')
         setSelectedSummoner(summoner)
-        setSelectedPlayerLabel(summoner.player?.rosterName ?? '')
     }, [])
 
     const openAddModal = useCallback(() => {
         setSuccess('')
         setIsAddModalOpen(true)
     }, [])
-
-    const handleAssign = useCallback(
-        async (playerId: number | null) => {
-            if (!selectedSummoner) return
-            setActionError('')
-            try {
-                await summonerMutations.assign.mutateAsync({ summonerId: selectedSummoner.puuid, playerId })
-                closeAssignModal()
-            } catch (error) {
-                setActionError(getErrorMessage(error, 'Failed to assign player'))
-            }
-        },
-        [selectedSummoner, closeAssignModal, summonerMutations.assign],
-    )
 
     const handleUnassign = useCallback(
         async (summoner: Summoner) => {
@@ -235,40 +214,14 @@ export function DashboardAssignPage() {
                 )}
             </DashboardSection>
 
-            <DashboardModal
-                isOpen={!!selectedSummoner}
-                onClose={closeAssignModal}
-                size="sm"
-                title={`Assign Player to ${selectedSummoner?.gameName ?? ''}${selectedSummoner ? `#${selectedSummoner.tagLine}` : ''}`}
-                description="Search and select a player."
-            >
-                <AsyncSelect
-                    queryKey={['admin', 'options', 'assign-player-select']}
-                    placeholder="Search player..."
-                    value={selectedSummoner?.player ? String(selectedSummoner.player.id) : null}
-                    onChange={(value, option) => {
-                        const nextValue = typeof value === 'string' ? value : null
-                        if (!nextValue) return
-                        const nextOption = option && !Array.isArray(option) ? option : null
-                        setSelectedPlayerLabel(nextOption?.label ?? '')
-                        void handleAssign(Number(nextValue))
-                    }}
-                    loadOptions={async ({ search }) => {
-                        if (search.trim().length < 2) return { data: [] }
-                        const players = await adminApi.searchPlayers(search.trim())
-                        return {
-                            data: players.map((player) => ({
-                                value: String(player.id),
-                                label: player.rosterName ?? '',
-                                subtitle: player.team?.name ?? player.slug,
-                                imageUrl: getPlayerImage(player.photo),
-                            })),
-                        }
-                    }}
-                    renderValue={() => selectedPlayerLabel || 'Select player'}
+            {selectedSummoner && (
+                <AssignPlayerModal
+                    key={selectedSummoner.puuid}
+                    summoner={selectedSummoner}
+                    assign={summonerMutations.assign}
+                    onClose={() => setSelectedSummoner(null)}
                 />
-                <DashboardError message={actionError} />
-            </DashboardModal>
+            )}
 
             <AddSummonerModal isOpen={isAddModalOpen} onClose={closeAddModal} onSaved={handleSummonerSaved} />
 

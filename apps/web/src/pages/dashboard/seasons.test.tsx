@@ -45,9 +45,17 @@ function seasonsLoads(requests: ApiRequest[]) {
     return requests.filter((request) => request.method === 'GET' && request.path.endsWith('/admin/seasons')).length
 }
 
-async function openSeason(name: string) {
-    fireEvent.click(await screen.findByRole('button', { name: new RegExp(name) }))
+// Opens a collapsed section and returns its panel; collapsed panels stay in the page, hidden.
+async function open(name: string, scope: HTMLElement | Document = document) {
+    const trigger = await screen.findByRole('button', { name: new RegExp(name) })
+    if (!scope.contains(trigger)) throw new Error(`${name} is not in this section`)
+    fireEvent.click(trigger)
+    const panel = document.getElementById(trigger.getAttribute('aria-controls') ?? '')
+    if (!panel) throw new Error(`No panel for ${name}`)
+    return panel
 }
+
+const openSeason = (name: string) => open(name)
 
 describe('DashboardSeasonsPage', () => {
     test('counts the seasons and their splits', async () => {
@@ -97,12 +105,12 @@ describe('DashboardSeasonsPage', () => {
 
     test('adding a split sends the season, a trimmed name and the order', async () => {
         const { requests } = setup({ 'POST /admin/splits': { id: 12 } })
-        await openSeason('Season 2026')
+        const season = within(await openSeason('Season 2026'))
 
-        expect(screen.getByRole('button', { name: 'Add Split' }).hasAttribute('disabled')).toBe(true)
-        fireEvent.change(screen.getByPlaceholderText('Split 1'), { target: { value: ' Winter ' } })
-        fireEvent.change(screen.getByPlaceholderText('1'), { target: { value: '3' } })
-        fireEvent.click(screen.getByRole('button', { name: 'Add Split' }))
+        expect(season.getByRole('button', { name: 'Add Split' }).hasAttribute('disabled')).toBe(true)
+        fireEvent.change(season.getByRole('textbox', { name: 'Split name' }), { target: { value: ' Winter ' } })
+        fireEvent.change(season.getByRole('spinbutton', { name: 'Split order' }), { target: { value: '3' } })
+        fireEvent.click(season.getByRole('button', { name: 'Add Split' }))
 
         await waitFor(() => expect(writes(requests)).toHaveLength(1))
         expect(writes(requests)[0]).toMatchObject({
@@ -113,10 +121,10 @@ describe('DashboardSeasonsPage', () => {
 
     test('a split without a name is sent as null', async () => {
         const { requests } = setup({ 'POST /admin/splits': { id: 12 } })
-        await openSeason('Season 2026')
+        const season = within(await openSeason('Season 2026'))
 
-        fireEvent.change(screen.getByPlaceholderText('1'), { target: { value: '3' } })
-        fireEvent.click(screen.getByRole('button', { name: 'Add Split' }))
+        fireEvent.change(season.getByRole('spinbutton', { name: 'Split order' }), { target: { value: '3' } })
+        fireEvent.click(season.getByRole('button', { name: 'Add Split' }))
 
         await waitFor(() => expect(writes(requests)).toHaveLength(1))
         expect(writes(requests)[0]?.body).toEqual({ seasonId: 1, name: null, order: 3 })
@@ -149,10 +157,10 @@ describe('DashboardSeasonsPage', () => {
 
     test('a region end date is saved when the field loses focus, and clearing it sends null', async () => {
         const { requests } = setup({ 'POST /admin/split-region-windows': { success: true } })
-        await openSeason('Season 2026')
-        fireEvent.click(screen.getByRole('button', { name: /Summer/ }))
+        const season = await openSeason('Season 2026')
+        const split = await open('Summer', season)
 
-        const euw = screen.getByText('EUW').parentElement?.querySelector('input')
+        const euw = within(split).getByText('EUW').parentElement?.querySelector('input')
         if (!euw) throw new Error('No EUW field')
         expect(within(euw.parentElement as HTMLElement).getByText('No end date')).toBeTruthy()
         fireEvent.change(euw, { target: { value: '2026-08-01T10:00' } })
@@ -169,10 +177,10 @@ describe('DashboardSeasonsPage', () => {
 
     test('a split shows each region window state', async () => {
         setup()
-        await openSeason('Season 2026')
-        fireEvent.click(screen.getByRole('button', { name: /Split 1/ }))
+        const season = await openSeason('Season 2026')
+        const split = await open('Split 1', season)
 
-        const kr = screen.getByText('KR').parentElement as HTMLElement
+        const kr = within(split).getByText('KR').parentElement as HTMLElement
         expect(within(kr).getByText('Archived')).toBeTruthy()
         expect((kr.querySelector('input') as HTMLInputElement).value).toBe('2026-05-01T12:00')
     })
