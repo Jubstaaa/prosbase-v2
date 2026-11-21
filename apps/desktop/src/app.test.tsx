@@ -110,7 +110,7 @@ describe('logging in', () => {
     test('a login the backend kept opens the dashboard and logs it', async () => {
         await logIn()
 
-        expect(invoke).toHaveBeenCalledWith('admin_login', { password: 'secret', code: null })
+        expect(invoke).toHaveBeenCalledWith('admin_login', { request: { password: 'secret', code: null } })
         expect(screen.queryByLabelText('Admin Password')).toBeNull()
         expect(logEntry('Authenticated')).toBeTruthy()
     })

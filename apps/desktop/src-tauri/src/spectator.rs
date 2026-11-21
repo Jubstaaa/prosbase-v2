@@ -169,13 +169,25 @@ fn start_game(
     .map_err(|e| CommandError::Platform(format!("Could not start {}: {}", executable.display(), e)))
 }
 
+/// What launch_spectator takes, as one struct so contract_tests can check the names.
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct SpectateRequest {
+    pub platform_id: String,
+    pub encryption_key: String,
+    pub game_id: u64,
+}
+
 #[tauri::command]
 pub(crate) fn launch_spectator(
     app: tauri::AppHandle,
-    platform_id: String,
-    encryption_key: String,
-    game_id: u64,
+    request: SpectateRequest,
 ) -> Result<(), CommandError> {
+    let SpectateRequest {
+        platform_id,
+        encryption_key,
+        game_id,
+    } = request;
     let spectator_host = spectator_host(&platform_id)
         .ok_or_else(|| CommandError::Invalid(format!("Unsupported platform: {}", platform_id)))?;
 

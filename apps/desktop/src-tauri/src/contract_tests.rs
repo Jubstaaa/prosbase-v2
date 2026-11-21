@@ -7,10 +7,14 @@
 //! After a deliberate change, rerun with `UPDATE_CONTRACT_FIXTURES=1` on the side that
 //! changed, then run the other side's tests.
 
-use crate::api::{GameStatus, LiveGameData, LiveParticipant, LivePlayer, Observers};
+use crate::api::{
+    GameStatus, GameTarget, LiveGameData, LiveParticipant, LivePlayer, LoginRequest, Observers,
+};
 use crate::config::{LoadedConfig, Settings};
 use crate::error::CommandError;
 use crate::overlay::{ActiveGame, OverlayState, ProPlayer};
+use crate::spectator::SpectateRequest;
+use crate::twitch::TitleRequest;
 use serde::de::DeserializeOwned;
 use serde::Serialize;
 use serde_json::Value;
@@ -48,7 +52,10 @@ fn assert_writes_fixture<T: Serialize>(name: &str, samples: &T) {
 /// An argument type: the fixture the front end wrote must deserialise and serialise back
 /// unchanged, so no field it sends is dropped or renamed on the way.
 fn assert_reads_fixture<T: Serialize + DeserializeOwned>(name: &str) {
-    let expected = read_fixture(name);
+    assert_reads::<T>(name, read_fixture(name));
+}
+
+fn assert_reads<T: Serialize + DeserializeOwned>(name: &str, expected: Value) {
     let parsed: T = serde_json::from_value(expected.clone())
         .unwrap_or_else(|e| panic!("{} does not deserialise: {}", name, e));
     assert_eq!(serde_json::to_value(parsed).unwrap(), expected, "{}", name);
@@ -199,11 +206,66 @@ fn command_errors() {
 }
 
 #[test]
-fn save_config_argument() {
-    assert_reads_fixture::<Settings>("save-config-settings.json");
+fn set_overlay_state_argument() {
+    assert_reads_fixture::<Vec<OverlayState>>("set-overlay-state.json");
 }
 
 #[test]
-fn set_overlay_state_argument() {
-    assert_reads_fixture::<Vec<OverlayState>>("set-overlay-state.json");
+fn warnings_results() {
+    // admin_login, save_config and logout all answer with the credential store warnings.
+    assert_writes_fixture(
+        "warnings.json",
+        &vec!["Could not remove the Twitch OAuth token from the credential store: denied"],
+    );
+}
+
+/// Every command that takes arguments, as the front end calls it: the outer key is the
+/// command's parameter name, which Tauri matches by name.
+#[test]
+fn command_arguments() {
+    let fixture = read_fixture("command-arguments.json");
+    let commands = fixture.as_object().expect("an object of commands");
+    let argument = |command: &str, parameter: &str| -> Value {
+        let arguments = commands
+            .get(command)
+            .unwrap_or_else(|| panic!("command-arguments.json has no {}", command));
+        assert_eq!(
+            arguments
+                .as_object()
+                .map(|map| map.keys().collect::<Vec<_>>()),
+            Some(vec![&parameter.to_string()]),
+            "{} takes exactly `{}`",
+            command,
+            parameter
+        );
+        arguments[parameter].clone()
+    };
+
+    assert_reads::<Settings>("save_config", argument("save_config", "settings"));
+    assert_reads::<OverlayState>("set_overlay_state", argument("set_overlay_state", "state"));
+    assert_reads::<LoginRequest>("admin_login", argument("admin_login", "request"));
+    assert_reads::<GameTarget>("fetch_live_game", argument("fetch_live_game", "request"));
+    assert_reads::<GameTarget>(
+        "check_game_status",
+        argument("check_game_status", "request"),
+    );
+    assert_reads::<SpectateRequest>("launch_spectator", argument("launch_spectator", "request"));
+    assert_reads::<TitleRequest>(
+        "update_twitch_title",
+        argument("update_twitch_title", "request"),
+    );
+    let mut expected: Vec<&str> = vec![
+        "admin_login",
+        "check_game_status",
+        "fetch_live_game",
+        "launch_spectator",
+        "save_config",
+        "set_overlay_state",
+        "update_twitch_title",
+    ];
+    expected.sort();
+    assert_eq!(
+        commands.keys().map(String::as_str).collect::<Vec<_>>(),
+        expected
+    );
 }

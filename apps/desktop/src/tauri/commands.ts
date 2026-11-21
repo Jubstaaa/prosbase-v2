@@ -21,7 +21,7 @@ export type Settings = z.infer<typeof settingsSchema>
 
 // get_config, save_config, admin_login and logout report credential store problems as
 // warnings, because the settings they return or saved are still usable.
-const warningsSchema = z.array(z.string())
+export const warningsSchema = z.array(z.string())
 
 export const loadedConfigSchema = z.strictObject({
     settings: settingsSchema,
@@ -112,18 +112,19 @@ async function run(command: string, args?: InvokeArgs): Promise<void> {
 export const commands = {
     getConfig: () => query(loadedConfigSchema, 'get_config'),
     saveConfig: (settings: Settings) => query(warningsSchema, 'save_config', { settings }),
-    adminLogin: (password: string, code: string | null) => query(warningsSchema, 'admin_login', { password, code }),
+    adminLogin: (password: string, code: string | null) => query(warningsSchema, 'admin_login', { request: { password, code } }),
     logout: () => query(warningsSchema, 'logout'),
     fetchActiveGames: () => query(activeGamesSchema, 'fetch_active_games'),
-    fetchLiveGame: ({ region, gameName, tagLine }: GameTarget) => query(liveGameSchema, 'fetch_live_game', { region, gameName, tagLine }),
+    fetchLiveGame: ({ region, gameName, tagLine }: GameTarget) =>
+        query(liveGameSchema, 'fetch_live_game', { request: { region, gameName, tagLine } }),
     checkGameStatus: ({ region, gameName, tagLine }: GameTarget) =>
-        query(gameStatusSchema, 'check_game_status', { region, gameName, tagLine }),
+        query(gameStatusSchema, 'check_game_status', { request: { region, gameName, tagLine } }),
     setOverlayState: (state: DesktopOverlayState) => run('set_overlay_state', { state }),
     launchSpectator: (platformId: string, encryptionKey: string, gameId: number) =>
-        run('launch_spectator', { platformId, encryptionKey, gameId }),
+        run('launch_spectator', { request: { platformId, encryptionKey, gameId } }),
     killLeague: () => run('kill_league'),
     toggleScoreboard: () => run('toggle_scoreboard'),
-    updateTwitchTitle: (args: { clientId: string; channel: string; title: string }) => run('update_twitch_title', args),
+    updateTwitchTitle: (request: { clientId: string; channel: string; title: string }) => run('update_twitch_title', { request }),
 }
 
 // SPECTATOR_EXITED_EVENT in spectator.rs: the game the app launched failed soon after starting.

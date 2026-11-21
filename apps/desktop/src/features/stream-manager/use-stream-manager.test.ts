@@ -18,7 +18,10 @@ type CommandHandler = (args: Args) => unknown
 let commands: Record<string, CommandHandler> = {}
 const invokeCalls: Array<{ command: string; args: Args }> = []
 
-const invoke = mock((command: string, args: Args = {}) => {
+// Commands that take a struct get it as `request` (pinned by the contract fixtures); the
+// tests here only care about its fields.
+const invoke = mock((command: string, sent: Args = {}) => {
+    const args = (sent.request ?? sent) as Args
     invokeCalls.push({ command, args })
     const handler = commands[command]
     if (!handler) return Promise.reject(new Error(`Unexpected command ${command}`))

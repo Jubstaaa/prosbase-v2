@@ -46,14 +46,27 @@ fn broadcaster_id(user_body: &str) -> Result<String, CommandError> {
         })
 }
 
+/// What update_twitch_title takes, as one struct so contract_tests can check the names. The
+/// OAuth token is read from the backend's own config.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TitleRequest {
+    pub client_id: String,
+    pub channel: String,
+    pub title: String,
+}
+
 #[tauri::command]
 pub(crate) async fn update_twitch_title(
     http: tauri::State<'_, Http>,
     config: tauri::State<'_, ConfigState>,
-    client_id: String,
-    channel: String,
-    title: String,
+    request: TitleRequest,
 ) -> Result<(), CommandError> {
+    let TitleRequest {
+        client_id,
+        channel,
+        title,
+    } = request;
     let client = &http.0;
     let oauth_token = config.twitch_oauth()?;
 

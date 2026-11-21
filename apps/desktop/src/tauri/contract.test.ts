@@ -1,8 +1,20 @@
-import { describe, expect, expectTypeOf, test } from 'bun:test'
+import { describe, expect, expectTypeOf, mock, test } from 'bun:test'
 
 import type { OverlayActiveGame, OverlayState } from '@prosbase/shared'
 
-import { activeGamesSchema, commandErrorSchema, gameStatusSchema, liveGameSchema, loadedConfigSchema } from './commands.ts'
+const sent: Record<string, unknown> = {}
+await mock.module('@tauri-apps/api/core', () => ({
+    invoke: (command: string, args: unknown) => {
+        sent[command] = args
+        return Promise.resolve(command === 'admin_login' || command === 'save_config' ? [] : null)
+    },
+}))
+
+// event.ts imports more of core than the mock above provides.
+await mock.module('@tauri-apps/api/event', () => ({ listen: () => Promise.resolve(() => {}) }))
+
+const { activeGamesSchema, commandErrorSchema, commands, gameStatusSchema, liveGameSchema, loadedConfigSchema, warningsSchema } =
+    await import('./commands.ts')
 
 import type { ActiveGame, DesktopOverlayState, Settings } from './commands.ts'
 
@@ -67,6 +79,10 @@ describe('command results written by the Rust side', () => {
         activeGamesSchema.parse(await readFixture('fetch-active-games.json'))
     })
 
+    test('the warnings of admin_login, save_config and logout', async () => {
+        warningsSchema.parse(await readFixture('warnings.json'))
+    })
+
     test('every kind of command error', async () => {
         const errors = commandErrorSchema.array().parse(await readFixture('command-errors.json'))
         expect(errors.map((error) => error.kind)).toEqual(['unauthorized', 'http', 'network', 'invalid', 'platform'])
@@ -83,9 +99,19 @@ describe('command results written by the Rust side', () => {
 })
 
 describe('command arguments read by the Rust side', () => {
-    test('save_config', async () => {
+    test('every command that takes arguments, with the names Tauri matches them by', async () => {
         const settings: Settings = { twitch_channel: 'jubstaaa', twitch_oauth: 'oauth:abc', twitch_client_id: 'client' }
-        await expectFixture('save-config-settings.json', settings)
+        const target = { region: 'kr', gameName: 'Hide on bush', tagLine: 'KR1' }
+
+        await commands.saveConfig(settings)
+        await commands.setOverlayState({ mode: 'spectating', ...target })
+        await commands.adminLogin('secret', '123456')
+        await commands.fetchLiveGame(target).catch(() => {})
+        await commands.checkGameStatus(target).catch(() => {})
+        await commands.launchSpectator('KR', 'c2VjcmV0', 7412345678)
+        await commands.updateTwitchTitle({ clientId: 'client', channel: '#prosbase', title: 'SoloQ: Faker' })
+
+        await expectFixture('command-arguments.json', sent)
     })
 
     test('set_overlay_state, in every mode', async () => {

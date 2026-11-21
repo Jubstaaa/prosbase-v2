@@ -99,7 +99,7 @@ describe('useAppConfig login', () => {
 
         await act(() => hook.result.current.handleLogin('secret', '123456'))
 
-        expect(invokeCalls.at(-1)).toEqual({ command: 'admin_login', args: { password: 'secret', code: '123456' } })
+        expect(invokeCalls.at(-1)).toEqual({ command: 'admin_login', args: { request: { password: 'secret', code: '123456' } } })
         expect(hook.result.current.authenticated).toBe(true)
         expect(logs).toEqual(['Authenticated', 'Could not remove the Twitch OAuth token from the credential store'])
     })
@@ -110,7 +110,7 @@ describe('useAppConfig login', () => {
 
         await act(() => hook.result.current.handleLogin('secret', ''))
 
-        expect(invokeCalls.at(-1)?.args).toEqual({ password: 'secret', code: null })
+        expect(invokeCalls.at(-1)?.args).toEqual({ request: { password: 'secret', code: null } })
     })
 
     test('a login whose answer has the wrong shape checks the backend and counts if it kept the token', async () => {

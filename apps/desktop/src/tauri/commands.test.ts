@@ -3,6 +3,9 @@ import { describe, expect, mock, test } from 'bun:test'
 let invokeResult: unknown = null
 await mock.module('@tauri-apps/api/core', () => ({ invoke: () => Promise.resolve(invokeResult) }))
 
+// event.ts imports more of core than the mock above provides.
+await mock.module('@tauri-apps/api/event', () => ({ listen: () => Promise.resolve(() => {}) }))
+
 const { commands, errorMessage, isAuthError, isCommandError } = await import('./commands.ts')
 
 describe('isCommandError', () => {
