@@ -186,34 +186,41 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                                 { path: 'summoners', element: <Navigate to="/dashboard/assign" replace /> },
                                 {
                                     path: 'assign',
-                                    lazy: () => import('./pages/dashboard/assign.tsx').then((m) => ({ Component: m.DashboardAssignPage })),
+                                    lazy: () =>
+                                        import('./pages/dashboard/assign/assign.tsx').then((m) => ({ Component: m.DashboardAssignPage })),
                                 },
                                 {
                                     path: 'players',
                                     lazy: () =>
-                                        import('./pages/dashboard/players.tsx').then((m) => ({ Component: m.DashboardPlayersPage })),
+                                        import('./pages/dashboard/players/players.tsx').then((m) => ({
+                                            Component: m.DashboardPlayersPage,
+                                        })),
                                 },
                                 {
                                     path: 'seasons',
                                     lazy: () =>
-                                        import('./pages/dashboard/seasons.tsx').then((m) => ({ Component: m.DashboardSeasonsPage })),
+                                        import('./pages/dashboard/seasons/seasons.tsx').then((m) => ({
+                                            Component: m.DashboardSeasonsPage,
+                                        })),
                                 },
                                 {
                                     path: 'pentakills',
                                     lazy: () =>
-                                        import('./pages/dashboard/pentakills.tsx').then((m) => ({ Component: m.DashboardPentakillsPage })),
+                                        import('./pages/dashboard/pentakills/pentakills.tsx').then((m) => ({
+                                            Component: m.DashboardPentakillsPage,
+                                        })),
                                 },
                                 {
                                     path: 'pentakill-videos',
                                     lazy: () =>
-                                        import('./pages/dashboard/pentakill-videos.tsx').then((m) => ({
+                                        import('./pages/dashboard/pentakill-videos/pentakill-videos.tsx').then((m) => ({
                                             Component: m.DashboardPentakillVideosPage,
                                         })),
                                 },
                                 {
                                     path: 'profile-requests',
                                     lazy: () =>
-                                        import('./pages/dashboard/profile-requests.tsx').then((m) => ({
+                                        import('./pages/dashboard/profile-requests/profile-requests.tsx').then((m) => ({
                                             Component: m.DashboardProfileRequestsPage,
                                         })),
                                 },

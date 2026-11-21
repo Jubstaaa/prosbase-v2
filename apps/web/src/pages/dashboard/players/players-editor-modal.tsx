@@ -12,8 +12,8 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
-import type { PlayerFormState, SetPlayerField } from '@/pages/dashboard/players-form.ts'
-import { PlayerSocialLinksField } from '@/pages/dashboard/players-social-links-field.tsx'
+import type { PlayerFormState, SetPlayerField } from '@/pages/dashboard/players/players-form.ts'
+import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'
 
 const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
 

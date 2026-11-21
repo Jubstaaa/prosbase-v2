@@ -5,12 +5,12 @@ import { PageContent } from '@/components/page-content.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/use-manual-players.ts'
-import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players.types.ts'
-import { PlayersToolbar } from '@/pages/dashboard/players-toolbar.tsx'
-import { PlayerRow } from '@/pages/dashboard/players-row.tsx'
-import { PlayerEditorModal } from '@/pages/dashboard/players-editor-modal.tsx'
-import { PlayerMergeModal } from '@/pages/dashboard/players-merge-modal.tsx'
+import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/players/use-manual-players.ts'
+import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
+import { PlayersToolbar } from '@/pages/dashboard/players/players-toolbar.tsx'
+import { PlayerRow } from '@/pages/dashboard/players/players-row.tsx'
+import { PlayerEditorModal } from '@/pages/dashboard/players/players-editor-modal.tsx'
+import { PlayerMergeModal } from '@/pages/dashboard/players/players-merge-modal.tsx'
 
 export function DashboardPlayersPage() {
     const [search, setSearch] = useState('')

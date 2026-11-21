@@ -4,7 +4,7 @@ import { getChampionIcon, type DdragonChampion } from '@/lib/ddragon.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { DashboardError, DashboardModal, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 import type { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
-import { loadAdminPlayerOptions } from './admin-player-options.ts'
+import { loadAdminPlayerOptions } from '../admin-player-options.ts'
 
 export interface PentakillVideoForm {
     id: number | null

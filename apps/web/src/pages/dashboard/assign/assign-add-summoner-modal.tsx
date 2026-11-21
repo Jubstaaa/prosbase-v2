@@ -12,7 +12,7 @@ import {
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
-import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
+import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
 
 type FetchedSummoner = AdminApiResult<'fetchSummoner'>
 

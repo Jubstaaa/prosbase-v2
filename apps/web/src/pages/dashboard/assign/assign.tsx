@@ -14,10 +14,10 @@ import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/comp
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-import { loadRegionOptions } from '@/pages/dashboard/assign-region-options.ts'
-import { AddSummonerModal } from '@/pages/dashboard/assign-add-summoner-modal.tsx'
+import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
+import { AddSummonerModal } from '@/pages/dashboard/assign/assign-add-summoner-modal.tsx'
 import { AssignPlayerModal } from './assign-player-modal.tsx'
-import { SummonerRow, type Summoner } from '@/pages/dashboard/assign-summoner-row.tsx'
+import { SummonerRow, type Summoner } from '@/pages/dashboard/assign/assign-summoner-row.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 export function DashboardAssignPage() {

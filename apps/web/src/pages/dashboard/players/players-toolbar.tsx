@@ -2,7 +2,7 @@ import { Button } from '@heroui/react'
 import { SearchInput } from '@/components/search-input.tsx'
 import { Download, Plus } from 'lucide-react'
 import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
-import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players.types.ts'
+import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
 
 const SOURCE_OPTIONS: SelectOption<SourceFilter>[] = [
     { value: 'manual', label: 'Manual' },

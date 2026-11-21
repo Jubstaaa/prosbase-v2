@@ -5,8 +5,8 @@ import type { AsyncSelectOption } from '@/components/async-select.tsx'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { usePlayerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players-form.ts'
-import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players.types.ts'
+import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
+import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 interface ManualPlayersQuery {
