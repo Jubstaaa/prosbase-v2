@@ -15,6 +15,7 @@ import { CopyButton } from '@/components/copy-button.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import {
     DashboardError,
+    DashboardListState,
     DashboardSection,
     dashboardHelperClass,
     dashboardInsetCardClass,
@@ -84,11 +85,11 @@ export function DashboardProfileRequestsPage() {
                 <DashboardError message={updateStatus.error?.message} />
                 <DashboardError message={loadError} onRetry={() => void refetch()} />
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : rows.length === 0 ? (
-                    !loadError && <div className="py-12 text-center text-white/50">No profile requests</div>
-                ) : (
+                <DashboardListState
+                    isLoading={isLoading}
+                    isEmpty={rows.length === 0}
+                    emptyMessage={loadError ? null : 'No profile requests'}
+                >
                     <>
                         <div className="space-y-3">
                             {rows.map((request) => {
@@ -175,7 +176,7 @@ export function DashboardProfileRequestsPage() {
 
                         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
-                )}
+                </DashboardListState>
             </DashboardSection>
         </PageContent>
     )

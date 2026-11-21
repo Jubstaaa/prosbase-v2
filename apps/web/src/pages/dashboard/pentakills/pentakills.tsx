@@ -11,7 +11,7 @@ import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import { DashboardError, DashboardSection, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
+import { DashboardError, DashboardListState, DashboardSection, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
@@ -49,11 +49,11 @@ export function DashboardPentakillsPage() {
 
                 <DashboardError message={loadError} onRetry={() => void refetch()} />
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : rows.length === 0 ? (
-                    !loadError && <div className="py-12 text-center text-white/50">No pentakill matches found</div>
-                ) : (
+                <DashboardListState
+                    isLoading={isLoading}
+                    isEmpty={rows.length === 0}
+                    emptyMessage={loadError ? null : 'No pentakill matches found'}
+                >
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
@@ -152,7 +152,7 @@ export function DashboardPentakillsPage() {
 
                         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
-                )}
+                </DashboardListState>
             </DashboardSection>
         </PageContent>
     )

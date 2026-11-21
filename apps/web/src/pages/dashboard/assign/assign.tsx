@@ -10,7 +10,7 @@ import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardListState, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
@@ -176,9 +176,7 @@ export function DashboardAssignPage() {
                     </div>
                 ) : null}
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : (
+                <DashboardListState isLoading={isLoading} isEmpty={false} emptyMessage={null}>
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <table className="w-full">
@@ -211,7 +209,7 @@ export function DashboardAssignPage() {
 
                         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
-                )}
+                </DashboardListState>
             </DashboardSection>
 
             {selectedSummoner && (

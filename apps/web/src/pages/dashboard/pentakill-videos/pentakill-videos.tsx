@@ -10,7 +10,13 @@ import { getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardSection, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
+import {
+    DashboardConfirmDialog,
+    DashboardError,
+    DashboardListState,
+    DashboardSection,
+    dashboardHelperClass,
+} from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { PentakillVideoFormModal, type PentakillVideoForm } from './pentakill-video-form-modal.tsx'
 import { PentakillVideoRow, type PentakillVideo } from './pentakill-video-row.tsx'
@@ -76,11 +82,11 @@ export function DashboardPentakillVideosPage() {
                 <DashboardError message={deleteMutation.error?.message} />
                 <DashboardError message={loadError} onRetry={() => void refetch()} />
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : rows.length === 0 ? (
-                    !loadError && <div className="py-12 text-center text-white/50">No pentakill videos found</div>
-                ) : (
+                <DashboardListState
+                    isLoading={isLoading}
+                    isEmpty={rows.length === 0}
+                    emptyMessage={loadError ? null : 'No pentakill videos found'}
+                >
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
@@ -124,7 +130,7 @@ export function DashboardPentakillVideosPage() {
                         </div>
                         <Pagination page={page} totalPages={totalPages} onChange={setPage} />
                     </>
-                )}
+                </DashboardListState>
             </DashboardSection>
 
             {editing && (
