@@ -1,6 +1,5 @@
 import { Link } from 'react-router'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { cn } from '@/lib/utils.ts'
 import { EsportsTeamLabel } from '@/features/esports/esports-team-label.tsx'
 import type { EsportsBracketMatch, EsportsStandingRow, EsportsStandings as Standings } from '@prosbase/shared'
 
@@ -39,7 +38,7 @@ function BracketRow({ match }: EsportsBracketRowProps) {
         <Link to={`/esports/match/${match.id}`} className="flex flex-col gap-1.5 px-4 py-3 transition-colors hover:bg-white/[0.03]">
             {match.teams.map((team, index) => (
                 <div key={`${team.code}-${index}`} className="flex items-center justify-between gap-3">
-                    <EsportsTeamLabel team={team} className={cn(isDone && team.outcome === 'loss' && 'opacity-40')} />
+                    <EsportsTeamLabel team={team} dimmed={isDone && team.outcome === 'loss'} />
                     {match.state !== 'unstarted' && <span className="text-sm font-black tabular-nums">{team.gameWins}</span>}
                 </div>
             ))}

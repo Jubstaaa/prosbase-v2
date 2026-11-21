@@ -47,7 +47,7 @@ export function EsportsMatchRow({ showDate = false, showLeague = true, event }: 
                     const isLoser = isDone && !hideScores && team.outcome === 'loss'
                     return (
                         <div key={`${team.code}-${index}`} className="flex items-center justify-between gap-3">
-                            <EsportsTeamLabel showName team={team} className={cn(isLoser && 'opacity-40')} />
+                            <EsportsTeamLabel showName team={team} dimmed={isLoser} />
                             <span className="flex shrink-0 items-center gap-3 tabular-nums">
                                 {team.record && !hideScores && (
                                     <span className="hidden text-2xs font-semibold text-white/50 sm:inline">
