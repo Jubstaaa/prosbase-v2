@@ -32,13 +32,18 @@ function controlledSteps() {
     return { events, steps, finish }
 }
 
-function memoryHealth(initial: Record<string, number> = {}) {
+function memoryHealth(initial: Record<string, number> = {}, initialFirstSeen: Record<string, number> = {}) {
     const recorded: Record<string, number> = { ...initial }
+    const seen: Record<string, number> = { ...initialFirstSeen }
     const store: SyncHealthStore = {
         lastSuccess: () => Promise.resolve({ ...recorded }),
         recordSuccess: (step, at) => Promise.resolve(void (recorded[step] = at)),
+        firstSeen: (names, at) => {
+            for (const name of names) seen[name] ??= at
+            return Promise.resolve({ ...seen })
+        },
     }
-    return { recorded, store }
+    return { recorded, seen, store }
 }
 
 let errorLog: ReturnType<typeof spyOn<typeof log, 'error'>>
@@ -171,10 +176,39 @@ describe('runEsportsSync', () => {
         expect(warnLog.mock.calls[0]![1]).toBe('teams last succeeded 72 h ago')
     })
 
+    // A step already broken when this was first deployed never records a success, so its age
+    // is measured from the first run that tried it.
+    test('warns about a step that has never succeeded once it was first tried over two days ago', async () => {
+        const day = 24 * 60 * 60 * 1000
+        const now = 10 * day
+        const { store } = memoryHealth({ leagues: now - day }, { leagues: now - 5 * day, teams: now - 3 * day })
+        const steps: EsportsSyncStep[] = [
+            { name: 'leagues', run: () => Promise.resolve() },
+            { name: 'teams', run: () => Promise.reject(new Error('wiki down')) },
+        ]
+
+        await runEsportsSync({ steps, health: store, now: () => now }).catch(() => {})
+
+        const stale = warnLog.mock.calls.filter(([fields]) => (fields as { step?: string }).step === 'teams')
+        expect(stale).toHaveLength(1)
+        expect(stale[0]![1]).toBe('teams has not succeeded since it was first run 72 h ago')
+    })
+
+    test('the first run on an empty store marks every step as seen and warns about none', async () => {
+        const { store, seen } = memoryHealth()
+        const steps: EsportsSyncStep[] = [{ name: 'leagues', run: () => Promise.resolve() }]
+
+        await runEsportsSync({ steps, health: store, now: () => 1000 })
+
+        expect(seen).toEqual({ leagues: 1000 })
+        expect(warnLog).not.toHaveBeenCalled()
+    })
+
     test('a health store that fails is logged and does not fail the sync', async () => {
         const store: SyncHealthStore = {
             lastSuccess: () => Promise.reject(new Error('redis down')),
             recordSuccess: () => Promise.reject(new Error('redis down')),
+            firstSeen: () => Promise.reject(new Error('redis down')),
         }
         let ran = false
 

@@ -37,18 +37,29 @@ export const SYNC_STEPS: EsportsSyncStep[] = [
 export interface SyncHealthStore {
     lastSuccess(): Promise<Record<string, number>>
     recordSuccess(step: string, at: number): Promise<void>
+    // Marks steps not seen before at `at` and returns when each was first tried, so a step that
+    // has never succeeded still ages.
+    firstSeen(steps: string[], at: number): Promise<Record<string, number>>
 }
 
 const HEALTH_KEY = 'esports-sync:last-success'
+const FIRST_SEEN_KEY = 'esports-sync:first-seen'
 
-export function redisSyncHealthStore(redis: Pick<Redis, 'hgetall' | 'hset'>): SyncHealthStore {
+function timestamps(stored: Record<string, string>) {
+    return Object.fromEntries(Object.entries(stored).map(([step, at]) => [step, Number(at)]))
+}
+
+export function redisSyncHealthStore(redis: Pick<Redis, 'hgetall' | 'hset' | 'hsetnx'>): SyncHealthStore {
     return {
         async lastSuccess() {
-            const stored = await redis.hgetall(HEALTH_KEY)
-            return Object.fromEntries(Object.entries(stored).map(([step, at]) => [step, Number(at)]))
+            return timestamps(await redis.hgetall(HEALTH_KEY))
         },
         async recordSuccess(step, at) {
             await redis.hset(HEALTH_KEY, step, String(at))
+        },
+        async firstSeen(steps, at) {
+            await Promise.all(steps.map((step) => redis.hsetnx(FIRST_SEEN_KEY, step, String(at))))
+            return timestamps(await redis.hgetall(FIRST_SEEN_KEY))
         },
     }
 }
@@ -59,18 +70,33 @@ const HOUR_MS = 60 * 60 * 1000
 
 async function warnAboutStaleSteps(steps: EsportsSyncStep[], health: SyncHealthStore, now: number) {
     let lastSuccess: Record<string, number>
+    let firstSeen: Record<string, number>
     try {
         lastSuccess = await health.lastSuccess()
+        firstSeen = await health.firstSeen(
+            steps.map((step) => step.name),
+            now,
+        )
     } catch (error) {
         log.warn({ err: error }, 'Could not read when the sync steps last succeeded')
         return
     }
     for (const { name } of steps) {
-        const at = lastSuccess[name]
-        if (at !== undefined && now - at > STALE_AFTER_MS) {
+        const succeededAt = lastSuccess[name]
+        if (succeededAt !== undefined) {
+            if (now - succeededAt > STALE_AFTER_MS) {
+                log.warn(
+                    { step: name, lastSuccess: new Date(succeededAt).toISOString() },
+                    `${name} last succeeded ${Math.round((now - succeededAt) / HOUR_MS)} h ago`,
+                )
+            }
+            continue
+        }
+        const triedSince = firstSeen[name]
+        if (triedSince !== undefined && now - triedSince > STALE_AFTER_MS) {
             log.warn(
-                { step: name, lastSuccess: new Date(at).toISOString() },
-                `${name} last succeeded ${Math.round((now - at) / HOUR_MS)} h ago`,
+                { step: name, firstSeen: new Date(triedSince).toISOString() },
+                `${name} has not succeeded since it was first run ${Math.round((now - triedSince) / HOUR_MS)} h ago`,
             )
         }
     }
@@ -137,8 +163,9 @@ export function startEsportsSyncLoop({ steps = SYNC_STEPS, health }: Pick<RunOpt
         run: () => runEsportsSync({ steps, health, signal: controller.signal }),
     })
     return {
-        // The whole sequence takes minutes and the worker gets 30 s to stop, so the run in
-        // progress ends after its current step.
+        // The whole sequence takes minutes and the worker gets 30 s to stop: the abort keeps
+        // further steps from starting, and the shutdown timeout ends the current one (its writes
+        // are idempotent upserts the next run repeats).
         async stop() {
             controller.abort()
             await loop.stop()
