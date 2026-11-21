@@ -46,13 +46,25 @@ const REGION_OPTIONS = [
     ...SUMMONER_REGIONS.map((region) => ({ value: region.code, label: region.name })),
 ]
 
-const FILTER_KEYS: readonly ProbuildFilterKey[] = ['championId', 'playerSlug', 'rank', 'role', 'region', 'patch']
+const RANK_OPTIONS = [{ value: '', label: 'Any rank' }, ...RANKS]
+const RANK_VALUES: readonly string[] = RANKS.map((rank) => rank.value)
+const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
 
-function filtersFromAddress(searchParams: URLSearchParams): ProbuildQuery {
+// A shared or hand-edited link may carry anything; only values the feed offers are applied.
+const ADDRESS_FILTERS: Record<ProbuildFilterKey, (value: string) => boolean> = {
+    championId: (value) => /^\d+$/.test(value),
+    playerSlug: (value) => value.trim() !== '',
+    rank: (value) => RANK_VALUES.includes(value),
+    role: (value) => (ROLES as readonly string[]).includes(value),
+    region: (value) => (REGION_CODES as readonly string[]).includes(value),
+    patch: (value) => PATCH_PATTERN.test(value),
+}
+
+function filtersFromAddress(searchParams: URLSearchParams, ignored: ProbuildQuery): ProbuildQuery {
     const filters: ProbuildQuery = {}
-    for (const key of FILTER_KEYS) {
+    for (const [key, isValid] of Object.entries(ADDRESS_FILTERS) as [ProbuildFilterKey, (value: string) => boolean][]) {
         const value = searchParams.get(key)
-        if (value) filters[key] = value
+        if (value && isValid(value) && ignored[key] === undefined) filters[key] = value
     }
     return filters
 }
@@ -65,6 +77,8 @@ interface ProbuildsFeedProps {
     filterVariant?: 'inline' | 'card'
     /** Keeps the chosen filters in the address, for the page where the feed is the whole page. */
     filtersInUrl?: boolean
+    /** Takes over patch changes (a patch landing page moves to another page); null is the latest patch. */
+    onPatchChange?: (patch: string | null) => void
 }
 
 export function ProbuildsFeed({
@@ -74,10 +88,12 @@ export function ProbuildsFeed({
     useVirtualList = false,
     filterVariant = 'inline',
     filtersInUrl = false,
+    onPatchChange,
 }: ProbuildsFeedProps) {
     const [searchParams, setSearchParams] = useSearchParams()
     const [localFilters, setLocalFilters] = useState<ProbuildQuery>({})
-    const filters: ProbuildQuery = { ...baseFilters, ...(filtersInUrl ? filtersFromAddress(searchParams) : localFilters) }
+    // The page's own filters (a landing page's patch) win over the address.
+    const filters: ProbuildQuery = { ...(filtersInUrl ? filtersFromAddress(searchParams, baseFilters) : localFilters), ...baseFilters }
     const { data: runes } = useRunes()
 
     const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
@@ -95,7 +111,10 @@ export function ProbuildsFeed({
 
     const handleFilterChange = useCallback(
         (key: ProbuildFilterKey, value: string | string[] | null) => {
-            const chosen = typeof value === 'string' && value !== '' ? value : null
+            let chosen = typeof value === 'string' && value !== '' ? value : null
+            // The latest patch is the default, so picking it clears the filter instead of pinning it.
+            if (key === 'patch' && chosen === patches?.[0]) chosen = null
+            if (key === 'patch' && onPatchChange) return onPatchChange(chosen)
             if (filtersInUrl) {
                 setSearchParams((current) => {
                     const next = new URLSearchParams(current)
@@ -112,10 +131,10 @@ export function ProbuildsFeed({
                 return next
             })
         },
-        [filtersInUrl, setSearchParams],
+        [filtersInUrl, onPatchChange, patches, setSearchParams],
     )
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, isError, refetch } = useInfiniteQuery({
+    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPending, isError, refetch } = useInfiniteQuery({
         ...probuildQueries.list({ ...filters, patch }),
         enabled: patch !== undefined || !isPatchesPending,
     })
@@ -218,9 +237,9 @@ export function ProbuildsFeed({
                 <OptionSelect
                     label="Rank"
                     placeholder="Select rank"
-                    options={RANKS}
-                    value={RANKS.find((rank) => rank.value === filters.rank)?.value ?? null}
-                    onChange={(next) => handleFilterChange('rank', next)}
+                    options={RANK_OPTIONS}
+                    value={RANK_OPTIONS.find((rank) => rank.value === filters.rank)?.value ?? ''}
+                    onChange={(next) => handleFilterChange('rank', next || null)}
                     startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
                 />
@@ -275,7 +294,12 @@ export function ProbuildsFeed({
                 </div>
             )}
 
-            <LoadMore hasMore={hasNextPage} loading={isFetchingNextPage} onClick={() => fetchNextPage()} />
+            <LoadMore
+                hasMore={hasNextPage}
+                loading={isFetchingNextPage}
+                failed={isFetchNextPageError}
+                onClick={() => void fetchNextPage()}
+            />
         </div>
     )
 }

@@ -1,8 +1,27 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 
-import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
+import { failRequestsExcept, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { ProbuildsFeed } from './probuilds-feed.tsx'
+
+function build(matchId: string, rosterName: string) {
+    return {
+        matchId,
+        matchListId: 1,
+        matchInfoId: Number(matchId.slice(-1)),
+        playerSlug: rosterName.toLowerCase(),
+        rosterName,
+        region: 'KR',
+        win: true,
+        championId: 103,
+        kills: 5,
+        deaths: 1,
+        assists: 7,
+        gameStartTime: '2026-11-20T10:00:00Z',
+        gameDurationMinutes: 30,
+        gameDurationSeconds: 0,
+    }
+}
 
 let restoreFetch = () => {}
 
@@ -49,5 +68,25 @@ describe('ProbuildsFeed', () => {
         expect(screen.getByRole('button', { name: 'top', pressed: false })).toBeTruthy()
         // Let the request the toggle started land while the test still owns the screen.
         await waitFor(() => expect(queryClient.isFetching()).toBe(0))
+    })
+
+    test('a failed next page keeps the loaded builds and retries just that page', async () => {
+        let failNext = true
+        restoreFetch = failRequestsExcept({
+            '/probuilds/patches': ['16.1'],
+            '/probuilds': (request: ApiRequest) => {
+                if (!request.query.get('cursor')) return { data: [build('KR_1', 'Faker')], meta: { nextCursor: 'c2' } }
+                return failNext ? unavailable() : { data: [build('KR_2', 'Chovy')], meta: { nextCursor: null } }
+            },
+        })
+        renderRoute(<ProbuildsFeed emptyMessage="No builds found" />)
+
+        fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
+        expect((await screen.findByRole('alert')).textContent).toContain('Could not load more')
+        expect(screen.getAllByText('Faker').length).toBeGreaterThan(0)
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect((await screen.findAllByText('Chovy')).length).toBeGreaterThan(0)
     })
 })

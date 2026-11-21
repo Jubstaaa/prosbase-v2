@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useParams } from 'react-router'
+import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { PageContent } from '@/components/page-content.tsx'
 import { ProbuildsFeed } from '@/features/probuilds/probuilds-feed.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
@@ -9,6 +9,15 @@ const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
 export function ProbuildsPage() {
     // /probuilds/patch/:patch is an indexable landing page pinned to one patch.
     const { patch } = useParams()
+    const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
+
+    // On a patch page the path owns the patch, so picking another one moves to that patch's page.
+    const goToPatch = (next: string | null) => {
+        const search = new URLSearchParams(searchParams)
+        search.delete('patch')
+        void navigate({ pathname: next ? `/probuilds/patch/${next}` : '/probuilds', search: search.toString() })
+    }
 
     const baseFilters = useMemo(() => (patch ? { patch } : undefined), [patch])
 
@@ -30,6 +39,7 @@ export function ProbuildsPage() {
                 useVirtualList
                 filterVariant="card"
                 filtersInUrl
+                onPatchChange={patch ? goToPatch : undefined}
             />
         </PageContent>
     )
