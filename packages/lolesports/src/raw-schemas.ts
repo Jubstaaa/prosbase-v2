@@ -112,7 +112,6 @@ const rawParticipantMetadata = z.looseObject({
     championId: text,
     role: text,
 })
-export type RawParticipantMetadata = z.infer<typeof rawParticipantMetadata>
 
 const rawTeamMetadata = z.looseObject({ esportsTeamId: text, participantMetadata: list(rawParticipantMetadata) })
 export type RawTeamMetadata = z.infer<typeof rawTeamMetadata>

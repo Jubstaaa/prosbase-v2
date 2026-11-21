@@ -1,0 +1,37 @@
+{
+    "gameId": 7412340002,
+    "mapId": 11,
+    "gameMode": "CLASSIC",
+    "gameType": "MATCHED",
+    "gameQueueConfigId": 890,
+    "participants": [
+        {
+            "puuid": "puuid-blue-1",
+            "teamId": 100,
+            "spell1Id": 4,
+            "spell2Id": 14,
+            "championId": 103,
+            "profileIconId": 6,
+            "riotId": "Hide on bush#KR1",
+            "bot": false,
+            "gameCustomizationObjects": [],
+            "perks": { "perkIds": [8112], "perkStyle": 8100, "perkSubStyle": 8200 }
+        },
+        {
+            "puuid": null,
+            "teamId": 200,
+            "spell1Id": 4,
+            "spell2Id": 6,
+            "championId": 22,
+            "profileIconId": 0,
+            "riotId": "Ashe Bot",
+            "bot": true,
+            "gameCustomizationObjects": []
+        }
+    ],
+    "observers": { "encryptionKey": "Q1w2E3r4T5y6U7i8O9p0A1s2D3f4G5h6" },
+    "platformId": "KR",
+    "bannedChampions": [],
+    "gameStartTime": 1763700000000,
+    "gameLength": 95
+}

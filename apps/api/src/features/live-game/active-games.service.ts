@@ -1,7 +1,6 @@
-import { db, summoners, players, playerNationalities } from '@prosbase/db'
+import { db, loadNationalities, summoners, players } from '@prosbase/db'
 import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
-import { getActiveGame } from '@prosbase/riot-api'
-import { RANKED_SOLO_QUEUE_ID } from '@prosbase/shared'
+import { getActiveRankedGame, RiotResponseError } from '@prosbase/riot-api'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('live')
@@ -54,19 +53,20 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     // list is already there to return. The scan itself cannot be cancelled — it finishes
     // in the background and its extra work is wasted, which is acceptable for a case that
     // only happens when something upstream is degraded.
+    let deadline: ReturnType<typeof setTimeout> | undefined
     const games = await Promise.race([
         scanActiveGames(found),
         new Promise<ActiveGameSummary[]>((resolve) => {
-            setTimeout(() => resolve(found), SCAN_DEADLINE_MS)
+            deadline = setTimeout(() => resolve(found), SCAN_DEADLINE_MS)
         }),
-    ])
+    ]).finally(() => clearTimeout(deadline))
 
     return [...games].sort((a, b) => b.proPlayers.length - a.proPlayers.length)
 }
 
 // An account linked to a pro player, as the scan reads it and as a found game shows it.
 const proSummonerColumns = {
-    id: summoners.id,
+    puuid: summoners.id,
     gameName: summoners.gameName,
     tagLine: summoners.tagLine,
     region: summoners.region,
@@ -81,17 +81,9 @@ const proSummonerColumns = {
 
 // Every asked id gets an entry, an empty list when the player has no nationalities, so the
 // caller can tell "asked, none" from "never asked".
-async function loadNationalities(playerIds: number[]): Promise<Map<number, string[]>> {
-    const byPlayer = new Map(playerIds.map((id) => [id, [] as string[]]))
-    if (byPlayer.size === 0) return byPlayer
-
-    const rows = await db
-        .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
-        .from(playerNationalities)
-        .where(inArray(playerNationalities.playerId, [...byPlayer.keys()]))
-
-    for (const row of rows) byPlayer.get(row.playerId)?.push(row.code)
-    return byPlayer
+async function loadCountryCodes(playerIds: number[]): Promise<Map<number, string[]>> {
+    const found = await loadNationalities(db, playerIds)
+    return new Map(playerIds.map((id) => [id, (found.get(id) ?? []).map(({ code }) => code)]))
 }
 
 async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<ActiveGameSummary[]> {
@@ -108,37 +100,35 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
 
     if (teamSummoners.length === 0) return []
 
-    const natMap = await loadNationalities(teamSummoners.map((s) => s.playerId!))
+    const natMap = await loadCountryCodes(teamSummoners.map((s) => s.playerId!))
 
     const scannedPuuids = new Set<string>()
     const failedLookups: unknown[] = []
+    const unreadableGames: RiotResponseError[] = []
     const seenGameIds = new Set<number>()
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
         if (Date.now() >= deadline) break
 
-        const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.id))
+        const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.puuid))
         if (batch.length === 0) continue
 
-        const results = await Promise.allSettled(
+        // Each lookup catches its own failure, so one account never fails the batch.
+        const results = await Promise.all(
             batch.map(async (summoner) => {
-                scannedPuuids.add(summoner.id)
+                scannedPuuids.add(summoner.puuid)
 
                 try {
-                    const game = await getActiveGame(summoner.id, summoner.region)
+                    const game = await getActiveRankedGame(summoner.puuid, summoner.region)
                     if (!game) return null
-                    if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
                     if (game.gameLength < MIN_GAME_LENGTH_SECONDS) return null
                     if (game.gameLength >= MAX_GAME_LENGTH_SECONDS) return null
                     if (seenGameIds.has(game.gameId)) return null
 
                     seenGameIds.add(game.gameId)
 
-                    for (const p of game.participants) {
-                        scannedPuuids.add(p.puuid)
-                    }
-
-                    const gamePuuids = game.participants.map((p) => p.puuid)
+                    const gamePuuids = game.participants.flatMap((p) => (p.puuid ? [p.puuid] : []))
+                    for (const gamePuuid of gamePuuids) scannedPuuids.add(gamePuuid)
 
                     const allGameSummoners = await db
                         .select(proSummonerColumns)
@@ -149,7 +139,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                     const missingNatIds = allGameSummoners.filter((s) => s.playerId && !natMap.has(s.playerId)).map((s) => s.playerId!)
                     // Merged with set, not appended: two games of one batch can both find the
                     // same unseen player, and their lookups then return the same codes.
-                    for (const [playerId, codes] of await loadNationalities(missingNatIds)) natMap.set(playerId, codes)
+                    for (const [playerId, codes] of await loadCountryCodes(missingNatIds)) natMap.set(playerId, codes)
 
                     const proPlayers = allGameSummoners.map((s) => ({
                         rosterName: s.playerRosterName!,
@@ -157,8 +147,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         role: s.playerRole,
                         photo: s.playerPhoto,
                         nationalities: natMap.get(s.playerId!) ?? [],
-                        championId: game.participants.find((p) => p.puuid === s.id)?.championId ?? 0,
-                        teamId: game.participants.find((p) => p.puuid === s.id)?.teamId ?? 0,
+                        championId: game.participants.find((p) => p.puuid === s.puuid)?.championId ?? 0,
+                        teamId: game.participants.find((p) => p.puuid === s.puuid)?.teamId ?? 0,
                         gameName: s.gameName,
                         tagLine: s.tagLine,
                         rank: s.rank,
@@ -177,16 +167,15 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         proPlayers,
                     } satisfies ActiveGameSummary
                 } catch (error) {
-                    failedLookups.push(error)
+                    if (error instanceof RiotResponseError) unreadableGames.push(error)
+                    else failedLookups.push(error)
                     return null
                 }
             }),
         )
 
         for (const result of results) {
-            if (result.status === 'fulfilled' && result.value) {
-                activeGames.push(result.value)
-            }
+            if (result) activeGames.push(result)
         }
 
         if (activeGames.length >= MAX_GAMES) break
@@ -197,6 +186,13 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         log.warn(
             { err: failedLookups[0], failed: failedLookups.length, scanned: scannedPuuids.size },
             `${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed`,
+        )
+    }
+
+    if (unreadableGames.length > 0) {
+        log.error(
+            { err: unreadableGames[0], unreadable: unreadableGames.length, endpoint: unreadableGames[0]!.endpoint },
+            `${unreadableGames.length} ranked games came back in a shape the spectator schema cannot read`,
         )
     }
 

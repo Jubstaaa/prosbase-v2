@@ -14,14 +14,20 @@ import {
     loadGoldTimeline,
     normalizeMatch,
     normalizeStandings,
-    readJson,
+    readValidJson,
     writeJson,
+    scheduleSchema,
+    gameSnapshotSchema,
+    gameEventSchema,
+    liveGameRefSchema,
+    goldTimelineSchema,
+    leagueTournamentsSchema,
 } from '@prosbase/lolesports'
-import type { GoldTimeline, LiveGameRef, WinWeights } from '@prosbase/lolesports'
-import { NotFoundError } from '../../lib/errors.ts'
+import type { GoldTimeline, WinWeights } from '@prosbase/lolesports'
+import { z } from 'zod'
+import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import type {
     EsportsGame,
-    EsportsGameEvent,
     EsportsGameSnapshot,
     EsportsLeagueTournaments,
     EsportsMatch,
@@ -38,6 +44,16 @@ const log = createLogger('esports')
 export const ESPORTS_ID_PATTERN = /^\d{6,20}$/
 
 const ENTITY_INDEX_TTL_MS = 10 * 60_000
+
+const gameEventsSchema = z.array(gameEventSchema)
+const liveGameRefsSchema = z.array(liveGameRefSchema)
+const catalogSchema = z.array(leagueTournamentsSchema)
+
+// An outage on the feed's side, logged at warn like a Riot outage. The client returns the
+// reason rather than throwing, so it travels as context.
+function feedUnavailable(reason: string) {
+    return new UpstreamError('Esports feed unavailable', { context: { reason }, log: 'warn' })
+}
 const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // A finished game whose feed has nothing (stats never recorded) is remembered briefly so
 // every page view does not ask the feed again.
@@ -108,12 +124,9 @@ async function buildEntityIndex() {
             .where(isNull(players.deathdate)),
     ])
 
-    const leagueSlugsByTeam = new Map<number, string[]>()
-    for (const row of leagueRows) {
-        leagueSlugsByTeam.set(row.teamId, [...(leagueSlugsByTeam.get(row.teamId) ?? []), row.slug])
-    }
+    const leagueRowsByTeam = Map.groupBy(leagueRows, (row) => row.teamId)
     return createEntityIndex(
-        teamRows.map((team) => ({ ...team, leagueSlugs: leagueSlugsByTeam.get(team.id) ?? [] })),
+        teamRows.map((team) => ({ ...team, leagueSlugs: (leagueRowsByTeam.get(team.id) ?? []).map((row) => row.slug) })),
         playerRows,
     )
 }
@@ -133,20 +146,32 @@ function singleFlight<T>(key: string, build: () => Promise<T>): Promise<T> {
 }
 
 export async function findEsportsSchedule(): Promise<EsportsSchedule | null> {
-    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
+    const schedule = await readValidJson(redis, ESPORTS_KEYS.schedule, scheduleSchema)
     return schedule ? linkSchedule(schedule, await getEntityIndex()) : null
 }
 
 async function findScheduled(matchId: string) {
-    const schedule = await readJson<EsportsSchedule>(redis, ESPORTS_KEYS.schedule)
+    const schedule = await readValidJson(redis, ESPORTS_KEYS.schedule, scheduleSchema)
     if (!schedule) return null
     return [...schedule.live, ...schedule.upcoming, ...schedule.recent].find((event) => event.matchId === matchId) ?? null
+}
+
+// A copy that is not JSON, or from an older release that no longer parses, is reloaded like a
+// missing one rather than failing the match page.
+function parseStoredSnapshot(raw: string): EsportsGameSnapshot | null {
+    try {
+        return gameSnapshotSchema.safeParse(JSON.parse(raw)).data ?? null
+    } catch {
+        return null
+    }
 }
 
 async function finishedSnapshot(gameId: string, teamCodes: Map<string, string>): Promise<EsportsGameSnapshot | null> {
     const key = ESPORTS_KEYS.finalSnapshot(gameId)
     const cached = await redis.get(key)
-    if (cached) return cached === NONE ? null : (JSON.parse(cached) as EsportsGameSnapshot)
+    if (cached === NONE) return null
+    const stored = cached ? parseStoredSnapshot(cached) : null
+    if (stored) return stored
 
     const result = await loadGameSnapshot(gameId, teamCodes)
     if (result.status === 'ok' && isSettledFrame(result.snapshot.frameState, result.snapshot.frameTime)) {
@@ -161,9 +186,9 @@ async function withSnapshot(game: EsportsGame, teamCodes: Map<string, string>): 
     if (game.state === 'unstarted') return game
     const [snapshot, events] = await Promise.all([
         game.state === 'inProgress'
-            ? readJson<EsportsGameSnapshot>(redis, ESPORTS_KEYS.liveSnapshot(game.id))
+            ? readValidJson(redis, ESPORTS_KEYS.liveSnapshot(game.id), gameSnapshotSchema)
             : finishedSnapshot(game.id, teamCodes),
-        readJson<EsportsGameEvent[]>(redis, ESPORTS_KEYS.events(game.id)),
+        readValidJson(redis, ESPORTS_KEYS.events(game.id), gameEventsSchema),
     ])
     return { ...game, snapshot, events: events ?? [] }
 }
@@ -182,7 +207,7 @@ export function isMissingFinalFrames(match: EsportsMatch) {
 async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     const cacheKey = ESPORTS_KEYS.match(matchId)
     const [details, scheduled] = await Promise.all([fetchEventDetails(matchId), findScheduled(matchId)])
-    if (details.status === 'error') throw new Error(`Esports feed unavailable: ${details.reason}`)
+    if (details.status === 'error') throw feedUnavailable(details.reason)
 
     const base = details.status === 'ok' ? normalizeMatch(details.data, scheduled) : null
     if (!base) {
@@ -191,7 +216,7 @@ async function buildMatch(matchId: string): Promise<EsportsMatch | null> {
     }
 
     // The worker spots games running in the feed before Riot's schedule marks them started.
-    const feedLive = new Set(((await readJson<LiveGameRef[]>(redis, ESPORTS_KEYS.liveGames)) ?? []).map((ref) => ref.gameId))
+    const feedLive = new Set(((await readValidJson(redis, ESPORTS_KEYS.liveGames, liveGameRefsSchema)) ?? []).map((ref) => ref.gameId))
     const baseGames = base.games.map((game) => (feedLive.has(game.id) ? { ...game, state: 'inProgress' as const } : game))
     const teamCodes = new Map(base.teams.filter((team) => team.id).map((team) => [team.id!, team.code]))
     const [withSnapshots, weights] = await Promise.all([
@@ -274,17 +299,17 @@ async function recordedTimeline(gameId: string, weights: WinWeights | null): Pro
 export async function getEsportsTimeline(gameId: string): Promise<GoldTimeline> {
     const recorded = await recordedTimeline(gameId, await getWinWeights())
     if (recorded) return recorded
-    const cached = await readJson<GoldTimeline>(redis, ESPORTS_KEYS.timeline(gameId))
+    const cached = await readValidJson(redis, ESPORTS_KEYS.timeline(gameId), goldTimelineSchema)
     return cached ?? singleFlight(`timeline:${gameId}`, () => buildTimeline(gameId))
 }
 
 export async function getEsportsTournaments(): Promise<EsportsLeagueTournaments[]> {
-    return (await readJson<EsportsLeagueTournaments[]>(redis, ESPORTS_KEYS.catalog)) ?? []
+    return (await readValidJson(redis, ESPORTS_KEYS.catalog, catalogSchema)) ?? []
 }
 
 export async function getEsportsStandings(tournamentId: string): Promise<EsportsStandings> {
     const res = await fetchStandings(tournamentId)
-    if (res.status === 'error') throw new Error(`Esports feed unavailable: ${res.reason}`)
+    if (res.status === 'error') throw feedUnavailable(res.reason)
     if (res.status !== 'ok') throw new NotFoundError('Standings not found')
 
     const catalog = await getEsportsTournaments()

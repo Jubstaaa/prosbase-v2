@@ -11,12 +11,12 @@ const pentakillQuery = paginationQuery().extend({ search: optionalText })
 const videoQuery = paginationQuery().extend({ player: optionalText })
 
 export const pentakillsRoutes = new Hono()
-    .get('/', cache(120, queryKey('pentakills', PENTAKILL_PARAMS)), queryParams(pentakillQuery), async (c) => {
+    .get('/', cache({ ttl: 120, key: queryKey('pentakills', PENTAKILL_PARAMS) }), queryParams(pentakillQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
         const { data, total } = await getPentakills({ search, limit, offset: pageOffset({ page, limit }) })
         return c.json(paginatedResponse(data, total, page, limit))
     })
-    .get('/videos', cache(120, queryKey('pentakills', VIDEO_PARAMS)), queryParams(videoQuery), async (c) => {
+    .get('/videos', cache({ ttl: 120, key: queryKey('pentakills', VIDEO_PARAMS) }), queryParams(videoQuery), async (c) => {
         const { page, limit, player } = c.req.valid('query')
         const { data, total } = await getPentakillVideos({ playerSlug: player, limit, offset: pageOffset({ page, limit }) })
         return c.json(paginatedResponse(data, total, page, limit))

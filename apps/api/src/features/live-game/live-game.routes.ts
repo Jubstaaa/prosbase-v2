@@ -24,12 +24,7 @@ export const liveGameRoutes = new Hono()
     .get(
         '/active',
         adminAuth,
-        cache(
-            30,
-            () => 'live:active-games',
-            0,
-            (body) => body.trim() !== '[]',
-        ),
+        cache({ ttl: 30, key: () => 'live:active-games', edgeTtl: 0, shouldCache: (body) => body.trim() !== '[]' }),
         async (c) => {
             const games = await getActiveProGames()
             return c.json(games)
@@ -47,14 +42,15 @@ export const liveGameRoutes = new Hono()
             // leave a live game if a Riot or database failure read as "game ended".
             throw new UpstreamError('Failed to check game status', {
                 cause: error,
-                context: { region, gameName, tagLine },
+                context: { ...(error instanceof UpstreamError ? error.context : {}), region, gameName, tagLine },
                 logMessage: 'Status check failed',
-                // Riot being down is an outage there; anything else (the database) is a fault here.
-                log: error instanceof UpstreamError ? 'warn' : 'error',
+                // A Riot failure keeps the level it was raised at (an outage warns, a response
+                // we cannot read is an error); anything else (the database) is a fault here.
+                log: error instanceof UpstreamError ? error.logLevel : 'error',
             })
         }
     })
-    .get('/check', queryParams(riotIdQuerySchema), cache(30, liveCheckKey), liveLookupLimit, async (c) => {
+    .get('/check', queryParams(riotIdQuerySchema), cache({ ttl: 30, key: liveCheckKey }), liveLookupLimit, async (c) => {
         const { region, gameName, tagLine } = c.req.valid('query')
 
         const game = await checkLiveGame(region, gameName, tagLine).catch(
@@ -62,13 +58,8 @@ export const liveGameRoutes = new Hono()
         )
         return c.json(game)
     })
-    .get(
-        '/player/:slug',
-        cache(30, (c) => `live:player:${c.req.param('slug')}`),
-        liveLookupLimit,
-        async (c) => {
-            const slug = c.req.param('slug')
-            const game = await checkPlayerLiveGameBySlug(slug)
-            return c.json(game)
-        },
-    )
+    .get('/player/:slug', cache({ ttl: 30, key: (c) => `live:player:${c.req.param('slug')}` }), liveLookupLimit, async (c) => {
+        const slug = c.req.param('slug')
+        const game = await checkPlayerLiveGameBySlug(slug)
+        return c.json(game)
+    })

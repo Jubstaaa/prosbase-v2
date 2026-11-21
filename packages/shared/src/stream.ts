@@ -4,12 +4,6 @@ export interface StreamQuery {
     search?: string
 }
 
-export interface StreamFilters {
-    search?: string
-    limit: number
-    offset: number
-}
-
 export interface LiveStreamPlayer {
     rosterName: string | null
     slug: string

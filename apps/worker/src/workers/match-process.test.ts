@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test'
+import { UnrecoverableError } from 'bullmq'
+import { RiotResponseError } from '@prosbase/riot-api'
 import { matchInfo, matchList, summoners, teamMatchInfo } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import type { RiotMatchParticipant, RiotMatchResponse, RiotMatchTeam, RiotMatchTimeline } from '@prosbase/shared'
@@ -438,6 +440,21 @@ describe('processMatch', () => {
 
         expect(state.participants).toHaveLength(0)
         expect(state.match).toMatchObject({ isFetchedMatchInfo: false, isFetchedMatchTimeline: false })
+    })
+
+    // Retrying cannot change the shape Riot sends, and the sweep would re-queue the match for
+    // days. The match is skipped like a remake and the job fails once, without retries.
+    test('a match Riot sends in a shape we cannot read is skipped and fails without retries', async () => {
+        const { deps, state, calls } = setup()
+        deps.getMatchById = () => Promise.reject(new RiotResponseError('match-v5', 'Riot match-v5 response does not match its schema'))
+
+        const failure = await processMatch(job, deps).catch((error: unknown) => error)
+
+        expect(failure).toBeInstanceOf(UnrecoverableError)
+        expect((failure as Error).message).toContain(MATCH_ID)
+        expect(state.participants).toHaveLength(0)
+        expect(state.match).toMatchObject({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true })
+        expect(calls.timeline).toBe(0)
     })
 
     test('a timeline failure keeps the saved info and leaves only the timeline flag unset', async () => {

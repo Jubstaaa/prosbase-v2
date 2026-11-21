@@ -9,10 +9,6 @@ export interface ProbuildQuery {
     limit?: number
 }
 
-export interface ProbuildFilters extends Omit<ProbuildQuery, 'championId'> {
-    championId?: number
-}
-
 export interface ProbuildParticipant {
     championId: number | null
     champLevel: number | null

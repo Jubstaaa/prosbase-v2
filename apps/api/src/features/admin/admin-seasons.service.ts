@@ -1,5 +1,4 @@
-import { db } from '@prosbase/db'
-import { seasons, splits, splitRegionWindows } from '@prosbase/db/schema'
+import { db, seasons, splits, splitRegionWindows } from '@prosbase/db'
 import { eq, ne } from 'drizzle-orm'
 import { NotFoundError } from '../../lib/errors.ts'
 import type { RegionWindowInput, RegionWindowUpdateInput, SeasonInput, SplitCreateInput, SplitUpdateInput } from './admin-schemas.ts'

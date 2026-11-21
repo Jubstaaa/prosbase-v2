@@ -1,12 +1,20 @@
-import { db, playerNationalities, players, teams } from '@prosbase/db'
+import { db, loadNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
-import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/shared'
+import type { CursorResponse, PlayerListRow } from '@prosbase/shared'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { cursorResponse, decodeCursor, encodeCursor } from '../../lib/pagination.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
-export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
-    const limit = Number(filters.limit) || 20
+interface PlayerListInput {
+    search?: string
+    role?: string
+    women: boolean
+    cursor?: string
+    limit: number
+}
+
+export async function getPlayers(filters: PlayerListInput): Promise<CursorResponse<PlayerListRow<Date>>> {
+    const { limit } = filters
     const cursor = decodeCursor(filters.cursor)
 
     const conditions = [visiblePlayerCondition()]
@@ -52,23 +60,17 @@ export async function getPlayers(filters: PlayerListFilters): Promise<CursorResp
 
     const playerIds = playerRows.map((p) => p.id)
 
-    const [teamData, natData] = await Promise.all([
+    const [teamData, natMap] = await Promise.all([
         playerIds.length > 0
             ? db
                   .select()
                   .from(teams)
                   .where(inArray(teams.id, playerRows.map((p) => p.teamId).filter(Boolean) as number[]))
             : [],
-        playerIds.length > 0 ? db.select().from(playerNationalities).where(inArray(playerNationalities.playerId, playerIds)) : [],
+        loadNationalities(db, playerIds),
     ])
 
     const teamMap = new Map(teamData.map((t) => [t.id, t]))
-    const natMap = new Map<number, { code: string }[]>()
-    for (const n of natData) {
-        const arr = natMap.get(n.playerId) ?? []
-        arr.push({ code: n.countryCode })
-        natMap.set(n.playerId, arr)
-    }
 
     const mapped = playerRows.map((p) => ({
         ...p,

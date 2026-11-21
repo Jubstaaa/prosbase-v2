@@ -9,6 +9,8 @@ import { getPlayerBySlug, findPlayerMetaBySlug } from './profile.service.ts'
 import { getPlayerRecords } from './records.service.ts'
 import { getPlayerStatsBySlug } from './stats.service.ts'
 
+const PLAYER_LIST = { women: false, limit: 20 }
+
 const FAKER = { id: 1, slug: 'faker', rosterName: 'Faker', realName: 'Lee Sang-hyeok', role: 'MID', teamId: 10, deathdate: null }
 
 // The placement list is shared between requests for a minute, so every test starts later
@@ -60,8 +62,13 @@ describe('getPlayerBySlug', () => {
             summoners: () => [{ id: 'puuid', gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR', rank: 'CHALLENGER I' }],
             team_leagues: () => [{ id: 1, name: 'LCK', slug: 'lck' }],
         })
-        const stream = { username: 'faker', player: { slug: 'faker' } }
-        redis.entries.set(SHARED_REDIS_KEYS.liveStreams, JSON.stringify([{ username: 'other', player: { slug: 'other' } }, stream]))
+        const liveStream = (slug: string) => ({
+            username: slug,
+            viewerCount: 100,
+            player: { rosterName: slug, slug, photo: null, role: 'mid', nationalities: [] },
+        })
+        const stream = liveStream('faker')
+        redis.entries.set(SHARED_REDIS_KEYS.liveStreams, JSON.stringify([liveStream('other'), stream]))
 
         const profile = await getPlayerBySlug('faker')
 
@@ -111,8 +118,8 @@ describe('getPlayerOverviewBySlug', () => {
         rankScore,
         leaguePoints: 0,
     })
-    const peak = (summonerId: string, splitId: number | null, seasonId: number | null, rank: string) => ({
-        summonerId,
+    const peak = (puuid: string, splitId: number | null, seasonId: number | null, rank: string) => ({
+        puuid,
         splitId,
         region: 'KR',
         rank,
@@ -367,7 +374,7 @@ describe('getPlayers', () => {
             player_nationalities: () => [],
         })
 
-        const page = await getPlayers({ limit: 2 })
+        const page = await getPlayers({ ...PLAYER_LIST, limit: 2 })
 
         expect(page.data.map((p) => p.id)).toEqual([1, 2])
         expect(page.meta).toEqual({ limit: 2, hasNextPage: true, nextCursor: '800_2' })
@@ -376,13 +383,13 @@ describe('getPlayers', () => {
     test('the last page has no cursor', async () => {
         answerByTable({ players: () => [row(1, 900)], teams: () => [], player_nationalities: () => [] })
 
-        expect((await getPlayers({ limit: 2 })).meta).toEqual({ limit: 2, hasNextPage: false, nextCursor: null })
+        expect((await getPlayers({ ...PLAYER_LIST, limit: 2 })).meta).toEqual({ limit: 2, hasNextPage: false, nextCursor: null })
     })
 
     test('continues after the cursor, ties broken by id', async () => {
         const asked = answerByTable({ players: () => [] })
 
-        await getPlayers({ cursor: '800_2' })
+        await getPlayers({ ...PLAYER_LIST, cursor: '800_2' })
 
         // Rows below 800 LP, or at 800 LP with an id below 2.
         expect(whereParams(asked[0]!)).toEqual([800, 800, 2])
@@ -391,7 +398,10 @@ describe('getPlayers', () => {
     test('an empty page asks nothing more', async () => {
         answerByTable({ players: () => [] })
 
-        expect(await getPlayers({ search: 'zzzz' })).toEqual({ data: [], meta: { limit: 20, hasNextPage: false, nextCursor: null } })
+        expect(await getPlayers({ ...PLAYER_LIST, search: 'zzzz' })).toEqual({
+            data: [],
+            meta: { limit: 20, hasNextPage: false, nextCursor: null },
+        })
         expect(database.queries).toBe(1)
     })
 
@@ -400,13 +410,13 @@ describe('getPlayers', () => {
             players: () => [row(1, 900, 10), row(2, 800)],
             teams: () => [{ id: 10, name: 'T1' }],
             player_nationalities: () => [
-                { playerId: 1, countryCode: 'KR' },
-                { playerId: 2, countryCode: 'VN' },
-                { playerId: 2, countryCode: 'US' },
+                { playerId: 1, code: 'KR' },
+                { playerId: 2, code: 'VN' },
+                { playerId: 2, code: 'US' },
             ],
         })
 
-        const page = await getPlayers({})
+        const page = await getPlayers(PLAYER_LIST)
 
         expect(page.data.map((p) => [p.team?.name ?? null, p.nationalities])).toEqual([
             ['T1', [{ code: 'KR' }]],
@@ -416,28 +426,28 @@ describe('getPlayers', () => {
 
     // Players complained that short names ("ham", "iu") found nothing. The search box's
     // filter (playerFilter, tested in lib) gets every search, with no minimum length.
-    test.each(['iu', 'ham', 'IU', 'ham-1'])('a search %p is asked for as typed and as a substring', async (search) => {
+    test.each(['iu', 'ham', 'IU', 'ham-1'])('a search %p is asked for as typed and as a prefix', async (search) => {
         const asked = answerByTable({ players: () => [] })
 
-        await getPlayers({ search })
+        await getPlayers({ ...PLAYER_LIST, search })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `%${search}%`]))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `${search}%`]))
     })
 
     test('a Riot ID search asks for the name part on players and the full ID on accounts', async () => {
         const asked = answerByTable({ players: () => [] })
 
-        await getPlayers({ search: 'Hide on bush#KR1' })
+        await getPlayers({ ...PLAYER_LIST, search: 'Hide on bush#KR1' })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', '%Hide on bush%', '%KR1%']))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', 'Hide on bush%', 'KR1%']))
     })
 })
 
 describe('getPlayerRecords', () => {
     const archived = (splitId: number | null, seasonId: number | null, seasonOrder: number | null, rank: string) => ({
-        summonerId: 'main',
+        puuid: 'main',
         splitId,
         region: 'KR',
         rank,

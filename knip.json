@@ -1,5 +1,7 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
+    // A type composing an exported one may stay exported without an importer of its own.
+    "ignoreExportsUsedInFile": { "interface": true, "type": true },
     "workspaces": {
         ".": {
             "entry": ["scripts/*.{js,mjs}", "scripts/test-guard/*.test.ts"],
@@ -17,7 +19,13 @@
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]
         },
         "packages/db": {
-            "entry": ["scripts/*.ts"]
+            "entry": ["scripts/*.ts"],
+            "includeEntryExports": true
+        },
+        // Package entries are imported by the apps, so an export nobody imports is dead code,
+        // not public API.
+        "packages/*": {
+            "includeEntryExports": true
         }
     }
 }

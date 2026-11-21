@@ -222,18 +222,14 @@ export function PlayerEditorModal({
                         }}
                         loadOptions={async ({ search, page, limit }) => {
                             const result = await api.countries({ search, page, limit })
-                            // Without a search the API returns every country at once, not a page.
-                            const countries = Array.isArray(result) ? result : result.data
                             return {
-                                data: countries.map((country) => ({
+                                data: result.data.map((country) => ({
                                     value: country.code,
                                     label: country.name,
                                     subtitle: country.code,
                                     imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                                 })),
-                                meta: Array.isArray(result)
-                                    ? { page: 1, hasNextPage: false }
-                                    : { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
+                                meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
                             }
                         }}
                     />

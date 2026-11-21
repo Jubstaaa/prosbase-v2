@@ -1,4 +1,12 @@
-import type { EsportsEvent, EsportsGameEvent, EsportsLeagueRef, EsportsSchedule } from '@prosbase/shared'
+import type {
+    EsportsEvent,
+    EsportsGameEvent,
+    EsportsGameSnapshot,
+    EsportsGoldPoint,
+    EsportsLeagueRef,
+    EsportsLeagueTournaments,
+    EsportsSchedule,
+} from '@prosbase/shared'
 import { sharedLogger } from '@prosbase/shared/logger'
 import { z } from 'zod'
 
@@ -78,17 +86,74 @@ export const gameEventSchema = z.object({
     dragon: z.string().optional(),
 }) satisfies z.ZodType<EsportsGameEvent>
 
+const playerLineSchema = z.object({
+    participantId: z.number(),
+    esportsPlayerId: z.string().nullable(),
+    summonerName: z.string(),
+    name: z.string(),
+    champion: z.string(),
+    role: z.string(),
+    level: z.number(),
+    kills: z.number(),
+    deaths: z.number(),
+    assists: z.number(),
+    cs: z.number(),
+    gold: z.number(),
+    hp: z.number(),
+    maxHp: z.number(),
+    items: z.array(z.number()),
+    killParticipation: z.number().nullable(),
+    damageShare: z.number().nullable(),
+    wardsPlaced: z.number().nullable(),
+    prosbaseSlug: z.string().nullable(),
+    photo: z.string().nullable(),
+})
+
+const sideSchema = z.object({
+    teamId: z.string(),
+    gold: z.number(),
+    kills: z.number(),
+    towers: z.number(),
+    inhibitors: z.number(),
+    barons: z.number(),
+    dragons: z.array(z.string()),
+    players: z.array(playerLineSchema),
+})
+
+export const gameSnapshotSchema = z.object({
+    hasStats: z.boolean(),
+    frameState: z.enum(['in_game', 'paused', 'finished']).nullable(),
+    frameTime: z.string().nullable(),
+    patch: z.string().nullable(),
+    blueWinProbability: z.number().nullable().optional(),
+    blue: sideSchema,
+    red: sideSchema,
+}) satisfies z.ZodType<EsportsGameSnapshot>
+
+const minuteStatsSchema = z.object({ kills: z.number(), towers: z.number(), dragons: z.number() })
+
+const goldPointSchema = z.object({
+    minute: z.number(),
+    blue: z.number(),
+    red: z.number(),
+    blueWinProbability: z.number().optional(),
+    stats: z.object({ blue: minuteStatsSchema, red: minuteStatsSchema }).optional(),
+}) satisfies z.ZodType<EsportsGoldPoint>
+
+export const goldTimelineSchema = z.object({ points: z.array(goldPointSchema), complete: z.boolean() })
+export type GoldTimeline = z.infer<typeof goldTimelineSchema>
+
+export const leagueTournamentsSchema = z.object({
+    league: leagueRefSchema,
+    prosbaseSlugs: z.array(z.string()),
+    tournaments: z.array(z.object({ id: z.string(), slug: z.string(), label: z.string(), startDate: z.string(), endDate: z.string() })),
+}) satisfies z.ZodType<EsportsLeagueTournaments>
+
 // The slice of an ioredis client both processes use, so this package stays free of a
 // Redis dependency.
 export interface JsonStore {
     get: (key: string) => Promise<string | null>
     set: (key: string, value: string, mode: 'EX', seconds: number) => Promise<unknown>
-}
-
-/** @deprecated Unvalidated; use readValidJson with the key's schema. */
-export async function readJson<T>(store: JsonStore, key: string): Promise<T | null> {
-    const raw = await store.get(key)
-    return raw ? (JSON.parse(raw) as T) : null
 }
 
 export type StoredJson<T> = { status: 'ok'; data: T } | { status: 'missing' } | { status: 'invalid' }

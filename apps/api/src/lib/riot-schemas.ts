@@ -1,11 +1,11 @@
 import { SUMMONER_REGIONS } from '@prosbase/shared'
-import type { SummonerRegionCode } from '@prosbase/shared'
+import type { RegionCode } from '@prosbase/shared'
 import { z } from 'zod'
 
-const REGION_CODES = new Map<string, SummonerRegionCode>(
-    SUMMONER_REGIONS.flatMap(({ code, region }) => [
+const REGION_CODES = new Map<string, RegionCode>(
+    SUMMONER_REGIONS.flatMap(({ code, region: platformId }) => [
         [code.toLowerCase(), code],
-        [region, code],
+        [platformId, code],
     ]),
 )
 

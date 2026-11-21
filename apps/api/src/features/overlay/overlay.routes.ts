@@ -7,6 +7,8 @@ import { ipRateLimit } from '../../middleware/rate-limit.ts'
 import { jsonBody, queryParams } from '../../middleware/validate.ts'
 import { UnauthorizedError, UnavailableError } from '../../lib/errors.ts'
 import { overlayStateSchema } from './overlay-schema.ts'
+import { readValidJson } from '@prosbase/lolesports'
+import type { OverlayState } from '@prosbase/shared'
 
 import type { Context, Next } from 'hono'
 
@@ -33,9 +35,8 @@ export const overlayRoutes = new Hono()
     })
     .get('/state', overlayKeyAuth, queryParams(overlayKeyQuery), async (c) => {
         c.header('Cache-Control', 'no-store')
-        const raw = await redis.get(STATE_KEY)
-        if (!raw) return c.json({ mode: 'idle' })
-        return c.json(JSON.parse(raw))
+        const state: OverlayState = (await readValidJson(redis, STATE_KEY, overlayStateSchema)) ?? { mode: 'idle' }
+        return c.json(state)
     })
     .post('/state', adminAuth, jsonBody(overlayStateSchema), async (c) => {
         await redis.set(STATE_KEY, JSON.stringify(c.req.valid('json')), 'EX', STATE_TTL)

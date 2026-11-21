@@ -1,7 +1,8 @@
 import type { DataFreshness, PopularChampion } from '@prosbase/shared'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
-import { getLatestPatch, getLatestMatchEnd } from '../probuilds/probuilds.service.ts'
+import { getLatestMatchEnd } from '../probuilds/probuilds.service.ts'
+import { getLatestPatch } from '../../lib/patches.ts'
 
 // 3 days rather than 7: pick counts read off match_info alone, which the
 // (champion_id, game_start_time) index serves in ~350ms at 3 days but ~1.4s at 7.

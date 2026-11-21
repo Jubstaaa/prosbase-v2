@@ -1,5 +1,4 @@
-import { db, linkEarlierMatches } from '@prosbase/db'
-import { summoners, players, deletedSummoners } from '@prosbase/db/schema'
+import { db, linkEarlierMatches, summoners, players, deletedSummoners } from '@prosbase/db'
 import { eq, isNull, desc, sql, and, or, inArray } from 'drizzle-orm'
 import { getAccountByRiotId, getActiveRegion, getSummonerByPuuid, getLeagueEntriesByPuuid, isRiotNotFound } from '@prosbase/riot-api'
 import { ConflictError, DomainError, NotFoundError, UpstreamError } from '../../lib/errors.ts'
@@ -13,7 +12,7 @@ const log = createLogger('admin')
 
 interface SummonerListFilters {
     search?: string
-    unassigned?: string
+    unassigned?: boolean
     region?: string
 }
 
@@ -126,7 +125,7 @@ function summonerListQuery(query: SummonerListFilters) {
     const conditions = []
     const search = query.search && query.search !== 'undefined' && query.search !== 'null' ? query.search : undefined
 
-    if (query.unassigned === 'true') conditions.push(isNull(summoners.playerId))
+    if (query.unassigned) conditions.push(isNull(summoners.playerId))
     if (query.region) conditions.push(eq(summoners.region, query.region.toUpperCase()))
 
     if (search) {
@@ -216,13 +215,15 @@ export function isForeignKeyViolation(error: unknown): boolean {
 export async function deleteSummoner(puuid: string) {
     try {
         // Same transaction as the delete, so a blocked delete never leaves the account
-        // hidden from ghost discovery while it still exists.
+        // hidden from ghost discovery while it still exists, and only a stored account
+        // gets a tombstone.
         await db.transaction(async (tx) => {
+            const deleted = await tx.delete(summoners).where(eq(summoners.id, puuid)).returning({ puuid: summoners.id })
+            if (deleted.length === 0) throw new NotFoundError('Summoner not found')
             await tx
                 .insert(deletedSummoners)
                 .values({ puuid })
                 .onConflictDoUpdate({ target: deletedSummoners.puuid, set: { deletedAt: sql`now()` } })
-            await tx.delete(summoners).where(eq(summoners.id, puuid))
         })
     } catch (error) {
         if (!isForeignKeyViolation(error)) throw error

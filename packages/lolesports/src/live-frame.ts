@@ -8,6 +8,7 @@ import {
     type EsportsSide,
 } from '@prosbase/shared'
 import { fetchDetails, fetchWindow } from './endpoints.ts'
+import type { GoldTimeline } from './keys.ts'
 import type { RawDetails, RawDetailsParticipant, RawTeamMetadata, RawWindow, RawWindowTeam } from './raw-schemas.ts'
 import type { WinSide } from './win-model.ts'
 
@@ -173,11 +174,6 @@ function goldAt(window: RawWindow | null) {
         red: frame.redTeam?.totalGold ?? 0,
         state: frame.gameState,
     }
-}
-
-export interface GoldTimeline {
-    points: EsportsGoldPoint[]
-    complete: boolean
 }
 
 // One sample per minute of a finished game. Null while the feed is still moving, and

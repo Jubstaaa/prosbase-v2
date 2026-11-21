@@ -2,11 +2,10 @@
 
 The Postgres schema (Drizzle ORM), the shared database connection, a few shared queries (peaks, match history) and the Redis client factory every process uses.
 
-| Import                | What                                                                                                                                                                |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@prosbase/db`        | `db` (Drizzle over `postgres`), the `Database` type, every table, peak and match-history helpers                                                                    |
-| `@prosbase/db/schema` | The tables only (`src/schema/`, one file per area)                                                                                                                  |
-| `@prosbase/db/redis`  | `createRedisClient(role)`: picks `REDIS_URL` or `CACHE_REDIS_URL` and the connection options per role (queue, data, response cache, cache invalidation, rate limit) |
+| Import               | What                                                                                                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `@prosbase/db`       | `db` (Drizzle over `postgres`), the `Database` type, every table, peak and match-history helpers                                                                    |
+| `@prosbase/db/redis` | `createRedisClient(role)`: picks `REDIS_URL` or `CACHE_REDIS_URL` and the connection options per role (queue, data, response cache, cache invalidation, rate limit) |
 
 ## Schema changes
 

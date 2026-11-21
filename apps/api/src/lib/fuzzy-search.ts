@@ -1,5 +1,5 @@
-import { players } from '@prosbase/db'
-import { or, sql, type SQLWrapper } from 'drizzle-orm'
+import { players, summoners } from '@prosbase/db'
+import { and, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
 import { prefixPattern } from './like-pattern.ts'
 
 // Prefix match catches the common case cheaply; trigram similarity catches
@@ -18,6 +18,13 @@ export function matches(column: SQLWrapper, query: string) {
     return or(sql`${column} ILIKE ${prefixPattern(query)}`, sql`${column} % ${query}`)
 }
 
+// relevance() as one number, for ranking rows that come from different columns: an exact hit
+// outranks any prefix hit, which outranks any similarity score (at most 1).
+export function relevanceScore(column: SQLWrapper, query: string): SQL {
+    const value = sql`coalesce(${column}, '')`
+    return sql`((lower(${value}) = lower(${query}))::int * 2 + (${value} ILIKE ${prefixPattern(query)})::int + similarity(${value}, ${query}))`
+}
+
 // Exact hit first, then prefix hits, then fuzzy by similarity score.
 export function relevance(column: SQLWrapper, query: string) {
     return [
@@ -28,9 +35,16 @@ export function relevance(column: SQLWrapper, query: string) {
 }
 
 // Players are found by roster name, real name, or their exact slug ("ham-1" picks one
-// of several Hams). The global search and the dashboard's player search both use these.
+// of several Hams). The global search and every list filter (lib/search-filters.ts) use these.
 export function playerMatches(query: string) {
     return or(sql`${players.slug} = lower(${query})`, matches(players.rosterName, query), matches(players.realName, query))!
+}
+
+// An account by Riot ID: the game name like any other name, the tag (when one was typed)
+// by prefix, since tags are short codes ("KR1") that trigram similarity cannot rank.
+export function summonerMatches(name: string, tagLine: string | null): SQL {
+    const nameMatch = matches(summoners.gameName, name)!
+    return tagLine ? and(nameMatch, sql`${summoners.tagLine} ILIKE ${prefixPattern(tagLine)}`)! : nameMatch
 }
 
 export function playerRelevance(query: string) {

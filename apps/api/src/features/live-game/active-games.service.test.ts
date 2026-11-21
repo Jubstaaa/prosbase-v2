@@ -16,7 +16,7 @@ interface Pro {
 const pro = (n: number): Pro => ({ puuid: `puuid-${n}`, playerId: n, name: `Pro${n}` })
 
 const summonerRow = ({ puuid, playerId, name }: Pro) => ({
-    id: puuid,
+    puuid,
     gameName: `${name}Acc`,
     tagLine: 'KR1',
     region: 'KR',
@@ -37,7 +37,8 @@ const game = (gameId: number, participants: Array<{ puuid: string; championId?: 
     gameLength: 400,
     gameStartTime: 1_700_000_000_000,
     observers: { encryptionKey: `key-${gameId}` },
-    participants: participants.map((p) => ({ championId: 1, teamId: 100, ...p })),
+    bannedChampions: [],
+    participants: participants.map((p) => ({ championId: 1, teamId: 100, spell1Id: 4, spell2Id: 14, ...p })),
     ...overrides,
 })
 
@@ -190,6 +191,27 @@ describe('getActiveProGames', () => {
 
         expect(games.map((g) => g.gameId)).toEqual([3])
         expect(warnLog).toHaveBeenCalledTimes(1)
+    })
+
+    // An outage passes; a ranked game Riot sends in a shape we cannot read means the schema
+    // needs fixing, so it is counted on its own line, at error.
+    test('ranked games in an unreadable shape are logged apart from outages, at error', async () => {
+        const [a, b, c] = [pro(1), pro(2), pro(3)]
+        databaseAnswers([summonerRow(a), summonerRow(b), summonerRow(c)], [], [summonerRow(c)])
+        const errorLog = spyOn(createLogger('live'), 'error')
+        riotAnswers((puuid) => {
+            if (puuid === c.puuid) return inGame(game(3, [{ puuid: c.puuid }]))
+            if (puuid === a.puuid) return inGame({ gameQueueConfigId: 420, gameId: 1 })
+            return Response.json({}, { status: 500, statusText: 'Internal' })
+        })
+
+        const games = await getActiveProGames()
+
+        expect(games.map((g) => g.gameId)).toEqual([3])
+        expect(warnLog).toHaveBeenCalledTimes(1)
+        expect(errorLog).toHaveBeenCalledTimes(1)
+        expect(errorLog.mock.calls[0]![0]).toMatchObject({ unreadable: 1, endpoint: 'spectator-v5' })
+        errorLog.mockRestore()
     })
 
     test('a database failure is an error, not an empty list', async () => {

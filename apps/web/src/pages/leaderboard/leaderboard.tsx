@@ -180,20 +180,14 @@ export function LeaderboardPage() {
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={async ({ search, page, limit }) => {
                     const result: CountryList = await api.countries({ search, page, limit })
-                    return !Array.isArray(result)
-                        ? {
-                              ...result,
-                              data: result.data.map((country) => ({
-                                  value: country.code,
-                                  label: country.name,
-                                  imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                              })),
-                          }
-                        : result.map((country) => ({
-                              value: country.code,
-                              label: country.name,
-                              imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
-                          }))
+                    return {
+                        ...result,
+                        data: result.data.map((country) => ({
+                            value: country.code,
+                            label: country.name,
+                            imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                        })),
+                    }
                 }}
                 renderOption={(option, selected) => (
                     <>

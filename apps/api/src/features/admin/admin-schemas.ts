@@ -1,4 +1,4 @@
-import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
+import { PROFILE_REQUEST_STATUSES } from '@prosbase/db'
 import { z } from 'zod'
 import { gameNameSchema, regionSchema, tagLineSchema } from '../../lib/riot-schemas.ts'
 
@@ -85,7 +85,7 @@ export const mergePlayerSchema = z.object({
 export const pentakillVideoSchema = z.object({
     playerId: id,
     championId: id,
-    url: requiredText,
+    url: webLink,
 })
 
 export const seasonSchema = z.object({

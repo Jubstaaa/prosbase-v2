@@ -30,6 +30,7 @@ const leaderboardQuery = paginationQuery().extend({
     hasTeam: z
         .string()
         .pipe(z.enum(['true', 'false']))
+        .transform((value) => value === 'true')
         .optional()
         .catch(undefined),
     league: idList,
@@ -42,7 +43,7 @@ const leaderboardQuery = paginationQuery().extend({
 // The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
 export const leaderboardRoutes = new Hono().get(
     '/',
-    cache(120, queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS)),
+    cache({ ttl: 120, key: queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS) }),
     ipRateLimit('leaderboard', 60, 60_000),
     queryParams(leaderboardQuery),
     async (c) => {

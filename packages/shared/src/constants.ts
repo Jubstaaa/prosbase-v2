@@ -1,3 +1,6 @@
+// The one list of regions the site serves. `code` is the site's region code (EUW), stored in
+// summoners.region and shown to users; `region` is Riot's platform id (euw1), which picks the
+// API host. Riot's regional routing (europe, asia) is derived from the platform by riot-api.
 export const SUMMONER_REGIONS = [
     { code: 'EUW', name: 'Europe West', region: 'euw1' },
     { code: 'KR', name: 'Korea', region: 'kr' },
@@ -65,9 +68,7 @@ export function tiersAtOrAbove(tier: string): string[] | null {
 
 export const RANKED_SOLO_QUEUE_ID = 420
 
-export type SummonerRegionCode = (typeof SUMMONER_REGIONS)[number]['code']
-export type Region = (typeof SUMMONER_REGIONS)[number]['region']
-export type RankTier = (typeof RANKS)[number] | 'UNRANKED'
-export type SocialPlatform = 'TWITTER' | 'TWITCH' | 'YOUTUBE' | 'INSTAGRAM' | 'FACEBOOK' | 'WEBSITE'
-export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
-export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'
+export type RegionCode = (typeof SUMMONER_REGIONS)[number]['code']
+export type PlatformId = (typeof SUMMONER_REGIONS)[number]['region']
+/** @deprecated Use PlatformId; "region" here always meant the platform id. */
+export type Region = PlatformId

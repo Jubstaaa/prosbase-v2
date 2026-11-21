@@ -4,7 +4,6 @@ import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, whereParams, type RecordedQuery } from '../../test/setup.ts'
 import {
     getCountries,
-    getCountriesPaginated,
     findLeagueBySlug,
     getLeagueBySlug,
     getLeagues,
@@ -13,6 +12,8 @@ import {
     getTeamBySlug,
     getTeams,
 } from './game-data.service.ts'
+
+const FIRST_PAGE = { limit: 50, offset: 0 }
 
 const isCount = (query: RecordedQuery) =>
     query.calls.some((call) => call.method === 'select' && 'total' in ((call.args[0] as object) ?? {}))
@@ -41,7 +42,7 @@ describe('countries', () => {
     test('are named in English from their code', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect(await getCountries()).toEqual([
+        expect((await getCountries(FIRST_PAGE)).data).toEqual([
             { code: 'de', name: 'Germany' },
             { code: 'kr', name: 'South Korea' },
             { code: 'tr', name: 'Türkiye' },
@@ -52,21 +53,21 @@ describe('countries', () => {
     test('are searched by code or name in any casing', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect((await getCountriesPaginated({ search: 'KOREA' })).data.map((c) => c.code)).toEqual(['kr'])
-        expect((await getCountriesPaginated({ search: 'vn' })).data.map((c) => c.code)).toEqual(['vn'])
+        expect((await getCountries({ ...FIRST_PAGE, search: 'KOREA' })).data.map((c) => c.code)).toEqual(['kr'])
+        expect((await getCountries({ ...FIRST_PAGE, search: 'vn' })).data.map((c) => c.code)).toEqual(['vn'])
     })
 
     test('are paginated after searching, with the total of all matches', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect(await getCountriesPaginated({ limit: 2, offset: 2 })).toEqual({
+        expect(await getCountries({ limit: 2, offset: 2 })).toEqual({
             data: [
                 { code: 'tr', name: 'Türkiye' },
                 { code: 'vn', name: 'Vietnam' },
             ],
             total: 4,
         })
-        expect(await getCountriesPaginated({ search: 'nothing like this' })).toEqual({ data: [], total: 0 })
+        expect(await getCountries({ ...FIRST_PAGE, search: 'nothing like this' })).toEqual({ data: [], total: 0 })
     })
 })
 
@@ -86,7 +87,7 @@ describe('getLeagues', () => {
             ],
         })
 
-        const result = await getLeagues({})
+        const result = await getLeagues(FIRST_PAGE)
 
         expect(result.total).toBe(12)
         expect(result.data.map((l) => [l.name, l.teams.map((t: { slug: string }) => t.slug)])).toEqual([
@@ -98,19 +99,19 @@ describe('getLeagues', () => {
     test('no leagues found asks for no teams', async () => {
         const asked = answerByTable({ leagues: (query) => (isCount(query) ? [{ total: 0 }] : []) })
 
-        expect(await getLeagues({ search: 'xyz' })).toEqual({ data: [], total: 0 })
+        expect(await getLeagues({ ...FIRST_PAGE, search: 'xyz' })).toEqual({ data: [], total: 0 })
         expect(asked.map(queriedTable)).not.toContain('team_leagues')
     })
 
     // Short abbreviations are how leagues are typed; they must match without a minimum length.
-    test('a search matches the slug exactly or the names as a substring', async () => {
+    test('a search matches the slug exactly or the names by prefix or similarity', async () => {
         const asked = answerByTable({ leagues: (query) => (isCount(query) ? [{ total: 0 }] : []) })
 
-        await getLeagues({ search: ' lc ' })
+        await getLeagues({ ...FIRST_PAGE, search: ' lc ' })
 
         const params = whereParams(asked[0]!)
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(params).toEqual(expect.arrayContaining(['lc', '%lc%']))
+        expect(params).toEqual(expect.arrayContaining(['lc', 'lc%']))
         // The count asks for the same rows, so the total matches the list.
         expect(whereParams(asked.at(-1)!)).toEqual(params)
     })
@@ -129,7 +130,7 @@ describe('getTeams', () => {
             team_leagues: () => [{ teamId: 10, leagueName: 'LCK', leagueSlug: 'lck' }],
         })
 
-        const result = await getTeams({})
+        const result = await getTeams(FIRST_PAGE)
 
         expect(result.total).toBe(2)
         expect(result.data.map((team) => [team.name, team.leagues])).toEqual([
@@ -141,10 +142,10 @@ describe('getTeams', () => {
     test('filters by league slug and search', async () => {
         const asked = answerByTable({ teams: (query) => (isCount(query) ? [{ total: 0 }] : []) })
 
-        await getTeams({ league: 'lck', search: 'T1' })
+        await getTeams({ ...FIRST_PAGE, league: 'lck', search: 'T1' })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', '%T1%']))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', 'T1%']))
     })
 })
 
@@ -227,7 +228,7 @@ describe('getTeamBySlug', () => {
             ],
             team_leagues: () => [{ id: 1, name: 'LCK' }],
             team_social_links: () => [{ platform: 'TWITTER' }],
-            player_nationalities: () => [{ playerId: 1, countryCode: 'KR' }],
+            player_nationalities: () => [{ playerId: 1, code: 'KR' }],
             summoners: () => [
                 { playerId: 1, rank: 'CHALLENGER I', leaguePoints: 1500, wins: 1, losses: 0, region: 'KR' },
                 { playerId: 1, rank: 'MASTER I', leaguePoints: 10, wins: 1, losses: 0, region: 'KR' },

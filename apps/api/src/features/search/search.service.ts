@@ -6,12 +6,12 @@ import type {
     SearchSummonerResult,
     SearchTeamResult,
 } from '@prosbase/shared'
-import { db, leagues, playerNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
-import { and, eq, inArray, isNull, or, sql } from 'drizzle-orm'
+import { db, leagues, loadNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
+import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../../lib/champions.ts'
 import { prefixPattern } from '../../lib/like-pattern.ts'
 import { parseRiotId } from '../../lib/search-filters.ts'
-import { matches, playerMatches, playerRelevance, relevance } from '../../lib/fuzzy-search.ts'
+import { matches, playerMatches, playerRelevance, relevance, summonerMatches } from '../../lib/fuzzy-search.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('search')
@@ -40,22 +40,10 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
 
     if (rows.length === 0) return []
 
-    const nationalities = await db
-        .select({ playerId: playerNationalities.playerId, code: playerNationalities.countryCode })
-        .from(playerNationalities)
-        .where(
-            inArray(
-                playerNationalities.playerId,
-                rows.map((row) => row.id),
-            ),
-        )
-
-    const nationalityMap = new Map<number, { code: string }[]>()
-    for (const row of nationalities) {
-        const list = nationalityMap.get(row.playerId) ?? []
-        list.push({ code: row.code })
-        nationalityMap.set(row.playerId, list)
-    }
+    const nationalityMap = await loadNationalities(
+        db,
+        rows.map((row) => row.id),
+    )
 
     return rows.map(({ teamName, teamSlug, teamLogo, ...player }) => ({
         ...player,
@@ -104,9 +92,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
     const { name, tagLine } = parseRiotId(query)
     if (name.length < MIN_QUERY_LENGTH) return []
 
-    const nameCondition = tagLine
-        ? and(matches(summoners.gameName, name), sql`${summoners.tagLine} ILIKE ${prefixPattern(tagLine)}`)
-        : matches(summoners.gameName, name)
+    const nameCondition = summonerMatches(name, tagLine)
 
     const columns = {
         id: summoners.id,

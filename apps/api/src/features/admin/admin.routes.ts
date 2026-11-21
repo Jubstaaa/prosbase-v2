@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { setCookie, deleteCookie, getCookie } from 'hono/cookie'
 import { z } from 'zod'
-import { PROFILE_REQUEST_STATUSES } from '@prosbase/db/schema'
+import { PROFILE_REQUEST_STATUSES } from '@prosbase/db'
 import {
     ADMIN_COOKIE,
     acceptsAdminCode,
@@ -57,7 +57,7 @@ import { listProfileRequests, updateProfileRequestStatus } from '../profile-requ
 import { xlsxResponse } from './xlsx.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
-import { lenientInt, optionalText, paginationQuery } from '../../lib/query-params.ts'
+import { flag, lenientInt, optionalText, paginationQuery } from '../../lib/query-params.ts'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
 import { TooManyRequestsError, UnauthorizedError, UnavailableError, ValidationError, failsAs } from '../../lib/errors.ts'
@@ -116,7 +116,7 @@ const TOO_MANY_LOGINS = 'Too many login attempts. Please try again later.'
 export const SHARED_FAILED_LOGINS = 100
 export const failedLoginLimit = sharedFailureLimit('admin-login-failures', SHARED_FAILED_LOGINS, LOGIN_WINDOW_MS, TOO_MANY_LOGINS)
 
-const summonerFilters = z.object({ search: optionalText, unassigned: optionalText, region: optionalText })
+const summonerFilters = z.object({ search: optionalText, unassigned: flag, region: optionalText })
 const playerFilters = z.object({ search: optionalText, source: optionalText, accounts: optionalText })
 const summonerListQuery = paginationQuery().extend(summonerFilters.shape)
 const playerSearchQuery = z.object({ search: optionalText, source: optionalText, limit: lenientInt(50, 200) })

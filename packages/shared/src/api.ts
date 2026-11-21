@@ -65,45 +65,6 @@ export interface RiotLeagueEntry {
     hotStreak: boolean
 }
 
-export interface RiotActiveGame {
-    gameId: number
-    mapId: number
-    gameMode: string
-    gameType: string
-    gameQueueConfigId: number
-    participants: RiotActiveGameParticipant[]
-    bannedChampions: RiotBannedChampion[]
-    observers: {
-        encryptionKey: string
-    }
-    platformId: string
-    gameStartTime: number
-    gameLength: number
-}
-
-export interface RiotBannedChampion {
-    championId: number
-    teamId: number
-    pickTurn: number
-}
-
-export interface RiotActiveGameParticipant {
-    puuid: string
-    teamId: number
-    championId: number
-    profileIconId: number
-    summonerId: string
-    riotId: string
-    gameCustomizationObjects: unknown[]
-    perks: {
-        perkIds: number[]
-        perkStyle: number
-        perkSubStyle: number
-    }
-    spell1Id: number
-    spell2Id: number
-}
-
 export interface RiotMatchResponse {
     metadata: {
         dataVersion: string

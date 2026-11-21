@@ -1,19 +1,13 @@
 import { withTimeout } from 'es-toolkit'
 import { Constants } from 'twisted'
 import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } from './client.ts'
-import type {
-    RiotAccountResponse,
-    RiotSummonerResponse,
-    RiotLeagueEntry,
-    RiotChallengerLeague,
-    RiotMatchResponse,
-    RiotMatchTimeline,
-    RiotActiveGame,
-} from '@prosbase/shared'
-import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS } from '@prosbase/shared'
-import { isRiotNotFound } from './errors.ts'
+import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchTimeline } from '@prosbase/shared'
+import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS, type RegionCode } from '@prosbase/shared'
+import { isRiotNotFound, parseRiotResponse } from './errors.ts'
+import { activeGameQueueSchema, activeGameSchema, matchSchema, type RiotActiveGame, type RiotMatch } from './schemas.ts'
 
-export { isRiotNotFound, isRiotUnavailable, riotErrorStatus } from './errors.ts'
+export { isRiotNotFound, isRiotUnavailable, riotErrorStatus, RiotResponseError } from './errors.ts'
+export type { RiotActiveGame, RiotMatch } from './schemas.ts'
 
 const API_TIMEOUT = 15000
 
@@ -38,7 +32,7 @@ export async function getAccountByPuuid(puuid: string, region = 'euw1'): Promise
 
 // The region the account plays on now. summoner-v4 keeps answering on the old platform
 // after a region transfer, so it cannot tell where an account moved; this endpoint can.
-export async function getActiveRegion(puuid: string, region: string): Promise<string | null> {
+export async function getActiveRegion(puuid: string, region: string): Promise<RegionCode | null> {
     const api = getRiotApi()
     const { response } = await riotCall(() => api.Account.getActiveRegion(puuid, Constants.Games.LOL, toAccountRegionGroup(region)))
     return SUMMONER_REGIONS.find((entry) => entry.region === response.region)?.code ?? null
@@ -87,10 +81,10 @@ export async function getMatchIdsByPuuid(puuid: string, region: string, count = 
     return response
 }
 
-export async function getMatchById(matchId: string, region: string): Promise<RiotMatchResponse> {
+export async function getMatchById(matchId: string, region: string): Promise<RiotMatch> {
     const api = getLolApi()
     const { response } = await riotCall(() => api.MatchV5.get(matchId, toRegionGroup(region)))
-    return response as unknown as RiotMatchResponse
+    return parseRiotResponse(matchSchema, response, 'match-v5')
 }
 
 export async function getMatchTimeline(matchId: string, region: string): Promise<RiotMatchTimeline> {
@@ -99,11 +93,15 @@ export async function getMatchTimeline(matchId: string, region: string): Promise
     return response
 }
 
-export async function getActiveGame(puuid: string, region: string): Promise<RiotActiveGame | null> {
+// Null when the player is in no game or in a game other than ranked solo.
+export async function getActiveRankedGame(puuid: string, region: string): Promise<RiotActiveGame | null> {
     const api = getLolApi()
     try {
         const result = await riotCall(() => api.SpectatorV5.activeGame(puuid, toRegion(region)))
-        return 'response' in result ? (result.response as RiotActiveGame) : null
+        if (!('response' in result)) return null
+        const { gameQueueConfigId } = parseRiotResponse(activeGameQueueSchema, result.response, 'spectator-v5')
+        if (gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
+        return parseRiotResponse(activeGameSchema, result.response, 'spectator-v5')
     } catch (error) {
         if (isRiotNotFound(error)) return null
         throw error

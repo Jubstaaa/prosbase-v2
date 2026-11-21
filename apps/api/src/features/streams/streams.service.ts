@@ -1,11 +1,32 @@
+import { z } from 'zod'
 import { redis } from '../../redis.ts'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared'
-import type { LiveStream, StreamFilters } from '@prosbase/shared'
+import type { LiveStream } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('streams')
 
 const REDIS_KEY = SHARED_REDIS_KEYS.liveStreams
+
+const liveStreamsSchema = z.array(
+    z.object({
+        username: z.string(),
+        viewerCount: z.number(),
+        player: z.object({
+            rosterName: z.string().nullable(),
+            slug: z.string(),
+            photo: z.string().nullable(),
+            role: z.string().nullable(),
+            nationalities: z.array(z.object({ code: z.string() })),
+        }),
+    }) satisfies z.ZodType<LiveStream>,
+)
+
+interface StreamFilters {
+    search?: string
+    limit: number
+    offset: number
+}
 
 interface StreamPage {
     data: LiveStream[]
@@ -19,7 +40,20 @@ async function readLiveStreams(): Promise<LiveStream[]> {
         log.error({ err: error }, 'Reading live streams failed, showing none')
         return null
     })
-    return raw ? (JSON.parse(raw) as LiveStream[]) : []
+    if (!raw) return []
+    // Written by the worker, which deploys separately: a corrupt value or a list in another
+    // shape shows none.
+    let json: unknown
+    try {
+        json = JSON.parse(raw)
+    } catch (error) {
+        log.error({ err: error }, 'Stored live streams are not JSON, showing none')
+        return []
+    }
+    const parsed = liveStreamsSchema.safeParse(json)
+    if (parsed.success) return parsed.data
+    log.error({ issue: z.prettifyError(parsed.error) }, 'Stored live streams do not match their schema, showing none')
+    return []
 }
 
 export async function getStreams(filters: StreamFilters): Promise<StreamPage> {

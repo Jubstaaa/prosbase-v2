@@ -1,11 +1,10 @@
-import { db } from '@prosbase/db'
-import { summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db/schema'
+import { db, summoners, players, matchInfo, playerPentakillVideos } from '@prosbase/db'
 import { eq, desc, sql, and, gte, inArray } from 'drizzle-orm'
 import type { PgSelect } from 'drizzle-orm/pg-core'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
-import { getLatestPatch } from '../probuilds/probuilds.service.ts'
+import { getLatestPatch } from '../../lib/patches.ts'
 import { pentakillColumns } from '../pentakills/pentakills.service.ts'
 import type { PentakillVideoInput } from './admin-schemas.ts'
 
@@ -105,6 +104,10 @@ export async function updatePentakillVideo(id: number, input: PentakillVideoInpu
 }
 
 export async function deletePentakillVideo(id: number) {
-    await db.delete(playerPentakillVideos).where(eq(playerPentakillVideos.id, id))
+    const deleted = await db
+        .delete(playerPentakillVideos)
+        .where(eq(playerPentakillVideos.id, id))
+        .returning({ id: playerPentakillVideos.id })
+    if (deleted.length === 0) throw new NotFoundError('Pentakill video not found')
     await invalidatePlayerCaches()
 }

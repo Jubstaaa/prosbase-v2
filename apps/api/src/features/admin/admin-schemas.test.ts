@@ -175,6 +175,11 @@ describe('other admin schemas', () => {
         expect(pentakillVideoSchema.safeParse({ playerId: 1, championId: 103, url: '' }).success).toBe(false)
     })
 
+    // The video URL is rendered as a link on the pentakill pages, like a social link.
+    test('a pentakill video URL must be a web link', () => {
+        expect(pentakillVideoSchema.safeParse({ playerId: 1, championId: 103, url: 'javascript:alert(1)' }).success).toBe(false)
+    })
+
     test('a region window end must parse as a date when present', () => {
         expect(regionWindowSchema.safeParse({ splitId: 1, regionCode: 'euw', endAt: '2026-01-08T00:00:00Z' }).success).toBe(true)
         expect(regionWindowSchema.safeParse({ splitId: 1, regionCode: 'euw', endAt: null }).success).toBe(true)
