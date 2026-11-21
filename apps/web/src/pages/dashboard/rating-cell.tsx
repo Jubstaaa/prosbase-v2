@@ -1,4 +1,4 @@
-import { getRankImage } from '@/lib/utils.ts'
+import { getRankImage } from '@/lib/images.ts'
 
 interface RatingCellProps {
     rank: string

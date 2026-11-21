@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import { adminApi } from '@/lib/api.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { DashboardError, DashboardModal, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
 

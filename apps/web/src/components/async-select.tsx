@@ -3,7 +3,7 @@ import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query'
 import { Autocomplete, Chip, Collection, ListBox, ListBoxLoadMoreItem, SearchField, Spinner, type Key } from '@heroui/react'
 import { Check } from 'lucide-react'
 import { useDebounce } from 'use-debounce'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import {
     nextAsyncSelectPage,
     resolveOption,

@@ -1,5 +1,5 @@
 import { LivePulse } from '@/components/live-pulse.tsx'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 import type { EsportsGame } from '@prosbase/shared'
 

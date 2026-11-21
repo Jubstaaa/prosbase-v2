@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router'
 import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField, Spinner } from '@heroui/react'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { getPlayerImage, getTeamLogo, roleLabel } from '@/lib/utils.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { roleLabel } from '@/lib/format.ts'
 import { Icon } from '../icons.tsx'
 
 interface CommandPaletteProps {

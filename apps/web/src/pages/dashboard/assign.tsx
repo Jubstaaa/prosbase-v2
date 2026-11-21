@@ -7,7 +7,7 @@ import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
 import {

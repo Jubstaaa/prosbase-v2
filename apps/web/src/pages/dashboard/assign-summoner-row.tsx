@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import type { AdminApiResult } from '@/lib/api.ts'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { RatingCell } from '@/pages/dashboard/rating-cell.tsx'
 
 export type Summoner = AdminApiResult<'getSummoners'>['data'][number]

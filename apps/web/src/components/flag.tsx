@@ -1,6 +1,6 @@
 import ReactCountryFlag from 'react-country-flag'
 import { Globe } from 'lucide-react'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 interface FlagProps {
     code?: string | null

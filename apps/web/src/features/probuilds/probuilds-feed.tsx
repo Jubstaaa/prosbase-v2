@@ -1,10 +1,11 @@
 import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { playerOptions } from '@/lib/player-options.ts'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
-import { cn, matchEndedAt } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { matchEndedAt } from '@/lib/match-ended-at.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -20,8 +21,6 @@ import type { ProbuildQuery } from '@prosbase/shared'
 import { Spinner } from '@heroui/react'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
-
-const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
 const RANKS = [
     { value: 'CHALLENGER', label: 'Challenger' },

@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
-import { DRAGON_ALIASES, DRAGON_LABELS } from './esports.constants.ts'
+import { DRAGON_ALIASES, DRAGON_LABELS } from './esports.utils.ts'
 
 interface EsportsDragonIconProps {
     dragon: string

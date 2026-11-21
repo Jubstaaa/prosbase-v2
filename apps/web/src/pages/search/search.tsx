@@ -7,7 +7,8 @@ import { PageContent } from '@/components/page-content.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { formatRank, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { formatRank } from '@/lib/format.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { Spinner } from '@heroui/react'
 
 function SearchSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {

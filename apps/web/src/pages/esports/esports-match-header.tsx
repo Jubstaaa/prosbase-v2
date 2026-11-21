@@ -3,7 +3,7 @@ import { EsportsFollowButton } from '@/features/esports/esports-follow-button.ts
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { countdown, isPlaceholderTeam, kickoffDateTime, teamKey } from '@/features/esports/esports.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared'
 

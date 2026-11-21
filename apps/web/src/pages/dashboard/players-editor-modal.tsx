@@ -2,7 +2,7 @@ import type { ChangeEvent, RefObject } from 'react'
 import { Button, Input, Label, TextField } from '@heroui/react'
 import { Upload } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import {
     DashboardError,
     DashboardModal,

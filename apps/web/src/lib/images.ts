@@ -1,4 +1,5 @@
 import { createDdragon } from '@lolmath/ddragon'
+import { isRankTier } from './rank-tiers.ts'
 
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
 
@@ -41,4 +42,9 @@ const splashImages = createDdragon({ language: 'en_US' }).images
 
 export function getChampionSplash(championId: string): string {
     return splashImages.splash(championId, 0)
+}
+
+export function getRankImage(rank: string | null): string {
+    const tier = rank?.split(' ')[0]?.toLowerCase() ?? ''
+    return `/ranks/${isRankTier(tier) ? tier : 'unranked'}.webp`
 }

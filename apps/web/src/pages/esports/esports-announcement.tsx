@@ -1,4 +1,4 @@
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 import { eventHeadline } from './esports.utils.ts'
 import type { EsportsGameEvent } from '@prosbase/shared'

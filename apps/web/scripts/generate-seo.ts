@@ -2,7 +2,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { chunk } from 'es-toolkit'
 import postgres from 'postgres'
-import { SUMMONER_REGIONS, fetchDdragonChampions, fetchLatestDdragonVersion, normalizeSiteUrl } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS, fetchDdragonChampions, fetchLatestDdragonVersion, normalizeSiteUrl } from '@prosbase/shared'
 
 const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
@@ -13,7 +13,6 @@ const DATABASE_URL = process.env.DATABASE_URL
 const SITEMAP_CHUNK_SIZE = 10000
 
 const REGION_CODES = SUMMONER_REGIONS.map((region) => region.code.toLowerCase())
-const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
 type SlugRow = {
     slug: string

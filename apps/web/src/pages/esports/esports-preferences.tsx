@@ -2,7 +2,7 @@ import { useCallback, useEffect } from 'react'
 import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { unlockAudio } from '@/features/esports/esports.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 interface EsportsPreferencesProps {
     showSound?: boolean

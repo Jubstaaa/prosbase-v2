@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
-import { cn } from '@/lib/utils.ts'
-import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { winRate } from '@/lib/format.ts'
+import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/images.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
@@ -61,7 +62,7 @@ export function LeaderboardWRColumn({ summoner }: { summoner?: Pick<LeaderboardR
     return (
         <div className="flex items-center gap-3 w-full">
             <div className="flex flex-col items-center gap-0.5 leading-none shrink-0">
-                <span className="text-xs font-bold tabular-nums">{total > 0 ? wr.toFixed(1) + '%' : '0%'}</span>
+                <span className="text-xs font-bold tabular-nums">{winRate(wins, losses, 1)}</span>
                 <span className="text-3xs font-medium text-white/50 tabular-nums">{total} G</span>
             </div>
             <div className="hidden lg:flex flex-col gap-0.5 flex-1 min-w-0">
@@ -132,7 +133,7 @@ function LeaderboardMobileMeta({
 
     const parts: string[] = []
     if (showStats && row.region?.code) parts.push(row.region.code)
-    if (showStats && total > 0) parts.push(`${((wins / total) * 100).toFixed(1)}% · ${total}G`)
+    if (showStats && total > 0) parts.push(`${winRate(wins, losses, 1)} · ${total}G`)
     if (showTeam && row.player?.team?.name) parts.push(row.player.team.name)
     if (showLeague && league) parts.push(league.shortName || league.name)
 

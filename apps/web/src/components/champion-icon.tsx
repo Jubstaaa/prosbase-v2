@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 interface ChampionIconProps {
     championId: number | null

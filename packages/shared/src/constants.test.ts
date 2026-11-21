@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { RANK_TIERS, RANKS, tiersAtOrAbove } from './constants.ts'
+import { RANK_TIERS, RANKS, isRole, tiersAtOrAbove } from './constants.ts'
 
 describe('RANK_TIERS', () => {
     test('lists the tiers of RANKS from lowest to highest', () => {
@@ -29,5 +29,13 @@ describe('tiersAtOrAbove', () => {
     test('is null for something that is not a tier', () => {
         expect(tiersAtOrAbove('WOOD')).toBeNull()
         expect(tiersAtOrAbove('')).toBeNull()
+    })
+})
+
+describe('isRole', () => {
+    test('accepts the five lanes and nothing else', () => {
+        expect(['top', 'jungle', 'mid', 'bot', 'support'].every(isRole)).toBe(true)
+        expect(isRole('adc')).toBe(false)
+        expect(isRole('TOP')).toBe(false)
     })
 })

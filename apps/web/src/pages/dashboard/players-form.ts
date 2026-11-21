@@ -1,5 +1,5 @@
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
-import { getTeamLogo } from '@/lib/utils.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import type { ManualPlayer } from '@/pages/dashboard/players.types.ts'
 
 export interface PlayerFormState {

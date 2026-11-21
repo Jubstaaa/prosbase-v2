@@ -4,7 +4,8 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { playerOptions } from '@/lib/player-options.ts'
 import { leaderboardQueries } from './leaderboard.queries.ts'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
-import { cn, getTeamLogo } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -14,15 +15,13 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 import type { LeaderboardQuery } from '@prosbase/shared'
 import { Spinner } from '@heroui/react'
-
-const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 
 export function LeaderboardPage() {
     // /leaderboards/:region is an indexable landing page for exactly one region, so there

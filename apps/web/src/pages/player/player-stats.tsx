@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiResult } from '@/lib/api.ts'
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber, formatPercent } from '@/lib/format.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampions } from '@/lib/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
@@ -36,7 +37,7 @@ function dec(n: number, digits = 1) {
     return (n ?? 0).toFixed(digits)
 }
 function pct(n: number) {
-    return `${((n ?? 0) * 100).toFixed(1).replace(/\.0$/, '')}%`
+    return formatPercent(n ?? 0, 1)
 }
 
 type StatGroup = ApiResult<'playerStats'>['tournaments'][number]

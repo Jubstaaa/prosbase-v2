@@ -1,5 +1,5 @@
 import { ExternalLink, GitMerge, Pencil, Trash2, Venus } from 'lucide-react'
-import { getPlayerImage } from '@/lib/utils.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { dashboardInsetCardClass } from '@/components/dashboard-ui.tsx'
 import type { ManualPlayer } from '@/pages/dashboard/players.types.ts'
 

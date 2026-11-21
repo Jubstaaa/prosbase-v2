@@ -1,5 +1,5 @@
 import { Button, Spinner } from '@heroui/react'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 interface LoadMoreProps {
     hasMore?: boolean

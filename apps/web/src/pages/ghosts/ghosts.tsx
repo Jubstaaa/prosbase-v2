@@ -3,12 +3,13 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api, type ApiResult } from '@/lib/api.ts'
-import { getRankImage, formatRank } from '@/lib/utils.ts'
+import { getRankImage } from '@/lib/images.ts'
+import { formatRank, winRate } from '@/lib/format.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import { GhostIcon } from '@/pages/ghosts/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
@@ -172,7 +173,7 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
                     </div>
                     <div className="flex flex-col gap-1 flex-1 min-w-0 border-l border-white/5 pl-3">
                         <span className="text-3xs text-white/50 uppercase">WR</span>
-                        <span className="text-xs font-bold tabular-nums">{total > 0 ? Math.floor((wins / total) * 100) + '%' : '—'}</span>
+                        <span className="text-xs font-bold tabular-nums">{total > 0 ? winRate(wins, losses) : '—'}</span>
                     </div>
                 </div>
                 <Link

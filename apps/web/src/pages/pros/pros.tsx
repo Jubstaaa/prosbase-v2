@@ -3,7 +3,8 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { cn, getPlayerImage, getTeamLogo } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -12,10 +13,9 @@ import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
-import type { PlayerListFilters } from '@prosbase/shared'
+import { isRole, ROLES, type PlayerListFilters } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
 
-const ROLES = ['top', 'jungle', 'mid', 'bot', 'support']
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
 
 // Must match the headings in the API's meta templates: the crawler sees the server-rendered
@@ -61,7 +61,7 @@ export function ProsPage() {
 
     // The API answers 404 for an unknown role, so the page must agree rather than render an
     // empty list under a heading for a role that does not exist.
-    if (role && !ROLES.includes(role)) return <NotFoundPage />
+    if (role && !isRole(role)) return <NotFoundPage />
     if (isError) return <ErrorMessage />
 
     const filterContent = (

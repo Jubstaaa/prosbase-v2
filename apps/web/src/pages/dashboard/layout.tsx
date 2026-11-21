@@ -3,7 +3,7 @@ import { Outlet, NavLink, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { adminApi, ApiError } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 import { forgetAdminData } from './dashboard.queries.ts'
 import { RouterScrollRestoration } from '@/components/layout/router-scroll-restoration.tsx'
 

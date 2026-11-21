@@ -1,6 +1,7 @@
 import { useId, useMemo } from 'react'
 import { Area, AreaChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { cn, formatNumber } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatNumber } from '@/lib/format.ts'
 
 import type { EsportsChartMode } from './esports.types.ts'
 import type { EsportsGoldPoint } from '@prosbase/shared'

@@ -5,7 +5,9 @@ import useEmblaCarousel from 'embla-carousel-react'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
-import { cn, formatRank, getRankImage, timeAgo } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
+import { formatRank, timeAgo, winRate } from '@/lib/format.ts'
+import { getRankImage } from '@/lib/images.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -253,7 +255,6 @@ function RankRow({
     className?: string
 }) {
     const totalGames = (wins ?? 0) + (losses ?? 0)
-    const winRate = totalGames > 0 ? Math.floor(((wins ?? 0) / totalGames) * 100) : 0
     const timestamp = updatedAt ?? createdAt ?? null
 
     return (
@@ -298,7 +299,7 @@ function RankRow({
                         </div>
                         <div className="flex flex-col justify-center items-center gap-1 text-sm font-bold">
                             <span className="text-brand-500">WR</span>
-                            <span className="opacity-80">{winRate}%</span>
+                            <span className="opacity-80">{winRate(wins ?? 0, losses ?? 0)}</span>
                         </div>
                     </>
                 )}

@@ -16,7 +16,7 @@ import {
     dashboardInsetCardClass,
     dashboardLabelClass,
 } from '@/components/dashboard-ui.tsx'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 export function DashboardSeasonsPage() {
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)

@@ -8,14 +8,19 @@ import { PageContent } from '@/components/page-content.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { involvesTeam } from '@/features/esports/esports.ts'
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
 import { EsportsLeagueFilter } from './esports-league-filter.tsx'
 import { EsportsLiveCard } from './esports-live-card.tsx'
-import { ALL_LEAGUES, ESPORTS_TABS, FOLLOWING } from './esports.constants.ts'
-import { groupByDay } from './esports.utils.ts'
+import { ALL_LEAGUES, FOLLOWING, groupByDay } from './esports.utils.ts'
 import type { EsportsEvent } from '@prosbase/shared'
 import type { EsportsTab } from './esports.types.ts'
+
+const ESPORTS_TABS: { id: EsportsTab; label: string }[] = [
+    { id: 'live', label: 'Live' },
+    { id: 'upcoming', label: 'Upcoming' },
+    { id: 'results', label: 'Results' },
+]
 
 const EMPTY_MESSAGES: Record<EsportsTab, string> = {
     live: 'No matches are live right now',

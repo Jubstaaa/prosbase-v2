@@ -1,6 +1,6 @@
-import { cn } from '@/lib/utils.ts'
+import { cn } from '@/lib/cn.ts'
 
-import { ALL_LEAGUES, FOLLOWING } from './esports.constants.ts'
+import { ALL_LEAGUES, FOLLOWING } from './esports.utils.ts'
 import type { EsportsLeagueRef } from '@prosbase/shared'
 
 interface EsportsLeagueFilterProps {

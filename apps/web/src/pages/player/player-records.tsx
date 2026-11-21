@@ -1,6 +1,7 @@
 import { Navigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { formatRank, getRankImage } from '@/lib/utils.ts'
+import { formatRank } from '@/lib/format.ts'
+import { getRankImage } from '@/lib/images.ts'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
