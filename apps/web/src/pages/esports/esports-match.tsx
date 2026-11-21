@@ -1,6 +1,8 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { isNotFound } from '@/lib/api.ts'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 import { Loading } from '@/components/loading.tsx'
@@ -24,7 +26,8 @@ export function EsportsMatchPage() {
     const {
         data: match,
         isLoading,
-        isError,
+        error,
+        refetch,
     } = useQuery({
         ...esportsQueries.match(matchId ?? ''),
         enabled: !!matchId,
@@ -50,7 +53,8 @@ export function EsportsMatchPage() {
     const announcement = useLiveAnnouncement(selectedGame, !hideScores, sound)
 
     if (isLoading) return <Loading />
-    if (isError || !match) return <ErrorMessage message="Match not found" />
+    if (isNotFound(error)) return <NotFoundPage />
+    if (!match) return <ErrorMessage onRetry={() => void refetch()} />
 
     const teamCode = (teamId: string | null | undefined, fallback: string) =>
         match.teams.find((team) => team.id === teamId)?.code ?? fallback

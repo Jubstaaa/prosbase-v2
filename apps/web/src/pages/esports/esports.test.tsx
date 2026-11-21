@@ -25,8 +25,9 @@ afterEach(() => {
 
 // The store only reloads from storage while a page is subscribed, so reset once mounted.
 function renderEsports() {
-    renderRoute(<EsportsPage />, { path: '/esports' })
+    const view = renderRoute(<EsportsPage />, { path: '/esports' })
     setPrefs(null)
+    return view
 }
 
 function team(code: string, gameWins: number, overrides: Partial<EsportsEventTeam> = {}): EsportsEventTeam {
@@ -165,6 +166,19 @@ describe('EsportsPage', () => {
         renderEsports()
 
         expect(await screen.findByText('No upcoming matches scheduled')).toBeDefined()
+    })
+
+    test('a failed refresh keeps the schedule already on screen', async () => {
+        let fail = false
+        serve(() => (fail ? Response.json({ error: 'boom' }, { status: 502 }) : schedule({ live: [], upcoming: [], recent: [] })))
+        const { queryClient } = renderEsports()
+        await screen.findByText('No upcoming matches scheduled')
+
+        fail = true
+        await act(() => queryClient.refetchQueries())
+
+        expect(screen.getByText('No upcoming matches scheduled')).toBeDefined()
+        expect(screen.queryByText(/Esports data is not available/)).toBeNull()
     })
 
     test('a failed load says esports data is unavailable', async () => {

@@ -34,7 +34,7 @@ export function EsportsPage() {
     const [league, setLeague] = useState(ALL_LEAGUES)
     const [tab, setTab] = useState<EsportsTab | null>(null)
 
-    const { data: schedule, isLoading, isError } = useEsportsSchedule()
+    const { data: schedule, isLoading, refetch } = useEsportsSchedule()
 
     const activeTab: EsportsTab = tab ?? (schedule?.live.length ? 'live' : 'upcoming')
 
@@ -57,7 +57,9 @@ export function EsportsPage() {
     const handleTabChange = useCallback((next: EsportsTab) => setTab(next), [])
 
     if (isLoading) return <Loading />
-    if (isError || !schedule) return <ErrorMessage message="Esports data is not available right now. Please try again shortly." />
+    // A failed poll keeps the schedule already shown; only a first load with nothing to show is an error.
+    if (!schedule)
+        return <ErrorMessage message="Esports data is not available right now. Please try again shortly." onRetry={() => void refetch()} />
 
     return (
         <PageContent

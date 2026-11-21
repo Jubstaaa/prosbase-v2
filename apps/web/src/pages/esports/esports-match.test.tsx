@@ -210,11 +210,26 @@ describe('EsportsMatchPage', () => {
         await waitFor(() => expect(document.querySelector('[role="status"]')?.textContent).toBe('GEN slays Baron Nashor'))
     })
 
-    test('an unknown match says it was not found', async () => {
+    test('an unknown match is a 404 page', async () => {
         serve(() => Response.json({ error: 'Not found' }, { status: 404 }))
 
         renderMatch()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('Match not found')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('a server error is reported as a failure, not a missing match, and Try Again asks again', async () => {
+        let calls = 0
+        serve(() => {
+            calls += 1
+            return Response.json({ error: 'Service unavailable' }, { status: 503 })
+        })
+
+        renderMatch()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByText('Match not found')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(calls).toBe(2))
     })
 })

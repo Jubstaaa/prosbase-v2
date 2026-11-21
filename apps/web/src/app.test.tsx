@@ -78,7 +78,7 @@ const ROUTES: [url: string, shows: string, request: string | null][] = [
     ['/streams', FAILED, '/streams'],
     ['/live', 'Check if a summoner is currently in game', null],
     ['/esports', 'Esports data is not available right now. Please try again shortly.', '/esports/schedule'],
-    ['/esports/match/1', 'Match not found', '/esports/matches/1'],
+    ['/esports/match/1', FAILED, '/esports/matches/1'],
     ['/ghosts', FAILED, '/ghosts'],
     ['/create-profile', 'Help us identify high ELO summoners and build the database', null],
     ['/search', 'Type at least 2 characters to search', null],
