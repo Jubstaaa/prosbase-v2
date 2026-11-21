@@ -1,5 +1,6 @@
-import { describe, expect, jest, mock, test } from 'bun:test'
-import { beat, beatReporter } from './heartbeat.ts'
+import { afterEach, describe, expect, jest, mock, spyOn, test } from 'bun:test'
+import { beat, beatReporter, startHeartbeat } from './heartbeat.ts'
+import { createLogger } from './logger.ts'
 import type { BeatResult } from './heartbeat.ts'
 
 const okRedis = { ping: () => Promise.resolve('PONG') }
@@ -142,5 +143,20 @@ describe('beatReporter', () => {
             { level: 'warn', fields: { reason: 'write-failed', err: full } },
             { level: 'info', fields: { after: 'write-failed', outageMs: 60_000 } },
         ])
+    })
+})
+
+describe('startHeartbeat', () => {
+    afterEach(() => mock.restore())
+
+    test('sends a heartbeat file it cannot write through the outage reporter', async () => {
+        const warn = spyOn(createLogger('heartbeat'), 'warn').mockImplementation(() => undefined)
+        const full = new Error('ENOSPC: no space left on device')
+
+        const stop = startHeartbeat({ redis: okRedis, write: () => Promise.reject(full) })
+        await settle()
+        stop()
+
+        expect(warn.mock.calls.map(([fields]) => fields)).toEqual([{ reason: 'write-failed', err: full }])
     })
 })
