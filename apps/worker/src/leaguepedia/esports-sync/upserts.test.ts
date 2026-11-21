@@ -5,7 +5,6 @@ import { z } from 'zod'
 import type { CargoQuery } from '../cargo.ts'
 import { createLogger } from '../../runtime/logger.ts'
 import { runLeagueSync } from './leagues.ts'
-import { createLogger } from '../../runtime/logger.ts'
 import { playerRecords, playerRow, runPlayerSync } from './players.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 import { runTeamSync } from './teams.ts'
@@ -13,8 +12,9 @@ import { runTeamSync } from './teams.ts'
 type Row = Record<string, unknown>
 
 // Records every insert statement; `rejects` makes the database refuse any statement that
-// carries a matching row, the way a unique or foreign key violation would.
-function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
+// carries a matching row, the way a unique or foreign key violation would. `stored` is what
+// a select from each table returns.
+function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false, stored = new Map<unknown, Row[]>()) {
     const statements: { table: unknown; rows: Row[] }[] = []
     const run = (table: unknown, rows: Row[]) => () => {
         if (rows.some((row) => rejects(table, row))) return Promise.reject(new Error('violates unique constraint'))
@@ -25,7 +25,7 @@ function fakeDb(rejects: (table: unknown, row: Row) => boolean = () => false) {
         insert: (table: unknown) => ({
             values: (rows: Row[]) => ({ onConflictDoUpdate: run(table, rows), onConflictDoNothing: run(table, rows) }),
         }),
-        select: () => ({ from: () => Promise.resolve([]) }),
+        select: () => ({ from: (table: unknown) => Promise.resolve(stored.get(table) ?? []) }),
     }
     const rowsOf = (table: unknown) => statements.filter((statement) => statement.table === table).flatMap((statement) => statement.rows)
     const statementsFor = (table: unknown) => statements.filter((statement) => statement.table === table).length
@@ -155,6 +155,25 @@ describe('runTeamSync', () => {
             'Looked up 500 of 600 logo files, 50 resolved so far',
             'Resolved 50 of 600 logo URLs',
             '600 teams synced',
+        ])
+    })
+
+    // Team slugs are public URLs. A new Cargo page with a lower id and the same name used to
+    // take the base slug and push the stored team to "-1".
+    test('keeps the slug a stored team already has when a new team shares its name', async () => {
+        const { db, rowsOf } = fakeDb(undefined, new Map([[teams, [{ id: 8, slug: 'gen-g' }]]]))
+        await runTeamSync(
+            syncDeps(db, {
+                Teams: [
+                    { _pageID: 3, OverviewPage: 'Gen.G', Name: 'Gen.G' },
+                    { _pageID: 8, OverviewPage: 'Gen.G', Name: 'Gen.G' },
+                ],
+            }),
+        )
+
+        expect(rowsOf(teams).map((row) => [row.id, row.slug])).toEqual([
+            [3, 'gen-g-1'],
+            [8, 'gen-g'],
         ])
     })
 })
