@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { startEsportsLoops } from './esports-loops.ts'
+import { ESPORTS_KEYS } from '@prosbase/lolesports'
+import type { EsportsEvent } from '@prosbase/shared'
+import { recordPublishedSeries, startEsportsLoops } from './esports-loops.ts'
 import type { EsportsTasks } from './esports-loops.ts'
 
 const SECOND = 1000
@@ -94,5 +96,49 @@ describe('startEsportsLoops', () => {
         await advance(24 * HOUR)
 
         expect(runs).toEqual({ schedule: 1, live: 1, catalog: 1, recorder: 1, winModel: 1 })
+    })
+})
+
+describe('recordPublishedSeries', () => {
+    const storeWith = (stored: Record<string, unknown>) => ({
+        get: (key: string) => Promise.resolve(key in stored ? JSON.stringify(stored[key]) : null),
+        set: () => Promise.reject(new Error('the recorder task only reads the schedule')),
+    })
+    const event = (matchId: string): EsportsEvent => ({
+        matchId,
+        startTime: '2026-11-01T10:00:00Z',
+        state: 'completed',
+        blockName: null,
+        league: { slug: 'lck', name: 'LCK', image: null },
+        bestOf: 3,
+        teams: [],
+        streams: [],
+    })
+
+    function recorder() {
+        const calls: { matchIds: string[]; gameBudget: number }[] = []
+        const record = (events: EsportsEvent[], gameBudget: number) => {
+            calls.push({ matchIds: events.map((series) => series.matchId), gameBudget })
+            return Promise.resolve(events.length)
+        }
+        return { calls, record }
+    }
+
+    test('hands the recorder the recent series of the published schedule', async () => {
+        const recent = [event('s1'), event('s2')]
+        const schedule = { leagues: [], live: [event('live')], upcoming: [], recent, updatedAt: '2026-11-01T12:00:00Z' }
+        const { calls, record } = recorder()
+
+        const recorded = await recordPublishedSeries(storeWith({ [ESPORTS_KEYS.schedule]: schedule }), record)
+
+        expect(recorded).toBe(2)
+        expect(calls).toEqual([{ matchIds: ['s1', 's2'], gameBudget: 6 }])
+    })
+
+    test('records nothing before a schedule has been published', async () => {
+        const { calls, record } = recorder()
+
+        expect(await recordPublishedSeries(storeWith({}), record)).toBe(0)
+        expect(calls).toEqual([])
     })
 })

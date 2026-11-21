@@ -1,9 +1,10 @@
-import { startGuardedLoop } from '../runtime/loop.ts'
+import { ESPORTS_KEYS, readValidJson, scheduleSchema } from '@prosbase/lolesports'
 import type { JsonStore } from '@prosbase/lolesports'
+import { startGuardedLoop } from '../runtime/loop.ts'
 import { CATALOG_LOOP, pollCatalog } from './esports-catalog.ts'
 import type { AnnouncedMarkers } from './esports-discord.ts'
 import { LIVE_GAMES_LOOP, pollLiveGames } from './esports-live-games.ts'
-import { RECORDER_LOOP, WIN_MODEL_LOOP, recordFinishedSeries, retrainWinModel } from './esports-recorder.ts'
+import { RECORDER_LOOP, WIN_MODEL_LOOP, recordRecentSeries, retrainWinModel } from './esports-recorder.ts'
 import { SCHEDULE_LOOP, pollSchedule } from './esports-schedule.ts'
 
 // What every loop's task reads and writes; the schedule also sets announcement markers.
@@ -30,12 +31,18 @@ const RECORDING = [
     { task: 'winModel', name: WIN_MODEL_LOOP, intervalMs: 24 * 60 * 60_000 },
 ] as const
 
+// The recent series of the schedule the schedule loop last published.
+export async function recordPublishedSeries(store: JsonStore, record = recordRecentSeries) {
+    const schedule = await readValidJson(store, ESPORTS_KEYS.schedule, scheduleSchema)
+    return schedule ? record(schedule.recent, RECORD_GAMES_PER_RUN) : 0
+}
+
 function defaultTasks(store: EsportsStore): EsportsTasks {
     return {
         schedule: () => pollSchedule(store),
         live: () => pollLiveGames(store),
         catalog: () => pollCatalog(store),
-        recorder: () => recordFinishedSeries(store, RECORD_GAMES_PER_RUN),
+        recorder: () => recordPublishedSeries(store),
         winModel: () => retrainWinModel(),
     }
 }
