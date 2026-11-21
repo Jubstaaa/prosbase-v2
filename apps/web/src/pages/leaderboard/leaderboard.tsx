@@ -90,6 +90,7 @@ export function LeaderboardPage() {
             <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
                 <button
                     onClick={() => (landingRegion ? navigate('/leaderboards') : setSelectedRegions([]))}
+                    aria-pressed={selectedRegions.length === 0}
                     className={cn(
                         'flex shrink-0 flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         selectedRegions.length === 0 && 'text-brand-500 !opacity-100',
@@ -102,6 +103,7 @@ export function LeaderboardPage() {
                     <button
                         key={r.code}
                         onClick={() => handleRegionToggle(r.code)}
+                        aria-pressed={selectedRegions.includes(r.code)}
                         className={cn(
                             'flex shrink-0 flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             selectedRegions.includes(r.code) && 'text-brand-500 !opacity-100',
@@ -134,6 +136,7 @@ export function LeaderboardPage() {
                 <div className="flex rounded-xl overflow-hidden border border-white/5">
                     <button
                         onClick={() => setHasTeam(hasTeam === 'true' ? null : 'true')}
+                        aria-pressed={hasTeam === 'true'}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
                             hasTeam === 'true' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
@@ -143,6 +146,7 @@ export function LeaderboardPage() {
                     </button>
                     <button
                         onClick={() => setHasTeam(hasTeam === 'false' ? null : 'false')}
+                        aria-pressed={hasTeam === 'false'}
                         className={cn(
                             'px-4 h-10 text-sm font-semibold whitespace-nowrap transition-all',
                             hasTeam === 'false' ? 'bg-brand-700 text-white' : 'bg-pb-graydark text-white/65 hover:bg-pb-grayhover',
