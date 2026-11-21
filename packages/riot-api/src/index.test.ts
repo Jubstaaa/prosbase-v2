@@ -1,6 +1,9 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { TimeoutError } from 'es-toolkit'
 import * as riot from './index.ts'
+import rankedGame from './fixtures/spectator-ranked.json'
+import customGame from './fixtures/spectator-custom.json'
+import coopGameWithBots from './fixtures/spectator-coop-bots.json'
 
 // Set before the first call builds the lazy twisted client, so no real key is ever used.
 process.env.RIOT_API_KEY = 'RGAPI-test'
@@ -37,7 +40,7 @@ const calls: [string, () => Promise<unknown>][] = [
     ['getMatchIdsByPuuid', () => riot.getMatchIdsByPuuid('p', 'kr')],
     ['getMatchById', () => riot.getMatchById('KR_1', 'kr')],
     ['getMatchTimeline', () => riot.getMatchTimeline('KR_1', 'kr')],
-    ['getActiveGame', () => riot.getActiveGame('p', 'kr')],
+    ['getActiveRankedGame', () => riot.getActiveRankedGame('p', 'kr')],
 ]
 
 // Regression: only the match-v5 calls had a timeout, so one stalled socket froze the
@@ -77,30 +80,43 @@ describe('when Riot answers', () => {
     test('a spectator 404 means the player is not in a game', async () => {
         riotAnswers(() => Promise.resolve(Response.json({ status: { status_code: 404 } }, { status: 404 })))
 
-        expect(await riot.getActiveGame('p', 'kr')).toBeNull()
+        expect(await riot.getActiveRankedGame('p', 'kr')).toBeNull()
     })
 
     // The response is checked where it enters, not where a missing field is first read.
-    test('an active game missing a field we read is refused at the boundary', async () => {
-        riotAnswers(() => Promise.resolve(Response.json({ gameId: 1, participants: [] })))
+    test('a ranked solo game is returned with the fields something reads', async () => {
+        riotAnswers(() => Promise.resolve(Response.json(rankedGame)))
 
-        await expect(riot.getActiveGame('p', 'kr')).rejects.toBeInstanceOf(riot.RiotResponseError)
+        const game = await riot.getActiveRankedGame('p', 'kr')
+
+        expect(game).toMatchObject({
+            gameId: rankedGame.gameId,
+            gameQueueConfigId: 420,
+            observers: { encryptionKey: rankedGame.observers.encryptionKey },
+        })
+        expect(game?.participants.map((p) => [p.puuid, p.championId, p.spell1Id])).toEqual([
+            ['puuid-blue-1', 103, 4],
+            ['puuid-red-1', 266, 4],
+        ])
+        expect(game).not.toHaveProperty('gameMode')
     })
 
-    test('an active game is returned with the fields something reads', async () => {
-        const game = {
-            gameId: 1,
-            gameQueueConfigId: 420,
-            gameStartTime: 0,
-            gameLength: 600,
-            platformId: 'KR',
-            observers: { encryptionKey: 'k' },
-            bannedChampions: [],
-            participants: [{ puuid: 'p', teamId: 100, championId: 1, spell1Id: 4, spell2Id: 14 }],
-        }
-        riotAnswers(() => Promise.resolve(Response.json({ ...game, gameMode: 'CLASSIC' })))
+    // Regression: the full schema ran before the queue check, so a custom game (no queue id)
+    // or a co-op game (bots without a puuid) threw instead of reading as "not in ranked".
+    test.each([
+        ['a custom game', customGame],
+        ['a co-op game with bots', coopGameWithBots],
+    ])('%s is not a ranked game', async (_name, game) => {
+        riotAnswers(() => Promise.resolve(Response.json(game)))
 
-        expect(await riot.getActiveGame('p', 'kr')).toEqual(game)
+        expect(await riot.getActiveRankedGame('p', 'kr')).toBeNull()
+    })
+
+    test('a ranked game missing a field we read is refused at the boundary', async () => {
+        const { observers: _observers, ...withoutObservers } = rankedGame
+        riotAnswers(() => Promise.resolve(Response.json(withoutObservers)))
+
+        await expect(riot.getActiveRankedGame('p', 'kr')).rejects.toBeInstanceOf(riot.RiotResponseError)
     })
 
     test('a match missing a participant field is refused at the boundary', async () => {
@@ -119,6 +135,6 @@ describe('when Riot answers', () => {
     test('any other spectator failure is thrown with its status', async () => {
         riotAnswers(() => Promise.resolve(Response.json({ status: { status_code: 403 } }, { status: 403 })))
 
-        expect(await riot.getActiveGame('p', 'kr').catch((error) => riot.riotErrorStatus(error))).toBe(403)
+        expect(await riot.getActiveRankedGame('p', 'kr').catch((error) => riot.riotErrorStatus(error))).toBe(403)
     })
 })

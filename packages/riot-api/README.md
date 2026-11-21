@@ -4,8 +4,8 @@ A thin wrapper over [twisted](https://github.com/Sansossio/twisted) for the Riot
 
 - `src/client.ts`: lazy `LolApi` and `RiotApi` clients and the region mapping. Accepts platform ids (`euw1`) and short codes (`EUW`); an unknown region throws instead of quietly querying another server.
 - `src/index.ts`: one function per call, each raced against a 15 s timeout (twisted takes no abort signal, so the abandoned request ends on its own).
-- `src/schemas.ts`: zod schemas for the match-v5 and spectator-v5 fields something reads; `RiotMatch` and `RiotActiveGame` are inferred from them. `getMatchById` and `getActiveGame` validate the response before returning it.
-- `src/errors.ts`: `riotErrorStatus()` and `isRiotNotFound()` to tell a 404 from a failure, and `RiotResponseError` for a response that does not match its schema. `getActiveGame` returns `null` for "not in game".
+- `src/schemas.ts`: zod schemas for the match-v5 and spectator-v5 fields something reads; `RiotMatch` and `RiotActiveGame` are inferred from them. `getMatchById` and `getActiveRankedGame` validate the response before returning it.
+- `src/errors.ts`: `riotErrorStatus()` and `isRiotNotFound()` to tell a 404 from a failure, and `RiotResponseError` for a response that does not match its schema. `getActiveRankedGame` returns `null` when the player is in no game or not in ranked solo; only then is the full spectator schema applied.
 
 Reads `RIOT_API_KEY` on the first call; a missing key throws there. Scripts: `test`, `type-check`, `lint`.
 

@@ -4,7 +4,7 @@ import { getLolApi, getRiotApi, toRegion, toRegionGroup, toAccountRegionGroup } 
 import type { RiotAccountResponse, RiotSummonerResponse, RiotLeagueEntry, RiotChallengerLeague, RiotMatchTimeline } from '@prosbase/shared'
 import { RANKED_SOLO_QUEUE_ID, SUMMONER_REGIONS, type RegionCode } from '@prosbase/shared'
 import { isRiotNotFound, parseRiotResponse } from './errors.ts'
-import { activeGameSchema, matchSchema, type RiotActiveGame, type RiotMatch } from './schemas.ts'
+import { activeGameQueueSchema, activeGameSchema, matchSchema, type RiotActiveGame, type RiotMatch } from './schemas.ts'
 
 export { isRiotNotFound, isRiotUnavailable, riotErrorStatus, RiotResponseError } from './errors.ts'
 export type { RiotActiveGame, RiotMatch } from './schemas.ts'
@@ -93,11 +93,15 @@ export async function getMatchTimeline(matchId: string, region: string): Promise
     return response
 }
 
-export async function getActiveGame(puuid: string, region: string): Promise<RiotActiveGame | null> {
+// Null when the player is in no game or in a game other than ranked solo.
+export async function getActiveRankedGame(puuid: string, region: string): Promise<RiotActiveGame | null> {
     const api = getLolApi()
     try {
         const result = await riotCall(() => api.SpectatorV5.activeGame(puuid, toRegion(region)))
-        return 'response' in result ? parseRiotResponse(activeGameSchema, result.response, 'spectator-v5') : null
+        if (!('response' in result)) return null
+        const { gameQueueConfigId } = parseRiotResponse(activeGameQueueSchema, result.response, 'spectator-v5')
+        if (gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
+        return parseRiotResponse(activeGameSchema, result.response, 'spectator-v5')
     } catch (error) {
         if (isRiotNotFound(error)) return null
         throw error

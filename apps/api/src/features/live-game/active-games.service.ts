@@ -1,7 +1,6 @@
 import { db, loadNationalities, summoners, players } from '@prosbase/db'
 import { inArray, and, isNotNull, desc, sql } from 'drizzle-orm'
-import { getActiveGame } from '@prosbase/riot-api'
-import { RANKED_SOLO_QUEUE_ID } from '@prosbase/shared'
+import { getActiveRankedGame, RiotResponseError } from '@prosbase/riot-api'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('live')
@@ -105,6 +104,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
 
     const scannedPuuids = new Set<string>()
     const failedLookups: unknown[] = []
+    const unreadableGames: RiotResponseError[] = []
     const seenGameIds = new Set<number>()
 
     for (let i = 0; i < teamSummoners.length; i += BATCH_SIZE) {
@@ -119,20 +119,16 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                 scannedPuuids.add(summoner.puuid)
 
                 try {
-                    const game = await getActiveGame(summoner.puuid, summoner.region)
+                    const game = await getActiveRankedGame(summoner.puuid, summoner.region)
                     if (!game) return null
-                    if (game.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
                     if (game.gameLength < MIN_GAME_LENGTH_SECONDS) return null
                     if (game.gameLength >= MAX_GAME_LENGTH_SECONDS) return null
                     if (seenGameIds.has(game.gameId)) return null
 
                     seenGameIds.add(game.gameId)
 
-                    for (const p of game.participants) {
-                        scannedPuuids.add(p.puuid)
-                    }
-
-                    const gamePuuids = game.participants.map((p) => p.puuid)
+                    const gamePuuids = game.participants.flatMap((p) => (p.puuid ? [p.puuid] : []))
+                    for (const gamePuuid of gamePuuids) scannedPuuids.add(gamePuuid)
 
                     const allGameSummoners = await db
                         .select(proSummonerColumns)
@@ -171,7 +167,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
                         proPlayers,
                     } satisfies ActiveGameSummary
                 } catch (error) {
-                    failedLookups.push(error)
+                    if (error instanceof RiotResponseError) unreadableGames.push(error)
+                    else failedLookups.push(error)
                     return null
                 }
             }),
@@ -189,6 +186,13 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         log.warn(
             { err: failedLookups[0], failed: failedLookups.length, scanned: scannedPuuids.size },
             `${failedLookups.length} of ${scannedPuuids.size} active-game lookups failed`,
+        )
+    }
+
+    if (unreadableGames.length > 0) {
+        log.error(
+            { err: unreadableGames[0], unreadable: unreadableGames.length, endpoint: unreadableGames[0]!.endpoint },
+            `${unreadableGames.length} ranked games came back in a shape the spectator schema cannot read`,
         )
     }
 

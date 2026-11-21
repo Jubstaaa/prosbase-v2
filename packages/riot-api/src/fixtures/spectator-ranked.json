@@ -1,0 +1,41 @@
+{
+    "gameId": 7412345678,
+    "mapId": 11,
+    "gameMode": "CLASSIC",
+    "gameType": "MATCHED",
+    "gameQueueConfigId": 420,
+    "participants": [
+        {
+            "puuid": "puuid-blue-1",
+            "teamId": 100,
+            "spell1Id": 4,
+            "spell2Id": 14,
+            "championId": 103,
+            "profileIconId": 6,
+            "riotId": "Hide on bush#KR1",
+            "bot": false,
+            "gameCustomizationObjects": [],
+            "perks": { "perkIds": [8112, 8143, 8138, 8135, 8226, 8237, 5008, 5008, 5001], "perkStyle": 8100, "perkSubStyle": 8200 }
+        },
+        {
+            "puuid": "puuid-red-1",
+            "teamId": 200,
+            "spell1Id": 4,
+            "spell2Id": 12,
+            "championId": 266,
+            "profileIconId": 29,
+            "riotId": "Chovy#KR2",
+            "bot": false,
+            "gameCustomizationObjects": [],
+            "perks": { "perkIds": [8010, 9111, 9104, 8299, 8444, 8451, 5005, 5008, 5001], "perkStyle": 8000, "perkSubStyle": 8400 }
+        }
+    ],
+    "observers": { "encryptionKey": "0Ytq8l2pE1ZC2Q0rhF7dWb3O2uKzQ0Vx" },
+    "platformId": "KR",
+    "bannedChampions": [
+        { "championId": 157, "teamId": 100, "pickTurn": 1 },
+        { "championId": -1, "teamId": 200, "pickTurn": 6 }
+    ],
+    "gameStartTime": 1763700000000,
+    "gameLength": 612
+}

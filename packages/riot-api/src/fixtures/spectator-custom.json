@@ -1,0 +1,24 @@
+{
+    "gameId": 7412340001,
+    "mapId": 11,
+    "gameMode": "CLASSIC",
+    "gameType": "CUSTOM_GAME",
+    "participants": [
+        {
+            "puuid": "puuid-blue-1",
+            "teamId": 100,
+            "spell1Id": 4,
+            "spell2Id": 14,
+            "championId": 103,
+            "profileIconId": 6,
+            "riotId": "Hide on bush#KR1",
+            "bot": false,
+            "gameCustomizationObjects": []
+        }
+    ],
+    "observers": { "encryptionKey": "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6" },
+    "platformId": "KR",
+    "bannedChampions": [],
+    "gameStartTime": 0,
+    "gameLength": 0
+}

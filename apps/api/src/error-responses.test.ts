@@ -50,7 +50,16 @@ async function asAdmin(path: string, init: RequestInit = {}) {
 const riotFindsAGame = ((input: RequestInfo | URL) =>
     Promise.resolve(
         requestUrl(input).includes('/spectator/')
-            ? Response.json({ gameId: 1, gameQueueConfigId: 420, gameLength: 600, participants: [{ puuid: 'p' }] })
+            ? Response.json({
+                  gameId: 1,
+                  gameQueueConfigId: 420,
+                  gameStartTime: 1,
+                  gameLength: 600,
+                  platformId: 'KR',
+                  observers: { encryptionKey: 'key' },
+                  bannedChampions: [],
+                  participants: [{ puuid: 'p', championId: 7, teamId: 100, spell1Id: 4, spell2Id: 14 }],
+              })
             : Response.json({ puuid: 'p', gameName: 'Faker', tagLine: 'KR1' }),
     )) as unknown as typeof fetch
 

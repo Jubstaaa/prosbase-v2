@@ -1,27 +1,34 @@
 import { db, loadNationalities, summoners, players } from '@prosbase/db'
 import { eq, and, isNull, inArray } from 'drizzle-orm'
-import { getActiveGame, getAccountByRiotId, isRiotNotFound, isRiotUnavailable } from '@prosbase/riot-api'
-import { RANKED_SOLO_QUEUE_ID } from '@prosbase/shared'
+import { getActiveRankedGame, getAccountByRiotId, isRiotNotFound, isRiotUnavailable, RiotResponseError } from '@prosbase/riot-api'
 import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 
 type LookupContext = Record<string, string>
 
 // Riot not answering is an outage on its side, not a fault here: a 502 the client can retry,
-// logged at warn with the lookup it interrupted. Any other failure is left as it is.
+// logged at warn with the lookup it interrupted. An answer in a shape we cannot read is a 502
+// too, logged at error with the endpoint, since the schema needs fixing. Any other failure is
+// left as it is.
 function whenRiotIsDown(context: LookupContext) {
     return (error: unknown): never => {
+        if (error instanceof RiotResponseError) {
+            throw new UpstreamError('Riot answered in an unexpected shape, try again', {
+                cause: error,
+                context: { ...context, endpoint: error.endpoint },
+                logMessage: error.message,
+            })
+        }
         if (!isRiotUnavailable(error)) throw error
         throw new UpstreamError('Riot did not answer, try again', { cause: error, context, log: 'warn', logMessage: 'Riot did not answer' })
     }
 }
 
 async function loadLiveGame(puuid: string, region: string, context: LookupContext = { region, puuid }) {
-    const activeGame = await getActiveGame(puuid, region).catch(whenRiotIsDown(context))
+    const activeGame = await getActiveRankedGame(puuid, region).catch(whenRiotIsDown(context))
     if (!activeGame) return null
-    if (activeGame.gameQueueConfigId !== RANKED_SOLO_QUEUE_ID) return null
 
-    const puuids = activeGame.participants.map((p) => p.puuid)
+    const puuids = activeGame.participants.flatMap((p) => (p.puuid ? [p.puuid] : []))
     const knownSummoners = await db
         .select({
             summoner: {
@@ -52,7 +59,7 @@ async function loadLiveGame(puuid: string, region: string, context: LookupContex
     const nationalitiesByPlayer = await loadNationalities(db, playerIds)
 
     const participants = activeGame.participants.map((p) => {
-        const known = summonerMap.get(p.puuid)
+        const known = p.puuid ? summonerMap.get(p.puuid) : undefined
         return {
             ...p,
             summoner: known?.summoner ?? null,

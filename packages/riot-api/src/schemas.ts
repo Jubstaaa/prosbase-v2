@@ -81,8 +81,13 @@ export const matchSchema = z.object({
 })
 export type RiotMatch = z.infer<typeof matchSchema>
 
+// Spectator answers for every game a player is in: custom games have no queue id and co-op
+// games have bots without a puuid. Only the queue is read first; the full schema below
+// applies to ranked solo games alone.
+export const activeGameQueueSchema = z.object({ gameQueueConfigId: z.number().optional() })
+
 // The API reads the queue, timing and participants; the web's live-game panel also shows
-// spells, the keystone, Riot IDs and bans.
+// spells, the keystone, Riot IDs and bans. Riot sends a null puuid for a bot.
 export const activeGameSchema = z.object({
     gameId: z.number(),
     gameQueueConfigId: z.number(),
@@ -92,7 +97,7 @@ export const activeGameSchema = z.object({
     observers: z.object({ encryptionKey: z.string() }),
     participants: z.array(
         z.object({
-            puuid: z.string(),
+            puuid: z.string().nullable(),
             teamId: z.number(),
             championId: z.number(),
             spell1Id: z.number(),

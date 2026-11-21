@@ -31,12 +31,20 @@ export function isRiotUnavailable(error: unknown): boolean {
 // error names the endpoint and the field instead of failing later on an undefined.
 export class RiotResponseError extends Error {
     override readonly name = 'RiotResponseError'
+
+    constructor(
+        readonly endpoint: string,
+        message: string,
+        options?: ErrorOptions,
+    ) {
+        super(message, options)
+    }
 }
 
 export function parseRiotResponse<T>(schema: z.ZodType<T>, response: unknown, endpoint: string): T {
     const result = schema.safeParse(response)
     if (result.success) return result.data
-    throw new RiotResponseError(`Riot ${endpoint} response does not match its schema: ${z.prettifyError(result.error)}`, {
+    throw new RiotResponseError(endpoint, `Riot ${endpoint} response does not match its schema: ${z.prettifyError(result.error)}`, {
         cause: result.error,
     })
 }

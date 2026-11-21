@@ -111,6 +111,38 @@ describe('GET /api/live/status', () => {
         expect(errorLog).not.toHaveBeenCalled()
     })
 
+    // Regression: the spectator schema ran before the queue check, so these were a 500.
+    test.each([
+        ['a custom game (no queue id)', { ...RANKED_GAME, gameQueueConfigId: undefined, gameType: 'CUSTOM_GAME' }],
+        [
+            'a co-op game with bots (no puuid)',
+            {
+                ...RANKED_GAME,
+                gameQueueConfigId: 890,
+                participants: [...RANKED_GAME.participants, { puuid: null, bot: true, championId: 22, teamId: 200 }],
+            },
+        ],
+    ])('a player in %s is inactive', async (_name, game) => {
+        riotAnswers({ account, spectator: () => Response.json(game) })
+
+        const res = await status()
+
+        expect(res.status).toBe(200)
+        expect(await res.json()).toEqual({ active: false, gameLength: null })
+    })
+
+    // A ranked game in a shape we cannot read is Riot's contract changing: a 502 the client
+    // can retry, logged with the endpoint so the schema gets fixed.
+    test('a ranked game Riot sends in another shape is a 502 naming the endpoint', async () => {
+        const { observers: _observers, ...withoutObservers } = RANKED_GAME
+        riotAnswers({ account, spectator: () => Response.json(withoutObservers) })
+
+        const res = await status()
+
+        expect(res.status).toBe(502)
+        expect(errorLog).toHaveBeenCalledWith(expect.objectContaining({ endpoint: 'spectator-v5' }), expect.any(String))
+    })
+
     test('a database failure is an error too', async () => {
         riotAnswers({ account, spectator: () => Response.json(RANKED_GAME) })
         database.query = () => Promise.reject(new Error('connection refused'))
