@@ -78,6 +78,14 @@ describe('injectHead', () => {
         expect(injectHead(HTML, META)).not.toContain('rel="preload"')
     })
 
+    test('preloads the champion splash exactly as the champion page requests it', () => {
+        const html = injectHead(HTML, { ...META, championId: 'Ahri' })
+
+        expect(html).toContain(
+            '<link rel="preload" as="image" href="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg" fetchpriority="high" referrerpolicy="no-referrer">',
+        )
+    })
+
     test('escapes the preloaded photo URL', () => {
         const html = injectHead(HTML, { ...META, playerPhoto: 'https://example.com/a.png"><script>' })
 
@@ -101,6 +109,33 @@ describe('injectShell', () => {
 
         expect(html).toContain('<div id="root"><div id="pb-shell"><h1>Top $&amp; &lt;Mid&gt;</h1><p>Costs $$5 $`</p>')
         expect(html.match(/id="root"/g)).toHaveLength(1)
+    })
+
+    test('paints the player photo from the HTML, the same URL the page and the preload use', () => {
+        const photo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/T1_Faker.png'
+        const html = injectShell(HTML, { ...META, h1: 'Faker', playerPhoto: photo })
+
+        expect(html).toContain(
+            `<img class="pb-shell-photo" src="${photo}/revision/latest/scale-to-width-down/640" alt="" width="352" height="260" fetchpriority="high" referrerpolicy="no-referrer">`,
+        )
+    })
+
+    test('paints the champion splash from the HTML', () => {
+        const html = injectShell(HTML, { ...META, h1: 'Ahri Pro Builds', championId: 'Ahri' })
+
+        expect(html).toContain(
+            '<img class="pb-shell-splash" src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg" alt="" width="1280" height="400" fetchpriority="high" referrerpolicy="no-referrer">',
+        )
+    })
+
+    test('escapes the hero image URL', () => {
+        const html = injectShell(HTML, { ...META, h1: 'Faker', playerPhoto: 'https://example.com/a.png"><script>' })
+
+        expect(html).not.toContain('"><script>')
+    })
+
+    test('has no hero image on pages without one', () => {
+        expect(injectShell(HTML, { ...META, h1: 'Pros' })).not.toContain('<img')
     })
 })
 

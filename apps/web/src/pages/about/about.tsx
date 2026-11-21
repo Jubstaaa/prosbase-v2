@@ -58,7 +58,10 @@ export function AboutPage() {
                     </p>
                     <p>
                         Accounts we track at high elo that are not yet matched to a player appear under{' '}
-                        <Link to="/ghosts" className="text-brand-500 hover:underline">
+                        <Link
+                            to="/ghosts"
+                            className="text-brand-500 underline underline-offset-2 decoration-brand-500/60 hover:decoration-brand-500"
+                        >
                             Ghost Players
                         </Link>{' '}
                         — they are candidates, not confirmed pros.
@@ -97,7 +100,10 @@ export function AboutPage() {
                 <Section title="Reporting incorrect data">
                     <p>
                         If an account is matched to the wrong player, a roster is out of date, or a statistic looks wrong, email{' '}
-                        <a href="mailto:contact@prosbase.com" className="text-brand-500 hover:underline">
+                        <a
+                            href="mailto:contact@prosbase.com"
+                            className="text-brand-500 underline underline-offset-2 decoration-brand-500/60 hover:decoration-brand-500"
+                        >
                             contact@prosbase.com
                         </a>{' '}
                         with a link to the page. Corrections to player, team and league records also propagate from Leaguepedia on the next

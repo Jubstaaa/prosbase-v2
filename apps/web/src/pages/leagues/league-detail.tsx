@@ -33,7 +33,7 @@ export function LeagueDetailPage() {
     const topPlayers = league.topPlayers ?? []
 
     return (
-        <main className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
             <div className="grid grid-cols-12 gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
                 <div className="flex flex-col sm:flex-row col-span-12 lg:col-span-8 gap-8">
                     <div className="w-24 h-24 rounded-[28px] bg-pb-graylight border border-white/5 flex items-center justify-center flex-shrink-0">
@@ -41,7 +41,7 @@ export function LeagueDetailPage() {
                     </div>
                     <div className="flex flex-col justify-between gap-4 items-start">
                         <div className="flex flex-col items-start gap-2">
-                            <div className="flex items-center justify-center gap-2 text-2xl font-bold">{league.name}</div>
+                            <h1 className="flex items-center justify-center gap-2 text-2xl font-bold">{league.name}</h1>
                             <div className="flex flex-wrap items-center gap-2 text-base font-semibold">
                                 {league.shortName && <span className="opacity-80">{league.shortName}</span>}
                                 {league.shortName && league.regionCode && <span className="opacity-40">-</span>}
@@ -186,6 +186,6 @@ export function LeagueDetailPage() {
                     </Link>
                 ))}
             </div>
-        </main>
+        </div>
     )
 }

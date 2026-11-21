@@ -7,7 +7,7 @@ export function Footer() {
     const yearRange = currentYear > FOUNDED_YEAR ? `${FOUNDED_YEAR}–${currentYear}` : `${FOUNDED_YEAR}`
 
     return (
-        <div className="w-full border-b border-t border-pb-grayhover bg-[#171717] text-xs text-pb-white p-4 md:px-8 md:py-12 sm:py-6 sm:px-8">
+        <footer className="w-full border-b border-t border-pb-grayhover bg-[#171717] text-xs text-pb-white p-4 md:px-8 md:py-12 sm:py-6 sm:px-8">
             <div className="flex flex-col gap-10 container w-full mx-auto">
                 <div className="flex flex-row items-center justify-between">
                     <div className="flex items-center gap-2">
@@ -50,6 +50,6 @@ export function Footer() {
                     </div>
                 </div>
             </div>
-        </div>
+        </footer>
     )
 }

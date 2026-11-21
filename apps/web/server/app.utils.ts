@@ -1,5 +1,5 @@
 import type { JsonLdNode, RouteMeta } from '@prosbase/shared'
-import { getPlayerHeroImage } from '../src/lib/images.ts'
+import { getChampionSplash, getPlayerHeroImage } from '../src/lib/images.ts'
 
 const SHELL_NAV = [
     { label: 'Esports', href: '/esports' },
@@ -14,7 +14,24 @@ const SHELL_NAV = [
 ]
 
 const SHELL_STYLE =
-    '<style>#pb-shell{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}</style>'
+    '<style>#pb-shell{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}.pb-shell-photo{display:block;width:100%;max-width:22rem;height:260px;object-fit:cover;object-position:top;border-radius:28px;margin:0 0 1.5rem}.pb-shell-splash{display:block;width:100%;height:400px;object-fit:cover;opacity:.4}</style>'
+
+interface HeroImage {
+    url: string
+    className: 'pb-shell-photo' | 'pb-shell-splash'
+    width: number
+    height: number
+}
+
+// The page's largest image. Without the preload it is found only after the JS bundle, the route
+// chunk and the API request have all loaded, the slowest step of the page's LCP. The shell also
+// paints it straight from the HTML, at least as large as the copy React renders later, so the
+// LCP is when the shell's copy paints rather than when React's does.
+function heroImage(m: RouteMeta): HeroImage | null {
+    if (m.playerPhoto) return { url: getPlayerHeroImage(m.playerPhoto), className: 'pb-shell-photo', width: 352, height: 260 }
+    if (m.championId) return { url: getChampionSplash(m.championId), className: 'pb-shell-splash', width: 1280, height: 400 }
+    return null
+}
 
 export function escapeHtml(value: string): string {
     return Bun.escapeHTML(value)
@@ -41,6 +58,7 @@ function jsonLdTags(nodes: JsonLdNode[] | undefined): string {
 }
 
 export function injectHead(html: string, m: RouteMeta): string {
+    const hero = heroImage(m)
     const tags = [
         `<title>${escapeHtml(m.title)}</title>`,
         `<meta name="description" content="${escapeHtml(m.description)}">`,
@@ -58,11 +76,7 @@ export function injectHead(html: string, m: RouteMeta): string {
         `<meta name="twitter:title" content="${escapeHtml(m.title)}">`,
         `<meta name="twitter:description" content="${escapeHtml(m.description)}">`,
         `<meta name="twitter:image" content="${escapeHtml(m.ogImage)}">`,
-        // Otherwise the photo is found only after the JS bundle, the route chunk and the
-        // player request have all loaded, which made it the slowest step of the page's LCP.
-        m.playerPhoto
-            ? `<link rel="preload" as="image" href="${escapeHtml(getPlayerHeroImage(m.playerPhoto))}" fetchpriority="high" referrerpolicy="no-referrer">`
-            : '',
+        hero ? `<link rel="preload" as="image" href="${escapeHtml(hero.url)}" fetchpriority="high" referrerpolicy="no-referrer">` : '',
         m.h1 ? SHELL_STYLE : '',
         jsonLdTags(m.jsonLd),
     ]
@@ -79,9 +93,15 @@ export function injectShell(html: string, m: RouteMeta): string {
     if (!m.h1) return html
 
     const nav = SHELL_NAV.map((item) => `<a href="${item.href}">${escapeHtml(item.label)}</a>`).join('')
+    const hero = heroImage(m)
+    const heroTag = hero
+        ? `<img class="${hero.className}" src="${escapeHtml(hero.url)}" alt="" width="${hero.width}" height="${hero.height}" fetchpriority="high" referrerpolicy="no-referrer">`
+        : ''
 
     const shell = [
+        hero?.className === 'pb-shell-splash' ? heroTag : '',
         '<div id="pb-shell">',
+        hero?.className === 'pb-shell-photo' ? heroTag : '',
         `<h1>${escapeHtml(m.h1)}</h1>`,
         m.intro ? `<p>${escapeHtml(m.intro)}</p>` : '',
         `<nav aria-label="Prosbase sections">${nav}</nav>`,

@@ -21,8 +21,10 @@ export function MobileMenu({ state, onOpenSearch }: MobileMenuProps) {
                             <Drawer.CloseTrigger className="p-2 text-white/50 hover:text-white transition-colors rounded-xl hover:bg-white/5" />
                         </Drawer.Header>
 
-                        <Drawer.Body className="flex flex-col gap-1 px-2">
-                            <MenuList onNavigate={() => state.close()} />
+                        <Drawer.Body className="px-2">
+                            <nav aria-label="Main" className="flex flex-col gap-1">
+                                <MenuList onNavigate={() => state.close()} />
+                            </nav>
                         </Drawer.Body>
 
                         <Drawer.Footer>

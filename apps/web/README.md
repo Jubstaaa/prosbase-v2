@@ -20,15 +20,16 @@ File names: hooks are `use-*.ts`, helpers `*.utils.ts`, and React Query definiti
 
 ## Scripts
 
-| Script                 | Does                                                                            |
-| ---------------------- | ------------------------------------------------------------------------------- |
-| `bun run dev`          | Vite dev server on http://localhost:3000, talking to the API at `VITE_API_URL`  |
-| `bun run build`        | `generate:seo`, then `vite build` into `dist/`                                  |
-| `bun run generate:seo` | Sitemaps and robots.txt; without `DATABASE_URL` only static and champion pages  |
-| `bun run preview`      | Vite's preview server for a local build                                         |
-| `bun run test`         | `src/` tests in happy-dom (`src/test/dom.ts`), then the server tests without it |
-| `bun run type-check`   | `tsc --noEmit`                                                                  |
-| `bun run lint`         | ESLint                                                                          |
+| Script                   | Does                                                                                                                                           |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`            | Vite dev server on http://localhost:3000, talking to the API at `VITE_API_URL`                                                                 |
+| `bun run build`          | `generate:seo`, then `vite build` into `dist/`                                                                                                 |
+| `bun run generate:seo`   | Sitemaps and robots.txt; without `DATABASE_URL` only static and champion pages                                                                 |
+| `bun run generate:icons` | Rank emblems (`public/ranks`) and rune icons (`public/runes`, `src/lib/rune-icon-ids.json`) as small WebP; rerun when Riot adds a tier or rune |
+| `bun run preview`        | Vite's preview server for a local build                                                                                                        |
+| `bun run test`           | `src/` tests in happy-dom (`src/test/dom.ts`), then the server tests without it                                                                |
+| `bun run type-check`     | `tsc --noEmit`                                                                                                                                 |
+| `bun run lint`           | ESLint                                                                                                                                         |
 
 ## Environment
 

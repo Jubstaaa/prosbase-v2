@@ -107,6 +107,7 @@ export function ProbuildsFeed({
             <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
                 <button
                     onClick={() => handleFilterChange('region', null)}
+                    aria-pressed={!filters.region}
                     className={cn(
                         'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                         !filters.region && 'text-brand-500 !opacity-100',
@@ -119,6 +120,7 @@ export function ProbuildsFeed({
                     <button
                         key={region.code}
                         onClick={() => handleFilterChange('region', filters.region === region.code ? null : region.code)}
+                        aria-pressed={filters.region === region.code}
                         className={cn(
                             'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
                             filters.region === region.code && 'text-brand-500 !opacity-100',

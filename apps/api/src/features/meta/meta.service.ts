@@ -158,7 +158,7 @@ export async function resolveMeta(siteUrl: string, path: string, loaders: MetaLo
             if (!c) return notFoundMeta(siteUrl, path)
             // Links use Data Dragon's id ("Ahri"); other casings 301 to it, as player slugs do.
             const canonicalPath = `/champions/${c.id}`
-            return c.id === slug ? championMeta(siteUrl, canonicalPath, c) : redirectMeta(siteUrl, canonicalPath)
+            return c.id === slug ? { ...championMeta(siteUrl, canonicalPath, c), championId: c.id } : redirectMeta(siteUrl, canonicalPath)
         }
 
         return notFoundMeta(siteUrl, path)

@@ -119,6 +119,21 @@ describe('LeaderboardPage', () => {
         await waitFor(() => expect(leaderboardRequests(api.requests).at(-1)?.region).toBeUndefined())
     })
 
+    test('region and team toggles say whether they are on, not only by colour', async () => {
+        serve(page([row('Faker', 1500)]))
+        renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
+        await screen.findByText('Faker')
+
+        expect(screen.getByRole('button', { name: 'ALL', pressed: true })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'KR', pressed: false }))
+        expect(screen.getByRole('button', { name: 'KR', pressed: true })).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'ALL', pressed: false })).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: 'Team', pressed: false }))
+        expect(screen.getByRole('button', { name: 'Team', pressed: true })).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'No Team', pressed: false })).toBeTruthy()
+    })
+
     test('a region on a landing page navigates to that region instead of combining', async () => {
         const api = serve(page([row('Faker', 1500)]))
         renderRoute(<LeaderboardPage />, { path: '/leaderboards/:region', url: '/leaderboards/kr' })
@@ -190,6 +205,8 @@ describe('LeaderboardPage', () => {
         await waitFor(() =>
             expect(leaderboardRequests(api.requests).at(-1)).toEqual({ country: 'KR', league: '3', team: '5', page: '1', limit: '50' }),
         )
+        // WCAG 2.5.8: the clear buttons are at least 24px targets.
+        for (const clear of screen.getAllByRole('button', { name: /clear/i })) expect(clear.className).toContain('size-6')
     })
 
     test('picking a player opens their page', async () => {

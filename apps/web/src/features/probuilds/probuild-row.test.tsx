@@ -192,6 +192,20 @@ describe('ProbuildRow', () => {
         expect(row.textContent).toContain('30:00')
     })
 
+    test('the row button says whether the match detail it controls is open', () => {
+        restoreFetch = failRequestsExcept()
+        renderRoute(<ProbuildRow build={BUILD} runes={[]} />)
+
+        const row = screen.getAllByRole('button')[0] as HTMLElement
+        expect(row.getAttribute('aria-expanded')).toBe('false')
+
+        expand()
+
+        expect(row.getAttribute('aria-expanded')).toBe('true')
+        const controlled = document.getElementById(row.getAttribute('aria-controls') ?? '')
+        expect(controlled).not.toBeNull()
+    })
+
     test('reports a match detail that failed to load instead of collapsing to nothing', async () => {
         restoreFetch = failRequestsExcept()
         renderRoute(<ProbuildRow build={BUILD} runes={[]} />)

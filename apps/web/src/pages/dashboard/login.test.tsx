@@ -66,8 +66,16 @@ describe('DashboardLoginPage', () => {
         fireEvent.change(screen.getByPlaceholderText('Enter admin password'), { target: { value: 'nope' } })
         fireEvent.click(loginButton())
 
-        await screen.findByText('Invalid password')
+        expect((await screen.findByRole('alert')).textContent).toBe('Invalid password')
         expect(screen.queryByText('dashboard home')).toBeNull()
+    })
+
+    test('is its own main landmark with an h1 and a specific title', async () => {
+        setup({ '/admin/me': { authenticated: false } })
+
+        expect(screen.getByRole('main')).toBeTruthy()
+        expect(screen.getByRole('heading', { level: 1, name: 'Admin Login' })).toBeTruthy()
+        await waitFor(() => expect(document.title).toBe('Admin login · Prosbase'))
     })
 
     test('an unreachable API is reported as a connection error', async () => {

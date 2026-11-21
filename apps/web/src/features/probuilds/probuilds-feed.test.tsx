@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
 import { ProbuildsFeed } from './probuilds-feed.tsx'
@@ -19,5 +19,16 @@ describe('ProbuildsFeed', () => {
 
         expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
         expect(screen.queryByText('No builds found')).toBeNull()
+    })
+
+    test('region toggles say whether they are on, not only by colour', async () => {
+        restoreFetch = failRequestsExcept({ '/probuilds/patches': ['16.1'] })
+        renderRoute(<ProbuildsFeed emptyMessage="No builds found" />)
+        await screen.findByRole('alert')
+
+        expect(screen.getByRole('button', { name: 'ALL', pressed: true })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'EUW', pressed: false }))
+        expect(screen.getByRole('button', { name: 'EUW', pressed: true })).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'ALL', pressed: false })).toBeTruthy()
     })
 })

@@ -1,4 +1,7 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import type { RouteMeta } from '@prosbase/shared'
 
 import { createApp } from './app.ts'
@@ -298,5 +301,46 @@ describe('meta cache', () => {
         expect(requests).toHaveLength(5001)
         await app.request('http://prosbase.com/player/p0')
         expect(requests).toHaveLength(5002)
+    })
+})
+
+describe('static files', () => {
+    let dir: string
+    let originalCwd: string
+
+    beforeAll(async () => {
+        dir = await mkdtemp(join(tmpdir(), 'prosbase-web-static-'))
+        await mkdir(join(dir, 'dist', 'ranks'), { recursive: true })
+        await mkdir(join(dir, 'dist', 'runes'), { recursive: true })
+        await writeFile(join(dir, 'dist', 'ranks', 'gold.webp'), 'webp')
+        await writeFile(join(dir, 'dist', 'runes', '8112.webp'), 'webp')
+        await writeFile(join(dir, 'dist', 'robots.txt'), 'User-agent: *')
+        // The static root is relative to the working directory, as it is in the image.
+        originalCwd = process.cwd()
+        process.chdir(dir)
+    })
+
+    afterAll(async () => {
+        process.chdir(originalCwd)
+        await rm(dir, { recursive: true, force: true })
+    })
+
+    test('caches the self-hosted rank and rune icons for a week, as their names carry no hash', async () => {
+        const { app } = appWith()
+
+        for (const path of ['/ranks/gold.webp', '/runes/8112.webp']) {
+            const res = await app.request(`http://prosbase.com${path}`)
+            expect(res.status).toBe(200)
+            expect(res.headers.get('Cache-Control')).toBe('public, max-age=604800, stale-while-revalidate=86400')
+        }
+    })
+
+    test('leaves other public files to the default cache rules', async () => {
+        const { app } = appWith()
+
+        const res = await app.request('http://prosbase.com/robots.txt')
+
+        expect(res.status).toBe(200)
+        expect(res.headers.get('Cache-Control')).toBeNull()
     })
 })

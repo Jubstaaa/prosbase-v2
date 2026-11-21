@@ -130,6 +130,7 @@ describe('resolveMeta', () => {
         expect(meta.title).toContain('Ahri Pro Builds')
         expect(meta.h1).toContain('Ahri Pro Builds')
         expect(meta.canonical).toBe(`${SITE}/champions/Ahri`)
+        expect(meta.championId).toBe('Ahri')
     })
 
     test('unknown champion -> 404, not a redirect', async () => {

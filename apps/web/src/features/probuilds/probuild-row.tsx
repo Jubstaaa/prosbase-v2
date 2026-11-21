@@ -1,4 +1,4 @@
-import { useState, memo } from 'react'
+import { useId, useState, memo } from 'react'
 import { itemIcon, summonerSpellIcon, getPerkIcon, type DdragonRuneTree } from '@/lib/ddragon.ts'
 import { cn, timeAgo, matchEndedAt, getPlayerImage, formatDuration } from '@/lib/utils.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
@@ -10,6 +10,7 @@ import { ownedItems } from './owned-items.ts'
 
 export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: ProbuildListRow; runes: DdragonRuneTree[] }) {
     const [isExpanded, setIsExpanded] = useState(false)
+    const detailId = useId()
 
     const totalCS = (build.totalMinionsKilled ?? 0) + (build.totalAllyJungleMinionsKilled ?? 0) + (build.totalEnemyJungleMinionsKilled ?? 0)
     const itemIds = ownedItems([build.item0, build.item1, build.item2, build.item3, build.item4, build.item5])
@@ -20,6 +21,8 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
         <div className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
             <button
                 onClick={() => setIsExpanded(!isExpanded)}
+                aria-expanded={isExpanded}
+                aria-controls={detailId}
                 className="w-full flex items-center gap-2 lg:gap-3 px-3 lg:px-4 py-2 hover:bg-white/[0.02] transition-colors"
             >
                 <div className={cn('w-1 self-stretch rounded-full flex-shrink-0', build.win ? 'bg-pb-green' : 'bg-pb-red')} />
@@ -162,7 +165,11 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                 </div>
             </button>
 
-            {isExpanded && <MatchDetail matchId={build.matchId} runes={runes} ownerMatchInfoId={build.matchInfoId} listingPerks={build} />}
+            <div id={detailId}>
+                {isExpanded && (
+                    <MatchDetail matchId={build.matchId} runes={runes} ownerMatchInfoId={build.matchInfoId} listingPerks={build} />
+                )}
+            </div>
         </div>
     )
 })
