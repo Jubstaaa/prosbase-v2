@@ -113,7 +113,7 @@ export async function createSummoner(input: SummonerCreateInput) {
 
     await linkEarlierMatches(db, [input.puuid])
     await invalidatePlayerCaches()
-    return created
+    return created && withPuuid(created)
 }
 
 // Requests name an account by `puuid`; responses still carry it as `id` for clients a
@@ -197,7 +197,7 @@ export async function assignSummoner(puuid: string, playerId: number | null) {
 
     if (!updated) throw new NotFoundError('Summoner not found')
     await invalidatePlayerCaches()
-    return updated
+    return withPuuid(updated)
 }
 
 const FOREIGN_KEY_VIOLATION = '23503'
