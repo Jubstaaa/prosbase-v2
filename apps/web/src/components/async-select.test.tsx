@@ -5,9 +5,14 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { AsyncSelect } from './async-select.tsx'
 import type { AsyncSelectLoadResult } from './async-select.utils.ts'
 
-afterEach(cleanup)
+const RealIntersectionObserver = globalThis.IntersectionObserver
 
-function renderSelect(loadOptions: () => Promise<AsyncSelectLoadResult>) {
+afterEach(() => {
+    cleanup()
+    globalThis.IntersectionObserver = RealIntersectionObserver
+})
+
+function renderSelect(loadOptions: (params: { page: number }) => Promise<AsyncSelectLoadResult>) {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
         <QueryClientProvider client={queryClient}>
@@ -45,5 +50,37 @@ describe('AsyncSelect', () => {
         renderSelect(() => Promise.resolve([]))
 
         expect(await screen.findByText('No results')).toBeTruthy()
+    })
+
+    test('a failed next page keeps the loaded options and offers to retry it instead of retrying by itself', async () => {
+        // happy-dom lays nothing out, so the load-more sentinel is reported in view as soon as it is watched.
+        globalThis.IntersectionObserver = class {
+            constructor(private readonly callback: IntersectionObserverCallback) {}
+            observe(target: Element) {
+                queueMicrotask(() => this.callback([{ isIntersecting: true, target } as IntersectionObserverEntry], this as never))
+            }
+            disconnect() {}
+            unobserve() {}
+            takeRecords() {
+                return []
+            }
+        } as unknown as typeof IntersectionObserver
+        const pages: number[] = []
+        let failNext = true
+        renderSelect(({ page }) => {
+            pages.push(page)
+            if (page === 1) return Promise.resolve({ data: [{ value: '1', label: 'Faker' }], meta: { hasNextPage: true, page: 1 } })
+            if (failNext) return Promise.reject(new Error('Service unavailable'))
+            return Promise.resolve({ data: [{ value: '2', label: 'Chovy' }], meta: { hasNextPage: false, page: 2 } })
+        })
+
+        expect(await screen.findByText('Could not load more options')).toBeTruthy()
+        expect(screen.getByRole('option', { name: 'Faker' })).toBeTruthy()
+        await new Promise((resolve) => setTimeout(resolve, 50))
+        expect(pages.filter((page) => page === 2)).toHaveLength(1)
+
+        failNext = false
+        fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+        expect(await screen.findByRole('option', { name: 'Chovy' })).toBeTruthy()
     })
 })

@@ -131,7 +131,7 @@ export function AsyncSelect({
                         className="max-h-72 overflow-y-auto p-2"
                         renderEmptyState={() => {
                             if (query.isLoading) return null
-                            if (query.isError) return <OptionsError onRetry={() => void query.refetch()} />
+                            if (query.isError) return <OptionsError message="Could not load options" onRetry={() => void query.refetch()} />
                             return <div className="px-3 py-6 text-center text-sm text-white/50">No results</div>
                         }}
                     >
@@ -152,17 +152,22 @@ export function AsyncSelect({
                                 </ListBox.Item>
                             )}
                         </Collection>
-                        <ListBoxLoadMoreItem
-                            isLoading={query.isFetchingNextPage}
-                            onLoadMore={() => {
-                                // Resolves even when the fetch fails; the failure lands on the query state.
-                                if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
-                            }}
-                            className="flex justify-center py-2"
-                        >
-                            <Spinner size="sm" color="current" className="text-brand-500" />
-                        </ListBoxLoadMoreItem>
+                        {/* Dropped after a failure, or the sentinel would keep asking for the page that failed. */}
+                        {!query.isFetchNextPageError && (
+                            <ListBoxLoadMoreItem
+                                isLoading={query.isFetchingNextPage}
+                                onLoadMore={() => {
+                                    if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage()
+                                }}
+                                className="flex justify-center py-2"
+                            >
+                                <Spinner size="sm" color="current" className="text-brand-500" />
+                            </ListBoxLoadMoreItem>
+                        )}
                     </ListBox>
+                    {query.isFetchNextPageError && (
+                        <OptionsError message="Could not load more options" onRetry={() => void query.fetchNextPage()} />
+                    )}
                 </Autocomplete.Filter>
             </Autocomplete.Popover>
         </Autocomplete>
@@ -211,10 +216,10 @@ function SelectedValue({ placeholder, multiple, selectedOptions, renderValue }: 
     )
 }
 
-function OptionsError({ onRetry }: { onRetry: () => void }) {
+function OptionsError({ message, onRetry }: { message: string; onRetry: () => void }) {
     return (
         <div role="alert" className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-white/60">
-            Could not load options
+            {message}
             <Button size="sm" variant="ghost" onPress={onRetry} className="text-brand-500">
                 Retry
             </Button>
