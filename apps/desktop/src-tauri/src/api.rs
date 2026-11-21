@@ -1,5 +1,6 @@
 use crate::config::{self, ConfigState};
 use crate::error::CommandError;
+use crate::overlay::{ActiveGame, OverlayState};
 use percent_encoding::percent_decode_str;
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
@@ -12,20 +13,33 @@ const API_URL: &str = "https://prosbase.com";
 
 pub(crate) struct Http(pub(crate) reqwest::Client);
 
+// Only the fields the front end reads; /api/live/check sends many more per participant.
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct LiveGameData {
-    #[serde(rename = "gameId")]
     pub game_id: Option<u64>,
-    #[serde(rename = "platformId")]
     pub platform_id: Option<String>,
     pub observers: Option<Observers>,
-    pub participants: Option<Vec<serde_json::Value>>,
+    pub participants: Option<Vec<LiveParticipant>>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Observers {
-    #[serde(rename = "encryptionKey")]
     pub encryption_key: String,
+}
+
+/// A player in the game; `player` is set only for a known pro.
+#[derive(Debug, Serialize, Deserialize)]
+pub(crate) struct LiveParticipant {
+    pub player: Option<LivePlayer>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LivePlayer {
+    pub roster_name: Option<String>,
+    pub slug: String,
 }
 
 // Each command reads its response through one of these, so the status-to-error mapping can
@@ -126,9 +140,9 @@ pub(crate) async fn admin_login(
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatus {
     pub active: bool,
-    #[serde(rename = "gameLength")]
     pub game_length: Option<i64>,
 }
 
@@ -172,7 +186,7 @@ fn read_overlay_update(res: reqwest::Response) -> Result<(), CommandError> {
 pub(crate) async fn set_overlay_state(
     http: tauri::State<'_, Http>,
     config: tauri::State<'_, ConfigState>,
-    state: serde_json::Value,
+    state: OverlayState,
 ) -> Result<(), CommandError> {
     let res = http
         .0
@@ -184,7 +198,7 @@ pub(crate) async fn set_overlay_state(
     read_overlay_update(res)
 }
 
-async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Value>, CommandError> {
+async fn read_active_games(res: reqwest::Response) -> Result<Vec<ActiveGame>, CommandError> {
     let res = ensure_success(res, |status| format!("API error: {}", status.as_u16()))?;
     Ok(res.json().await?)
 }
@@ -193,7 +207,7 @@ async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Val
 pub(crate) async fn fetch_active_games(
     http: tauri::State<'_, Http>,
     config: tauri::State<'_, ConfigState>,
-) -> Result<Vec<serde_json::Value>, CommandError> {
+) -> Result<Vec<ActiveGame>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/active", API_URL))

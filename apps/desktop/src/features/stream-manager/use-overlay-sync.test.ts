@@ -3,7 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { CommandError } from '../../tauri/commands.ts'
+import type { CommandError, DesktopOverlayState } from '../../tauri/commands.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
 // Every test file shares one process under `bun test`, so they are removed again at the end.
@@ -26,7 +26,7 @@ await mock.module('@tauri-apps/api/core', () => ({ invoke }))
 const { act, renderHook } = await import('@testing-library/react')
 const { useOverlaySync } = await import('./use-overlay-sync.ts')
 
-const SPECTATING = { mode: 'spectating', region: 'euw', gameName: 'Caps', tagLine: 'EUW' }
+const SPECTATING: DesktopOverlayState = { mode: 'spectating', region: 'euw', gameName: 'Caps', tagLine: 'EUW' }
 
 const unauthorized: CommandError = { kind: 'unauthorized', message: 'Overlay state update failed: 401 Unauthorized' }
 const badGateway: CommandError = { kind: 'http', message: 'Overlay state update failed: 502 Bad Gateway' }
@@ -42,7 +42,7 @@ function setup(authenticated = true) {
     const hook = renderHook((props: { authenticated: boolean }) => useOverlaySync(props.authenticated, addLog, onAuthExpired), {
         initialProps: { authenticated },
     })
-    const push = (data: Args) =>
+    const push = (data: DesktopOverlayState) =>
         act(async () => {
             hook.result.current(data)
             await flush()

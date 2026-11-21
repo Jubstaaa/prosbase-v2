@@ -1,9 +1,8 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { TwitchStreamBot } from './twitch-bot.ts'
 import { GameMonitor } from './game-monitor.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
-import { errorMessage } from '../../tauri/commands.ts'
+import { commands, errorMessage } from '../../tauri/commands.ts'
 import type { ActiveGame, Settings } from '../../tauri/commands.ts'
 import type { PollOption } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
@@ -23,7 +22,7 @@ export function useStreamManager({ settings, authenticated, logout, updaterRef, 
     const [running, setRunning] = useState(false)
     const [status, setStatus] = useState('Idle')
     const [currentGame, setCurrentGame] = useState<string | null>(null)
-    const [monitor] = useState(() => new GameMonitor(invoke))
+    const [monitor] = useState(() => new GameMonitor(commands))
     const botRef = useRef<TwitchStreamBot | null>(null)
     const scanIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
     const pollResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)

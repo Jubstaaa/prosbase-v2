@@ -3,7 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { ActiveGame, CommandError, LiveGame, Settings } from '../../tauri/commands.ts'
+import type { ActiveGame, CommandError, DesktopOverlayState, LiveGame, Settings } from '../../tauri/commands.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
@@ -106,6 +106,7 @@ function activeGame(id: number, region: string, names: string[]): ActiveGame {
         proPlayers: names.map((name) => ({
             rosterName: name,
             slug: name.toLowerCase(),
+            role: null,
             photo: null,
             nationalities: [],
             championId: 1,
@@ -170,8 +171,8 @@ interface HookProps {
 function setup() {
     const logs: string[] = []
     const addLog = mock((msg: string) => void logs.push(msg))
-    const overlay: Array<Record<string, unknown>> = []
-    const syncOverlay = mock((data: Record<string, unknown>) => void overlay.push(data))
+    const overlay: DesktopOverlayState[] = []
+    const syncOverlay = mock((state: DesktopOverlayState) => void overlay.push(state))
     const logout = mock(() => Promise.resolve())
     const updaterEvents: string[] = []
     const updater = {

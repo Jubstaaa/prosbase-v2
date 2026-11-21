@@ -153,10 +153,17 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
+The front end parses every command result with the zod schemas in `src/tauri/commands.ts`, and
+`src/tauri/contract.test.ts` and `src-tauri/src/contract_tests.rs` meet in `src/tauri/fixtures/`: Rust
+writes the results there and reads the arguments back, the front end writes the arguments and parses
+the results. After changing a command's types on purpose, rerun the side you changed with
+`UPDATE_CONTRACT_FIXTURES=1` (`bun test` or `cargo test`), then the other side's tests.
+
 | Path                        | What                                                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
 | `src/`                      | React UI: `app.tsx`, `features/` (`login`, `settings`, `stream-manager`, `updater`), `tauri/` (commands)   |
 | `src-tauri/src/`            | Rust commands, one module per feature: `api.rs`, `config.rs`, `scoreboard.rs`, `spectator.rs`, `twitch.rs` |
+| `src/tauri/fixtures/`       | JSON examples of every command's result and argument types, checked by both the Rust and the TS tests      |
 | `src-tauri/tauri.conf.json` | App id, version, bundle targets (NSIS, MSI), updater endpoint and public key                               |
 | `CHANGELOG.md`              | Generated at release time from conventional commits that touch `apps/desktop`                              |
 

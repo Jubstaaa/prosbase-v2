@@ -1,33 +1,124 @@
-import type { OverlayActiveGame } from '@prosbase/shared'
+import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
+import { z } from 'zod'
+import type { OverlayPoll, OverlayState } from '@prosbase/shared'
 
-// Settings in src-tauri/src/config.rs. The admin token is not part of it: it stays in the
-// backend, and the front end only learns whether a login is kept.
-export interface Settings {
-    twitch_channel: string
-    twitch_oauth: string
-    twitch_client_id: string
-}
+// The Rust commands in src-tauri/src. Every result is parsed here, so a backend that answers
+// with another shape fails at the call instead of somewhere in the UI. The schemas are strict:
+// a field this side does not know is a contract change, not something to ignore. The JSON
+// fixtures next to this file pin both sides to the same shapes (contract.test.ts and
+// src-tauri/src/contract_tests.rs).
 
-// get_config and save_config report credential store problems as warnings, because the
-// settings they return or saved are still usable.
-export interface LoadedConfig {
-    settings: Settings
-    authenticated: boolean
-    warnings: string[]
-}
+const settingsSchema = z.strictObject({
+    twitch_channel: z.string(),
+    twitch_oauth: z.string(),
+    twitch_client_id: z.string(),
+})
 
-// fetch_live_game: LiveGameData in src-tauri, whose fields are all optional there, with the
-// participants passed through from the API's /api/live/check.
-export interface LiveGame {
-    gameId: number | null
-    platformId: string | null
-    observers: { encryptionKey: string } | null
-    participants: Array<{ player: { rosterName: string | null; slug: string } | null }> | null
-}
+// Settings in config.rs. The admin token is not part of it: it stays in the backend, and the
+// front end only learns whether a login is kept.
+export type Settings = z.infer<typeof settingsSchema>
 
-// fetch_active_games: passed through from the API's /api/live/active, which always sets the region.
-export interface ActiveGame extends OverlayActiveGame {
+// get_config, save_config, admin_login and logout report credential store problems as
+// warnings, because the settings they return or saved are still usable.
+const warningsSchema = z.array(z.string())
+
+export const loadedConfigSchema = z.strictObject({
+    settings: settingsSchema,
+    authenticated: z.boolean(),
+    warnings: warningsSchema,
+})
+
+export const gameStatusSchema = z.strictObject({
+    active: z.boolean(),
+    gameLength: z.number().int().nullable(),
+})
+
+// LiveGameData in api.rs: only what the front end reads of /api/live/check, every field
+// optional there. Null is a player who is not in a game.
+export const liveGameSchema = z
+    .strictObject({
+        gameId: z.number().int().nullable(),
+        platformId: z.string().nullable(),
+        observers: z.strictObject({ encryptionKey: z.string() }).nullable(),
+        participants: z
+            .array(z.strictObject({ player: z.strictObject({ rosterName: z.string().nullable(), slug: z.string() }).nullable() }))
+            .nullable(),
+    })
+    .nullable()
+
+export type LiveGame = NonNullable<z.infer<typeof liveGameSchema>>
+
+const proPlayerSchema = z.strictObject({
+    rosterName: z.string().nullable(),
+    slug: z.string(),
+    role: z.string().nullable(),
+    photo: z.string().nullable(),
+    nationalities: z.array(z.string()),
+    championId: z.number().int(),
+    teamId: z.number().int().optional(),
+    gameName: z.string(),
+    tagLine: z.string(),
+    rank: z.string().nullable(),
+    leaguePoints: z.number().int().nullable(),
+})
+
+// ActiveGame in overlay.rs: the shared OverlayActiveGame, with the region /api/live/active
+// always sets.
+const activeGameSchema = z.strictObject({
+    gameId: z.number().int(),
+    platformId: z.string(),
+    gameLength: z.number().int(),
+    gameStartTime: z.number().int().optional(),
+    region: z.string(),
+    proPlayers: z.array(proPlayerSchema),
+})
+
+export const activeGamesSchema = z.array(activeGameSchema)
+
+export type ActiveGame = z.infer<typeof activeGameSchema>
+
+// What set_overlay_state takes: the shared overlay state, with the active games exactly as
+// fetch_active_games returned them.
+export type DesktopOverlayState = Exclude<OverlayState, { mode: 'poll' }> | { mode: 'poll'; poll: OverlayPoll; activeGames?: ActiveGame[] }
+
+// CommandError in error.rs.
+export const commandErrorSchema = z.strictObject({
+    kind: z.enum(['unauthorized', 'http', 'network', 'invalid', 'platform']),
+    message: z.string(),
+})
+
+export type CommandError = z.infer<typeof commandErrorSchema>
+
+interface GameTarget {
     region: string
+    gameName: string
+    tagLine: string
+}
+
+async function query<T>(schema: z.ZodType<T>, command: string, args?: InvokeArgs): Promise<T> {
+    return schema.parse(await invoke(command, args))
+}
+
+// Commands that answer with nothing.
+async function run(command: string, args?: InvokeArgs): Promise<void> {
+    await invoke(command, args)
+}
+
+export const commands = {
+    getConfig: () => query(loadedConfigSchema, 'get_config'),
+    saveConfig: (settings: Settings) => query(warningsSchema, 'save_config', { settings }),
+    adminLogin: (password: string, code: string | null) => query(warningsSchema, 'admin_login', { password, code }),
+    logout: () => query(warningsSchema, 'logout'),
+    fetchActiveGames: () => query(activeGamesSchema, 'fetch_active_games'),
+    fetchLiveGame: ({ region, gameName, tagLine }: GameTarget) => query(liveGameSchema, 'fetch_live_game', { region, gameName, tagLine }),
+    checkGameStatus: ({ region, gameName, tagLine }: GameTarget) =>
+        query(gameStatusSchema, 'check_game_status', { region, gameName, tagLine }),
+    setOverlayState: (state: DesktopOverlayState) => run('set_overlay_state', { state }),
+    launchSpectator: (platformId: string, encryptionKey: string, gameId: number) =>
+        run('launch_spectator', { platformId, encryptionKey, gameId }),
+    killLeague: () => run('kill_league'),
+    toggleScoreboard: () => run('toggle_scoreboard'),
+    updateTwitchTitle: (args: { clientId: string; oauthToken: string; channel: string; title: string }) => run('update_twitch_title', args),
 }
 
 export const EMPTY_SETTINGS: Settings = {
@@ -36,20 +127,8 @@ export const EMPTY_SETTINGS: Settings = {
     twitch_client_id: '',
 }
 
-// CommandError in src-tauri/src/error.rs.
-const COMMAND_ERROR_KINDS = ['unauthorized', 'http', 'network', 'invalid', 'platform'] as const
-
-type CommandErrorKind = (typeof COMMAND_ERROR_KINDS)[number]
-
-export interface CommandError {
-    kind: CommandErrorKind
-    message: string
-}
-
 export function isCommandError(err: unknown): err is CommandError {
-    if (typeof err !== 'object' || err === null) return false
-    const { kind, message } = err as Record<string, unknown>
-    return COMMAND_ERROR_KINDS.some((known) => known === kind) && typeof message === 'string'
+    return commandErrorSchema.safeParse(err).success
 }
 
 // Commands reject with a CommandError and code around the commands throws Errors; both are

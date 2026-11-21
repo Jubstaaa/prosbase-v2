@@ -1,0 +1,9 @@
+{
+    "authenticated": true,
+    "settings": {
+        "twitch_channel": "jubstaaa",
+        "twitch_client_id": "client",
+        "twitch_oauth": "oauth:abc"
+    },
+    "warnings": ["Could not read the Twitch OAuth token from the credential store: denied"]
+}

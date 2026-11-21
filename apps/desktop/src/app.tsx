@@ -1,5 +1,4 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { Login } from './features/login/login.tsx'
 import { Settings } from './features/settings/settings.tsx'
 import { Dashboard } from './features/stream-manager/dashboard.tsx'
@@ -10,7 +9,7 @@ import { useAppConfig } from './features/settings/use-app-config.ts'
 import { useOverlaySync } from './features/stream-manager/use-overlay-sync.ts'
 import { useStreamManager } from './features/stream-manager/use-stream-manager.ts'
 
-import { errorMessage } from './tauri/commands.ts'
+import { commands, errorMessage } from './tauri/commands.ts'
 import type { Settings as SettingsValues } from './tauri/commands.ts'
 
 export function App() {
@@ -40,7 +39,7 @@ export function App() {
         async (newSettings: SettingsValues) => {
             let warnings: string[]
             try {
-                warnings = await invoke<string[]>('save_config', { settings: newSettings })
+                warnings = await commands.saveConfig(newSettings)
             } catch (err) {
                 addLog(`Config save failed: ${errorMessage(err)}`)
                 // Settings stays open with what was typed and shows the failure there too.

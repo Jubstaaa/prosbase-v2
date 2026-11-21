@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
-import { EMPTY_SETTINGS, errorMessage } from '../../tauri/commands.ts'
-import type { LoadedConfig, Settings } from '../../tauri/commands.ts'
+import { commands, EMPTY_SETTINGS, errorMessage } from '../../tauri/commands.ts'
+import type { Settings } from '../../tauri/commands.ts'
 
 // The admin token never reaches the webview: the backend keeps it and uses it for the API
 // commands, so all this side knows is whether a login is kept.
@@ -10,7 +9,8 @@ export function useAppConfig(addLog: (msg: string) => void) {
     const [authenticated, setAuthenticated] = useState(false)
 
     useEffect(() => {
-        invoke<LoadedConfig>('get_config')
+        commands
+            .getConfig()
             .then((loaded) => {
                 loaded.warnings.forEach(addLog)
                 setSettings(loaded.settings)
@@ -28,7 +28,7 @@ export function useAppConfig(addLog: (msg: string) => void) {
         async (password: string, code: string) => {
             let warnings: string[]
             try {
-                warnings = await invoke<string[]>('admin_login', { password, code: code || null })
+                warnings = await commands.adminLogin(password, code || null)
             } catch (err) {
                 throw new Error(errorMessage(err), { cause: err })
             }
@@ -44,7 +44,7 @@ export function useAppConfig(addLog: (msg: string) => void) {
     const logout = useCallback(async () => {
         setAuthenticated(false)
         try {
-            const warnings = await invoke<string[]>('logout')
+            const warnings = await commands.logout()
             warnings.forEach(addLog)
         } catch (err) {
             addLog(`Logout failed: ${errorMessage(err)}`)

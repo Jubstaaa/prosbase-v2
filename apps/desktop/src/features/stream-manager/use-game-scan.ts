@@ -1,10 +1,9 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { DEFAULT_SITE_URL } from '@prosbase/shared'
-import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
 import { toPollOptions } from './poll-options.ts'
 import type { GameMonitor } from './game-monitor.ts'
-import type { ActiveGame, LiveGame, Settings } from '../../tauri/commands.ts'
+import type { ActiveGame, DesktopOverlayState, Settings } from '../../tauri/commands.ts'
 import type { PollOption, TwitchStreamBot } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
@@ -28,7 +27,7 @@ interface GameScanOptions extends RunRefs {
     onAuthExpired: () => Promise<void>
 }
 
-function spectatingOverlay(option: PollOption) {
+function spectatingOverlay(option: PollOption): DesktopOverlayState {
     return { mode: 'spectating', gameName: option.gameName, tagLine: option.tagLine, region: option.region }
 }
 
@@ -62,11 +61,7 @@ export function useGameScan({
             addLog(`Fetching live game: ${option.label}`)
 
             try {
-                const game = await invoke<LiveGame | null>('fetch_live_game', {
-                    region: option.region,
-                    gameName: option.gameName,
-                    tagLine: option.tagLine,
-                })
+                const game = await commands.fetchLiveGame(option)
                 if (botRef.current !== bot) return
 
                 if (!game?.gameId || !game?.observers?.encryptionKey || !game?.platformId) {
@@ -80,15 +75,11 @@ export function useGameScan({
                 // kill_league now waits for the process to actually exit, so the old fixed 2s
                 // sleep is gone — it was too short and let the next launch start on top of a
                 // process that was still shutting down.
-                await invoke('kill_league').catch((err) => addLog(`Kill warning: ${errorMessage(err)}`))
+                await commands.killLeague().catch((err) => addLog(`Kill warning: ${errorMessage(err)}`))
                 if (botRef.current !== bot) return
 
                 addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
-                const result = await invoke<string>('launch_spectator', {
-                    platformId: game.platformId,
-                    encryptionKey: game.observers.encryptionKey,
-                    gameId: game.gameId,
-                })
+                await commands.launchSpectator(game.platformId, game.observers.encryptionKey, game.gameId)
                 if (botRef.current !== bot) return
 
                 const allProPlayers = (game.participants ?? []).flatMap((p) => (p.player ? [p.player] : []))
@@ -97,7 +88,7 @@ export function useGameScan({
 
                 setCurrentGame(allNames.length > 0 ? `${game.platformId} — ${allNames.join(', ')}` : option.label)
                 setStatus('Spectating')
-                addLog(result)
+                addLog('Spectator launched')
 
                 syncOverlay(spectatingOverlay(option))
 
@@ -118,12 +109,13 @@ export function useGameScan({
 
                 if (settings.twitch_client_id && settings.twitch_oauth) {
                     const title = `SoloQ: ${allNames.join(', ')}`
-                    invoke('update_twitch_title', {
-                        clientId: settings.twitch_client_id,
-                        oauthToken: settings.twitch_oauth,
-                        channel: settings.twitch_channel,
-                        title,
-                    })
+                    commands
+                        .updateTwitchTitle({
+                            clientId: settings.twitch_client_id,
+                            oauthToken: settings.twitch_oauth,
+                            channel: settings.twitch_channel,
+                            title,
+                        })
                         .then(() => addLog(`Title updated: ${title}`))
                         .catch((err) => addLog(`Title update failed: ${errorMessage(err)}`))
                 }
@@ -151,7 +143,7 @@ export function useGameScan({
             setStatus('Scanning for pro games...')
 
             try {
-                const games = await invoke<ActiveGame[]>('fetch_active_games')
+                const games = await commands.fetchActiveGames()
                 if (botRef.current !== bot) return
 
                 if (games.length === 0) {

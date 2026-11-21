@@ -1,9 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
-import { invoke } from '@tauri-apps/api/core'
 import { createFailureStreak } from './failure-streak.ts'
-import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
+import type { DesktopOverlayState } from '../../tauri/commands.ts'
 
-export type SyncOverlay = (data: Record<string, unknown>) => void
+export type SyncOverlay = (state: DesktopOverlayState) => void
 
 export function useOverlaySync(authenticated: boolean, addLog: (msg: string) => void, onAuthExpired: () => Promise<void>): SyncOverlay {
     // Every vote pushes a poll update, so an overlay that is down would otherwise log once per vote.
@@ -18,9 +18,9 @@ export function useOverlaySync(authenticated: boolean, addLog: (msg: string) => 
     }, [authenticated])
 
     return useCallback(
-        (data: Record<string, unknown>) => {
+        (state: DesktopOverlayState) => {
             if (!sessionLiveRef.current) return
-            invoke('set_overlay_state', { state: data }).then(overlayFailures.succeeded, (err: unknown) => {
+            commands.setOverlayState(state).then(overlayFailures.succeeded, (err: unknown) => {
                 if (!isAuthError(err)) {
                     overlayFailures.failed(err)
                     return

@@ -1,6 +1,9 @@
 mod api;
 mod config;
+#[cfg(test)]
+mod contract_tests;
 mod error;
+mod overlay;
 mod scoreboard;
 mod spectator;
 mod twitch;
