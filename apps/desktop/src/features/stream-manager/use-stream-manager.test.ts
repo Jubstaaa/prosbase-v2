@@ -118,12 +118,14 @@ function activeGame(id: number, region: string, names: string[]): ActiveGame {
     }
 }
 
-function liveGame(id: number, names: string[]): LiveGame {
+const ENCRYPTION_KEY = 'spectator-encryption-key'
+
+function liveGame(id: number, names: Array<string | null>): LiveGame {
     return {
         gameId: id,
         platformId: 'EUW1',
-        observers: { encryptionKey: 'key' },
-        participants: names.map((name) => ({ player: { rosterName: name, slug: name.toLowerCase() } })),
+        observers: { encryptionKey: ENCRYPTION_KEY },
+        participants: names.map((name, i) => ({ player: { rosterName: name, slug: name?.toLowerCase() ?? `pro-${i}` } })),
     }
 }
 
@@ -306,7 +308,9 @@ describe('useStreamManager spectating', () => {
             'launch_spectator',
             'update_twitch_title',
         ])
-        expect(callsOf('launch_spectator').map((call) => call.args)).toEqual([{ platformId: 'EUW1', encryptionKey: 'key', gameId: 42 }])
+        expect(callsOf('launch_spectator').map((call) => call.args)).toEqual([
+            { platformId: 'EUW1', encryptionKey: ENCRYPTION_KEY, gameId: 42 },
+        ])
         expect(callsOf('update_twitch_title').map((call) => call.args)).toEqual([
             {
                 clientId: 'client-id',
@@ -320,6 +324,33 @@ describe('useStreamManager spectating', () => {
         expect(overlay.at(-1)).toEqual({ mode: 'spectating', gameName: 'CapsRiot', tagLine: 'EUW', region: 'euw' })
         expect(chat().sent).toEqual(['Watch The Legends: https://prosbase.com/player/caps, https://prosbase.com/player/faker'])
         expect(logs).toContain('Game monitor started (checking every 30s)')
+    })
+
+    test('the encryption key reaches the launch and never the activity log', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        const { logs } = await started()
+
+        expect(callsOf('launch_spectator')).toHaveLength(1)
+        expect(logs).toContain('Spectator launched')
+        expect(logs.filter((l) => l.includes(ENCRYPTION_KEY))).toEqual([])
+    })
+
+    test('a pro without a roster name is left out of the title and the current game', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        commands.fetch_live_game = () => liveGame(42, [null, 'Faker'])
+        const { hook } = await started()
+
+        expect(callsOf('update_twitch_title').map((call) => call.args.title)).toEqual(['SoloQ: Faker'])
+        expect(hook.result.current.currentGame).toBe('EUW1 — Faker')
+    })
+
+    test('a game with no named pro keeps the poll label', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        commands.fetch_live_game = () => liveGame(42, [null])
+        const { hook } = await started()
+
+        expect(callsOf('update_twitch_title').map((call) => call.args.title)).toEqual(['SoloQ: EUW — Caps'])
+        expect(hook.result.current.currentGame).toBe('EUW — Caps')
     })
 
     test('a game that is no longer live is reported and not launched', async () => {

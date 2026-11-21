@@ -1,9 +1,19 @@
 use crate::error::CommandError;
+use std::path::PathBuf;
 use std::process::Command;
 use std::time::Duration;
 
 #[cfg(target_os = "macos")]
 const MACOS_LEAGUE_PROCESS: &str = "LeagueofLegends";
+
+#[cfg(target_os = "windows")]
+const WINDOWS_LEAGUE_PROCESS: &str = "League of Legends.exe";
+
+/// The game client, relative to the install's Game directory.
+#[cfg(target_os = "windows")]
+const GAME_EXECUTABLE: &str = WINDOWS_LEAGUE_PROCESS;
+#[cfg(not(target_os = "windows"))]
+const GAME_EXECUTABLE: &str = "LeagueofLegends.app/Contents/MacOS/LeagueofLegends";
 
 // Riot names every spectator server after its platform id; the list keeps an unknown
 // platform from being turned into a hostname.
@@ -19,22 +29,98 @@ fn spectator_host(platform_id: &str) -> Option<String> {
         .then(|| format!("spectator.{platform}.lol.pvp.net"))
 }
 
-#[cfg(target_os = "windows")]
-fn detect_lol_game_dir() -> String {
-    let paths = [
-        "C:\\Riot Games\\League of Legends\\Game",
-        "D:\\Riot Games\\League of Legends\\Game",
-        "C:\\Program Files\\Riot Games\\League of Legends\\Game",
-        "C:\\Program Files (x86)\\Riot Games\\League of Legends\\Game",
-    ];
-
-    for path in paths {
-        if std::path::Path::new(path).exists() {
-            return path.to_string();
-        }
+#[cfg_attr(
+    not(any(target_os = "macos", target_os = "windows", test)),
+    allow(dead_code)
+)]
+fn find_game_dir(candidates: Vec<PathBuf>) -> Result<PathBuf, CommandError> {
+    if let Some(dir) = candidates
+        .iter()
+        .find(|dir| dir.join(GAME_EXECUTABLE).is_file())
+    {
+        return Ok(dir.clone());
     }
+    let looked_in: Vec<String> = candidates
+        .iter()
+        .map(|dir| dir.display().to_string())
+        .collect();
+    Err(CommandError::Platform(format!(
+        "League of Legends was not found. Looked in: {}",
+        looked_in.join(", ")
+    )))
+}
 
-    paths[0].to_string()
+// The Riot Client registers each install for uninstalling, per user or for the machine, with
+// its folder as InstallLocation. The default folders follow for an install made without it.
+#[cfg(target_os = "windows")]
+fn game_dir_candidates() -> Vec<PathBuf> {
+    const UNINSTALL_KEY: &str =
+        r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Riot Game league_of_legends.live";
+
+    let registered = [
+        windows_registry::CURRENT_USER,
+        windows_registry::LOCAL_MACHINE,
+    ]
+    .into_iter()
+    .filter_map(|root| root.open(UNINSTALL_KEY).ok())
+    .filter_map(|key| key.get_string("InstallLocation").ok())
+    .map(|install| PathBuf::from(install).join("Game"));
+    let defaults = [
+        r"C:\Riot Games\League of Legends\Game",
+        r"D:\Riot Games\League of Legends\Game",
+        r"C:\Program Files\Riot Games\League of Legends\Game",
+        r"C:\Program Files (x86)\Riot Games\League of Legends\Game",
+    ]
+    .map(PathBuf::from);
+    registered.chain(defaults).collect()
+}
+
+#[cfg(target_os = "macos")]
+fn game_dir_candidates() -> Vec<PathBuf> {
+    vec![PathBuf::from(
+        "/Applications/League of Legends.app/Contents/LoL/Game",
+    )]
+}
+
+/// Starts the process and waits for it on its own thread, so it does not stay behind as a
+/// zombie once the game closes. Returns its process id.
+fn spawn_reaped(command: &mut Command) -> std::io::Result<u32> {
+    let mut child = command.spawn()?;
+    let pid = child.id();
+    std::thread::spawn(move || {
+        // Waiting is only for reaping; how the game exited changes nothing here.
+        let _ = child.wait();
+    });
+    Ok(pid)
+}
+
+// A console program started from the GUI app would otherwise flash a console window.
+#[cfg(target_os = "windows")]
+fn console_command(program: &str) -> Command {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let mut command = Command::new(program);
+    command.creation_flags(CREATE_NO_WINDOW);
+    command
+}
+
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn launch(game_dir: &std::path::Path, spectator_arg: &str) -> Result<(), CommandError> {
+    let executable = game_dir.join(GAME_EXECUTABLE);
+    // Only -UseRads and -GameBaseDir, as on macOS where spectating works. -SkipBuild also
+    // suppressed the client's own version check, which is why a two-patch-old install
+    // showed a black screen instead of saying it needed an update.
+    spawn_reaped(
+        Command::new(&executable)
+            .arg(spectator_arg)
+            .arg("-UseRads")
+            .arg("-GameBaseDir=..")
+            .env("riot_launched", "true")
+            .current_dir(game_dir),
+    )
+    .map(|_| ())
+    // The argument carries the game's encryption key, so it stays out of the message.
+    .map_err(|e| CommandError::Platform(format!("Could not start {}: {}", executable.display(), e)))
 }
 
 #[tauri::command]
@@ -42,72 +128,25 @@ pub(crate) fn launch_spectator(
     platform_id: String,
     encryption_key: String,
     game_id: u64,
-) -> Result<String, CommandError> {
+) -> Result<(), CommandError> {
     let spectator_host = spectator_host(&platform_id)
         .ok_or_else(|| CommandError::Invalid(format!("Unsupported platform: {}", platform_id)))?;
 
-    let spectator_arg = format!(
-        "spectator {}:8080 {} {} {}",
-        spectator_host,
-        encryption_key,
-        game_id,
-        platform_id.to_uppercase()
-    );
-
-    // macOS: run from Game directory with riot_launched env, UseRads and GameBaseDir
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", target_os = "windows"))]
     {
-        let game_dir =
-            std::path::PathBuf::from("/Applications/League of Legends.app/Contents/LoL/Game");
-
-        let result = Command::new("./LeagueofLegends.app/Contents/MacOS/LeagueofLegends")
-            .arg(&spectator_arg)
-            .arg("-UseRads")
-            .arg("-GameBaseDir=..")
-            .env("riot_launched", "true")
-            .current_dir(&game_dir)
-            .spawn();
-
-        match result {
-            Ok(_) => Ok(format!("Launched: {}", spectator_arg)),
-            Err(e) => Err(CommandError::Platform(format!(
-                "Failed to launch LoL: {}",
-                e
-            ))),
-        }
-    }
-
-    // Windows: launch directly, no bat file
-    #[cfg(target_os = "windows")]
-    {
-        let game_dir = detect_lol_game_dir();
-        let exe_path = format!("{}\\League of Legends.exe", game_dir);
-
-        // Only the two flags macOS uses, where spectating works. -SkipBuild also suppressed
-        // the client's own version check, which is why a two-patch-old install showed a
-        // black screen instead of saying it needed an update.
-        let result = Command::new(&exe_path)
-            .arg(&spectator_arg)
-            .arg("-UseRads")
-            .arg("-GameBaseDir=..")
-            .env("riot_launched", "true")
-            .current_dir(&game_dir)
-            .spawn();
-
-        match result {
-            Ok(_) => Ok(format!(
-                "Launched: exe={} dir={} arg={}",
-                exe_path, game_dir, spectator_arg
-            )),
-            Err(e) => Err(CommandError::Platform(format!(
-                "Failed: exe={} dir={} err={}",
-                exe_path, game_dir, e
-            ))),
-        }
+        let spectator_arg = format!(
+            "spectator {}:8080 {} {} {}",
+            spectator_host,
+            encryption_key,
+            game_id,
+            platform_id.to_uppercase()
+        );
+        launch(&find_game_dir(game_dir_candidates())?, &spectator_arg)
     }
 
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     {
+        let _ = (spectator_host, encryption_key, game_id);
         Err(CommandError::Platform("Unsupported OS".to_string()))
     }
 }
@@ -132,9 +171,11 @@ fn kill_league_and_wait() -> Result<(), CommandError> {
 
     #[cfg(target_os = "windows")]
     {
-        // Same as pkill: the wait below is what reports a kill that failed.
-        Command::new("cmd")
-            .args(["/C", "taskkill", "/F", "/IM", "League of Legends.exe"])
+        // Same as pkill: the wait below is what reports a kill that failed. The game may
+        // have been started by an earlier run of the app, so there is no child handle to
+        // kill it through.
+        console_command("taskkill")
+            .args(["/F", "/IM", WINDOWS_LEAGUE_PROCESS])
             .output()
             .ok();
     }
@@ -158,16 +199,14 @@ fn kill_league_and_wait() -> Result<(), CommandError> {
 fn league_is_running() -> bool {
     #[cfg(target_os = "windows")]
     {
-        Command::new("cmd")
+        console_command("tasklist")
             .args([
-                "/C",
-                "tasklist",
                 "/FI",
-                "IMAGENAME eq League of Legends.exe",
+                &format!("IMAGENAME eq {}", WINDOWS_LEAGUE_PROCESS),
                 "/NH",
             ])
             .output()
-            .map(|out| String::from_utf8_lossy(&out.stdout).contains("League of Legends.exe"))
+            .map(|out| String::from_utf8_lossy(&out.stdout).contains(WINDOWS_LEAGUE_PROCESS))
             .unwrap_or(false)
     }
 
@@ -204,5 +243,57 @@ mod tests {
             Some("spectator.me1.lol.pvp.net")
         );
         assert_eq!(spectator_host("pbe1"), None);
+    }
+
+    #[test]
+    fn the_game_directory_is_the_first_candidate_that_holds_the_game() {
+        let empty = tempfile::tempdir().unwrap();
+        let installed = tempfile::tempdir().unwrap();
+        let executable = installed.path().join(GAME_EXECUTABLE);
+        std::fs::create_dir_all(executable.parent().unwrap()).unwrap();
+        std::fs::write(&executable, "").unwrap();
+
+        assert_eq!(
+            find_game_dir(vec![
+                empty.path().to_path_buf(),
+                installed.path().to_path_buf()
+            ]),
+            Ok(installed.path().to_path_buf())
+        );
+    }
+
+    #[test]
+    fn a_missing_install_is_an_error_naming_every_place_looked_in() {
+        let error = find_game_dir(vec![
+            PathBuf::from("/nowhere/first"),
+            PathBuf::from("/nowhere/second"),
+        ])
+        .unwrap_err();
+
+        let CommandError::Platform(message) = error else {
+            panic!("expected a platform error, got {:?}", error);
+        };
+        assert!(message.starts_with("League of Legends was not found"));
+        assert!(message.contains("/nowhere/first"), "{}", message);
+        assert!(message.contains("/nowhere/second"), "{}", message);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_launched_process_is_reaped_once_it_exits() {
+        let pid = spawn_reaped(&mut Command::new("true")).unwrap();
+
+        // A child nobody waits for stays in the process table as a zombie.
+        for _ in 0..100 {
+            let listed = Command::new("ps")
+                .args(["-o", "stat=", "-p", &pid.to_string()])
+                .output()
+                .unwrap();
+            if listed.stdout.is_empty() {
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        panic!("process {} was never reaped", pid);
     }
 }

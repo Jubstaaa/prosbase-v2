@@ -83,7 +83,8 @@ export function useGameScan({
                 if (botRef.current !== bot) return
 
                 const allProPlayers = (game.participants ?? []).flatMap((p) => (p.player ? [p.player] : []))
-                const allNames = allProPlayers.map((p) => p.rosterName)
+                // A pro the API knows without a roster name would show up as an empty name.
+                const allNames = allProPlayers.flatMap((p) => (p.rosterName ? [p.rosterName] : []))
                 const allSlugs = allProPlayers.map((p) => p.slug)
 
                 setCurrentGame(allNames.length > 0 ? `${game.platformId} — ${allNames.join(', ')}` : option.label)
@@ -108,7 +109,7 @@ export function useGameScan({
                 })
 
                 if (settings.twitch_client_id && settings.twitch_oauth) {
-                    const title = `SoloQ: ${allNames.join(', ')}`
+                    const title = `SoloQ: ${allNames.length > 0 ? allNames.join(', ') : option.label}`
                     commands
                         .updateTwitchTitle({
                             clientId: settings.twitch_client_id,

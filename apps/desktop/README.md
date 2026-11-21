@@ -89,6 +89,12 @@ For the overlay to align correctly with the game HUD and minimap:
 
 Go to: Settings → Interface → adjust HUD Scale and Minimap Scale.
 
+The app finds the game through the install location the Riot Client registers in Windows
+(`InstallLocation` of `Riot Game league_of_legends.live` under the Uninstall registry key), then the
+default `Riot Games\League of Legends` folders on `C:` and `D:`; on macOS it expects
+`/Applications/League of Legends.app`. If none holds the game, spectating fails with the list of places
+it looked in.
+
 ### 6. Start Streaming
 
 1. Open the app, click **Start**
