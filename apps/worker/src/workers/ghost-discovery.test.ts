@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { processGhostDiscovery, promotionRow, redisBelowTierMemory } from './ghost-discovery.ts'
 import type { BelowTierMemory } from './ghost-discovery.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 type Row = Record<string, unknown>
 
@@ -140,6 +141,23 @@ describe('processGhostDiscovery', () => {
         expect([...remembered]).toEqual(['diamond-one'])
     })
 
+    // Nothing was learned about an account whose match platform is not one we know, so it must
+    // not be filed as below Master; it is counted apart instead.
+    test('does not remember an account whose match platform is unknown as below Master', async () => {
+        const { store, remembered } = memory()
+        const { db } = fakeDb({ candidates: [{ ...candidate('far-away'), platform: 'XX9' }] })
+        const info = spyOn(createLogger('ghost-discovery'), 'info').mockImplementation(() => undefined)
+
+        try {
+            await processGhostDiscovery({ db, belowTierMemory: store, getLeagueEntriesByPuuid: master })
+
+            expect([...remembered]).toEqual([])
+            expect(info.mock.calls.map(([fields]) => fields)).toContainEqual(expect.objectContaining({ belowTier: 0, unknownPlatform: 1 }))
+        } finally {
+            info.mockRestore()
+        }
+    })
+
     test('does not remember an account whose lookup failed, so it is tried again', async () => {
         const { store, remembered } = memory()
         const { db } = fakeDb({ candidates: [candidate('flaky')] })
@@ -214,11 +232,11 @@ describe('promotionRow', () => {
             gameName: 'pro',
             tagLine: 'EUW',
             region: 'EUW',
-            rank: 'master I',
+            rank: 'MASTER I',
             leaguePoints: 321,
             wins: 40,
             losses: 30,
-            peakedRank: 'master I',
+            peakedRank: 'MASTER I',
             peakedLp: 321,
         })
     })

@@ -150,7 +150,7 @@ export function promotionRow(candidate: Candidate, region: string, entries: Leag
 
 async function checkCandidate(candidate: Candidate, getLeagueEntriesByPuuid: GhostDiscoveryDeps['getLeagueEntriesByPuuid']) {
     const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
-    if (!region) return null
+    if (!region) return 'unknown-platform' as const
     return promotionRow(candidate, region, await getLeagueEntriesByPuuid(candidate.puuid, region))
 }
 
@@ -158,6 +158,7 @@ async function checkCandidates(fresh: Candidate[], getLeagueEntriesByPuuid: Ghos
     const rows: SummonerRow[] = []
     const belowTier: string[] = []
     let errors = 0
+    let unknownPlatform = 0
 
     for (const group of chunk(fresh, RIOT_PARALLEL)) {
         if (rows.length >= MAX_PROMOTIONS_PER_CYCLE) break
@@ -168,6 +169,8 @@ async function checkCandidates(fresh: Candidate[], getLeagueEntriesByPuuid: Ghos
             if (result.status === 'rejected') {
                 errors++
                 log.warn({ err: result.reason, puuid: candidate.puuid }, `${candidate.gameName}#${candidate.tagLine} failed`)
+            } else if (result.value === 'unknown-platform') {
+                unknownPlatform++
             } else if (result.value) {
                 rows.push(result.value)
             } else {
@@ -176,7 +179,7 @@ async function checkCandidates(fresh: Candidate[], getLeagueEntriesByPuuid: Ghos
         }
     }
 
-    return { rows, belowTier, errors }
+    return { rows, belowTier, errors, unknownPlatform }
 }
 
 // Identity fields are left unset on purpose: identity_checked_at stays NULL, so
@@ -210,13 +213,13 @@ export async function processGhostDiscovery(overrides: Partial<GhostDiscoveryDep
         return
     }
 
-    const { rows, belowTier, errors } = await checkCandidates(fresh, deps.getLeagueEntriesByPuuid)
+    const { rows, belowTier, errors, unknownPlatform } = await checkCandidates(fresh, deps.getLeagueEntriesByPuuid)
     await deps.belowTierMemory.remember(belowTier)
     await promote(rows, deps)
 
     log.info(
-        { candidates: candidates.length, new: fresh.length, promoted: rows.length, belowTier: belowTier.length, errors },
-        `${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier.length} below Master, ${errors} errors`,
+        { candidates: candidates.length, new: fresh.length, promoted: rows.length, belowTier: belowTier.length, unknownPlatform, errors },
+        `${candidates.length} candidates, ${fresh.length} new, ${rows.length} promoted, ${belowTier.length} below Master, ${unknownPlatform} on an unknown platform, ${errors} errors`,
     )
 }
 

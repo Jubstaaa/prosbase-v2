@@ -5,5 +5,5 @@ export function findSoloQueue<T extends Pick<RiotLeagueEntry, 'queueType'>>(entr
 }
 
 export function rankLabel(entry: Pick<RiotLeagueEntry, 'tier' | 'rank'>): string {
-    return `${entry.tier} ${entry.rank}`
+    return `${entry.tier.toUpperCase()} ${entry.rank}`
 }
