@@ -21,7 +21,7 @@ function searchQuery(c: Context) {
 
 export const searchRoutes = new Hono().get(
     '/',
-    cache(60, (c) => `search:${searchQuery(c).toLowerCase()}`),
+    cache({ ttl: 60, key: (c) => `search:${searchQuery(c).toLowerCase()}` }),
     // Behind the cache, so only searches that reach the database count. Every distinct
     // string is a miss; a person typing in the command palette stays well under this.
     ipRateLimit('search', 60, 60_000),

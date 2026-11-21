@@ -31,11 +31,7 @@ describe('cache middleware', () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items', 600),
-            (c) => c.json({ calls: ++calls }),
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items', edgeTtl: 600 }), (c) => c.json({ calls: ++calls }))
 
         const res = await app.request('/items')
 
@@ -48,11 +44,7 @@ describe('cache middleware', () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items'),
-            (c) => c.json({ calls: ++calls }),
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ calls: ++calls }))
 
         await app.request('/items')
         const res = await app.request('/items')
@@ -69,12 +61,7 @@ describe('cache middleware', () => {
         let calls = 0
         const app = new Hono().get(
             '/items',
-            cache(
-                60,
-                () => 'items',
-                600,
-                (body) => body !== '[]',
-            ),
+            cache({ ttl: 60, key: () => 'items', edgeTtl: 600, shouldCache: (body) => body !== '[]' }),
             (c) => {
                 calls++
                 return c.json([])
@@ -95,12 +82,7 @@ describe('cache middleware', () => {
         const cache = createCache(store)
         const app = new Hono<{ Variables: { degraded: boolean } }>().get(
             '/items',
-            cache(
-                60,
-                () => 'items',
-                600,
-                (_body, c) => !c.get('degraded'),
-            ),
+            cache({ ttl: 60, key: () => 'items', edgeTtl: 600, shouldCache: (_body, c) => !c.get('degraded') }),
             (c) => {
                 c.set('degraded', true)
                 return c.json({ ok: true })
@@ -116,11 +98,7 @@ describe('cache middleware', () => {
     test('non-200 responses are not stored', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items'),
-            (c) => c.json({ error: 'Not found' }, 404),
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ error: 'Not found' }, 404))
 
         const res = await app.request('/items')
 
@@ -132,11 +110,7 @@ describe('cache middleware', () => {
     test('a store outage degrades to uncached responses and is logged once, not per request', async () => {
         const logged = spyOn(log, 'error')
         const cache = createCache(failingStore())
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items'),
-            (c) => c.json({ ok: true }),
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ ok: true }))
 
         const res = await app.request('/items')
         await app.request('/items')
@@ -157,11 +131,7 @@ describe('cache middleware', () => {
             set: () => (down ? Promise.reject(new Error('redis down')) : Promise.resolve()),
         }
         const cache = createCache(store)
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items'),
-            (c) => c.json({ ok: true }),
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ ok: true }))
 
         await app.request('/items')
         down = false
@@ -181,11 +151,7 @@ describe('cache middleware', () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get(
-            '/private',
-            cache(30, () => 'private', 0),
-            (c) => c.json({ calls: ++calls }),
-        )
+        const app = new Hono().get('/private', cache({ ttl: 30, key: () => 'private', edgeTtl: 0 }), (c) => c.json({ calls: ++calls }))
 
         const miss = await app.request('/private')
         const hit = await app.request('/private')
@@ -200,15 +166,11 @@ describe('cache middleware', () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get(
-            '/items',
-            cache(60, () => 'items'),
-            async (c) => {
-                calls++
-                await Bun.sleep(10)
-                return c.json({ ok: true })
-            },
-        )
+        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), async (c) => {
+            calls++
+            await Bun.sleep(10)
+            return c.json({ ok: true })
+        })
 
         const responses = await Promise.all([app.request('/items'), app.request('/items'), app.request('/items')])
 

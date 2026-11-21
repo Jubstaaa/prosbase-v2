@@ -9,7 +9,7 @@ const metaQuery = z.object({ path: z.string().catch('/') })
 
 export const metaRoutes = new Hono().get(
     '/',
-    cache(300, (c) => `meta:${c.req.query('path') ?? '/'}`),
+    cache({ ttl: 300, key: (c) => `meta:${c.req.query('path') ?? '/'}` }),
     queryParams(metaQuery),
     async (c) => {
         const raw = c.req.valid('query').path

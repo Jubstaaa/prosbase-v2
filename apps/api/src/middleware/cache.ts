@@ -29,6 +29,21 @@ export function queryKey(prefix: string, allowedParams: readonly string[] = []) 
     }
 }
 
+interface CacheOptions {
+    // Origin (Redis) TTL in seconds.
+    ttl: number
+    key: (c: Context) => string
+    // CDN/browser Cache-Control TTL, defaulting to `ttl`. Decoupled so immutable responses
+    // (match detail) can be edge-cached for days while Redis stays lean. 0 is for routes
+    // behind auth: Cloudflare caches a `public` response even when the request carried
+    // credentials.
+    edgeTtl?: number
+    // Returning false stores nothing, here or at the edge. Needed where a 200 body means
+    // "we ran out of time", not "there is nothing": caching that would serve the failure
+    // for the whole TTL.
+    shouldCache?: (body: string, c: Context) => boolean
+}
+
 export function createCache(store: CacheStore) {
     // Concurrent misses for the same key wait on the first request instead of each running
     // the query — without this an expiring hot key sends every in-flight request to the DB.
@@ -70,19 +85,7 @@ export function createCache(store: CacheStore) {
         }
     }
 
-    // ttlSeconds: origin redis TTL. edgeTtlSeconds: CDN/browser Cache-Control TTL
-    // (defaults to ttlSeconds). Decoupled so immutable responses (match detail) can
-    // be edge-cached for days while redis stays lean. An edge TTL of 0 is for routes behind
-    // auth: Cloudflare caches a `public` response even when the request carried credentials.
-    return function cache(
-        ttlSeconds: number,
-        keyFn: (c: Context) => string,
-        edgeTtlSeconds?: number,
-        // Returning false stores nothing, here or at the edge. Needed where a 200 body means
-        // "we ran out of time", not "there is nothing" — caching that would serve the failure
-        // for the whole TTL.
-        shouldCache?: (body: string, c: Context) => boolean,
-    ) {
+    return function cache({ ttl: ttlSeconds, key: keyFn, edgeTtl: edgeTtlSeconds, shouldCache }: CacheOptions) {
         const edgeTtl = edgeTtlSeconds ?? ttlSeconds
         const isPublic = edgeTtl > 0
         const cacheControl = isPublic ? `public, max-age=${edgeTtl}, s-maxage=${edgeTtl}, stale-while-revalidate=60` : 'private, no-store'

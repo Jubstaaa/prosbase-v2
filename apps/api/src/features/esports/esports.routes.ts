@@ -51,13 +51,13 @@ export const esportsRoutes = new Hono()
         edgeCache(c, timeline.complete ? 24 * 3600 : 60)
         return c.json(timeline.points)
     })
-    .get('/tournaments', cache(600, esportsKey), async (c) => {
+    .get('/tournaments', cache({ ttl: 600, key: esportsKey }), async (c) => {
         return c.json(await getEsportsTournaments())
     })
     .get(
         '/tournaments/:tournamentId/standings',
         pathParams(z.object({ tournamentId: esportsId }), 'Invalid tournament id'),
-        cache(300, esportsKey),
+        cache({ ttl: 300, key: esportsKey }),
         async (c) => {
             return c.json(await getEsportsStandings(c.req.valid('param').tournamentId))
         },

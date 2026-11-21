@@ -22,21 +22,21 @@ const playerListQuery = z.object({
 })
 
 export const playersRoutes = new Hono()
-    .get('/', cache(120, queryKey('players', PLAYER_LIST_PARAMS)), queryParams(playerListQuery), async (c) => {
+    .get('/', cache({ ttl: 120, key: queryKey('players', PLAYER_LIST_PARAMS) }), queryParams(playerListQuery), async (c) => {
         return c.json(await getPlayers(c.req.valid('query')))
     })
-    .get('/:slug', cache(120, playerKey), slugParam, async (c) => {
+    .get('/:slug', cache({ ttl: 120, key: playerKey }), slugParam, async (c) => {
         return c.json(await getPlayerBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/overview', cache(120, playerKey), slugParam, async (c) => {
+    .get('/:slug/overview', cache({ ttl: 120, key: playerKey }), slugParam, async (c) => {
         return c.json(await getPlayerOverviewBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/records', cache(120, playerKey), slugParam, async (c) => {
+    .get('/:slug/records', cache({ ttl: 120, key: playerKey }), slugParam, async (c) => {
         return c.json(await getPlayerRecords(c.req.valid('param').slug))
     })
-    .get('/:slug/pentakills', cache(120, playerKey), slugParam, async (c) => {
+    .get('/:slug/pentakills', cache({ ttl: 120, key: playerKey }), slugParam, async (c) => {
         return c.json(await getPlayerPentakillsBySlug(c.req.valid('param').slug))
     })
-    .get('/:slug/stats', cache(300, playerKey), slugParam, async (c) => {
+    .get('/:slug/stats', cache({ ttl: 300, key: playerKey }), slugParam, async (c) => {
         return c.json(await getPlayerStatsBySlug(c.req.valid('param').slug))
     })

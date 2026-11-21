@@ -24,12 +24,7 @@ export const liveGameRoutes = new Hono()
     .get(
         '/active',
         adminAuth,
-        cache(
-            30,
-            () => 'live:active-games',
-            0,
-            (body) => body.trim() !== '[]',
-        ),
+        cache({ ttl: 30, key: () => 'live:active-games', edgeTtl: 0, shouldCache: (body) => body.trim() !== '[]' }),
         async (c) => {
             const games = await getActiveProGames()
             return c.json(games)
@@ -54,7 +49,7 @@ export const liveGameRoutes = new Hono()
             })
         }
     })
-    .get('/check', queryParams(riotIdQuerySchema), cache(30, liveCheckKey), liveLookupLimit, async (c) => {
+    .get('/check', queryParams(riotIdQuerySchema), cache({ ttl: 30, key: liveCheckKey }), liveLookupLimit, async (c) => {
         const { region, gameName, tagLine } = c.req.valid('query')
 
         const game = await checkLiveGame(region, gameName, tagLine).catch(
@@ -62,13 +57,8 @@ export const liveGameRoutes = new Hono()
         )
         return c.json(game)
     })
-    .get(
-        '/player/:slug',
-        cache(30, (c) => `live:player:${c.req.param('slug')}`),
-        liveLookupLimit,
-        async (c) => {
-            const slug = c.req.param('slug')
-            const game = await checkPlayerLiveGameBySlug(slug)
-            return c.json(game)
-        },
-    )
+    .get('/player/:slug', cache({ ttl: 30, key: (c) => `live:player:${c.req.param('slug')}` }), liveLookupLimit, async (c) => {
+        const slug = c.req.param('slug')
+        const game = await checkPlayerLiveGameBySlug(slug)
+        return c.json(game)
+    })
