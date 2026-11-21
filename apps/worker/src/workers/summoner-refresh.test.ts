@@ -42,7 +42,13 @@ function riotError(status: number) {
 
 function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failureStreak = 1) {
     const stored = Object.keys(leagueAnswers).map(storedSummoner)
-    const state = { upserted: [] as Row[], staleIds: [] as unknown[], unlinked: [] as string[], bumped: [] as string[] }
+    const state = {
+        upserted: [] as Row[],
+        staleIds: [] as unknown[],
+        unlinked: [] as string[],
+        bumped: [] as string[],
+        transactions: [] as string[][],
+    }
 
     const db = {
         select: () => ({
@@ -78,13 +84,30 @@ function setup(leagueAnswers: Record<string, RiotLeagueEntry[] | Error>, failure
     const deps: SummonerRefreshDeps = {
         db: db as unknown as Database,
         dataRedis: {
-            incr: (key) => {
-                state.bumped.push(String(key))
-                return Promise.resolve(failureStreak)
+            multi: () => {
+                const commands: string[] = []
+                const transaction = {
+                    incr: (key: string) => {
+                        commands.push(`incr ${key}`)
+                        return transaction
+                    },
+                    expire: (key: string, seconds: number) => {
+                        commands.push(`expire ${key} ${seconds}`)
+                        return transaction
+                    },
+                    exec: () => {
+                        state.transactions.push(commands)
+                        const bumped = commands.flatMap((command) => (command.startsWith('incr ') ? [command.slice(5)] : []))
+                        state.bumped.push(...bumped)
+                        return Promise.resolve(
+                            commands.map((command): [null, number] => [null, command.startsWith('incr ') ? failureStreak : 1]),
+                        )
+                    },
+                }
+                return transaction
             },
-            expire: () => Promise.resolve(1),
-            unlink: (...keys: unknown[]) => {
-                state.unlinked.push(...keys.map(String))
+            unlink: (...keys: string[]) => {
+                state.unlinked.push(...keys)
                 return Promise.resolve(keys.length)
             },
         },
@@ -137,6 +160,16 @@ describe('processSummonerRefresh', () => {
         expect(state.staleIds).toEqual(['gone'])
         expect(state.bumped).toEqual([])
         expect(state.upserted.map((row) => row.id)).toEqual(['faker'])
+    })
+
+    // A streak bump runs every tick for every failing row: one round trip, and the counter
+    // never exists without its TTL even if the process dies between the two commands.
+    test('a streak bump is one transaction that also sets the TTL', async () => {
+        const { deps, state } = setup({ faker: [soloQueue], broken: riotError(500) })
+
+        await processSummonerRefresh(deps)
+
+        expect(state.transactions).toEqual([['incr summoner-refresh:failures:broken', 'expire summoner-refresh:failures:broken 86400']])
     })
 
     // The status decides, not the wording: a timeout message can contain "404".
