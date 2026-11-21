@@ -33,7 +33,8 @@
         "react-virtuoso": "^4.18.20",
         "recharts": "^3.10.1",
         "tailwind-merge": "^3.7.0",
-        "use-debounce": "^10.1.1"
+        "use-debounce": "^10.1.1",
+        "zod": "^4.6.7"
     },
     "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",

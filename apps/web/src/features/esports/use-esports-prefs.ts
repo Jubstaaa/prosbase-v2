@@ -1,24 +1,40 @@
 import { useCallback, useSyncExternalStore } from 'react'
+import * as z from 'zod/mini'
 
-interface EsportsPrefs {
-    hideScores: boolean
-    sound: boolean
-    followedTeams: string[]
-    mediaLanguage: string | null
-}
+// Each choice falls back on its own, so a value saved by an older version or edited by hand
+// costs only that choice, not the whole set.
+const prefsSchema = z.object({
+    hideScores: z.catch(z.boolean(), false),
+    sound: z.catch(z.boolean(), false),
+    followedTeams: z.catch(z.array(z.string()), []),
+    mediaLanguage: z.catch(z.nullable(z.string()), null),
+})
+
+type EsportsPrefs = z.infer<typeof prefsSchema>
 
 const STORAGE_KEY = 'prosbase:esports-prefs'
 const DEFAULTS: EsportsPrefs = { hideScores: false, sound: false, followedTeams: [], mediaLanguage: null }
+
+export function parseEsportsPrefs(raw: string | null): EsportsPrefs {
+    if (raw === null) return DEFAULTS
+    let saved: unknown
+    try {
+        saved = JSON.parse(raw)
+    } catch {
+        return DEFAULTS
+    }
+    const parsed = prefsSchema.safeParse(saved)
+    return parsed.success ? parsed.data : DEFAULTS
+}
 
 const listeners = new Set<() => void>()
 let current: EsportsPrefs | null = null
 
 function load(): EsportsPrefs {
     try {
-        const raw = localStorage.getItem(STORAGE_KEY)
-        return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<EsportsPrefs>) } : DEFAULTS
+        return parseEsportsPrefs(localStorage.getItem(STORAGE_KEY))
     } catch {
-        // Blocked storage or a value mangled by hand: the defaults are a full set of choices.
+        // Blocked storage: the defaults are a full set of choices.
         return DEFAULTS
     }
 }
