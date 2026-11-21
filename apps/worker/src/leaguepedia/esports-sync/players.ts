@@ -1,10 +1,11 @@
 import { players, playerSocialLinks, playerNationalities } from '@prosbase/db'
+import type { Database } from '@prosbase/db'
 import { slugify } from '@prosbase/shared'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 import { cargoText, cargoValue } from '../cargo.ts'
 import { getCountryCode } from './codes.ts'
-import { fromExcluded, insertChunked } from './insert-chunked.ts'
+import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
 import { buildPlayerHandleCounts, buildPlayerPhotoMap, PLAYER_IMAGE_FIELDS, playerImageRow, resolvePlayerPhoto } from './player-photos.ts'
 import { assignPlayerSlugs, loadPlayerSlugs } from './player-slugs.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
@@ -12,11 +13,12 @@ import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'
 import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey } from './wiki-text.ts'
 import { flagWomenLeaguePlayers } from './women-league.ts'
 import { createLogger } from '../../runtime/logger.ts'
+import { streamPlatform } from '../../stream-links.ts'
 
 const log = createLogger('esports-sync-players')
 
 // Name fields stay raw: restoreNumericNames needs to see which of them arrived as numbers.
-const playerRow = z.object({
+export const playerRow = z.object({
     _pageID: cargoValue,
     ID: cargoValue,
     _pageName: cargoValue,
@@ -94,17 +96,6 @@ async function restoreNumericNames(rows: PlayerRow[], wikiFetch: EsportsSyncDeps
     }
 }
 
-function detectStreamPlatform(url: string): string {
-    if (url.includes('twitch.tv')) return 'TWITCH'
-    if (url.includes('kick.com')) return 'KICK'
-    if (url.includes('sooplive') || url.includes('afreecatv')) return 'SOOP'
-    if (url.includes('youtube.com/live') || url.includes('youtube.com/@')) return 'YOUTUBE_LIVE'
-    if (url.includes('douyu')) return 'DOUYU'
-    if (url.includes('huya')) return 'HUYA'
-    if (url.includes('bilibili')) return 'BILIBILI'
-    return 'STREAM'
-}
-
 const SOCIAL_FIELDS: { field: Exclude<keyof PlayerRow, 'Nationality'>; platform: string | null; prefix?: string }[] = [
     { field: 'Twitter', platform: 'TWITTER', prefix: 'https://x.com/' },
     { field: 'Facebook', platform: 'FACEBOOK', prefix: 'https://facebook.com/' },
@@ -121,11 +112,123 @@ const SOCIAL_FIELDS: { field: Exclude<keyof PlayerRow, 'Nationality'>; platform:
     { field: 'LinkedIn', platform: 'LINKEDIN' },
 ]
 
-export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
-    const { db, cargoExportAll, wikiFetch } = { ...defaultSyncDeps, ...deps }
-    log.debug('Start')
-    const teamIdLookup = await loadTeamIdLookup({ db, cargoExportAll })
+interface PlayerRecordContext {
+    teamIdLookup: Map<string, number>
+    slugById: Map<number, string>
+    photoMap: Map<string, string>
+    handleCounts: Map<string, number>
+}
 
+// Keyed like their conflict targets: one statement cannot upsert a row twice, and a
+// Stream link can resolve to a platform that also has its own field (KICK).
+interface PlayerRecords {
+    players: Map<number, typeof players.$inferInsert>
+    nationalities: Map<string, typeof playerNationalities.$inferInsert>
+    socialLinks: Map<string, typeof playerSocialLinks.$inferInsert>
+    unresolvedTeams: Map<string, number>
+    unmappedCountries: Map<string, number>
+    withoutPageId: number
+    // Wiki ids whose rows could not be built.
+    failed: number[]
+}
+
+const countUp = (counts: Map<string, number>, key: string) => counts.set(key, (counts.get(key) ?? 0) + 1)
+
+function addPlayer(
+    records: PlayerRecords,
+    p: PlayerRow,
+    wikiId: number,
+    { teamIdLookup, slugById, photoMap, handleCounts }: PlayerRecordContext,
+) {
+    const teamKey = normalizeWikiKey(p.Team)
+    const teamId = teamKey ? (teamIdLookup.get(teamKey) ?? null) : null
+    if (teamKey && !teamId) countUp(records.unresolvedTeams, teamKey)
+    const legacyDisplayName = normalizeWikiKey(p.ID)
+    const wikiPageName = normalizeWikiKey(p._pageName)
+    const overviewName = normalizeWikiKey(p.OverviewPage)
+    const playerFieldName = normalizeWikiKey(p.Player)
+
+    records.players.set(wikiId, {
+        id: wikiId,
+        source: 'fandom',
+        rosterName: legacyDisplayName || playerFieldName || overviewName,
+        realName: p.Name ? decodeHtmlEntities(p.Name) : null,
+        slug: slugById.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId),
+        role: p.Role?.toUpperCase() || null,
+        photo: resolvePlayerPhoto(p, photoMap, handleCounts),
+        teamId,
+        isRetired: !!p.IsRetired,
+        birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
+        deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
+    })
+}
+
+function addNationalities(records: PlayerRecords, p: PlayerRow, wikiId: number) {
+    const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : p.Nationality ? [p.Nationality] : []
+    const countryCandidates = [...nationalityValues, p.Country].map((value) => String(value ?? '').trim()).filter(Boolean)
+    for (const country of countryCandidates) {
+        const countryCode = getCountryCode(country)
+        if (countryCode) records.nationalities.set(`${wikiId}:${countryCode}`, { playerId: wikiId, countryCode })
+        else countUp(records.unmappedCountries, country)
+    }
+}
+
+function addSocialLinks(records: PlayerRecords, p: PlayerRow, wikiId: number) {
+    for (const sf of SOCIAL_FIELDS) {
+        const link = buildSocialLink(p[sf.field], sf.prefix)
+        if (!link) continue
+        const platform = sf.platform || streamPlatform(link)
+        records.socialLinks.set(`${wikiId}:${platform}`, { playerId: wikiId, platform, link })
+    }
+
+    const wikiPageName = normalizeWikiKey(p._pageName)
+    if (wikiPageName) {
+        const link = `https://lol.fandom.com/wiki/${encodeURIComponent(wikiPageName)}`
+        records.socialLinks.set(`${wikiId}:LEAGUEPEDIA`, { playerId: wikiId, platform: 'LEAGUEPEDIA', link })
+    }
+}
+
+export function playerRecords(rows: PlayerRow[], context: PlayerRecordContext): PlayerRecords {
+    const records: PlayerRecords = {
+        players: new Map(),
+        nationalities: new Map(),
+        socialLinks: new Map(),
+        unresolvedTeams: new Map(),
+        unmappedCountries: new Map(),
+        withoutPageId: 0,
+        failed: [],
+    }
+
+    for (const p of rows) {
+        const wikiId = Number(p._pageID)
+        if (!wikiId) {
+            records.withoutPageId++
+            continue
+        }
+        try {
+            addPlayer(records, p, wikiId, context)
+            addNationalities(records, p, wikiId)
+            addSocialLinks(records, p, wikiId)
+        } catch (err) {
+            records.failed.push(wikiId)
+            log.error({ err, wikiId, player: p.Player }, `Player "${p.Player}" (${wikiId}) failed`)
+        }
+    }
+
+    return records
+}
+
+function logUnmappedCountries(unmapped: Map<string, number>) {
+    if (unmapped.size === 0) return
+    const top = [...unmapped.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10)
+    log.warn(
+        { unmappedCountries: unmapped.size },
+        `${unmapped.size} nationality names did not map to a country code: ${top.map(([name, n]) => `${name} (${n})`).join(', ')}`,
+    )
+}
+
+async function loadRecordContext(rows: PlayerRow[], { db, cargoExportAll }: Pick<EsportsSyncDeps, 'db' | 'cargoExportAll'>) {
+    const teamIdLookup = await loadTeamIdLookup({ db, cargoExportAll })
     const playerImageRows = await cargoExportAll(
         {
             tables: 'PlayerImages,Tournaments',
@@ -136,114 +239,93 @@ export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
         playerImageRow,
     )
     log.debug(`Processing ${playerImageRows.length} player image rows`)
-    const playerPhotoMap = buildPlayerPhotoMap(playerImageRows)
-    log.debug(`${playerPhotoMap.size} player photo URLs generated`)
+    const photoMap = buildPlayerPhotoMap(playerImageRows)
+    log.debug(`${photoMap.size} player photo URLs generated`)
 
-    const playerRows = await cargoExportAll({ tables: 'Players', fields: Object.keys(playerRow.shape).join(',') }, playerRow)
-    log.debug(`Processing ${playerRows.length} players`)
-    await restoreNumericNames(playerRows, wikiFetch)
-    const playerSlugMap = assignPlayerSlugs(playerRows, await loadPlayerSlugs(db))
-    const playerHandleCounts = buildPlayerHandleCounts(playerRows)
-
-    const unresolvedTeams = new Map<string, number>()
-    // Keyed like their conflict targets: one statement cannot upsert a row twice, and a
-    // Stream link can resolve to a platform that also has its own field (KICK).
-    const playerValues = new Map<number, typeof players.$inferInsert>()
-    const nationalities = new Map<string, typeof playerNationalities.$inferInsert>()
-    const socialLinks = new Map<string, typeof playerSocialLinks.$inferInsert>()
-    for (const p of playerRows) {
-        try {
-            const wikiId = Number(p._pageID)
-            if (!wikiId) continue
-
-            const teamKey = normalizeWikiKey(p.Team)
-            const teamId = teamKey ? (teamIdLookup.get(teamKey) ?? null) : null
-            if (teamKey && !teamId) unresolvedTeams.set(teamKey, (unresolvedTeams.get(teamKey) ?? 0) + 1)
-            const legacyDisplayName = normalizeWikiKey(p.ID)
-            const wikiPageName = normalizeWikiKey(p._pageName)
-            const overviewName = normalizeWikiKey(p.OverviewPage)
-            const playerFieldName = normalizeWikiKey(p.Player)
-
-            playerValues.set(wikiId, {
-                id: wikiId,
-                source: 'fandom',
-                rosterName: legacyDisplayName || playerFieldName || overviewName,
-                realName: p.Name ? decodeHtmlEntities(p.Name) : null,
-                slug: playerSlugMap.get(wikiId) || slugify(legacyDisplayName || playerFieldName || overviewName || wikiPageName || wikiId),
-                role: p.Role?.toUpperCase() || null,
-                photo: resolvePlayerPhoto(p, playerPhotoMap, playerHandleCounts),
-                teamId,
-                isRetired: !!p.IsRetired,
-                birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
-                deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
-            })
-
-            const nationalityValues = Array.isArray(p.Nationality) ? p.Nationality : p.Nationality ? [p.Nationality] : []
-            const countryCandidates = [...nationalityValues, p.Country].map((value) => String(value ?? '').trim()).filter(Boolean)
-            for (const country of countryCandidates) {
-                const countryCode = getCountryCode(country)
-                if (countryCode) nationalities.set(`${wikiId}:${countryCode}`, { playerId: wikiId, countryCode })
-            }
-
-            for (const sf of SOCIAL_FIELDS) {
-                const link = buildSocialLink(p[sf.field], sf.prefix)
-                if (!link) continue
-                const platform = sf.platform || detectStreamPlatform(link)
-                socialLinks.set(`${wikiId}:${platform}`, { playerId: wikiId, platform, link })
-            }
-
-            if (wikiPageName) {
-                const link = `https://lol.fandom.com/wiki/${encodeURIComponent(wikiPageName)}`
-                socialLinks.set(`${wikiId}:LEAGUEPEDIA`, { playerId: wikiId, platform: 'LEAGUEPEDIA', link })
-            }
-        } catch (err) {
-            log.error({ err, player: p.Player }, `Player "${p.Player}" failed`)
-        }
+    return {
+        teamIdLookup,
+        photoMap,
+        slugById: assignPlayerSlugs(rows, await loadPlayerSlugs(db)),
+        handleCounts: buildPlayerHandleCounts(rows),
     }
+}
 
-    const savedPlayerIds = new Set<number>()
-    const synced = await insertChunked(log, 'Players', [...playerValues.values()], async (batch) => {
-        await db
-            .insert(players)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: players.id,
-                set: {
-                    ...fromExcluded({
-                        source: players.source,
-                        rosterName: players.rosterName,
-                        realName: players.realName,
-                        slug: players.slug,
-                        role: players.role,
-                        photo: players.photo,
-                        teamId: players.teamId,
-                        isRetired: players.isRetired,
-                        birthdate: players.birthdate,
-                        deathdate: players.deathdate,
-                    }),
-                    updatedAt: new Date(),
-                },
-            })
-        for (const player of batch) savedPlayerIds.add(player.id)
+// A player that failed to save keeps none of its rows, so nothing points at a missing player.
+async function saveRecords(db: Database, records: PlayerRecords) {
+    const savedPlayers = await insertChunked({
+        log,
+        what: 'Players',
+        identify: (row) => ({ playerId: row.id }),
+        rows: [...records.players.values()],
+        insert: (batch) =>
+            db
+                .insert(players)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: players.id,
+                    set: {
+                        ...fromExcluded({
+                            source: players.source,
+                            rosterName: players.rosterName,
+                            realName: players.realName,
+                            slug: players.slug,
+                            role: players.role,
+                            photo: players.photo,
+                            teamId: players.teamId,
+                            isRetired: players.isRetired,
+                            birthdate: players.birthdate,
+                            deathdate: players.deathdate,
+                        }),
+                        updatedAt: new Date(),
+                    },
+                }),
     })
 
-    // A player that failed to save keeps none of its rows, so nothing points at a missing player.
+    const savedPlayerIds = new Set(savedPlayers.map((player) => player.id))
     const isSaved = (row: { playerId: number }) => savedPlayerIds.has(row.playerId)
-    await insertChunked(log, 'Player nationalities', [...nationalities.values()].filter(isSaved), (batch) =>
-        db.insert(playerNationalities).values(batch).onConflictDoNothing(),
-    )
-    await insertChunked(log, 'Player social links', [...socialLinks.values()].filter(isSaved), (batch) =>
-        db
-            .insert(playerSocialLinks)
-            .values(batch)
-            .onConflictDoUpdate({
-                target: [playerSocialLinks.playerId, playerSocialLinks.platform],
-                set: fromExcluded({ link: playerSocialLinks.link }),
-            }),
-    )
+    await insertChunked({
+        log,
+        what: 'Player nationalities',
+        identify: ({ playerId, countryCode }) => ({ playerId, countryCode }),
+        rows: [...records.nationalities.values()].filter(isSaved),
+        insert: (batch) => db.insert(playerNationalities).values(batch).onConflictDoNothing(),
+    })
+    await insertChunked({
+        log,
+        what: 'Player social links',
+        identify: ({ playerId, platform }) => ({ playerId, platform }),
+        rows: [...records.socialLinks.values()].filter(isSaved),
+        insert: (batch) =>
+            db
+                .insert(playerSocialLinks)
+                .values(batch)
+                .onConflictDoUpdate({
+                    target: [playerSocialLinks.playerId, playerSocialLinks.platform],
+                    set: fromExcluded({ link: playerSocialLinks.link }),
+                }),
+    })
 
-    logUnresolvedTeams(log, unresolvedTeams)
-    log.info({ synced }, `${synced} players synced`)
+    return savedPlayers.length
+}
+
+export async function runPlayerSync(deps: Partial<EsportsSyncDeps> = {}) {
+    const { db, cargoExportAll, wikiFetch } = { ...defaultSyncDeps, ...deps }
+    log.debug('Start')
+
+    const rows = await cargoExportAll({ tables: 'Players', fields: Object.keys(playerRow.shape).join(',') }, playerRow)
+    log.debug(`Processing ${rows.length} players`)
+    await restoreNumericNames(rows, wikiFetch)
+
+    const records = playerRecords(rows, await loadRecordContext(rows, { db, cargoExportAll }))
+    const synced = await saveRecords(db, records)
+
+    logUnresolvedTeams(log, records.unresolvedTeams)
+    logUnmappedCountries(records.unmappedCountries)
+    const { withoutPageId, failed } = records
+    log.info(
+        { synced, withoutPageId, failed: failed.length },
+        `${synced} players synced, ${withoutPageId} rows without a page id, ${failed.length} rows that could not be built`,
+    )
 
     await flagWomenLeaguePlayers({ db, cargoExportAll })
 }

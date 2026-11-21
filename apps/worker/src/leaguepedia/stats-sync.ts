@@ -41,7 +41,7 @@ const FIELDS = [
     'SG.DateTime_UTC=PlayedAt',
 ].join(',')
 
-const scoreboardRow = z.object({
+export const scoreboardRow = z.object({
     UniqueLine: cargoValue,
     PlayerId: cargoValue,
     Link: cargoValue,
@@ -64,9 +64,82 @@ const scoreboardRow = z.object({
     PlayedAt: cargoValue,
 })
 
-function toNumber(value: unknown): number {
+type ScoreboardLine = z.infer<typeof scoreboardRow>
+type StatField = 'Kills' | 'Deaths' | 'Assists' | 'Gold' | 'CS' | 'DamageToChampions' | 'VisionScore' | 'TeamKills' | 'TeamGold'
+
+const STAT_FIELDS: StatField[] = ['Kills', 'Deaths', 'Assists', 'Gold', 'CS', 'DamageToChampions', 'VisionScore', 'TeamKills', 'TeamGold']
+
+// Cargo sends a field it has no value for as null or '' (or leaves it out). That is a
+// documented 0 for a stat and an unknown game length, not a malformed value.
+function readNumber(value: CargoValue): number | null | 'malformed' {
+    if (value == null || value === '') return null
     const n = Number(value)
-    return Number.isFinite(n) ? n : 0
+    return Number.isFinite(n) ? n : 'malformed'
+}
+
+function toScoreboardValue(r: ScoreboardLine, stats: Record<StatField, number>, gameLengthMin: number | null) {
+    return {
+        uniqueLine: String(r.UniqueLine),
+        playerId: Number(r.PlayerId),
+        playerLink: String(r.Link ?? ''),
+        champion: String(r.Champion ?? ''),
+        role: r.Role ? String(r.Role) : null,
+        kills: stats.Kills,
+        deaths: stats.Deaths,
+        assists: stats.Assists,
+        gold: stats.Gold,
+        cs: stats.CS,
+        damageToChampions: stats.DamageToChampions,
+        visionScore: stats.VisionScore,
+        teamKills: stats.TeamKills,
+        teamGold: stats.TeamGold,
+        win: String(r.PlayerWin ?? '').toLowerCase() === 'yes',
+        team: r.Team ? String(r.Team) : null,
+        overviewPage: String(r.OverviewPage ?? ''),
+        tournament: r.Tournament ? String(r.Tournament) : null,
+        gameLengthMin,
+        playedAt: parsePlayedAt(r.PlayedAt),
+    }
+}
+
+// Rows are insert-only, so a line with a stat that is not a number is left out rather than
+// stored with a made-up 0 for good; a later run that overlaps it can store a corrected line.
+// The game length column is nullable, so a bad length only costs that field. `malformed`
+// lists the unique lines per field for the log.
+export function scoreboardValues(lines: ScoreboardLine[]) {
+    const malformed = new Map<string, string[]>()
+    const flag = (field: string, line: string) => malformed.set(field, [...(malformed.get(field) ?? []), line])
+
+    const values = lines
+        .filter((r) => r.PlayerId && r.UniqueLine)
+        .flatMap((r) => {
+            const uniqueLine = String(r.UniqueLine)
+            const stats = {} as Record<StatField, number>
+            const badStats = STAT_FIELDS.filter((field) => {
+                const n = readNumber(r[field])
+                stats[field] = n === 'malformed' ? 0 : (n ?? 0)
+                return n === 'malformed'
+            })
+            const gameLength = readNumber(r.GameLength)
+            if (gameLength === 'malformed') flag('GameLength', uniqueLine)
+            for (const field of badStats) flag(field, uniqueLine)
+            if (badStats.length > 0) return []
+            return [toScoreboardValue(r, stats, gameLength === 'malformed' ? null : gameLength)]
+        })
+
+    return { values, malformed }
+}
+
+const SAMPLE_LINES = 3
+
+function logMalformed(malformed: Map<string, string[]>, offset: number) {
+    if (malformed.size === 0) return
+    const counts = Object.fromEntries([...malformed].map(([field, lines]) => [field, lines.length]))
+    const samples = Object.fromEntries([...malformed].map(([field, lines]) => [field, lines.slice(0, SAMPLE_LINES)]))
+    log.warn(
+        { malformed: counts, samples, offset },
+        `Non-numeric stats at offset ${offset}, lines left out or length unknown: ${JSON.stringify(counts)}`,
+    )
 }
 
 function parsePlayedAt(value: CargoValue): Date | null {
@@ -118,30 +191,8 @@ export async function runStatsSync(sinceOverride?: string, untilOverride?: strin
         const batch = await cargoExport(query, PAGE_LIMIT, offset)
         if (batch.length === 0) break
 
-        const values = parseCargoRows(query.tables, scoreboardRow, batch)
-            .filter((r) => r.PlayerId && r.UniqueLine)
-            .map((r) => ({
-                uniqueLine: String(r.UniqueLine),
-                playerId: Number(r.PlayerId),
-                playerLink: String(r.Link ?? ''),
-                champion: String(r.Champion ?? ''),
-                role: r.Role ? String(r.Role) : null,
-                kills: toNumber(r.Kills),
-                deaths: toNumber(r.Deaths),
-                assists: toNumber(r.Assists),
-                gold: toNumber(r.Gold),
-                cs: toNumber(r.CS),
-                damageToChampions: toNumber(r.DamageToChampions),
-                visionScore: toNumber(r.VisionScore),
-                teamKills: toNumber(r.TeamKills),
-                teamGold: toNumber(r.TeamGold),
-                win: String(r.PlayerWin ?? '').toLowerCase() === 'yes',
-                team: r.Team ? String(r.Team) : null,
-                overviewPage: String(r.OverviewPage ?? ''),
-                tournament: r.Tournament ? String(r.Tournament) : null,
-                gameLengthMin: r.GameLength != null ? toNumber(r.GameLength) : null,
-                playedAt: parsePlayedAt(r.PlayedAt),
-            }))
+        const { values, malformed } = scoreboardValues(parseCargoRows(query.tables, scoreboardRow, batch))
+        logMalformed(malformed, offset)
 
         if (values.length > 0) {
             // Scoreboard rows are immutable historical facts; skip existing.

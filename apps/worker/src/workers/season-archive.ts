@@ -12,6 +12,7 @@ import type { Database } from '@prosbase/db'
 import { eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES } from '../queues.ts'
 
 const log = createLogger('season-archive')
 
@@ -104,5 +105,5 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
 }
 
 export function createSeasonArchiveWorker(connection: ConnectionOptions) {
-    return new Worker('season-archive', () => processSeasonArchive(), { connection, concurrency: 1 })
+    return new Worker(QUEUE_NAMES.seasonArchive, () => processSeasonArchive(), { connection, concurrency: 1 })
 }

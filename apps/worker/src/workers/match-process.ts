@@ -9,6 +9,7 @@ import { SUMMONER_REGIONS } from '@prosbase/shared'
 import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/shared'
 import { z } from 'zod'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES } from '../queues.ts'
 
 const log = createLogger('match-process')
 
@@ -325,7 +326,7 @@ export async function processMatch(job: Pick<Job, 'data'>, overrides: Partial<Ma
 
 export function createMatchProcessWorker(connection: ConnectionOptions) {
     return new Worker(
-        'match-process',
+        QUEUE_NAMES.matchProcess,
         // BullMQ hands the processor a lock token as its second argument, which must not land in deps.
         (job) => processMatch(job),
         { connection, concurrency: 3, lockDuration: 30000, stalledInterval: 15000 },

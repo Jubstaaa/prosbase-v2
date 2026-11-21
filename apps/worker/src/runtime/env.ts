@@ -19,10 +19,11 @@ const workerEnvSchema = z.object({
     TWITCH_CLIENT_ID: z.string().optional(),
     TWITCH_OAUTH_TOKEN: z.string().optional(),
     ESPORTS_DISCORD_WEBHOOK_URL: z.string().optional(),
-    ESPORTS_RECORD: z
-        .string()
-        .optional()
-        .transform((value) => value !== 'false'),
+    // Off is what keeps preview from writing Postgres, so an unrecognised value fails at
+    // startup rather than being read as on. Unset means on, as in production.
+    ESPORTS_RECORD: z.stringbool().default(true),
+    // Read by @prosbase/lolesports; listed here so a rotated key is part of the checked env.
+    LOLESPORTS_API_KEY: z.string().optional(),
 })
 
 export type WorkerEnv = z.infer<typeof workerEnvSchema>
