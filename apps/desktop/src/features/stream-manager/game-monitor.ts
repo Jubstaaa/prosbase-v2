@@ -13,7 +13,6 @@ interface WatchedGame {
 // the callbacks it was started with even after the caller has re-rendered with new ones.
 export interface GameWatch {
     game: WatchedGame
-    authToken: string
     log: (message: string) => void
     onStillLive: () => void
     onAuthExpired: () => Promise<void>
@@ -34,13 +33,12 @@ export class GameMonitor {
 
     start(watch: GameWatch): void {
         this.stop()
-        const { game, authToken, log } = watch
+        const { game, log } = watch
 
         let statusCheckFailing = false
         const checkStatus = async (statusTimer: ReturnType<typeof setInterval>) => {
             try {
                 const status = await this.invoke<{ active: boolean; gameLength: number | null }>('check_game_status', {
-                    token: authToken,
                     region: game.region,
                     gameName: game.gameName,
                     tagLine: game.tagLine,

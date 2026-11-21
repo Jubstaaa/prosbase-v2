@@ -1,16 +1,18 @@
 import type { OverlayActiveGame } from '@prosbase/shared'
 
-export interface AppConfig {
+// Settings in src-tauri/src/config.rs. The admin token is not part of it: it stays in the
+// backend, and the front end only learns whether a login is kept.
+export interface Settings {
     twitch_channel: string
     twitch_oauth: string
     twitch_client_id: string
-    auth_token: string
 }
 
 // get_config and save_config report credential store problems as warnings, because the
 // settings they return or saved are still usable.
 export interface LoadedConfig {
-    config: AppConfig
+    settings: Settings
+    authenticated: boolean
     warnings: string[]
 }
 
@@ -28,11 +30,10 @@ export interface ActiveGame extends OverlayActiveGame {
     region: string
 }
 
-export const EMPTY_CONFIG: AppConfig = {
+export const EMPTY_SETTINGS: Settings = {
     twitch_channel: '',
     twitch_oauth: '',
     twitch_client_id: '',
-    auth_token: '',
 }
 
 // CommandError in src-tauri/src/error.rs.

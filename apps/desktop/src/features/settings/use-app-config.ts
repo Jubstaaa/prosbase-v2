@@ -1,49 +1,55 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { EMPTY_CONFIG, errorMessage } from '../../tauri/commands.ts'
-import type { AppConfig, LoadedConfig } from '../../tauri/commands.ts'
+import { EMPTY_SETTINGS, errorMessage } from '../../tauri/commands.ts'
+import type { LoadedConfig, Settings } from '../../tauri/commands.ts'
 
+// The admin token never reaches the webview: the backend keeps it and uses it for the API
+// commands, so all this side knows is whether a login is kept.
 export function useAppConfig(addLog: (msg: string) => void) {
-    const [config, setConfig] = useState<AppConfig | null>(null)
-    const [token, setToken] = useState<string | null>(null)
-    // Timers and in-flight calls outlive the render that started them, so they read the
-    // config from here instead of from the snapshot they closed over.
-    const configRef = useRef<AppConfig | null>(null)
-
-    useLayoutEffect(() => {
-        configRef.current = config
-    }, [config])
+    const [settings, setSettings] = useState<Settings | null>(null)
+    const [authenticated, setAuthenticated] = useState(false)
 
     useEffect(() => {
         invoke<LoadedConfig>('get_config')
-            .then(({ config: cfg, warnings }) => {
-                warnings.forEach(addLog)
-                setConfig(cfg)
-                if (cfg.auth_token) setToken(cfg.auth_token)
+            .then((loaded) => {
+                loaded.warnings.forEach(addLog)
+                setSettings(loaded.settings)
+                setAuthenticated(loaded.authenticated)
             })
             .catch((err) => {
                 addLog(`Config load failed: ${errorMessage(err)}`)
-                setConfig(EMPTY_CONFIG)
+                setSettings(EMPTY_SETTINGS)
             })
     }, [addLog])
 
+    // The command resolves only once the token is in the credential store, so a login that
+    // could not be kept never opens the dashboard; its reason goes back to the form.
     const handleLogin = useCallback(
         async (password: string, code: string) => {
-            if (!config) return
+            let warnings: string[]
             try {
-                const t = await invoke<string>('admin_login', { password, code: code || null })
-                setToken(t)
-                const updatedConfig = { ...config, auth_token: t }
-                const warnings = await invoke<string[]>('save_config', { config: updatedConfig })
-                setConfig(updatedConfig)
-                addLog('Authenticated')
-                warnings.forEach(addLog)
+                warnings = await invoke<string[]>('admin_login', { password, code: code || null })
             } catch (err) {
                 throw new Error(errorMessage(err), { cause: err })
             }
+            setAuthenticated(true)
+            addLog('Authenticated')
+            warnings.forEach(addLog)
         },
-        [config, addLog],
+        [addLog],
     )
 
-    return { config, setConfig, token, setToken, configRef, handleLogin }
+    // The token is already rejected or being dropped, so the login form shows at once and a
+    // backend that fails to forget it is only logged.
+    const logout = useCallback(async () => {
+        setAuthenticated(false)
+        try {
+            const warnings = await invoke<string[]>('logout')
+            warnings.forEach(addLog)
+        } catch (err) {
+            addLog(`Logout failed: ${errorMessage(err)}`)
+        }
+    }, [addLog])
+
+    return { settings, setSettings, authenticated, handleLogin, logout }
 }

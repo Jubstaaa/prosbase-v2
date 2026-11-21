@@ -1,11 +1,9 @@
 import { afterAll, afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
-import type { SetStateAction } from 'react'
-
 import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { ActiveGame, AppConfig, CommandError, LiveGame } from '../../tauri/commands.ts'
+import type { ActiveGame, CommandError, LiveGame, Settings } from '../../tauri/commands.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
@@ -93,13 +91,11 @@ await mock.module('@twurple/chat', () => ({ ChatClient: FakeChatClient }))
 const { act, renderHook } = await import('@testing-library/react')
 const { useStreamManager } = await import('./use-stream-manager.ts')
 
-const CONFIG: AppConfig = {
+const SETTINGS: Settings = {
     twitch_channel: '#prosbase',
     twitch_oauth: 'oauth:twitch-secret',
     twitch_client_id: 'client-id',
-    auth_token: 'api-token',
 }
-const TOKEN = 'api-token'
 
 function activeGame(id: number, region: string, names: string[]): ActiveGame {
     return {
@@ -165,8 +161,8 @@ function callsOf(command: string) {
 }
 
 interface HookProps {
-    config: AppConfig | null
-    token: string | null
+    settings: Settings | null
+    authenticated: boolean
     addLog: (msg: string) => void
     syncOverlay: SyncOverlay
 }
@@ -176,9 +172,7 @@ function setup() {
     const addLog = mock((msg: string) => void logs.push(msg))
     const overlay: Array<Record<string, unknown>> = []
     const syncOverlay = mock((data: Record<string, unknown>) => void overlay.push(data))
-    const setConfig = mock((_config: SetStateAction<AppConfig | null>) => {})
-    const setToken = mock((_token: SetStateAction<string | null>) => {})
-    const configRef = { current: CONFIG as AppConfig | null }
+    const logout = mock(() => Promise.resolve())
     const updaterEvents: string[] = []
     const updater = {
         streamStarted: mock(() => void updaterEvents.push('streamStarted')),
@@ -189,8 +183,8 @@ function setup() {
     }
     const updaterRef = { current: updater as unknown as AutoUpdater }
 
-    const initialProps: HookProps = { config: CONFIG, token: TOKEN, addLog, syncOverlay }
-    const hook = renderHook((props: HookProps) => useStreamManager({ ...props, setConfig, setToken, configRef, updaterRef }), {
+    const initialProps: HookProps = { settings: SETTINGS, authenticated: true, addLog, syncOverlay }
+    const hook = renderHook((props: HookProps) => useStreamManager({ ...props, logout, updaterRef }), {
         initialProps,
     })
 
@@ -198,7 +192,7 @@ function setup() {
     const stop = () => act(() => hook.result.current.handleStop())
     const chat = () => FakeChatClient.instances.at(-1)!
 
-    return { hook, logs, addLog, overlay, syncOverlay, setConfig, setToken, configRef, updater, updaterEvents, start, stop, chat }
+    return { hook, logs, addLog, overlay, syncOverlay, logout, updater, updaterEvents, start, stop, chat }
 }
 
 // Runs Start and lets the Twitch login and the first scan settle.
@@ -223,7 +217,6 @@ beforeEach(() => {
         check_game_status: () => ({ active: true, gameLength: 900 }),
         toggle_scoreboard: () => undefined,
         update_twitch_title: () => undefined,
-        save_config: () => [],
     }
 })
 
@@ -234,7 +227,7 @@ afterEach(() => {
 describe('useStreamManager start', () => {
     test('refuses to start without a Twitch OAuth token', async () => {
         const { hook, logs, addLog, syncOverlay, updater } = setup()
-        hook.rerender({ config: { ...CONFIG, twitch_oauth: '' }, token: TOKEN, addLog, syncOverlay })
+        hook.rerender({ settings: { ...SETTINGS, twitch_oauth: '' }, authenticated: true, addLog, syncOverlay })
 
         await act(() => hook.result.current.handleStart())
 
@@ -245,9 +238,9 @@ describe('useStreamManager start', () => {
         expect(FakeChatClient.instances).toHaveLength(0)
     })
 
-    test('does nothing without a config or an API token', async () => {
+    test('does nothing while logged out', async () => {
         const { hook, addLog, syncOverlay, updater } = setup()
-        hook.rerender({ config: CONFIG, token: null, addLog, syncOverlay })
+        hook.rerender({ settings: SETTINGS, authenticated: false, addLog, syncOverlay })
 
         await act(() => hook.result.current.handleStart())
 
@@ -263,7 +256,7 @@ describe('useStreamManager start', () => {
         expect(hook.result.current.running).toBe(true)
         expect(hook.result.current.connected).toBe(true)
         expect(logs).toContain('Starting stream manager...')
-        expect(callsOf('fetch_active_games')).toEqual([{ command: 'fetch_active_games', args: { token: TOKEN } }])
+        expect(callsOf('fetch_active_games')).toEqual([{ command: 'fetch_active_games', args: {} }])
         expect(hook.result.current.status).toBe('No active pro games found')
     })
 
@@ -381,7 +374,7 @@ describe('useStreamManager spectating', () => {
         await advance(15000)
         expect(callsOf('toggle_scoreboard')).toHaveLength(2)
         expect(callsOf('check_game_status')).toEqual([
-            { command: 'check_game_status', args: { token: TOKEN, region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' } },
+            { command: 'check_game_status', args: { region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' } },
         ])
         expect(overlay.slice(overlayBefore)).toEqual([{ mode: 'spectating', gameName: 'CapsRiot', tagLine: 'EUW', region: 'euw' }])
     })
@@ -581,7 +574,7 @@ describe('useStreamManager stop', () => {
     test('a 401 from a live-game check that answers after Stop does not log out', async () => {
         const unauthorized = deferred<never>()
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { stop, logs, updaterEvents, setToken } = await started()
+        const { stop, logs, updaterEvents, logout } = await started()
 
         commands.check_game_status = () => unauthorized.promise
         await advance(30000)
@@ -592,7 +585,7 @@ describe('useStreamManager stop', () => {
         })
 
         expect(logs).not.toContain('Auth expired')
-        expect(setToken).not.toHaveBeenCalled()
+        expect(logout).not.toHaveBeenCalled()
         expect(updaterEvents).toEqual(['streamStarted', 'runEnded:stopped'])
     })
 
@@ -632,20 +625,15 @@ describe('useStreamManager stop', () => {
 })
 
 describe('useStreamManager expired session', () => {
-    test('a 401 from the live-game check logs out once and keeps settings changed since Start', async () => {
+    test('a 401 from the live-game check logs out once', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { hook, logs, overlay, setConfig, setToken, configRef, updaterEvents, chat } = await started()
+        const { hook, logs, overlay, logout, updaterEvents, chat } = await started()
 
-        const edited = { ...CONFIG, twitch_channel: '#renamed' }
-        configRef.current = edited
         commands.check_game_status = () => rejectCommand(unauthorizedError('Game status check failed: 401 Unauthorized'))
         await advance(30000)
 
-        const cleared = { ...edited, auth_token: '' }
         expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
-        expect(setToken.mock.calls).toEqual([[null]])
-        expect(setConfig.mock.calls).toEqual([[cleared]])
-        expect(callsOf('save_config')).toEqual([{ command: 'save_config', args: { config: cleared } }])
+        expect(logout).toHaveBeenCalledTimes(1)
         expect(hook.result.current.running).toBe(false)
         expect(hook.result.current.status).toBe('Idle')
         expect(overlay.at(-1)).toEqual({ mode: 'idle' })
@@ -660,23 +648,16 @@ describe('useStreamManager expired session', () => {
 
     test('a 401 from the scan logs out once', async () => {
         commands.fetch_active_games = () => rejectCommand(unauthorizedError('API error: 401'))
-        const { hook, logs, updaterEvents } = await started()
+        const { hook, logs, updaterEvents, logout } = await started()
 
         expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
+        expect(logout).toHaveBeenCalledTimes(1)
         expect(logs.some((l) => l.startsWith('Scan failed'))).toBe(false)
         expect(hook.result.current.running).toBe(false)
         expect(updaterEvents).toEqual(['streamStarted', 'runEnded:auth-expired'])
 
         await advance(600000)
         expect(callsOf('fetch_active_games')).toHaveLength(1)
-    })
-
-    test('a failed save of the cleared config is logged', async () => {
-        commands.fetch_active_games = () => rejectCommand(unauthorizedError('API error: 401'))
-        commands.save_config = () => rejectCommand('disk full')
-        const { logs } = await started()
-
-        expect(logs).toContain('Config save failed: disk full')
     })
 })
 
@@ -689,7 +670,7 @@ describe('useStreamManager latest callbacks', () => {
 
         const laterLogs: string[] = []
         const laterAddLog = (msg: string) => void laterLogs.push(msg)
-        hook.rerender({ config: CONFIG, token: TOKEN, addLog: laterAddLog, syncOverlay })
+        hook.rerender({ settings: SETTINGS, authenticated: true, addLog: laterAddLog, syncOverlay })
 
         commands.check_game_status = () => ({ active: false, gameLength: null })
         commands.fetch_active_games = () => []
@@ -712,7 +693,7 @@ describe('useStreamManager latest callbacks', () => {
         const { hook, logs, syncOverlay } = await started()
 
         const laterLogs: string[] = []
-        hook.rerender({ config: CONFIG, token: TOKEN, addLog: (msg) => void laterLogs.push(msg), syncOverlay })
+        hook.rerender({ settings: SETTINGS, authenticated: true, addLog: (msg) => void laterLogs.push(msg), syncOverlay })
 
         commands.check_game_status = () => ({ active: false, gameLength: null })
         commands.fetch_active_games = () => [activeGame(7, 'kr', ['Faker']), activeGame(8, 'kr', ['Zeus'])]

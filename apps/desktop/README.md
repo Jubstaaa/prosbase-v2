@@ -51,7 +51,8 @@ folder (`%APPDATA%\com.prosbase.stream-manager\` on Windows). The admin login to
 OAuth token go to the operating system's credential store instead: Windows Credential Manager
 (Control Panel → Credential Manager → Windows Credentials → Generic Credentials:
 `auth_token.com.prosbase.stream-manager` and `twitch_oauth.com.prosbase.stream-manager`), or the
-login Keychain on macOS (service `com.prosbase.stream-manager`). A version that kept the tokens in
+login Keychain on macOS (service `com.prosbase.stream-manager`). The admin token never reaches the
+app's web view: the Rust side keeps it and adds it to the API calls itself. A version that kept the tokens in
 `config.json` has them moved over on first start; if the credential store refuses that move, the old
 copy stays where it was and the log says so. A token is never written to `config.json` any more:
 when the credential store refuses to save one, saving (or logging in) fails with the reason shown in

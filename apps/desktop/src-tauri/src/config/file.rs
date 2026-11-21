@@ -78,7 +78,7 @@ mod tests {
 
         let (config, warning) = read_config_file(&dir.join("config.json"));
 
-        assert_eq!(config.twitch_channel, "");
+        assert_eq!(config, AppConfig::default());
         assert_eq!(warning, None);
         fs::remove_dir_all(&dir).unwrap();
     }
@@ -91,7 +91,7 @@ mod tests {
 
         let (config, warning) = read_config_file(&path);
 
-        assert_eq!(config.twitch_channel, "");
+        assert_eq!(config, AppConfig::default());
         let warning = warning.expect("an unreadable config must be reported");
         assert!(warning.contains("config.invalid.json"), "{}", warning);
         assert_eq!(
@@ -107,7 +107,10 @@ mod tests {
         let path = dir.join("config.json");
         fs::write(&path, "old").unwrap();
         let config = AppConfig {
-            twitch_channel: "jubstaaa".to_string(),
+            settings: super::super::Settings {
+                twitch_channel: "jubstaaa".to_string(),
+                ..Default::default()
+            },
             ..AppConfig::default()
         };
 

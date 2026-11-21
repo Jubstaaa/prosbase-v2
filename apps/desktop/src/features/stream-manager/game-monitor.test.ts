@@ -21,7 +21,6 @@ function setup() {
     const logs: string[] = []
     const watch: GameWatch = {
         game: { region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
-        authToken: 'api-token',
         log: (message) => void logs.push(message),
         onStillLive: mock(() => {}),
         onAuthExpired: mock(async () => {}),
@@ -53,7 +52,7 @@ afterEach(() => {
 })
 
 describe('GameMonitor', () => {
-    test('checks the watched game with the API token and reports it still live', async () => {
+    test('checks the watched game and reports it still live', async () => {
         const { monitor, watch, calls } = setup()
         monitor.start(watch)
 
@@ -61,7 +60,7 @@ describe('GameMonitor', () => {
 
         expect(calls).toContainEqual({
             command: 'check_game_status',
-            args: { token: 'api-token', region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
+            args: { region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
         })
         expect(watch.onStillLive).toHaveBeenCalledTimes(1)
     })

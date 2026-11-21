@@ -1,3 +1,4 @@
+use crate::config::{self, ConfigState};
 use crate::error::CommandError;
 use percent_encoding::percent_decode_str;
 use reqwest::StatusCode;
@@ -105,19 +106,23 @@ fn read_login(res: reqwest::Response) -> Result<String, CommandError> {
         .ok_or_else(|| CommandError::Invalid("Could not extract auth token".to_string()))
 }
 
+/// Logs in and keeps the token on this side; the front end only learns that it worked, and
+/// any credential store warnings.
 #[tauri::command]
 pub(crate) async fn admin_login(
+    app: tauri::AppHandle,
     http: tauri::State<'_, Http>,
     password: String,
     code: Option<String>,
-) -> Result<String, CommandError> {
+) -> Result<Vec<String>, CommandError> {
     let res = http
         .0
         .post(format!("{}/api/admin/login", API_URL))
         .json(&login_body(&password, code.as_deref()))
         .send()
         .await?;
-    read_login(res)
+    let token = read_login(res)?;
+    config::store_admin_token(app, token).await
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -137,7 +142,7 @@ async fn read_game_status(res: reqwest::Response) -> Result<GameStatus, CommandE
 #[tauri::command]
 pub(crate) async fn check_game_status(
     http: tauri::State<'_, Http>,
-    token: String,
+    config: tauri::State<'_, ConfigState>,
     region: String,
     game_name: String,
     tag_line: String,
@@ -150,7 +155,7 @@ pub(crate) async fn check_game_status(
             ("gameName", &game_name),
             ("tagLine", &tag_line),
         ])
-        .bearer_auth(&token)
+        .bearer_auth(config.admin_token()?)
         .send()
         .await?;
     read_game_status(res).await
@@ -166,13 +171,13 @@ fn read_overlay_update(res: reqwest::Response) -> Result<(), CommandError> {
 #[tauri::command]
 pub(crate) async fn set_overlay_state(
     http: tauri::State<'_, Http>,
-    token: String,
+    config: tauri::State<'_, ConfigState>,
     state: serde_json::Value,
 ) -> Result<(), CommandError> {
     let res = http
         .0
         .post(format!("{}/api/overlay/state", API_URL))
-        .bearer_auth(&token)
+        .bearer_auth(config.admin_token()?)
         .json(&state)
         .send()
         .await?;
@@ -187,13 +192,13 @@ async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Val
 #[tauri::command]
 pub(crate) async fn fetch_active_games(
     http: tauri::State<'_, Http>,
-    token: String,
+    config: tauri::State<'_, ConfigState>,
 ) -> Result<Vec<serde_json::Value>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/active", API_URL))
         .timeout(Duration::from_secs(30))
-        .bearer_auth(&token)
+        .bearer_auth(config.admin_token()?)
         .send()
         .await?;
     read_active_games(res).await

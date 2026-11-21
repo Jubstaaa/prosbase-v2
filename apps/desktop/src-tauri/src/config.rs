@@ -2,24 +2,102 @@ mod file;
 
 use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
+use std::path::Path;
+use std::sync::{Mutex, MutexGuard, PoisonError};
+use tauri::Manager;
 
 const KEYRING_SERVICE: &str = "com.prosbase.stream-manager";
 
-/// What the front end sees: every setting, secrets included. Where each value is kept is
-/// decided here, not there.
+/// The settings the front end shows and edits. The admin token is not one of them: it stays
+/// on this side, and commands that call the API read it from `ConfigState`.
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
-pub struct AppConfig {
+pub struct Settings {
     pub twitch_channel: String,
     pub twitch_oauth: String,
     pub twitch_client_id: String,
+}
+
+/// Everything the app keeps. config.json has this shape with the secrets left empty.
+#[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
+#[serde(default)]
+pub struct AppConfig {
+    #[serde(flatten)]
+    pub settings: Settings,
     pub auth_token: String,
 }
 
 #[derive(Debug, Serialize)]
 pub struct LoadedConfig {
-    pub config: AppConfig,
+    pub settings: Settings,
+    pub authenticated: bool,
     pub warnings: Vec<String>,
+}
+
+/// The config as last loaded or saved, the only copy of the admin token outside the
+/// credential store. Empty until `get_config` has run.
+#[derive(Default)]
+pub struct ConfigState(Mutex<Option<AppConfig>>);
+
+impl ConfigState {
+    fn lock(&self) -> MutexGuard<'_, Option<AppConfig>> {
+        // A panic while holding the lock cannot leave a half-written config behind: the value
+        // is only replaced once the change has been saved.
+        self.0.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    pub fn admin_token(&self) -> Result<String, CommandError> {
+        self.lock()
+            .as_ref()
+            .map(|config| config.auth_token.clone())
+            .filter(|token| !token.is_empty())
+            .ok_or_else(|| CommandError::Unauthorized("Not logged in".to_string()))
+    }
+
+    // Credential store problems come back as warnings rather than errors: the settings are
+    // still usable, and the front end shows the warnings in its log.
+    fn load(&self, path: &Path, store: &impl SecretStore) -> LoadedConfig {
+        let (on_disk, read_warning) = file::read_config_file(path);
+        let mut loaded = load(on_disk, store);
+        loaded.warnings.extend(read_warning);
+
+        if let Some(on_disk) = &loaded.rewrite {
+            if let Err(e) = file::write_config_file(path, on_disk) {
+                loaded.warnings.push(format!(
+                    "Secrets are in the credential store, but config.json still has a copy: {}",
+                    e
+                ));
+            }
+        }
+
+        let front_end = LoadedConfig {
+            settings: loaded.config.settings.clone(),
+            authenticated: !loaded.config.auth_token.is_empty(),
+            warnings: loaded.warnings,
+        };
+        *self.lock() = Some(loaded.config);
+        front_end
+    }
+
+    /// Applies `change` to the current config and saves it. The lock is held throughout so
+    /// two saves cannot interleave, and the new config only replaces the old one once it is
+    /// saved: a login the credential store refuses leaves the app logged out.
+    fn update(
+        &self,
+        path: &Path,
+        store: &impl SecretStore,
+        change: impl FnOnce(&mut AppConfig),
+    ) -> Result<Vec<String>, CommandError> {
+        let mut current = self.lock();
+        let mut next = current
+            .clone()
+            .ok_or_else(|| CommandError::Invalid("The settings are not loaded yet".to_string()))?;
+        change(&mut next);
+        let (on_disk, warnings) = save(&next, store)?;
+        file::write_config_file(path, &on_disk).map_err(CommandError::Platform)?;
+        *current = Some(next);
+        Ok(warnings)
+    }
 }
 
 pub trait SecretStore {
@@ -86,7 +164,7 @@ impl Secret {
     fn field(self, config: &mut AppConfig) -> &mut String {
         match self {
             Secret::AdminToken => &mut config.auth_token,
-            Secret::TwitchOauth => &mut config.twitch_oauth,
+            Secret::TwitchOauth => &mut config.settings.twitch_oauth,
         }
     }
 }
@@ -178,51 +256,66 @@ pub fn save(
     Ok((on_disk, warnings))
 }
 
-// Credential store problems come back as warnings rather than errors: the settings are
-// still usable, and the front end shows the warnings in its log.
-#[tauri::command]
-pub(crate) fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, CommandError> {
-    let path = file::config_path(&app).map_err(CommandError::Platform)?;
-    let (on_disk, read_warning) = file::read_config_file(&path);
-    let mut loaded = load(on_disk, &KeyringStore);
-    loaded.warnings.extend(read_warning);
-
-    if let Some(on_disk) = &loaded.rewrite {
-        if let Err(e) = file::write_config_file(&path, on_disk) {
-            loaded.warnings.push(format!(
-                "Secrets are in the credential store, but config.json still has a copy: {}",
-                e
-            ));
-        }
-    }
-
-    Ok(LoadedConfig {
-        config: loaded.config,
-        warnings: loaded.warnings,
+// The credential store can block on a system prompt (the macOS Keychain asks before
+// letting the app read its items), so every command that touches it runs off the main
+// thread, where it would freeze the window.
+async fn with_config<T: Send + 'static>(
+    app: tauri::AppHandle,
+    run: impl FnOnce(&ConfigState, &Path) -> Result<T, CommandError> + Send + 'static,
+) -> Result<T, CommandError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let path = file::config_path(&app).map_err(CommandError::Platform)?;
+        run(&app.state::<ConfigState>(), &path)
     })
+    .await
+    .map_err(|e| CommandError::Platform(e.to_string()))?
 }
 
 #[tauri::command]
-pub(crate) fn save_config(
+pub(crate) async fn get_config(app: tauri::AppHandle) -> Result<LoadedConfig, CommandError> {
+    with_config(app, |state, path| Ok(state.load(path, &KeyringStore))).await
+}
+
+#[tauri::command]
+pub(crate) async fn save_config(
     app: tauri::AppHandle,
-    config: AppConfig,
+    settings: Settings,
 ) -> Result<Vec<String>, CommandError> {
-    let path = file::config_path(&app).map_err(CommandError::Platform)?;
-    let (on_disk, warnings) = save(&config, &KeyringStore)?;
-    file::write_config_file(&path, &on_disk).map_err(CommandError::Platform)?;
-    Ok(warnings)
+    with_config(app, move |state, path| {
+        state.update(path, &KeyringStore, |config| config.settings = settings)
+    })
+    .await
+}
+
+/// Keeps the token a login returned; the login only counts once it is saved.
+pub(crate) async fn store_admin_token(
+    app: tauri::AppHandle,
+    token: String,
+) -> Result<Vec<String>, CommandError> {
+    with_config(app, move |state, path| {
+        state.update(path, &KeyringStore, |config| config.auth_token = token)
+    })
+    .await
+}
+
+#[tauri::command]
+pub(crate) async fn logout(app: tauri::AppHandle) -> Result<Vec<String>, CommandError> {
+    with_config(app, |state, path| {
+        state.update(path, &KeyringStore, |config| config.auth_token.clear())
+    })
+    .await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::cell::RefCell;
+    use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
 
     #[derive(Default)]
     struct FakeStore {
         secrets: RefCell<HashMap<String, String>>,
-        broken: bool,
+        broken: Cell<bool>,
     }
 
     impl FakeStore {
@@ -239,7 +332,7 @@ mod tests {
 
         fn broken() -> Self {
             Self {
-                broken: true,
+                broken: Cell::new(true),
                 ..Self::default()
             }
         }
@@ -249,7 +342,7 @@ mod tests {
         }
 
         fn fail_if_broken(&self) -> Result<(), String> {
-            if self.broken {
+            if self.broken.get() {
                 Err("store unavailable".to_string())
             } else {
                 Ok(())
@@ -280,18 +373,143 @@ mod tests {
 
     fn settings() -> AppConfig {
         AppConfig {
-            twitch_channel: "jubstaaa".to_string(),
-            twitch_client_id: "client".to_string(),
+            settings: Settings {
+                twitch_channel: "jubstaaa".to_string(),
+                twitch_client_id: "client".to_string(),
+                ..Settings::default()
+            },
             ..AppConfig::default()
         }
     }
 
     fn with_secrets(admin: &str, twitch: &str) -> AppConfig {
-        AppConfig {
-            auth_token: admin.to_string(),
-            twitch_oauth: twitch.to_string(),
-            ..settings()
-        }
+        let mut config = settings();
+        config.auth_token = admin.to_string();
+        config.settings.twitch_oauth = twitch.to_string();
+        config
+    }
+
+    struct Session {
+        state: ConfigState,
+        path: std::path::PathBuf,
+        _dir: tempfile::TempDir,
+    }
+
+    fn loaded_state(store: &FakeStore) -> (Session, LoadedConfig) {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("config.json");
+        file::write_config_file(&path, &settings()).unwrap();
+        let state = ConfigState::default();
+        let loaded = state.load(&path, store);
+        (
+            Session {
+                state,
+                path,
+                _dir: dir,
+            },
+            loaded,
+        )
+    }
+
+    fn on_disk(path: &std::path::Path) -> AppConfig {
+        file::read_config_file(path).0
+    }
+
+    #[test]
+    fn the_front_end_gets_the_settings_and_whether_it_is_logged_in_but_never_the_token() {
+        let store = FakeStore::with(&[("auth_token", "admin"), ("twitch_oauth", "oauth:abc")]);
+
+        let (_loaded, front_end) = loaded_state(&store);
+
+        assert_eq!(front_end.settings, with_secrets("", "oauth:abc").settings);
+        assert!(front_end.authenticated);
+        assert!(!serde_json::to_string(&front_end).unwrap().contains("admin"));
+    }
+
+    #[test]
+    fn a_login_keeps_the_admin_token_in_the_store_and_in_memory() {
+        let store = FakeStore::default();
+        let (loaded, front_end) = loaded_state(&store);
+        assert!(!front_end.authenticated);
+
+        let warnings = loaded
+            .state
+            .update(&loaded.path, &store, |config| {
+                config.auth_token = "admin".into()
+            })
+            .unwrap();
+
+        assert!(warnings.is_empty());
+        assert_eq!(loaded.state.admin_token(), Ok("admin".to_string()));
+        assert_eq!(store.value("auth_token").as_deref(), Some("admin"));
+        assert_eq!(on_disk(&loaded.path), settings());
+    }
+
+    #[test]
+    fn a_login_the_store_refuses_changes_nothing() {
+        let store = FakeStore::default();
+        let (loaded, _) = loaded_state(&store);
+        store.broken.set(true);
+
+        let result = loaded.state.update(&loaded.path, &store, |config| {
+            config.auth_token = "admin".into()
+        });
+
+        assert!(matches!(result, Err(CommandError::Platform(_))));
+        assert_eq!(
+            loaded.state.admin_token(),
+            Err(CommandError::Unauthorized("Not logged in".to_string()))
+        );
+        assert_eq!(on_disk(&loaded.path), settings());
+    }
+
+    #[test]
+    fn saving_the_settings_keeps_the_admin_token() {
+        let store = FakeStore::with(&[("auth_token", "admin")]);
+        let (loaded, _) = loaded_state(&store);
+        let mut edited = settings().settings;
+        edited.twitch_channel = "#newchannel".into();
+
+        loaded
+            .state
+            .update(&loaded.path, &store, |config| {
+                config.settings = edited.clone()
+            })
+            .unwrap();
+
+        assert_eq!(loaded.state.admin_token(), Ok("admin".to_string()));
+        assert_eq!(on_disk(&loaded.path).settings, edited);
+    }
+
+    #[test]
+    fn a_logout_removes_the_admin_token() {
+        let store = FakeStore::with(&[("auth_token", "admin")]);
+        let (loaded, _) = loaded_state(&store);
+
+        loaded
+            .state
+            .update(&loaded.path, &store, |config| config.auth_token.clear())
+            .unwrap();
+
+        assert_eq!(
+            loaded.state.admin_token(),
+            Err(CommandError::Unauthorized("Not logged in".to_string()))
+        );
+        assert_eq!(store.value("auth_token"), None);
+    }
+
+    #[test]
+    fn nothing_can_be_saved_before_the_config_is_loaded() {
+        let dir = tempfile::tempdir().unwrap();
+        let state = ConfigState::default();
+
+        let result = state.update(
+            &dir.path().join("config.json"),
+            &FakeStore::default(),
+            |_| {},
+        );
+
+        assert!(matches!(result, Err(CommandError::Invalid(_))));
     }
 
     #[test]

@@ -41,8 +41,11 @@ export function Login({ onLogin }: LoginProps) {
 
                 <form onSubmit={handleSubmit} className="bg-pb-graymid rounded-2xl border border-white/[0.04] p-6 shadow-xl space-y-4">
                     <div>
-                        <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider">Admin Password</label>
+                        <label htmlFor="admin-password" className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                            Admin Password
+                        </label>
                         <input
+                            id="admin-password"
                             type="password"
                             value={password}
                             onChange={(e) => setPassword(e.target.value)}
@@ -53,10 +56,11 @@ export function Login({ onLogin }: LoginProps) {
                     </div>
 
                     <div>
-                        <label className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
+                        <label htmlFor="admin-code" className="text-[10px] font-bold text-white/40 uppercase tracking-wider">
                             Authenticator Code <span className="normal-case text-white/25">(if enabled)</span>
                         </label>
                         <input
+                            id="admin-code"
                             inputMode="numeric"
                             autoComplete="one-time-code"
                             maxLength={6}
@@ -70,7 +74,10 @@ export function Login({ onLogin }: LoginProps) {
                     <div className="text-[9px] text-white/20 font-medium">Connecting to prosbase.com</div>
 
                     {error && (
-                        <div className="text-xs font-bold text-pb-red/80 bg-pb-red/10 border border-pb-red/20 rounded-lg px-3 py-2">
+                        <div
+                            role="alert"
+                            className="text-xs font-bold text-pb-red/80 bg-pb-red/10 border border-pb-red/20 rounded-lg px-3 py-2"
+                        >
                             {error}
                         </div>
                     )}

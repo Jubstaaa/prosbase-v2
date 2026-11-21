@@ -11,24 +11,22 @@ import { useOverlaySync } from './features/stream-manager/use-overlay-sync.ts'
 import { useStreamManager } from './features/stream-manager/use-stream-manager.ts'
 
 import { errorMessage } from './tauri/commands.ts'
-import type { AppConfig } from './tauri/commands.ts'
+import type { Settings as SettingsValues } from './tauri/commands.ts'
 
 export function App() {
     const [view, setView] = useState<View>('dashboard')
     const { logs, addLog } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
-    const { config, setConfig, token, setToken, configRef, handleLogin } = useAppConfig(addLog)
+    const { settings, setSettings, authenticated, handleLogin, logout } = useAppConfig(addLog)
     // The stream manager pushes the overlay, and an overlay push that is refused has to run the
     // stream manager's logout; the ref lets the overlay sync be created first.
     const authExpiredRef = useRef<() => Promise<void>>(async () => {})
     const onOverlayAuthExpired = useCallback(() => authExpiredRef.current(), [])
-    const syncOverlay = useOverlaySync(config, token, addLog, onOverlayAuthExpired)
+    const syncOverlay = useOverlaySync(authenticated, addLog, onOverlayAuthExpired)
     const { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired } = useStreamManager({
-        config,
-        token,
-        setConfig,
-        setToken,
-        configRef,
+        settings,
+        authenticated,
+        logout,
         updaterRef,
         addLog,
         syncOverlay,
@@ -38,25 +36,25 @@ export function App() {
         authExpiredRef.current = handleAuthExpired
     }, [handleAuthExpired])
 
-    const handleSaveConfig = useCallback(
-        async (newConfig: AppConfig) => {
+    const handleSaveSettings = useCallback(
+        async (newSettings: SettingsValues) => {
             let warnings: string[]
             try {
-                warnings = await invoke<string[]>('save_config', { config: newConfig })
+                warnings = await invoke<string[]>('save_config', { settings: newSettings })
             } catch (err) {
                 addLog(`Config save failed: ${errorMessage(err)}`)
                 // Settings stays open with what was typed and shows the failure there too.
                 throw err
             }
-            setConfig(newConfig)
+            setSettings(newSettings)
             setView('dashboard')
             addLog('Config saved')
             warnings.forEach(addLog)
         },
-        [addLog, setConfig],
+        [addLog, setSettings],
     )
 
-    if (!config) {
+    if (!settings) {
         return (
             <div className="flex items-center justify-center h-screen bg-main">
                 <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
@@ -64,7 +62,7 @@ export function App() {
         )
     }
 
-    if (!token) {
+    if (!authenticated) {
         return <Login onLogin={handleLogin} />
     }
 
@@ -73,7 +71,7 @@ export function App() {
             <AppHeader connected={connected} view={view} onViewChange={setView} />
             <main className="flex-1 overflow-auto">
                 {view === 'settings' ? (
-                    <Settings config={config} onSave={handleSaveConfig} />
+                    <Settings settings={settings} onSave={handleSaveSettings} />
                 ) : (
                     <Dashboard
                         running={running}

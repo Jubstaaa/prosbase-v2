@@ -1,22 +1,22 @@
 import { useCallback, useState } from 'react'
 
 import { errorMessage } from '../../tauri/commands.ts'
-import type { AppConfig } from '../../tauri/commands.ts'
+import type { Settings as SettingsValues } from '../../tauri/commands.ts'
 
 interface SettingsProps {
-    config: AppConfig
-    onSave: (config: AppConfig) => Promise<void>
+    settings: SettingsValues
+    onSave: (settings: SettingsValues) => Promise<void>
 }
 
 const inputClass =
     'mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-2.5 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 focus:bg-pb-graylight transition-colors'
 
-export function Settings({ config, onSave }: SettingsProps) {
-    const [form, setForm] = useState<AppConfig>({ ...config })
+export function Settings({ settings, onSave }: SettingsProps) {
+    const [form, setForm] = useState<SettingsValues>({ ...settings })
     const [error, setError] = useState('')
     const [saving, setSaving] = useState(false)
 
-    const set = useCallback(<K extends keyof AppConfig>(key: K, value: AppConfig[K]) => {
+    const set = useCallback(<K extends keyof SettingsValues>(key: K, value: SettingsValues[K]) => {
         setForm((prev) => ({ ...prev, [key]: value }))
     }, [])
 

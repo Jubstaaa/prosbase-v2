@@ -3,7 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import { rejectCommand } from './test/reject-command.ts'
 
-import type { AppConfig } from './tauri/commands.ts'
+import type { Settings } from './tauri/commands.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
 GlobalRegistrator.register()
@@ -11,18 +11,20 @@ afterAll(() => GlobalRegistrator.unregister())
 
 type Args = Record<string, unknown>
 
-const CONFIG: AppConfig = {
+const SETTINGS: Settings = {
     twitch_channel: '#prosbase',
     twitch_oauth: 'oauth:twitch-secret',
     twitch_client_id: 'client-id',
-    auth_token: 'api-token',
 }
 
+let authenticated = true
 let saveConfig: (args: Args) => unknown = () => []
+let adminLogin: (args: Args) => unknown = () => []
 
 const invoke = mock((command: string, args: Args = {}) => {
-    if (command === 'get_config') return Promise.resolve({ config: CONFIG, warnings: [] })
+    if (command === 'get_config') return Promise.resolve({ settings: SETTINGS, authenticated, warnings: [] })
     if (command === 'save_config') return Promise.resolve(saveConfig(args))
+    if (command === 'admin_login') return Promise.resolve(adminLogin(args))
     return Promise.reject(new Error(`Unexpected command ${command}`))
 })
 
@@ -35,7 +37,9 @@ const { App } = await import('./app.tsx')
 
 afterEach(() => {
     cleanup()
+    authenticated = true
     saveConfig = () => []
+    adminLogin = () => []
 })
 
 async function openSettings() {
@@ -81,9 +85,39 @@ describe('saving settings', () => {
 
         await saveChannel('#newchannel')
 
-        expect(invoke).toHaveBeenCalledWith('save_config', { config: { ...CONFIG, twitch_channel: '#newchannel' } })
+        expect(invoke).toHaveBeenCalledWith('save_config', { settings: { ...SETTINGS, twitch_channel: '#newchannel' } })
         expect(screen.queryByRole('button', { name: 'Save Settings' })).toBeNull()
         expect(logEntry('Config saved')).toBeTruthy()
         expect(logEntry('Could not save the admin token in the credential store')).toBeTruthy()
+    })
+})
+
+describe('logging in', () => {
+    async function logIn() {
+        authenticated = false
+        render(<App />)
+        await act(async () => {})
+        fireEvent.change(screen.getByLabelText('Admin Password'), { target: { value: 'secret' } })
+        await act(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'Login' }))
+            return Promise.resolve()
+        })
+    }
+
+    test('a login the backend kept opens the dashboard and logs it', async () => {
+        await logIn()
+
+        expect(invoke).toHaveBeenCalledWith('admin_login', { password: 'secret', code: null })
+        expect(screen.queryByLabelText('Admin Password')).toBeNull()
+        expect(logEntry('Authenticated')).toBeTruthy()
+    })
+
+    test('a login the backend could not keep stays on the form and says why', async () => {
+        adminLogin = () => rejectCommand({ kind: 'platform', message: 'Could not save the admin token in the credential store: denied' })
+
+        await logIn()
+
+        expect(screen.getByRole('alert').textContent).toBe('Could not save the admin token in the credential store: denied')
+        expect(screen.getByLabelText<HTMLInputElement>('Admin Password').value).toBe('secret')
     })
 })

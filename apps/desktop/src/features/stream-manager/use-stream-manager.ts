@@ -1,27 +1,25 @@
-import { type Dispatch, type RefObject, type SetStateAction, useCallback, useEffect, useRef, useState } from 'react'
+import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { TwitchStreamBot } from './twitch-bot.ts'
 import { GameMonitor } from './game-monitor.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
 import { errorMessage } from '../../tauri/commands.ts'
-import type { ActiveGame, AppConfig } from '../../tauri/commands.ts'
+import type { ActiveGame, Settings } from '../../tauri/commands.ts'
 import type { PollOption } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 import { useGameScan } from './use-game-scan.ts'
 import { useTwitchBotState } from './use-twitch-bot-state.ts'
 
 interface StreamManagerOptions {
-    config: AppConfig | null
-    token: string | null
-    setConfig: Dispatch<SetStateAction<AppConfig | null>>
-    setToken: Dispatch<SetStateAction<string | null>>
-    configRef: RefObject<AppConfig | null>
+    settings: Settings | null
+    authenticated: boolean
+    logout: () => Promise<void>
     updaterRef: RefObject<AutoUpdater | null>
     addLog: (msg: string) => void
     syncOverlay: SyncOverlay
 }
 
-export function useStreamManager({ config, token, setConfig, setToken, configRef, updaterRef, addLog, syncOverlay }: StreamManagerOptions) {
+export function useStreamManager({ settings, authenticated, logout, updaterRef, addLog, syncOverlay }: StreamManagerOptions) {
     const [running, setRunning] = useState(false)
     const [status, setStatus] = useState('Idle')
     const [currentGame, setCurrentGame] = useState<string | null>(null)
@@ -69,23 +67,12 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
     const handleAuthExpired = useCallback((): Promise<void> => {
         addLog('Auth expired')
         setStatus('Idle')
-        setToken(null)
-
-        // Read through the ref rather than this render's config, so settings saved since Start
-        // survive the logout.
-        const latest = configRef.current
-        if (latest) {
-            const cleared = { ...latest, auth_token: '' }
-            setConfig(cleared)
-            invoke<string[]>('save_config', { config: cleared })
-                .then((warnings) => warnings.forEach(addLog))
-                .catch((err) => addLog(`Config save failed: ${errorMessage(err)}`))
-        }
-
+        // logout() logs its own failures.
+        void logout()
         teardown()
         void updaterRef.current?.runEnded('auth-expired')
         return Promise.resolve()
-    }, [addLog, teardown, setToken, setConfig, configRef, updaterRef])
+    }, [addLog, teardown, logout, updaterRef])
 
     const { scanForGames, spectateGame } = useGameScan({
         botRef,
@@ -101,9 +88,9 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
     })
 
     const handleStart = useCallback(async () => {
-        if (!config || !token) return
+        if (!settings || !authenticated) return
 
-        if (!config.twitch_oauth) {
+        if (!settings.twitch_oauth) {
             addLog('ERROR: No Twitch OAuth token configured')
             setStatus('Missing OAuth token — check Settings')
             return
@@ -123,7 +110,7 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
 
             const winner = event.poll.options.find((o) => o.index === event.poll.winner)
             if (winner) {
-                spectateGame(winner, config, token, bot)
+                spectateGame(winner, settings, bot)
                     .then(() => {
                         if (botRef.current !== bot) return
                         pollResetTimerRef.current = setTimeout(() => {
@@ -137,7 +124,7 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         botRef.current = bot
 
         try {
-            await bot.connect(config.twitch_oauth, config.twitch_channel)
+            await bot.connect(settings.twitch_oauth, settings.twitch_channel)
         } catch (err) {
             if (botRef.current !== bot) return
             botRef.current = null
@@ -149,13 +136,13 @@ export function useStreamManager({ config, token, setConfig, setToken, configRef
         }
         if (botRef.current !== bot) return
 
-        scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
+        scanForGames(settings, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
         scanIntervalRef.current = setInterval(() => {
             if (bot.getPoll().status === 'idle' && !currentGameOptionRef.current) {
-                scanForGames(config, token, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
+                scanForGames(settings, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
             }
         }, 60000)
-    }, [config, token, handleBotEvent, scanForGames, spectateGame, addLog, updaterRef])
+    }, [settings, authenticated, handleBotEvent, scanForGames, spectateGame, addLog, updaterRef])
 
     const handleStop = useCallback(() => {
         teardown()
