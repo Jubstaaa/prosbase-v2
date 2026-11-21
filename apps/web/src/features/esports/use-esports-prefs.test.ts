@@ -19,6 +19,11 @@ describe('parseEsportsPrefs', () => {
         expect(parseEsportsPrefs(raw)).toEqual({ ...DEFAULTS, sound: true })
     })
 
+    test('keeps the followed teams that are valid and drops the rest', () => {
+        const raw = JSON.stringify({ followedTeams: ['lck:t1', 7, null, 'lec:g2'] })
+        expect(parseEsportsPrefs(raw).followedTeams).toEqual(['lck:t1', 'lec:g2'])
+    })
+
     test('falls back to the defaults for nothing saved, broken JSON or a value that is not an object', () => {
         expect(parseEsportsPrefs(null)).toEqual(DEFAULTS)
         expect(parseEsportsPrefs('{not json')).toEqual(DEFAULTS)

@@ -6,11 +6,18 @@ import * as z from 'zod/mini'
 const prefsSchema = z.object({
     hideScores: z.catch(z.boolean(), false),
     sound: z.catch(z.boolean(), false),
-    followedTeams: z.catch(z.array(z.string()), []),
+    // A bad entry costs only that entry, not the whole list of followed teams.
+    followedTeams: z.catch(
+        z.pipe(
+            z.array(z.unknown()),
+            z.transform((teams) => teams.filter((team): team is string => typeof team === 'string')),
+        ),
+        [],
+    ),
     mediaLanguage: z.catch(z.nullable(z.string()), null),
 })
 
-type EsportsPrefs = z.infer<typeof prefsSchema>
+type EsportsPrefs = z.output<typeof prefsSchema>
 
 const STORAGE_KEY = 'prosbase:esports-prefs'
 const DEFAULTS: EsportsPrefs = { hideScores: false, sound: false, followedTeams: [], mediaLanguage: null }
