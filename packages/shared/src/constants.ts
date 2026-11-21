@@ -70,9 +70,5 @@ export const RANKED_SOLO_QUEUE_ID = 420
 
 export type RegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 export type PlatformId = (typeof SUMMONER_REGIONS)[number]['region']
-/** @deprecated Use RegionCode. */
-export type SummonerRegionCode = RegionCode
 /** @deprecated Use PlatformId; "region" here always meant the platform id. */
 export type Region = PlatformId
-export type Role = 'top' | 'jungle' | 'mid' | 'bot' | 'support'
-export type RoleType = 'player' | 'coach' | 'analyst' | 'manager'
