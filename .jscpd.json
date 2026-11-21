@@ -1,6 +1,6 @@
 {
     "minTokens": 60,
-    "threshold": 0.3,
+    "threshold": 0.05,
     "format": ["typescript", "tsx", "javascript", "rust", "css"],
     "ignore": ["**/node_modules/**", "**/dist/**", "**/gen/**", "**/target/**", "**/*.test.ts", "**/*.test.tsx", "**/fixtures/**"],
     "gitignore": true,
