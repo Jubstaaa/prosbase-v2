@@ -79,10 +79,12 @@ describe('DashboardAssignPage', () => {
     })
 
     test('the export link carries the current filters', async () => {
-        setup()
+        const { queryClient } = setup()
         await screen.findByText('Hide on bush')
 
         fireEvent.click(screen.getByRole('button', { name: 'Unassigned only' }))
+        // Let the filtered list arrive while the test still owns the screen.
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0))
 
         const href = screen.getByRole('link', { name: 'Excel' }).getAttribute('href') ?? ''
         expect(href).toContain('/admin/export/summoners?')
