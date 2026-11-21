@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import type { FeedResult, GameRecord, RawEventDetailsResponse, RecordedFrame, WinSide } from '@prosbase/lolesports'
@@ -6,7 +6,7 @@ import type { EsportsEvent } from '@prosbase/shared'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
 import { createLogger } from '../runtime/logger.ts'
-import { RECORDER_LOOP, recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
+import { RECORDER_LOOP, recordRecentSeries, recordSeries, retrainWinModel, storeSkipMemory } from './esports-recorder.ts'
 import type { RecorderDeps } from './esports-recorder.ts'
 
 type Row = { [column: string]: unknown; gameId?: string; minute?: number; playedAt?: Date; trainedAt?: Date }
@@ -282,18 +282,52 @@ describe('recordSeries', () => {
     })
 })
 
+// Stands in for Redis behind the recorder's skip memory: values with their TTLs.
+function memoryStore() {
+    const entries = new Map<string, { value: string; ttl: number }>()
+    return {
+        entries,
+        get: (key: string) => Promise.resolve(entries.get(key)?.value ?? null),
+        set: (key: string, value: string, _mode: 'EX', ttl: number) => {
+            entries.set(key, { value, ttl })
+            return Promise.resolve('OK')
+        },
+    }
+}
+
+function recentDeps(
+    db: Database,
+    fetchEventDetails: RecorderDeps['fetchEventDetails'],
+    loadGameRecord = () => Promise.resolve<GameRecord | null>(record(true)),
+) {
+    const store = memoryStore()
+    const fetched: string[] = []
+    const deps = {
+        db,
+        loadGameRecord,
+        fetchEventDetails: (matchId: string) => {
+            fetched.push(matchId)
+            return fetchEventDetails(matchId)
+        },
+        skipMemory: storeSkipMemory(store),
+    }
+    return { deps, fetched, store }
+}
+
+function recorderLogLines() {
+    const lines: { level: string; fields: Record<string, unknown> }[] = []
+    const capture = (level: string) => (fields: Record<string, unknown>) => void lines.push({ level, fields })
+    const log = createLogger(RECORDER_LOOP)
+    for (const level of ['debug', 'info', 'warn'] as const) spyOn(log, level).mockImplementation(capture(level))
+    return lines
+}
+
 describe('recordRecentSeries', () => {
+    afterEach(() => mock.restore())
+
     test('stops starting new series once the game budget is spent', async () => {
         const { db, state } = fakeDb()
-        const fetched: string[] = []
-        const deps: Partial<RecorderDeps> = {
-            db,
-            fetchEventDetails: (matchId) => {
-                fetched.push(matchId)
-                return feed([`${matchId}-a`, `${matchId}-b`], { T1: 2, GEN: 0 })()
-            },
-            loadGameRecord: () => Promise.resolve(record(true)),
-        }
+        const { deps, fetched } = recentDeps(db, (matchId) => feed([`${matchId}-a`, `${matchId}-b`], { T1: 2, GEN: 0 })())
 
         const recorded = await recordRecentSeries([event('s1'), event('s2'), event('s3')], 3, deps)
 
@@ -311,15 +345,7 @@ describe('recordRecentSeries', () => {
                 { gameId: 'old-b', matchId: 'old' },
             ],
         })
-        const fetched: string[] = []
-        const deps: Partial<RecorderDeps> = {
-            db,
-            fetchEventDetails: (matchId) => {
-                fetched.push(matchId)
-                return feed([`${matchId}-a`], { T1: 1 })()
-            },
-            loadGameRecord: () => Promise.resolve(record(true)),
-        }
+        const { deps, fetched } = recentDeps(db, (matchId) => feed([`${matchId}-a`], { T1: 1 })())
 
         const recorded = await recordRecentSeries([event('old'), event('new')], 6, deps)
 
@@ -328,19 +354,76 @@ describe('recordRecentSeries', () => {
         expect(state.gameQueries.filter((sql) => sql.includes('"match_id" in'))).toHaveLength(1)
     })
 
-    test('names why a series it could not record was skipped', async () => {
-        const warnLog = spyOn(createLogger(RECORDER_LOOP), 'warn').mockImplementation(() => undefined)
+    // Deliberate: series are written in one transaction, so a stored subset under a match id
+    // can only be legacy data, which the backfill script (recordSeries with its known-games
+    // check) completes. Counting games per series here would refetch every finished series
+    // whose feed lists an extra unfinished game.
+    test('treats a series with any stored game as recorded, even if games are missing', async () => {
+        const { db } = fakeDb({ games: [{ gameId: 'g1', matchId: 'series-1' }] })
+        const { deps, fetched } = recentDeps(db, feed(['g1', 'g2', 'g3'], won2to1))
+
+        expect(await recordRecentSeries([event()], 6, deps)).toBe(0)
+        expect(fetched).toEqual([])
+    })
+
+    test.each([
+        ['a game cannot be loaded', 'game-not-loadable', feed(['g1', 'g2'], { T1: 2 }), () => Promise.resolve(null)],
+        ['the winners contradict the score', 'score-mismatch', feed(['g1'], { GEN: 1 }), () => Promise.resolve(record(true))],
+    ] as const)('remembers for a day a series that cannot be recorded because %s', async (_case, reason, details, load) => {
+        recorderLogLines()
         const { db } = fakeDb()
+        const { deps, fetched, store } = recentDeps(db, details, load)
 
-        await recordRecentSeries([event('down')], 6, {
-            db,
-            fetchEventDetails: () => Promise.resolve({ status: 'error', reason: 'HTTP 503' }),
-            loadGameRecord: () => Promise.resolve(record(true)),
-        })
+        await recordRecentSeries([event('stuck')], 6, deps)
+        await recordRecentSeries([event('stuck')], 6, deps)
 
-        const calls = warnLog.mock.calls as unknown as [Record<string, unknown>, string][]
-        warnLog.mockRestore()
-        expect(calls.map(([fields]) => fields)).toContainEqual({ matchId: 'down', reason: 'HTTP 503' })
+        expect(fetched).toEqual(['stuck'])
+        expect([...store.entries.values()]).toEqual([{ value: reason, ttl: 24 * 60 * 60 }])
+    })
+
+    test('does not remember a series the feed could not answer for', async () => {
+        recorderLogLines()
+        const { db } = fakeDb()
+        const { deps, fetched } = recentDeps(db, () => Promise.resolve({ status: 'error', reason: 'HTTP 503' }))
+
+        await recordRecentSeries([event('down')], 6, deps)
+        await recordRecentSeries([event('down')], 6, deps)
+
+        expect(fetched).toEqual(['down', 'down'])
+    })
+
+    test('names why a series it could not record was skipped', async () => {
+        const lines = recorderLogLines()
+        const { db } = fakeDb()
+        const { deps } = recentDeps(db, () => Promise.resolve({ status: 'error', reason: 'HTTP 503' }))
+
+        await recordRecentSeries([event('down')], 6, deps)
+
+        expect(lines).toContainEqual({ level: 'warn', fields: { matchId: 'down', reason: 'HTTP 503' } })
+    })
+
+    test('sums up each run with the number of series skipped per reason', async () => {
+        const lines = recorderLogLines()
+        const { db } = fakeDb()
+        const { deps } = recentDeps(db, (matchId) =>
+            matchId === 'down' ? Promise.resolve({ status: 'error', reason: 'HTTP 503' }) : feed([`${matchId}-a`], { T1: 1 })(),
+        )
+
+        await recordRecentSeries([event('ok'), event('down')], 6, deps)
+
+        expect(lines).toContainEqual({ level: 'info', fields: { recorded: 1, skipped: { 'feed-unavailable': 1 } } })
+    })
+
+    // Recent series are finished ones; none with a finished game means the feed's game states
+    // have changed shape, which would otherwise stop recording without a word.
+    test('warns when every series it looked at had no finished game', async () => {
+        const lines = recorderLogLines()
+        const { db } = fakeDb()
+        const { deps } = recentDeps(db, feed(['g1'], won2to1, 'inProgress'))
+
+        await recordRecentSeries([event('a'), event('b')], 6, deps)
+
+        expect(lines.filter(({ level }) => level === 'warn').map(({ fields }) => fields)).toEqual([{ series: 2, recorded: 0 }])
     })
 })
 

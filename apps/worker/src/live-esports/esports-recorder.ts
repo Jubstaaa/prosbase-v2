@@ -8,7 +8,7 @@ import {
     trainWinModel,
 } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/shared'
-import type { GameRecord, WinSample } from '@prosbase/lolesports'
+import type { GameRecord, JsonStore, WinSample } from '@prosbase/lolesports'
 import { createLogger } from '../runtime/logger.ts'
 
 export const RECORDER_LOOP = 'esports-recorder'
@@ -33,7 +33,7 @@ const defaultDeps: RecorderDeps = {
     loadGameRecord: (gameId) => defaultLoadGameRecord(gameId),
 }
 
-type SkipReason = 'feed-unavailable' | 'no-completed-games' | 'already-recorded' | 'game-not-loadable' | 'score-mismatch'
+export type SkipReason = 'feed-unavailable' | 'no-completed-games' | 'already-recorded' | 'game-not-loadable' | 'score-mismatch'
 export type SeriesOutcome = { status: 'recorded'; games: number } | { status: 'skipped'; reason: SkipReason }
 
 type SeriesTeams = { id?: string | null; code?: string | null; result?: { gameWins?: number | null } | null }[]
@@ -154,21 +154,69 @@ async function recordedMatchIds(db: Database, matchIds: string[]) {
     return new Set(rows.map((row) => row.matchId))
 }
 
-export async function recordRecentSeries(events: EsportsEvent[], gameBudget: number, deps: Partial<RecorderDeps> = {}) {
+// A series that loads but cannot be verified stays that way between runs; without a memory it
+// would be fetched and logged again every 10 minutes. A day lets a corrected feed through.
+const UNRECORDABLE_TTL_S = 24 * 60 * 60
+const UNRECORDABLE: ReadonlySet<SkipReason> = new Set(['game-not-loadable', 'score-mismatch'])
+
+export interface SkipMemory {
+    recent(matchIds: string[]): Promise<Set<string>>
+    remember(matchId: string, reason: SkipReason): Promise<void>
+}
+
+export function storeSkipMemory(store: JsonStore): SkipMemory {
+    const key = (matchId: string) => `esports-recorder:unrecordable:${matchId}`
+    return {
+        recent: async (matchIds) => {
+            const hits = await Promise.all(matchIds.map((matchId) => store.get(key(matchId))))
+            return new Set(matchIds.filter((_, index) => hits[index] !== null))
+        },
+        remember: async (matchId, reason) => {
+            await store.set(key(matchId), reason, 'EX', UNRECORDABLE_TTL_S)
+        },
+    }
+}
+
+function logRun(series: number, recorded: number, skipped: Map<SkipReason, number>) {
+    if (series === 0) return
+    recorderLog.info(
+        { recorded, skipped: Object.fromEntries(skipped) },
+        `Recorded ${recorded} games from ${series} series, skipped ${JSON.stringify(Object.fromEntries(skipped))}`,
+    )
+    if (recorded === 0 && skipped.get('no-completed-games') === series) {
+        recorderLog.warn({ series, recorded }, `None of ${series} finished series had a finished game; has the feed changed?`)
+    }
+}
+
+export async function recordRecentSeries(
+    events: EsportsEvent[],
+    gameBudget: number,
+    deps: Partial<RecorderDeps> & { skipMemory: SkipMemory },
+) {
     const { db } = { ...defaultDeps, ...deps }
     const stored = await recordedMatchIds(
         db,
         events.map((event) => event.matchId),
     )
+    const unrecorded = events.filter((series) => !stored.has(series.matchId))
+    const unrecordable = await deps.skipMemory.recent(unrecorded.map((event) => event.matchId))
 
     let recorded = 0
-    for (const event of events.filter((series) => !stored.has(series.matchId))) {
+    let series = 0
+    const skipped = new Map<SkipReason, number>()
+    for (const event of unrecorded.filter((candidate) => !unrecordable.has(candidate.matchId))) {
         if (recorded >= gameBudget) break
+        series++
         const outcome = await recordSeries(event, deps)
-        if (outcome.status === 'recorded') recorded += outcome.games
-        else recorderLog.debug({ matchId: event.matchId, reason: outcome.reason }, `Series ${event.matchId} skipped: ${outcome.reason}`)
+        if (outcome.status === 'recorded') {
+            recorded += outcome.games
+            continue
+        }
+        skipped.set(outcome.reason, (skipped.get(outcome.reason) ?? 0) + 1)
+        if (UNRECORDABLE.has(outcome.reason)) await deps.skipMemory.remember(event.matchId, outcome.reason)
     }
-    if (recorded > 0) recorderLog.info({ recorded }, `Recorded ${recorded} games`)
+
+    logRun(series, recorded, skipped)
     return recorded
 }
 
