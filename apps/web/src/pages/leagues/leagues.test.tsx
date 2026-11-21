@@ -203,11 +203,31 @@ describe('LeagueDetailPage', () => {
         await waitFor(() => expect(within(table()).getByRole('link').getAttribute('href')).toBe('/teams/gen'))
     })
 
-    test('an unknown league says so', async () => {
+    test('an unknown league is a 404 page', async () => {
         api = mockApi({ '/leagues/lck': () => Response.json({ error: 'League not found' }, { status: 404 }) })
 
         renderLeague()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('League not found')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('a server error is reported as a failure, not a missing league, and Try Again asks again', async () => {
+        let calls = 0
+        api = mockApi(
+            {
+                '/leagues/lck': () => {
+                    calls += 1
+                    return unavailable()
+                },
+            },
+            { offline: true },
+        )
+
+        renderLeague()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByRole('heading', { name: 'Page Not Found' })).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(calls).toBe(2))
     })
 })

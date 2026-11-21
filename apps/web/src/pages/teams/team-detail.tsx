@@ -1,9 +1,10 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { useParams, Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api, type ApiResult } from '@/lib/api.ts'
+import { api, isNotFound, type ApiResult } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
@@ -71,7 +72,8 @@ export function TeamDetailPage() {
     const {
         data: team,
         isLoading,
-        isError,
+        error,
+        refetch,
     } = useQuery({
         queryKey: ['teams', 'detail', slug],
         queryFn: () => api.team(slug ?? ''),
@@ -93,7 +95,8 @@ export function TeamDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !team) return <ErrorMessage message="Team not found" />
+    if (isNotFound(error)) return <NotFoundPage />
+    if (!team) return <ErrorMessage onRetry={() => void refetch()} />
 
     return (
         <div className="flex flex-col gap-8">

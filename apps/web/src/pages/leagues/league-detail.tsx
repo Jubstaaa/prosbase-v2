@@ -1,8 +1,9 @@
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api } from '@/lib/api.ts'
+import { api, isNotFound } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
+import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import {
@@ -19,7 +20,8 @@ export function LeagueDetailPage() {
     const {
         data: league,
         isLoading,
-        isError,
+        error,
+        refetch,
     } = useQuery({
         queryKey: ['leagues', 'detail', slug],
         queryFn: () => api.league(slug ?? ''),
@@ -27,7 +29,8 @@ export function LeagueDetailPage() {
     })
 
     if (isLoading) return <Loading />
-    if (isError || !league) return <ErrorMessage message="League not found" />
+    if (isNotFound(error)) return <NotFoundPage />
+    if (!league) return <ErrorMessage onRetry={() => void refetch()} />
 
     const teamCount = league.teams?.length ?? 0
     const topPlayers = league.topPlayers ?? []

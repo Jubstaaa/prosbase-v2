@@ -214,11 +214,31 @@ describe('TeamDetailPage', () => {
         expect(banner.textContent).toContain('1–0')
     })
 
-    test('an unknown team says so', async () => {
+    test('an unknown team is a 404 page', async () => {
         api = mockApi({ '/teams/t1': () => Response.json({ error: 'Team not found' }, { status: 404 }) })
 
         renderTeam()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('Team not found')
+        expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('a server error is reported as a failure, not a missing team, and Try Again asks again', async () => {
+        let calls = 0
+        api = mockApi(
+            {
+                '/teams/t1': () => {
+                    calls += 1
+                    return unavailable()
+                },
+            },
+            { offline: true },
+        )
+
+        renderTeam()
+
+        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect(screen.queryByRole('heading', { name: 'Page Not Found' })).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+        await waitFor(() => expect(calls).toBe(2))
     })
 })

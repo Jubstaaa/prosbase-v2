@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
-import { QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { createQueryClient } from '@/lib/query-client.ts'
@@ -37,5 +37,35 @@ describe('DashboardGuard', () => {
 
         await waitFor(() => expect(queryClient.getQueryCache().findAll({ queryKey: ['admin'] })).toEqual([]))
         expect(queryClient.getQueryData(['players', 'detail', 'faker'])).toEqual({ slug: 'faker' })
+    })
+
+    test('a session check that fails for another reason offers to retry instead of signing the admin out', async () => {
+        let fail = true
+        globalThis.fetch = (() =>
+            Promise.resolve(
+                fail ? Response.json({ error: 'Service unavailable' }, { status: 503 }) : Response.json({ authenticated: true }),
+            )) as unknown as typeof fetch
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+
+        render(
+            <QueryClientProvider client={queryClient}>
+                <MemoryRouter initialEntries={['/dashboard/assign']}>
+                    <Routes>
+                        <Route element={<DashboardGuard />}>
+                            <Route path="/dashboard/assign" element={<p>summoners page</p>} />
+                        </Route>
+                        <Route path="/dashboard/login" element={<p>login page</p>} />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>,
+        )
+
+        expect(await screen.findByRole('alert')).toBeTruthy()
+        expect(screen.queryByText('login page')).toBeNull()
+
+        fail = false
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
+
+        await screen.findByText('summoners page')
     })
 })

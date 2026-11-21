@@ -12,6 +12,7 @@ import { Icon } from '@/components/icons.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
+import { isNotFound } from '@/lib/api.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
@@ -33,7 +34,7 @@ const TABS: Array<{ id: PlayerTab; label: string; icon?: string }> = [
 export function PlayerPage() {
     const { slug } = useParams()
 
-    const { data: player, isLoading, error } = usePlayerQuery(slug)
+    const { data: player, isLoading, error, refetch } = usePlayerQuery(slug)
 
     const hasSummoners = (player?.summoners?.length ?? 0) > 0
     const streamSource = getStreamSource(player)
@@ -43,8 +44,8 @@ export function PlayerPage() {
     const { data: liveGame } = useQuery({ ...playerQueries.liveGame(slug ?? ''), enabled: !!slug })
 
     if (isLoading) return <Loading />
-    if ((error as { status?: number } | null)?.status === 404) return <NotFoundPage />
-    if (!player) return <ErrorMessage />
+    if (isNotFound(error)) return <NotFoundPage />
+    if (!player) return <ErrorMessage onRetry={() => void refetch()} />
 
     const visibleTabs = TABS.filter((tab) => {
         if (tab.id === 'stats') return true
