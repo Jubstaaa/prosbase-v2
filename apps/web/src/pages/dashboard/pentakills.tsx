@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { SearchInput } from '@/components/search-input.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
@@ -10,7 +11,7 @@ import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import { DashboardError, DashboardSection, dashboardHelperClass, dashboardInputClass } from '@/components/dashboard-ui.tsx'
+import { DashboardError, DashboardSection, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
@@ -36,12 +37,12 @@ export function DashboardPentakillsPage() {
         <PageContent title="Pentakills" subtitle="Recent pentakill events from collected matches">
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <input
-                        type="text"
+                    <SearchInput
+                        label="Search pentakills by summoner"
                         placeholder="Search by summoner..."
-                        className={`${dashboardInputClass} md:w-[320px]`}
                         value={search}
-                        onChange={(e) => setSearch(e.target.value)}
+                        onChange={setSearch}
+                        className="md:w-[320px] md:flex-none"
                     />
                     <span className={dashboardHelperClass}>{total} matches with pentakills</span>
                 </div>

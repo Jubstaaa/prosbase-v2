@@ -3,17 +3,18 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { cn } from '@/lib/cn.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
-import { isRole, ROLES, type PlayerListFilters } from '@prosbase/shared'
+import { isRole, type PlayerListFilters } from '@prosbase/shared'
 import { Skeleton } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, sm: 2, lg: 3 }
@@ -67,29 +68,8 @@ export function ProsPage() {
 
     const filterContent = (
         <>
-            <input
-                type="text"
-                placeholder="Search Player"
-                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-            />
-            <div className="flex rounded-xl overflow-hidden border border-white/5">
-                {ROLES.map((r) => (
-                    <button
-                        key={r}
-                        onClick={() => navigate(role === r ? '/pros' : `/pros/${r}`)}
-                        aria-label={r}
-                        aria-pressed={role === r}
-                        className={cn(
-                            'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                            role === r ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
-                        )}
-                    >
-                        <RoleIcon role={r} className="h-4 w-4" />
-                    </button>
-                ))}
-            </div>
+            <SearchInput label="Search players" placeholder="Search Player" value={search} onChange={setSearch} />
+            <RoleToggleGroup value={role && isRole(role) ? role : null} onChange={(next) => navigate(next ? `/pros/${next}` : '/pros')} />
             <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly((prev) => !prev)} />
         </>
     )

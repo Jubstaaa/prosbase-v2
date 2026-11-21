@@ -1,4 +1,5 @@
 import { useState, useCallback } from 'react'
+import { SearchInput } from '@/components/search-input.tsx'
 import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
@@ -10,13 +11,7 @@ import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.
 import { getPlayerImage } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import {
-    DashboardConfirmDialog,
-    DashboardError,
-    DashboardModal,
-    DashboardSection,
-    dashboardInputClass,
-} from '@/components/dashboard-ui.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardModal, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
@@ -134,12 +129,12 @@ export function DashboardAssignPage() {
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <input
-                            type="text"
+                        <SearchInput
+                            label="Search summoners"
                             placeholder="Search summoner..."
-                            className={`${dashboardInputClass} md:w-72`}
                             value={searchSummoner}
-                            onChange={(e) => setSearchSummoner(e.target.value)}
+                            onChange={setSearchSummoner}
+                            className="md:w-72 md:flex-none"
                         />
 
                         <button

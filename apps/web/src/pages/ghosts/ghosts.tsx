@@ -5,19 +5,22 @@ import { useDebounce } from 'use-debounce'
 import { api, type ApiResult } from '@/lib/api.ts'
 import { getRankImage } from '@/lib/images.ts'
 import { formatRank, winRate } from '@/lib/format.ts'
+import { SearchInput } from '@/components/search-input.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import { GhostIcon } from '@/pages/ghosts/ghost-icon.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
-import { Skeleton } from '@heroui/react'
+import { Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 
 const GRID_COLUMNS = { default: 1, md: 3 }
+
+const REGION_OPTIONS = [{ value: '', label: 'All Regions' }, ...SUMMONER_REGIONS.map((r) => ({ value: r.code, label: r.name }))]
 
 export function GhostsPage() {
     const [search, setSearch] = useState('')
@@ -45,52 +48,38 @@ export function GhostsPage() {
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <button
-                    onClick={() => setRegion('')}
-                    className={cn(
-                        'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                        region === '' && 'text-brand-500 !opacity-100',
-                    )}
-                >
-                    <Icon type="leagues" className="h-5 w-5" />
-                    ALL
-                </button>
-                {SUMMONER_REGIONS.map((r) => (
-                    <button
-                        key={r.code}
-                        onClick={() => setRegion(region === r.code ? '' : r.code)}
-                        className={cn(
-                            'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                            region === r.code && 'text-brand-500 !opacity-100',
-                        )}
+            <ToggleButtonGroup
+                aria-label="Region"
+                selectionMode="single"
+                selectedKeys={[region]}
+                onSelectionChange={(keys) => setRegion(REGION_OPTIONS.find((option) => keys.has(option.value))?.value ?? '')}
+                className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark"
+            >
+                {REGION_OPTIONS.map((option) => (
+                    <ToggleButton
+                        key={option.value}
+                        id={option.value}
+                        className="flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500"
                     >
-                        <RegionIcon region={r.code} alt="" className="h-5 w-5" />
-                        {r.code}
-                    </button>
+                        {option.value ? (
+                            <RegionIcon region={option.value} alt="" className="h-5 w-5" />
+                        ) : (
+                            <Icon type="leagues" className="h-5 w-5" />
+                        )}
+                        {option.value || 'ALL'}
+                    </ToggleButton>
                 ))}
-            </div>
+            </ToggleButtonGroup>
             <div className="flex items-center gap-2.5">
-                <input
-                    type="text"
-                    placeholder="Search Summoner"
-                    className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                    value={search}
-                    onChange={(e) => setSearch(e.target.value)}
-                />
-                <select
-                    aria-label="Region"
+                <SearchInput label="Search summoners" placeholder="Search Summoner" value={search} onChange={setSearch} />
+                <OptionSelect
+                    label="Region"
+                    placeholder="All Regions"
+                    options={REGION_OPTIONS}
                     value={region}
-                    onChange={(e) => setRegion(e.target.value)}
-                    className="lg:hidden bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
-                >
-                    <option value="">All Regions</option>
-                    {SUMMONER_REGIONS.map((r) => (
-                        <option key={r.code} value={r.code}>
-                            {r.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(next) => setRegion(next ?? '')}
+                    className="w-44 lg:hidden"
+                />
             </div>
         </div>
     )

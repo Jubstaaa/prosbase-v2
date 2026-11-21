@@ -114,7 +114,7 @@ describe('DashboardPlayersPage', () => {
 
         fireEvent.click(screen.getByRole('button', { name: /Any accounts/ }))
         fireEvent.click(await screen.findByRole('option', { name: 'Without accounts' }))
-        fireEvent.change(screen.getByPlaceholderText('Search player...'), { target: { value: 'fak' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), { target: { value: 'fak' } })
 
         await waitFor(() => expect(listLoads(requests).at(-1)?.query.get('search')).toBe('fak'), { timeout: 2000 })
         expect(listLoads(requests).at(-1)?.query.get('accounts')).toBe('without')
@@ -135,7 +135,8 @@ describe('DashboardPlayersPage', () => {
 
         fireEvent.change(rosterName, { target: { value: '  Faker the GOAT ' } })
         fireEvent.change(within(dialog).getByRole('textbox', { name: 'Real Name' }), { target: { value: '' } })
-        fireEvent.change(within(dialog).getByRole('combobox', { name: 'Platform 1' }), { target: { value: 'YOUTUBE' } })
+        fireEvent.click(within(dialog).getByRole('button', { name: /Platform 1$/ }))
+        fireEvent.click(await screen.findByRole('option', { name: 'YOUTUBE' }))
         fireEvent.change(within(dialog).getByRole('textbox', { name: 'Link 1' }), { target: { value: ' https://youtube.com/@faker ' } })
         submit(dialog)
 

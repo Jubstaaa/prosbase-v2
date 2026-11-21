@@ -104,7 +104,7 @@ describe('DashboardPentakillVideosPage', () => {
         const { requests } = setup()
         await screen.findByText('Faker')
 
-        fireEvent.change(screen.getByPlaceholderText('Search by player...'), { target: { value: 'chovy' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search videos by player' }), { target: { value: 'chovy' } })
 
         await waitFor(() => expect(listLoads(requests).at(-1)?.query.get('search')).toBe('chovy'), { timeout: 2000 })
         expect(listLoads(requests).at(-1)?.query.get('page')).toBe('1')

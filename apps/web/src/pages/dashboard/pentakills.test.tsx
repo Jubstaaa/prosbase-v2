@@ -85,7 +85,7 @@ describe('DashboardPentakillsPage', () => {
         const requests = setup()
         await screen.findByText('Faker')
 
-        fireEvent.change(screen.getByPlaceholderText('Search by summoner...'), { target: { value: 'hide' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search pentakills by summoner' }), { target: { value: 'hide' } })
 
         await waitFor(() => expect(listLoads(requests).at(-1)?.query.get('search')).toBe('hide'), { timeout: 2000 })
         expect(listLoads(requests).at(-1)?.query.get('page')).toBe('1')

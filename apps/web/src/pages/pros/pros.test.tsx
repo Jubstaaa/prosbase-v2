@@ -49,7 +49,8 @@ describe('ProsPage', () => {
         expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Professional Mid Lane Players')
         await screen.findByRole('link', { name: /Faker/ })
         expect(listRequests()).toEqual([{ role: 'mid', limit: '27' }])
-        expect(screen.getByRole('button', { name: 'mid' }).getAttribute('aria-pressed')).toBe('true')
+        expect(screen.getByRole('radiogroup', { name: 'Role' })).toBeTruthy()
+        expect(screen.getByRole('radio', { name: 'mid' }).getAttribute('aria-checked')).toBe('true')
     })
 
     test('an unknown role is a missing page, not an empty list', async () => {
@@ -66,8 +67,8 @@ describe('ProsPage', () => {
         await screen.findByRole('link', { name: /Faker/ })
 
         fireEvent.click(screen.getByRole('button', { name: 'Women' }))
-        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fa' } })
-        fireEvent.change(screen.getByPlaceholderText('Search Player'), { target: { value: 'fak' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), { target: { value: 'fa' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search players' }), { target: { value: 'fak' } })
         // Bun's fake timers also fake performance.now, which leaves React's scheduler stalled for
         // the tests after this one, so the debounce runs on the real clock.
         await waitFor(() => expect(listRequests()).toHaveLength(3), { timeout: 2000 })

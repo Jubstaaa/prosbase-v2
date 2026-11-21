@@ -4,6 +4,7 @@ import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { getChampionIcon, classIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
@@ -27,15 +28,7 @@ export function ChampionsPage() {
         )
     }, [champData, debouncedSearch])
 
-    const filterContent = (
-        <input
-            type="text"
-            placeholder="Search Champion"
-            className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-        />
-    )
+    const filterContent = <SearchInput label="Search champions" placeholder="Search Champion" value={search} onChange={setSearch} />
 
     return (
         <PageContent title="Champions" subtitle="Full roster of League of Legends" filters={filterContent}>

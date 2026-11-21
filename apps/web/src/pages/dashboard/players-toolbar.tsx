@@ -1,16 +1,17 @@
 import { Button } from '@heroui/react'
+import { SearchInput } from '@/components/search-input.tsx'
 import { Download, Plus } from 'lucide-react'
-import { dashboardInputClass } from '@/components/dashboard-ui.tsx'
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
 import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players.types.ts'
 
-const SOURCE_OPTIONS = [
+const SOURCE_OPTIONS: SelectOption<SourceFilter>[] = [
     { value: 'manual', label: 'Manual' },
     { value: 'fandom', label: 'Leaguepedia' },
     { value: 'all', label: 'All players' },
 ]
 
-const ACCOUNT_OPTIONS = [
+const ACCOUNT_OPTIONS: SelectOption<AccountsFilter>[] = [
+    { value: '', label: 'Any accounts' },
     { value: 'with', label: 'With accounts' },
     { value: 'without', label: 'Without accounts' },
 ]
@@ -41,30 +42,28 @@ export function PlayersToolbar({
     return (
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                <input
-                    type="text"
+                <SearchInput
+                    label="Search players"
                     placeholder="Search player..."
-                    className={`${dashboardInputClass} md:w-80`}
                     value={search}
-                    onChange={(event) => onSearchChange(event.target.value)}
+                    onChange={onSearchChange}
+                    className="md:w-80 md:flex-none"
                 />
-                <AsyncSelect
-                    queryKey={['admin', 'options', 'player-source']}
+                <OptionSelect
+                    label="Source"
                     placeholder="Manual"
+                    options={SOURCE_OPTIONS}
                     value={sourceFilter}
-                    selectedOptions={SOURCE_OPTIONS.filter((option) => option.value === sourceFilter)}
-                    onChange={(value) => onSourceFilterChange((typeof value === 'string' ? value : 'manual') as SourceFilter)}
+                    onChange={(value) => onSourceFilterChange(value ?? 'manual')}
                     className="md:w-44"
-                    loadOptions={() => ({ data: SOURCE_OPTIONS })}
                 />
-                <AsyncSelect
-                    queryKey={['admin', 'options', 'player-accounts']}
+                <OptionSelect
+                    label="Accounts"
                     placeholder="Any accounts"
-                    value={accountsFilter || null}
-                    selectedOptions={ACCOUNT_OPTIONS.filter((option) => option.value === accountsFilter)}
-                    onChange={(value) => onAccountsFilterChange((typeof value === 'string' ? value : '') as AccountsFilter)}
+                    options={ACCOUNT_OPTIONS}
+                    value={accountsFilter}
+                    onChange={(value) => onAccountsFilterChange(value ?? '')}
                     className="md:w-48"
-                    loadOptions={() => ({ data: ACCOUNT_OPTIONS })}
                 />
                 <a
                     href={exportHref}

@@ -10,8 +10,7 @@ type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]
 import { cn } from '@/lib/cn.ts'
 import { formatDateTime, roleLabel } from '@/lib/format.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
 import { CopyButton } from '@/components/copy-button.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import {
@@ -23,7 +22,8 @@ import {
 } from '@/components/dashboard-ui.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
-const STATUS_OPTIONS: AsyncSelectOption[] = [
+const STATUS_OPTIONS: SelectOption<ProfileRequestStatus | ''>[] = [
+    { value: '', label: 'All statuses' },
     { value: 'pending', label: 'Pending' },
     { value: 'done', label: 'Done' },
     { value: 'rejected', label: 'Rejected' },
@@ -67,17 +67,16 @@ export function DashboardProfileRequestsPage() {
         <PageContent title="Profile Requests" subtitle="Player profiles submitted from the Create Profile form">
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <AsyncSelect
-                        queryKey={['admin', 'options', 'profile-request-status']}
+                    <OptionSelect
+                        label="Status"
                         placeholder="All statuses"
-                        value={status || null}
-                        selectedOptions={STATUS_OPTIONS.filter((option) => option.value === status)}
+                        options={STATUS_OPTIONS}
+                        value={status}
                         onChange={(value) => {
-                            setStatus((typeof value === 'string' ? value : '') as ProfileRequestStatus | '')
+                            setStatus(value ?? '')
                             setPage(1)
                         }}
                         className="md:w-48"
-                        loadOptions={() => ({ data: STATUS_OPTIONS })}
                     />
                     <span className={dashboardHelperClass}>{total} requests</span>
                 </div>

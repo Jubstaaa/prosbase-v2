@@ -65,7 +65,7 @@ describe('SearchPage', () => {
         const api = serve(RESULTS)
         renderSearch()
 
-        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'f' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search Prosbase' }), { target: { value: 'f' } })
 
         expect(screen.getByText('Type at least 2 characters to search')).toBeDefined()
         await Bun.sleep(300)
@@ -90,7 +90,7 @@ describe('SearchPage', () => {
     test('typing searches the debounced term once', async () => {
         const api = serve(RESULTS)
         renderSearch()
-        const input = screen.getByRole('textbox')
+        const input = screen.getByRole('searchbox', { name: 'Search Prosbase' })
 
         fireEvent.change(input, { target: { value: 'fa' } })
         fireEvent.change(input, { target: { value: 'fak' } })

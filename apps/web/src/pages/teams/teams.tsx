@@ -6,6 +6,7 @@ import { useDebounce } from 'use-debounce'
 import { api, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -40,13 +41,7 @@ export function TeamsPage() {
 
     const filterContent = (
         <>
-            <input
-                type="text"
-                placeholder="Search Team"
-                className="flex-1 bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-            />
+            <SearchInput label="Search teams" placeholder="Search Team" value={search} onChange={setSearch} />
             <div className="w-full sm:w-[240px]">
                 <AsyncSelect
                     queryKey={['options', 'teams-leagues']}

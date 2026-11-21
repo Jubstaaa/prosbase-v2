@@ -71,7 +71,7 @@ describe('DashboardAssignPage', () => {
         await screen.findByText('1 summoners')
         expect(summonerRequests(requests).at(-1)?.query.get('unassigned')).toBe('true')
 
-        fireEvent.change(screen.getByPlaceholderText('Search summoner...'), { target: { value: ' smurf ' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search summoners' }), { target: { value: ' smurf ' } })
         await waitFor(() => expect(summonerRequests(requests).at(-1)?.query.get('search')).toBe('smurf'), { timeout: 2000 })
         const last = summonerRequests(requests).at(-1)
         expect(last?.query.get('page')).toBe('1')

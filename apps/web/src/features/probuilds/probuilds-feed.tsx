@@ -7,6 +7,7 @@ import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
 import { cn } from '@/lib/cn.ts'
 import { matchEndedAt } from '@/lib/match-ended-at.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -33,6 +34,11 @@ const RANKS = [
     { value: 'SILVER', label: 'Silver+' },
     { value: 'BRONZE', label: 'Bronze+' },
     { value: 'IRON', label: 'Iron+' },
+] as const
+
+const REGION_OPTIONS = [
+    { value: '', label: 'All Regions' },
+    ...SUMMONER_REGIONS.map((region) => ({ value: region.code, label: region.name })),
 ]
 
 interface ProbuildsFeedProps {
@@ -194,32 +200,24 @@ export function ProbuildsFeed({
                     }}
                 />
 
-                <AsyncSelect
-                    queryKey={['options', 'probuild-ranks']}
+                <OptionSelect
+                    label="Rank"
                     placeholder="Select rank"
-                    value={filters.rank ?? null}
-                    onChange={(value) => handleFilterChange('rank', value)}
+                    options={RANKS}
+                    value={RANKS.find((rank) => rank.value === filters.rank)?.value ?? null}
+                    onChange={(next) => handleFilterChange('rank', next)}
                     startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
-                    loadOptions={({ search }) => {
-                        const q = search.trim().toLowerCase()
-                        return RANKS.filter((rank) => !q || rank.label.toLowerCase().includes(q))
-                    }}
                 />
 
-                <select
-                    aria-label="Region"
+                <OptionSelect
+                    label="Region"
+                    placeholder="All Regions"
+                    options={REGION_OPTIONS}
                     value={filters.region ?? ''}
-                    onChange={(e) => handleFilterChange('region', e.target.value)}
-                    className="lg:hidden w-full bg-pb-graydark border border-white/5 rounded-xl px-4 h-10 text-sm text-white outline-none focus:border-brand-500/50 transition-colors cursor-pointer"
-                >
-                    <option value="">All Regions</option>
-                    {[...SUMMONER_REGIONS].map((region) => (
-                        <option key={region.code} value={region.code}>
-                            {region.name}
-                        </option>
-                    ))}
-                </select>
+                    onChange={(next) => handleFilterChange('region', next || null)}
+                    className="lg:hidden"
+                />
             </div>
         </div>
     )

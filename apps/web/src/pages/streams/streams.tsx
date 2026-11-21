@@ -14,7 +14,8 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { LiveStream } from '@prosbase/shared'
-import { SearchField, Skeleton } from '@heroui/react'
+import { Skeleton } from '@heroui/react'
+import { SearchInput } from '@/components/search-input.tsx'
 
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
@@ -29,13 +30,7 @@ export function StreamsPage() {
 
     if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
-    const filterContent = (
-        <SearchField aria-label="Search streams" value={search} onChange={setSearch} className="flex-1">
-            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 data-[hovered=true]:bg-pb-graydark">
-                <SearchField.Input placeholder="Search Stream" className="px-4 text-sm text-white placeholder:text-white/50" />
-            </SearchField.Group>
-        </SearchField>
-    )
+    const filterContent = <SearchInput label="Search streams" placeholder="Search Stream" value={search} onChange={setSearch} />
 
     return (
         <PageContent title="Streams" subtitle="Live streams from professional players" filters={filterContent}>

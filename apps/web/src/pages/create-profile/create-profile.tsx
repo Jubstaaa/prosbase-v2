@@ -6,8 +6,7 @@ import { CheckCircle2 } from 'lucide-react'
 import { api } from '@/lib/api.ts'
 import type { ProfileRequestInput } from '@/lib/api.ts'
 import { roleLabel } from '@/lib/format.ts'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
 import { dashboardHelperClass, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 
 type ProfileRole = NonNullable<ProfileRequestInput['role']>
@@ -15,7 +14,7 @@ type ProfileTextField = Exclude<keyof ProfileRequestInput, 'role'>
 
 const PROFILE_ROLES: readonly ProfileRole[] = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 
-const ROLE_OPTIONS: AsyncSelectOption[] = PROFILE_ROLES.map((role) => ({
+const ROLE_OPTIONS: SelectOption<ProfileRole>[] = PROFILE_ROLES.map((role) => ({
     value: role,
     label: roleLabel(role),
 }))
@@ -98,15 +97,12 @@ export function CreateProfilePage() {
                             </div>
                             <div className="space-y-2">
                                 <label className={dashboardLabelClass}>Role</label>
-                                <AsyncSelect
-                                    queryKey={['options', 'create-profile-role']}
+                                <OptionSelect
+                                    label="Role"
                                     placeholder="Select role"
+                                    options={ROLE_OPTIONS}
                                     value={form.role ?? null}
-                                    selectedOptions={ROLE_OPTIONS.filter((option) => option.value === form.role)}
-                                    onChange={(value) =>
-                                        setForm((current) => ({ ...current, role: PROFILE_ROLES.find((role) => role === value) }))
-                                    }
-                                    loadOptions={() => ({ data: ROLE_OPTIONS })}
+                                    onChange={(role) => setForm((current) => ({ ...current, role: role ?? undefined }))}
                                 />
                             </div>
                             <div className="space-y-2">

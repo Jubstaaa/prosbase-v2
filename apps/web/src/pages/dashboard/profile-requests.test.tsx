@@ -77,7 +77,8 @@ describe('DashboardProfileRequestsPage', () => {
         const requests = setup()
         await screen.findByText('Rookie')
 
-        fireEvent.click(screen.getByRole('button', { name: 'Clear selection' }))
+        fireEvent.click(screen.getByRole('button', { name: /Status$/ }))
+        fireEvent.click(await screen.findByRole('option', { name: 'All statuses' }))
 
         await screen.findByText('Old')
         expect(listLoads(requests).at(-1)?.query.has('status')).toBe(false)

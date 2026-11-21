@@ -71,7 +71,7 @@ describe('LeaguesPage', () => {
         })
         renderLeagues()
 
-        fireEvent.change(screen.getByPlaceholderText('Search League'), { target: { value: 'lo' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search leagues' }), { target: { value: 'lo' } })
         await waitFor(() => expect(leagueRequests()).toHaveLength(2), { timeout: 2000 })
         fireEvent.click(await screen.findByRole('button', { name: 'Load More' }))
 

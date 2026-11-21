@@ -63,8 +63,8 @@ describe('TeamsPage', () => {
         renderTeams()
         await screen.findByRole('link', { name: /T1/ })
 
-        fireEvent.change(screen.getByPlaceholderText('Search Team'), { target: { value: 't' } })
-        fireEvent.change(screen.getByPlaceholderText('Search Team'), { target: { value: 't1' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search teams' }), { target: { value: 't' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search teams' }), { target: { value: 't1' } })
 
         await waitFor(() => expect(teamsRequests()).toHaveLength(2), { timeout: 2000 })
         expect(teamsRequests()[1]).toEqual({ page: '1', limit: '50', search: 't1' })

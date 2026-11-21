@@ -87,10 +87,9 @@ describe('GhostsPage', () => {
         renderGhosts()
         await screen.findByText('Hide on bush#KR1')
 
-        act(() => {
-            fireEvent.change(screen.getByRole('combobox', { name: 'Region' }), { target: { value: 'KR' } })
-        })
-        fireEvent.change(screen.getByPlaceholderText('Search Summoner'), { target: { value: 'hide' } })
+        fireEvent.click(screen.getByRole('button', { name: /Region$/ }))
+        fireEvent.click(await screen.findByRole('option', { name: 'Korea' }))
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search summoners' }), { target: { value: 'hide' } })
         await waitFor(() => expect(ghostRequests()).toHaveLength(3), { timeout: 2000 })
 
         expect(ghostRequests()).toEqual([
@@ -105,9 +104,9 @@ describe('GhostsPage', () => {
         renderGhosts()
         await screen.findByText('Hide on bush#KR1')
 
-        act(() => screen.getByRole('button', { name: 'EUW' }).click())
+        act(() => screen.getByRole('radio', { name: 'EUW' }).click())
         await waitFor(() => expect(ghostRequests().at(-1)?.region).toBe('EUW'))
-        act(() => screen.getByRole('button', { name: 'EUW' }).click())
+        act(() => screen.getByRole('radio', { name: 'EUW' }).click())
 
         await waitFor(() => expect(ghostRequests().at(-1)?.region).toBeUndefined())
     })

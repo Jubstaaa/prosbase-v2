@@ -66,10 +66,10 @@ describe('ChampionsPage', () => {
         )
         await screen.findByRole('link', { name: /Ahri/ })
 
-        fireEvent.change(screen.getByPlaceholderText('Search Champion'), { target: { value: 'ze' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search champions' }), { target: { value: 'ze' } })
         await waitFor(() => expect(hrefs()).toEqual(['/champions/Zed']), { timeout: 2000 })
 
-        fireEvent.change(screen.getByPlaceholderText('Search Champion'), { target: { value: 'teemo' } })
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Search champions' }), { target: { value: 'teemo' } })
         expect(await screen.findByText('Champion not found', {}, { timeout: 2000 })).toBeTruthy()
     })
 

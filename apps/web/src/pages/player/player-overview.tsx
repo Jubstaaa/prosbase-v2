@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
@@ -169,16 +170,22 @@ function OverviewSummaryCard({
                 <div className="flex flex-col items-start justify-center gap-4">
                     <span className="font-bold">Accounts</span>
                     <div className="w-full overflow-hidden" ref={accountsEmblaRef}>
-                        <div className="flex items-center gap-3">
+                        <ToggleButtonGroup
+                            aria-label="Account"
+                            selectionMode="single"
+                            disallowEmptySelection
+                            selectedKeys={selectedSummoner ? [selectedSummoner.id] : []}
+                            onSelectionChange={(keys) => {
+                                const [id] = keys
+                                if (id !== undefined) onSelectAccount(String(id))
+                            }}
+                            className="flex items-center gap-3"
+                        >
                             {sortedAccounts.map((summoner) => (
-                                <button
+                                <ToggleButton
                                     key={summoner.id}
-                                    type="button"
-                                    onClick={() => onSelectAccount(summoner.id)}
-                                    className={cn(
-                                        'inline-flex items-center gap-2 rounded-lg bg-pb-graydark px-4 h-8 text-pb-white font-bold text-xs opacity-70 shrink-0 border border-transparent',
-                                        summoner.id === selectedSummoner?.id && '!opacity-100 border-l border-brand-500 border-white/10',
-                                    )}
+                                    id={summoner.id}
+                                    className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-pb-graydark px-4 text-xs font-bold text-pb-white opacity-70 data-[hovered=true]:bg-pb-graydark data-[selected=true]:border-white/10 data-[selected=true]:bg-pb-graydark data-[selected=true]:opacity-100"
                                 >
                                     {summoner.profileIcon && ddragonVersion ? (
                                         <img
@@ -191,9 +198,9 @@ function OverviewSummaryCard({
                                         <div className="w-4 h-4 rounded-full bg-white/10" />
                                     )}
                                     {summoner.gameName}#{summoner.tagLine}
-                                </button>
+                                </ToggleButton>
                             ))}
-                        </div>
+                        </ToggleButtonGroup>
                     </div>
                 </div>
             </div>

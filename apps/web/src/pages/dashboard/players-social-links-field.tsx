@@ -1,8 +1,9 @@
 import { Button, Input } from '@heroui/react'
 import { dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 import type { PlayerFormState } from '@/pages/dashboard/players-form.ts'
 
-const SOCIAL_PLATFORM_OPTIONS = [
+const SOCIAL_PLATFORMS = [
     'TWITCH',
     'TWITTER',
     'INSTAGRAM',
@@ -22,6 +23,8 @@ const SOCIAL_PLATFORM_OPTIONS = [
     'CHZZK',
     'STREAM',
 ]
+
+const SOCIAL_PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: platform }))
 
 type SocialLinks = PlayerFormState['socialLinks']
 
@@ -47,25 +50,18 @@ export function PlayerSocialLinksField({ socialLinks, onChange }: PlayerSocialLi
             <div className="space-y-2">
                 {socialLinks.map((entry, index) => (
                     <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
-                        {/* Native select: the kit's Select needs its own stylesheet for one admin-only field. */}
-                        <select
-                            aria-label={`Platform ${index + 1}`}
-                            required={entry.link.trim() !== ''}
-                            className={dashboardInputClass}
-                            value={entry.platform}
-                            onChange={(e) => {
+                        <OptionSelect
+                            label={`Platform ${index + 1}`}
+                            placeholder="Select platform"
+                            isRequired={entry.link.trim() !== ''}
+                            options={SOCIAL_PLATFORM_OPTIONS}
+                            value={entry.platform || null}
+                            onChange={(platform) => {
                                 const next = [...socialLinks]
-                                next[index] = { ...entry, platform: e.target.value }
+                                next[index] = { ...entry, platform: platform ?? '' }
                                 onChange(next)
                             }}
-                        >
-                            <option value="">Select platform</option>
-                            {SOCIAL_PLATFORM_OPTIONS.map((platform) => (
-                                <option key={platform} value={platform}>
-                                    {platform}
-                                </option>
-                            ))}
-                        </select>
+                        />
                         <Input
                             aria-label={`Link ${index + 1}`}
                             required={entry.platform !== ''}

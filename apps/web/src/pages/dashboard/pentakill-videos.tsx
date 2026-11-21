@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { SearchInput } from '@/components/search-input.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '@heroui/react'
 import { Link } from 'react-router'
@@ -89,12 +90,12 @@ export function DashboardPentakillVideosPage() {
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                     <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <input
-                            type="text"
+                        <SearchInput
+                            label="Search videos by player"
                             placeholder="Search by player..."
-                            className={`${dashboardInputClass} md:w-[320px]`}
                             value={search}
-                            onChange={(e) => setSearch(e.target.value)}
+                            onChange={setSearch}
+                            className="md:w-[320px] md:flex-none"
                         />
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
