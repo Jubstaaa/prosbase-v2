@@ -111,7 +111,7 @@ describe('GhostsPage', () => {
 
         await screen.findByText('Hide on bush#KR1')
         expect(ghostRequests()).toEqual([{ search: 'hide', region: 'KR', page: '1', limit: '9' }])
-        expect(screen.getByRole('radio', { name: 'KR' }).getAttribute('aria-checked')).toBe('true')
+        expect(screen.getByRole('button', { name: 'KR' }).getAttribute('aria-pressed')).toBe('true')
     })
 
     test('the region buttons toggle a region on and off', async () => {
@@ -119,9 +119,9 @@ describe('GhostsPage', () => {
         renderGhosts()
         await screen.findByText('Hide on bush#KR1')
 
-        act(() => screen.getByRole('radio', { name: 'EUW' }).click())
+        act(() => screen.getByRole('button', { name: 'EUW' }).click())
         await waitFor(() => expect(ghostRequests().at(-1)?.region).toBe('EUW'))
-        act(() => screen.getByRole('radio', { name: 'EUW' }).click())
+        act(() => screen.getByRole('button', { name: 'EUW' }).click())
 
         await waitFor(() => expect(ghostRequests().at(-1)?.region).toBeUndefined())
     })

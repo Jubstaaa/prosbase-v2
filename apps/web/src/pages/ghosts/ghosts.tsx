@@ -16,7 +16,8 @@ import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
-import { Skeleton, ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { Skeleton } from '@heroui/react'
+import { RegionToggleGroup } from '@/components/region-toggle-group.tsx'
 
 const GRID_COLUMNS = { default: 1, md: 3 }
 
@@ -46,28 +47,7 @@ export function GhostsPage() {
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
-            <ToggleButtonGroup
-                aria-label="Region"
-                selectionMode="single"
-                selectedKeys={[region]}
-                onSelectionChange={(keys) => setRegion(REGION_OPTIONS.find((option) => keys.has(option.value))?.value ?? '')}
-                className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark"
-            >
-                {REGION_OPTIONS.map((option) => (
-                    <ToggleButton
-                        key={option.value}
-                        id={option.value}
-                        className="flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500"
-                    >
-                        {option.value ? (
-                            <RegionIcon region={option.value} alt="" className="h-5 w-5" />
-                        ) : (
-                            <Icon type="leagues" className="h-5 w-5" />
-                        )}
-                        {option.value || 'ALL'}
-                    </ToggleButton>
-                ))}
-            </ToggleButtonGroup>
+            <RegionToggleGroup value={region || null} onChange={(next) => setRegion(next ?? '')} />
             <div className="flex items-center gap-2.5">
                 <SearchInput label="Search summoners" placeholder="Search Summoner" value={search.text} onChange={search.setText} />
                 <OptionSelect

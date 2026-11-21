@@ -6,21 +6,21 @@ import { playerOptions } from '@/lib/player-options.ts'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
 import { matchEndedAt } from '@/lib/match-ended-at.ts'
+import { useSearchParamsUpdate } from '@/lib/url-state.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { OptionSelect } from '@/components/option-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { RegionToggleGroup } from '@/components/region-toggle-group.tsx'
 import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
-import { exclusiveSelection } from '@/components/toggle-selection.ts'
-import { RegionIcon } from '@/components/region-icon.tsx'
 import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { ProbuildQuery } from '@prosbase/shared'
-import { Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react'
+import { Spinner } from '@heroui/react'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 
@@ -38,8 +38,6 @@ const RANKS = [
 ] as const
 
 const REGION_CODES = SUMMONER_REGIONS.map((region) => region.code)
-const REGION_BUTTON_CLASS =
-    'flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500'
 
 const REGION_OPTIONS = [
     { value: '', label: 'All Regions' },
@@ -90,7 +88,8 @@ export function ProbuildsFeed({
     filtersInUrl = false,
     onPatchChange,
 }: ProbuildsFeedProps) {
-    const [searchParams, setSearchParams] = useSearchParams()
+    const [searchParams] = useSearchParams()
+    const updateSearchParams = useSearchParamsUpdate()
     const [localFilters, setLocalFilters] = useState<ProbuildQuery>({})
     // The page's own filters (a landing page's patch) win over the address.
     const filters: ProbuildQuery = { ...(filtersInUrl ? filtersFromAddress(searchParams, baseFilters) : localFilters), ...baseFilters }
@@ -99,7 +98,6 @@ export function ProbuildsFeed({
     const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
 
     const patch = filters.patch ?? patches?.[0]
-    const currentRegion = REGION_CODES.find((code) => code === filters.region) ?? null
     const currentRole = ROLES.find((role) => role === filters.role) ?? null
 
     const { data: champData } = useChampions({ enabled: showChampionFilter })
@@ -116,11 +114,9 @@ export function ProbuildsFeed({
             if (key === 'patch' && chosen === patches?.[0]) chosen = null
             if (key === 'patch' && onPatchChange) return onPatchChange(chosen)
             if (filtersInUrl) {
-                setSearchParams((current) => {
-                    const next = new URLSearchParams(current)
+                updateSearchParams((next) => {
                     if (chosen) next.set(key, chosen)
                     else next.delete(key)
-                    return next
                 })
                 return
             }
@@ -131,7 +127,7 @@ export function ProbuildsFeed({
                 return next
             })
         },
-        [filtersInUrl, onPatchChange, patches, setSearchParams],
+        [filtersInUrl, onPatchChange, patches, updateSearchParams],
     )
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPending, isError, refetch } = useInfiniteQuery({
@@ -161,30 +157,7 @@ export function ProbuildsFeed({
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
-            <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <ToggleButton
-                    isSelected={!filters.region}
-                    onChange={() => handleFilterChange('region', null)}
-                    className={REGION_BUTTON_CLASS}
-                >
-                    <Icon type="leagues" className="h-5 w-5" />
-                    ALL
-                </ToggleButton>
-                <ToggleButtonGroup
-                    aria-label="Regions"
-                    selectionMode="multiple"
-                    selectedKeys={filters.region ? [filters.region] : []}
-                    onSelectionChange={(keys) => handleFilterChange('region', exclusiveSelection(keys, REGION_CODES, currentRegion))}
-                    className="contents"
-                >
-                    {SUMMONER_REGIONS.map((region) => (
-                        <ToggleButton key={region.code} id={region.code} className={REGION_BUTTON_CLASS}>
-                            <RegionIcon region={region.code} alt="" className="h-5 w-5" />
-                            {region.code}
-                        </ToggleButton>
-                    ))}
-                </ToggleButtonGroup>
-            </div>
+            <RegionToggleGroup value={filters.region ?? null} onChange={(region) => handleFilterChange('region', region)} />
 
             <div className="flex w-full flex-wrap items-center gap-2.5">
                 <AsyncSelect

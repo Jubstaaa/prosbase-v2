@@ -3,13 +3,29 @@ import type { ReactNode } from 'react'
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 
-import { useUrlParam, useUrlSearchText } from './url-state.ts'
+import { useSearchParamsUpdate, useUrlParam, useUrlSearchText } from './url-state.ts'
 
 afterEach(cleanup)
 
 function inRouter(url: string) {
     return ({ children }: { children: ReactNode }) => <MemoryRouter initialEntries={[url]}>{children}</MemoryRouter>
 }
+
+describe('useSearchParamsUpdate', () => {
+    test('a change that leaves the query as it was adds no history entry', () => {
+        const { result } = renderHook(() => ({ update: useSearchParamsUpdate(), location: useLocation() }), {
+            wrapper: inRouter('/leaderboards?role=mid'),
+        })
+        const before = result.current.location.key
+
+        act(() => result.current.update((next) => next.delete('region')))
+        expect(result.current.location.key).toBe(before)
+
+        act(() => result.current.update((next) => next.set('region', 'KR')))
+        expect(result.current.location.search).toBe('?role=mid&region=KR')
+        expect(result.current.location.key).not.toBe(before)
+    })
+})
 
 describe('useUrlParam', () => {
     test('reads the value from the address and writes changes back', () => {
@@ -23,6 +39,10 @@ describe('useUrlParam', () => {
 
         act(() => result.current.param[1](null))
         expect(result.current.location.search).toBe('?page=2')
+
+        const before = result.current.location.key
+        act(() => result.current.param[1](null))
+        expect(result.current.location.key).toBe(before)
     })
 })
 

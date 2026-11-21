@@ -1,6 +1,7 @@
 import { useCallback } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 import { isRole, SUMMONER_REGIONS, type LeaderboardQuery } from '@prosbase/shared'
+import { useSearchParamsUpdate } from '@/lib/url-state.ts'
 
 type ListKey = 'region' | 'role' | 'country' | 'league' | 'team'
 export type HasTeamFilter = 'true' | 'false' | null
@@ -22,7 +23,7 @@ function toggle(values: string[], value: string) {
 // one region, so there the path owns the region and a region change navigates.
 export function useLeaderboardFilters() {
     const { region: regionParam } = useParams()
-    const [searchParams, setSearchParams] = useSearchParams()
+    const [searchParams] = useSearchParams()
     const navigate = useNavigate()
 
     const landingRegion = regionParam ? regionParam.toUpperCase() : null
@@ -38,15 +39,7 @@ export function useLeaderboardFilters() {
     const hasTeam: HasTeamFilter = hasTeamParam === 'true' || hasTeamParam === 'false' ? hasTeamParam : null
     const women = searchParams.get('women') === 'true'
 
-    const update = useCallback(
-        (change: (next: URLSearchParams) => void) =>
-            setSearchParams((current) => {
-                const next = new URLSearchParams(current)
-                change(next)
-                return next
-            }),
-        [setSearchParams],
-    )
+    const update = useSearchParamsUpdate()
 
     const setList = useCallback(
         (key: ListKey, values: string[]) =>
