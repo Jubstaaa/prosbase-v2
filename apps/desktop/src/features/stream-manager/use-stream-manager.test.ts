@@ -28,6 +28,20 @@ const invoke = mock((command: string, args: Args = {}) => {
 
 await mock.module('@tauri-apps/api/core', () => ({ invoke }))
 
+// Tauri events the backend emits, by name; emit() delivers one as the backend would.
+const eventListeners = new Map<string, Set<(event: { payload: unknown }) => void>>()
+const listen = mock((name: string, handler: (event: { payload: unknown }) => void) => {
+    const handlers = eventListeners.get(name) ?? new Set()
+    handlers.add(handler)
+    eventListeners.set(name, handlers)
+    return Promise.resolve(() => void handlers.delete(handler))
+})
+await mock.module('@tauri-apps/api/event', () => ({ listen }))
+
+function emit(name: string, payload: unknown) {
+    for (const handler of [...(eventListeners.get(name) ?? [])]) handler({ payload })
+}
+
 type Listener = (...args: never[]) => void
 
 // Stands in for @twurple/chat's ChatClient, so the real TwitchStreamBot runs against it.
@@ -350,6 +364,33 @@ describe('useStreamManager spectating', () => {
 
         expect(callsOf('update_twitch_title').map((call) => call.args.title)).toEqual(['SoloQ: EUW — Caps'])
         expect(hook.result.current.currentGame).toBe('EUW — Caps')
+    })
+
+    test('a League of Legends that cannot be closed stops the spectate before launching', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        commands.kill_league = () => rejectCommand({ kind: 'platform', message: 'League of Legends is still running after 10s' })
+        const { hook, logs } = await started()
+
+        expect(callsOf('launch_spectator')).toHaveLength(0)
+        expect(logs).toContain('Could not close League of Legends: League of Legends is still running after 10s')
+        expect(hook.result.current.status).toBe('Spectate failed')
+
+        commands.kill_league = () => undefined
+        await advance(60000)
+        expect(callsOf('launch_spectator')).toHaveLength(1)
+    })
+
+    test('a spectator that closes right after starting is logged and shown', async () => {
+        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
+        const { hook, logs } = await started()
+
+        await act(async () => {
+            emit('spectator-exited', 'League of Legends closed right after starting (exit status: 1)')
+            await flush()
+        })
+
+        expect(logs).toContain('League of Legends closed right after starting (exit status: 1)')
+        expect(hook.result.current.status).toBe('Spectator closed: check League of Legends')
     })
 
     test('a game that is no longer live is reported and not launched', async () => {

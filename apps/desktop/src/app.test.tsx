@@ -29,6 +29,7 @@ const invoke = mock((command: string, args: Args = {}) => {
 })
 
 await mock.module('@tauri-apps/api/core', () => ({ invoke }))
+await mock.module('@tauri-apps/api/event', () => ({ listen: () => Promise.resolve(() => {}) }))
 await mock.module('@tauri-apps/plugin-updater', () => ({ check: () => Promise.resolve(null) }))
 await mock.module('@tauri-apps/plugin-process', () => ({ relaunch: async () => {} }))
 

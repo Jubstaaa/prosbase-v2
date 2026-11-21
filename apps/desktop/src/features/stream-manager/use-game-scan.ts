@@ -75,7 +75,17 @@ export function useGameScan({
                 // kill_league now waits for the process to actually exit, so the old fixed 2s
                 // sleep is gone — it was too short and let the next launch start on top of a
                 // process that was still shutting down.
-                await commands.killLeague().catch((err) => addLog(`Kill warning: ${errorMessage(err)}`))
+                try {
+                    await commands.killLeague()
+                } catch (err) {
+                    if (botRef.current !== bot) return
+                    // Launching on top of a client that is still there is what fails to fetch
+                    // the spectator data, so this game is left for the next scan.
+                    addLog(`Could not close League of Legends: ${errorMessage(err)}`)
+                    setStatus('Spectate failed')
+                    lastSpectatedRef.current = null
+                    return
+                }
                 if (botRef.current !== bot) return
 
                 addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)

@@ -2,7 +2,7 @@ import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 import { TwitchStreamBot } from './twitch-bot.ts'
 import { GameMonitor } from './game-monitor.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
-import { commands, errorMessage } from '../../tauri/commands.ts'
+import { commands, errorMessage, onSpectatorExited } from '../../tauri/commands.ts'
 import type { ActiveGame, Settings } from '../../tauri/commands.ts'
 import type { PollOption } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
@@ -150,6 +150,16 @@ export function useStreamManager({ settings, authenticated, logout, updaterRef, 
         // Last, so the restart cannot cut the teardown short.
         void updaterRef.current?.runEnded('stopped')
     }, [addLog, teardown, updaterRef])
+
+    useEffect(() => {
+        const unlisten = onSpectatorExited((message) => {
+            addLog(message)
+            setStatus('Spectator closed: check League of Legends')
+        })
+        return () => {
+            unlisten.then((stop) => stop()).catch((err: unknown) => addLog(`Spectator watch failed: ${errorMessage(err)}`))
+        }
+    }, [addLog])
 
     useEffect(() => {
         return () => {

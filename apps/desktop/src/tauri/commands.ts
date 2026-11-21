@@ -1,4 +1,5 @@
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
+import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import type { OverlayPoll, OverlayState } from '@prosbase/shared'
 
@@ -119,6 +120,11 @@ export const commands = {
     killLeague: () => run('kill_league'),
     toggleScoreboard: () => run('toggle_scoreboard'),
     updateTwitchTitle: (args: { clientId: string; channel: string; title: string }) => run('update_twitch_title', args),
+}
+
+// SPECTATOR_EXITED_EVENT in spectator.rs: the game the app launched failed soon after starting.
+export function onSpectatorExited(handler: (message: string) => void): Promise<UnlistenFn> {
+    return listen('spectator-exited', (event) => handler(z.string().parse(event.payload)))
 }
 
 export const EMPTY_SETTINGS: Settings = {
