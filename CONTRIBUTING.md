@@ -10,7 +10,7 @@ The rules below keep `main` deployable: every merge to `main` goes to production
 
 The duplication and dependency-graph gates were set at the green state of 2026-11-20 and must not slide back:
 
-- `.jscpd.json` fails above 0.3 % duplicated lines (measured 0.27 %) over source code, tests and fixtures excluded. Remove a clone rather than raise the threshold.
+- `.jscpd.json` fails above 0.1 % duplicated lines (measured 0.046 % on 2026-11-22, down from 0.27 %) over source code, tests and fixtures excluded. It is a ratchet: remove a clone rather than raise the threshold, and lower the threshold when a clean-up brings the number down.
 - `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json` and unresolvable imports. It also holds the layers: no app imports another app (the web may import only the API's `AppType` type), packages never import apps, the web and desktop never import `@prosbase/db`, `riot-api` or `match-db`, the web bundle never imports `apps/web/server`, and the API's `lib/` and `middleware/` never import a feature.
 
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
