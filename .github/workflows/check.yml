@@ -96,6 +96,15 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
+      # --frozen-lockfile ignores a workspace's own version, so a release bump that left bun.lock
+      # behind passed here and every fresh clone then rewrote it. Regenerating the lockfile
+      # catches that and any other drift between the manifests and bun.lock.
+      - name: bun.lock matches the manifests
+        run: |
+          set -euo pipefail
+          bun install --lockfile-only
+          git diff --exit-code bun.lock || { echo "::error::bun.lock is stale; run bun install and commit it"; exit 1; }
+
       # The images must run the Bun these checks ran on. Dependabot bumps the base images on
       # their own, so this is what makes such a PR bump packageManager too.
       - name: Images use the checked Bun version
