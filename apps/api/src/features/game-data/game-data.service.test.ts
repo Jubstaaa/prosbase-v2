@@ -227,7 +227,7 @@ describe('getTeamBySlug', () => {
             ],
             team_leagues: () => [{ id: 1, name: 'LCK' }],
             team_social_links: () => [{ platform: 'TWITTER' }],
-            player_nationalities: () => [{ playerId: 1, countryCode: 'KR' }],
+            player_nationalities: () => [{ playerId: 1, code: 'KR' }],
             summoners: () => [
                 { playerId: 1, rank: 'CHALLENGER I', leaguePoints: 1500, wins: 1, losses: 0, region: 'KR' },
                 { playerId: 1, rank: 'MASTER I', leaguePoints: 10, wins: 1, losses: 0, region: 'KR' },

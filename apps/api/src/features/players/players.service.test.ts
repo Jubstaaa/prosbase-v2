@@ -400,9 +400,9 @@ describe('getPlayers', () => {
             players: () => [row(1, 900, 10), row(2, 800)],
             teams: () => [{ id: 10, name: 'T1' }],
             player_nationalities: () => [
-                { playerId: 1, countryCode: 'KR' },
-                { playerId: 2, countryCode: 'VN' },
-                { playerId: 2, countryCode: 'US' },
+                { playerId: 1, code: 'KR' },
+                { playerId: 2, code: 'VN' },
+                { playerId: 2, code: 'US' },
             ],
         })
 

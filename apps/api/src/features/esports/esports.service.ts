@@ -108,12 +108,9 @@ async function buildEntityIndex() {
             .where(isNull(players.deathdate)),
     ])
 
-    const leagueSlugsByTeam = new Map<number, string[]>()
-    for (const row of leagueRows) {
-        leagueSlugsByTeam.set(row.teamId, [...(leagueSlugsByTeam.get(row.teamId) ?? []), row.slug])
-    }
+    const leagueRowsByTeam = Map.groupBy(leagueRows, (row) => row.teamId)
     return createEntityIndex(
-        teamRows.map((team) => ({ ...team, leagueSlugs: leagueSlugsByTeam.get(team.id) ?? [] })),
+        teamRows.map((team) => ({ ...team, leagueSlugs: (leagueRowsByTeam.get(team.id) ?? []).map((row) => row.slug) })),
         playerRows,
     )
 }

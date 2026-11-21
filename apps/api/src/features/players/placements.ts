@@ -1,5 +1,5 @@
-import { db, playerNationalities, players, summoners } from '@prosbase/db'
-import { and, desc, eq, inArray, isNotNull, isNull, type SQL } from 'drizzle-orm'
+import { db, loadNationalities, players, summoners } from '@prosbase/db'
+import { and, desc, eq, isNotNull, isNull, type SQL } from 'drizzle-orm'
 import { LRUCache } from 'lru-cache'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
 
@@ -52,30 +52,14 @@ async function loadPlacementRows(region?: string | null) {
     rows.sort(byRankThenLeaguePoints)
 
     const playerIds = rows.map((row) => row.playerId)
-    const nationalities =
-        playerIds.length > 0
-            ? await db
-                  .select({
-                      playerId: playerNationalities.playerId,
-                      code: playerNationalities.countryCode,
-                  })
-                  .from(playerNationalities)
-                  .where(inArray(playerNationalities.playerId, playerIds))
-            : []
-
-    const nationalityMap = new Map<number, string[]>()
-    for (const nationality of nationalities) {
-        const codes = nationalityMap.get(nationality.playerId) ?? []
-        codes.push(nationality.code)
-        nationalityMap.set(nationality.playerId, codes)
-    }
+    const nationalityMap = await loadNationalities(db, playerIds)
 
     return rows.map((row, index) => ({
         placement: index + 1,
         playerId: row.playerId,
         role: row.role?.toLowerCase() ?? null,
         region: row.region,
-        countryCodes: nationalityMap.get(row.playerId) ?? [],
+        countryCodes: (nationalityMap.get(row.playerId) ?? []).map(({ code }) => code),
     }))
 }
 

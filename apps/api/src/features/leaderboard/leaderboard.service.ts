@@ -1,4 +1,4 @@
-import { db } from '@prosbase/db'
+import { db, loadNationalities } from '@prosbase/db'
 import { summoners } from '@prosbase/db'
 import { players, playerNationalities } from '@prosbase/db'
 import { teams, teamLeagues } from '@prosbase/db'
@@ -9,7 +9,7 @@ import { cacheRedis } from '../../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
-import type { LeaderboardFilters, LeaderboardLeague, LeaderboardRow } from '@prosbase/shared'
+import type { LeaderboardFilters, LeaderboardRow } from '@prosbase/shared'
 
 interface LeaderboardSnapshotRow {
     rank: string | null
@@ -190,16 +190,8 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
     const paged = rows.slice(offset, offset + limit)
 
     const playerIds = paged.map((r) => r.playerId)
-    const [nationalitiesData, leaguesData] = await Promise.all([
-        playerIds.length > 0
-            ? db
-                  .select({
-                      playerId: playerNationalities.playerId,
-                      code: playerNationalities.countryCode,
-                  })
-                  .from(playerNationalities)
-                  .where(inArray(playerNationalities.playerId, playerIds))
-            : [],
+    const [natMap, leaguesData] = await Promise.all([
+        loadNationalities(db, playerIds),
         (() => {
             const teamIds = paged.filter((r) => r.teamId !== null).map((r) => r.teamId!)
             if (teamIds.length === 0) return Promise.resolve([])
@@ -216,19 +208,7 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
         })(),
     ])
 
-    const natMap = new Map<number, Array<{ code: string }>>()
-    for (const n of nationalitiesData) {
-        const arr = natMap.get(n.playerId) ?? []
-        arr.push({ code: n.code })
-        natMap.set(n.playerId, arr)
-    }
-
-    const leagueMap = new Map<number, LeaderboardLeague[]>()
-    for (const l of leaguesData) {
-        const arr = leagueMap.get(l.teamId) ?? []
-        arr.push({ name: l.leagueName, shortName: l.leagueShortName, slug: l.leagueSlug })
-        leagueMap.set(l.teamId, arr)
-    }
+    const leagueMap = Map.groupBy(leaguesData, (row) => row.teamId)
 
     const data = paged.map((row) => ({
         rank: row.rank,
@@ -250,7 +230,11 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
                       name: row.teamName!,
                       logo: row.teamLogo,
                       slug: row.teamSlug!,
-                      leagues: leagueMap.get(row.teamId) ?? [],
+                      leagues: (leagueMap.get(row.teamId) ?? []).map((l) => ({
+                          name: l.leagueName,
+                          shortName: l.leagueShortName,
+                          slug: l.leagueSlug,
+                      })),
                   }
                 : null,
         },
