@@ -106,9 +106,9 @@ prosbase-v2/
 │   ├── match-db/     # MongoDB client and the match timeline collection
 │   ├── riot-api/     # Riot API client (twisted) with region mapping and timeouts
 │   ├── lolesports/   # lolesports.com client, live-frame parsing, game events, win model
-│   └── shared/       # Shared types plus small shared runtime code: logger, Redis keys, slugs, site URL, Data Dragon, Discord
+│   └── shared/       # Shared types plus small shared runtime code: logger, overlay schema, Redis keys, slugs, site URL, Data Dragon, Discord
 ├── docs/             # architecture.md, operations.md
-├── scripts/          # Backup and restore, k6 load test
+├── scripts/          # Backup and restore, k6 load test, git hook installer, root bun test guard
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
 ├── docker-compose.yml            # Production stack
 └── docker-compose.preview.yml    # Review environment for a preview/* branch
@@ -201,13 +201,13 @@ bun run src/match.ts
 
 Every variable is listed, with comments, in [`.env.example`](.env.example); the defaults match `docker-compose.dev.yml`. The API and each worker validate their environment with zod at startup and exit with `Invalid API environment` or `Invalid worker environment` and the missing keys. An empty value counts as unset.
 
-| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*` |
-| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
-| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
-| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
-| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `server/index.ts` reads `API_ORIGIN`, `SITE_URL`, `PORT`           |
+| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*`  |
+| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                   |
+| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                                |
+| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                               |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT` |
 
 `REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md). The preview stack has its own list in [`.env.preview.example`](.env.preview.example).
 

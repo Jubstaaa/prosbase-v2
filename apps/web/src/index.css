@@ -47,7 +47,6 @@
 @import '@heroui/styles/variants';
 
 @theme {
-    /* Color Palette from Old Project */
     --color-main: #101010;
     --color-pb-graydark: #161616;
     --color-pb-graymid: #1d1d1d;
@@ -80,7 +79,6 @@
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;
 
-    /* Custom Keyframes & Animations from Old Project */
     @keyframes table-pulse {
         0%,
         100% {

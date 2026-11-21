@@ -15,7 +15,8 @@ const log = createLogger('match-process')
 
 const MIN_GAME_DURATION = 300
 
-// Shared with the producer (match-collection) so both sides of the queue agree on the shape.
+// The producer (match-collection) types its job data with the inferred type, so both sides of
+// the queue agree on the shape; this side also parses what Redis hands back.
 const matchProcessPayload = z.object({ matchListId: z.number().int().positive(), matchId: z.string().min(1) })
 export type MatchProcessPayload = z.infer<typeof matchProcessPayload>
 

@@ -72,9 +72,8 @@ export function useGameScan({
                 }
 
                 addLog('Killing existing LoL...')
-                // kill_league now waits for the process to actually exit, so the old fixed 2s
-                // sleep is gone — it was too short and let the next launch start on top of a
-                // process that was still shutting down.
+                // kill_league returns once the process has exited, so the launch below cannot
+                // start on top of a client that is still shutting down.
                 try {
                     await commands.killLeague()
                 } catch (err) {
