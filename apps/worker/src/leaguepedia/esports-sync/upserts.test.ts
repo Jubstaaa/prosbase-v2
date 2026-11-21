@@ -133,15 +133,26 @@ describe('runTeamSync', () => {
             Image: `Team${index + 1}.png`,
         }))
         const { db } = fakeDb()
+        // The wiki answers with a URL for every file of the first batch only.
+        const firstBatch = manyTeams
+            .slice(0, 50)
+            .map((team, index) => [index, { title: `File:${team.Image}`, imageinfo: [{ url: `https://img/${team.Image}` }] }])
+        let lookups = 0
+        const wikiFetch = () => Promise.resolve(Response.json(lookups++ === 0 ? { query: { pages: Object.fromEntries(firstBatch) } } : {}))
 
-        await runTeamSync(syncDeps(db, { Teams: manyTeams }))
-        const messages = infoLog.mock.calls.map((call) => call.at(-1))
-        infoLog.mockRestore()
+        let messages: unknown[]
+        try {
+            await runTeamSync({ ...syncDeps(db, { Teams: manyTeams }), wikiFetch })
+            messages = infoLog.mock.calls.map((call) => call.at(-1))
+        } finally {
+            infoLog.mockRestore()
+        }
 
         expect(messages).toEqual([
             'Fetching teams from Leaguepedia',
             '600 teams fetched, resolving 600 logo URLs',
-            'Resolved 500 of 600 logo URLs',
+            'Looked up 500 of 600 logo files, 50 resolved so far',
+            'Resolved 50 of 600 logo URLs',
             '600 teams synced',
         ])
     })

@@ -6,7 +6,7 @@ import { createGhostDiscoveryWorker } from './workers/ghost-discovery.ts'
 import { createSummonerRefreshWorker } from './workers/summoner-refresh.ts'
 import { createSeasonArchiveWorker } from './workers/season-archive.ts'
 import { createStreamStatusWorker } from './workers/stream-status.ts'
-import { startEsportsSyncLoop } from './leaguepedia/esports-sync.ts'
+import { redisSyncHealthStore, startEsportsSyncLoop } from './leaguepedia/esports-sync.ts'
 import { startStatsSyncLoop } from './leaguepedia/stats-sync.ts'
 import { cacheRedis, dataRedis } from './runtime/data-redis.ts'
 import { mainWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
@@ -39,7 +39,7 @@ async function main() {
     superviseWorkers(workers)
     startHeartbeat({ redis, isRunning: () => workers.every((worker) => worker.isRunning()) })
 
-    const loops = [startEsportsSyncLoop(), startStatsSyncLoop()]
+    const loops = [startEsportsSyncLoop({ health: redisSyncHealthStore(dataRedis) }), startStatsSyncLoop()]
 
     shutdownOnSignal([
         () => Promise.all([...workers.map((worker) => worker.close()), ...loops.map((loop) => loop.stop())]),
