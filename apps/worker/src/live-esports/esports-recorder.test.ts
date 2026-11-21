@@ -1,11 +1,12 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import type { FeedResult, GameRecord, RawEventDetailsResponse, RecordedFrame, WinSide } from '@prosbase/lolesports'
 import type { EsportsEvent } from '@prosbase/shared'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
-import { recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
+import { createLogger } from '../runtime/logger.ts'
+import { RECORDER_LOOP, recordRecentSeries, recordSeries, retrainWinModel } from './esports-recorder.ts'
 import type { RecorderDeps } from './esports-recorder.ts'
 
 type Row = { [column: string]: unknown; gameId?: string; minute?: number; playedAt?: Date; trainedAt?: Date }
@@ -16,7 +17,7 @@ const paramsOf = (condition: unknown) => dialect.sqlToQuery(condition as SQL).pa
 // Stands in for Postgres: one transaction is applied whole or not at all, and the two
 // tables keep their primary keys (game id; game id + minute) with ON CONFLICT DO NOTHING.
 function fakeDb({ games = [], frames = [], models = [] }: { games?: Row[]; frames?: Row[]; models?: Row[] } = {}) {
-    const state = { games, frames, models, insertsBeforeFailure: Infinity }
+    const state = { games, frames, models, insertsBeforeFailure: Infinity, gameQueries: [] as string[] }
 
     const reader = {
         select: () => ({
@@ -29,8 +30,11 @@ function fakeDb({ games = [], frames = [], models = [] }: { games?: Row[]; frame
                     return {
                         where: (condition: unknown) => {
                             const { sql, params } = dialect.sqlToQuery(condition as SQL)
+                            state.gameQueries.push(sql)
                             if (sql.includes('>='))
                                 return Promise.resolve(state.games.filter((game) => game.playedAt! >= new Date(params[0] as string)))
+                            if (sql.includes('"match_id" in'))
+                                return Promise.resolve(state.games.filter((game) => params.includes(game.matchId)))
                             return Promise.resolve(state.games.filter((game) => params.includes(game.gameId)))
                         },
                     }
@@ -149,7 +153,7 @@ describe('recordSeries', () => {
 
         const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), ...records(series) })
 
-        expect(recorded).toBe(3)
+        expect(recorded).toEqual({ status: 'recorded', games: 3 })
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
         expect(state.games).toEqual([
             expect.objectContaining({
@@ -180,7 +184,7 @@ describe('recordSeries', () => {
             ...records(series),
         })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'score-mismatch' })
         expect(state.games).toEqual([])
         expect(state.frames).toEqual([])
     })
@@ -192,7 +196,7 @@ describe('recordSeries', () => {
 
         const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], {}), ...records(series) })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'score-mismatch' })
         expect(state.games).toEqual([])
     })
 
@@ -206,7 +210,7 @@ describe('recordSeries', () => {
             ...records(withStranger),
         })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'score-mismatch' })
         expect(state.games).toEqual([])
     })
 
@@ -219,7 +223,7 @@ describe('recordSeries', () => {
             ...records({ ...series, g2: null }),
         })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'game-not-loadable' })
         expect(state.games).toEqual([])
     })
 
@@ -229,7 +233,7 @@ describe('recordSeries', () => {
 
         const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1'], won2to1, 'inProgress'), loadGameRecord })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'no-completed-games' })
         expect(loaded).toEqual([])
     })
 
@@ -239,7 +243,7 @@ describe('recordSeries', () => {
 
         const recorded = await recordSeries(event(), { db, fetchEventDetails: feed(['g1', 'g2', 'g3'], won2to1), loadGameRecord })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'already-recorded' })
         expect(loaded).toEqual([])
     })
 
@@ -273,7 +277,7 @@ describe('recordSeries', () => {
             ...records(series),
         })
 
-        expect(recorded).toBe(0)
+        expect(recorded).toEqual({ status: 'skipped', reason: 'feed-unavailable' })
         expect(state.games).toEqual([])
     })
 })
@@ -296,6 +300,47 @@ describe('recordRecentSeries', () => {
         expect(fetched).toEqual(['s1', 's2'])
         expect(recorded).toBe(4)
         expect(state.games).toHaveLength(4)
+    })
+
+    // The feed is unofficial and the recent list rarely changes between runs, so a series the
+    // database already holds is skipped before any request goes out.
+    test('asks the feed only about series the database does not hold yet', async () => {
+        const { db, state } = fakeDb({
+            games: [
+                { gameId: 'old-a', matchId: 'old' },
+                { gameId: 'old-b', matchId: 'old' },
+            ],
+        })
+        const fetched: string[] = []
+        const deps: Partial<RecorderDeps> = {
+            db,
+            fetchEventDetails: (matchId) => {
+                fetched.push(matchId)
+                return feed([`${matchId}-a`], { T1: 1 })()
+            },
+            loadGameRecord: () => Promise.resolve(record(true)),
+        }
+
+        const recorded = await recordRecentSeries([event('old'), event('new')], 6, deps)
+
+        expect(fetched).toEqual(['new'])
+        expect(recorded).toBe(1)
+        expect(state.gameQueries.filter((sql) => sql.includes('"match_id" in'))).toHaveLength(1)
+    })
+
+    test('names why a series it could not record was skipped', async () => {
+        const warnLog = spyOn(createLogger(RECORDER_LOOP), 'warn').mockImplementation(() => undefined)
+        const { db } = fakeDb()
+
+        await recordRecentSeries([event('down')], 6, {
+            db,
+            fetchEventDetails: () => Promise.resolve({ status: 'error', reason: 'HTTP 503' }),
+            loadGameRecord: () => Promise.resolve(record(true)),
+        })
+
+        const calls = warnLog.mock.calls as unknown as [Record<string, unknown>, string][]
+        warnLog.mockRestore()
+        expect(calls.map(([fields]) => fields)).toContainEqual({ matchId: 'down', reason: 'HTTP 503' })
     })
 })
 

@@ -33,53 +33,40 @@ const defaultDeps: RecorderDeps = {
     loadGameRecord: (gameId) => defaultLoadGameRecord(gameId),
 }
 
-// Records every finished game of a series, or none of them: the inferred winners must
-// reproduce the official series score, which is the only check the feed allows.
-export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDeps> = {}): Promise<number> {
-    const { db, fetchEventDetails, loadGameRecord } = { ...defaultDeps, ...deps }
-    const details = await fetchEventDetails(event.matchId)
-    if (details.status !== 'ok') return 0
-    const match = details.data.data?.event?.match
-    const games = (match?.games ?? []).filter((game) => game.id && game.state === 'completed')
-    if (games.length === 0) return 0
+export type SkipReason = 'feed-unavailable' | 'no-completed-games' | 'already-recorded' | 'game-not-loadable' | 'score-mismatch'
+export type SeriesOutcome = { status: 'recorded'; games: number } | { status: 'skipped'; reason: SkipReason }
 
-    const known = await db
-        .select({ gameId: esportsGames.gameId })
-        .from(esportsGames)
-        .where(
-            inArray(
-                esportsGames.gameId,
-                games.map((game) => game.id!),
-            ),
-        )
-    if (known.length === games.length) return 0
+type SeriesTeams = { id?: string | null; code?: string | null; result?: { gameWins?: number | null } | null }[]
+type LoadedGame = { gameId: string; record: GameRecord }
 
-    const records: { gameId: string; record: GameRecord }[] = []
-    for (const game of games) {
-        const record = await loadGameRecord(game.id!)
-        if (!record) return 0
-        records.push({ gameId: game.id!, record })
-    }
+const skipped = (reason: SkipReason): SeriesOutcome => ({ status: 'skipped', reason })
 
+// The score must account for every recorded game, or a missing team (or no teams at all)
+// would pass the per-team comparison unchecked.
+function winnersMatchScore(games: LoadedGame[], teams: SeriesTeams) {
     const wins = new Map<string, number>()
-    for (const { record } of records) {
+    for (const { record } of games) {
         const winner = record.blueWon ? record.blueTeamId : record.redTeamId
         wins.set(winner, (wins.get(winner) ?? 0) + 1)
     }
-    const teams = match?.teams ?? []
-    // The score must account for every recorded game, or a missing team (or no teams at all)
-    // would pass the per-team comparison unchecked.
     const scoredGames = teams.reduce((sum, team) => sum + (team.result?.gameWins ?? 0), 0)
-    const consistent =
-        scoredGames === records.length && teams.every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
-    if (!consistent) {
-        recorderLog.warn({ matchId: event.matchId }, `Series ${event.matchId} winners do not match the score, skipped`)
-        return 0
-    }
+    return scoredGames === games.length && teams.every((team) => (wins.get(team.id ?? '') ?? 0) === (team.result?.gameWins ?? 0))
+}
 
+async function loadGames(gameIds: string[], loadGameRecord: RecorderDeps['loadGameRecord']) {
+    const games: LoadedGame[] = []
+    for (const gameId of gameIds) {
+        const record = await loadGameRecord(gameId)
+        if (!record) return { missing: gameId }
+        games.push({ gameId, record })
+    }
+    return { games }
+}
+
+async function writeSeries(db: Database, event: EsportsEvent, games: LoadedGame[], teams: SeriesTeams) {
     const codeOf = new Map(teams.map((team) => [team.id ?? '', team.code ?? '']))
     await db.transaction(async (tx) => {
-        for (const { gameId, record } of records) {
+        for (const { gameId, record } of games) {
             await tx
                 .insert(esportsGames)
                 .values({
@@ -120,14 +107,66 @@ export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDe
                 .onConflictDoNothing()
         }
     })
-    return records.length
+}
+
+// Records every finished game of a series, or none of them: the inferred winners must
+// reproduce the official series score, which is the only check the feed allows.
+export async function recordSeries(event: EsportsEvent, deps: Partial<RecorderDeps> = {}): Promise<SeriesOutcome> {
+    const { db, fetchEventDetails, loadGameRecord } = { ...defaultDeps, ...deps }
+    const { matchId } = event
+
+    const details = await fetchEventDetails(matchId)
+    if (details.status !== 'ok') {
+        recorderLog.warn(
+            { matchId, reason: details.status === 'error' ? details.reason : details.status },
+            `Series ${matchId}: feed unavailable`,
+        )
+        return skipped('feed-unavailable')
+    }
+    const match = details.data.data?.event?.match
+    const gameIds = (match?.games ?? []).flatMap((game) => (game.id && game.state === 'completed' ? [game.id] : []))
+    if (gameIds.length === 0) return skipped('no-completed-games')
+
+    const known = await db.select({ gameId: esportsGames.gameId }).from(esportsGames).where(inArray(esportsGames.gameId, gameIds))
+    if (known.length === gameIds.length) return skipped('already-recorded')
+
+    const loaded = await loadGames(gameIds, loadGameRecord)
+    if (!loaded.games) {
+        // Info, not warn: leagues that switch live stats off leave such series behind for good.
+        recorderLog.info({ matchId, gameId: loaded.missing }, `Series ${matchId}: game ${loaded.missing} has no usable record, skipped`)
+        return skipped('game-not-loadable')
+    }
+
+    const teams = match?.teams ?? []
+    if (!winnersMatchScore(loaded.games, teams)) {
+        recorderLog.warn({ matchId }, `Series ${matchId} winners do not match the score, skipped`)
+        return skipped('score-mismatch')
+    }
+
+    await writeSeries(db, event, loaded.games, teams)
+    return { status: 'recorded', games: loaded.games.length }
+}
+
+// Writes are all-or-nothing per series, so one stored game means the whole series is stored.
+async function recordedMatchIds(db: Database, matchIds: string[]) {
+    if (matchIds.length === 0) return new Set<string>()
+    const rows = await db.select({ matchId: esportsGames.matchId }).from(esportsGames).where(inArray(esportsGames.matchId, matchIds))
+    return new Set(rows.map((row) => row.matchId))
 }
 
 export async function recordRecentSeries(events: EsportsEvent[], gameBudget: number, deps: Partial<RecorderDeps> = {}) {
+    const { db } = { ...defaultDeps, ...deps }
+    const stored = await recordedMatchIds(
+        db,
+        events.map((event) => event.matchId),
+    )
+
     let recorded = 0
-    for (const event of events) {
+    for (const event of events.filter((series) => !stored.has(series.matchId))) {
         if (recorded >= gameBudget) break
-        recorded += await recordSeries(event, deps)
+        const outcome = await recordSeries(event, deps)
+        if (outcome.status === 'recorded') recorded += outcome.games
+        else recorderLog.debug({ matchId: event.matchId, reason: outcome.reason }, `Series ${event.matchId} skipped: ${outcome.reason}`)
     }
     if (recorded > 0) recorderLog.info({ recorded }, `Recorded ${recorded} games`)
     return recorded
