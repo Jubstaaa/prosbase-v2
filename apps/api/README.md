@@ -59,7 +59,7 @@ Services and routes report an expected failure by throwing one of the classes in
 
 Required: `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL`.
 
-Optional: `REDIS_URL` (default `redis://localhost:6379`), `CACHE_REDIS_URL` (response cache; falls back to `REDIS_URL`), `PORT` (default 3001), `CORS_ORIGIN` (comma-separated, default `http://localhost:3000`), `SITE_URL`, `LOG_LEVEL`, `NODE_ENV`, `OVERLAY_KEY` (overlay endpoints), `PROFILE_DISCORD_WEBHOOK_URL` (profile request notifications), `DO_SPACES_*` (player image uploads), `ADMIN_TOTP_SECRET` (second factor for admin login), `RIOT_API_KEY` (live-game and admin account lookups, read by `@prosbase/riot-api`), `LOLESPORTS_API_KEY` (read by `@prosbase/lolesports`). An empty value counts as unset, and each optional feature switches itself off without its keys.
+Optional: `REDIS_URL` (default `redis://localhost:56379` (the dev Redis)), `CACHE_REDIS_URL` (response cache; falls back to `REDIS_URL`), `PORT` (default 3001), `CORS_ORIGIN` (comma-separated, default `http://localhost:3000`), `SITE_URL`, `LOG_LEVEL`, `NODE_ENV`, `OVERLAY_KEY` (overlay endpoints), `PROFILE_DISCORD_WEBHOOK_URL` (profile request notifications), `DO_SPACES_*` (player image uploads), `ADMIN_TOTP_SECRET` (second factor for admin login), `RIOT_API_KEY` (live-game and admin account lookups, read by `@prosbase/riot-api`), `LOLESPORTS_API_KEY` (read by `@prosbase/lolesports`). An empty value counts as unset, and each optional feature switches itself off without its keys.
 
 ## Things to know
 

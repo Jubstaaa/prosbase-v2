@@ -1,5 +1,4 @@
 {
-    "$schema": "https://json.schemastore.org/jscpd.json",
     "minTokens": 60,
     "threshold": 0.3,
     "format": ["typescript", "tsx", "javascript", "rust", "css"],

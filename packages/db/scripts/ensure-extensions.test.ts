@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { Sql } from 'postgres'
-import { ensureExtensions } from './ensure-extensions.ts'
+import { ensureExtensions, logNotice } from './ensure-extensions.ts'
 
 // A stand-in for the postgres client that records every statement and answers the three
 // lookups the script makes. Only what ensureExtensions calls is implemented.
@@ -58,5 +58,44 @@ describe('ensureExtensions', () => {
         const { sql } = fakeClient({ tableExists: true, extensionAvailable: false })
 
         await expect(ensureExtensions(sql, () => {})).rejects.toThrow('extension "pg_trgm" is not available on this server')
+    })
+})
+
+describe('logNotice', () => {
+    function capture() {
+        const info: string[] = []
+        const error: string[] = []
+        return { info, error, out: { info: (line: string) => info.push(line), error: (line: string) => error.push(line) } }
+    }
+
+    // Every run after the first, "create extension if not exists" answers with this notice, which
+    // postgres.js printed as a multi-line object on every db:setup and deploy.
+    test('drops the "already exists, skipping" notice', () => {
+        const { info, error, out } = capture()
+
+        logNotice({ severity: 'NOTICE', code: '42710', message: 'extension "pg_trgm" already exists, skipping' }, out)
+
+        expect([...info, ...error]).toEqual([])
+    })
+
+    test('prints any other notice on one line with its code, detail and hint', () => {
+        const { info, out } = capture()
+
+        logNotice({ severity: 'NOTICE', code: '00000', message: 'relation created', detail: 'on table x', hint: 'none needed' }, out)
+        logNotice({ severity: 'NOTICE', code: '00000', message: 'plain' }, out)
+
+        expect(info).toEqual([
+            '[ensure-extensions] NOTICE 00000: relation created (detail: on table x; hint: none needed)',
+            '[ensure-extensions] NOTICE 00000: plain',
+        ])
+    })
+
+    test('sends a warning to stderr', () => {
+        const { info, error, out } = capture()
+
+        logNotice({ severity: 'WARNING', code: '01000', message: 'something worth reading' }, out)
+
+        expect(info).toEqual([])
+        expect(error).toEqual(['[ensure-extensions] WARNING 01000: something worth reading'])
     })
 })

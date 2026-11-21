@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from 'bun:test'
 import { decode } from 'hono/jwt'
 import { Secret, TOTP } from 'otpauth'
+import { env } from '../../env.ts'
 import { app } from '../../index.ts'
 import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
 import { createLogger } from '../../logger.ts'
-import { createAdminToken, isAdminCodeRequired } from '../../middleware/auth.ts'
+import { createAdminToken } from '../../middleware/auth.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -149,37 +150,19 @@ describe('admin auth', () => {
     })
 })
 
-describe('admin second factor secret', () => {
-    afterEach(() => {
-        delete process.env.ADMIN_TOTP_SECRET
-    })
-
-    test('a secret shorter than 16 bytes is refused, since it would be guessable', () => {
-        process.env.ADMIN_TOTP_SECRET = 'A'
-        expect(() => isAdminCodeRequired()).toThrow('at least 16 bytes')
-        process.env.ADMIN_TOTP_SECRET = ' '
-        expect(() => isAdminCodeRequired()).toThrow('at least 16 bytes')
-    })
-
-    test('a 20-byte secret is accepted', () => {
-        process.env.ADMIN_TOTP_SECRET = new Secret({ size: 20 }).base32
-        expect(isAdminCodeRequired()).toBe(true)
-    })
-})
-
 describe('admin second factor', () => {
     const secret = new Secret({ size: 20 })
     const authenticator = new TOTP({ secret })
 
     beforeEach(() => {
-        process.env.ADMIN_TOTP_SECRET = secret.base32
+        env.ADMIN_TOTP_SECRET = secret.base32
     })
     afterEach(() => {
-        delete process.env.ADMIN_TOTP_SECRET
+        env.ADMIN_TOTP_SECRET = undefined
     })
 
     test('without a secret configured the password alone logs in and /me asks for no code', async () => {
-        delete process.env.ADMIN_TOTP_SECRET
+        env.ADMIN_TOTP_SECRET = undefined
 
         expect((await login('correct horse battery staple', '198.51.100.20')).status).toBe(200)
         expect(await (await app.request('/api/admin/me')).json()).toEqual({ authenticated: false, codeRequired: false })

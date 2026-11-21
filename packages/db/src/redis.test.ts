@@ -25,8 +25,8 @@ describe('redisConfig', () => {
     })
 
     test('falls back to the local Redis when nothing is configured', () => {
-        expect(redisConfig('data', {}).url).toBe('redis://localhost:6379')
-        expect(redisConfig('response-cache', {}).url).toBe('redis://localhost:6379')
+        expect(redisConfig('data', {}).url).toBe('redis://localhost:56379')
+        expect(redisConfig('response-cache', {}).url).toBe('redis://localhost:56379')
     })
 
     test('cache clients use CACHE_REDIS_URL and everything else the main Redis', () => {

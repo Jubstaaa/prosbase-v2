@@ -71,6 +71,21 @@ describe('lines', () => {
         expect(err.cause.stack).toContain('logger.test.ts')
     })
 
+    // The worker's Leaguepedia sync fails with one AggregateError for all its failed steps.
+    test('an AggregateError keeps each of its errors with their causes', () => {
+        const { lines, destination } = capture()
+        const log = createServiceLogger('worker', { level: 'info', destination })
+        const error = new AggregateError([new Error('teams sync failed', { cause: new Error('wiki answered 503') })], 'steps failed')
+
+        log.error({ err: error }, 'Run failed')
+
+        const err = lines[0]!.err as { message: string; aggregateErrors: { message: string; cause: { message: string } }[] }
+        expect(err.message).toBe('steps failed')
+        expect(err.aggregateErrors.map((inner) => [inner.message, inner.cause.message])).toEqual([
+            ['teams sync failed', 'wiki answered 503'],
+        ])
+    })
+
     // Regression: every timeout line carried DOMException's 25 legacy constants (INDEX_SIZE_ERR, …).
     test('a timeout keeps what describes it and none of DOMException’s constants', async () => {
         const { lines, destination } = capture()

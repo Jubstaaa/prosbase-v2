@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import path from 'path'
+import path from 'node:path'
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
@@ -10,10 +10,15 @@ export default defineConfig({
     },
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, './src'),
+            '@': path.resolve(import.meta.dirname, './src'),
         },
     },
+    // Vite's default host binds only ::1 on macOS, so a server holding 127.0.0.1:3000 does not stop
+    // it and localhost reaches that server instead. An explicit IPv4 host with strictPort fails
+    // instead; browsers fall back from ::1 to 127.0.0.1, so http://localhost:3000 still works.
     server: {
+        host: '127.0.0.1',
         port: 3000,
+        strictPort: true,
     },
 })

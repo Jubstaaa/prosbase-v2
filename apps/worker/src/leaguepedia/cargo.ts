@@ -27,8 +27,8 @@ export interface CargoQuery {
     orderBy?: string
 }
 
-// Every wiki request of this process waits its turn here. The sync loops run side by
-// side, and a delay each of them kept on its own let their requests land together.
+// Every wiki request of this process waits its turn here. The entity sync and the stats sync
+// run side by side, and a delay each kept on its own let their requests land together.
 export const wikiFetch: (path: string) => Promise<Response> = limitAsync(async (path: string) => {
     await delay(REQUEST_SPACING_MS)
     return fetch(`${WIKI_BASE}${path}`, {

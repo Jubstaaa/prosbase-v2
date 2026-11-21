@@ -1,5 +1,7 @@
+import { parseEnv } from 'node:util'
 import { describe, expect, test } from 'bun:test'
-import { parseApiEnv } from './env.ts'
+import { Secret } from 'otpauth'
+import { parseApiEnv, usesExampleJwtSecret } from './env.ts'
 
 const required = {
     ADMIN_PASSWORD: 'password',
@@ -37,7 +39,7 @@ describe('parseApiEnv', () => {
 
     test('applies defaults and leaves optional features off', () => {
         const env = parseApiEnv({ ...required, OVERLAY_KEY: '', DO_SPACES_KEY: '' })
-        expect(env.REDIS_URL).toBe('redis://localhost:6379')
+        expect(env.REDIS_URL).toBe('redis://localhost:56379')
         expect(env.CACHE_REDIS_URL).toBeUndefined()
         expect(env.PORT).toBe(3001)
         expect(env.CORS_ORIGIN).toEqual(['http://localhost:3000'])
@@ -69,5 +71,40 @@ describe('parseApiEnv', () => {
         expect(env.PORT).toBe(8080)
         expect(env.CORS_ORIGIN).toEqual(['https://a.example', 'https://b.example'])
         expect(env.SITE_URL).toBe('https://preview.example')
+    })
+
+    test('reads a second factor secret of at least 16 bytes and leaves it unset when empty', () => {
+        const secret = new Secret({ size: 20 }).base32
+        expect(parseApiEnv({ ...required, ADMIN_TOTP_SECRET: secret }).ADMIN_TOTP_SECRET).toBe(secret)
+        expect(parseApiEnv({ ...required, ADMIN_TOTP_SECRET: '' }).ADMIN_TOTP_SECRET).toBeUndefined()
+        expect(parseApiEnv(required).ADMIN_TOTP_SECRET).toBeUndefined()
+    })
+
+    // The base32 decoder drops spaces and stray bits, so these would become an empty key that
+    // anyone can compute codes for.
+    test.each(['A', ' ', '!!!!'])('refuses the second factor secret %p, naming the key', (value) => {
+        expect(() => parseApiEnv({ ...required, ADMIN_TOTP_SECRET: value })).toThrow(/ADMIN_TOTP_SECRET[\s\S]*at least 16 bytes/)
+    })
+})
+
+// The file a newcomer copies to .env; it has to start every process unedited.
+const example = parseEnv(await Bun.file(new URL('../../../.env.example', import.meta.url)).text())
+
+describe('.env.example', () => {
+    test('starts the API as it is copied, so the quick start works without editing it', () => {
+        expect(() => parseApiEnv(example)).not.toThrow()
+    })
+
+    // The example's JWT secret is public; a production stack that copied it would accept tokens
+    // anyone can sign.
+    test('its JWT secret is refused in production', () => {
+        expect(() => parseApiEnv({ ...example, NODE_ENV: 'production' })).toThrow('JWT_SECRET is the public .env.example value')
+        expect(() => parseApiEnv({ ...required, NODE_ENV: 'production' })).not.toThrow()
+    })
+
+    // Outside production it is allowed, but the API says so at startup.
+    test('its JWT secret is recognised so the API can warn about it', () => {
+        expect(usesExampleJwtSecret(parseApiEnv(example))).toBe(true)
+        expect(usesExampleJwtSecret(parseApiEnv(required))).toBe(false)
     })
 })

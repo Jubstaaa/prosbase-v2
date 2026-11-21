@@ -1,8 +1,9 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { leagues, playerNationalities, players, playerSocialLinks, teams, teamSocialLinks } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { z } from 'zod'
 import type { CargoQuery } from '../cargo.ts'
+import { createLogger } from '../../runtime/logger.ts'
 import { runLeagueSync } from './leagues.ts'
 import { runPlayerSync } from './players.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
@@ -120,6 +121,40 @@ describe('runTeamSync', () => {
 
         expect(rowsOf(teams).map((row) => row.id)).toEqual([1])
         expect(rowsOf(teamSocialLinks).map((row) => row.teamId)).toEqual([1, 1])
+    })
+
+    // The first sync on an empty database spends minutes on logo lookups; with only debug lines
+    // it looked hung at the default log level.
+    test('reports its progress at info level while it resolves logos', async () => {
+        const infoLog = spyOn(createLogger('esports-sync-teams'), 'info').mockImplementation(() => {})
+        const manyTeams = Array.from({ length: 600 }, (_, index) => ({
+            _pageID: index + 1,
+            Name: `Team ${index + 1}`,
+            Image: `Team${index + 1}.png`,
+        }))
+        const { db } = fakeDb()
+        // The wiki answers with a URL for every file of the first batch only.
+        const firstBatch = manyTeams
+            .slice(0, 50)
+            .map((team, index) => [index, { title: `File:${team.Image}`, imageinfo: [{ url: `https://img/${team.Image}` }] }] as const)
+        let lookups = 0
+        const wikiFetch = () => Promise.resolve(Response.json(lookups++ === 0 ? { query: { pages: Object.fromEntries(firstBatch) } } : {}))
+
+        let messages: unknown[]
+        try {
+            await runTeamSync({ ...syncDeps(db, { Teams: manyTeams }), wikiFetch })
+            messages = infoLog.mock.calls.map((call) => call.at(-1))
+        } finally {
+            infoLog.mockRestore()
+        }
+
+        expect(messages).toEqual([
+            'Fetching teams from Leaguepedia',
+            '600 teams fetched, resolving 600 logo URLs',
+            'Looked up 500 of 600 logo files, 50 resolved so far',
+            'Resolved 50 of 600 logo URLs',
+            '600 teams synced',
+        ])
     })
 })
 

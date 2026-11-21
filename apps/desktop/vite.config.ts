@@ -5,7 +5,9 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
     plugins: [react(), tailwindcss()],
     clearScreen: false,
+    // Same as apps/web: without an explicit IPv4 host, strictPort only checks ::1 on macOS.
     server: {
+        host: '127.0.0.1',
         port: 3003,
         strictPort: true,
     },

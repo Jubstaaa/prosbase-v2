@@ -1,3 +1,4 @@
+import { parseEnv } from 'node:util'
 import { describe, expect, test } from 'bun:test'
 import { esportsWorkerEnvSchema, mainWorkerEnvSchema, matchWorkerEnvSchema, parseWorkerEnv } from './env.ts'
 
@@ -32,7 +33,7 @@ describe('parseWorkerEnv', () => {
             ESPORTS_DISCORD_WEBHOOK_URL: '',
             SITE_URL: 'https://preview.example/',
         })
-        expect(env.REDIS_URL).toBe('redis://localhost:6379')
+        expect(env.REDIS_URL).toBe('redis://localhost:56379')
         expect(env.CACHE_REDIS_URL).toBeUndefined()
         expect(env.TWITCH_CLIENT_ID).toBeUndefined()
         expect(env.TWITCH_OAUTH_TOKEN).toBeUndefined()
@@ -45,5 +46,18 @@ describe('parseWorkerEnv', () => {
         const source = { ...database, RIOT_API_KEY: 'RGAPI-test' }
         expect(parseWorkerEnv(mainWorkerEnvSchema, { ...source, LOG_LEVEL: 'debug' }).LOG_LEVEL).toBe('debug')
         expect(() => parseWorkerEnv(mainWorkerEnvSchema, { ...source, LOG_LEVEL: 'verbose' })).toThrow('LOG_LEVEL')
+    })
+})
+
+// The file a newcomer copies to .env; it has to start every process unedited.
+const example = parseEnv(await Bun.file(new URL('../../../../.env.example', import.meta.url)).text())
+
+describe('.env.example', () => {
+    test.each([
+        ['main', mainWorkerEnvSchema],
+        ['match', matchWorkerEnvSchema],
+        ['esports', esportsWorkerEnvSchema],
+    ] as const)('starts the %s worker as it is copied', (_name, schema) => {
+        expect(() => parseWorkerEnv(schema, example)).not.toThrow()
     })
 })

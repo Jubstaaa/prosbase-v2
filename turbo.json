@@ -27,9 +27,10 @@
             "dependsOn": ["transit"],
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
         },
+        // The env and dev-datastore tests read root files that sit outside every workspace.
         "test": {
             "dependsOn": ["transit"],
-            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json"]
+            "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/tsconfig.json", "$TURBO_ROOT$/.env.example", "$TURBO_ROOT$/docker-compose.dev.yml"]
         }
     }
 }

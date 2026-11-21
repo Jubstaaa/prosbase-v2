@@ -12,6 +12,8 @@ import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } f
 const log = createLogger('esports-sync-teams')
 
 const IMAGE_LOOKUP_BATCH = 50
+// About a minute apart at the wiki's request spacing, so a long first run shows it is moving.
+const PROGRESS_EVERY_BATCHES = 10
 
 const teamRow = z.object({
     _pageID: cargoValue,
@@ -70,7 +72,11 @@ function buildUniqueTeamSlugMap(rows: TeamRow[]) {
 
 async function resolveImageUrls(filenames: string[], wikiFetch: EsportsSyncDeps['wikiFetch']): Promise<Map<string, string>> {
     const result = new Map<string, string>()
-    for (const batch of chunk(filenames, IMAGE_LOOKUP_BATCH)) {
+    let resolved = 0
+    for (const [index, batch] of chunk(filenames, IMAGE_LOOKUP_BATCH).entries()) {
+        if (index > 0 && index % PROGRESS_EVERY_BATCHES === 0) {
+            log.info(`Looked up ${index * IMAGE_LOOKUP_BATCH} of ${filenames.length} logo files, ${resolved} resolved so far`)
+        }
         const params = new URLSearchParams({
             action: 'query',
             titles: batch.map((f) => `File:${f}`).join('|'),
@@ -91,6 +97,7 @@ async function resolveImageUrls(filenames: string[], wikiFetch: EsportsSyncDeps[
             for (const page of Object.values(data.data.query?.pages ?? {})) {
                 const url = page.imageinfo?.[0]?.url
                 if (url) {
+                    resolved++
                     const title = page.title.replace(/^File:/i, '').replace(/_/g, ' ')
                     result.set(title, url)
                     result.set(page.title.replace(/^File:/i, ''), url)
@@ -100,6 +107,7 @@ async function resolveImageUrls(filenames: string[], wikiFetch: EsportsSyncDeps[
             log.warn({ err: error, files: batch.length }, `Image lookup failed, using hashed URLs for ${batch.length} files`)
         }
     }
+    log.info(`Resolved ${resolved} of ${filenames.length} logo URLs`)
     return result
 }
 
@@ -117,13 +125,12 @@ const TEAM_SOCIAL_FIELDS: { field: keyof TeamRow; platform: string; prefix?: str
 
 export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
     const { db, cargoExportAll, wikiFetch } = { ...defaultSyncDeps, ...deps }
-    log.debug('Start')
+    log.info('Fetching teams from Leaguepedia')
     const teamRows = await cargoExportAll({ tables: 'Teams', fields: Object.keys(teamRow.shape).join(',') }, teamRow)
 
     const teamImageFilenames = teamRows.flatMap((t) => (t.Image ? [decodeHtmlEntities(t.Image)] : []))
-    log.debug(`Resolving ${teamImageFilenames.length} team image URLs`)
+    log.info(`${teamRows.length} teams fetched, resolving ${teamImageFilenames.length} logo URLs`)
     const teamImageUrls = await resolveImageUrls(teamImageFilenames, wikiFetch)
-    log.debug(`Resolved ${teamImageUrls.size} team image URLs`)
     const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
 
     // Keyed like their conflict targets: one statement cannot upsert a row twice, and the
