@@ -40,7 +40,7 @@ describe('public player lookups hide deceased players', () => {
         ['page meta', () => findPlayerMetaBySlug('faker')],
         ['pentakill check for page meta', () => playerHasPentakills('faker')],
         ['live game', () => checkPlayerLiveGameBySlug('faker')],
-        ['pros list', () => getPlayers({})],
+        ['pros list', () => getPlayers({ women: false, limit: 20 })],
     ])('%s', async (_name, lookup) => {
         await lookup().catch(() => undefined)
 

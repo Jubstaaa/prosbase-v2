@@ -12,7 +12,7 @@ const log = createLogger('admin')
 
 interface SummonerListFilters {
     search?: string
-    unassigned?: string
+    unassigned?: boolean
     region?: string
 }
 
@@ -125,7 +125,7 @@ function summonerListQuery(query: SummonerListFilters) {
     const conditions = []
     const search = query.search && query.search !== 'undefined' && query.search !== 'null' ? query.search : undefined
 
-    if (query.unassigned === 'true') conditions.push(isNull(summoners.playerId))
+    if (query.unassigned) conditions.push(isNull(summoners.playerId))
     if (query.region) conditions.push(eq(summoners.region, query.region.toUpperCase()))
 
     if (search) {

@@ -9,7 +9,21 @@ import { cacheRedis } from '../../redis.ts'
 import { createHash } from 'crypto'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.ts'
-import type { LeaderboardFilters, LeaderboardRow } from '@prosbase/shared'
+import type { LeaderboardRow } from '@prosbase/shared'
+
+export interface LeaderboardFilters {
+    search?: string
+    regionCodes: string[]
+    roles: string[]
+    hasTeam?: boolean
+    leagueIds: number[]
+    countryCodes: string[]
+    teamIds: number[]
+    women: boolean
+    version?: string
+    limit: number
+    offset: number
+}
 
 interface LeaderboardSnapshotRow {
     rank: string | null
@@ -44,13 +58,13 @@ function leaderboardFilterHash(filters: LeaderboardFilters): string {
         .update(
             JSON.stringify({
                 search: filters.search ?? '',
-                regionCodes: [...(filters.regionCodes ?? [])].sort(),
-                roles: [...(filters.roles ?? [])].sort(),
-                hasTeam: filters.hasTeam ?? '',
-                teamIds: [...(filters.teamIds ?? [])].sort(),
-                countryCodes: [...(filters.countryCodes ?? [])].sort(),
-                leagueIds: [...(filters.leagueIds ?? [])].sort(),
-                women: filters.women ?? false,
+                regionCodes: filters.regionCodes.toSorted(),
+                roles: filters.roles.toSorted(),
+                hasTeam: filters.hasTeam ?? null,
+                teamIds: filters.teamIds.toSorted(),
+                countryCodes: filters.countryCodes.toSorted(),
+                leagueIds: filters.leagueIds.toSorted(),
+                women: filters.women,
             }),
         )
         .digest('hex')
@@ -65,8 +79,7 @@ function readSnapshot(key: string) {
 }
 
 export async function getLeaderboard(filters: LeaderboardFilters): Promise<LeaderboardResult> {
-    const limit = Number(filters.limit) || 50
-    const offset = Number(filters.offset) || 0
+    const { limit, offset } = filters
 
     const conditions: SQL[] = [isNotNull(summoners.playerId), isNull(players.deathdate)]
 
@@ -74,11 +87,11 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
         conditions.push(playerFilter(filters.search))
     }
 
-    if (filters.regionCodes?.length) {
+    if (filters.regionCodes.length) {
         conditions.push(inArray(summoners.region, filters.regionCodes))
     }
 
-    if (filters.roles?.length) {
+    if (filters.roles.length) {
         conditions.push(
             inArray(
                 sql`LOWER(${players.role})`,
@@ -87,17 +100,15 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
         )
     }
 
-    if (filters.hasTeam === 'true') {
-        conditions.push(isNotNull(players.teamId))
-    } else if (filters.hasTeam === 'false') {
-        conditions.push(isNull(players.teamId))
+    if (filters.hasTeam !== undefined) {
+        conditions.push(filters.hasTeam ? isNotNull(players.teamId) : isNull(players.teamId))
     }
 
-    if (filters.teamIds?.length) {
+    if (filters.teamIds.length) {
         conditions.push(inArray(players.teamId, filters.teamIds))
     }
 
-    if (filters.countryCodes?.length) {
+    if (filters.countryCodes.length) {
         conditions.push(
             inArray(
                 players.id,
@@ -109,7 +120,7 @@ export async function getLeaderboard(filters: LeaderboardFilters): Promise<Leade
         )
     }
 
-    if (filters.leagueIds?.length) {
+    if (filters.leagueIds.length) {
         conditions.push(
             inArray(
                 players.teamId,

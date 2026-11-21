@@ -1,12 +1,20 @@
 import { db, loadNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'
-import type { CursorResponse, PlayerListFilters, PlayerListRow } from '@prosbase/shared'
+import type { CursorResponse, PlayerListRow } from '@prosbase/shared'
 import { playerFilter } from '../../lib/search-filters.ts'
 import { cursorResponse, decodeCursor, encodeCursor } from '../../lib/pagination.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
-export async function getPlayers(filters: PlayerListFilters): Promise<CursorResponse<PlayerListRow<Date>>> {
-    const limit = Number(filters.limit) || 20
+interface PlayerListInput {
+    search?: string
+    role?: string
+    women: boolean
+    cursor?: string
+    limit: number
+}
+
+export async function getPlayers(filters: PlayerListInput): Promise<CursorResponse<PlayerListRow<Date>>> {
+    const { limit } = filters
     const cursor = decodeCursor(filters.cursor)
 
     const conditions = [visiblePlayerCondition()]

@@ -14,20 +14,6 @@ export interface LeaderboardQuery {
     version?: string
 }
 
-export interface LeaderboardFilters {
-    search?: string
-    regionCodes?: string[]
-    roles?: string[]
-    hasTeam?: string
-    leagueIds?: number[]
-    countryCodes?: string[]
-    teamIds?: number[]
-    women?: boolean
-    version?: string
-    limit: number
-    offset: number
-}
-
 export interface LeaderboardLeague {
     name: string
     shortName: string | null

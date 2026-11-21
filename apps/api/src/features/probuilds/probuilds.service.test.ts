@@ -43,7 +43,7 @@ describe('getProbuilds', () => {
     test('the first page carries when its newest game ended and on which patch', async () => {
         answerByTable({ summoners_match_info: () => [row(1)] })
 
-        const page = await getProbuilds({})
+        const page = await getProbuilds({ limit: 20 })
 
         expect(page.meta.freshness).toEqual({
             updatedAt: new Date(START.getTime() + (30 * 60 + 15) * 1000).toISOString(),
@@ -53,16 +53,16 @@ describe('getProbuilds', () => {
 
     test('later pages and empty pages carry no freshness', async () => {
         answerByTable({ summoners_match_info: () => [row(1)] })
-        expect((await getProbuilds({ cursor: `${START.getTime()}_9` })).meta.freshness).toBeUndefined()
+        expect((await getProbuilds({ limit: 20, cursor: `${START.getTime()}_9` })).meta.freshness).toBeUndefined()
 
         answerByTable({ summoners_match_info: () => [] })
-        expect((await getProbuilds({})).meta).toEqual({ limit: 20, hasNextPage: false, nextCursor: null })
+        expect((await getProbuilds({ limit: 20 })).meta).toEqual({ limit: 20, hasNextPage: false, nextCursor: null })
     })
 
     test('filters by role, region, patch, champion and rank tier and above', async () => {
         const asked = answerByTable({ summoners_match_info: () => [] })
 
-        await getProbuilds({ role: 'mid', region: 'kr', patch: '16.22', championId: 103, rank: 'grandmaster' })
+        await getProbuilds({ limit: 20, role: 'mid', region: 'kr', patch: '16.22', championId: 103, rank: 'grandmaster' })
 
         const params = whereParams(asked[0]!)
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
@@ -73,7 +73,7 @@ describe('getProbuilds', () => {
     test('an unknown rank tier does not filter', async () => {
         const asked = answerByTable({ summoners_match_info: () => [] })
 
-        await getProbuilds({ rank: 'wood' })
+        await getProbuilds({ limit: 20, rank: 'wood' })
 
         expect(whereParams(asked[0]!)).toEqual([])
     })

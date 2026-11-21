@@ -3,17 +3,22 @@ import { eq, isNull, desc, count as countFn, and, ilike, or, sql } from 'drizzle
 import { summonerFilter } from '../../lib/search-filters.ts'
 import { containsPattern } from '../../lib/like-pattern.ts'
 
-export async function getGhostPlayers(page = 1, limit = 50, filters: { search?: string; region?: string } = {}) {
-    const offset = (Math.max(1, page) - 1) * limit
+interface GhostListInput {
+    search?: string
+    region?: string
+    limit: number
+    offset: number
+}
 
+export async function getGhostPlayers({ search, region, limit, offset }: GhostListInput) {
     const conditions = [isNull(summoners.playerId)]
 
-    if (filters.search) {
-        conditions.push(or(summonerFilter(filters.search), ilike(summoners.tagLine, containsPattern(filters.search)))!)
+    if (search) {
+        conditions.push(or(summonerFilter(search), ilike(summoners.tagLine, containsPattern(search)))!)
     }
 
-    if (filters.region) {
-        conditions.push(eq(summoners.region, filters.region.toUpperCase()))
+    if (region) {
+        conditions.push(eq(summoners.region, region.toUpperCase()))
     }
 
     const where = and(...conditions)

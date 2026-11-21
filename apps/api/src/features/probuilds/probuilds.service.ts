@@ -6,7 +6,7 @@ import { cacheRedis, redis } from '../../redis.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/shared'
-import type { CursorResponse, ProbuildDetail, ProbuildFilters, ProbuildListRow, ProbuildTimeline } from '@prosbase/shared'
+import type { CursorResponse, ProbuildDetail, ProbuildListRow, ProbuildTimeline } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('probuilds')
@@ -57,13 +57,24 @@ const participantBuildColumns = {
     subStyle: matchInfo.subStyle,
 }
 
+interface ProbuildFilters {
+    championId?: number
+    playerSlug?: string
+    rank?: string
+    role?: string
+    region?: string
+    patch?: string
+    cursor?: string
+    limit: number
+}
+
 export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResponse<ProbuildListRow<Date>>> {
-    const limit = Number(filters.limit) || 20
+    const { limit } = filters
     const cursor = decodeCursor(filters.cursor)
 
     const miConditions: SQL[] = []
     if (filters.patch) miConditions.push(eq(matchInfo.patch, filters.patch))
-    if (filters.championId) miConditions.push(eq(matchInfo.championId, Number(filters.championId)))
+    if (filters.championId) miConditions.push(eq(matchInfo.championId, filters.championId))
     if (filters.role) {
         const mapped = fixRole(filters.role)
         if (mapped) miConditions.push(eq(matchInfo.teamPosition, mapped))

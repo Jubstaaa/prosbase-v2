@@ -19,8 +19,8 @@ import { byRankThenLeaguePoints, summonerRankScore } from '../../lib/rank-score.
 
 interface ListFilters {
     search?: string
-    limit?: number
-    offset?: number
+    limit: number
+    offset: number
 }
 
 interface TeamListFilters extends ListFilters {
@@ -52,8 +52,7 @@ export async function getCountries() {
 }
 
 export async function getLeagues(filters: ListFilters) {
-    const limit = Number(filters.limit) || 50
-    const offset = Number(filters.offset) || 0
+    const { limit, offset } = filters
 
     const conditions: SQL[] = [eq(leagues.isOfficial, true)]
     if (filters.search) {
@@ -94,8 +93,7 @@ export async function getLeagues(filters: ListFilters) {
 }
 
 export async function getTeams(filters: TeamListFilters) {
-    const limit = Number(filters.limit) || 50
-    const offset = Number(filters.offset) || 0
+    const { limit, offset } = filters
 
     const conditions = [eq(teams.isDisbanded, false), eq(teams.isRenamed, false)]
     if (filters.search) {
@@ -109,7 +107,7 @@ export async function getTeams(filters: TeamListFilters) {
                     .select({ teamId: teamLeagues.teamId })
                     .from(teamLeagues)
                     .innerJoin(leagues, eq(teamLeagues.leagueId, leagues.id))
-                    .where(eq(leagues.slug, String(filters.league))),
+                    .where(eq(leagues.slug, filters.league)),
             ),
         )
     }
@@ -154,8 +152,7 @@ export async function getTeams(filters: TeamListFilters) {
 }
 
 export async function getCountriesPaginated(filters: ListFilters) {
-    const limit = Number(filters.limit) || 50
-    const offset = Number(filters.offset) || 0
+    const { limit, offset } = filters
     const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
 
     const rows = await db
@@ -172,7 +169,7 @@ export async function getCountriesPaginated(filters: ListFilters) {
         }))
         .filter((row) => {
             if (!filters.search) return true
-            const q = String(filters.search).toLowerCase()
+            const q = filters.search.toLowerCase()
             return row.code.toLowerCase().includes(q) || row.name.toLowerCase().includes(q)
         })
 

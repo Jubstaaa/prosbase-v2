@@ -30,6 +30,7 @@ const leaderboardQuery = paginationQuery().extend({
     hasTeam: z
         .string()
         .pipe(z.enum(['true', 'false']))
+        .transform((value) => value === 'true')
         .optional()
         .catch(undefined),
     league: idList,
