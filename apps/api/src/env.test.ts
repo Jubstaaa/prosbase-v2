@@ -39,7 +39,7 @@ describe('parseApiEnv', () => {
 
     test('applies defaults and leaves optional features off', () => {
         const env = parseApiEnv({ ...required, OVERLAY_KEY: '', DO_SPACES_KEY: '' })
-        expect(env.REDIS_URL).toBe('redis://localhost:6379')
+        expect(env.REDIS_URL).toBe('redis://localhost:56379')
         expect(env.CACHE_REDIS_URL).toBeUndefined()
         expect(env.PORT).toBe(3001)
         expect(env.CORS_ORIGIN).toEqual(['http://localhost:3000'])

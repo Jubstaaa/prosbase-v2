@@ -1,3 +1,4 @@
+import { DEFAULT_REDIS_URL } from '@prosbase/db/redis'
 import { normalizeSiteUrl } from '@prosbase/shared'
 import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/shared/logger'
 import { Secret } from 'otpauth'
@@ -26,7 +27,7 @@ const apiEnvSchema = z
         JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
         DATABASE_URL: z.string(),
         MONGODB_URL: z.string(),
-        REDIS_URL: z.string().default('redis://localhost:6379'),
+        REDIS_URL: z.string().default(DEFAULT_REDIS_URL),
         CACHE_REDIS_URL: z.string().optional(),
         PORT: z.coerce.number().int().min(1).max(65535).default(3001),
         NODE_ENV: z.string().optional(),

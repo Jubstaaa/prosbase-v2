@@ -1,3 +1,4 @@
+import { DEFAULT_REDIS_URL } from '@prosbase/db/redis'
 import { normalizeSiteUrl } from '@prosbase/shared'
 import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/shared/logger'
 import { z } from 'zod'
@@ -6,7 +7,7 @@ import { z } from 'zod'
 // (the esports worker runs on Redis alone in preview), so each one adds its own required keys
 // with the schemas below instead of this one demanding all of them.
 const workerEnvSchema = z.object({
-    REDIS_URL: z.string().default('redis://localhost:6379'),
+    REDIS_URL: z.string().default(DEFAULT_REDIS_URL),
     CACHE_REDIS_URL: z.string().optional(),
     DATABASE_URL: z.string().optional(),
     MONGODB_URL: z.string().optional(),

@@ -33,7 +33,7 @@ describe('parseWorkerEnv', () => {
             ESPORTS_DISCORD_WEBHOOK_URL: '',
             SITE_URL: 'https://preview.example/',
         })
-        expect(env.REDIS_URL).toBe('redis://localhost:6379')
+        expect(env.REDIS_URL).toBe('redis://localhost:56379')
         expect(env.CACHE_REDIS_URL).toBeUndefined()
         expect(env.TWITCH_CLIENT_ID).toBeUndefined()
         expect(env.TWITCH_OAUTH_TOKEN).toBeUndefined()

@@ -1,6 +1,8 @@
 import Redis, { type RedisOptions } from 'ioredis'
 
-const DEFAULT_REDIS_URL = 'redis://localhost:6379'
+// The Redis docker-compose.dev.yml publishes. Only local dev reaches this fallback: every
+// production and preview service sets REDIS_URL itself.
+export const DEFAULT_REDIS_URL = 'redis://localhost:56379'
 
 export type RedisRole = 'data' | 'queue' | 'response-cache' | 'cache-invalidation' | 'rate-limit'
 
