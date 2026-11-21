@@ -1,5 +1,6 @@
 use super::AppConfig;
 use std::fs;
+use std::io::Write;
 use std::path::{Path, PathBuf};
 use tauri::Manager;
 
@@ -44,9 +45,20 @@ pub(super) fn read_config_file(path: &Path) -> (AppConfig, Option<String>) {
     }
 }
 
+// Written to a temporary file next to config.json and renamed over it, so a crash or a full
+// disk mid-write leaves the previous file instead of a truncated one. The temporary file is
+// created owner-only (0600 on Unix) and keeps that mode through the rename.
 pub(super) fn write_config_file(path: &Path, config: &AppConfig) -> Result<(), String> {
     let data = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
-    fs::write(path, data).map_err(|e| e.to_string())
+    let dir = path
+        .parent()
+        .ok_or_else(|| format!("{} has no parent directory", path.display()))?;
+    let mut file = tempfile::NamedTempFile::new_in(dir).map_err(|e| e.to_string())?;
+    file.write_all(data.as_bytes())
+        .and_then(|()| file.as_file().sync_all())
+        .map_err(|e| e.to_string())?;
+    file.persist(path).map_err(|e| e.error.to_string())?;
+    Ok(())
 }
 
 #[cfg(test)]
@@ -86,6 +98,43 @@ mod tests {
             fs::read_to_string(dir.join("config.invalid.json")).unwrap(),
             "{ not json"
         );
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[test]
+    fn writing_replaces_the_file_and_leaves_no_temporary_file_behind() {
+        let dir = temp_config_dir("config-write");
+        let path = dir.join("config.json");
+        fs::write(&path, "old").unwrap();
+        let config = AppConfig {
+            twitch_channel: "jubstaaa".to_string(),
+            ..AppConfig::default()
+        };
+
+        write_config_file(&path, &config).unwrap();
+
+        let (read_back, warning) = read_config_file(&path);
+        assert_eq!(read_back, config);
+        assert_eq!(warning, None);
+        let names: Vec<_> = fs::read_dir(&dir)
+            .unwrap()
+            .map(|entry| entry.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("config.json")]);
+        fs::remove_dir_all(&dir).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn the_config_file_is_readable_by_its_owner_only() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = temp_config_dir("config-mode");
+        let path = dir.join("config.json");
+
+        write_config_file(&path, &AppConfig::default()).unwrap();
+
+        let mode = fs::metadata(&path).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
         fs::remove_dir_all(&dir).unwrap();
     }
 }

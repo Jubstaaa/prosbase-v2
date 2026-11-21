@@ -100,10 +100,9 @@ pub struct Loaded {
 }
 
 /// Builds the full config from config.json and the credential store. A secret still in
-/// config.json is either left over from a version that kept it there or was put back
-/// because the store refused it; either way it is the newest copy, so it is moved into
-/// the store. If the store refuses it again, it stays in config.json so the app keeps
-/// working, and the failure is reported.
+/// config.json was left there by a version that kept it there and is the newest copy, so
+/// it is moved into the store. If the store refuses it, it stays where it already is so
+/// the app keeps working, and the failure is reported.
 pub fn load(file: AppConfig, store: &impl SecretStore) -> Loaded {
     let mut config = file.clone();
     let mut on_disk = file;
@@ -145,14 +144,17 @@ pub fn load(file: AppConfig, store: &impl SecretStore) -> Loaded {
 }
 
 /// Puts each secret in the credential store, or removes it there when it was cleared,
-/// and returns what config.json should hold. A secret the store refuses is kept in the
-/// returned config so it is not lost; the next load tries to move it again.
-pub fn save(config: &AppConfig, store: &impl SecretStore) -> (AppConfig, Vec<String>) {
+/// and returns what config.json should hold. A secret the store refuses fails the save:
+/// writing it to config.json instead would leave it readable as plain text.
+pub fn save(
+    config: &AppConfig,
+    store: &impl SecretStore,
+) -> Result<(AppConfig, Vec<String>), CommandError> {
     let mut on_disk = config.clone();
     let mut warnings = Vec::new();
 
     for secret in Secret::ALL {
-        let value = secret.field(&mut on_disk).clone();
+        let value = std::mem::take(secret.field(&mut on_disk));
         if value.is_empty() {
             if let Err(e) = store.delete(secret.key()) {
                 warnings.push(format!(
@@ -164,17 +166,16 @@ pub fn save(config: &AppConfig, store: &impl SecretStore) -> (AppConfig, Vec<Str
             continue;
         }
 
-        match store.set(secret.key(), &value) {
-            Ok(()) => secret.field(&mut on_disk).clear(),
-            Err(e) => warnings.push(format!(
-                "Could not save the {} in the credential store, kept it in config.json instead: {}",
+        store.set(secret.key(), &value).map_err(|e| {
+            CommandError::Platform(format!(
+                "Could not save the {} in the credential store: {}",
                 secret.label(),
                 e
-            )),
-        }
+            ))
+        })?;
     }
 
-    (on_disk, warnings)
+    Ok((on_disk, warnings))
 }
 
 // Credential store problems come back as warnings rather than errors: the settings are
@@ -207,7 +208,7 @@ pub(crate) fn save_config(
     config: AppConfig,
 ) -> Result<Vec<String>, CommandError> {
     let path = file::config_path(&app).map_err(CommandError::Platform)?;
-    let (on_disk, warnings) = save(&config, &KeyringStore);
+    let (on_disk, warnings) = save(&config, &KeyringStore)?;
     file::write_config_file(&path, &on_disk).map_err(CommandError::Platform)?;
     Ok(warnings)
 }
@@ -352,7 +353,7 @@ mod tests {
     fn save_keeps_secrets_out_of_config_json() {
         let store = FakeStore::default();
 
-        let (on_disk, warnings) = save(&with_secrets("admin", "oauth:abc"), &store);
+        let (on_disk, warnings) = save(&with_secrets("admin", "oauth:abc"), &store).unwrap();
 
         assert_eq!(on_disk, settings());
         assert!(warnings.is_empty());
@@ -364,7 +365,7 @@ mod tests {
     fn save_removes_a_cleared_secret_from_the_store() {
         let store = FakeStore::with(&[("auth_token", "expired"), ("twitch_oauth", "oauth:abc")]);
 
-        let (on_disk, warnings) = save(&with_secrets("", "oauth:abc"), &store);
+        let (on_disk, warnings) = save(&with_secrets("", "oauth:abc"), &store).unwrap();
 
         assert_eq!(on_disk, settings());
         assert!(warnings.is_empty());
@@ -373,12 +374,24 @@ mod tests {
     }
 
     #[test]
-    fn save_keeps_a_secret_the_store_refuses_in_config_json() {
-        let (on_disk, warnings) = save(&with_secrets("admin", ""), &FakeStore::broken());
+    fn save_fails_instead_of_writing_a_secret_the_store_refuses_to_config_json() {
+        let error = save(&with_secrets("admin", ""), &FakeStore::broken()).unwrap_err();
 
-        assert_eq!(on_disk, with_secrets("admin", ""));
+        assert_eq!(
+            error,
+            CommandError::Platform(
+                "Could not save the admin token in the credential store: store unavailable"
+                    .to_string()
+            )
+        );
+    }
+
+    #[test]
+    fn save_reports_a_cleared_secret_the_store_could_not_remove() {
+        let (on_disk, warnings) = save(&settings(), &FakeStore::broken()).unwrap();
+
+        assert_eq!(on_disk, settings());
         assert_eq!(warnings.len(), 2);
-        assert!(warnings[0].contains("kept it in config.json"));
         assert!(warnings[1].contains("Could not remove the Twitch OAuth token"));
     }
 
@@ -387,7 +400,7 @@ mod tests {
         let store = FakeStore::default();
         let config = with_secrets("admin", "oauth:abc");
 
-        let (on_disk, _) = save(&config, &store);
+        let (on_disk, _) = save(&config, &store).unwrap();
         let loaded = load(on_disk, &store);
 
         assert_eq!(loaded.config, config);

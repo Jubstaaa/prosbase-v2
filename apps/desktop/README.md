@@ -52,9 +52,10 @@ OAuth token go to the operating system's credential store instead: Windows Crede
 (Control Panel → Credential Manager → Windows Credentials → Generic Credentials:
 `auth_token.com.prosbase.stream-manager` and `twitch_oauth.com.prosbase.stream-manager`), or the
 login Keychain on macOS (service `com.prosbase.stream-manager`). A version that kept the tokens in
-`config.json` has them moved over on first start. If the credential store refuses a token, the app
-keeps it in `config.json` so it still works, and says so in the log; it tries to move it again on the
-next start.
+`config.json` has them moved over on first start; if the credential store refuses that move, the old
+copy stays where it was and the log says so. A token is never written to `config.json` any more:
+when the credential store refuses to save one, saving (or logging in) fails with the reason shown in
+the app. `config.json` is replaced atomically and is readable by the owner only on macOS.
 
 ### 4. OBS Overlay
 
