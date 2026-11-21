@@ -1,9 +1,9 @@
 import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
-import { rejectCommand } from '../test/reject-command.ts'
+import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { AppConfig, CommandError } from '../lib/tauri.ts'
+import type { AppConfig, CommandError } from '../../tauri/commands.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
 // Every test file shares one process under `bun test`, so they are removed again at the end.

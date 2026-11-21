@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { createFailureStreak } from '../lib/failure-streak.ts'
-import { errorMessage, isAuthError } from '../lib/tauri.ts'
-import type { AppConfig } from '../lib/tauri.ts'
+import { createFailureStreak } from './failure-streak.ts'
+import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import type { AppConfig } from '../../tauri/commands.ts'
 
 export type SyncOverlay = (data: Record<string, unknown>) => void
 

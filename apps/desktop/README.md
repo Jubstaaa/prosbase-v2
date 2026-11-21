@@ -153,7 +153,7 @@ cargo test --locked
 
 | Path                        | What                                                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/`                      | React UI: `components/`, `hooks/` (stream manager, game scan, overlay sync, auto-updater), `lib/`          |
+| `src/`                      | React UI: `app.tsx`, `features/` (`login`, `settings`, `stream-manager`, `updater`), `tauri/` (commands)   |
 | `src-tauri/src/`            | Rust commands, one module per feature: `api.rs`, `config.rs`, `scoreboard.rs`, `spectator.rs`, `twitch.rs` |
 | `src-tauri/tauri.conf.json` | App id, version, bundle targets (NSIS, MSI), updater endpoint and public key                               |
 | `CHANGELOG.md`              | Generated at release time from conventional commits that touch `apps/desktop`                              |

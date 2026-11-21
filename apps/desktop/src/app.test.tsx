@@ -3,7 +3,7 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import { rejectCommand } from './test/reject-command.ts'
 
-import type { AppConfig } from './lib/tauri.ts'
+import type { AppConfig } from './tauri/commands.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
 GlobalRegistrator.register()

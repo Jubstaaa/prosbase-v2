@@ -3,10 +3,10 @@ import { GlobalRegistrator } from '@happy-dom/global-registrator'
 
 import type { SetStateAction } from 'react'
 
-import { rejectCommand } from '../test/reject-command.ts'
+import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { ActiveGame, AppConfig, CommandError, LiveGame } from '../lib/tauri.ts'
-import type { AutoUpdater } from '../lib/updater.ts'
+import type { ActiveGame, AppConfig, CommandError, LiveGame } from '../../tauri/commands.ts'
+import type { AutoUpdater } from '../updater/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
 // Testing Library reads the DOM globals when it loads, so they must exist before it is imported.

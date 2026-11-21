@@ -1,11 +1,11 @@
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { invoke } from '@tauri-apps/api/core'
 import { DEFAULT_SITE_URL } from '@prosbase/shared'
-import { errorMessage, isAuthError } from '../lib/tauri.ts'
-import { toPollOptions } from '../lib/poll-options.ts'
-import type { GameMonitor } from '../lib/game-monitor.ts'
-import type { ActiveGame, AppConfig, LiveGame } from '../lib/tauri.ts'
-import type { PollOption, TwitchStreamBot } from '../lib/twitch-bot.ts'
+import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { toPollOptions } from './poll-options.ts'
+import type { GameMonitor } from './game-monitor.ts'
+import type { ActiveGame, AppConfig, LiveGame } from '../../tauri/commands.ts'
+import type { PollOption, TwitchStreamBot } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
 type ScanForGames = (cfg: AppConfig, authToken: string, bot: TwitchStreamBot) => Promise<void>

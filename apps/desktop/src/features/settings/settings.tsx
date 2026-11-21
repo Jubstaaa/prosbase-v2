@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react'
 
-import { errorMessage } from '../lib/tauri.ts'
-import type { AppConfig } from '../lib/tauri.ts'
+import { errorMessage } from '../../tauri/commands.ts'
+import type { AppConfig } from '../../tauri/commands.ts'
 
 interface SettingsProps {
     config: AppConfig

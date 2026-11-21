@@ -1,5 +1,5 @@
 import { createFailureStreak } from './failure-streak.ts'
-import { errorMessage, isAuthError } from './tauri.ts'
+import { errorMessage, isAuthError } from '../../tauri/commands.ts'
 
 export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
 

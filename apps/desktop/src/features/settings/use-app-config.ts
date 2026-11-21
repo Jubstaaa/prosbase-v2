@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { EMPTY_CONFIG, errorMessage } from '../lib/tauri.ts'
-import type { AppConfig, LoadedConfig } from '../lib/tauri.ts'
+import { EMPTY_CONFIG, errorMessage } from '../../tauri/commands.ts'
+import type { AppConfig, LoadedConfig } from '../../tauri/commands.ts'
 
 export function useAppConfig(addLog: (msg: string) => void) {
     const [config, setConfig] = useState<AppConfig | null>(null)

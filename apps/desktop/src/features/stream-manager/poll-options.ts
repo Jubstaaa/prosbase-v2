@@ -1,4 +1,4 @@
-import type { ActiveGame } from './tauri.ts'
+import type { ActiveGame } from '../../tauri/commands.ts'
 import type { PollOption } from './twitch-bot.ts'
 
 const MAX_OPTIONS = 4

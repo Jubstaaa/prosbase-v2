@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { errorMessage, isAuthError, isCommandError } from './tauri.ts'
+import { errorMessage, isAuthError, isCommandError } from './commands.ts'
 
 describe('isCommandError', () => {
     test('accepts the tagged errors the commands reject with', () => {

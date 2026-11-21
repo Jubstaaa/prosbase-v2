@@ -1,17 +1,17 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { invoke } from '@tauri-apps/api/core'
-import { Login } from './components/login.tsx'
-import { Settings } from './components/settings.tsx'
-import { Dashboard } from './components/dashboard.tsx'
-import { AppHeader, type View } from './components/app-header.tsx'
-import { useActivityLog } from './hooks/use-activity-log.ts'
-import { useAutoUpdater } from './hooks/use-auto-updater.ts'
-import { useAppConfig } from './hooks/use-app-config.ts'
-import { useOverlaySync } from './hooks/use-overlay-sync.ts'
-import { useStreamManager } from './hooks/use-stream-manager.ts'
+import { Login } from './features/login/login.tsx'
+import { Settings } from './features/settings/settings.tsx'
+import { Dashboard } from './features/stream-manager/dashboard.tsx'
+import { AppHeader, type View } from './app-header.tsx'
+import { useActivityLog } from './use-activity-log.ts'
+import { useAutoUpdater } from './features/updater/use-auto-updater.ts'
+import { useAppConfig } from './features/settings/use-app-config.ts'
+import { useOverlaySync } from './features/stream-manager/use-overlay-sync.ts'
+import { useStreamManager } from './features/stream-manager/use-stream-manager.ts'
 
-import { errorMessage } from './lib/tauri.ts'
-import type { AppConfig } from './lib/tauri.ts'
+import { errorMessage } from './tauri/commands.ts'
+import type { AppConfig } from './tauri/commands.ts'
 
 export function App() {
     const [view, setView] = useState<View>('dashboard')

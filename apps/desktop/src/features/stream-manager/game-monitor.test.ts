@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:t
 
 import { GAME_STATUS_INTERVAL_MS, GameMonitor, SCOREBOARD_TOGGLE_INTERVAL_MS, SPECTATOR_DELAY_MS } from './game-monitor.ts'
 
-import { rejectCommand } from '../test/reject-command.ts'
+import { rejectCommand } from '../../test/reject-command.ts'
 
 import type { GameWatch, Invoke } from './game-monitor.ts'
 

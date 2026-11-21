@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { toPollOptions } from './poll-options.ts'
 
-import type { ActiveGame } from './tauri.ts'
+import type { ActiveGame } from '../../tauri/commands.ts'
 
 function game(platformId: string, names: string[]): ActiveGame {
     return {
