@@ -19,7 +19,8 @@ export function createQueryClient(): QueryClient {
         defaultOptions: {
             queries: {
                 staleTime: 30 * 1000,
-                retry: 1,
+                // A 4xx (not found, bad input, signed out) comes back the same, so only outages are retried.
+                retry: (failureCount, error) => failureCount < 1 && !(error instanceof ApiError && error.status < 500),
             },
         },
     })

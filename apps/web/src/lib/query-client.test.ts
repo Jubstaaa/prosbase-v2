@@ -22,6 +22,17 @@ async function settle() {
 }
 
 describe('createQueryClient', () => {
+    test('retries a failed query once, but not an answer the server will repeat (4xx)', () => {
+        const retry = createQueryClient().getDefaultOptions().queries?.retry
+        if (typeof retry !== 'function') throw new Error('retry should be a function')
+
+        expect(retry(0, new ApiError('Service unavailable', 503))).toBe(true)
+        expect(retry(0, new TypeError('Failed to fetch'))).toBe(true)
+        expect(retry(1, new ApiError('Service unavailable', 503))).toBe(false)
+        expect(retry(0, new ApiError('Not found', 404))).toBe(false)
+        expect(retry(0, new ApiError('Unauthorized', 401))).toBe(false)
+    })
+
     test('re-checks the admin session when a query is rejected as unauthorized', async () => {
         const client = createQueryClient()
         const session = watchAdminSession(client)
