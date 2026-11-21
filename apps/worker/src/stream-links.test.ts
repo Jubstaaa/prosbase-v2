@@ -1,30 +1,52 @@
 import { describe, expect, test } from 'bun:test'
 import { streamPlatform, twitchLogin } from './stream-links.ts'
 
+// The player sync used to file links by substring. Links are upserted per (player, platform)
+// and never deleted, so a link that moved platform would be stored twice: every host the old
+// substrings caught must still land on the same platform.
+function substringPlatform(url: string): string {
+    if (url.includes('twitch.tv')) return 'TWITCH'
+    if (url.includes('kick.com')) return 'KICK'
+    if (url.includes('sooplive') || url.includes('afreecatv')) return 'SOOP'
+    if (url.includes('youtube.com/live') || url.includes('youtube.com/@')) return 'YOUTUBE_LIVE'
+    if (url.includes('douyu')) return 'DOUYU'
+    if (url.includes('huya')) return 'HUYA'
+    if (url.includes('bilibili')) return 'BILIBILI'
+    return 'STREAM'
+}
+
 describe('streamPlatform', () => {
     test.each([
-        ['https://www.twitch.tv/faker', 'TWITCH'],
-        ['twitch.tv/faker', 'TWITCH'],
-        ['https://m.twitch.tv/faker', 'TWITCH'],
-        ['https://kick.com/caedrel', 'KICK'],
-        ['https://play.sooplive.co.kr/faker', 'SOOP'],
-        ['http://afreecatv.com/faker', 'SOOP'],
-        ['https://www.youtube.com/live/abc', 'YOUTUBE_LIVE'],
-        ['youtube.com/@faker', 'YOUTUBE_LIVE'],
-        ['https://www.douyu.com/123', 'DOUYU'],
-        ['https://www.huya.com/123', 'HUYA'],
-        ['https://live.bilibili.com/123', 'BILIBILI'],
-    ])('%s is %s', (link, platform) => {
-        expect(streamPlatform(link)).toBe(platform)
+        'https://www.twitch.tv/faker',
+        'twitch.tv/faker',
+        'https://m.twitch.tv/faker',
+        'https://clips.twitch.tv/SomeClip',
+        'https://kick.com/caedrel',
+        'https://www.kick.com/caedrel',
+        'https://play.sooplive.co.kr/faker',
+        'https://www.sooplive.com/faker',
+        'http://afreecatv.com/faker',
+        'https://play.afreecatv.com/faker',
+        'https://www.youtube.com/live/abc',
+        'youtube.com/@faker',
+        'https://m.youtube.com/@faker',
+        'https://www.douyu.com/123',
+        'https://www.douyutv.com/123',
+        'https://www.huya.com/123',
+        'https://live.bilibili.com/123',
+        'https://space.bilibili.com/123',
+        'https://youtu.be/abc',
+        'https://www.youtube.com/watch?v=abc',
+        'https://chzzk.naver.com/live/abc',
+        'faker',
+    ])('%s stays on the platform the substring matching gave it', (link) => {
+        expect(streamPlatform(link)).toBe(substringPlatform(link))
     })
 
-    // The host decides: a link that only mentions a platform in its path or query is not on it.
-    test.each(['https://example.com/?ref=twitch.tv', 'https://notkick.com/faker', 'https://www.youtube.com/watch?v=abc', 'faker'])(
-        '%s is a generic stream link',
-        (link) => {
-            expect(streamPlatform(link)).toBe('STREAM')
-        },
-    )
+    // The one deliberate difference: a platform named only in the path or query is not the host.
+    test('a link that only mentions a platform in its query is a generic stream link', () => {
+        expect(streamPlatform('https://example.com/?ref=twitch.tv')).toBe('STREAM')
+    })
 })
 
 describe('twitchLogin', () => {

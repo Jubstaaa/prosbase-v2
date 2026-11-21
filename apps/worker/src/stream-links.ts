@@ -1,16 +1,19 @@
 // Stream links come from Leaguepedia's free-text Stream field (any scheme, subdomain, query
-// or trailing path) or are typed in the admin, so they are read by host, never by substring.
+// or trailing path) or are typed in the admin, so they are read by host, not by substring of
+// the whole link. The host tokens are the substrings the player sync used to match, so every
+// host it filed under a platform still lands there: links are upserted per platform and never
+// deleted, and a link that moved platform would be stored twice.
 
 const TWITCH_LOGIN = /^\w{2,25}$/
 
-const PLATFORM_HOSTS: { platform: string; hosts: string[]; paths?: string[] }[] = [
-    { platform: 'TWITCH', hosts: ['twitch.tv'] },
-    { platform: 'KICK', hosts: ['kick.com'] },
-    { platform: 'SOOP', hosts: ['sooplive.co.kr', 'sooplive.com', 'afreecatv.com'] },
-    { platform: 'YOUTUBE_LIVE', hosts: ['youtube.com'], paths: ['/live', '/@'] },
-    { platform: 'DOUYU', hosts: ['douyu.com'] },
-    { platform: 'HUYA', hosts: ['huya.com'] },
-    { platform: 'BILIBILI', hosts: ['bilibili.com'] },
+const PLATFORM_HOSTS: { platform: string; hostTokens: string[]; paths?: string[] }[] = [
+    { platform: 'TWITCH', hostTokens: ['twitch.tv'] },
+    { platform: 'KICK', hostTokens: ['kick.com'] },
+    { platform: 'SOOP', hostTokens: ['sooplive', 'afreecatv'] },
+    { platform: 'YOUTUBE_LIVE', hostTokens: ['youtube.com'], paths: ['/live', '/@'] },
+    { platform: 'DOUYU', hostTokens: ['douyu'] },
+    { platform: 'HUYA', hostTokens: ['huya'] },
+    { platform: 'BILIBILI', hostTokens: ['bilibili'] },
 ]
 
 function parseLink(link: string): URL | null {
@@ -26,7 +29,8 @@ export function streamPlatform(link: string): string {
     const url = parseLink(link)
     if (!url) return 'STREAM'
     const match = PLATFORM_HOSTS.find(
-        ({ hosts, paths }) => hosts.some((host) => isOnHost(url, host)) && (!paths || paths.some((path) => url.pathname.startsWith(path))),
+        ({ hostTokens, paths }) =>
+            hostTokens.some((token) => url.hostname.includes(token)) && (!paths || paths.some((path) => url.pathname.startsWith(path))),
     )
     return match?.platform ?? 'STREAM'
 }
