@@ -5,6 +5,7 @@ import { useDebounce } from 'use-debounce'
 import { Play } from 'lucide-react'
 import { streamQueries } from './streams.queries.ts'
 import { getPlayerImage } from '@/lib/images.ts'
+import { twitchEmbedUrl, twitchPreviewUrl } from '@/lib/twitch.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -71,8 +72,8 @@ function StreamCard({ stream }: { stream: LiveStream }) {
     const player = stream.player
     const flagCode = player.nationalities[0]?.code
     const [isPlaying, setIsPlaying] = useState(false)
-    const previewUrl = `https://static-cdn.jtvnw.net/previews-ttv/live_user_${stream.username}-640x360.jpg`
-    const embedUrl = `https://player.twitch.tv/?channel=${stream.username}&parent=${window.location.hostname}`
+    const previewUrl = twitchPreviewUrl(stream.username)
+    const embedUrl = twitchEmbedUrl(stream.username)
 
     return (
         <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">

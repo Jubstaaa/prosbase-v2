@@ -8,6 +8,7 @@ import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { cn } from '@/lib/cn.ts'
 import { formatRank, timeAgo, winRate } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
+import { twitchEmbedUrl, twitchUsername } from '@/lib/twitch.ts'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
@@ -370,9 +371,9 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
     }
 
     const stream = source.type === 'live' ? source.stream : null
-    const twitchUsername = stream?.username ?? getTwitchUsername(source.link)
-    const twitchHref = twitchUsername ? `https://twitch.tv/${twitchUsername}` : source.link
-    const canEmbedTwitch = !!twitchUsername
+    const channel = stream?.username ?? twitchUsername(source.link)
+    const twitchHref = channel ? `https://twitch.tv/${encodeURIComponent(channel)}` : source.link
+    const canEmbedTwitch = !!channel
 
     return (
         <div className="bg-pb-graymid rounded-[28px] flex flex-col overflow-hidden border border-white/5">
@@ -398,11 +399,7 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
             </div>
             {canEmbedTwitch ? (
                 stream ? (
-                    <iframe
-                        src={`https://player.twitch.tv/?channel=${twitchUsername}&parent=${window.location.hostname}`}
-                        className="w-full aspect-video"
-                        allowFullScreen
-                    />
+                    <iframe src={twitchEmbedUrl(channel)} className="w-full aspect-video" allowFullScreen />
                 ) : (
                     <div className="px-4 pb-4 text-sm text-white/60">Not live right now.</div>
                 )
@@ -411,17 +408,4 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
             )}
         </div>
     )
-}
-
-function getTwitchUsername(link?: string | null) {
-    if (!link) return null
-    try {
-        const url = new URL(link)
-        if (!url.hostname.includes('twitch.tv')) return null
-        const username = url.pathname.replace(/^\/+/, '').split('/')[0]
-        return username || null
-    } catch {
-        // Stream links are stored as free text; one that is not a URL has no username.
-        return null
-    }
 }
