@@ -3236,8 +3236,10 @@ dependencies = [
  "tauri-build",
  "tauri-plugin-process",
  "tauri-plugin-updater",
+ "tempfile",
  "thiserror 2.0.21",
  "windows",
+ "windows-registry",
 ]
 
 [[package]]

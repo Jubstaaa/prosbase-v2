@@ -1,0 +1,73 @@
+[
+    {
+        "mode": "idle"
+    },
+    {
+        "mode": "poll",
+        "poll": {
+            "status": "ended",
+            "options": [
+                {
+                    "index": 1,
+                    "label": "KR — Faker",
+                    "players": ["Faker", null],
+                    "playerSlugs": ["faker"],
+                    "region": "kr",
+                    "gameName": "FakerRiot",
+                    "tagLine": "KR1",
+                    "votes": 3
+                }
+            ],
+            "winner": 1,
+            "timeLeft": 0,
+            "totalVotes": 3,
+            "startedAt": 1763700000000,
+            "duration": 45
+        },
+        "activeGames": [
+            {
+                "gameId": 7412345678,
+                "platformId": "KR",
+                "gameLength": 612,
+                "gameStartTime": 1763700000000,
+                "region": "kr",
+                "proPlayers": [
+                    {
+                        "rosterName": "Faker",
+                        "slug": "faker",
+                        "role": "mid",
+                        "photo": null,
+                        "nationalities": ["KR"],
+                        "championId": 103,
+                        "teamId": 100,
+                        "gameName": "FakerRiot",
+                        "tagLine": "KR1",
+                        "rank": "CHALLENGER",
+                        "leaguePoints": 1432
+                    }
+                ]
+            }
+        ]
+    },
+    {
+        "mode": "poll",
+        "poll": {
+            "status": "idle",
+            "options": [
+                {
+                    "index": 1,
+                    "label": "EUW — Caps",
+                    "players": ["Caps"],
+                    "votes": 0
+                }
+            ],
+            "totalVotes": 0
+        }
+    },
+    {
+        "mode": "spectating",
+        "region": "kr",
+        "gameName": "FakerRiot",
+        "tagLine": "KR1"
+    }
+]

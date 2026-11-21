@@ -1,0 +1,43 @@
+[
+    {
+        "gameId": 7412345678,
+        "gameLength": 612,
+        "gameStartTime": 1763700000000,
+        "platformId": "KR",
+        "proPlayers": [
+            {
+                "championId": 103,
+                "gameName": "FakerRiot",
+                "leaguePoints": 1432,
+                "nationalities": ["KR"],
+                "photo": "https://cdn.prosbase.com/faker.png",
+                "rank": "CHALLENGER",
+                "role": "mid",
+                "rosterName": "Faker",
+                "slug": "faker",
+                "tagLine": "KR1",
+                "teamId": 100
+            },
+            {
+                "championId": 103,
+                "gameName": "ZeusRiot",
+                "leaguePoints": null,
+                "nationalities": ["KR"],
+                "photo": null,
+                "rank": null,
+                "role": null,
+                "rosterName": null,
+                "slug": "zeus",
+                "tagLine": "KR1"
+            }
+        ],
+        "region": "kr"
+    },
+    {
+        "gameId": 7000000001,
+        "gameLength": 300,
+        "platformId": "EUW1",
+        "proPlayers": [],
+        "region": "euw"
+    }
+]

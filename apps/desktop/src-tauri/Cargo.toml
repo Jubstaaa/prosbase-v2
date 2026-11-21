@@ -19,6 +19,7 @@ percent-encoding = "2.3"
 # v1 picks the native store per target: Credential Manager on Windows, Keychain on macOS.
 keyring = { version = "4.2", default-features = false, features = ["v1"] }
 thiserror = "2"
+tempfile = "3.27"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { version = "0.62", features = [
@@ -26,6 +27,7 @@ windows = { version = "0.62", features = [
     "Win32_UI_WindowsAndMessaging",
     "Win32_UI_Input_KeyboardAndMouse",
 ] }
+windows-registry = "0.6"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 core-graphics = "0.25"

@@ -1,0 +1,51 @@
+{
+    "save_config": {
+        "settings": {
+            "twitch_channel": "jubstaaa",
+            "twitch_oauth": "oauth:abc",
+            "twitch_client_id": "client"
+        }
+    },
+    "set_overlay_state": {
+        "state": {
+            "mode": "spectating",
+            "region": "kr",
+            "gameName": "Hide on bush",
+            "tagLine": "KR1"
+        }
+    },
+    "admin_login": {
+        "request": {
+            "password": "secret",
+            "code": "123456"
+        }
+    },
+    "fetch_live_game": {
+        "request": {
+            "region": "kr",
+            "gameName": "Hide on bush",
+            "tagLine": "KR1"
+        }
+    },
+    "check_game_status": {
+        "request": {
+            "region": "kr",
+            "gameName": "Hide on bush",
+            "tagLine": "KR1"
+        }
+    },
+    "launch_spectator": {
+        "request": {
+            "platformId": "KR",
+            "encryptionKey": "c2VjcmV0",
+            "gameId": 7412345678
+        }
+    },
+    "update_twitch_title": {
+        "request": {
+            "clientId": "client",
+            "channel": "#prosbase",
+            "title": "SoloQ: Faker"
+        }
+    }
+}

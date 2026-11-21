@@ -1,4 +1,4 @@
-import type { PollState } from '../lib/twitch-bot.ts'
+import type { PollState } from './twitch-bot.ts'
 
 interface DashboardProps {
     running: boolean

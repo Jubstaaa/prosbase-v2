@@ -1,4 +1,6 @@
+use crate::config::{self, ConfigState};
 use crate::error::CommandError;
+use crate::overlay::{ActiveGame, OverlayState};
 use percent_encoding::percent_decode_str;
 use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
@@ -11,20 +13,61 @@ const API_URL: &str = "https://prosbase.com";
 
 pub(crate) struct Http(pub(crate) reqwest::Client);
 
+// Commands take their arguments as one struct, so the names the front end sends are these
+// fields and contract_tests can check them; Tauri matches loose parameters by name only.
+
+/// A player's Riot ID and region: what fetch_live_game and check_game_status look up.
 #[derive(Debug, Serialize, Deserialize)]
-pub(crate) struct LiveGameData {
-    #[serde(rename = "gameId")]
-    pub game_id: Option<u64>,
-    #[serde(rename = "platformId")]
-    pub platform_id: Option<String>,
-    pub observers: Option<Observers>,
-    pub participants: Option<Vec<serde_json::Value>>,
+#[serde(rename_all = "camelCase")]
+pub(crate) struct GameTarget {
+    pub region: String,
+    pub game_name: String,
+    pub tag_line: String,
+}
+
+impl GameTarget {
+    fn query(&self) -> [(&str, &str); 3] {
+        [
+            ("region", &self.region),
+            ("gameName", &self.game_name),
+            ("tagLine", &self.tag_line),
+        ]
+    }
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+pub(crate) struct LoginRequest {
+    pub password: String,
+    pub code: Option<String>,
+}
+
+// Only the fields the front end reads; /api/live/check sends many more per participant.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LiveGameData {
+    pub game_id: Option<u64>,
+    pub platform_id: Option<String>,
+    pub observers: Option<Observers>,
+    pub participants: Option<Vec<LiveParticipant>>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct Observers {
-    #[serde(rename = "encryptionKey")]
     pub encryption_key: String,
+}
+
+/// A player in the game; `player` is set only for a known pro.
+#[derive(Debug, Serialize, Deserialize)]
+pub(crate) struct LiveParticipant {
+    pub player: Option<LivePlayer>,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct LivePlayer {
+    pub roster_name: Option<String>,
+    pub slug: String,
 }
 
 // Each command reads its response through one of these, so the status-to-error mapping can
@@ -55,18 +98,12 @@ async fn read_live_game(res: reqwest::Response) -> Result<Option<LiveGameData>, 
 #[tauri::command]
 pub(crate) async fn fetch_live_game(
     http: tauri::State<'_, Http>,
-    region: String,
-    game_name: String,
-    tag_line: String,
+    request: GameTarget,
 ) -> Result<Option<LiveGameData>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/check", API_URL))
-        .query(&[
-            ("region", &region),
-            ("gameName", &game_name),
-            ("tagLine", &tag_line),
-        ])
+        .query(&request.query())
         .send()
         .await?;
     read_live_game(res).await
@@ -105,25 +142,28 @@ fn read_login(res: reqwest::Response) -> Result<String, CommandError> {
         .ok_or_else(|| CommandError::Invalid("Could not extract auth token".to_string()))
 }
 
+/// Logs in and keeps the token on this side; the front end only learns that it worked, and
+/// any credential store warnings.
 #[tauri::command]
 pub(crate) async fn admin_login(
+    app: tauri::AppHandle,
     http: tauri::State<'_, Http>,
-    password: String,
-    code: Option<String>,
-) -> Result<String, CommandError> {
+    request: LoginRequest,
+) -> Result<Vec<String>, CommandError> {
     let res = http
         .0
         .post(format!("{}/api/admin/login", API_URL))
-        .json(&login_body(&password, code.as_deref()))
+        .json(&login_body(&request.password, request.code.as_deref()))
         .send()
         .await?;
-    read_login(res)
+    let token = read_login(res)?;
+    config::store_admin_token(app, token).await
 }
 
 #[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub(crate) struct GameStatus {
     pub active: bool,
-    #[serde(rename = "gameLength")]
     pub game_length: Option<i64>,
 }
 
@@ -137,20 +177,14 @@ async fn read_game_status(res: reqwest::Response) -> Result<GameStatus, CommandE
 #[tauri::command]
 pub(crate) async fn check_game_status(
     http: tauri::State<'_, Http>,
-    token: String,
-    region: String,
-    game_name: String,
-    tag_line: String,
+    config: tauri::State<'_, ConfigState>,
+    request: GameTarget,
 ) -> Result<GameStatus, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/status", API_URL))
-        .query(&[
-            ("region", &region),
-            ("gameName", &game_name),
-            ("tagLine", &tag_line),
-        ])
-        .bearer_auth(&token)
+        .query(&request.query())
+        .bearer_auth(config.admin_token()?)
         .send()
         .await?;
     read_game_status(res).await
@@ -166,20 +200,20 @@ fn read_overlay_update(res: reqwest::Response) -> Result<(), CommandError> {
 #[tauri::command]
 pub(crate) async fn set_overlay_state(
     http: tauri::State<'_, Http>,
-    token: String,
-    state: serde_json::Value,
+    config: tauri::State<'_, ConfigState>,
+    state: OverlayState,
 ) -> Result<(), CommandError> {
     let res = http
         .0
         .post(format!("{}/api/overlay/state", API_URL))
-        .bearer_auth(&token)
+        .bearer_auth(config.admin_token()?)
         .json(&state)
         .send()
         .await?;
     read_overlay_update(res)
 }
 
-async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Value>, CommandError> {
+async fn read_active_games(res: reqwest::Response) -> Result<Vec<ActiveGame>, CommandError> {
     let res = ensure_success(res, |status| format!("API error: {}", status.as_u16()))?;
     Ok(res.json().await?)
 }
@@ -187,13 +221,13 @@ async fn read_active_games(res: reqwest::Response) -> Result<Vec<serde_json::Val
 #[tauri::command]
 pub(crate) async fn fetch_active_games(
     http: tauri::State<'_, Http>,
-    token: String,
-) -> Result<Vec<serde_json::Value>, CommandError> {
+    config: tauri::State<'_, ConfigState>,
+) -> Result<Vec<ActiveGame>, CommandError> {
     let res = http
         .0
         .get(format!("{}/api/live/active", API_URL))
         .timeout(Duration::from_secs(30))
-        .bearer_auth(&token)
+        .bearer_auth(config.admin_token()?)
         .send()
         .await?;
     read_active_games(res).await
@@ -396,6 +430,57 @@ mod tests {
             http_error(502, "API error: 502")
         );
         assert_eq!(read(response(200, "[]")).map(|games| games.len()), Ok(0));
+    }
+
+    // Shaped like what the API's active-games service sends, extra fields and nulls included.
+    const RECORDED_ACTIVE_GAMES: &str = r#"[{
+        "gameId": 7412345678, "platformId": "KR", "encryptionKey": "c2VjcmV0",
+        "gameStartTime": 1763700000000, "gameLength": 612, "region": "kr",
+        "proPlayers": [{
+            "rosterName": "Faker", "slug": "faker", "role": null, "photo": null,
+            "nationalities": [], "championId": 103, "teamId": 100,
+            "gameName": "Hide on bush", "tagLine": "KR1", "rank": null, "leaguePoints": null
+        }]
+    }]"#;
+
+    // Shaped like /api/live/check: Riot's spectator game with the known players joined in.
+    const RECORDED_LIVE_GAME: &str = r#"{
+        "gameId": 7412345678, "mapId": 11, "gameMode": "CLASSIC", "gameType": "MATCHED",
+        "gameQueueConfigId": 420, "platformId": "KR", "gameStartTime": 1763700000000,
+        "gameLength": 612, "bannedChampions": [],
+        "observers": { "encryptionKey": "c2VjcmV0" },
+        "participants": [
+            {
+                "puuid": "abc", "teamId": 100, "championId": 103, "riotId": "Hide on bush#KR1",
+                "summoner": { "id": "abc", "gameName": "Hide on bush", "rank": null },
+                "player": { "id": 1, "rosterName": null, "slug": "faker", "photo": null,
+                            "role": "mid", "nationalities": [{ "code": "KR" }] }
+            },
+            { "puuid": "def", "teamId": 200, "championId": 1, "summoner": null, "player": null }
+        ]
+    }"#;
+
+    #[test]
+    fn a_recorded_active_games_response_reads_with_its_extra_fields_and_nulls() {
+        let games: Vec<ActiveGame> = serde_json::from_str(RECORDED_ACTIVE_GAMES).unwrap();
+
+        let player = &games[0].pro_players[0];
+        assert_eq!(player.roster_name.as_deref(), Some("Faker"));
+        assert_eq!(player.role, None);
+        assert_eq!(player.league_points, None);
+        assert_eq!(games[0].game_start_time, Some(1_763_700_000_000));
+    }
+
+    #[test]
+    fn a_recorded_live_game_response_reads_with_its_extra_fields_and_nulls() {
+        let game: LiveGameData = serde_json::from_str(RECORDED_LIVE_GAME).unwrap();
+
+        let participants = game.participants.unwrap();
+        let known = participants[0].player.as_ref().unwrap();
+        assert_eq!(known.roster_name, None);
+        assert_eq!(known.slug, "faker");
+        assert!(participants[1].player.is_none());
+        assert_eq!(game.observers.unwrap().encryption_key, "c2VjcmV0");
     }
 
     #[test]

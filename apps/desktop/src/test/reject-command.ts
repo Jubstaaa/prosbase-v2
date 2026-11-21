@@ -1,4 +1,4 @@
-import type { CommandError } from '../lib/tauri.ts'
+import type { CommandError } from '../tauri/commands.ts'
 
 // What a failed Tauri command rejects with: the Rust CommandError serialised to a plain object, or a
 // bare string from a plugin. Never an Error, and the code under test must cope with exactly that.

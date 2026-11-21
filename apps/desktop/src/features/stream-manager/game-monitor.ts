@@ -1,7 +1,8 @@
 import { createFailureStreak } from './failure-streak.ts'
-import { errorMessage, isAuthError } from './tauri.ts'
+import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import type { commands } from '../../tauri/commands.ts'
 
-export type Invoke = <T>(command: string, args?: Record<string, unknown>) => Promise<T>
+export type MonitorCommands = Pick<typeof commands, 'checkGameStatus' | 'toggleScoreboard'>
 
 interface WatchedGame {
     region: string
@@ -13,7 +14,6 @@ interface WatchedGame {
 // the callbacks it was started with even after the caller has re-rendered with new ones.
 export interface GameWatch {
     game: WatchedGame
-    authToken: string
     log: (message: string) => void
     onStillLive: () => void
     onAuthExpired: () => Promise<void>
@@ -30,21 +30,16 @@ export class GameMonitor {
     private scoreboardTimer: ReturnType<typeof setInterval> | null = null
     private spectatorDelayTimer: ReturnType<typeof setTimeout> | null = null
 
-    constructor(private readonly invoke: Invoke) {}
+    constructor(private readonly commands: MonitorCommands) {}
 
     start(watch: GameWatch): void {
         this.stop()
-        const { game, authToken, log } = watch
+        const { game, log } = watch
 
         let statusCheckFailing = false
         const checkStatus = async (statusTimer: ReturnType<typeof setInterval>) => {
             try {
-                const status = await this.invoke<{ active: boolean; gameLength: number | null }>('check_game_status', {
-                    token: authToken,
-                    region: game.region,
-                    gameName: game.gameName,
-                    tagLine: game.tagLine,
-                })
+                const status = await this.commands.checkGameStatus(game)
 
                 // A check that was in flight when the watch was stopped or replaced must not act on it.
                 if (this.statusTimer !== statusTimer) return
@@ -82,7 +77,7 @@ export class GameMonitor {
 
         const toggleFailures = createFailureStreak(log, 'Scoreboard toggle skipped')
         this.scoreboardTimer = setInterval(() => {
-            this.invoke('toggle_scoreboard').then(toggleFailures.succeeded, toggleFailures.failed)
+            this.commands.toggleScoreboard().then(toggleFailures.succeeded, toggleFailures.failed)
         }, SCOREBOARD_TOGGLE_INTERVAL_MS)
 
         log('Game monitor started (checking every 30s)')

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { relaunch } from '@tauri-apps/plugin-process'
 import { check } from '@tauri-apps/plugin-updater'
-import { AutoUpdater, UPDATE_CHECK_INTERVAL_MS } from '../lib/updater.ts'
+import { AutoUpdater, UPDATE_CHECK_INTERVAL_MS } from './updater.ts'
 
 export function useAutoUpdater(addLog: (msg: string) => void) {
     const updaterRef = useRef<AutoUpdater | null>(null)

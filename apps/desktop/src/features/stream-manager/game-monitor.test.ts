@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:t
 
 import { GAME_STATUS_INTERVAL_MS, GameMonitor, SCOREBOARD_TOGGLE_INTERVAL_MS, SPECTATOR_DELAY_MS } from './game-monitor.ts'
 
-import { rejectCommand } from '../test/reject-command.ts'
+import { rejectCommand } from '../../test/reject-command.ts'
 
-import type { GameWatch, Invoke } from './game-monitor.ts'
+import type { GameWatch, MonitorCommands } from './game-monitor.ts'
 
 type StatusResult = () => Promise<{ active: boolean; gameLength: number | null }>
 
@@ -13,15 +13,20 @@ function setup() {
     let status: StatusResult = () => Promise.resolve({ active: true, gameLength: 900 })
     let toggle: () => Promise<void> = async () => {}
 
-    const invoke = (async (command: string, args?: Record<string, unknown>) => {
-        calls.push({ command, args })
-        return command === 'check_game_status' ? status() : toggle()
-    }) as Invoke
+    const commands: MonitorCommands = {
+        checkGameStatus: (game) => {
+            calls.push({ command: 'check_game_status', args: { ...game } })
+            return status()
+        },
+        toggleScoreboard: () => {
+            calls.push({ command: 'toggle_scoreboard' })
+            return toggle()
+        },
+    }
 
     const logs: string[] = []
     const watch: GameWatch = {
         game: { region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
-        authToken: 'api-token',
         log: (message) => void logs.push(message),
         onStillLive: mock(() => {}),
         onAuthExpired: mock(async () => {}),
@@ -29,7 +34,7 @@ function setup() {
     }
 
     return {
-        monitor: new GameMonitor(invoke),
+        monitor: new GameMonitor(commands),
         watch,
         logs,
         calls,
@@ -53,7 +58,7 @@ afterEach(() => {
 })
 
 describe('GameMonitor', () => {
-    test('checks the watched game with the API token and reports it still live', async () => {
+    test('checks the watched game and reports it still live', async () => {
         const { monitor, watch, calls } = setup()
         monitor.start(watch)
 
@@ -61,7 +66,7 @@ describe('GameMonitor', () => {
 
         expect(calls).toContainEqual({
             command: 'check_game_status',
-            args: { token: 'api-token', region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
+            args: { region: 'euw', gameName: 'Caps', tagLine: 'EUW' },
         })
         expect(watch.onStillLive).toHaveBeenCalledTimes(1)
     })
