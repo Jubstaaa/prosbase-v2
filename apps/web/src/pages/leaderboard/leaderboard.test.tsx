@@ -205,6 +205,8 @@ describe('LeaderboardPage', () => {
         await waitFor(() =>
             expect(leaderboardRequests(api.requests).at(-1)).toEqual({ country: 'KR', league: '3', team: '5', page: '1', limit: '50' }),
         )
+        // WCAG 2.5.8: the clear buttons are at least 24px targets.
+        for (const clear of screen.getAllByRole('button', { name: /clear/i })) expect(clear.className).toContain('size-6')
     })
 
     test('picking a player opens their page', async () => {
