@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 
 import { SocialLinks } from './social-links.tsx'
 
@@ -30,6 +30,29 @@ describe('SocialLinks', () => {
         expect(twitter.getAttribute('target')).toBe('_blank')
         expect(twitter.getAttribute('rel')).toBe('noopener noreferrer')
         expect(screen.getByRole('link', { name: 'Twitch' }).getAttribute('href')).toBe('https://twitch.tv/faker')
+    })
+
+    test('each link is one tab stop, the whole tile, and its own tooltip trigger', async () => {
+        render(<SocialLinks links={[{ platform: 'TWITTER', link: 'https://x.com/faker' }]} />)
+
+        const twitter = screen.getByRole('link', { name: 'Twitter' })
+        expect(screen.queryByRole('button')).toBeNull()
+        expect(twitter.parentElement?.closest('[tabindex], a, button')).toBeNull()
+        expect(twitter.className).toContain('h-9')
+        expect(twitter.className).toContain('w-9')
+
+        // Keyboard focus, which is when react-aria shows a tooltip without a hover.
+        fireEvent.keyDown(document.body, { key: 'Tab' })
+        act(() => twitter.focus())
+        expect((await screen.findByRole('tooltip')).textContent).toBe('Twitter')
+    })
+
+    test('a handle copy button fills its tile too', () => {
+        render(<SocialLinks links={[{ platform: 'DISCORD', link: 'faker#0001' }]} />)
+
+        const copy = screen.getByRole('button', { name: /click to copy/ })
+        expect(copy.className).toContain('h-9')
+        expect(copy.className).toContain('w-9')
     })
 
     test('leaves out platforms it has no icon for, and renders nothing when none are left', () => {
