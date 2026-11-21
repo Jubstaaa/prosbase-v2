@@ -20,6 +20,12 @@ function getYoutubeVideo(url: string) {
     return { id, params: start ? `start=${start}` : undefined }
 }
 
+// The player replaces the button that had focus; without this, keyboard focus would fall back
+// to the top of the page. Module level so the ref stays the same and only runs on mount.
+function focusOnMount(element: HTMLIFrameElement | null) {
+    element?.focus()
+}
+
 // The whole poster is the one play button. YouTube embed wrappers usually mark the poster
 // role="img" around their own button, an interactive control inside an image.
 function YoutubePoster({ id, params, title }: { id: string; params?: string; title: string }) {
@@ -28,6 +34,7 @@ function YoutubePoster({ id, params, title }: { id: string; params?: string; tit
     if (isPlaying) {
         return (
             <iframe
+                ref={focusOnMount}
                 src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1${params ? `&${params}` : ''}`}
                 title={title}
                 allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"

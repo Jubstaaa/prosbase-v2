@@ -37,4 +37,13 @@ describe('PentakillVideoGrid', () => {
         expect(player.getAttribute('src')).toBe('https://www.youtube-nocookie.com/embed/abc123?autoplay=1&start=42')
         expect(screen.queryByRole('button', { name: 'Play Pentakill video' })).toBeNull()
     })
+
+    test('moves focus to the player, so keyboard focus is not lost with the button it replaces', () => {
+        api = mockApi({}, { offline: true })
+
+        renderRoute(<PentakillVideoGrid rows={[ROW]} />)
+        fireEvent.click(screen.getByRole('button', { name: 'Play Pentakill video' }))
+
+        expect(document.activeElement).toBe(screen.getByTitle('Pentakill video'))
+    })
 })
