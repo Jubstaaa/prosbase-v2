@@ -11,7 +11,7 @@ The rules below keep `main` deployable: every merge to `main` goes to production
 The duplication and dependency-graph gates were set at the green state of 2026-11-20 and must not slide back:
 
 - `.jscpd.json` fails above 0.3 % duplicated lines (measured 0.27 %) over source code, tests and fixtures excluded. Remove a clone rather than raise the threshold.
-- `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json`, and unresolvable imports.
+- `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json` and unresolvable imports. It also holds the layers: no app imports another app (the web may import only the API's `AppType` type), packages never import apps, the web and desktop never import `@prosbase/db`, `riot-api` or `match-db`, the web bundle never imports `apps/web/server`, and the API's `lib/` and `middleware/` never import a feature.
 
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
 5. The merge deploys automatically (`.github/workflows/deploy.yml`) unless the PR changes only Markdown or desktop files. Watch the run; if production misbehaves, use the `Rollback Production` workflow and revert the commit ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).

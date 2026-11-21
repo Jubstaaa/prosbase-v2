@@ -153,7 +153,7 @@ jobs:
         run: bun run dupes
 
       # Import cycles, orphan modules, devDependencies in shipped code, phantom and unresolvable
-      # imports. Rules in .dependency-cruiser.cjs.
+      # imports, and the layers between apps and packages. Rules in .dependency-cruiser.cjs.
       - name: Dependency graph
         run: bun run deps:graph
 
