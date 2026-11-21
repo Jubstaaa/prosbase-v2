@@ -13,7 +13,7 @@ import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
 import { RANKS, SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
-import type { RiotChallengerLeague } from '@prosbase/shared'
+import type { RiotChallengerLeague, SummonerRegionCode } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 
@@ -103,120 +103,129 @@ export function onePerPuuid<T extends RankedEntry>(entries: T[]) {
     return [...byPuuid.values()]
 }
 
+async function fetchLadder(regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+    const [challenger, grandmaster] = await Promise.all([deps.getChallengerLeague(regionCode), deps.getGrandmasterLeague(regionCode)])
+
+    return onePerPuuid([
+        ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' as const })),
+        ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' as const })),
+    ])
+}
+
+interface Identity {
+    gameName: string
+    tagLine: string
+}
+
+// Found on this region's ladder, so this is where the account plays now, even if the
+// stored region predates a transfer.
+function ladderRow(entry: RankedEntry, regionCode: SummonerRegionCode, identity: Identity): SummonerRow {
+    return {
+        id: entry.puuid,
+        gameName: identity.gameName,
+        tagLine: identity.tagLine,
+        region: regionCode,
+        rank: entry.rankLabel,
+        leaguePoints: entry.leaguePoints,
+        wins: entry.wins,
+        losses: entry.losses,
+        peakedLp: entry.leaguePoints,
+        peakedRank: entry.rankLabel,
+    }
+}
+
+// Rank, LP and W/L already come inside the league entry. Riot is only needed for
+// identity (name, icon, level), so known puuids skip the API entirely.
+export function splitByKnown<T extends RankedEntry>(entries: T[], known: Map<string, Identity>, regionCode: SummonerRegionCode) {
+    const knownRows: SummonerRow[] = []
+    const newEntries: T[] = []
+
+    for (const entry of entries) {
+        const identity = known.get(entry.puuid)
+        if (identity) knownRows.push(ladderRow(entry, regionCode, identity))
+        else newEntries.push(entry)
+    }
+
+    return { knownRows, newEntries }
+}
+
+async function fetchNewAccount(entry: RankedEntry, regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps): Promise<SummonerRow> {
+    const [account, summoner] = await Promise.all([
+        deps.getAccountByPuuid(entry.puuid, regionCode),
+        deps.getSummonerByPuuid(entry.puuid, regionCode),
+    ])
+
+    return {
+        ...ladderRow(entry, regionCode, account),
+        profileIcon: summoner.profileIconId,
+        summonerLevel: summoner.summonerLevel,
+        identityCheckedAt: new Date(),
+    }
+}
+
+async function fetchNewAccounts(entries: RankedEntry[], regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+    const rows: SummonerRow[] = []
+    let errors = 0
+
+    for (const group of chunk(entries, NEW_ACCOUNT_PARALLEL)) {
+        const results = await Promise.allSettled(group.map((entry) => fetchNewAccount(entry, regionCode, deps)))
+
+        for (const [index, result] of results.entries()) {
+            if (result.status === 'fulfilled') {
+                rows.push(result.value)
+                continue
+            }
+
+            errors++
+            const puuid = group[index]!.puuid
+            log.warn({ err: result.reason, region: regionCode, puuid }, `${regionCode}: new account ${puuid} failed`)
+        }
+    }
+
+    return { rows, errors }
+}
+
+async function updateRegion(regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+    const entries = await fetchLadder(regionCode, deps)
+    const known = await findKnown(
+        deps.db,
+        entries.map((entry) => entry.puuid),
+    )
+    const { knownRows, newEntries } = splitByKnown(entries, known, regionCode)
+    const fresh = await fetchNewAccounts(newEntries, regionCode, deps)
+
+    const rows = [...knownRows, ...fresh.rows]
+    await upsertRows(deps.db, rows)
+    await deps.linkEarlierMatches(
+        deps.db,
+        fresh.rows.map((row) => row.id),
+    )
+
+    log.info(
+        { region: regionCode, upserted: rows.length, new: fresh.rows.length, errors: fresh.errors },
+        `${regionCode}: ${rows.length} upserted (${fresh.rows.length} new), ${fresh.errors} errors`,
+    )
+}
+
 export async function processLeaderboardUpdate(
     cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>,
     overrides: Partial<LeaderboardUpdateDeps> = {},
 ) {
-    const { db, getChallengerLeague, getGrandmasterLeague, getAccountByPuuid, getSummonerByPuuid, linkEarlierMatches, refreshPlayerPeaks } =
-        {
-            ...defaultDeps,
-            ...overrides,
-        }
+    const deps = { ...defaultDeps, ...overrides }
     log.debug('Starting update cycle')
 
     const failedRegions: string[] = []
 
-    for (const region of SUMMONER_REGIONS) {
+    for (const { code } of SUMMONER_REGIONS) {
         try {
-            const [challenger, grandmaster] = await Promise.all([getChallengerLeague(region.code), getGrandmasterLeague(region.code)])
-
-            const entries = onePerPuuid([
-                ...challenger.entries.map((entry) => ({ ...entry, rankLabel: 'CHALLENGER I' as const })),
-                ...grandmaster.entries.map((entry) => ({ ...entry, rankLabel: 'GRANDMASTER I' as const })),
-            ])
-
-            // Rank, LP and W/L already come inside the league entry. Riot is only needed
-            // for identity (name, icon, level), so known puuids skip the API entirely.
-            const known = await findKnown(
-                db,
-                entries.map((entry) => entry.puuid),
-            )
-
-            const rows: SummonerRow[] = []
-            const newEntries: typeof entries = []
-
-            for (const entry of entries) {
-                const existing = known.get(entry.puuid)
-
-                if (!existing) {
-                    newEntries.push(entry)
-                    continue
-                }
-
-                rows.push({
-                    id: entry.puuid,
-                    gameName: existing.gameName,
-                    tagLine: existing.tagLine,
-                    // Found on this region's ladder, so this is where it plays now,
-                    // even if the stored region predates a transfer.
-                    region: region.code,
-                    rank: entry.rankLabel,
-                    leaguePoints: entry.leaguePoints,
-                    wins: entry.wins,
-                    losses: entry.losses,
-                    peakedLp: entry.leaguePoints,
-                    peakedRank: entry.rankLabel,
-                })
-            }
-
-            let errors = 0
-            const newIds: string[] = []
-
-            for (const group of chunk(newEntries, NEW_ACCOUNT_PARALLEL)) {
-                const results = await Promise.allSettled(
-                    group.map(async (entry) => {
-                        const [account, summoner] = await Promise.all([
-                            getAccountByPuuid(entry.puuid, region.region),
-                            getSummonerByPuuid(entry.puuid, region.region),
-                        ])
-
-                        return {
-                            id: entry.puuid,
-                            gameName: account.gameName,
-                            tagLine: account.tagLine,
-                            profileIcon: summoner.profileIconId,
-                            summonerLevel: summoner.summonerLevel,
-                            region: region.code,
-                            rank: entry.rankLabel,
-                            leaguePoints: entry.leaguePoints,
-                            wins: entry.wins,
-                            losses: entry.losses,
-                            peakedLp: entry.leaguePoints,
-                            peakedRank: entry.rankLabel,
-                            identityCheckedAt: new Date(),
-                        } satisfies SummonerRow
-                    }),
-                )
-
-                for (const [resultIndex, result] of results.entries()) {
-                    if (result.status === 'fulfilled') {
-                        rows.push(result.value)
-                        newIds.push(result.value.id)
-                        continue
-                    }
-
-                    errors++
-                    log.warn(
-                        { err: result.reason, region: region.code, puuid: group[resultIndex]!.puuid },
-                        `${region.code}: new account ${group[resultIndex]!.puuid} failed`,
-                    )
-                }
-            }
-
-            await upsertRows(db, rows)
-            await linkEarlierMatches(db, newIds)
-
-            log.info(
-                { region: region.code, upserted: rows.length, new: newEntries.length - errors, errors },
-                `${region.code}: ${rows.length} upserted (${newEntries.length - errors} new), ${errors} errors`,
-            )
+            await updateRegion(code, deps)
         } catch (err) {
-            failedRegions.push(region.code)
-            log.error({ err, region: region.code }, `Update for ${region.code} failed`)
+            failedRegions.push(code)
+            log.error({ err, region: code }, `Update for ${code} failed`)
         }
     }
 
-    await refreshPlayerPeaks()
+    await deps.refreshPlayerPeaks()
 
     if (failedRegions.length > 0) {
         throw new Error(`Leaderboard update failed for ${failedRegions.join(', ')}; cache left in place`)
