@@ -1,5 +1,85 @@
 import { describe, expect, test } from 'bun:test'
-import { computeSyncSince } from './stats-sync.ts'
+import { computeSyncSince, scoreboardRow, scoreboardValues } from './stats-sync.ts'
+
+const cargoLine = (overrides: Record<string, unknown> = {}) =>
+    scoreboardRow.parse({
+        UniqueLine: 'LCK 2026_Week 1_1_1_Faker',
+        PlayerId: 42,
+        Link: 'Faker',
+        Champion: 'Azir',
+        Role: 'Mid',
+        Kills: 5,
+        Deaths: 1,
+        Assists: '7',
+        Gold: 14000,
+        CS: 300,
+        DamageToChampions: 25000,
+        VisionScore: 40,
+        TeamKills: 20,
+        TeamGold: 70000,
+        PlayerWin: 'Yes',
+        Team: 'T1',
+        OverviewPage: 'LCK/2026 Season',
+        Tournament: 'LCK 2026',
+        GameLength: 31.5,
+        PlayedAt: '2026-11-01 10:00:00',
+        ...overrides,
+    })
+
+describe('scoreboardValues', () => {
+    test('maps a Cargo line to a stored row', () => {
+        const { values } = scoreboardValues([cargoLine()])
+
+        expect(values).toEqual([
+            {
+                uniqueLine: 'LCK 2026_Week 1_1_1_Faker',
+                playerId: 42,
+                playerLink: 'Faker',
+                champion: 'Azir',
+                role: 'Mid',
+                kills: 5,
+                deaths: 1,
+                assists: 7,
+                gold: 14000,
+                cs: 300,
+                damageToChampions: 25000,
+                visionScore: 40,
+                teamKills: 20,
+                teamGold: 70000,
+                win: true,
+                team: 'T1',
+                overviewPage: 'LCK/2026 Season',
+                tournament: 'LCK 2026',
+                gameLengthMin: 31.5,
+                playedAt: new Date('2026-11-01T10:00:00Z'),
+            },
+        ])
+    })
+
+    test('skips lines without a player or a unique line', () => {
+        expect(scoreboardValues([cargoLine({ PlayerId: null }), cargoLine({ UniqueLine: '' })]).values).toEqual([])
+    })
+
+    test('reads an empty stat as 0 without calling it malformed', () => {
+        const { values, malformed } = scoreboardValues([cargoLine({ Kills: null, Gold: '' })])
+
+        expect(values[0]).toMatchObject({ kills: 0, gold: 0 })
+        expect(malformed.size).toBe(0)
+    })
+
+    // A non-numeric stat still stores as 0, but the run counts it so the log can say so.
+    test('counts stats that are not numbers per field', () => {
+        const { values, malformed } = scoreboardValues([cargoLine({ Kills: 'n/a', Gold: '14.0k' }), cargoLine({ Kills: '?' })])
+
+        expect(values[0]).toMatchObject({ kills: 0, gold: 0 })
+        expect(malformed).toEqual(
+            new Map([
+                ['Kills', 2],
+                ['Gold', 1],
+            ]),
+        )
+    })
+})
 
 const OVERLAP_DAYS = 3
 
