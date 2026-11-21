@@ -18,6 +18,8 @@ const LIST_PARAMS = ['page', 'limit', 'search'] as const
 const TEAM_LIST_PARAMS = [...LIST_PARAMS, 'league'] as const
 const staticKey = queryKey('game-data')
 const listKey = queryKey('game-data', LIST_PARAMS)
+// v2: /countries changed from a bare list to a page; entries under the old key hold the list.
+const countriesKey = queryKey('game-data:v2', LIST_PARAMS)
 const listQuery = paginationQuery().extend({ search: optionalText })
 const teamListQuery = listQuery.extend({ league: optionalText })
 
@@ -28,7 +30,7 @@ export const gameDataRoutes = new Hono()
     .get('/regions', cache({ ttl: 3600, key: staticKey }), (c) => {
         return c.json(getRegions())
     })
-    .get('/countries', cache({ ttl: 3600, key: listKey }), queryParams(listQuery), async (c) => {
+    .get('/countries', cache({ ttl: 3600, key: countriesKey }), queryParams(listQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
         const { data, total } = await getCountries({ search, limit, offset: pageOffset({ page, limit }) })
         return c.json(paginatedResponse(data, total, page, limit))
