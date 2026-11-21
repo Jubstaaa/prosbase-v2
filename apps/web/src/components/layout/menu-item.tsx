@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom'
+import { NavLink } from 'react-router'
 import { cn } from '@/lib/utils.ts'
 import { EsportsLiveBadge } from '@/features/esports/esports-live-badge.tsx'
 import { Icon } from '../icons.tsx'

@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { Outlet, NavLink, useNavigate } from 'react-router-dom'
+import { Outlet, NavLink, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { adminApi, ApiError } from '@/lib/api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'

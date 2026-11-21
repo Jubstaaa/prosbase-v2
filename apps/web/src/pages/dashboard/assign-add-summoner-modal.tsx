@@ -90,14 +90,14 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
                 fetchedData ? (
                     <>
                         <Button
-                            onClick={close}
+                            onPress={close}
                             variant="ghost"
                             className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                         >
                             Cancel
                         </Button>
                         <Button
-                            onClick={handleSave}
+                            onPress={handleSave}
                             isDisabled={isSaving}
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                         >
@@ -106,7 +106,7 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
                     </>
                 ) : (
                     <Button
-                        onClick={handleFetch}
+                        onPress={handleFetch}
                         isDisabled={isFetching || !gameName || !tagLine || !region}
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                     >

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { InViewport } from '@/test/viewport.tsx'

@@ -55,7 +55,7 @@ export function PlayerEditorModal({
             size="xl"
             footer={
                 <>
-                    <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onClick={onClose}>
+                    <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onPress={onClose}>
                         Cancel
                     </Button>
                     <Button

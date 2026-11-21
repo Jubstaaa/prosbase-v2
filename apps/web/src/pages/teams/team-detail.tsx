@@ -1,5 +1,5 @@
 import useEmblaCarousel from 'embla-carousel-react'
-import { useParams, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { api, type ApiResult } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/utils.ts'

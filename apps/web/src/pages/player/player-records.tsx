@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { formatRank, getRankImage } from '@/lib/utils.ts'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'

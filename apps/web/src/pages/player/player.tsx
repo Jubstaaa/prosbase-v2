@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, NavLink, Outlet, useParams } from 'react-router-dom'
+import { Link, NavLink, Outlet, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
 import { cn, getTeamLogo } from '@/lib/utils.ts'

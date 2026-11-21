@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router'
 import { PlayerProbuilds } from '@/pages/player/player-probuilds.tsx'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'
 

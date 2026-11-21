@@ -2,7 +2,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { type DdragonRuneTree, type DdragonChampion, getPerkIcon, summonerSpellIcon, getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { getRankImage, winRate, cn, csPerMin, kdaRatio } from '@/lib/utils.ts'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { DamageBar } from './match-scoreboard-damage-bar.tsx'
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 

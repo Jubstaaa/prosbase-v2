@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'

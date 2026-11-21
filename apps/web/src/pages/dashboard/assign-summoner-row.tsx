@@ -48,7 +48,7 @@ export function SummonerRow({ summoner, index, onAssign, onUnassign, onDelete }:
             <div className="flex gap-2 px-4 py-2.5">
                 <Button
                     size="sm"
-                    onClick={() => onAssign(summoner)}
+                    onPress={() => onAssign(summoner)}
                     className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
                 >
                     {summoner.player ? 'Reassign' : 'Assign'}
@@ -56,7 +56,7 @@ export function SummonerRow({ summoner, index, onAssign, onUnassign, onDelete }:
                 {summoner.player ? (
                     <Button
                         size="sm"
-                        onClick={() => onUnassign(summoner)}
+                        onPress={() => onUnassign(summoner)}
                         className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
                     >
                         Unassign
@@ -64,7 +64,7 @@ export function SummonerRow({ summoner, index, onAssign, onUnassign, onDelete }:
                 ) : null}
                 <Button
                     size="sm"
-                    onClick={() => onDelete(summoner)}
+                    onPress={() => onDelete(summoner)}
                     className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
                 >
                     Delete

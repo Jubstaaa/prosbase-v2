@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { LEGAL_LAST_UPDATED } from './legal.constants.ts'
 import { LastUpdated } from './last-updated.tsx'
 
