@@ -13,7 +13,7 @@ import { chunk } from 'es-toolkit'
 import type { Redis } from 'ioredis'
 import * as riot from '@prosbase/riot-api'
 import { RANKS, SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
-import type { RiotChallengerLeague, SummonerRegionCode } from '@prosbase/shared'
+import type { RiotChallengerLeague, RegionCode } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
 import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 
@@ -103,7 +103,7 @@ export function onePerPuuid<T extends RankedEntry>(entries: T[]) {
     return [...byPuuid.values()]
 }
 
-async function fetchLadder(regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+async function fetchLadder(regionCode: RegionCode, deps: LeaderboardUpdateDeps) {
     const [challenger, grandmaster] = await Promise.all([deps.getChallengerLeague(regionCode), deps.getGrandmasterLeague(regionCode)])
 
     return onePerPuuid([
@@ -119,7 +119,7 @@ interface Identity {
 
 // Found on this region's ladder, so this is where the account plays now, even if the
 // stored region predates a transfer.
-function ladderRow(entry: RankedEntry, regionCode: SummonerRegionCode, identity: Identity): SummonerRow {
+function ladderRow(entry: RankedEntry, regionCode: RegionCode, identity: Identity): SummonerRow {
     return {
         id: entry.puuid,
         gameName: identity.gameName,
@@ -136,7 +136,7 @@ function ladderRow(entry: RankedEntry, regionCode: SummonerRegionCode, identity:
 
 // Rank, LP and W/L already come inside the league entry. Riot is only needed for
 // identity (name, icon, level), so known puuids skip the API entirely.
-export function splitByKnown<T extends RankedEntry>(entries: T[], known: Map<string, Identity>, regionCode: SummonerRegionCode) {
+export function splitByKnown<T extends RankedEntry>(entries: T[], known: Map<string, Identity>, regionCode: RegionCode) {
     const knownRows: SummonerRow[] = []
     const newEntries: T[] = []
 
@@ -149,7 +149,7 @@ export function splitByKnown<T extends RankedEntry>(entries: T[], known: Map<str
     return { knownRows, newEntries }
 }
 
-async function fetchNewAccount(entry: RankedEntry, regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps): Promise<SummonerRow> {
+async function fetchNewAccount(entry: RankedEntry, regionCode: RegionCode, deps: LeaderboardUpdateDeps): Promise<SummonerRow> {
     const [account, summoner] = await Promise.all([
         deps.getAccountByPuuid(entry.puuid, regionCode),
         deps.getSummonerByPuuid(entry.puuid, regionCode),
@@ -163,7 +163,7 @@ async function fetchNewAccount(entry: RankedEntry, regionCode: SummonerRegionCod
     }
 }
 
-async function fetchNewAccounts(entries: RankedEntry[], regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+async function fetchNewAccounts(entries: RankedEntry[], regionCode: RegionCode, deps: LeaderboardUpdateDeps) {
     const rows: SummonerRow[] = []
     let errors = 0
 
@@ -185,7 +185,7 @@ async function fetchNewAccounts(entries: RankedEntry[], regionCode: SummonerRegi
     return { rows, errors }
 }
 
-async function updateRegion(regionCode: SummonerRegionCode, deps: LeaderboardUpdateDeps) {
+async function updateRegion(regionCode: RegionCode, deps: LeaderboardUpdateDeps) {
     const entries = await fetchLadder(regionCode, deps)
     const known = await findKnown(
         deps.db,
