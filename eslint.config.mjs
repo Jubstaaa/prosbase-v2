@@ -73,7 +73,7 @@ export default defineConfig([
         },
     },
     {
-        files: ['scripts/**/*.mjs', '**/*.config.{ts,mjs,js}'],
+        files: ['scripts/**/*.mjs', 'apps/desktop/scripts/**/*.mjs', '**/*.config.{ts,mjs,js}'],
         languageOptions: { globals: globals.node },
     },
     {

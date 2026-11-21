@@ -24,7 +24,7 @@
         "format:check": "prettier --check .",
         "knip": "knip",
         "dupes": "jscpd .",
-        "deps:graph": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "deps:graph": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
         "security:fs": "trivy fs --config trivy.yaml .",
         "release:desktop": "cd apps/desktop && bun run release",
         "prepare": "bun run --if-present scripts/install-git-hooks.mjs"

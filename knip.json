@@ -15,6 +15,9 @@
         "apps/web": {
             "entry": ["server/index.ts", "server/**/*.test.ts", "scripts/*.ts"]
         },
+        "apps/desktop": {
+            "entry": ["scripts/*.mjs"]
+        },
         "apps/worker": {
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]
         },
