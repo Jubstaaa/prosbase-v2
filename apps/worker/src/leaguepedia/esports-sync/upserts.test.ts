@@ -136,7 +136,7 @@ describe('runTeamSync', () => {
         // The wiki answers with a URL for every file of the first batch only.
         const firstBatch = manyTeams
             .slice(0, 50)
-            .map((team, index) => [index, { title: `File:${team.Image}`, imageinfo: [{ url: `https://img/${team.Image}` }] }])
+            .map((team, index) => [index, { title: `File:${team.Image}`, imageinfo: [{ url: `https://img/${team.Image}` }] }] as const)
         let lookups = 0
         const wikiFetch = () => Promise.resolve(Response.json(lookups++ === 0 ? { query: { pages: Object.fromEntries(firstBatch) } } : {}))
 
