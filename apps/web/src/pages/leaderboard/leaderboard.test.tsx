@@ -174,7 +174,7 @@ describe('LeaderboardPage', () => {
 
     test('region and team toggles say whether they are on, not only by colour', async () => {
         serve(page([row('Faker', 1500)]))
-        renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
+        const { queryClient } = renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
         await screen.findByText('Faker')
 
         expect(screen.getByRole('button', { name: 'ALL', pressed: true })).toBeTruthy()
@@ -185,6 +185,8 @@ describe('LeaderboardPage', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Team', pressed: false }))
         expect(screen.getByRole('button', { name: 'Team', pressed: true })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'No Team', pressed: false })).toBeTruthy()
+        // Let the request the toggle started land while the test still owns the screen.
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     })
 
     test('a region on a landing page navigates to that region instead of combining', async () => {
