@@ -1,6 +1,7 @@
 import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api, isNotFound } from '@/lib/api.ts'
+import { leagueQueries } from './league.queries.ts'
+import { isNotFound } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
@@ -17,16 +18,7 @@ import { LeagueEsports } from './league-esports.tsx'
 export function LeagueDetailPage() {
     const { slug } = useParams()
 
-    const {
-        data: league,
-        isLoading,
-        error,
-        refetch,
-    } = useQuery({
-        queryKey: ['leagues', 'detail', slug],
-        queryFn: () => api.league(slug ?? ''),
-        enabled: !!slug,
-    })
+    const { data: league, isLoading, error, refetch } = useQuery({ ...leagueQueries.detail(slug ?? ''), enabled: !!slug })
 
     if (isLoading) return <Loading />
     if (isNotFound(error)) return <NotFoundPage />

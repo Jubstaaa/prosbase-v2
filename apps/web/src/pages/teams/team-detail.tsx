@@ -1,7 +1,8 @@
 import useEmblaCarousel from 'embla-carousel-react'
 import { useParams, Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
-import { api, isNotFound, type ApiResult } from '@/lib/api.ts'
+import { teamQueries } from './team.queries.ts'
+import { isNotFound, type ApiResult } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
@@ -69,16 +70,7 @@ function TeamRosterSection({ title, players }: { title: string; players: TeamPla
 export function TeamDetailPage() {
     const { slug } = useParams()
 
-    const {
-        data: team,
-        isLoading,
-        error,
-        refetch,
-    } = useQuery({
-        queryKey: ['teams', 'detail', slug],
-        queryFn: () => api.team(slug ?? ''),
-        enabled: !!slug,
-    })
+    const { data: team, isLoading, error, refetch } = useQuery({ ...teamQueries.detail(slug ?? ''), enabled: !!slug })
 
     const sortedPlayers = sortByRole(team?.players ?? [])
     const corePlayers = sortedPlayers.filter((player) => CORE_ROLE_SET.has(normalizeRole(player.role)))
