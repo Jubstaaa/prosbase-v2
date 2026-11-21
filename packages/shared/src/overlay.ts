@@ -1,5 +1,5 @@
 // What the desktop app posts to /api/overlay/state and the OBS overlay page reads back.
-// The API validates it with a zod schema that is checked against these types.
+// overlay-schema.ts validates it with a zod schema that type-check holds to these types.
 
 export interface OverlayPollOption {
     index: number

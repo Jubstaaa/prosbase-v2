@@ -15,7 +15,7 @@
         "db:push": "cd packages/db && bun --env-file=../../.env run db:push",
         "db:studio": "cd packages/db && bun --env-file=../../.env run db:studio",
         "build": "turbo run build",
-        "check": "bun run lint && bun run format:check && bun run type-check && bun run test && bun run knip && bun run dupes && bun run deps:graph",
+        "check": "bun run lint && bun run format:check && bun run type-check && bun run test && bun run build && bun run knip && bun run dupes && bun run deps:graph",
         "test": "turbo run test",
         "type-check": "turbo run type-check",
         "lint": "turbo run lint //#lint:root --continue",
@@ -24,7 +24,7 @@
         "format:check": "prettier --check .",
         "knip": "knip",
         "dupes": "jscpd .",
-        "deps:graph": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "deps:graph": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
         "security:fs": "trivy fs --config trivy.yaml .",
         "release:desktop": "cd apps/desktop && bun run release",
         "prepare": "bun run --if-present scripts/install-git-hooks.mjs"

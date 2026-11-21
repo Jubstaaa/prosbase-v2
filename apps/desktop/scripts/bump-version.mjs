@@ -1,15 +1,15 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
-// release-it (apps/desktop/.release-it.json) bumps apps/desktop/package.json and calls this for
-// the files it does not know about. Paths resolve from the repo root, whatever the caller's cwd.
+// release-it (.release-it.json) bumps package.json and calls this for the files it does not know
+// about. Paths resolve from this file, whatever the caller's cwd.
 const version = process.argv[2]
 if (!version) {
-    console.error('Usage: node scripts/bump-desktop-version.mjs <version>')
+    console.error('Usage: node scripts/bump-version.mjs <version>')
     process.exit(1)
 }
 
-const tauriDir = fileURLToPath(new URL('../apps/desktop/src-tauri/', import.meta.url))
+const tauriDir = fileURLToPath(new URL('../src-tauri/', import.meta.url))
 
 /**
  * @param {string} file

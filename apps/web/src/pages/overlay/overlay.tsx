@@ -157,6 +157,39 @@ function AutoScrollList({ children }: { children: React.ReactNode }) {
     )
 }
 
+const TEAM_SIDES = {
+    blue: { label: 'BLUE', color: 'text-[#1061FF]', bar: 'bg-[#1061FF]', border: 'border-r border-r-[#212121]' },
+    red: { label: 'RED', color: 'text-[#CD3E3E]', bar: 'bg-[#CD3E3E]', border: 'border-l border-l-[#212121]' },
+} as const
+
+function TeamColumn({
+    side,
+    players,
+    champions,
+}: {
+    side: keyof typeof TEAM_SIDES
+    players: Array<PlayerCard & { isKnown: boolean }>
+    champions: Champions
+}) {
+    const { label, color, bar, border } = TEAM_SIDES[side]
+    const known = players.filter((p) => p.isKnown)
+    return (
+        <div className={`flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 ${border} overflow-hidden`}>
+            {known.length > 0 ? (
+                known.map((p, i) => <PlayerRow key={i} player={p} champions={champions} />)
+            ) : (
+                <div className="h-full flex items-center justify-center text-center">
+                    <div className="w-[164px] text-sm">
+                        There aren't any known players on the <br />
+                        <span className={`${color} font-bold`}>{label} Team.</span>
+                    </div>
+                </div>
+            )}
+            <div className={`w-full h-1 ${bar} absolute top-full left-0`} />
+        </div>
+    )
+}
+
 function LiveGameView({ game, champions }: { game: NonNullable<ApiResult<'liveGame'>>; champions: Champions }) {
     const { blueTeam, redTeam } = useMemo(() => {
         if (!game?.participants) return { blueTeam: [], redTeam: [] }
@@ -189,19 +222,7 @@ function LiveGameView({ game, champions }: { game: NonNullable<ApiResult<'liveGa
                 <div className="w-[240px] bg-[#121212] rounded-tl-lg flex items-center justify-center border-r border-r-[#212121]">
                     <img src={`${CDN_URL}/web/Logo.svg`} alt="" className="w-40 h-auto object-contain" />
                 </div>
-                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-r border-r-[#212121] overflow-hidden">
-                    {blueTeam.filter((p) => p.isKnown).length > 0 ? (
-                        blueTeam.filter((p) => p.isKnown).map((p, i) => <PlayerRow key={i} player={p} champions={champions} />)
-                    ) : (
-                        <div className="h-full flex items-center justify-center text-center">
-                            <div className="w-[164px] text-sm">
-                                There aren't any known players on the <br />
-                                <span className="text-[#1061FF] font-bold">BLUE Team.</span>
-                            </div>
-                        </div>
-                    )}
-                    <div className="w-full h-1 bg-[#1061FF] absolute top-full left-0" />
-                </div>
+                <TeamColumn side="blue" players={blueTeam} champions={champions} />
                 <div className="w-[695px] flex flex-col relative">
                     <div className="h-[26px] flex justify-center items-center gap-1 text-xs bg-[#121212] border-b border-b-[#212121] text-[#fafafa]/80">
                         Games are being played on <span className="text-[#A560FB] font-semibold">{platform}</span> server.
@@ -218,19 +239,7 @@ function LiveGameView({ game, champions }: { game: NonNullable<ApiResult<'liveGa
                     <div className="w-1/2 h-1 bg-[#1061FF] absolute top-full left-0" />
                     <div className="w-1/2 h-1 bg-[#CD3E3E] absolute top-full right-0" />
                 </div>
-                <div className="flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 border-l border-l-[#212121] overflow-hidden">
-                    {redTeam.filter((p) => p.isKnown).length > 0 ? (
-                        redTeam.filter((p) => p.isKnown).map((p, i) => <PlayerRow key={i} player={p} champions={champions} />)
-                    ) : (
-                        <div className="h-full flex items-center justify-center text-center">
-                            <div className="w-[164px] text-sm">
-                                There aren't any known players on the <br />
-                                <span className="text-[#CD3E3E] font-bold">RED Team.</span>
-                            </div>
-                        </div>
-                    )}
-                    <div className="w-full h-1 bg-[#CD3E3E] absolute top-full left-0" />
-                </div>
+                <TeamColumn side="red" players={redTeam} champions={champions} />
                 <div className="w-[233px] flex flex-col border-l border-l-[#212121]">
                     <div className="w-full h-[17px] bg-[#121212] rounded-tr-lg" />
                     <div

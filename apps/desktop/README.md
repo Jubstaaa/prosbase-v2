@@ -171,6 +171,7 @@ the results. After changing a command's types on purpose, rerun the side you cha
 | `src-tauri/src/`            | Rust commands, one module per feature: `api.rs`, `config.rs`, `scoreboard.rs`, `spectator.rs`, `twitch.rs` |
 | `src/tauri/fixtures/`       | JSON examples of every command's result and argument types, checked by both the Rust and the TS tests      |
 | `src-tauri/tauri.conf.json` | App id, version, bundle targets (NSIS, MSI), updater endpoint and public key                               |
+| `scripts/bump-version.mjs`  | release-it's `before:bump` hook: writes the version to `tauri.conf.json`, `Cargo.toml` and `Cargo.lock`    |
 | `CHANGELOG.md`              | Generated at release time from conventional commits that touch `apps/desktop`                              |
 
 The app reads no environment variables of its own; Tauri sets `TAURI_ENV_DEBUG` for dev builds.

@@ -3,7 +3,7 @@ import { useDebounce } from 'use-debounce'
 import { adminApi } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardListState, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/players/use-manual-players.ts'
 import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
@@ -52,11 +52,11 @@ export function DashboardPlayersPage() {
                 {!actions.isEditorOpen && !actions.isMergeOpen && <DashboardError message={actions.actionError} />}
                 <DashboardError message={loadError} onRetry={() => void refetch()} />
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : players.length === 0 ? (
-                    !loadError && <div className="py-12 text-center text-white/50">No players match these filters</div>
-                ) : (
+                <DashboardListState
+                    isLoading={isLoading}
+                    isEmpty={players.length === 0}
+                    emptyMessage={loadError ? null : 'No players match these filters'}
+                >
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (
                             <PlayerRow
@@ -70,7 +70,7 @@ export function DashboardPlayersPage() {
                             />
                         ))}
                     </div>
-                )}
+                </DashboardListState>
 
                 <Pagination page={page} totalPages={totalPages} onChange={setPage} />
             </DashboardSection>

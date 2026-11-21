@@ -2,6 +2,7 @@ import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
 import { z } from 'zod'
 import type { OverlayPoll, OverlayState } from '@prosbase/shared'
+import { overlayProPlayerShape } from '@prosbase/shared/overlay-schema'
 
 // The Rust commands in src-tauri/src. Every result is parsed here, so a backend that answers
 // with another shape fails at the call instead of somewhere in the UI. The schemas are strict:
@@ -49,17 +50,10 @@ export const liveGameSchema = z
 
 export type LiveGame = NonNullable<z.infer<typeof liveGameSchema>>
 
+// OverlayProPlayer as overlay.rs always fills it: role present, league points whole.
 const proPlayerSchema = z.strictObject({
-    rosterName: z.string().nullable(),
-    slug: z.string(),
+    ...overlayProPlayerShape,
     role: z.string().nullable(),
-    photo: z.string().nullable(),
-    nationalities: z.array(z.string()),
-    championId: z.number().int(),
-    teamId: z.number().int().optional(),
-    gameName: z.string(),
-    tagLine: z.string(),
-    rank: z.string().nullable(),
     leaguePoints: z.number().int().nullable(),
 })
 

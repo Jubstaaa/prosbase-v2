@@ -57,6 +57,20 @@ export function DashboardError({ message, onRetry }: DashboardErrorProps) {
     )
 }
 
+interface DashboardListStateProps {
+    isLoading: boolean
+    isEmpty: boolean
+    /** Null while a load error already explains why the list is empty. */
+    emptyMessage: string | null
+    children: ReactNode
+}
+
+export function DashboardListState({ isLoading, isEmpty, emptyMessage, children }: DashboardListStateProps) {
+    const status = isLoading ? 'Loading...' : isEmpty ? emptyMessage : undefined
+    if (status === undefined) return children
+    return status && <div className="py-12 text-center text-white/50">{status}</div>
+}
+
 interface DashboardModalProps {
     isOpen: boolean
     onClose: () => void

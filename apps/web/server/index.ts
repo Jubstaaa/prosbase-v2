@@ -1,15 +1,17 @@
-import { normalizeSiteUrl } from '@prosbase/shared'
 import { createApp } from './app.ts'
+import { parseWebServerEnv } from './env.ts'
+
+const env = parseWebServerEnv(process.env)
 
 const app = createApp({
     // Relative to the working directory, like the static root in app.ts: the image runs the
     // bundle from /app next to dist, and the source runs from apps/web.
     indexHtml: await Bun.file('dist/index.html').text(),
-    apiOrigin: (process.env.API_ORIGIN ?? 'http://api:3001').replace(/\/+$/, ''),
-    siteUrl: normalizeSiteUrl(process.env.SITE_URL),
+    apiOrigin: env.API_ORIGIN,
+    siteUrl: env.SITE_URL,
 })
 
 export default {
-    port: Number(process.env.PORT ?? 80),
+    port: env.PORT,
     fetch: app.fetch,
 }

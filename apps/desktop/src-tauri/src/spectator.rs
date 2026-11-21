@@ -151,9 +151,9 @@ fn start_game(
     window: Duration,
     on_early_exit: impl FnOnce(String) + Send + 'static,
 ) -> Result<(), CommandError> {
-    // Only -UseRads and -GameBaseDir, as on macOS where spectating works. -SkipBuild also
-    // suppressed the client's own version check, which is why a two-patch-old install
-    // showed a black screen instead of saying it needed an update.
+    // Only -UseRads and -GameBaseDir, as on macOS where spectating works. -SkipBuild is left
+    // out: it suppresses the client's own version check, so an out-of-date install shows a
+    // black screen instead of saying it needs an update.
     spawn_watched(
         Command::new(executable)
             .arg(spectator_arg)
@@ -226,10 +226,9 @@ pub(crate) fn launch_spectator(
 #[tauri::command]
 pub(crate) async fn kill_league() -> Result<(), CommandError> {
     tauri::async_runtime::spawn_blocking(|| {
-        // taskkill returns before Windows has finished tearing the process down. Launching
-        // the next spectator while the old one still holds its handles is what broke every
-        // game after the first: the second started on top of a half-dead process and failed
-        // to fetch chunks. So wait for it to actually go.
+        // taskkill returns before Windows has finished tearing the process down. A spectator
+        // launched while the previous one still holds its handles starts on top of a
+        // half-dead process and fails to fetch chunks, so wait for it to actually go.
         close_league(
             kill_command,
             league_is_running,

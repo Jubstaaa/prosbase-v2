@@ -6,7 +6,13 @@ import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
-import { DashboardError, DashboardSection, dashboardInsetCardClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import {
+    DashboardError,
+    DashboardListState,
+    DashboardSection,
+    dashboardInsetCardClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
 import { CreateSeasonModal } from './create-season-modal.tsx'
 import { SeasonCard } from './season-card.tsx'
 
@@ -51,15 +57,13 @@ export function DashboardSeasonsPage() {
                     />
                 </DashboardSection>
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : (
+                <DashboardListState isLoading={isLoading} isEmpty={false} emptyMessage={null}>
                     <div className="space-y-4">
                         {seasons.map((season) => (
                             <SeasonCard key={season.id} season={season} mutations={{ createSplit, setCurrentSplit, upsertWindow }} />
                         ))}
                     </div>
-                )}
+                </DashboardListState>
             </div>
 
             <CreateSeasonModal isOpen={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} createSeason={createSeason} />

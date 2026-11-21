@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { OverlayState } from '@prosbase/shared'
+import type { OverlayState } from './overlay.ts'
 
 // Unknown keys are stripped, not rejected: the desktop forwards /api/live/active games
 // as-is, and their spectator encryption key has no business on the public overlay.
@@ -24,7 +24,9 @@ const pollSchema = z.object({
     duration: z.number().optional(),
 })
 
-const proPlayerSchema = z.object({
+// A shape rather than a schema so the desktop can build a strict object from it and the API a
+// stripping one, from the same fields.
+export const overlayProPlayerShape = {
     rosterName: z.string().nullable(),
     slug: z.string(),
     role: z.string().nullable().optional(),
@@ -36,7 +38,7 @@ const proPlayerSchema = z.object({
     tagLine: z.string(),
     rank: z.string().nullable(),
     leaguePoints: z.number().nullable(),
-})
+}
 
 const activeGameSchema = z.object({
     gameId: z.number(),
@@ -44,7 +46,7 @@ const activeGameSchema = z.object({
     gameLength: z.number(),
     gameStartTime: z.number().optional(),
     region: z.string().optional(),
-    proPlayers: z.array(proPlayerSchema),
+    proPlayers: z.array(z.object(overlayProPlayerShape)),
 })
 
 export const overlayStateSchema = z.discriminatedUnion('mode', [

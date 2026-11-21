@@ -35,4 +35,4 @@ File names: hooks are `use-*.ts`, helpers `*.utils.ts`, and React Query definiti
 
 - Build time (Vite): `VITE_API_URL` (default `http://localhost:3001/api`; the images are built with `/api`), `VITE_GA_MEASUREMENT_ID` (Google Analytics, off when empty).
 - `generate:seo`: `DATABASE_URL`, `SITE_URL` (default `https://prosbase.com`).
-- `server/index.ts`: `API_ORIGIN` (where `/api` is proxied, default `http://api:3001`), `SITE_URL`, `PORT` (default 80).
+- `server/index.ts`: `API_ORIGIN` (where `/api` is proxied, an http(s) URL, default `http://api:3001`), `SITE_URL`, `PORT` (default 80), validated in `server/env.ts` at startup.

@@ -1,23 +1,19 @@
 import { useState, useCallback } from 'react'
-import { SearchInput } from '@/components/search-input.tsx'
-import { Button } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useDebounce } from 'use-debounce'
-import { Check, Download, Plus } from 'lucide-react'
 import { adminApi, getErrorMessage } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardSection } from '@/components/dashboard-ui.tsx'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
+import { DashboardConfirmDialog, DashboardError, DashboardListState, DashboardSection } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
 import { AddSummonerModal } from '@/pages/dashboard/assign/assign-add-summoner-modal.tsx'
 import { AssignPlayerModal } from './assign-player-modal.tsx'
-import { SummonerRow, type Summoner } from '@/pages/dashboard/assign/assign-summoner-row.tsx'
+import type { Summoner } from '@/pages/dashboard/assign/assign-summoner-row.tsx'
+import { AssignFilters } from '@/pages/dashboard/assign/assign-filters.tsx'
+import { SummonerTable } from '@/pages/dashboard/assign/assign-summoner-table.tsx'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 
 export function DashboardAssignPage() {
@@ -107,63 +103,20 @@ export function DashboardAssignPage() {
         <PageContent title="Summoners" subtitle="Add, assign, reassign, and manage summoners from one place">
             <DashboardSection>
                 <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <SearchInput
-                            label="Search summoners"
-                            placeholder="Search summoner..."
-                            value={searchSummoner}
-                            onChange={setSearchSummoner}
-                            className="md:w-72 md:flex-none"
-                        />
-
-                        <button
-                            type="button"
-                            onClick={() => setShowUnassigned((prev) => !prev)}
-                            className={`inline-flex h-10 items-center gap-2 rounded-xl border px-3 text-sm font-semibold transition-colors ${
-                                showUnassigned
-                                    ? 'border-brand-500/30 bg-brand-500/15 text-brand-500'
-                                    : 'border-white/5 bg-pb-graydark text-white/70'
-                            }`}
-                        >
-                            <span
-                                className={`flex h-4 w-4 items-center justify-center rounded border ${
-                                    showUnassigned
-                                        ? 'border-brand-500/40 bg-brand-500/20 text-brand-500'
-                                        : 'border-white/15 bg-transparent text-transparent'
-                                }`}
-                            >
-                                <Check className="h-3 w-3" />
-                            </span>
-                            Unassigned only
-                        </button>
-
-                        <AsyncSelect
-                            queryKey={['admin', 'options', 'summoner-regions']}
-                            placeholder="All servers"
-                            value={regionFilter || null}
-                            selectedOptions={regionFilter ? [{ value: regionFilter, label: regionFilter }] : []}
-                            onChange={(value) => setRegionFilter(typeof value === 'string' ? value : '')}
-                            className="md:w-52"
-                            loadOptions={loadRegionOptions}
-                        />
-
-                        <a
-                            href={adminApi.exportSummonersUrl({
-                                unassigned: showUnassigned || undefined,
-                                region: regionFilter || undefined,
-                                search: debouncedSearchSummoner || undefined,
-                            })}
-                            className="inline-flex h-10 items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/70 transition-colors hover:text-white"
-                        >
-                            <Download className="h-4 w-4" />
-                            Excel
-                        </a>
-
-                        <Button className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white" onPress={openAddModal}>
-                            <Plus className="h-4 w-4" />
-                            Add Summoner
-                        </Button>
-                    </div>
+                    <AssignFilters
+                        search={searchSummoner}
+                        onSearchChange={setSearchSummoner}
+                        showUnassigned={showUnassigned}
+                        onToggleUnassigned={() => setShowUnassigned((prev) => !prev)}
+                        region={regionFilter}
+                        onRegionChange={setRegionFilter}
+                        exportUrl={adminApi.exportSummonersUrl({
+                            unassigned: showUnassigned || undefined,
+                            region: regionFilter || undefined,
+                            search: debouncedSearchSummoner || undefined,
+                        })}
+                        onAdd={openAddModal}
+                    />
                     <span className="text-sm text-white/50">{total} summoners</span>
                 </div>
 
@@ -176,42 +129,10 @@ export function DashboardAssignPage() {
                     </div>
                 ) : null}
 
-                {isLoading ? (
-                    <div className="py-12 text-center text-white/50">Loading...</div>
-                ) : (
-                    <>
-                        <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
-                            <table className="w-full">
-                                <thead>
-                                    <tr className="bg-pb-grayhover/60 text-left">
-                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Summoner</th>
-                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Region</th>
-                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Rating</th>
-                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Player</th>
-                                        <th className="h-10 px-4 text-2xs font-extrabold uppercase text-white/60">Action</th>
-                                    </tr>
-                                </thead>
-                            </table>
-                            <VirtualList
-                                items={summoners}
-                                estimateSize={58}
-                                className="min-h-[240px]"
-                                renderItem={(summoner, index) => (
-                                    <SummonerRow
-                                        key={summoner.puuid}
-                                        summoner={summoner}
-                                        index={index}
-                                        onAssign={openAssignModal}
-                                        onUnassign={handleUnassign}
-                                        onDelete={handleDelete}
-                                    />
-                                )}
-                            />
-                        </div>
-
-                        <Pagination page={page} totalPages={totalPages} onChange={setPage} />
-                    </>
-                )}
+                <DashboardListState isLoading={isLoading} isEmpty={false} emptyMessage={null}>
+                    <SummonerTable summoners={summoners} onAssign={openAssignModal} onUnassign={handleUnassign} onDelete={handleDelete} />
+                    <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+                </DashboardListState>
             </DashboardSection>
 
             {selectedSummoner && (

@@ -6,7 +6,6 @@ on:
     paths-ignore:
       - '**.md'
       - 'apps/desktop/**'
-      - 'scripts/bump-desktop-version.mjs'
       - 'scripts/load-test.js'
 
 permissions:

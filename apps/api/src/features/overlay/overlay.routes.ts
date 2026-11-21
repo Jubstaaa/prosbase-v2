@@ -6,7 +6,7 @@ import { adminAuth, matchesSecret } from '../../middleware/auth.ts'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'
 import { jsonBody, queryParams } from '../../middleware/validate.ts'
 import { UnauthorizedError, UnavailableError } from '../../lib/errors.ts'
-import { overlayStateSchema } from './overlay-schema.ts'
+import { overlayStateSchema } from '@prosbase/shared/overlay-schema'
 import { readValidJson } from '@prosbase/lolesports'
 import type { OverlayState } from '@prosbase/shared'
 

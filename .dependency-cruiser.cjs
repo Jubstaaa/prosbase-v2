@@ -55,6 +55,61 @@ module.exports = {
             from: {},
             to: { couldNotResolve: true },
         },
+        {
+            name: 'no-app-to-other-app',
+            severity: 'error',
+            comment: 'Apps are deployed separately; code two of them need belongs in packages/. The web exception is the next rule.',
+            from: { path: '^apps/([^/]+)/', pathNot: '^apps/web/' },
+            to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' },
+        },
+        {
+            name: 'web-not-to-other-apps',
+            severity: 'error',
+            comment:
+                "The web's typed hono client needs `import type { AppType } from '@prosbase/api'`. Anything else from another app would bundle server code into the browser.",
+            from: { path: '^apps/web/' },
+            to: {
+                path: '^apps/(?!web/)[^/]+/',
+                pathNot: '^apps/api/src/index\\.ts$',
+            },
+        },
+        {
+            name: 'web-to-api-entry-type-only',
+            severity: 'error',
+            comment: 'The API entry may be imported by the web for its types only; a value import would pull the server into the bundle.',
+            from: { path: '^apps/web/' },
+            to: { path: '^apps/api/src/index\\.ts$', dependencyTypesNot: ['type-only'] },
+        },
+        {
+            name: 'no-package-to-app',
+            severity: 'error',
+            comment: 'Packages sit below the apps; importing an app back would tie a shared package to one deployable.',
+            from: { path: '^packages/' },
+            to: { path: '^apps/' },
+        },
+        {
+            name: 'no-client-to-server-package',
+            severity: 'error',
+            comment:
+                'The web and desktop ship to browsers and users; database clients, Riot API keys and the match store stay on the server.',
+            from: { path: '^apps/(web|desktop)/' },
+            to: { path: '^packages/(db|riot-api|match-db)/' },
+        },
+        {
+            name: 'web-src-not-to-server',
+            severity: 'error',
+            comment:
+                'apps/web/src is the browser bundle and apps/web/server the Bun process that serves it; the bundle must not import the server.',
+            from: { path: '^apps/web/src/' },
+            to: { path: '^apps/web/server/' },
+        },
+        {
+            name: 'api-shared-layers-not-to-features',
+            severity: 'error',
+            comment: "lib/ and middleware/ serve every feature; depending on one feature's code would invert the layering.",
+            from: { path: '^apps/api/src/(lib|middleware)/' },
+            to: { path: '^apps/api/src/features/' },
+        },
     ],
     options: {
         doNotFollow: { path: ['node_modules'] },

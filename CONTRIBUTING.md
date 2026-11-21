@@ -6,12 +6,12 @@ The rules below keep `main` deployable: every merge to `main` goes to production
 
 1. Branch from `main`, named by the kind of change: `feat/...`, `fix/...`, `refactor/...`, `docs/...`, `chore/...`.
 2. Open a pull request against `main` and fill in the template. Keep one concern per PR.
-3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, the desktop front-end build, knip, duplication (jscpd), the dependency graph (dependency-cruiser), `bun audit`, Trivy and the Bun version check, plus the Windows Rust checks (a required check, skipped unless the PR touches `apps/desktop/src-tauri/`, the command contract fixtures in `apps/desktop/src/tauri/fixtures/`, the `desktop-*` workflows or the `desktop` job in `check.yml`). Run `bun run check` locally first; it runs the same lint, format, type-check, test, knip, duplication and dependency-graph steps. Trivy runs only in CI; `bun run security:fs` runs it locally if the `trivy` binary is installed.
+3. CI (`.github/workflows/check.yml`) must pass: lint, Prettier check, type-check, tests, the builds (web, desktop and API), knip, duplication (jscpd), the dependency graph (dependency-cruiser), `bun audit`, Trivy and the Bun version check, plus the Windows Rust checks (a required check, skipped unless the PR touches `apps/desktop/src-tauri/`, the command contract fixtures in `apps/desktop/src/tauri/fixtures/`, the `desktop-*` workflows or the `desktop` job in `check.yml`). Run `bun run check` locally first; it runs the same lint, format, type-check, test, build, knip, duplication and dependency-graph steps. Trivy runs only in CI; `bun run security:fs` runs it locally if the `trivy` binary is installed.
 
 The duplication and dependency-graph gates were set at the green state of 2026-11-20 and must not slide back:
 
-- `.jscpd.json` fails above 0.3 % duplicated lines (measured 0.27 %) over source code, tests and fixtures excluded. Remove a clone rather than raise the threshold.
-- `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json`, and unresolvable imports.
+- `.jscpd.json` fails above 0.1 % duplicated lines (measured 0.046 % on 2026-11-22, down from 0.27 %) over source code, tests and fixtures excluded. It is a ratchet: remove a clone rather than raise the threshold, and lower the threshold when a clean-up brings the number down.
+- `.dependency-cruiser.cjs` forbids import cycles, orphan modules, devDependencies in shipped `src/`/`server/` code, packages missing from the importing workspace's `package.json` and unresolvable imports. It also holds the layers: no app imports another app (the web may import only the API's `AppType` type), packages never import apps, the web and desktop never import `@prosbase/db`, `riot-api` or `match-db`, the web bundle never imports `apps/web/server`, and the API's `lib/` and `middleware/` never import a feature.
 
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
 5. The merge deploys automatically (`.github/workflows/deploy.yml`) unless the PR changes only Markdown or desktop files. Watch the run; if production misbehaves, use the `Rollback Production` workflow and revert the commit ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
@@ -77,13 +77,13 @@ The API and the web deploy one after the other, open tabs keep running the previ
 - **Comments explain why, never what.** No comments that restate the code or narrate the change; the commit message carries the history.
 - Validate external input with zod at the boundary; never swallow an error (rethrow, return a typed failure, or log it with `err`).
 - Group code by feature and keep it next to its only user; move it to a shared package when a second user appears.
-- New environment variables go into the zod schema of the process that reads them (`apps/api/src/env.ts`, `apps/worker/src/env.ts`) and into `.env.example` with a comment; production ones also into `docker-compose.yml`.
+- New environment variables go into the zod schema of the process that reads them (`apps/api/src/env.ts`, `apps/worker/src/runtime/env.ts`, `apps/web/server/env.ts`) and into `.env.example` with a comment; production ones also into `docker-compose.yml`.
 
 ## Releasing the desktop app
 
 Only the desktop app is versioned. A release takes a pull request and a tag:
 
-1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits, writes it to `apps/desktop/package.json`, `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml`, `Cargo.lock` and the root `bun.lock`, updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
+1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits. Its `before:bump` hook (`apps/desktop/scripts/bump-version.mjs`) writes it to `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, release-it writes `apps/desktop/package.json`, and the `after:bump` hook refreshes the root `bun.lock`. It then updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
 2. Open a PR with that commit and squash-merge it once CI passes.
 3. Tag the merge commit on `main` and push the tag: `git tag desktop-vX.Y.Z <sha> && git push origin desktop-vX.Y.Z`.
 4. `.github/workflows/desktop-release.yml` runs the checks, verifies that the tag is on `main` and matches `tauri.conf.json`, builds the NSIS and MSI installers on Windows, signs them for the updater, uploads them privately to the `prosbase-desktop-updates` bucket and creates a **draft** GitHub release.
