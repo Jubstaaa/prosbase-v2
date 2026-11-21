@@ -1,8 +1,9 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { Button } from 'react-aria-components'
+import { Play } from 'lucide-react'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import LiteYouTubeEmbed from 'react-lite-youtube-embed'
-import 'react-lite-youtube-embed/dist/LiteYouTubeEmbed.css'
 import { extractYoutubeId, getPlayerImage } from '@/lib/utils.ts'
 import type { ApiResult } from '@/lib/api.ts'
 import { Skeleton } from '@heroui/react'
@@ -17,6 +18,40 @@ function getYoutubeVideo(url: string) {
     const start = (params.get('t') || params.get('start'))?.replace(/[^0-9]/g, '')
 
     return { id, params: start ? `start=${start}` : undefined }
+}
+
+// The whole poster is the one play button. YouTube embed wrappers usually mark the poster
+// role="img" around their own button, an interactive control inside an image.
+function YoutubePoster({ id, params, title }: { id: string; params?: string; title: string }) {
+    const [isPlaying, setIsPlaying] = useState(false)
+
+    if (isPlaying) {
+        return (
+            <iframe
+                src={`https://www.youtube-nocookie.com/embed/${id}?autoplay=1${params ? `&${params}` : ''}`}
+                title={title}
+                allow="accelerometer; autoplay; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                referrerPolicy="strict-origin-when-cross-origin"
+                className="h-full w-full border-0"
+            />
+        )
+    }
+
+    return (
+        <Button
+            aria-label={`Play ${title}`}
+            onPress={() => setIsPlaying(true)}
+            className="group relative block h-full w-full cursor-pointer"
+        >
+            <img src={`https://i.ytimg.com/vi_webp/${id}/hqdefault.webp`} alt="" loading="lazy" className="h-full w-full object-cover" />
+            <span className="absolute inset-0 flex items-center justify-center">
+                <span className="flex h-12 w-16 items-center justify-center rounded-2xl bg-black/70 text-white transition-colors group-hover:bg-[#f00] group-data-[focus-visible]:bg-[#f00]">
+                    <Play className="h-6 w-6 fill-current" />
+                </span>
+            </span>
+        </Button>
+    )
 }
 
 type PentakillVideo = ApiResult<'pentakillVideos'>['data'][number]
@@ -118,14 +153,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
 
                         <div className="w-full aspect-video bg-pb-graydark">
                             {video ? (
-                                <LiteYouTubeEmbed
-                                    id={video.id}
-                                    params={video.params}
-                                    title={champion?.name ?? 'Pentakill video'}
-                                    poster="hqdefault"
-                                    webp
-                                    containerElement="div"
-                                />
+                                <YoutubePoster id={video.id} params={video.params} title={champion?.name ?? 'Pentakill video'} />
                             ) : (
                                 <div className="w-full h-full flex items-center justify-center text-sm text-white/50">
                                     Video unavailable
