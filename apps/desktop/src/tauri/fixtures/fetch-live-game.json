@@ -1,0 +1,33 @@
+[
+    {
+        "gameId": 7412345678,
+        "observers": {
+            "encryptionKey": "c2VjcmV0"
+        },
+        "participants": [
+            {
+                "player": {
+                    "rosterName": "Faker",
+                    "slug": "faker"
+                }
+            },
+            {
+                "player": {
+                    "rosterName": null,
+                    "slug": "unknown-pro"
+                }
+            },
+            {
+                "player": null
+            }
+        ],
+        "platformId": "KR"
+    },
+    {
+        "gameId": null,
+        "observers": null,
+        "participants": null,
+        "platformId": null
+    },
+    null
+]

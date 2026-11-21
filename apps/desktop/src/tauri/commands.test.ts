@@ -1,6 +1,12 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, mock, test } from 'bun:test'
 
-import { errorMessage, isAuthError, isCommandError } from './tauri.ts'
+let invokeResult: unknown = null
+await mock.module('@tauri-apps/api/core', () => ({ invoke: () => Promise.resolve(invokeResult) }))
+
+// event.ts imports more of core than the mock above provides.
+await mock.module('@tauri-apps/api/event', () => ({ listen: () => Promise.resolve(() => {}) }))
+
+const { commands, errorMessage, isAuthError, isCommandError } = await import('./commands.ts')
 
 describe('isCommandError', () => {
     test('accepts the tagged errors the commands reject with', () => {
@@ -16,6 +22,19 @@ describe('isCommandError', () => {
         expect(isCommandError({ kind: 'teapot', message: 'no' })).toBe(false)
         expect(isCommandError({ kind: 'network' })).toBe(false)
         expect(isCommandError({ kind: 'network', message: 42 })).toBe(false)
+    })
+})
+
+describe('command results', () => {
+    test('a result of the wrong shape is an error that names the command and what was wrong', async () => {
+        invokeResult = { active: 'yes', gameLength: null }
+
+        const error = await commands.checkGameStatus({ region: 'euw', gameName: 'Caps', tagLine: 'EUW' }).catch((err: unknown) => err)
+
+        expect(error).toBeInstanceOf(Error)
+        expect((error as Error).message).toStartWith('check_game_status returned an unexpected shape:')
+        expect((error as Error).message).toContain('active')
+        expect((error as Error).message).not.toContain('{')
     })
 })
 

@@ -1,6 +1,9 @@
 mod api;
 mod config;
+#[cfg(test)]
+mod contract_tests;
 mod error;
+mod overlay;
 mod scoreboard;
 mod spectator;
 mod twitch;
@@ -18,6 +21,7 @@ pub fn run() {
 
     tauri::Builder::default()
         .manage(api::Http(http))
+        .manage(config::ConfigState::default())
         .setup(|app| {
             #[cfg(desktop)]
             {
@@ -30,6 +34,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             config::get_config,
             config::save_config,
+            config::logout,
             api::admin_login,
             api::fetch_active_games,
             api::check_game_status,

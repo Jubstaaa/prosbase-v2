@@ -1,34 +1,32 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
-import { invoke } from '@tauri-apps/api/core'
-import { Login } from './components/login.tsx'
-import { Settings } from './components/settings.tsx'
-import { Dashboard } from './components/dashboard.tsx'
-import { AppHeader, type View } from './components/app-header.tsx'
-import { useActivityLog } from './hooks/use-activity-log.ts'
-import { useAutoUpdater } from './hooks/use-auto-updater.ts'
-import { useAppConfig } from './hooks/use-app-config.ts'
-import { useOverlaySync } from './hooks/use-overlay-sync.ts'
-import { useStreamManager } from './hooks/use-stream-manager.ts'
+import { Login } from './features/login/login.tsx'
+import { LoadFailed } from './features/settings/load-failed.tsx'
+import { Settings } from './features/settings/settings.tsx'
+import { Dashboard } from './features/stream-manager/dashboard.tsx'
+import { AppHeader, type View } from './app-header.tsx'
+import { useActivityLog } from './use-activity-log.ts'
+import { useAutoUpdater } from './features/updater/use-auto-updater.ts'
+import { useAppConfig } from './features/settings/use-app-config.ts'
+import { useOverlaySync } from './features/stream-manager/use-overlay-sync.ts'
+import { useStreamManager } from './features/stream-manager/use-stream-manager.ts'
 
-import { errorMessage } from './lib/tauri.ts'
-import type { AppConfig } from './lib/tauri.ts'
+import { commands, errorMessage } from './tauri/commands.ts'
+import type { Settings as SettingsValues } from './tauri/commands.ts'
 
 export function App() {
     const [view, setView] = useState<View>('dashboard')
     const { logs, addLog } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
-    const { config, setConfig, token, setToken, configRef, handleLogin } = useAppConfig(addLog)
+    const { settings, setSettings, loadError, retryLoad, authenticated, notices, handleLogin, logout } = useAppConfig(addLog)
     // The stream manager pushes the overlay, and an overlay push that is refused has to run the
     // stream manager's logout; the ref lets the overlay sync be created first.
     const authExpiredRef = useRef<() => Promise<void>>(async () => {})
     const onOverlayAuthExpired = useCallback(() => authExpiredRef.current(), [])
-    const syncOverlay = useOverlaySync(config, token, addLog, onOverlayAuthExpired)
+    const syncOverlay = useOverlaySync(authenticated, addLog, onOverlayAuthExpired)
     const { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired } = useStreamManager({
-        config,
-        token,
-        setConfig,
-        setToken,
-        configRef,
+        settings,
+        authenticated,
+        logout,
         updaterRef,
         addLog,
         syncOverlay,
@@ -38,25 +36,29 @@ export function App() {
         authExpiredRef.current = handleAuthExpired
     }, [handleAuthExpired])
 
-    const handleSaveConfig = useCallback(
-        async (newConfig: AppConfig) => {
+    const handleSaveSettings = useCallback(
+        async (newSettings: SettingsValues) => {
             let warnings: string[]
             try {
-                warnings = await invoke<string[]>('save_config', { config: newConfig })
+                warnings = await commands.saveConfig(newSettings)
             } catch (err) {
                 addLog(`Config save failed: ${errorMessage(err)}`)
                 // Settings stays open with what was typed and shows the failure there too.
                 throw err
             }
-            setConfig(newConfig)
+            setSettings(newSettings)
             setView('dashboard')
             addLog('Config saved')
             warnings.forEach(addLog)
         },
-        [addLog, setConfig],
+        [addLog, setSettings],
     )
 
-    if (!config) {
+    if (loadError !== null && !settings) {
+        return <LoadFailed message={loadError} onRetry={retryLoad} />
+    }
+
+    if (!settings) {
         return (
             <div className="flex items-center justify-center h-screen bg-main">
                 <div className="w-5 h-5 border-2 border-brand-500 border-t-transparent rounded-full animate-spin" />
@@ -64,8 +66,8 @@ export function App() {
         )
     }
 
-    if (!token) {
-        return <Login onLogin={handleLogin} />
+    if (!authenticated) {
+        return <Login onLogin={handleLogin} notices={notices} />
     }
 
     return (
@@ -73,7 +75,7 @@ export function App() {
             <AppHeader connected={connected} view={view} onViewChange={setView} />
             <main className="flex-1 overflow-auto">
                 {view === 'settings' ? (
-                    <Settings config={config} onSave={handleSaveConfig} />
+                    <Settings settings={settings} onSave={handleSaveSettings} />
                 ) : (
                     <Dashboard
                         running={running}

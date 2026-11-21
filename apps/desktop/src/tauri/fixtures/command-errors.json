@@ -1,0 +1,22 @@
+[
+    {
+        "kind": "unauthorized",
+        "message": "Not logged in"
+    },
+    {
+        "kind": "http",
+        "message": "API error: 502"
+    },
+    {
+        "kind": "network",
+        "message": "timed out"
+    },
+    {
+        "kind": "invalid",
+        "message": "Unsupported platform: pbe1"
+    },
+    {
+        "kind": "platform",
+        "message": "League of Legends was not found"
+    }
+]

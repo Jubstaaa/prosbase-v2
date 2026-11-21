@@ -52,11 +52,12 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE" "$HEAD")
           files=$(git diff --name-only "$base" "$HEAD")
-          # The crate reads nothing outside src-tauri at build time (frontendDist gets a
-          # placeholder below), so bun.lock, packages/shared and the desktop front end do not
-          # need Windows: the Linux check job lints, tests and builds them.
+          # The crate builds from src-tauri alone (frontendDist gets a placeholder below); its
+          # tests also read the command contract fixtures in apps/desktop/src/tauri/fixtures.
+          # bun.lock, packages/shared and the rest of the desktop front end do not need
+          # Windows: the Linux check job lints, tests and builds them.
           desktop=false
-          if grep -Eq '^(apps/desktop/src-tauri/|\.github/workflows/desktop-)' <<< "$files"; then
+          if grep -Eq '^(apps/desktop/src-tauri/|apps/desktop/src/tauri/fixtures/|\.github/workflows/desktop-)' <<< "$files"; then
             desktop=true
           elif grep -qx '.github/workflows/check.yml' <<< "$files"; then
             # One command per line so set -e stops on any failure instead of reading it as

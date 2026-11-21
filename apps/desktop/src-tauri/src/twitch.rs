@@ -1,4 +1,5 @@
 use crate::api::Http;
+use crate::config::ConfigState;
 use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
 
@@ -45,15 +46,29 @@ fn broadcaster_id(user_body: &str) -> Result<String, CommandError> {
         })
 }
 
+/// What update_twitch_title takes, as one struct so contract_tests can check the names. The
+/// OAuth token is read from the backend's own config.
+#[derive(Debug, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(crate) struct TitleRequest {
+    pub client_id: String,
+    pub channel: String,
+    pub title: String,
+}
+
 #[tauri::command]
 pub(crate) async fn update_twitch_title(
     http: tauri::State<'_, Http>,
-    client_id: String,
-    oauth_token: String,
-    channel: String,
-    title: String,
+    config: tauri::State<'_, ConfigState>,
+    request: TitleRequest,
 ) -> Result<(), CommandError> {
+    let TitleRequest {
+        client_id,
+        channel,
+        title,
+    } = request;
     let client = &http.0;
+    let oauth_token = config.twitch_oauth()?;
 
     let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
 

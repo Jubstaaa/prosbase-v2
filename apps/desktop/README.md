@@ -51,10 +51,12 @@ folder (`%APPDATA%\com.prosbase.stream-manager\` on Windows). The admin login to
 OAuth token go to the operating system's credential store instead: Windows Credential Manager
 (Control Panel → Credential Manager → Windows Credentials → Generic Credentials:
 `auth_token.com.prosbase.stream-manager` and `twitch_oauth.com.prosbase.stream-manager`), or the
-login Keychain on macOS (service `com.prosbase.stream-manager`). A version that kept the tokens in
-`config.json` has them moved over on first start. If the credential store refuses a token, the app
-keeps it in `config.json` so it still works, and says so in the log; it tries to move it again on the
-next start.
+login Keychain on macOS (service `com.prosbase.stream-manager`). The admin token never reaches the
+app's web view: the Rust side keeps it and adds it to the API calls itself. A version that kept the tokens in
+`config.json` has them moved over on first start; if the credential store refuses that move, the old
+copy stays where it was and the log says so. A token is never written to `config.json` any more:
+when the credential store refuses to save one, saving (or logging in) fails with the reason shown in
+the app. `config.json` is replaced atomically and is readable by the owner only on macOS.
 
 ### 4. OBS Overlay
 
@@ -86,6 +88,12 @@ For the overlay to align correctly with the game HUD and minimap:
 | **Minimap Scale** | `6`   |
 
 Go to: Settings → Interface → adjust HUD Scale and Minimap Scale.
+
+The app finds the game through the install location the Riot Client registers in Windows
+(`InstallLocation` of `Riot Game league_of_legends.live` under the Uninstall registry key), then the
+default `Riot Games\League of Legends` folders on `C:` and `D:`; on macOS it expects
+`/Applications/League of Legends.app`. If none holds the game, spectating fails with the list of places
+it looked in.
 
 ### 6. Start Streaming
 
@@ -151,10 +159,17 @@ cargo clippy --all-targets --locked -- -D warnings
 cargo test --locked
 ```
 
+The front end parses every command result with the zod schemas in `src/tauri/commands.ts`, and
+`src/tauri/contract.test.ts` and `src-tauri/src/contract_tests.rs` meet in `src/tauri/fixtures/`: Rust
+writes the results there and reads the arguments back, the front end writes the arguments and parses
+the results. After changing a command's types on purpose, rerun the side you changed with
+`UPDATE_CONTRACT_FIXTURES=1` (`bun test` or `cargo test`), then the other side's tests.
+
 | Path                        | What                                                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `src/`                      | React UI: `components/`, `hooks/` (stream manager, game scan, overlay sync, auto-updater), `lib/`          |
+| `src/`                      | React UI: `app.tsx`, `features/` (`login`, `settings`, `stream-manager`, `updater`), `tauri/` (commands)   |
 | `src-tauri/src/`            | Rust commands, one module per feature: `api.rs`, `config.rs`, `scoreboard.rs`, `spectator.rs`, `twitch.rs` |
+| `src/tauri/fixtures/`       | JSON examples of every command's result and argument types, checked by both the Rust and the TS tests      |
 | `src-tauri/tauri.conf.json` | App id, version, bundle targets (NSIS, MSI), updater endpoint and public key                               |
 | `CHANGELOG.md`              | Generated at release time from conventional commits that touch `apps/desktop`                              |
 

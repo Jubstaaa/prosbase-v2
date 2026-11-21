@@ -1,0 +1,10 @@
+[
+    {
+        "active": true,
+        "gameLength": 900
+    },
+    {
+        "active": false,
+        "gameLength": null
+    }
+]
