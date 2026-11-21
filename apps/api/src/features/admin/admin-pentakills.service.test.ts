@@ -51,7 +51,7 @@ describe('listPentakills', () => {
     test('narrows to the accounts the search finds', async () => {
         cacheRedis.entries.set('latest-patch', '26.22')
         const asked = answerByStatement({
-            'select summoners': () => [{ id: 'puuid-a' }, { id: 'puuid-b' }],
+            execute: () => [{ id: 'puuid-a' }, { id: 'puuid-b' }],
             'select summoners_match_info': (query) => (isPage(query) ? [] : [{ total: 0 }]),
         })
 

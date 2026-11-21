@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { summoners } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import type { SQL } from 'drizzle-orm'
 import { argumentOf, database, type RecordedQuery } from '../test/setup.ts'
 import {
     findSummonerPuuids,
@@ -101,30 +101,48 @@ describe.each([
 })
 
 describe('findSummonerPuuids', () => {
+    const answer = (rows: Array<{ id: string }>) => {
+        const asked: RecordedQuery[] = []
+        database.query = (query) => {
+            asked.push(query)
+            return Promise.resolve(rows)
+        }
+        return asked
+    }
+    const rendered = (query: RecordedQuery) => new PgDialect().sqlToQuery(argumentOf(query, 'execute') as SQL)
+
     // Every puuid becomes one bind parameter of the caller's IN (...), and Postgres refuses a
     // statement past 65,535 of them; a one-letter search matches far more accounts than that.
     test('asks for a bounded number of accounts', async () => {
-        const asked: RecordedQuery[] = []
-        database.query = (query) => {
-            asked.push(query)
-            return Promise.resolve([{ id: 'puuid-a' }])
-        }
+        const asked = answer([{ id: 'puuid-a' }])
 
         expect(await findSummonerPuuids('a')).toEqual(['puuid-a'])
-        expect(asked.map((query) => argumentOf(query, 'limit'))).toEqual([SUMMONER_SEARCH_LIMIT])
+        expect(rendered(asked[0]!).params.at(-1)).toBe(SUMMONER_SEARCH_LIMIT)
     })
 
-    // Without an order the cap keeps whichever accounts Postgres reaches first, so the same
-    // search could filter a different set of pentakills from one request to the next.
-    test('caps a stable, puuid-ordered set of accounts', async () => {
-        const asked: RecordedQuery[] = []
-        database.query = (query) => {
-            asked.push(query)
-            return Promise.resolve([])
-        }
+    // The cap must keep the account the search meant: a short name ("caps") matches far more
+    // than the cap by similarity, and ordering by puuid cut the exact hit off at random.
+    test('keeps the most relevant accounts under the cap, best first, ties by puuid', async () => {
+        const asked = answer([])
 
-        await findSummonerPuuids('a')
-        expect(asked).toHaveLength(1)
-        expect(argumentOf(asked[0]!, 'orderBy')).toBe(summoners.id)
+        await findSummonerPuuids('caps')
+
+        const { sql } = rendered(asked[0]!)
+        expect(sql).toContain('union all')
+        expect(sql).toContain('similarity(')
+        expect(sql).toMatch(/order by max\("score"\) desc, "id" limit \$\d+$/)
+    })
+
+    test("scores accounts by their Riot ID and by their player's names", async () => {
+        const asked = answer([])
+
+        await findSummonerPuuids('Hide on bush#KR1')
+
+        const { sql, params } = rendered(asked[0]!)
+        expect(sql).toContain('"summoners"."game_name"')
+        expect(sql).toContain('"players"."roster_name"')
+        expect(sql).toContain('"players"."real_name"')
+        expect(params).toContain('Hide on bush')
+        expect(params).toContain('KR1%')
     })
 })

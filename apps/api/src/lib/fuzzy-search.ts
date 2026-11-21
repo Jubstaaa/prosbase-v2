@@ -18,6 +18,13 @@ export function matches(column: SQLWrapper, query: string) {
     return or(sql`${column} ILIKE ${prefixPattern(query)}`, sql`${column} % ${query}`)
 }
 
+// relevance() as one number, for ranking rows that come from different columns: an exact hit
+// outranks any prefix hit, which outranks any similarity score (at most 1).
+export function relevanceScore(column: SQLWrapper, query: string): SQL {
+    const value = sql`coalesce(${column}, '')`
+    return sql`((lower(${value}) = lower(${query}))::int * 2 + (${value} ILIKE ${prefixPattern(query)})::int + similarity(${value}, ${query}))`
+}
+
 // Exact hit first, then prefix hits, then fuzzy by similarity score.
 export function relevance(column: SQLWrapper, query: string) {
     return [

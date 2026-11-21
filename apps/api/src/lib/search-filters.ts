@@ -1,6 +1,6 @@
 import { db, leagues, players, summoners, teams } from '@prosbase/db'
 import { inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
-import { matches, playerMatches, summonerMatches } from './fuzzy-search.ts'
+import { matches, playerMatches, relevanceScore, summonerMatches } from './fuzzy-search.ts'
 
 // One definition of "matches the search box" for every list filter, so the dashboard,
 // leaderboard, pros, pentakills and ghosts pages all find the same things the global
@@ -42,22 +42,24 @@ export const SUMMONER_SEARCH_LIMIT = 1000
 // Summoner ids a search refers to: their own Riot ID, or their player's slug or names.
 // Resolved up front for the match tables: an OR spanning summoners and players makes
 // the planner misjudge the row count and scan every pentakill row (10s on 12.6M rows).
-// The order sorts only the deduplicated matches, never the match tables, and makes the
-// cap keep the same accounts on every request.
+// The order sorts only the matches, never the match tables. Most relevant first (exact,
+// prefix, then similarity, as the global search ranks), so the cap keeps the account the
+// search meant; ties by puuid keep the same accounts on every request.
 export async function findSummonerPuuids(term: string): Promise<string[]> {
-    const rows = await db
-        .select({ id: summoners.id })
-        .from(summoners)
-        .where(summonerFilter(term))
-        .union(
-            db
-                .select({ id: summoners.id })
-                .from(summoners)
-                .where(inArray(summoners.playerId, db.select({ id: players.id }).from(players).where(playerNameFilter(term)))),
-        )
-        .orderBy(summoners.id)
-        .limit(SUMMONER_SEARCH_LIMIT)
-    return rows.map((row) => row.id)
+    const { name } = parseRiotId(term.trim())
+    const rows = await db.execute<{ id: string }>(sql`
+        select "id" from (
+            select ${summoners.id} as "id", ${relevanceScore(summoners.gameName, name)} as "score"
+            from ${summoners}
+            where ${summonerFilter(term)}
+            union all
+            select ${summoners.id}, greatest(${relevanceScore(players.rosterName, name)}, ${relevanceScore(players.realName, name)})
+            from ${summoners} inner join ${players} on ${summoners.playerId} = ${players.id}
+            where ${playerNameFilter(term)}
+        ) matches
+        group by "id"
+        order by max("score") desc, "id" limit ${SUMMONER_SEARCH_LIMIT}`)
+    return [...rows].map((row) => row.id)
 }
 
 function slugOrNamesFilter(slug: SQLWrapper, name: SQLWrapper, shortName: SQLWrapper, term: string): SQL {
