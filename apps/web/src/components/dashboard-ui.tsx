@@ -12,17 +12,19 @@ export const dashboardHelperClass = 'text-sm text-white/50'
 
 interface DashboardSectionProps {
     title?: string
+    /** h1 when the section is the whole page, as on the login screen. */
+    titleLevel?: 'h1' | 'h2'
     description?: string
     className?: string
     children: ReactNode
 }
 
-export function DashboardSection({ title, description, className, children }: DashboardSectionProps) {
+export function DashboardSection({ title, titleLevel: Title = 'h2', description, className, children }: DashboardSectionProps) {
     return (
         <div className={cn(dashboardCardClass, 'p-5 space-y-4', className)}>
             {(title || description) && (
                 <div className="space-y-1">
-                    {title && <h2 className="text-base font-bold text-white">{title}</h2>}
+                    {title && <Title className="text-base font-bold text-white">{title}</Title>}
                     {description && <p className={dashboardHelperClass}>{description}</p>}
                 </div>
             )}
