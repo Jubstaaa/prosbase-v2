@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { QueryClient } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, render, screen } from '@testing-library/react'
 import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 
 import { mockApi } from '@/test/render.tsx'
 import { createRoutes } from './app-routes.tsx'
@@ -8,7 +10,10 @@ import { createRoutes } from './app-routes.tsx'
 let api = mockApi()
 api.restore()
 
-afterEach(() => api.restore())
+afterEach(() => {
+    api.restore()
+    cleanup()
+})
 
 // The router runs a route's loader while it downloads the page's code, so a loader that starts
 // the page's main query has the data on its way before the page first renders.
@@ -26,5 +31,21 @@ describe('route loaders', () => {
 
         expect(queryClient.getQueryState(queryKey)).toBeDefined()
         expect(api.requests.some((request) => request.path.endsWith(path))).toBe(true)
+    })
+})
+
+describe('first load of a lazy page', () => {
+    test('shows the site layout and its navigation while the page code downloads', () => {
+        api = mockApi({}, { offline: true })
+        const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+        const router = createMemoryRouter(createRoutes(queryClient), { initialEntries: ['/leaderboards'] })
+
+        render(
+            <QueryClientProvider client={queryClient}>
+                <RouterProvider router={router} />
+            </QueryClientProvider>,
+        )
+
+        expect(screen.getAllByRole('link', { name: 'Leaderboards' }).length).toBeGreaterThan(0)
     })
 })

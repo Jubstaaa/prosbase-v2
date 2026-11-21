@@ -31,10 +31,11 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
         {
             element: <Layout />,
             errorElement: <RouteError />,
-            hydrateFallbackElement: <Loading />,
             children: [
                 {
                     errorElement: <RouteError />,
+                    // Below the layout, so its navigation shows while a page's code downloads.
+                    hydrateFallbackElement: <Loading />,
                     children: [
                         { index: true, element: <HomePage /> },
                         {
@@ -175,6 +176,7 @@ export function createRoutes(queryClient: QueryClient): RouteObject[] {
                     children: [
                         {
                             errorElement: <RouteError />,
+                            hydrateFallbackElement: <Loading />,
                             children: [
                                 {
                                     index: true,
