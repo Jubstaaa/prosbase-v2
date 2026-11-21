@@ -348,6 +348,7 @@ fn console_command(program: &str) -> Command {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::sync::mpsc;
 
     #[test]
