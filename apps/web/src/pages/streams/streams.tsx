@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { useUrlSearchText } from '@/lib/url-state.ts'
 import { Play } from 'lucide-react'
 import { streamQueries } from './streams.queries.ts'
 import { getPlayerImage } from '@/lib/images.ts'
@@ -20,17 +20,16 @@ import { SearchInput } from '@/components/search-input.tsx'
 const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
 
 export function StreamsPage() {
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
+    const search = useUrlSearchText('search', 700)
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
-        useInfiniteQuery(streamQueries.list(debouncedSearch))
+        useInfiniteQuery(streamQueries.list(search.committed))
 
     const streams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
 
     if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
-    const filterContent = <SearchInput label="Search streams" placeholder="Search Stream" value={search} onChange={setSearch} />
+    const filterContent = <SearchInput label="Search streams" placeholder="Search Stream" value={search.text} onChange={search.setText} />
 
     return (
         <PageContent title="Streams" subtitle="Live streams from professional players" filters={filterContent}>

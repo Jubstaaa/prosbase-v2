@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useParams } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { api } from '@/lib/api.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -43,18 +43,16 @@ export function ProsPage() {
     // in local state — that keeps the address, the heading and the list in agreement.
     const { role: roleParam } = useParams()
     const navigate = useNavigate()
+    const [searchParams] = useSearchParams()
     const role = roleParam ? roleParam.toLowerCase() : null
-    const [search, setSearch] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
-    const [womenOnly, setWomenOnly] = useState(false)
+    const search = useUrlSearchText('search', 700)
+    const [women, setWomen] = useUrlParam('women')
+    const womenOnly = women === 'true'
 
-    const filters = useMemo(() => {
-        const f: PlayerListFilters = {}
-        if (role) f.role = role
-        if (debouncedSearch) f.search = debouncedSearch
-        if (womenOnly) f.women = true
-        return f
-    }, [role, debouncedSearch, womenOnly])
+    const filters: PlayerListFilters = {}
+    if (role) filters.role = role
+    if (search.committed) filters.search = search.committed
+    if (womenOnly) filters.women = true
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
         useInfiniteQuery(prosQuery(filters))
@@ -68,9 +66,12 @@ export function ProsPage() {
 
     const filterContent = (
         <>
-            <SearchInput label="Search players" placeholder="Search Player" value={search} onChange={setSearch} />
-            <RoleToggleGroup value={role && isRole(role) ? role : null} onChange={(next) => navigate(next ? `/pros/${next}` : '/pros')} />
-            <WomenLeagueToggle active={womenOnly} onClick={() => setWomenOnly((prev) => !prev)} />
+            <SearchInput label="Search players" placeholder="Search Player" value={search.text} onChange={search.setText} />
+            <RoleToggleGroup
+                value={role && isRole(role) ? role : null}
+                onChange={(next) => navigate({ pathname: next ? `/pros/${next}` : '/pros', search: searchParams.toString() })}
+            />
+            <WomenLeagueToggle active={womenOnly} onClick={() => setWomen(womenOnly ? null : 'true')} />
         </>
     )
 

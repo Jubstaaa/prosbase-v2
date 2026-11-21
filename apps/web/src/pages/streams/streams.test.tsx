@@ -33,6 +33,20 @@ function streamRequests() {
 }
 
 describe('StreamsPage', () => {
+    test('a search in the address is applied', async () => {
+        api = mockApi({ '/streams': { data: [stream('faker', 'Faker', 5)], meta: { page: 1, hasNextPage: false } } })
+
+        renderRoute(
+            <InViewport>
+                <StreamsPage />
+            </InViewport>,
+            { path: '/streams', url: '/streams?search=fa' },
+        )
+
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(streamRequests()).toEqual([{ page: '1', limit: '9', search: 'fa' }])
+    })
+
     test("shows each stream's player and viewers, and plays it only when asked", async () => {
         api = mockApi({
             '/streams': { data: [stream('faker', 'Faker', 1200), stream('caps', 'Caps', 0)], meta: { page: 1, hasNextPage: false } },

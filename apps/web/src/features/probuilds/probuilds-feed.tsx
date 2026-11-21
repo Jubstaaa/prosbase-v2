@@ -1,3 +1,4 @@
+import { useSearchParams } from 'react-router'
 import { useCallback, useMemo, useState } from 'react'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
@@ -41,12 +42,25 @@ const REGION_OPTIONS = [
     ...SUMMONER_REGIONS.map((region) => ({ value: region.code, label: region.name })),
 ]
 
+const FILTER_KEYS: readonly ProbuildFilterKey[] = ['championId', 'playerSlug', 'rank', 'role', 'region', 'patch']
+
+function filtersFromAddress(searchParams: URLSearchParams): ProbuildQuery {
+    const filters: ProbuildQuery = {}
+    for (const key of FILTER_KEYS) {
+        const value = searchParams.get(key)
+        if (value) filters[key] = value
+    }
+    return filters
+}
+
 interface ProbuildsFeedProps {
     baseFilters?: ProbuildQuery
     emptyMessage: string
     showChampionFilter?: boolean
     useVirtualList?: boolean
     filterVariant?: 'inline' | 'card'
+    /** Keeps the chosen filters in the address, for the page where the feed is the whole page. */
+    filtersInUrl?: boolean
 }
 
 export function ProbuildsFeed({
@@ -55,8 +69,11 @@ export function ProbuildsFeed({
     showChampionFilter = true,
     useVirtualList = false,
     filterVariant = 'inline',
+    filtersInUrl = false,
 }: ProbuildsFeedProps) {
-    const [filters, setFilters] = useState<ProbuildQuery>(baseFilters)
+    const [searchParams, setSearchParams] = useSearchParams()
+    const [localFilters, setLocalFilters] = useState<ProbuildQuery>({})
+    const filters: ProbuildQuery = { ...baseFilters, ...(filtersInUrl ? filtersFromAddress(searchParams) : localFilters) }
     const { data: runes } = useRunes()
 
     const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
@@ -72,14 +89,24 @@ export function ProbuildsFeed({
 
     const handleFilterChange = useCallback(
         (key: ProbuildFilterKey, value: string | string[] | null) => {
-            setFilters((prev) => {
-                const next = { ...baseFilters, ...prev }
-                if (typeof value !== 'string' || value === '') delete next[key]
-                else next[key] = value
+            const chosen = typeof value === 'string' && value !== '' ? value : null
+            if (filtersInUrl) {
+                setSearchParams((current) => {
+                    const next = new URLSearchParams(current)
+                    if (chosen) next.set(key, chosen)
+                    else next.delete(key)
+                    return next
+                })
+                return
+            }
+            setLocalFilters((prev) => {
+                const next = { ...prev }
+                if (chosen) next[key] = chosen
+                else delete next[key]
                 return next
             })
         },
-        [baseFilters],
+        [filtersInUrl, setSearchParams],
     )
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isPending, isError, refetch } = useInfiniteQuery({

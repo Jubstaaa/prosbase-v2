@@ -99,6 +99,21 @@ describe('GhostsPage', () => {
         ])
     })
 
+    test('region and search are read from the address', async () => {
+        api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
+
+        renderRoute(
+            <InViewport>
+                <GhostsPage />
+            </InViewport>,
+            { path: '/ghosts', url: '/ghosts?region=KR&search=hide' },
+        )
+
+        await screen.findByText('Hide on bush#KR1')
+        expect(ghostRequests()).toEqual([{ search: 'hide', region: 'KR', page: '1', limit: '9' }])
+        expect(screen.getByRole('radio', { name: 'KR' }).getAttribute('aria-checked')).toBe('true')
+    })
+
     test('the region buttons toggle a region on and off', async () => {
         api = mockApi({ '/ghosts': { data: [ghost('Hide on bush', 1, 1)], meta: { page: 1, hasNextPage: false } } })
         renderGhosts()

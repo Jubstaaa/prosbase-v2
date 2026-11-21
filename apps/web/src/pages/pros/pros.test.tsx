@@ -53,6 +53,17 @@ describe('ProsPage', () => {
         expect(screen.getByRole('radio', { name: 'mid' }).getAttribute('aria-checked')).toBe('true')
     })
 
+    test('search and the women filter are read from the address, so a filtered list can be shared', async () => {
+        api = mockApi({ '/players': { data: [FAKER], meta: { nextCursor: null } } })
+
+        renderPros('/pros?search=fak&women=true')
+
+        await screen.findByRole('link', { name: /Faker/ })
+        expect(listRequests()).toEqual([{ search: 'fak', women: 'true', limit: '27' }])
+        expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search players' }).value).toBe('fak')
+        expect(screen.getByRole('button', { name: 'Women', pressed: true })).toBeTruthy()
+    })
+
     test('an unknown role is a missing page, not an empty list', async () => {
         api = mockApi({ '/players': { data: [], meta: { nextCursor: null } } })
 

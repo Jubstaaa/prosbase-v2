@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
+import { LocationProbe } from '@/test/location-probe.tsx'
 import { mockApi, renderRoute, unavailable, type ApiRequest } from '@/test/render.tsx'
 import { LeaderboardPage } from './leaderboard.tsx'
 
@@ -82,6 +83,58 @@ describe('LeaderboardPage', () => {
         renderRoute(<LeaderboardPage />, { path: '/leaderboards/:region', url: '/leaderboards/mars' })
 
         expect(await screen.findByRole('heading', { name: 'Page Not Found' })).toBeDefined()
+    })
+
+    test('filters in the address are applied, so a filtered leaderboard can be shared', async () => {
+        const api = serve(page([row('Faker', 1500)]))
+
+        renderRoute(<LeaderboardPage />, {
+            path: '/leaderboards',
+            url: '/leaderboards?region=KR&role=mid&role=support&country=KR&league=1&team=2&hasTeam=false&women=true',
+        })
+
+        await screen.findByText('Faker')
+        expect(leaderboardRequests(api.requests)).toEqual([
+            {
+                region: 'KR',
+                role: 'mid,support',
+                country: 'KR',
+                league: '1',
+                team: '2',
+                hasTeam: 'false',
+                women: 'true',
+                page: '1',
+                limit: '50',
+            },
+        ])
+        expect(screen.getByRole('button', { name: 'mid' }).getAttribute('aria-pressed')).toBe('true')
+        expect(screen.getByRole('button', { name: 'KR' }).getAttribute('aria-pressed')).toBe('true')
+    })
+
+    test('a filter change is written to the address', async () => {
+        serve(page([row('Faker', 1500)]))
+        renderRoute(
+            <>
+                <LeaderboardPage />
+                <LocationProbe />
+            </>,
+            { path: '/leaderboards' },
+        )
+        await screen.findByText('Faker')
+
+        fireEvent.click(screen.getByRole('button', { name: 'mid' }))
+        fireEvent.click(screen.getByRole('button', { name: 'No Team' }))
+
+        await waitFor(() => expect(screen.getByLabelText('Current address').textContent).toBe('/leaderboards?role=mid&hasTeam=false'))
+    })
+
+    test('a region landing page keeps its region and takes other filters from the address', async () => {
+        const api = serve(page([row('Faker', 1500)]))
+
+        renderRoute(<LeaderboardPage />, { path: '/leaderboards/:region', url: '/leaderboards/kr?role=mid' })
+
+        await screen.findByText('Faker')
+        expect(leaderboardRequests(api.requests)).toEqual([{ region: 'KR', role: 'mid', page: '1', limit: '50' }])
     })
 
     test('roles, team and women filters become query params', async () => {

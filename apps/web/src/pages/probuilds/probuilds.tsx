@@ -29,6 +29,7 @@ export function ProbuildsPage() {
                 showChampionFilter
                 useVirtualList
                 filterVariant="card"
+                filtersInUrl
             />
         </PageContent>
     )

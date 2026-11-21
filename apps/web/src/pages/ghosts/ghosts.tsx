@@ -1,7 +1,7 @@
-import { useState, useMemo } from 'react'
+import { useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
-import { useDebounce } from 'use-debounce'
+import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { api, type ApiResult } from '@/lib/api.ts'
 import { getRankImage } from '@/lib/images.ts'
 import { formatRank, winRate } from '@/lib/format.ts'
@@ -23,16 +23,14 @@ const GRID_COLUMNS = { default: 1, md: 3 }
 const REGION_OPTIONS = [{ value: '', label: 'All Regions' }, ...SUMMONER_REGIONS.map((r) => ({ value: r.code, label: r.name }))]
 
 export function GhostsPage() {
-    const [search, setSearch] = useState('')
-    const [region, setRegion] = useState('')
-    const [debouncedSearch] = useDebounce(search, 700)
+    const search = useUrlSearchText('search', 700)
+    const [regionParam, setRegionParam] = useUrlParam('region')
+    const region = REGION_OPTIONS.find((option) => option.value === regionParam)?.value ?? ''
+    const setRegion = (next: string) => setRegionParam(next || null)
 
-    const filters = useMemo(() => {
-        const f: { search?: string; region?: string } = {}
-        if (debouncedSearch) f.search = debouncedSearch
-        if (region) f.region = region
-        return f
-    }, [debouncedSearch, region])
+    const filters: { search?: string; region?: string } = {}
+    if (search.committed) filters.search = search.committed
+    if (region) filters.region = region
 
     const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
         useInfiniteQuery({
@@ -71,7 +69,7 @@ export function GhostsPage() {
                 ))}
             </ToggleButtonGroup>
             <div className="flex items-center gap-2.5">
-                <SearchInput label="Search summoners" placeholder="Search Summoner" value={search} onChange={setSearch} />
+                <SearchInput label="Search summoners" placeholder="Search Summoner" value={search.text} onChange={search.setText} />
                 <OptionSelect
                     label="Region"
                     placeholder="All Regions"

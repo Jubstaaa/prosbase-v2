@@ -49,6 +49,15 @@ describe('ProbuildsPage', () => {
         expect(feedRequests().every((query) => query.patch === '15.1')).toBe(true)
     })
 
+    test('filters in the address are applied, so a filtered feed can be shared', async () => {
+        api = mockApi(ANSWERS)
+
+        renderProbuilds('/probuilds?role=mid&region=KR&rank=MASTER')
+
+        await waitFor(() => expect(feedRequests().length).toBeGreaterThan(0))
+        expect(feedRequests().at(-1)).toMatchObject({ role: 'mid', region: 'KR', rank: 'MASTER' })
+    })
+
     test('a patch that is not shaped like one is a missing page', () => {
         api = mockApi(ANSWERS)
 
