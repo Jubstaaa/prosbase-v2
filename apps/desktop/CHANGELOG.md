@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.19](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.18...desktop-v0.1.19) (2026-11-21)
+
+### Bug Fixes
+
+* **desktop:** sign out when the API rejects the saved admin token instead of retrying with it, and report command failures as typed errors ([#120](https://github.com/Jubstaaa/prosbase-v2/issues/120), [#115](https://github.com/Jubstaaa/prosbase-v2/issues/115))
+* **api:** JWT admin tokens, zod-validated params, escaped LIKE search, typed esports/overlay routes ([#117](https://github.com/Jubstaaa/prosbase-v2/issues/117)) ([4311217](https://github.com/Jubstaaa/prosbase-v2/commit/4311217fe60e18f0c4cd6fc022f3cc9e890fbe95)), references [#103](https://github.com/Jubstaaa/prosbase-v2/issues/103)
+
 ## [0.1.18](https://github.com/Jubstaaa/prosbase-v2/compare/desktop-v0.1.17...desktop-v0.1.18) (2026-11-20)
 
 ### Bug Fixes
