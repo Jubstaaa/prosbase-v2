@@ -77,6 +77,32 @@ describe('analytics', () => {
         expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/pros?region=EUW' }])
     })
 
+    test('starts at once and sends the queued page views when the visitor hides or leaves the page first', async () => {
+        for (const leave of [
+            () => {
+                Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+                document.dispatchEvent(new Event('visibilitychange'))
+            },
+            () => window.dispatchEvent(new Event('pagehide')),
+        ]) {
+            initAnalytics('G-TEST')
+            trackPageView('/esports')
+
+            leave()
+
+            expect(ReactGA.isInitialized).toBe(true)
+            expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/esports' }])
+            // The idle start that was still pending must not send the page again.
+            await new Promise((resolve) => setTimeout(resolve, 20))
+            expect(countPageViews()).toBe(1)
+
+            delete (document as { visibilityState?: unknown }).visibilityState
+            delete (window as GtagWindow).dataLayer
+            ReactGA.reset()
+            resetAnalytics()
+        }
+    })
+
     test('sends nothing without a measurement id', async () => {
         initAnalytics(undefined)
         trackPageView('/')
