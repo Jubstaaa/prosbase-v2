@@ -3,7 +3,7 @@ import { playerNationalities, playerSocialLinks, players } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import type { LiveStream } from '@prosbase/shared'
-import { processStreamStatus } from './stream-status.ts'
+import { liveStreamList, processStreamStatus } from './stream-status.ts'
 import type { StreamStatusDeps } from './stream-status.ts'
 
 type Player = { id: number; rosterName: string; slug: string; photo: string | null; role: string | null }
@@ -220,5 +220,53 @@ describe('processStreamStatus', () => {
 
         expect(requested).toEqual([])
         expect(redis.entries.get(KEY)).toBe('[{"username":"faker"}]')
+    })
+})
+
+describe('liveStreamList', () => {
+    const faker = player(1, 'Faker')
+    const chovy = player(2, 'Chovy')
+    const profiles = new Map([
+        [1, faker],
+        [2, chovy],
+    ])
+
+    test('lists the live channels of known players, most watched first, with their nationalities', () => {
+        const list = liveStreamList({
+            viewersByLogin: new Map([
+                ['faker', 500],
+                ['chovy', 900],
+            ]),
+            playerIdByLogin: new Map([
+                ['faker', 1],
+                ['chovy', 2],
+            ]),
+            profiles,
+            nationalities: new Map([[1, ['KR']]]),
+        })
+
+        expect(list.map((stream) => [stream.username, stream.viewerCount])).toEqual([
+            ['chovy', 900],
+            ['faker', 500],
+        ])
+        expect(list[1]!.player).toEqual({ rosterName: 'Faker', slug: 'faker', photo: null, role: 'MID', nationalities: [{ code: 'KR' }] })
+        expect(list[0]!.player.nationalities).toEqual([])
+    })
+
+    test('leaves out channels with no viewers and channels whose player is gone', () => {
+        const list = liveStreamList({
+            viewersByLogin: new Map([
+                ['faker', 0],
+                ['ghost', 50],
+            ]),
+            playerIdByLogin: new Map([
+                ['faker', 1],
+                ['ghost', 99],
+            ]),
+            profiles,
+            nationalities: new Map(),
+        })
+
+        expect(list).toEqual([])
     })
 })
