@@ -33,7 +33,7 @@ const defaultDeps: RecorderDeps = {
     loadGameRecord: (gameId) => defaultLoadGameRecord(gameId),
 }
 
-export type SkipReason = 'feed-unavailable' | 'no-completed-games' | 'already-recorded' | 'game-not-loadable' | 'score-mismatch'
+type SkipReason = 'feed-unavailable' | 'no-completed-games' | 'already-recorded' | 'game-not-loadable' | 'score-mismatch'
 export type SeriesOutcome = { status: 'recorded'; games: number } | { status: 'skipped'; reason: SkipReason }
 
 type SeriesTeams = { id?: string | null; code?: string | null; result?: { gameWins?: number | null } | null }[]

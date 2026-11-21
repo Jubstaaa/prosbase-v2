@@ -38,7 +38,7 @@ interface StreakTransaction {
     exec(): Promise<[Error | null, unknown][] | null>
 }
 
-export interface StreakStore {
+interface StreakStore {
     multi(): StreakTransaction
     unlink(...keys: string[]): Promise<number>
 }
