@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import type { SearchResults } from '@prosbase/shared'
 
 import { mockApi, renderRoute, type ApiRequest } from '@/test/render.tsx'
@@ -10,6 +10,7 @@ let restoreFetch = () => {}
 afterEach(() => {
     restoreFetch()
     cleanup()
+    jest.useRealTimers()
 })
 
 const NO_RESULTS: SearchResults = { players: [], teams: [], leagues: [], champions: [], summoners: [] }
@@ -62,13 +63,16 @@ function renderSearch(url = '/search') {
 
 describe('SearchPage', () => {
     test('asks for more characters before it searches', async () => {
+        jest.useFakeTimers()
         const api = serve(RESULTS)
         renderSearch()
 
         fireEvent.change(screen.getByRole('searchbox', { name: 'Search Prosbase' }), { target: { value: 'f' } })
 
         expect(screen.getByText('Type at least 2 characters to search')).toBeDefined()
-        await Bun.sleep(300)
+        await act(() => {
+            jest.advanceTimersByTime(300)
+        })
         expect(searchTerms(api.requests)).toEqual([])
     })
 

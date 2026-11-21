@@ -89,11 +89,7 @@ describe('player tabs when their data fails to load', () => {
 
         restoreFetch()
         restoreFetch = failRequestsExcept({ '/players/faker': PLAYER })
-        await act(async () => {
-            await queryClient.refetchQueries()
-            // react-query tells observers about the result on its next scheduler tick.
-            await Bun.sleep(20)
-        })
+        await act(() => queryClient.refetchQueries())
 
         expect(screen.queryByRole('alert')).toBeNull()
         expect(screen.getByText(/S2026 Season Peak Rank/)).toBeDefined()
