@@ -11,7 +11,7 @@ import { and, eq, isNull, or, sql } from 'drizzle-orm'
 import { filterChampions, getChampionList } from '../../lib/champions.ts'
 import { prefixPattern } from '../../lib/like-pattern.ts'
 import { parseRiotId } from '../../lib/search-filters.ts'
-import { matches, playerMatches, playerRelevance, relevance } from '../../lib/fuzzy-search.ts'
+import { matches, playerMatches, playerRelevance, relevance, summonerMatches } from '../../lib/fuzzy-search.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('search')
@@ -92,9 +92,7 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
     const { name, tagLine } = parseRiotId(query)
     if (name.length < MIN_QUERY_LENGTH) return []
 
-    const nameCondition = tagLine
-        ? and(matches(summoners.gameName, name), sql`${summoners.tagLine} ILIKE ${prefixPattern(tagLine)}`)
-        : matches(summoners.gameName, name)
+    const nameCondition = summonerMatches(name, tagLine)
 
     const columns = {
         id: summoners.id,

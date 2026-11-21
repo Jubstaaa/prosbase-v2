@@ -1,10 +1,12 @@
 import { db, leagues, players, summoners, teams } from '@prosbase/db'
-import { and, ilike, inArray, or, sql, type SQL } from 'drizzle-orm'
-import { containsPattern } from './like-pattern.ts'
+import { inArray, or, sql, type SQL, type SQLWrapper } from 'drizzle-orm'
+import { matches, playerMatches, summonerMatches } from './fuzzy-search.ts'
 
 // One definition of "matches the search box" for every list filter, so the dashboard,
 // leaderboard, pros, pentakills and ghosts pages all find the same things the global
-// search does: a player by slug ("ham-1"), roster or real name, or any Riot ID they own.
+// search does: a player by slug ("ham-1"), roster or real name, or any Riot ID they own,
+// each name by prefix or trigram similarity (lib/fuzzy-search.ts). Both arms are served
+// by the gin_trgm_ops indexes on those columns.
 
 // Riot IDs are written "Name#TAG". Searching the whole string against game_name alone
 // would never match, so the tag is split off and applied as its own condition.
@@ -19,18 +21,11 @@ export function parseRiotId(query: string) {
 
 export function summonerFilter(term: string): SQL {
     const { name, tagLine } = parseRiotId(term.trim())
-    const conditions = [ilike(summoners.gameName, containsPattern(name))]
-    if (tagLine) conditions.push(ilike(summoners.tagLine, containsPattern(tagLine)))
-    return and(...conditions)!
+    return summonerMatches(name, tagLine)
 }
 
 function playerNameFilter(term: string): SQL {
-    const { name } = parseRiotId(term.trim())
-    return or(
-        sql`${players.slug} = lower(${name})`,
-        ilike(players.rosterName, containsPattern(name)),
-        ilike(players.realName, containsPattern(name)),
-    )!
+    return playerMatches(parseRiotId(term.trim()).name)
 }
 
 export function playerFilter(term: string): SQL {
@@ -65,20 +60,15 @@ export async function findSummonerPuuids(term: string): Promise<string[]> {
     return rows.map((row) => row.id)
 }
 
-export function teamFilter(term: string): SQL {
+function slugOrNamesFilter(slug: SQLWrapper, name: SQLWrapper, shortName: SQLWrapper, term: string): SQL {
     const query = term.trim()
-    return or(
-        sql`${teams.slug} = lower(${query})`,
-        ilike(teams.name, containsPattern(query)),
-        ilike(teams.shortName, containsPattern(query)),
-    )!
+    return or(sql`${slug} = lower(${query})`, matches(name, query), matches(shortName, query))!
+}
+
+export function teamFilter(term: string): SQL {
+    return slugOrNamesFilter(teams.slug, teams.name, teams.shortName, term)
 }
 
 export function leagueFilter(term: string): SQL {
-    const query = term.trim()
-    return or(
-        sql`${leagues.slug} = lower(${query})`,
-        ilike(leagues.name, containsPattern(query)),
-        ilike(leagues.shortName, containsPattern(query)),
-    )!
+    return slugOrNamesFilter(leagues.slug, leagues.name, leagues.shortName, term)
 }

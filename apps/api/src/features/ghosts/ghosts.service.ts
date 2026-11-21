@@ -1,7 +1,7 @@
 import { db, summoners } from '@prosbase/db'
 import { eq, isNull, desc, count as countFn, and, ilike, or, sql } from 'drizzle-orm'
 import { summonerFilter } from '../../lib/search-filters.ts'
-import { containsPattern } from '../../lib/like-pattern.ts'
+import { prefixPattern } from '../../lib/like-pattern.ts'
 
 interface GhostListInput {
     search?: string
@@ -14,7 +14,7 @@ export async function getGhostPlayers({ search, region, limit, offset }: GhostLi
     const conditions = [isNull(summoners.playerId)]
 
     if (search) {
-        conditions.push(or(summonerFilter(search), ilike(summoners.tagLine, containsPattern(search)))!)
+        conditions.push(or(summonerFilter(search), ilike(summoners.tagLine, prefixPattern(search)))!)
     }
 
     if (region) {

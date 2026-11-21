@@ -105,14 +105,14 @@ describe('getLeagues', () => {
     })
 
     // Short abbreviations are how leagues are typed; they must match without a minimum length.
-    test('a search matches the slug exactly or the names as a substring', async () => {
+    test('a search matches the slug exactly or the names by prefix or similarity', async () => {
         const asked = answerByTable({ leagues: (query) => (isCount(query) ? [{ total: 0 }] : []) })
 
         await getLeagues({ ...FIRST_PAGE, search: ' lc ' })
 
         const params = whereParams(asked[0]!)
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(params).toEqual(expect.arrayContaining(['lc', '%lc%']))
+        expect(params).toEqual(expect.arrayContaining(['lc', 'lc%']))
         // The count asks for the same rows, so the total matches the list.
         expect(whereParams(asked.at(-1)!)).toEqual(params)
     })
@@ -146,7 +146,7 @@ describe('getTeams', () => {
         await getTeams({ ...FIRST_PAGE, league: 'lck', search: 'T1' })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', '%T1%']))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['lck', 'T1', 'T1%']))
     })
 })
 

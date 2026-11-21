@@ -421,13 +421,13 @@ describe('getPlayers', () => {
 
     // Players complained that short names ("ham", "iu") found nothing. The search box's
     // filter (playerFilter, tested in lib) gets every search, with no minimum length.
-    test.each(['iu', 'ham', 'IU', 'ham-1'])('a search %p is asked for as typed and as a substring', async (search) => {
+    test.each(['iu', 'ham', 'IU', 'ham-1'])('a search %p is asked for as typed and as a prefix', async (search) => {
         const asked = answerByTable({ players: () => [] })
 
         await getPlayers({ ...PLAYER_LIST, search })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `%${search}%`]))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining([search, `${search}%`]))
     })
 
     test('a Riot ID search asks for the name part on players and the full ID on accounts', async () => {
@@ -436,7 +436,7 @@ describe('getPlayers', () => {
         await getPlayers({ ...PLAYER_LIST, search: 'Hide on bush#KR1' })
 
         // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- bun-types types asymmetric matchers as any
-        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', '%Hide on bush%', '%KR1%']))
+        expect(whereParams(asked[0]!)).toEqual(expect.arrayContaining(['Hide on bush', 'Hide on bush%', 'KR1%']))
     })
 })
 

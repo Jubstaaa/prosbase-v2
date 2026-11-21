@@ -1,12 +1,12 @@
 import { db, summoners, players, teams, playerPentakillVideos, playerNationalities, playerSocialLinks } from '@prosbase/db'
 import { NotFoundError } from '../../lib/errors.ts'
 
-import { eq, like, desc, sql, and, or, asc, inArray, exists, not } from 'drizzle-orm'
+import { eq, like, desc, sql, and, asc, inArray, exists, not } from 'drizzle-orm'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { playerFilter, parseRiotId } from '../../lib/search-filters.ts'
 import { slugify } from '@prosbase/shared'
 import { playerSourceCell } from './fandom.ts'
-import { playerMatches, playerRelevance } from '../../lib/fuzzy-search.ts'
+import { playerRelevance } from '../../lib/fuzzy-search.ts'
 import type { ManualPlayerInput } from './admin-schemas.ts'
 import { withPuuid } from './admin-summoners.service.ts'
 
@@ -21,11 +21,6 @@ interface PlayerListFilters {
 interface Page {
     limit: number
     offset: number
-}
-
-// The dashboard's player picker: the shared filter plus the global search's fuzzy match.
-function playerSearchCondition(search: string) {
-    return or(playerFilter(search), playerMatches(parseRiotId(search.trim()).name))
 }
 
 // Serialises manual player writes: the next id is min(id) - 1 and the slug is picked from
@@ -107,7 +102,7 @@ export function searchPlayers({ search, source, limit }: { search?: string; sour
     const conditions = []
 
     if (search) {
-        const cond = playerSearchCondition(search)
+        const cond = playerFilter(search)
         if (cond) conditions.push(cond)
     }
 

@@ -2,7 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import { summoners } from '@prosbase/db'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { argumentOf, database, type RecordedQuery } from '../test/setup.ts'
-import { findSummonerPuuids, parseRiotId, playerFilter, SUMMONER_SEARCH_LIMIT } from './search-filters.ts'
+import {
+    findSummonerPuuids,
+    leagueFilter,
+    parseRiotId,
+    playerFilter,
+    summonerFilter,
+    SUMMONER_SEARCH_LIMIT,
+    teamFilter,
+} from './search-filters.ts'
 
 describe('parseRiotId', () => {
     test('plain name has no tag', () => {
@@ -37,16 +45,16 @@ describe('parseRiotId', () => {
 describe('playerFilter', () => {
     const render = (term: string) => new PgDialect().sqlToQuery(playerFilter(term))
 
-    // Players complained that short names ("ham", "iu") found nothing. They must reach the
-    // database as substring matches on the names, with no minimum length and no trigram
-    // cut-off, which drops short strings.
-    test.each(['iu', 'ham', 'IU'])('a short search %p matches names as a substring', (term) => {
+    // List filters find what the global search finds: a prefix match, which keeps short
+    // names ("iu", "ham") findable, or trigram similarity for misspellings ("fkaer").
+    test.each(['iu', 'ham', 'fkaer'])('%p matches names by prefix or similarity, like the global search', (term) => {
         const { sql, params } = render(term)
 
-        expect(sql).toContain('"players"."roster_name" ilike $')
-        expect(sql).toContain('"players"."real_name" ilike $')
-        expect(sql).not.toContain(' % ')
-        expect(params).toContain(`%${term}%`)
+        expect(sql).toContain('"players"."roster_name" ILIKE $')
+        expect(sql).toContain('"players"."roster_name" % $')
+        expect(sql).toContain('"players"."real_name" % $')
+        expect(params).toContain(`${term}%`)
+        expect(params).toContain(term)
     })
 
     test('a slug like "ham-1" is matched exactly', () => {
@@ -56,8 +64,39 @@ describe('playerFilter', () => {
         expect(params[0]).toBe('ham-1')
     })
 
-    test('a Riot ID matches the name part on players', () => {
-        expect(render('Hide on bush#KR1').params).toContain('%Hide on bush%')
+    test('a Riot ID matches the name part on players and accounts', () => {
+        const { sql, params } = render('Hide on bush#KR1')
+
+        expect(params).toContain('Hide on bush%')
+        expect(sql).toContain('"summoners"."game_name" % $')
+        expect(params).toContain('KR1%')
+    })
+})
+
+describe('summonerFilter', () => {
+    const render = (term: string) => new PgDialect().sqlToQuery(summonerFilter(term))
+
+    test('matches the game name by prefix or similarity and the tag by prefix', () => {
+        const { sql, params } = render('Chovy#KR2')
+
+        expect(sql).toContain('"summoners"."game_name" ILIKE $')
+        expect(sql).toContain('"summoners"."game_name" % $')
+        expect(sql).toContain('"summoners"."tag_line" ILIKE $')
+        expect(params).toEqual(['Chovy%', 'Chovy', 'KR2%'])
+    })
+})
+
+describe.each([
+    ['teamFilter', teamFilter, 'teams'],
+    ['leagueFilter', leagueFilter, 'leagues'],
+] as const)('%s', (_name, filter, table) => {
+    test('matches the slug exactly and both names by prefix or similarity', () => {
+        const { sql, params } = new PgDialect().sqlToQuery(filter(' lck '))
+
+        expect(sql).toContain(`"${table}"."slug" = lower($1)`)
+        expect(sql).toContain(`"${table}"."name" % $`)
+        expect(sql).toContain(`"${table}"."short_name" % $`)
+        expect(params).toContain('lck%')
     })
 })
 

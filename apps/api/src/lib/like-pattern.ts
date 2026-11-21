@@ -5,10 +5,6 @@ function escapeLike(term: string) {
     return term.replace(/[\\%_]/g, '\\$&')
 }
 
-export function containsPattern(term: string) {
-    return `%${escapeLike(term)}%`
-}
-
 export function prefixPattern(term: string) {
     return `${escapeLike(term)}%`
 }
