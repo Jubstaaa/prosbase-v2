@@ -1,4 +1,5 @@
 import { Tooltip } from '@heroui/react'
+import { Link } from 'react-aria-components'
 import { Radio } from 'lucide-react'
 import { cn } from '@/lib/utils.ts'
 import { CopyButton } from './copy-button.tsx'
@@ -178,7 +179,11 @@ function SocialIcon({ platform, link, className }: SocialIconProps) {
 
     const label = platform.charAt(0) + platform.slice(1).toLowerCase()
     const url = toSocialUrl(link)
-    const iconClassName = cn('text-white/50 hover:text-brand-500 transition-colors', className)
+    // The control fills the 36px tile so the whole tile is the target, not just the 16px icon.
+    const iconClassName = cn(
+        'flex h-9 w-9 items-center justify-center rounded-lg text-white/50 hover:text-brand-500 transition-colors',
+        className,
+    )
 
     if (!url) {
         return (
@@ -189,12 +194,12 @@ function SocialIcon({ platform, link, className }: SocialIconProps) {
     }
 
     return (
+        // The link is the tooltip's trigger itself, as in CopyButton: Tooltip.Trigger would wrap it
+        // in a second focusable role="button", an interactive control nested in another.
         <Tooltip delay={200}>
-            <Tooltip.Trigger>
-                <a href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={iconClassName}>
-                    <SocialPlatformIcon width={16} height={16} />
-                </a>
-            </Tooltip.Trigger>
+            <Link href={url} target="_blank" rel="noopener noreferrer" aria-label={label} className={iconClassName}>
+                <SocialPlatformIcon width={16} height={16} />
+            </Link>
             <Tooltip.Content>{label}</Tooltip.Content>
         </Tooltip>
     )
@@ -207,10 +212,7 @@ export function SocialLinks({ links }: SocialLinksProps) {
     return (
         <div className="w-fit inline-flex w-auto max-w-full items-center gap-2 rounded-xl bg-pb-graylight px-2 py-2">
             {visibleLinks.map((link, i) => (
-                <div
-                    key={link.id ?? i}
-                    className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/5 bg-pb-graydark/35"
-                >
+                <div key={link.id ?? i} className="h-9 w-9 rounded-lg border border-white/5 bg-pb-graydark/35">
                     <SocialIcon platform={link.platform} link={link.link} />
                 </div>
             ))}

@@ -37,6 +37,18 @@ describe('MobileMenu', () => {
         await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     })
 
+    test('the Pros & Teams group opens without being a heading', async () => {
+        renderOpenMenu()
+
+        const group = screen.getByRole('button', { name: 'Pros & Teams' })
+        expect(group.closest('h1, h2, h3, h4, h5, h6')).toBeNull()
+        expect(group.getAttribute('aria-expanded')).toBe('false')
+        fireEvent.click(group)
+
+        await waitFor(() => expect(group.getAttribute('aria-expanded')).toBe('true'))
+        expect(screen.getByRole('link', { name: /Teams/ })).toBeTruthy()
+    })
+
     test('closes when the logo is followed', async () => {
         renderOpenMenu()
 

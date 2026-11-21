@@ -20,4 +20,6 @@ export interface RouteMeta {
     jsonLd?: JsonLdNode[]
     /** Player pages' photo, the page's largest image, so the web server can preload it with the HTML. */
     playerPhoto?: string
+    /** Champion pages' Data Dragon id, so the web server can preload and paint the splash, the page's largest image. */
+    championId?: string
 }

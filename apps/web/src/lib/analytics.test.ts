@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, test } from 'bun:test'
+import { waitFor } from '@testing-library/react'
 import ReactGA from 'react-ga4'
 
-import { initAnalytics, trackPageView } from './analytics.ts'
+import { initAnalytics, resetAnalytics, trackPageView } from './analytics.ts'
 
 type GtagWindow = Window & { dataLayer?: IArguments[]; gtag?: unknown }
 
@@ -27,18 +28,48 @@ afterEach(() => {
     delete gtagWindow.gtag
     document.querySelectorAll('script[src*="googletagmanager"]').forEach((script) => script.remove())
     ReactGA.reset()
+    resetAnalytics()
 })
 
-describe('analytics', () => {
-    test('counts the landing page once', () => {
-        initAnalytics('G-TEST')
-        trackPageView('/esports')
+function gtagScript() {
+    return document.querySelector('script[src*="googletagmanager"]')
+}
 
-        expect(countPageViews()).toBe(1)
+async function started() {
+    await waitFor(() => expect(ReactGA.isInitialized).toBe(true))
+}
+
+describe('analytics', () => {
+    test('loads gtag only once the page has loaded and gone idle, not during boot', async () => {
+        initAnalytics('G-TEST')
+
+        expect(gtagScript()).toBeNull()
+        await started()
+        expect(gtagScript()).not.toBeNull()
     })
 
-    test('counts each later route change once', () => {
+    test('counts the landing page once, though the router reports it before gtag starts', async () => {
         initAnalytics('G-TEST')
+        trackPageView('/esports')
+        await started()
+
+        expect(countPageViews()).toBe(1)
+        expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/esports' }])
+    })
+
+    test('counts each route visited before gtag starts once, in order', async () => {
+        initAnalytics('G-TEST')
+        trackPageView('/')
+        trackPageView('/pros')
+        await started()
+
+        expect(countPageViews()).toBe(2)
+        expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/pros' }])
+    })
+
+    test('counts each later route change once', async () => {
+        initAnalytics('G-TEST')
+        await started()
         trackPageView('/')
         trackPageView('/pros?region=EUW')
 
@@ -46,10 +77,38 @@ describe('analytics', () => {
         expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/pros?region=EUW' }])
     })
 
-    test('sends nothing without a measurement id', () => {
+    test('starts at once and sends the queued page views when the visitor hides or leaves the page first', async () => {
+        for (const leave of [
+            () => {
+                Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+                document.dispatchEvent(new Event('visibilitychange'))
+            },
+            () => window.dispatchEvent(new Event('pagehide')),
+        ]) {
+            initAnalytics('G-TEST')
+            trackPageView('/esports')
+
+            leave()
+
+            expect(ReactGA.isInitialized).toBe(true)
+            expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/esports' }])
+            // The idle start that was still pending must not send the page again.
+            await new Promise((resolve) => setTimeout(resolve, 20))
+            expect(countPageViews()).toBe(1)
+
+            delete (document as { visibilityState?: unknown }).visibilityState
+            delete (window as GtagWindow).dataLayer
+            ReactGA.reset()
+            resetAnalytics()
+        }
+    })
+
+    test('sends nothing without a measurement id', async () => {
         initAnalytics(undefined)
         trackPageView('/')
+        await new Promise((resolve) => setTimeout(resolve, 20))
 
         expect(commands()).toEqual([])
+        expect(gtagScript()).toBeNull()
     })
 })

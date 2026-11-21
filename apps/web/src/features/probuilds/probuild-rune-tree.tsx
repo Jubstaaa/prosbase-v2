@@ -24,7 +24,7 @@ export function RuneTree({
     return (
         <div className="flex-1 flex flex-col justify-start items-start rounded-xl border border-white/5 overflow-hidden flex-shrink-0 min-w-0">
             <div className="w-full flex px-4 py-2.5 items-center gap-2 bg-[#202020]">
-                <img referrerPolicy="no-referrer" src={runeIcon(tree.icon)} className="w-6 h-6 object-contain rounded-full" alt="" />
+                <img referrerPolicy="no-referrer" src={runeIcon(tree)} className="w-6 h-6 object-contain rounded-full" alt="" />
                 <span className="text-sm font-bold" style={{ color: treeColor }}>
                     {tree.name}
                 </span>
@@ -38,7 +38,7 @@ export function RuneTree({
                             <div className="p-1 flex-shrink-0" key={rune.id}>
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={runeIcon(rune.icon)}
+                                    src={runeIcon(rune)}
                                     className={cn('w-14 h-14 object-contain rounded-full', selected ? '' : 'grayscale opacity-40')}
                                     alt={rune.name}
                                 />
@@ -59,7 +59,7 @@ export function RuneTree({
                             <div className="flex justify-center" key={rune.id}>
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={runeIcon(rune.icon)}
+                                    src={runeIcon(rune)}
                                     className={cn(
                                         'w-9 h-9 object-contain rounded-full transition-all',
                                         selected ? '' : 'grayscale opacity-40',

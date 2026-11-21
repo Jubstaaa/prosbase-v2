@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from 'clsx'
 import { twMerge } from 'tailwind-merge'
+import { isRankTier } from './rank-tiers.ts'
 
 export function cn(...inputs: ClassValue[]) {
     return twMerge(clsx(inputs))
@@ -8,8 +9,8 @@ export function cn(...inputs: ClassValue[]) {
 export { getPlayerImage, getTeamLogo } from './images.ts'
 
 export function getRankImage(rank: string | null): string {
-    const tier = rank?.split(' ')[0]?.toLowerCase() || 'unranked'
-    return `https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images/${tier}.png`
+    const tier = rank?.split(' ')[0]?.toLowerCase() ?? ''
+    return `/ranks/${isRankTier(tier) ? tier : 'unranked'}.webp`
 }
 
 export function formatNumber(n: number): string {

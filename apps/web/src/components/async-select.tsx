@@ -111,7 +111,7 @@ export function AsyncSelect({
                         />
                     )}
                 </Autocomplete.Value>
-                <Autocomplete.ClearButton className="size-4 rounded-none p-0 text-white/50 hover:bg-transparent hover:text-white" />
+                <Autocomplete.ClearButton className="size-6 rounded-md p-1 text-white/50 hover:bg-transparent hover:text-white" />
                 <Autocomplete.Indicator className="text-white/50" />
             </Autocomplete.Trigger>
 

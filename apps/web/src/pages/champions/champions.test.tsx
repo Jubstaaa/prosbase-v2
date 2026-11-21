@@ -135,6 +135,18 @@ describe('ChampionDetailPage', () => {
         )
     })
 
+    test('loads the splash first, as decoration the heading already names, from the URL the server preloads', async () => {
+        api = mockApi(AHRI_DETAIL)
+
+        const { container } = renderDetail('Ahri')
+
+        await screen.findByRole('heading', { level: 1, name: 'Ahri' })
+        expect(screen.queryByRole('img', { name: 'Ahri' })).toBeNull()
+        const splash = container.querySelector('img[src$="/splash/Ahri_0.jpg"]')
+        expect(splash?.getAttribute('alt')).toBe('')
+        expect(splash?.getAttribute('fetchpriority')).toBe('high')
+    })
+
     test('another casing of the name redirects to the one canonical address', async () => {
         api = mockApi(AHRI_DETAIL)
 

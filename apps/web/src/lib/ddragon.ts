@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/shared'
 import { CDN_URL } from './images.ts'
+import selfHostedRuneIds from './rune-icon-ids.json'
 
 export const dd = createDdragon({ language: 'en_US' })
 
@@ -89,12 +90,13 @@ export function getProfileIconUrl(iconId: number, version = currentVersion): str
     return `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${iconId}.png`
 }
 
-export function getChampionSplash(id: string): string {
-    return dd.images.splash(id, 0)
-}
+const SELF_HOSTED_RUNES = new Set<number>(selfHostedRuneIds)
 
-export function runeIcon(iconPath: string): string {
-    return dd.images.rune(iconPath)
+// Data Dragon's rune PNGs run to 360 KiB for an icon shown at 18 px; public/runes has small WebP
+// copies (scripts/generate-icons.ts). A rune added since they were generated still loads from
+// Data Dragon.
+export function runeIcon(rune: { id: number; icon: string }): string {
+    return SELF_HOSTED_RUNES.has(rune.id) ? `/runes/${rune.id}.webp` : dd.images.rune(rune.icon)
 }
 
 const perkIconsByRunes = new WeakMap<DdragonRuneTree[], Map<number, string>>()
@@ -105,10 +107,10 @@ function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
 
     const icons = new Map<number, string>()
     for (const style of runes) {
-        icons.set(style.id, runeIcon(style.icon))
+        icons.set(style.id, runeIcon(style))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                icons.set(perk.id, runeIcon(perk.icon))
+                icons.set(perk.id, runeIcon(perk))
             }
         }
     }

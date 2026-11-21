@@ -47,6 +47,17 @@ export function Layout() {
 
     return (
         <div className="flex h-dvh max-h-dvh antialiased overflow-hidden bg-main">
+            {/* Focus is moved by hand: a #content fragment would be a navigation the router reacts to. */}
+            <a
+                href="#content"
+                onClick={(event) => {
+                    event.preventDefault()
+                    document.getElementById('content')?.focus()
+                }}
+                className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-brand-700 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-white"
+            >
+                Skip to content
+            </a>
             <RouteMeta />
             <RouterScrollRestoration />
             <Sidebar onOpenSearch={openSearch} />
@@ -59,9 +70,9 @@ export function Layout() {
                     <Navbar onOpenMenu={() => menuState.open()} />
                     {/* Reserving a screen keeps the footer below the fold while a page loads; without
                         it the footer is painted mid-screen and jumps when the data arrives (CLS). */}
-                    <div className="flex-1 pb-20 mt-6 min-h-dvh">
+                    <main id="content" tabIndex={-1} className="flex-1 pb-20 mt-6 min-h-dvh outline-none">
                         <Outlet context={{ openSearch } satisfies LayoutOutletContext} />
-                    </div>
+                    </main>
                 </div>
                 <Footer />
             </div>

@@ -62,8 +62,10 @@ export function DashboardLoginPage() {
     )
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-pb-graydark">
-            <DashboardSection className="w-full max-w-sm p-8" title="Admin Login" description="Restricted access panel">
+        <main className="min-h-screen flex items-center justify-center bg-pb-graydark">
+            {/* Outside the layout, so no route meta names the page. */}
+            <title>Admin login · Prosbase</title>
+            <DashboardSection className="w-full max-w-sm p-8" title="Admin Login" titleLevel="h1" description="Restricted access panel">
                 <form onSubmit={handleSubmit} className="space-y-4">
                     <div>
                         <label htmlFor="password" className={dashboardLabelClass}>
@@ -99,7 +101,11 @@ export function DashboardLoginPage() {
                         </div>
                     )}
 
-                    {error && <p className="text-red-500 text-sm">{error}</p>}
+                    {error && (
+                        <p role="alert" className="text-red-500 text-sm">
+                            {error}
+                        </p>
+                    )}
 
                     <Button
                         type="submit"
@@ -110,6 +116,6 @@ export function DashboardLoginPage() {
                     </Button>
                 </form>
             </DashboardSection>
-        </div>
+        </main>
     )
 }

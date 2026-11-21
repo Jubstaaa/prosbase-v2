@@ -16,4 +16,10 @@ describe('AboutPage', () => {
         expect(hrefs).toContain('/ghosts')
         expect(hrefs).toContain('mailto:contact@prosbase.com')
     })
+
+    test('links inside the text are underlined, not told apart by colour alone', () => {
+        renderRoute(<AboutPage />)
+
+        for (const link of screen.getAllByRole('link')) expect(link.className.split(' ')).toContain('underline')
+    })
 })
