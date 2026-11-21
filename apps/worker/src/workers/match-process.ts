@@ -1,10 +1,10 @@
-import { Worker } from 'bullmq'
+import { UnrecoverableError, Worker } from 'bullmq'
 import type { ConnectionOptions, Job } from 'bullmq'
 import { db, matchList, matchInfo, teamMatchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
 import { eq, inArray, sql } from 'drizzle-orm'
-import { getMatchById, getMatchTimeline } from '@prosbase/riot-api'
+import { getMatchById, getMatchTimeline, RiotResponseError } from '@prosbase/riot-api'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import type { Region, RiotMatchParticipant, RiotMatchTeam } from '@prosbase/shared'
 import { z } from 'zod'
@@ -153,10 +153,16 @@ async function saveMatchInfo(
     region: Region,
     { db, getMatchById }: MatchProcessDeps,
 ): Promise<SavedMatch | null> {
-    const data = await getMatchById(matchId, region)
+    const data = await getMatchById(matchId, region).catch(async (error: unknown) => {
+        if (!(error instanceof RiotResponseError)) throw error
+        // A retry gets the same shape back, and the sweep would re-queue the match for its whole
+        // lookback. Skipped like a remake; the worker's failed handler logs the one line.
+        await markSkipped(db, matchListId)
+        throw new UnrecoverableError(`${matchId}: ${error.message}`)
+    })
 
     if (data.info.gameDuration < MIN_GAME_DURATION) {
-        await db.update(matchList).set({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true }).where(eq(matchList.id, matchListId))
+        await markSkipped(db, matchListId)
         return null
     }
 
@@ -209,6 +215,10 @@ async function saveMatchInfo(
         patch: context.patch,
         participantIds: complete ? new Map(inserted.map((row) => [row.puuid, row.id])) : undefined,
     }
+}
+
+function markSkipped(db: Database, matchListId: number) {
+    return db.update(matchList).set({ isFetchedMatchInfo: true, isFetchedMatchTimeline: true }).where(eq(matchList.id, matchListId))
 }
 
 async function loadPatch(matchListId: number, db: Database) {
