@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { processGhostDiscovery, redisBelowTierMemory } from './ghost-discovery.ts'
+import { processGhostDiscovery, promotionRow, redisBelowTierMemory } from './ghost-discovery.ts'
 import type { BelowTierMemory } from './ghost-discovery.ts'
 
 type Row = Record<string, unknown>
@@ -202,5 +202,32 @@ describe('redisBelowTierMemory', () => {
 
         expect([...(await store.recent(['a', 'b']))]).toEqual(['a'])
         expect([...expiries.values()]).toEqual([6 * 60 * 60])
+    })
+})
+
+describe('promotionRow', () => {
+    const entry = (queueType: string, tier: string) => ({ queueType, tier, rank: 'I', leaguePoints: 321, wins: 40, losses: 30 })
+
+    test('promotes a solo queue account at Master or above with its rank as peak', () => {
+        expect(promotionRow(candidate('pro'), 'EUW', [entry('RANKED_FLEX_SR', 'IRON'), entry('RANKED_SOLO_5x5', 'master')])).toEqual({
+            id: 'pro',
+            gameName: 'pro',
+            tagLine: 'EUW',
+            region: 'EUW',
+            rank: 'master I',
+            leaguePoints: 321,
+            wins: 40,
+            losses: 30,
+            peakedRank: 'master I',
+            peakedLp: 321,
+        })
+    })
+
+    test.each([
+        ['below Master', [entry('RANKED_SOLO_5x5', 'DIAMOND')]],
+        ['ranked only in flex', [entry('RANKED_FLEX_SR', 'CHALLENGER')]],
+        ['unranked', []],
+    ])('leaves an account %s out', (_case, entries) => {
+        expect(promotionRow(candidate('ladder'), 'EUW', entries)).toBeNull()
     })
 })

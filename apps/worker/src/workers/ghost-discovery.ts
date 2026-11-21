@@ -74,14 +74,22 @@ const defaultDeps: Omit<GhostDiscoveryDeps, 'belowTierMemory'> = {
     linkEarlierMatches: defaultLinkEarlierMatches,
 }
 
-export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & Pick<GhostDiscoveryDeps, 'belowTierMemory'>) {
-    const { db, getLeagueEntriesByPuuid, linkEarlierMatches, belowTierMemory } = { ...defaultDeps, ...deps }
-    const since = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000)
+type SummonerRow = typeof summoners.$inferInsert
+type LeagueEntry = Awaited<ReturnType<GhostDiscoveryDeps['getLeagueEntriesByPuuid']>>[number]
 
-    // Accounts that keep turning up in pro solo queue games but are not stored yet.
-    // Repeat appearances are the signal: a one-off opponent says nothing, while an
-    // account sharing games with pros again and again is worth a look.
-    const candidates = await db
+interface Candidate {
+    puuid: string
+    gameName: string
+    tagLine: string
+    platform: string | null
+}
+
+// Accounts that keep turning up in pro solo queue games but are not stored yet.
+// Repeat appearances are the signal: a one-off opponent says nothing, while an
+// account sharing games with pros again and again is worth a look.
+async function findCandidates(db: Database): Promise<Candidate[]> {
+    const since = new Date(Date.now() - LOOKBACK_DAYS * 24 * 60 * 60 * 1000)
+    const rows = await db
         .select({
             puuid: matchInfo.puuid,
             gameName: sql<string>`max(${matchInfo.gameName})`,
@@ -105,91 +113,106 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & 
         .orderBy(sql`count(*) DESC`)
         .limit(MAX_PROMOTIONS_PER_CYCLE * 4)
 
-    if (candidates.length === 0) {
-        log.info('No candidates above threshold')
-        return
-    }
+    // Repeats the query's puuid filter so the type narrows and the bot can never reach Riot.
+    return rows.flatMap(({ puuid, ...rest }) => (puuid && puuid !== BOT_PUUID ? [{ ...rest, puuid }] : []))
+}
 
-    // summoner_id is only set when the row was written after the account was stored,
-    // so older rows stay NULL for accounts we already know.
-    const puuids = candidates.map((candidate) => candidate.puuid!).filter((puuid) => puuid && puuid !== BOT_PUUID)
+// summoner_id is only set when the row was written after the account was stored,
+// so older rows stay NULL for accounts we already know.
+async function findKnown(db: Database, belowTierMemory: BelowTierMemory, puuids: string[]) {
     const [stored, deleted, checkedRecently] = await Promise.all([
         db.select({ id: summoners.id }).from(summoners).where(inArray(summoners.id, puuids)),
         db.select({ puuid: deletedSummoners.puuid }).from(deletedSummoners).where(inArray(deletedSummoners.puuid, puuids)),
         belowTierMemory.recent(puuids),
     ])
-    const known = new Set([...stored.map((row) => row.id), ...deleted.map((row) => row.puuid), ...checkedRecently])
+    return new Set([...stored.map((row) => row.id), ...deleted.map((row) => row.puuid), ...checkedRecently])
+}
 
-    const fresh = candidates.filter((candidate) => candidate.puuid && puuids.includes(candidate.puuid) && !known.has(candidate.puuid))
+// A high-elo account is the whole point of the ghost list, and the tier filter is what
+// keeps it from silting up with ordinary ladder players.
+export function promotionRow(candidate: Candidate, region: string, entries: LeagueEntry[]): SummonerRow | null {
+    const soloQueue = findSoloQueue(entries)
+    if (!soloQueue || !PROMOTABLE_TIERS.has(soloQueue.tier.toUpperCase())) return null
 
-    if (fresh.length === 0) {
-        log.info({ candidates: candidates.length }, `${candidates.length} candidates, all stored, deleted or checked in the last 6 hours`)
-        return
+    return {
+        id: candidate.puuid,
+        gameName: candidate.gameName,
+        tagLine: candidate.tagLine,
+        region,
+        rank: rankLabel(soloQueue),
+        leaguePoints: soloQueue.leaguePoints,
+        wins: soloQueue.wins,
+        losses: soloQueue.losses,
+        peakedRank: rankLabel(soloQueue),
+        peakedLp: soloQueue.leaguePoints,
     }
+}
 
-    type Row = typeof summoners.$inferInsert
+async function checkCandidate(candidate: Candidate, getLeagueEntriesByPuuid: GhostDiscoveryDeps['getLeagueEntriesByPuuid']) {
+    const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
+    if (!region) return null
+    return promotionRow(candidate, region, await getLeagueEntriesByPuuid(candidate.puuid, region))
+}
 
-    const rows: Row[] = []
+async function checkCandidates(fresh: Candidate[], getLeagueEntriesByPuuid: GhostDiscoveryDeps['getLeagueEntriesByPuuid']) {
+    const rows: SummonerRow[] = []
     const belowTier: string[] = []
     let errors = 0
 
     for (const group of chunk(fresh, RIOT_PARALLEL)) {
         if (rows.length >= MAX_PROMOTIONS_PER_CYCLE) break
-        const results = await Promise.allSettled(
-            group.map(async (candidate) => {
-                const region = REGION_BY_PLATFORM.get(candidate.platform?.toUpperCase() ?? '')
-                if (!region) return null
+        const results = await Promise.allSettled(group.map((candidate) => checkCandidate(candidate, getLeagueEntriesByPuuid)))
 
-                const entries = await getLeagueEntriesByPuuid(candidate.puuid!, region)
-                const soloQueue = findSoloQueue(entries)
-
-                // A high-elo account is the whole point of the ghost list, and the tier
-                // filter is what keeps it from silting up with ordinary ladder players.
-                if (!soloQueue || !PROMOTABLE_TIERS.has(soloQueue.tier.toUpperCase())) return null
-
-                return {
-                    id: candidate.puuid!,
-                    gameName: candidate.gameName,
-                    tagLine: candidate.tagLine,
-                    region,
-                    rank: rankLabel(soloQueue),
-                    leaguePoints: soloQueue.leaguePoints,
-                    wins: soloQueue.wins,
-                    losses: soloQueue.losses,
-                    peakedRank: rankLabel(soloQueue),
-                    peakedLp: soloQueue.leaguePoints,
-                } satisfies Row
-            }),
-        )
-
-        for (const [resultIndex, result] of results.entries()) {
+        for (const [index, result] of results.entries()) {
+            const candidate = group[index]!
             if (result.status === 'rejected') {
                 errors++
-                const candidate = group[resultIndex]!
                 log.warn({ err: result.reason, puuid: candidate.puuid }, `${candidate.gameName}#${candidate.tagLine} failed`)
-                continue
+            } else if (result.value) {
+                rows.push(result.value)
+            } else {
+                belowTier.push(candidate.puuid)
             }
-
-            if (!result.value) {
-                belowTier.push(group[resultIndex]!.puuid!)
-                continue
-            }
-
-            rows.push(result.value)
         }
     }
 
-    await belowTierMemory.remember(belowTier)
+    return { rows, belowTier, errors }
+}
 
-    if (rows.length > 0) {
-        // Identity fields are left unset on purpose: identity_checked_at stays NULL, so
-        // summoner-refresh fills in icon and level on its next identity pass for free.
-        await db.insert(summoners).values(rows).onConflictDoNothing()
-        await linkEarlierMatches(
-            db,
-            rows.map((row) => row.id),
-        )
+// Identity fields are left unset on purpose: identity_checked_at stays NULL, so
+// summoner-refresh fills in icon and level on its next identity pass for free.
+async function promote(rows: SummonerRow[], { db, linkEarlierMatches }: Pick<GhostDiscoveryDeps, 'db' | 'linkEarlierMatches'>) {
+    if (rows.length === 0) return
+    await db.insert(summoners).values(rows).onConflictDoNothing()
+    await linkEarlierMatches(
+        db,
+        rows.map((row) => row.id),
+    )
+}
+
+export async function processGhostDiscovery(overrides: Partial<GhostDiscoveryDeps> & Pick<GhostDiscoveryDeps, 'belowTierMemory'>) {
+    const deps = { ...defaultDeps, ...overrides }
+
+    const candidates = await findCandidates(deps.db)
+    if (candidates.length === 0) {
+        log.info('No candidates above threshold')
+        return
     }
+
+    const known = await findKnown(
+        deps.db,
+        deps.belowTierMemory,
+        candidates.map((candidate) => candidate.puuid),
+    )
+    const fresh = candidates.filter((candidate) => !known.has(candidate.puuid))
+    if (fresh.length === 0) {
+        log.info({ candidates: candidates.length }, `${candidates.length} candidates, all stored, deleted or checked in the last 6 hours`)
+        return
+    }
+
+    const { rows, belowTier, errors } = await checkCandidates(fresh, deps.getLeagueEntriesByPuuid)
+    await deps.belowTierMemory.remember(belowTier)
+    await promote(rows, deps)
 
     log.info(
         { candidates: candidates.length, new: fresh.length, promoted: rows.length, belowTier: belowTier.length, errors },
