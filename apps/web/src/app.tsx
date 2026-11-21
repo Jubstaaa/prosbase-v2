@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react'
-import { Navigate, createBrowserRouter, RouterProvider, useLocation, useParams } from 'react-router-dom'
+import { Navigate, createBrowserRouter, useLocation, useParams } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { Layout } from './components/layout/layout.tsx'
 import { Loading } from './components/loading.tsx'
 import { RouteError } from './components/layout/route-error.tsx'

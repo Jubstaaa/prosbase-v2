@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Link, useOutletContext } from 'react-router-dom'
+import { Link, useOutletContext } from 'react-router'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'

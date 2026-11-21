@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn, formatNumber, getPlayerImage } from '@/lib/utils.ts'

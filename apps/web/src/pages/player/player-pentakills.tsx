@@ -1,4 +1,4 @@
-import { Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'

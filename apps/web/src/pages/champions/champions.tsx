@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react'
 import { useChampions } from '@/lib/use-ddragon.ts'
-import { Link } from 'react-router-dom'
+import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { getChampionIcon, classIcon } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'

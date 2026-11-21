@@ -1,4 +1,4 @@
-import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useParams } from 'react-router'
 import { useChampionDetail, useChampions } from '@/lib/use-ddragon.ts'
 import { getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon, type DdragonChampion } from '@/lib/ddragon.ts'
 import { Loading } from '@/components/loading.tsx'

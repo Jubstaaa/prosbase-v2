@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import type { ApiResult } from '@/lib/api.ts'
 import { cn, formatNumber } from '@/lib/utils.ts'

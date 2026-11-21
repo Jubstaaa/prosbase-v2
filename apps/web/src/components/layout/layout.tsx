@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
-import { Outlet, useLocation } from 'react-router-dom'
+import { Outlet, useLocation } from 'react-router'
 import { useOverlayState } from '@heroui/react'
 import { trackPageView } from '@/lib/analytics.ts'
 import { Sidebar } from './sidebar.tsx'

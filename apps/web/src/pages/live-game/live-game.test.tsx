@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 import { LiveGamePage } from './live-game.tsx'
