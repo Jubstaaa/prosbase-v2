@@ -89,7 +89,7 @@ pino, JSON on stdout, written synchronously so Docker's json-file driver keeps e
 
 ## Error handling conventions
 
-- **Fail fast at startup.** Each process parses its environment with zod and exits with a message naming the missing keys. A malformed `ADMIN_TOTP_SECRET` also stops the API at startup, so the deploy's health check rolls the release back.
+- **Fail fast at startup.** Each process parses its environment with zod (`apps/api/src/env.ts`, `apps/worker/src/runtime/env.ts`, `apps/web/server/env.ts`) and exits with a message naming the missing or malformed keys. A malformed `ADMIN_TOTP_SECRET` also stops the API at startup, so the deploy's health check rolls the release back.
 - **Validate at the boundary.** API request bodies and strict queries go through zod (`@hono/zod-validator`) and answer `400` with the first failing field. Public list routes parse their parameters leniently and fall back to defaults.
 - **One error shape.** The API's `onError` turns an `HTTPException` into `{ "error": message }` with its status and logs anything else before answering `500 { "error": "Internal server error" }`.
 - **Degrade, don't fail, on optional infrastructure.** A cache outage serves uncached responses; cache invalidation after a committed write never rejects; optional features (Twitch, Spaces uploads, Discord, the overlay) switch themselves off when their keys are empty.

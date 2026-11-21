@@ -77,7 +77,7 @@ The API and the web deploy one after the other, open tabs keep running the previ
 - **Comments explain why, never what.** No comments that restate the code or narrate the change; the commit message carries the history.
 - Validate external input with zod at the boundary; never swallow an error (rethrow, return a typed failure, or log it with `err`).
 - Group code by feature and keep it next to its only user; move it to a shared package when a second user appears.
-- New environment variables go into the zod schema of the process that reads them (`apps/api/src/env.ts`, `apps/worker/src/env.ts`) and into `.env.example` with a comment; production ones also into `docker-compose.yml`.
+- New environment variables go into the zod schema of the process that reads them (`apps/api/src/env.ts`, `apps/worker/src/runtime/env.ts`, `apps/web/server/env.ts`) and into `.env.example` with a comment; production ones also into `docker-compose.yml`.
 
 ## Releasing the desktop app
 
