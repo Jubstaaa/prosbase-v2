@@ -14,7 +14,10 @@ describe('feed outages', () => {
         const fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('down', { status: 503 }))
         database.query = () => Promise.resolve([])
         try {
-            await expect(load()).rejects.toBeInstanceOf(UpstreamError)
+            const failure = await load().catch((error: unknown) => error)
+            expect(failure).toBeInstanceOf(UpstreamError)
+            // Logged at warn like a Riot outage: it is the feed's, not a fault here.
+            expect((failure as UpstreamError).logLevel).toBe('warn')
         } finally {
             fetchSpy.mockRestore()
         }

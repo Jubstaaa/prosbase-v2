@@ -30,7 +30,10 @@ export const metaRoutes = new Hono().get(
     cache({
         ttl: 300,
         key: (c) => `meta:${metaPath(c.req.query('path')) ?? 'overlong'}`,
-        shouldCache: (body) => STORABLE_STATUSES.has(metaStatus.parse(JSON.parse(body)).status),
+        shouldCache: (body) => {
+            const parsed = metaStatus.safeParse(JSON.parse(body))
+            return parsed.success && STORABLE_STATUSES.has(parsed.data.status)
+        },
     }),
     queryParams(metaQuery),
     async (c) => {

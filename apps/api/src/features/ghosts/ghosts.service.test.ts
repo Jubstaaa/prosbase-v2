@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
+import type { SQL } from 'drizzle-orm'
+import { PgDialect } from 'drizzle-orm/pg-core'
 import { argumentOf, database, whereParams, type RecordedQuery } from '../../test/setup.ts'
 import { getGhostPlayers } from './ghosts.service.ts'
 
@@ -31,6 +33,16 @@ describe('getGhostPlayers', () => {
         await getGhostPlayers({ search: 'KR1', limit: 25, offset: 0 })
 
         expect(whereParams(asked.find(isList)!)).toEqual(['KR1%', 'KR1', 'KR1%'])
+    })
+
+    // The tag arm is an alternative to the Riot ID match, not an extra condition on it.
+    test('the Riot ID and the tag are alternatives in one condition', async () => {
+        await getGhostPlayers({ search: 'KR1', limit: 25, offset: 0 })
+
+        const where = argumentOf(asked.find(isList)!, 'where') as SQL
+        expect(new PgDialect().sqlToQuery(where).sql).toMatch(
+            /\("summoners"\."game_name" ILIKE .* or "summoners"\."tag_line" ilike \$\d+\)/,
+        )
     })
 
     test('a region filter is upper-cased', async () => {

@@ -49,8 +49,10 @@ const gameEventsSchema = z.array(gameEventSchema)
 const liveGameRefsSchema = z.array(liveGameRefSchema)
 const catalogSchema = z.array(leagueTournamentsSchema)
 
+// An outage on the feed's side, logged at warn like a Riot outage. The client returns the
+// reason rather than throwing, so it travels as context.
 function feedUnavailable(reason: string) {
-    return new UpstreamError('Esports feed unavailable', { context: { reason } })
+    return new UpstreamError('Esports feed unavailable', { context: { reason }, log: 'warn' })
 }
 const IMMUTABLE_TTL_S = 30 * 24 * 60 * 60
 // A finished game whose feed has nothing (stats never recorded) is remembered briefly so

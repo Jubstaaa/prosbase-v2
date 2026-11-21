@@ -9,6 +9,9 @@ import {
 } from './keys.ts'
 import { z } from 'zod'
 import type { EsportsGameSnapshot } from '@prosbase/shared'
+import { buildSnapshot } from './live-frame.ts'
+import completedDetails from './fixtures/details-completed-last.json'
+import completedWindow from './fixtures/window-completed-last.json'
 
 function store(value: string | null): JsonStore {
     return { get: () => Promise.resolve(value), set: () => Promise.resolve('OK') }
@@ -50,6 +53,14 @@ describe('stored esports values', () => {
         }
         expect(gameSnapshotSchema.parse(snapshot)).toEqual(snapshot)
         expect(gameSnapshotSchema.safeParse({ ...snapshot, frameState: 'over' }).success).toBe(false)
+    })
+
+    // Built from recorded feed frames, so every player line field the worker writes is covered.
+    test('a snapshot the worker builds from recorded feed frames, player lines included', () => {
+        const snapshot = buildSnapshot(completedWindow, completedDetails, new Map())!
+
+        expect(snapshot.blue.players.length).toBeGreaterThan(0)
+        expect(gameSnapshotSchema.parse(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot)
     })
 
     test('a gold timeline', () => {
