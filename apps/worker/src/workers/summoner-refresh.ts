@@ -255,6 +255,7 @@ export async function processSummonerRefresh(overrides: Partial<SummonerRefreshD
     const saved = await insertChunked({
         log,
         what: 'Summoners',
+        identify: (row) => ({ summonerId: row.id, region: row.region }),
         rows: pass.rows,
         chunkSize: UPSERT_CHUNK,
         insert: (rows) => upsertSummoners(deps.db, rows),

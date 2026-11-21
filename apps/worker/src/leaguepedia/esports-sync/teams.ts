@@ -158,6 +158,7 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
     const savedTeams = await insertChunked({
         log,
         what: 'Teams',
+        identify: (row) => ({ teamId: row.id }),
         rows: [...teamValues.values()],
         insert: (batch) =>
             db
@@ -187,6 +188,7 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
     await insertChunked({
         log,
         what: 'Team social links',
+        identify: ({ teamId, platform }) => ({ teamId, platform }),
         rows: [...socialLinks.values()].filter((link) => savedTeamIds.has(link.teamId)),
         insert: (batch) =>
             db

@@ -246,6 +246,7 @@ async function saveRecords(db: Database, records: PlayerRecords) {
     const savedPlayers = await insertChunked({
         log,
         what: 'Players',
+        identify: (row) => ({ playerId: row.id }),
         rows: [...records.players.values()],
         insert: (batch) =>
             db
@@ -276,12 +277,14 @@ async function saveRecords(db: Database, records: PlayerRecords) {
     await insertChunked({
         log,
         what: 'Player nationalities',
+        identify: ({ playerId, countryCode }) => ({ playerId, countryCode }),
         rows: [...records.nationalities.values()].filter(isSaved),
         insert: (batch) => db.insert(playerNationalities).values(batch).onConflictDoNothing(),
     })
     await insertChunked({
         log,
         what: 'Player social links',
+        identify: ({ playerId, platform }) => ({ playerId, platform }),
         rows: [...records.socialLinks.values()].filter(isSaved),
         insert: (batch) =>
             db

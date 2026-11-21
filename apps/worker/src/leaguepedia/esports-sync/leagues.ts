@@ -64,6 +64,7 @@ export async function runLeagueSync(deps: Partial<EsportsSyncDeps> = {}) {
     const saved = await insertChunked({
         log,
         what: 'Leagues',
+        identify: (row) => ({ league: row.name }),
         rows: [...rows.values()],
         insert: (batch) =>
             db
