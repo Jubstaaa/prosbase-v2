@@ -13,6 +13,9 @@ const META_TIMEOUT_MS = 5000
 const META_CACHE_LIMIT = 5000
 const META_FRESH_MS = 60_000
 const API_TIMEOUT_MS = 30_000
+// Written by scripts/generate-icons.ts. Their names carry no content hash, so a week rather than
+// forever: a regenerated icon reaches every visitor within one.
+const SELF_HOSTED_ICONS = /^\/(ranks|runes)\//
 
 export interface AppOptions {
     indexHtml: string
@@ -150,6 +153,8 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         onFound: (_path, c) => {
             if (c.req.path.startsWith('/assets/')) {
                 c.header('Cache-Control', 'public, max-age=31536000, immutable')
+            } else if (SELF_HOSTED_ICONS.test(c.req.path)) {
+                c.header('Cache-Control', 'public, max-age=604800, stale-while-revalidate=86400')
             }
         },
     })

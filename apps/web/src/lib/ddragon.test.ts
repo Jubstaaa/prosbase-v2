@@ -106,13 +106,17 @@ describe('getPerkIcon', () => {
         return { id, key: `tree${id}`, icon: `perk-images/${id}.png`, name: `Tree ${id}`, slots: [{ runes: [perk] }] }
     }
 
-    test('finds a perk in the trees it is given, whatever was looked up before', () => {
+    test('serves the runes the site hosts itself from /runes, whatever was looked up before', () => {
         const precision = tree(8000, 8005)
         const domination = tree(8100, 8112)
 
-        expect(getPerkIcon(8005, [precision])).toContain('8005.png')
-        expect(getPerkIcon(8112, [precision, domination])).toContain('8112.png')
-        expect(getPerkIcon(8112, [domination])).toContain('8112.png')
+        expect(getPerkIcon(8005, [precision])).toBe('/runes/8005.webp')
+        expect(getPerkIcon(8112, [precision, domination])).toBe('/runes/8112.webp')
+        expect(getPerkIcon(8100, [domination])).toBe('/runes/8100.webp')
+    })
+
+    test('falls back to Data Dragon for a rune newer than the self-hosted icons', () => {
+        expect(getPerkIcon(99001, [tree(99000, 99001)])).toBe('https://ddragon.leagueoflegends.com/cdn/img/perk-images/99001.png')
     })
 
     test('returns an empty string for a perk the trees do not contain', () => {

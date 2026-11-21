@@ -1,6 +1,15 @@
 import { describe, expect, test } from 'bun:test'
 
-import { extractYoutubeId, formatDateTime, formatDuration, formatRank, getPlayerImage, getTeamLogo, timeAgo } from './utils.ts'
+import {
+    extractYoutubeId,
+    formatDateTime,
+    formatDuration,
+    formatRank,
+    getPlayerImage,
+    getRankImage,
+    getTeamLogo,
+    timeAgo,
+} from './utils.ts'
 
 describe('timeAgo', () => {
     const now = new Date('2026-11-19T12:00:00Z')
@@ -123,5 +132,19 @@ describe('getTeamLogo', () => {
         const logo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/6/61/Fnaticlogo_profile.png'
         expect(getTeamLogo(logo, 64)).toBe(`${logo}/revision/latest/scale-to-width-down/64`)
         expect(getTeamLogo(null)).toBe('')
+    })
+})
+
+describe('getRankImage', () => {
+    test("serves the tier's emblem from the site itself, whatever the division", () => {
+        expect(getRankImage('GOLD II')).toBe('/ranks/gold.webp')
+        expect(getRankImage('CHALLENGER I')).toBe('/ranks/challenger.webp')
+        expect(getRankImage('grandmaster')).toBe('/ranks/grandmaster.webp')
+    })
+
+    test('shows the unranked emblem without a rank or for a tier it does not know', () => {
+        expect(getRankImage(null)).toBe('/ranks/unranked.webp')
+        expect(getRankImage('')).toBe('/ranks/unranked.webp')
+        expect(getRankImage('WOOD IV')).toBe('/ranks/unranked.webp')
     })
 })
