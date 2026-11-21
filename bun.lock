@@ -52,7 +52,7 @@
     },
     "apps/desktop": {
       "name": "@prosbase/desktop",
-      "version": "0.1.19",
+      "version": "0.1.20",
       "dependencies": {
         "@prosbase/shared": "workspace:*",
         "@tauri-apps/api": "~2.12.4",
