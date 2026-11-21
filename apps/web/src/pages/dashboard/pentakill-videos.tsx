@@ -97,7 +97,7 @@ export function DashboardPentakillVideosPage() {
                         />
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            onClick={() => {
+                            onPress={() => {
                                 setForm(emptyForm)
                                 setIsModalOpen(true)
                             }}
@@ -194,7 +194,7 @@ export function DashboardPentakillVideosPage() {
                                                     size="sm"
                                                     variant="ghost"
                                                     className="h-9 rounded-xl bg-pb-graymid px-3 text-xs font-semibold text-white"
-                                                    onClick={() => {
+                                                    onPress={() => {
                                                         setForm({
                                                             id: row.id,
                                                             playerId: row.playerId,
@@ -212,7 +212,7 @@ export function DashboardPentakillVideosPage() {
                                                     variant="ghost"
                                                     className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300"
                                                     isDisabled={deleteMutation.isPending}
-                                                    onClick={() => void handleDelete(row)}
+                                                    onPress={() => void handleDelete(row)}
                                                 >
                                                     Delete
                                                 </Button>
@@ -238,14 +238,14 @@ export function DashboardPentakillVideosPage() {
                         <Button
                             variant="ghost"
                             className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            onClick={closeModal}
+                            onPress={closeModal}
                         >
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             isDisabled={submitDisabled || saveMutation.isPending}
-                            onClick={() => {
+                            onPress={() => {
                                 const video = {
                                     playerId: Number(form.playerId),
                                     championId: Number(form.championId),

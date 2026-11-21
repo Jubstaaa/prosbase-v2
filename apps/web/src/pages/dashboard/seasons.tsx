@@ -69,7 +69,7 @@ export function DashboardSeasonsPage() {
 
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            onClick={() => setIsCreateModalOpen(true)}
+                            onPress={() => setIsCreateModalOpen(true)}
                         >
                             <Plus className="h-4 w-4" />
                             Create Season
@@ -143,7 +143,7 @@ export function DashboardSeasonsPage() {
                                                     <Button
                                                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                                                         isDisabled={!splitDrafts[season.id]?.order || createSplit.isPending}
-                                                        onClick={() =>
+                                                        onPress={() =>
                                                             createSplit.mutate({
                                                                 seasonId: season.id,
                                                                 name: splitDrafts[season.id]?.name?.trim() || null,
@@ -196,7 +196,7 @@ export function DashboardSeasonsPage() {
                                                                             ? 'h-9 rounded-xl bg-brand-700 text-white'
                                                                             : 'h-9 rounded-xl bg-pb-graymid text-white'
                                                                     }
-                                                                    onClick={() => setCurrentSplit.mutate(split.id)}
+                                                                    onPress={() => setCurrentSplit.mutate(split.id)}
                                                                 >
                                                                     {split.isCurrent ? 'Current' : 'Set Current'}
                                                                 </Button>
@@ -273,14 +273,14 @@ export function DashboardSeasonsPage() {
                         <Button
                             variant="ghost"
                             className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                            onClick={closeCreateModal}
+                            onPress={closeCreateModal}
                         >
                             Cancel
                         </Button>
                         <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             isDisabled={!seasonName.trim() || !seasonOrder || createSeason.isPending}
-                            onClick={() =>
+                            onPress={() =>
                                 createSeason.mutate(
                                     { name: seasonName.trim(), order: Number(seasonOrder) },
                                     {

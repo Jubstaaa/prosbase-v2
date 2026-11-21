@@ -130,7 +130,7 @@ export function DashboardProfileRequestsPage() {
                                                         size="sm"
                                                         className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
                                                         isDisabled={isUpdating}
-                                                        onClick={() => updateStatus.mutate({ id: request.id, status: 'done' })}
+                                                        onPress={() => updateStatus.mutate({ id: request.id, status: 'done' })}
                                                     >
                                                         Mark done
                                                     </Button>
@@ -141,7 +141,7 @@ export function DashboardProfileRequestsPage() {
                                                         variant="danger-soft"
                                                         className="h-9 rounded-xl px-3 text-sm font-semibold"
                                                         isDisabled={isUpdating}
-                                                        onClick={() => updateStatus.mutate({ id: request.id, status: 'rejected' })}
+                                                        onPress={() => updateStatus.mutate({ id: request.id, status: 'rejected' })}
                                                     >
                                                         Reject
                                                     </Button>
@@ -152,7 +152,7 @@ export function DashboardProfileRequestsPage() {
                                                         variant="ghost"
                                                         className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
                                                         isDisabled={isUpdating}
-                                                        onClick={() => updateStatus.mutate({ id: request.id, status: 'pending' })}
+                                                        onPress={() => updateStatus.mutate({ id: request.id, status: 'pending' })}
                                                     >
                                                         Reopen
                                                     </Button>
