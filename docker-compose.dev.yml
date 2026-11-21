@@ -1,8 +1,17 @@
+# Local datastores for `bun run dev:db`. The fixed project name keeps the volumes the same
+# whatever the checkout's folder is called; a second checkout that needs its own datastores sets
+# COMPOSE_PROJECT_NAME and other ports in its .env (README, Running two checkouts).
+name: prosbase-dev
+
+# Host ports are off the standard ones on purpose. A Homebrew Postgres or Redis on 5432 or 6379
+# does not always make the publish fail (OrbStack, split IPv4/IPv6 binds): localhost then reaches
+# that server instead and setup fails with confusing errors such as 'role "prosbase" does not exist'.
+
 services:
     postgres:
         image: postgres:17
         ports:
-            - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'
+            - '127.0.0.1:${POSTGRES_PORT:-55432}:5432'
         environment:
             POSTGRES_USER: prosbase
             POSTGRES_PASSWORD: prosbase
@@ -18,7 +27,7 @@ services:
     mongo:
         image: mongo:8
         ports:
-            - '127.0.0.1:${MONGO_PORT:-27017}:27017'
+            - '127.0.0.1:${MONGO_PORT:-57017}:27017'
         volumes:
             - mongo_data:/data/db
         healthcheck:
@@ -30,7 +39,7 @@ services:
     redis:
         image: redis:7-alpine
         ports:
-            - '127.0.0.1:${REDIS_PORT:-6379}:6379'
+            - '127.0.0.1:${REDIS_PORT:-56379}:6379'
         volumes:
             - redis_data:/data
         healthcheck:

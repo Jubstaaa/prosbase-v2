@@ -11,7 +11,7 @@
         "dev:db:down": "docker compose -f docker-compose.dev.yml down",
         "dev:all": "bun run dev:db && bun run dev",
         "dev:desktop": "cd apps/desktop && bun run tauri:dev",
-        "db:setup": "cd packages/db && bun --env-file=../../.env scripts/ensure-extensions.ts && bun --env-file=../../.env run db:push",
+        "db:setup": "cd packages/db && bun --env-file=../../.env scripts/ensure-extensions.ts && bun --env-file=../../.env run db:push && bun --env-file=../../.env scripts/ensure-extensions.ts",
         "db:push": "cd packages/db && bun --env-file=../../.env run db:push",
         "db:studio": "cd packages/db && bun --env-file=../../.env run db:studio",
         "build": "turbo run build",
