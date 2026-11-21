@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test'
 import type { EsportsEvent } from '@prosbase/shared'
-import { announceLiveMatches } from './esports-discord.ts'
+import { announceLiveMatches, reportGivenUpGame } from './esports-discord.ts'
 import { createLogger } from '../runtime/logger.ts'
 
 const WEBHOOK = 'https://discord.test/api/webhooks/1/secret'
@@ -157,5 +157,43 @@ describe('announceLiveMatches', () => {
 
         expect(posts).toEqual([])
         expect(redis.entries.size).toBe(0)
+    })
+})
+
+describe('reportGivenUpGame', () => {
+    const game = { gameId: 'g1', matchId: 'm1', teamCodes: {} }
+
+    test('posts a short note linking to the match page', async () => {
+        const { fetch, posts } = discord()
+
+        await reportGivenUpGame(game, 90, { ...site, webhookUrl: WEBHOOK, fetch })
+
+        expect(posts).toHaveLength(1)
+        expect(posts[0]!.url).toBe(WEBHOOK)
+        expect(posts[0]!.body.embeds[0]!).toMatchObject({
+            title: 'Live events stopped for game g1',
+            url: 'https://prosbase.com/esports/match/m1',
+            description: 'Recording failed 90 polls in a row; the match page shows no further events for this game.',
+        })
+        expect(posts[0]!.body.allowed_mentions).toEqual({ parse: [] })
+    })
+
+    test('a rejected post is logged, not thrown into the live poll', async () => {
+        const { fetch } = discord({ status: 429 })
+
+        await reportGivenUpGame(game, 90, { ...site, webhookUrl: WEBHOOK, fetch })
+
+        expect(warn).toHaveBeenCalledWith(
+            expect.objectContaining({ gameId: 'g1' }),
+            expect.stringContaining('Reporting given-up game g1 failed: Discord webhook responded with status 429'),
+        )
+    })
+
+    test('without a webhook nothing is posted', async () => {
+        const { fetch, posts } = discord()
+
+        await reportGivenUpGame(game, 90, { ...site, webhookUrl: undefined, fetch })
+
+        expect(posts).toEqual([])
     })
 })

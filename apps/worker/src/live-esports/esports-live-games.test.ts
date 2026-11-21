@@ -64,7 +64,12 @@ function setup({ stored = {}, snapshots = {}, latestWindows = {}, firstWindows =
     const store = memoryStore(stored)
     // Window calls made to record events; snapshots go through loadGameSnapshot instead.
     const windowCalls: string[] = []
+    const givenUp: { gameId: string; matchId: string; failures: number }[] = []
     const deps: LiveGamesDeps = {
+        reportGivenUp: (game, failures) => {
+            givenUp.push({ gameId: game.gameId, matchId: game.matchId, failures })
+            return Promise.resolve()
+        },
         loadGameSnapshot: (gameId) => Promise.resolve(snapshots[gameId] ?? { status: 'empty' }),
         fetchLatestWindow: (gameId) => {
             windowCalls.push(gameId)
@@ -81,7 +86,7 @@ function setup({ stored = {}, snapshots = {}, latestWindows = {}, firstWindows =
     const followed = () => store.read<LiveGameRef[]>(ESPORTS_KEYS.eventGames)?.map((game) => game.gameId)
     const events = (gameId: string) => store.read<EsportsGameEvent[]>(ESPORTS_KEYS.events(gameId))
     const cursor = (gameId: string) => store.read<GameEventCursor>(ESPORTS_KEYS.eventCursor(gameId))
-    return { store, run, followed, events, cursor, windowCalls }
+    return { store, run, followed, events, cursor, windowCalls, givenUp }
 }
 
 describe('pollLiveGames', () => {
@@ -232,6 +237,24 @@ describe('pollLiveGames', () => {
 
             expect(windowCalls).toHaveLength(callsWhenGivingUp)
             expect(failures(store)).toEqual([['g1', 90]])
+        })
+
+        // The warning alone goes unseen; the give-up means the match page shows no events.
+        test('reports the give-up once, not on every poll that keeps it given up', async () => {
+            const { run, givenUp } = setup({
+                stored: {
+                    [ESPORTS_KEYS.liveGames]: [ref('g1')],
+                    [ESPORTS_KEYS.eventGames]: [{ ...ref('g1'), recordingFailures: 88 }],
+                },
+                failingFirstWindows: ['g1'],
+            })
+
+            await run()
+            expect(givenUp).toEqual([])
+            await run()
+            await run()
+
+            expect(givenUp).toEqual([{ gameId: 'g1', matchId: 'match-g1', failures: 90 }])
         })
 
         test('is forgotten once it has left the live schedule', async () => {
