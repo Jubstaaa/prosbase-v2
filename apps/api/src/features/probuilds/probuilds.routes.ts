@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { lenientInt, optionalText } from '../../lib/query-params.ts'
-import { getProbuilds, getProbuildDetail, getLatestPatch, getPatchesByLastPlayed } from './probuilds.service.ts'
+import { getProbuilds, getProbuildDetail, getPatchesByLastPlayed } from './probuilds.service.ts'
+import { getLatestPatch } from '../../lib/patches.ts'
 
 const PROBUILD_PARAMS = ['championId', 'playerSlug', 'rank', 'role', 'region', 'cursor', 'limit', 'patch'] as const
 

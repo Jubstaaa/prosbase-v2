@@ -35,22 +35,6 @@ export function getRegions() {
     return SUMMONER_REGIONS
 }
 
-export async function getCountries() {
-    const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
-
-    const rows = await db
-        .selectDistinct({
-            code: playerNationalities.countryCode,
-        })
-        .from(playerNationalities)
-        .orderBy(asc(playerNationalities.countryCode))
-
-    return rows.map((row) => ({
-        code: row.code,
-        name: formatter?.of(row.code.toUpperCase()) ?? row.code.toUpperCase(),
-    }))
-}
-
 export async function getLeagues(filters: ListFilters) {
     const { limit, offset } = filters
 
@@ -151,32 +135,21 @@ export async function getTeams(filters: TeamListFilters) {
     return { data, total: Number(counted?.total ?? 0) }
 }
 
-export async function getCountriesPaginated(filters: ListFilters) {
-    const { limit, offset } = filters
-    const formatter = typeof Intl !== 'undefined' ? new Intl.DisplayNames(['en'], { type: 'region' }) : null
-
+// Searched in memory: there are a few dozen countries, and the search matches their English
+// names, which only exist after Intl.DisplayNames has named each code.
+export async function getCountries(filters: ListFilters) {
+    const regionNames = new Intl.DisplayNames(['en'], { type: 'region' })
     const rows = await db
-        .selectDistinct({
-            code: playerNationalities.countryCode,
-        })
+        .selectDistinct({ code: playerNationalities.countryCode })
         .from(playerNationalities)
         .orderBy(asc(playerNationalities.countryCode))
 
-    const mapped = rows
-        .map((row) => ({
-            code: row.code,
-            name: formatter?.of(row.code.toUpperCase()) ?? row.code.toUpperCase(),
-        }))
-        .filter((row) => {
-            if (!filters.search) return true
-            const q = filters.search.toLowerCase()
-            return row.code.toLowerCase().includes(q) || row.name.toLowerCase().includes(q)
-        })
+    const query = filters.search?.toLowerCase()
+    const countries = rows
+        .map(({ code }) => ({ code, name: regionNames.of(code.toUpperCase()) ?? code.toUpperCase() }))
+        .filter((country) => !query || country.code.toLowerCase().includes(query) || country.name.toLowerCase().includes(query))
 
-    return {
-        data: mapped.slice(offset, offset + limit),
-        total: mapped.length,
-    }
+    return { data: countries.slice(filters.offset, filters.offset + filters.limit), total: countries.length }
 }
 
 export async function findLeagueBySlug(slug: string) {

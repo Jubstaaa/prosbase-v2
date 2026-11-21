@@ -54,12 +54,13 @@ export async function getActiveProGames(): Promise<ActiveGameSummary[]> {
     // list is already there to return. The scan itself cannot be cancelled — it finishes
     // in the background and its extra work is wasted, which is acceptable for a case that
     // only happens when something upstream is degraded.
+    let deadline: ReturnType<typeof setTimeout> | undefined
     const games = await Promise.race([
         scanActiveGames(found),
         new Promise<ActiveGameSummary[]>((resolve) => {
-            setTimeout(() => resolve(found), SCAN_DEADLINE_MS)
+            deadline = setTimeout(() => resolve(found), SCAN_DEADLINE_MS)
         }),
-    ])
+    ]).finally(() => clearTimeout(deadline))
 
     return [...games].sort((a, b) => b.proPlayers.length - a.proPlayers.length)
 }
@@ -112,7 +113,8 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         const batch = teamSummoners.slice(i, i + BATCH_SIZE).filter((s) => !scannedPuuids.has(s.puuid))
         if (batch.length === 0) continue
 
-        const results = await Promise.allSettled(
+        // Each lookup catches its own failure, so one account never fails the batch.
+        const results = await Promise.all(
             batch.map(async (summoner) => {
                 scannedPuuids.add(summoner.puuid)
 
@@ -176,9 +178,7 @@ async function scanActiveGames(activeGames: ActiveGameSummary[]): Promise<Active
         )
 
         for (const result of results) {
-            if (result.status === 'fulfilled' && result.value) {
-                activeGames.push(result.value)
-            }
+            if (result) activeGames.push(result)
         }
 
         if (activeGames.length >= MAX_GAMES) break

@@ -10,7 +10,6 @@ import {
     getTeams,
     getTeamBySlug,
     getSeasons,
-    getCountriesPaginated,
 } from './game-data.service.ts'
 import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
 import { optionalText, paginationQuery } from '../../lib/query-params.ts'
@@ -31,13 +30,8 @@ export const gameDataRoutes = new Hono()
     })
     .get('/countries', cache({ ttl: 3600, key: listKey }), queryParams(listQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')
-
-        if (search) {
-            const { data, total } = await getCountriesPaginated({ search, limit, offset: pageOffset({ page, limit }) })
-            return c.json(paginatedResponse(data, total, page, limit))
-        }
-
-        return c.json(await getCountries())
+        const { data, total } = await getCountries({ search, limit, offset: pageOffset({ page, limit }) })
+        return c.json(paginatedResponse(data, total, page, limit))
     })
     .get('/leagues', cache({ ttl: 3600, key: listKey }), queryParams(listQuery), async (c) => {
         const { page, limit, search } = c.req.valid('query')

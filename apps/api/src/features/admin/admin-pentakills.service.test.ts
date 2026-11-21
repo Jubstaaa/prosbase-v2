@@ -34,7 +34,7 @@ describe('listPentakills', () => {
     const pentakill = { summonerId: 'p1', pentaKills: 1, championId: 157 }
 
     test('lists the latest patch only and counts it', async () => {
-        redis.entries.set('latest-patch', '26.22')
+        cacheRedis.entries.set('latest-patch', '26.22')
         const asked = answerByStatement({ 'select summoners_match_info': (query) => (isPage(query) ? [pentakill] : [{ total: '7' }]) })
 
         expect(await listPentakills({ limit: 10, offset: 0 })).toEqual({ rows: [pentakill], patch: '26.22', total: 7 } as never)
@@ -49,7 +49,7 @@ describe('listPentakills', () => {
     })
 
     test('narrows to the accounts the search finds', async () => {
-        redis.entries.set('latest-patch', '26.22')
+        cacheRedis.entries.set('latest-patch', '26.22')
         const asked = answerByStatement({
             'select summoners': () => [{ id: 'puuid-a' }, { id: 'puuid-b' }],
             'select summoners_match_info': (query) => (isPage(query) ? [] : [{ total: 0 }]),

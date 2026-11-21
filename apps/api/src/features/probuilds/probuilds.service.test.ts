@@ -3,14 +3,7 @@ import * as matchDb from '@prosbase/match-db'
 import { createLogger } from '../../logger.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, cacheRedis, database, redis, whereParams, type LogSpy } from '../../test/setup.ts'
-import {
-    getLatestMatchEnd,
-    getLatestPatch,
-    getPatchesByLastPlayed,
-    getProbuildDetail,
-    getProbuilds,
-    patchExists,
-} from './probuilds.service.ts'
+import { getLatestMatchEnd, getPatchesByLastPlayed, getProbuildDetail, getProbuilds, patchExists } from './probuilds.service.ts'
 
 const START = new Date('2026-11-01T12:00:00Z')
 
@@ -98,37 +91,6 @@ describe('getPatchesByLastPlayed', () => {
         answerByTable({ execute: () => [{ patch: '16.22' }, { patch: '16.21' }] })
 
         expect(await getPatchesByLastPlayed()).toEqual(['16.22', '16.21'])
-    })
-})
-
-describe('getLatestPatch', () => {
-    test('is read from the database and kept for ten minutes', async () => {
-        const set = spyOn(redis, 'set')
-        answerByTable({ summoners_match_info: () => [{ patch: '16.22' }] })
-
-        expect(await getLatestPatch()).toBe('16.22')
-        expect(set).toHaveBeenCalledWith('latest-patch', '16.22', 'EX', 600)
-        set.mockRestore()
-
-        expect(await getLatestPatch()).toBe('16.22')
-        expect(database.queries).toBe(1)
-    })
-
-    test('no games yet is null and is not remembered', async () => {
-        answerByTable({ summoners_match_info: () => [] })
-
-        expect(await getLatestPatch()).toBeNull()
-        expect(redis.entries.has('latest-patch')).toBe(false)
-    })
-
-    test('a Redis outage falls back to the database', async () => {
-        const get = spyOn(redis, 'get').mockRejectedValue(new Error('ECONNREFUSED'))
-        const set = spyOn(redis, 'set').mockRejectedValue(new Error('ECONNREFUSED'))
-        answerByTable({ summoners_match_info: () => [{ patch: '16.22' }] })
-
-        expect(await getLatestPatch()).toBe('16.22')
-        get.mockRestore()
-        set.mockRestore()
     })
 })
 

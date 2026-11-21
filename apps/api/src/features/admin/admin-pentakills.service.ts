@@ -4,7 +4,7 @@ import type { PgSelect } from 'drizzle-orm/pg-core'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { NotFoundError } from '../../lib/errors.ts'
 import { findSummonerPuuids, playerFilter } from '../../lib/search-filters.ts'
-import { getLatestPatch } from '../probuilds/probuilds.service.ts'
+import { getLatestPatch } from '../../lib/patches.ts'
 import { pentakillColumns } from '../pentakills/pentakills.service.ts'
 import type { PentakillVideoInput } from './admin-schemas.ts'
 

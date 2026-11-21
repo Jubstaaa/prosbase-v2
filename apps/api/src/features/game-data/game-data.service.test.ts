@@ -4,7 +4,6 @@ import { NotFoundError } from '../../lib/errors.ts'
 import { answerByTable, database, queriedTable, whereParams, type RecordedQuery } from '../../test/setup.ts'
 import {
     getCountries,
-    getCountriesPaginated,
     findLeagueBySlug,
     getLeagueBySlug,
     getLeagues,
@@ -43,7 +42,7 @@ describe('countries', () => {
     test('are named in English from their code', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect(await getCountries()).toEqual([
+        expect((await getCountries(FIRST_PAGE)).data).toEqual([
             { code: 'de', name: 'Germany' },
             { code: 'kr', name: 'South Korea' },
             { code: 'tr', name: 'Türkiye' },
@@ -54,21 +53,21 @@ describe('countries', () => {
     test('are searched by code or name in any casing', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect((await getCountriesPaginated({ ...FIRST_PAGE, search: 'KOREA' })).data.map((c) => c.code)).toEqual(['kr'])
-        expect((await getCountriesPaginated({ ...FIRST_PAGE, search: 'vn' })).data.map((c) => c.code)).toEqual(['vn'])
+        expect((await getCountries({ ...FIRST_PAGE, search: 'KOREA' })).data.map((c) => c.code)).toEqual(['kr'])
+        expect((await getCountries({ ...FIRST_PAGE, search: 'vn' })).data.map((c) => c.code)).toEqual(['vn'])
     })
 
     test('are paginated after searching, with the total of all matches', async () => {
         answerByTable({ player_nationalities: () => COUNTRIES })
 
-        expect(await getCountriesPaginated({ limit: 2, offset: 2 })).toEqual({
+        expect(await getCountries({ limit: 2, offset: 2 })).toEqual({
             data: [
                 { code: 'tr', name: 'Türkiye' },
                 { code: 'vn', name: 'Vietnam' },
             ],
             total: 4,
         })
-        expect(await getCountriesPaginated({ ...FIRST_PAGE, search: 'nothing like this' })).toEqual({ data: [], total: 0 })
+        expect(await getCountries({ ...FIRST_PAGE, search: 'nothing like this' })).toEqual({ data: [], total: 0 })
     })
 })
 
