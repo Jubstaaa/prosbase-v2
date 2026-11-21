@@ -15,6 +15,7 @@ import * as riot from '@prosbase/riot-api'
 import { RANKS, SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
 import type { RiotChallengerLeague } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 
 const log = createLogger('leaderboard-update')
 
@@ -233,10 +234,5 @@ export async function dropLeaderboardResponseCache(cacheRedis: Pick<Redis, 'scan
 }
 
 export function createLeaderboardUpdateWorker(connection: ConnectionOptions, cacheRedis: Pick<Redis, 'scanStream' | 'unlink'>) {
-    return new Worker('leaderboard-update', () => processLeaderboardUpdate(cacheRedis), {
-        connection,
-        concurrency: 1,
-        lockDuration: 600000,
-        lockRenewTime: 300000,
-    })
+    return new Worker(QUEUE_NAMES.leaderboard, () => processLeaderboardUpdate(cacheRedis), { connection, ...SWEEP_WORKER_OPTIONS })
 }

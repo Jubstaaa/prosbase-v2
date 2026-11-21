@@ -7,6 +7,7 @@ import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { z } from 'zod'
 import { env } from '../runtime/env.ts'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES } from '../queues.ts'
 
 const log = createLogger('stream-status')
 
@@ -213,5 +214,5 @@ export async function processStreamStatus(dataRedis: StreamCache, overrides: Par
 }
 
 export function createStreamStatusWorker(connection: ConnectionOptions, dataRedis: StreamCache) {
-    return new Worker('stream-status', () => processStreamStatus(dataRedis), { connection, concurrency: 1 })
+    return new Worker(QUEUE_NAMES.streamStatus, () => processStreamStatus(dataRedis), { connection, concurrency: 1 })
 }

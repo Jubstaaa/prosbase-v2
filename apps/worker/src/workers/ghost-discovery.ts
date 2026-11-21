@@ -15,6 +15,7 @@ import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/ri
 import type { RiotLeagueEntry } from '@prosbase/shared'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 
 const log = createLogger('ghost-discovery')
 
@@ -197,10 +198,5 @@ export async function processGhostDiscovery(deps: Partial<GhostDiscoveryDeps> & 
 
 export function createGhostDiscoveryWorker(connection: Redis) {
     const belowTierMemory = redisBelowTierMemory(connection)
-    return new Worker('ghost-discovery', () => processGhostDiscovery({ belowTierMemory }), {
-        connection,
-        concurrency: 1,
-        lockDuration: 600000,
-        lockRenewTime: 300000,
-    })
+    return new Worker(QUEUE_NAMES.ghostDiscovery, () => processGhostDiscovery({ belowTierMemory }), { connection, ...SWEEP_WORKER_OPTIONS })
 }

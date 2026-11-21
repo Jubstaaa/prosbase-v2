@@ -8,6 +8,7 @@ import { chunk } from 'es-toolkit'
 import { getAccountByPuuid, getActiveRegion, getLeagueEntriesByPuuid, getSummonerByPuuid, isRiotNotFound } from '@prosbase/riot-api'
 import type { RiotLeagueEntry } from '@prosbase/shared'
 import { createLogger } from '../runtime/logger.ts'
+import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
 import { nextRankState } from './summoner-refresh.utils.ts'
 
 const log = createLogger('summoner-refresh')
@@ -297,10 +298,5 @@ export async function processSummonerRefresh(deps: Partial<SummonerRefreshDeps> 
 }
 
 export function createSummonerRefreshWorker(connection: ConnectionOptions, deps: Pick<SummonerRefreshDeps, 'dataRedis'>) {
-    return new Worker('summoner-refresh', () => processSummonerRefresh(deps), {
-        connection,
-        concurrency: 1,
-        lockDuration: 600000,
-        lockRenewTime: 300000,
-    })
+    return new Worker(QUEUE_NAMES.summonerRefresh, () => processSummonerRefresh(deps), { connection, ...SWEEP_WORKER_OPTIONS })
 }
