@@ -106,7 +106,7 @@ prosbase-v2/
 │   ├── match-db/     # MongoDB client and the match timeline collection
 │   ├── riot-api/     # Riot API client (twisted) with region mapping and timeouts
 │   ├── lolesports/   # lolesports.com client, live-frame parsing, game events, win model
-│   └── types/        # Shared types plus small shared runtime code: logger, Redis keys, slugs, site URL, Data Dragon, Discord
+│   └── shared/       # Shared types plus small shared runtime code: logger, Redis keys, slugs, site URL, Data Dragon, Discord
 ├── docs/             # architecture.md, operations.md
 ├── scripts/          # Backup and restore, k6 load test
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
@@ -136,7 +136,7 @@ Each workspace has its own README: [api](apps/api/README.md), [web](apps/web/REA
 - **Bun 1.4.4** exactly, the version in `package.json` `packageManager`. The Docker images and CI use the same one, and the pin is deliberate (see [CONTRIBUTING.md](CONTRIBUTING.md#bun-version)). If your global Bun is different, prefix commands with `bunx bun@1.4.4`, for example `bunx bun@1.4.4 install`.
 - **Docker** with Compose v2, for the local datastores.
 - **Git**.
-- Free local ports 3000 (web), 3001 (API), 5432 (Postgres), 6379 (Redis), 27017 (Mongo); the datastore ports can be moved (see [Troubleshooting](#troubleshooting)).
+- Free local ports 3000 (web), 3001 (API), 55432 (Postgres), 56379 (Redis), 57017 (Mongo). The datastores deliberately avoid the standard ports, so a Homebrew Postgres or Redis can keep running; all of them can be moved (see [Troubleshooting](#troubleshooting)).
 - **Desktop app only**: Rust stable (`rustup`) and Windows 10+ to build installers; macOS works for development. The Tauri CLI comes with `bun install` (`@tauri-apps/cli` in `apps/desktop`), so nothing else is installed with cargo.
 
 ## Quick start
@@ -152,24 +152,26 @@ ln -s ../../.env apps/api/.env
 ln -s ../../.env apps/web/.env
 ln -s ../../.env apps/worker/.env
 
-# Postgres, Mongo and Redis in Docker; waits until they are healthy
+# Postgres, Mongo and Redis in Docker on ports 55432, 57017 and 56379; waits until they are healthy
 bun run dev:db
 
-# pg_trgm extension, then the Drizzle schema
+# pg_trgm extension and the Drizzle schema; one run is enough, also on an empty database
 bun run db:setup
 
 # API + web + main worker in watch mode
 bun run dev
 ```
 
-| Service            | URL                                           |
-| ------------------ | --------------------------------------------- |
-| Web                | http://localhost:3000                         |
-| API                | http://localhost:3001 (`/api/health`)         |
-| Admin panel        | http://localhost:3000/dashboard/login         |
-| Desktop dev server | http://localhost:3003 (`bun run dev:desktop`) |
+| Service            | URL                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Web                | http://localhost:3000                                                                                                         |
+| API                | http://localhost:3001 (`/api/health`)                                                                                         |
+| Admin panel        | http://localhost:3000/dashboard/login                                                                                         |
+| Desktop dev server | http://localhost:3003 (`bun run dev:desktop`; logs in to production, read the [desktop README](apps/desktop/README.md) first) |
 
-The site is empty at this point: the local database starts with no data and nothing is seeded. The next section fills it.
+`.env.example` works as it is copied: every secret in it is a dev-only placeholder (never use them in production; the API refuses the example `JWT_SECRET` when `NODE_ENV=production`).
+
+The site is empty at this point: the local database starts with no data and nothing is seeded. The next section fills it, and the main worker starts importing Leaguepedia data on its own right away.
 
 ## Getting data locally
 
@@ -180,11 +182,11 @@ cd apps/worker
 bun run src/esports.ts
 ```
 
-Within a minute `/esports` shows the schedule and any live games. Set `ESPORTS_RECORD=false` to poll without writing to Postgres.
+Within about two minutes `/esports` shows the schedule and any live games. Set `ESPORTS_RECORD=false` to poll without writing to Postgres.
 
 **Riot data needs a development key.** Sign in at [developer.riotgames.com](https://developer.riotgames.com) and copy the development API key into `RIOT_API_KEY` in `.env`. A development key expires after 24 hours and has low rate limits, so expect slow progress and renew it daily. With the `RGAPI-xxx` placeholder the main worker starts, but every Riot call fails with 401 or 403.
 
-**Players and teams come from Leaguepedia.** The main worker's Leaguepedia sync imports leagues, teams and players within a minute of starting (then once a day). It needs no Riot key, so it runs even with the placeholder.
+**Players and teams come from Leaguepedia.** The main worker's Leaguepedia sync starts 5 seconds after `bun run dev` and runs leagues, teams, team-league links and players in that order (then once a day). On an empty database expect leagues within half a minute, teams after about 10 minutes (it logs its progress about once a minute) and players a few minutes after that; Leaguepedia's own rate limits and outages can stretch this. It needs no Riot key, so it runs even with the placeholder. Restarting the worker starts the sequence again from leagues.
 
 **Link Riot accounts to players.** Log in at `/dashboard/login` with `ADMIN_PASSWORD` from `.env`. Under **Summoners** (`/dashboard/assign`), add an account by Riot ID and assign it to a player; players missing from Leaguepedia can be created under **Players**. Adding an account looks it up at Riot, so the API needs `RIOT_API_KEY` too. The main worker then picks the accounts up: summoner refresh updates ranks, match collection queues their recent ranked games every 5 minutes, and the leaderboard job fetches the Challenger, Grandmaster and Master ladders.
 
@@ -216,10 +218,10 @@ Run from the repository root.
 | Command                   | Does                                                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                               |
-| `bun run dev:db`          | Start local Postgres, Mongo and Redis and wait until they are healthy                                        |
+| `bun run dev:db`          | Start local Postgres (55432), Mongo (57017) and Redis (56379) and wait until they are healthy                |
 | `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                     |
 | `bun run dev:all`         | `dev:db` then `dev`                                                                                          |
-| `bun run db:setup`        | Install extensions, push the schema; run twice on an empty database for the analyze setting                  |
+| `bun run db:setup`        | Install extensions, push the schema, apply the table settings; safe to re-run                                |
 | `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                      |
 | `bun run db:studio`       | Drizzle Studio on the local database                                                                         |
 | `bun run test`            | Every workspace's tests (Turbo)                                                                              |
@@ -231,6 +233,22 @@ Run from the repository root.
 | `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app))    |
 
 The two other worker processes run on their own: `cd apps/worker && bun run src/match.ts` or `bun run src/esports.ts`.
+
+### Running two checkouts
+
+`docker-compose.dev.yml` has a fixed project name, `prosbase-dev`, so every checkout (a second clone, a git worktree) uses the same containers and volumes unless told otherwise. That is usually what you want: one local database for all of them. To give a checkout datastores of its own, set a project name and three free ports in its `.env`, with the URLs to match, then run `bun run dev:db` there:
+
+```bash
+COMPOSE_PROJECT_NAME=prosbase-dev-2
+POSTGRES_PORT=55433
+MONGO_PORT=57018
+REDIS_PORT=56380
+DATABASE_URL=postgresql://prosbase:prosbase@localhost:55433/prosbase
+MONGODB_URL=mongodb://localhost:57018/prosbase
+REDIS_URL=redis://localhost:56380
+```
+
+The API (3001) and web (3000) ports are fixed, so only one checkout runs `bun run dev` at a time.
 
 ## Testing
 
@@ -277,18 +295,20 @@ Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/taur
 
 ## Troubleshooting
 
-| Symptom                                                                     | Fix                                                                                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `dev:db` fails with "port is already allocated" or "address already in use" | A local Postgres or Redis (for example from Homebrew) holds the port. Stop it (`brew services list`, then `brew services stop <name>`) or move the container: set `POSTGRES_PORT`, `REDIS_PORT` or `MONGO_PORT` in `.env` and change the port in `DATABASE_URL`, `REDIS_URL` or `MONGODB_URL` to match. |
-| API exits with `Invalid API environment`                                    | A required variable is missing or empty; the message names it. See [Environment variables](#environment-variables).                                                                                                                                                                                     |
-| Worker exits with `Invalid worker environment`                              | Same for the worker; the main and match workers need `RIOT_API_KEY`, even a placeholder.                                                                                                                                                                                                                |
-| `db:push` fails on `gin_trgm_ops` or `pg_trgm`                              | The extension is missing. Run `bun run db:setup`, which installs it before pushing.                                                                                                                                                                                                                     |
-| Worker logs 401 or 403 from Riot                                            | The development key expired (24 hours) or is still the placeholder. Put a fresh key in `.env` and restart the worker.                                                                                                                                                                                   |
-| `bun install` rewrites `bun.lock`, or odd runtime errors                    | Your Bun is not 1.4.4. Use `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`.                                                                                                                                                                                                                  |
-| Type-check or lint result looks stale                                       | Turbo replayed a cached result. Add `--force`, for example `bunx turbo type-check --force`.                                                                                                                                                                                                             |
-| Desktop app cannot open the spectator                                       | Vanguard must be fully closed (tray icon, Exit) before launching the app.                                                                                                                                                                                                                               |
-| Windows SmartScreen warns on the desktop installer                          | Expected: the installers carry no Authenticode signature. Choose "More info", then "Run anyway".                                                                                                                                                                                                        |
-| A `preview/*` push deploys but writes fail or new columns are missing       | Expected: the preview is read-only and pushes no schema. See [Preview environment](#preview-environment).                                                                                                                                                                                               |
+| Symptom                                                                                        | Fix                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dev:db` fails with "port is already allocated" or "address already in use"                    | Something else holds 55432, 56379 or 57017 (often another checkout's datastores: see [Running two checkouts](#running-two-checkouts)). Set `POSTGRES_PORT`, `REDIS_PORT` or `MONGO_PORT` in `.env` and change the port in `DATABASE_URL`, `REDIS_URL` or `MONGODB_URL` to match.                                                                                                                    |
+| `db:setup` fails with `role "prosbase" does not exist`, or Redis reports an unexpected version | The URLs in `.env` reach a different server than the Docker one, typically a Homebrew Postgres or Redis on 5432 or 6379 left over from an older `.env`. Depending on the Docker engine (OrbStack, split IPv4/IPv6 binds) `dev:db` still reports healthy in that case. Use the ports from `.env.example` (55432, 56379, 57017) in both the `*_PORT` values and the URLs.                             |
+| Local data is gone after updating                                                              | The dev datastores moved to the fixed project `prosbase-dev`; older checkouts used volumes named after the folder (`prosbase-v2_postgres_data` and so on), which are still there. Re-import with `bun run db:setup` and the worker, or copy a volume: `docker run --rm -v prosbase-v2_postgres_data:/from -v prosbase-dev_postgres_data:/to alpine cp -a /from/. /to/` with the datastores stopped. |
+| API exits with `Invalid API environment`                                                       | A required variable is missing or empty; the message names it. See [Environment variables](#environment-variables).                                                                                                                                                                                                                                                                                 |
+| Worker exits with `Invalid worker environment`                                                 | Same for the worker; the main and match workers need `RIOT_API_KEY`, even a placeholder.                                                                                                                                                                                                                                                                                                            |
+| `db:push` fails on `gin_trgm_ops` or `pg_trgm`                                                 | The extension is missing. Run `bun run db:setup`, which installs it before pushing.                                                                                                                                                                                                                                                                                                                 |
+| Worker logs 401 or 403 from Riot                                                               | The development key expired (24 hours) or is still the placeholder. Put a fresh key in `.env` and restart the worker.                                                                                                                                                                                                                                                                               |
+| `bun install` rewrites `bun.lock`, or odd runtime errors                                       | Your Bun is not 1.4.4. Use `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`. CI fails a pull request whose `bun.lock` is out of date, so on 1.4.4 a clean checkout of `main` installs without changes.                                                                                                                                                                                    |
+| Type-check or lint result looks stale                                                          | Turbo replayed a cached result. Add `--force`, for example `bunx turbo type-check --force`.                                                                                                                                                                                                                                                                                                         |
+| Desktop app cannot open the spectator                                                          | Vanguard must be fully closed (tray icon, Exit) before launching the app.                                                                                                                                                                                                                                                                                                                           |
+| Windows SmartScreen warns on the desktop installer                                             | Expected: the installers carry no Authenticode signature. Choose "More info", then "Run anyway".                                                                                                                                                                                                                                                                                                    |
+| A `preview/*` push deploys but writes fail or new columns are missing                          | Expected: the preview is read-only and pushes no schema. See [Preview environment](#preview-environment).                                                                                                                                                                                                                                                                                           |
 
 ## License
 
