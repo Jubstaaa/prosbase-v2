@@ -70,4 +70,8 @@ export function parseApiEnv(source: Record<string, string | undefined>): ApiEnv 
     return result.data
 }
 
+export function usesExampleJwtSecret(parsed: Pick<ApiEnv, 'JWT_SECRET'>): boolean {
+    return parsed.JWT_SECRET === EXAMPLE_JWT_SECRET
+}
+
 export const env = parseApiEnv(process.env)

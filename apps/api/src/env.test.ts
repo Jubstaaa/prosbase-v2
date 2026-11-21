@@ -1,7 +1,7 @@
 import { parseEnv } from 'node:util'
 import { describe, expect, test } from 'bun:test'
 import { Secret } from 'otpauth'
-import { parseApiEnv } from './env.ts'
+import { parseApiEnv, usesExampleJwtSecret } from './env.ts'
 
 const required = {
     ADMIN_PASSWORD: 'password',
@@ -98,7 +98,13 @@ describe('.env.example', () => {
     // The example's JWT secret is public; a production stack that copied it would accept tokens
     // anyone can sign.
     test('its JWT secret is refused in production', () => {
-        expect(() => parseApiEnv({ ...example, NODE_ENV: 'production' })).toThrow('JWT_SECRET')
+        expect(() => parseApiEnv({ ...example, NODE_ENV: 'production' })).toThrow('JWT_SECRET is the public .env.example value')
         expect(() => parseApiEnv({ ...required, NODE_ENV: 'production' })).not.toThrow()
+    })
+
+    // Outside production it is allowed, but the API says so at startup.
+    test('its JWT secret is recognised so the API can warn about it', () => {
+        expect(usesExampleJwtSecret(parseApiEnv(example))).toBe(true)
+        expect(usesExampleJwtSecret(parseApiEnv(required))).toBe(false)
     })
 })

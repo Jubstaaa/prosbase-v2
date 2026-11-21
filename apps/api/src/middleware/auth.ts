@@ -2,7 +2,7 @@ import { createHash, timingSafeEqual } from 'node:crypto'
 import type { Context, Next } from 'hono'
 import { getCookie } from 'hono/cookie'
 import { Secret, TOTP } from 'otpauth'
-import { env } from '../env.ts'
+import { env, usesExampleJwtSecret } from '../env.ts'
 import { createToken, verifyToken } from '../lib/admin-token.ts'
 import { UnauthorizedError } from '../lib/errors.ts'
 import { createLogger } from '../logger.ts'
@@ -35,6 +35,9 @@ function adminAuthenticator(): TOTP | null {
     if (!value) return null
     return new TOTP({ issuer: 'Prosbase', label: 'admin', secret: Secret.fromBase32(value) })
 }
+
+// Production refuses the example secret at startup; anywhere else it is allowed but must not go unnoticed.
+if (usesExampleJwtSecret(env)) log.warn('JWT_SECRET is the public .env.example value; fine for local dev, never for a shared stack')
 
 // Logged so a secret lost from the env file shows up in the startup output.
 log.info(`Second factor ${adminAuthenticator() ? 'required' : 'off'} for admin login`)
