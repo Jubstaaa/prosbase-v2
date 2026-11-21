@@ -160,14 +160,17 @@ export function ProbuildsFeed({
             <RegionToggleGroup value={filters.region ?? null} onChange={(region) => handleFilterChange('region', region)} />
 
             <div className="flex w-full flex-wrap items-center gap-2.5">
-                <AsyncSelect
-                    {...playerOptions}
-                    placeholder="Select Player"
-                    value={filters.playerSlug ?? null}
-                    onChange={(value) => handleFilterChange('playerSlug', value)}
-                    startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
-                    className="w-full lg:flex-[1_1_32%]"
-                />
+                {/* A page that fixes the player (a profile) would ignore this choice. */}
+                {baseFilters.playerSlug === undefined && (
+                    <AsyncSelect
+                        {...playerOptions}
+                        placeholder="Select Player"
+                        value={filters.playerSlug ?? null}
+                        onChange={(value) => handleFilterChange('playerSlug', value)}
+                        startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
+                        className="w-full lg:flex-[1_1_32%]"
+                    />
+                )}
 
                 {showChampionFilter && (
                     <AsyncSelect

@@ -40,6 +40,22 @@ describe('ProbuildsFeed', () => {
         expect(screen.queryByText('No builds found')).toBeNull()
     })
 
+    // On a player's profile the feed is that player's builds; a Player picker there would be
+    // ignored, so it is not offered.
+    test('offers no player picker when the page already fixes the player', async () => {
+        restoreFetch = failRequestsExcept({ '/probuilds/patches': ['16.1'] })
+
+        renderRoute(<ProbuildsFeed emptyMessage="No builds found" baseFilters={{ playerSlug: 'faker' }} />)
+        await screen.findByRole('alert')
+
+        expect(screen.queryAllByLabelText('Select Player')).toHaveLength(0)
+        // Without a fixed player the picker is there, so the check above is not vacuous.
+        cleanup()
+        renderRoute(<ProbuildsFeed emptyMessage="No builds found" />)
+        await screen.findByRole('alert')
+        expect(screen.queryAllByLabelText('Select Player').length).toBeGreaterThan(0)
+    })
+
     test('region toggles say whether they are on, not only by colour', async () => {
         restoreFetch = failRequestsExcept({ '/probuilds/patches': ['16.1'] })
         const { queryClient } = renderRoute(<ProbuildsFeed emptyMessage="No builds found" />)
