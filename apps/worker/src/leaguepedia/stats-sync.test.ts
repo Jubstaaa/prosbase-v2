@@ -60,24 +60,47 @@ describe('scoreboardValues', () => {
         expect(scoreboardValues([cargoLine({ PlayerId: null }), cargoLine({ UniqueLine: '' })]).values).toEqual([])
     })
 
-    test('reads an empty stat as 0 without calling it malformed', () => {
-        const { values, malformed } = scoreboardValues([cargoLine({ Kills: null, Gold: '' })])
+    test('reads a missing or empty stat as 0 without calling it malformed', () => {
+        const { values, malformed } = scoreboardValues([cargoLine({ Kills: null, Gold: '', CS: undefined })])
 
-        expect(values[0]).toMatchObject({ kills: 0, gold: 0 })
+        expect(values[0]).toMatchObject({ kills: 0, gold: 0, cs: 0 })
         expect(malformed.size).toBe(0)
     })
 
-    // A non-numeric stat still stores as 0, but the run counts it so the log can say so.
-    test('counts stats that are not numbers per field', () => {
-        const { values, malformed } = scoreboardValues([cargoLine({ Kills: 'n/a', Gold: '14.0k' }), cargoLine({ Kills: '?' })])
+    test('reads a missing or empty game length as unknown', () => {
+        const { values, malformed } = scoreboardValues([
+            cargoLine({ UniqueLine: 'a', GameLength: '' }),
+            cargoLine({ UniqueLine: 'b', GameLength: null }),
+        ])
 
-        expect(values[0]).toMatchObject({ kills: 0, gold: 0 })
+        expect(values.map((value) => value.gameLengthMin)).toEqual([null, null])
+        expect(malformed.size).toBe(0)
+    })
+
+    // Rows are insert-only (ON CONFLICT DO NOTHING), so a line stored with a made-up 0 would
+    // keep it forever; left out, a later run that overlaps it can store the corrected line.
+    test('leaves out a line whose stat is not a number and names it per field', () => {
+        const { values, malformed } = scoreboardValues([
+            cargoLine({ UniqueLine: 'bad-kills', Kills: 'n/a', Gold: '14.0k' }),
+            cargoLine({ UniqueLine: 'also-bad', Kills: '?' }),
+            cargoLine({ UniqueLine: 'fine' }),
+        ])
+
+        expect(values.map((value) => value.uniqueLine)).toEqual(['fine'])
         expect(malformed).toEqual(
             new Map([
-                ['Kills', 2],
-                ['Gold', 1],
+                ['Kills', ['bad-kills', 'also-bad']],
+                ['Gold', ['bad-kills']],
             ]),
         )
+    })
+
+    // The game length column is nullable, so a bad value there costs only that field.
+    test('stores a non-numeric game length as unknown and keeps the line', () => {
+        const { values, malformed } = scoreboardValues([cargoLine({ UniqueLine: 'odd-length', GameLength: 'abc' })])
+
+        expect(values.map((value) => [value.uniqueLine, value.gameLengthMin])).toEqual([['odd-length', null]])
+        expect(malformed).toEqual(new Map([['GameLength', ['odd-length']]]))
     })
 })
 
