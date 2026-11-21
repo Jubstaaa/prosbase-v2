@@ -314,7 +314,6 @@ describe('useStreamManager spectating', () => {
         expect(callsOf('update_twitch_title').map((call) => call.args)).toEqual([
             {
                 clientId: 'client-id',
-                oauthToken: 'oauth:twitch-secret',
                 channel: '#prosbase',
                 title: 'SoloQ: Caps, Faker',
             },

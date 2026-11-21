@@ -1,4 +1,5 @@
 use crate::api::Http;
+use crate::config::ConfigState;
 use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
 
@@ -48,12 +49,13 @@ fn broadcaster_id(user_body: &str) -> Result<String, CommandError> {
 #[tauri::command]
 pub(crate) async fn update_twitch_title(
     http: tauri::State<'_, Http>,
+    config: tauri::State<'_, ConfigState>,
     client_id: String,
-    oauth_token: String,
     channel: String,
     title: String,
 ) -> Result<(), CommandError> {
     let client = &http.0;
+    let oauth_token = config.twitch_oauth()?;
 
     let token = oauth_token.strip_prefix("oauth:").unwrap_or(&oauth_token);
 

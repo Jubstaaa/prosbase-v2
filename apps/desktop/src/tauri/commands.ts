@@ -118,7 +118,7 @@ export const commands = {
         run('launch_spectator', { platformId, encryptionKey, gameId }),
     killLeague: () => run('kill_league'),
     toggleScoreboard: () => run('toggle_scoreboard'),
-    updateTwitchTitle: (args: { clientId: string; oauthToken: string; channel: string; title: string }) => run('update_twitch_title', args),
+    updateTwitchTitle: (args: { clientId: string; channel: string; title: string }) => run('update_twitch_title', args),
 }
 
 export const EMPTY_SETTINGS: Settings = {

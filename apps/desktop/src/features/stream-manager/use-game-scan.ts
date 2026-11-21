@@ -113,7 +113,6 @@ export function useGameScan({
                     commands
                         .updateTwitchTitle({
                             clientId: settings.twitch_client_id,
-                            oauthToken: settings.twitch_oauth,
                             channel: settings.twitch_channel,
                             title,
                         })
