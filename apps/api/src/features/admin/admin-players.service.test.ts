@@ -450,8 +450,8 @@ describe('listManualPlayers', () => {
                     id: -1,
                     rosterName: 'A',
                     summoners: [
-                        { id: 'p1', playerId: -1 },
-                        { id: 'p2', playerId: -1 },
+                        { id: 'p1', puuid: 'p1', playerId: -1 },
+                        { id: 'p2', puuid: 'p2', playerId: -1 },
                     ],
                 },
                 { id: -2, rosterName: 'B', summoners: [] },

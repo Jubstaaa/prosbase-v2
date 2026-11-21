@@ -116,6 +116,12 @@ export async function createSummoner(input: SummonerCreateInput) {
     return created
 }
 
+// Requests name an account by `puuid`; responses still carry it as `id` for clients a
+// release behind, until `id` is dropped (apps/api/README.md).
+export function withPuuid<T extends { id: string }>(summoner: T) {
+    return { ...summoner, puuid: summoner.id }
+}
+
 function summonerListQuery(query: SummonerListFilters) {
     const conditions = []
     const search = query.search && query.search !== 'undefined' && query.search !== 'null' ? query.search : undefined
@@ -159,7 +165,7 @@ export async function listSummoners(filters: SummonerListFilters, { limit, offse
             .where(where),
     ])
 
-    return { data, total: Number(countResult[0]?.count ?? 0) }
+    return { data: data.map(withPuuid), total: Number(countResult[0]?.count ?? 0) }
 }
 
 export function exportSummoners(filters: SummonerListFilters) {

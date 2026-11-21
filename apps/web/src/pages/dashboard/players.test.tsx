@@ -23,7 +23,7 @@ const MANUAL = {
     womenLeague: false,
     team: { id: 1, name: 'T1', logo: null },
     nationalities: [{ countryCode: 'KR' }],
-    summoners: [{ id: 'puuid-1', gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }],
+    summoners: [{ id: 'puuid-1', puuid: 'puuid-1', gameName: 'Hide on bush', tagLine: 'KR1', region: 'KR' }],
     socialLinks: [{ platform: 'TWITCH', link: 'https://twitch.tv/faker' }],
 }
 
