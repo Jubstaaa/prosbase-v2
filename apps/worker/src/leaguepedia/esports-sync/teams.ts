@@ -12,6 +12,8 @@ import { buildSocialLink, decodeHtmlEntities, normalizeWikiKey, wikiImageUrl } f
 const log = createLogger('esports-sync-teams')
 
 const IMAGE_LOOKUP_BATCH = 50
+// About a minute apart at the wiki's request spacing, so a long first run shows it is moving.
+const PROGRESS_EVERY_BATCHES = 10
 
 const teamRow = z.object({
     _pageID: cargoValue,
@@ -70,7 +72,10 @@ function buildUniqueTeamSlugMap(rows: TeamRow[]) {
 
 async function resolveImageUrls(filenames: string[], wikiFetch: EsportsSyncDeps['wikiFetch']): Promise<Map<string, string>> {
     const result = new Map<string, string>()
-    for (const batch of chunk(filenames, IMAGE_LOOKUP_BATCH)) {
+    for (const [index, batch] of chunk(filenames, IMAGE_LOOKUP_BATCH).entries()) {
+        if (index > 0 && index % PROGRESS_EVERY_BATCHES === 0) {
+            log.info(`Resolved ${index * IMAGE_LOOKUP_BATCH} of ${filenames.length} logo URLs`)
+        }
         const params = new URLSearchParams({
             action: 'query',
             titles: batch.map((f) => `File:${f}`).join('|'),
@@ -117,11 +122,11 @@ const TEAM_SOCIAL_FIELDS: { field: keyof TeamRow; platform: string; prefix?: str
 
 export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
     const { db, cargoExportAll, wikiFetch } = { ...defaultSyncDeps, ...deps }
-    log.debug('Start')
+    log.info('Fetching teams from Leaguepedia')
     const teamRows = await cargoExportAll({ tables: 'Teams', fields: Object.keys(teamRow.shape).join(',') }, teamRow)
 
     const teamImageFilenames = teamRows.flatMap((t) => (t.Image ? [decodeHtmlEntities(t.Image)] : []))
-    log.debug(`Resolving ${teamImageFilenames.length} team image URLs`)
+    log.info(`${teamRows.length} teams fetched, resolving ${teamImageFilenames.length} logo URLs`)
     const teamImageUrls = await resolveImageUrls(teamImageFilenames, wikiFetch)
     log.debug(`Resolved ${teamImageUrls.size} team image URLs`)
     const teamSlugMap = buildUniqueTeamSlugMap(teamRows)
