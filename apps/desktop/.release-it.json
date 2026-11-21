@@ -14,7 +14,7 @@
     },
     "hooks": {
         "before:bump": "node ../../scripts/bump-desktop-version.mjs ${version}",
-        "after:bump": "cd ../.. && bun install --lockfile-only && git add bun.lock"
+        "after:bump": "cd ../.. && bunx bun@$(node -p \"require('./package.json').packageManager.split('@')[1]\") install --lockfile-only && git add bun.lock"
     },
     "plugins": {
         "@release-it/conventional-changelog": {
