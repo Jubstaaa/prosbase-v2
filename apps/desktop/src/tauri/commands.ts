@@ -96,8 +96,12 @@ interface GameTarget {
     tagLine: string
 }
 
+// A ZodError's message is its issues as JSON; the user sees this one instead.
 async function query<T>(schema: z.ZodType<T>, command: string, args?: InvokeArgs): Promise<T> {
-    return schema.parse(await invoke(command, args))
+    const result = schema.safeParse(await invoke(command, args))
+    if (!result.success)
+        throw new Error(`${command} returned an unexpected shape: ${z.prettifyError(result.error)}`, { cause: result.error })
+    return result.data
 }
 
 // Commands that answer with nothing.
@@ -125,12 +129,6 @@ export const commands = {
 // SPECTATOR_EXITED_EVENT in spectator.rs: the game the app launched failed soon after starting.
 export function onSpectatorExited(handler: (message: string) => void): Promise<UnlistenFn> {
     return listen('spectator-exited', (event) => handler(z.string().parse(event.payload)))
-}
-
-export const EMPTY_SETTINGS: Settings = {
-    twitch_channel: '',
-    twitch_oauth: '',
-    twitch_client_id: '',
 }
 
 export function isCommandError(err: unknown): err is CommandError {

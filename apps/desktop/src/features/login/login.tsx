@@ -2,9 +2,11 @@ import { useCallback, useState } from 'react'
 
 interface LoginProps {
     onLogin: (password: string, code: string) => Promise<void>
+    // What the activity log would show, which is not on screen while logged out.
+    notices?: string[]
 }
 
-export function Login({ onLogin }: LoginProps) {
+export function Login({ onLogin, notices = [] }: LoginProps) {
     const [password, setPassword] = useState('')
     const [code, setCode] = useState('')
     const [error, setError] = useState('')
@@ -38,6 +40,17 @@ export function Login({ onLogin }: LoginProps) {
                     </span>
                     <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.3em] mt-2">Stream Manager</p>
                 </div>
+
+                {notices.length > 0 && (
+                    <ul
+                        role="alert"
+                        className="mb-4 space-y-1 text-xs font-bold text-white/70 bg-white/5 border border-white/10 rounded-lg px-3 py-2"
+                    >
+                        {notices.map((notice, i) => (
+                            <li key={i}>{notice}</li>
+                        ))}
+                    </ul>
+                )}
 
                 <form onSubmit={handleSubmit} className="bg-pb-graymid rounded-2xl border border-white/[0.04] p-6 shadow-xl space-y-4">
                     <div>

@@ -57,14 +57,38 @@ describe('useAppConfig loading', () => {
         expect(logs).toEqual(['Could not read the Twitch OAuth token'])
     })
 
-    test('a failed load is logged and starts with empty settings, logged out', async () => {
-        commands.get_config = () => rejectCommand({ kind: 'platform', message: 'No app data directory' })
+    test('warnings from the load are kept as notices for the login screen', async () => {
+        commands.get_config = () => ({ settings: SETTINGS, authenticated: false, warnings: ['Could not read the admin token'] })
+
+        const { hook } = await loaded()
+
+        expect(hook.result.current.notices).toEqual(['Could not read the admin token'])
+    })
+
+    test('a failed load has no settings to save over, only its reason, until it is retried', async () => {
+        commands.get_config = () => rejectCommand({ kind: 'platform', message: 'config.json could not be read: locked' })
 
         const { hook, logs } = await loaded()
 
-        expect(hook.result.current.settings).toEqual({ twitch_channel: '', twitch_oauth: '', twitch_client_id: '' })
-        expect(hook.result.current.authenticated).toBe(false)
-        expect(logs).toEqual(['Config load failed: No app data directory'])
+        expect(hook.result.current.settings).toBeNull()
+        expect(hook.result.current.loadError).toBe('config.json could not be read: locked')
+        expect(logs).toEqual(['Config load failed: config.json could not be read: locked'])
+
+        commands.get_config = () => ({ settings: SETTINGS, authenticated: false, warnings: [] })
+        await act(() => hook.result.current.retryLoad())
+
+        expect(hook.result.current.loadError).toBeNull()
+        expect(hook.result.current.settings).toEqual(SETTINGS)
+    })
+
+    test('a load result of the wrong shape fails the load and names the command', async () => {
+        commands.get_config = () => ({ settings: { ...SETTINGS, auth_token: 'leaked' }, authenticated: true, warnings: [] })
+
+        const { hook } = await loaded()
+
+        expect(hook.result.current.settings).toBeNull()
+        expect(hook.result.current.loadError).toStartWith('get_config returned an unexpected shape')
+        expect(hook.result.current.loadError).not.toContain('leaked')
     })
 })
 
@@ -89,6 +113,38 @@ describe('useAppConfig login', () => {
         expect(invokeCalls.at(-1)?.args).toEqual({ password: 'secret', code: null })
     })
 
+    test('a login whose answer has the wrong shape checks the backend and counts if it kept the token', async () => {
+        commands.admin_login = () => ({ token: 'should not be here' })
+        const { hook, logs } = await loaded()
+        commands.get_config = () => ({ settings: SETTINGS, authenticated: true, warnings: [] })
+
+        await act(() => hook.result.current.handleLogin('secret', ''))
+
+        expect(hook.result.current.authenticated).toBe(true)
+        expect(logs[0]).toStartWith('Authenticated, but the login answer was unexpected: admin_login returned an unexpected shape')
+    })
+
+    test('a login whose answer has the wrong shape still fails when the backend did not keep the token', async () => {
+        commands.admin_login = () => 'nonsense'
+        const { hook } = await loaded()
+
+        let thrown: unknown
+        await act(() => hook.result.current.handleLogin('secret', '').catch((err: unknown) => void (thrown = err)))
+
+        expect((thrown as Error).message).toStartWith('admin_login returned an unexpected shape')
+        expect(hook.result.current.authenticated).toBe(false)
+    })
+
+    test('a successful login clears the notices', async () => {
+        commands.get_config = () => ({ settings: SETTINGS, authenticated: false, warnings: ['Could not read the admin token'] })
+        commands.admin_login = () => []
+        const { hook } = await loaded()
+
+        await act(() => hook.result.current.handleLogin('secret', ''))
+
+        expect(hook.result.current.notices).toEqual([])
+    })
+
     test('a login that could not be kept stays logged out and throws the reason for the form', async () => {
         commands.admin_login = () =>
             rejectCommand({ kind: 'platform', message: 'Could not save the admin token in the credential store: denied' })
@@ -105,15 +161,17 @@ describe('useAppConfig login', () => {
 })
 
 describe('useAppConfig logout', () => {
-    test('logs out at once and asks the backend to forget the token', async () => {
+    test('logs out at once and asks the backend to forget the token, keeping its warnings as notices', async () => {
         commands.get_config = () => ({ settings: SETTINGS, authenticated: true, warnings: [] })
-        commands.logout = () => []
-        const { hook } = await loaded()
+        commands.logout = () => ['Could not remove the Twitch OAuth token from the credential store: denied']
+        const { hook, logs } = await loaded()
 
         await act(() => hook.result.current.logout())
 
         expect(hook.result.current.authenticated).toBe(false)
         expect(invokeCalls.at(-1)).toEqual({ command: 'logout', args: {} })
+        expect(logs).toEqual(['Could not remove the Twitch OAuth token from the credential store: denied'])
+        expect(hook.result.current.notices).toEqual(['Could not remove the Twitch OAuth token from the credential store: denied'])
     })
 
     test('a logout the backend could not save is logged', async () => {
@@ -125,5 +183,6 @@ describe('useAppConfig logout', () => {
 
         expect(hook.result.current.authenticated).toBe(false)
         expect(logs).toEqual(['Logout failed: config.json: disk full'])
+        expect(hook.result.current.notices).toEqual(['Logout failed: config.json: disk full'])
     })
 })

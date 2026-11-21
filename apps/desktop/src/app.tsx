@@ -1,5 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { Login } from './features/login/login.tsx'
+import { LoadFailed } from './features/settings/load-failed.tsx'
 import { Settings } from './features/settings/settings.tsx'
 import { Dashboard } from './features/stream-manager/dashboard.tsx'
 import { AppHeader, type View } from './app-header.tsx'
@@ -16,7 +17,7 @@ export function App() {
     const [view, setView] = useState<View>('dashboard')
     const { logs, addLog } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
-    const { settings, setSettings, authenticated, handleLogin, logout } = useAppConfig(addLog)
+    const { settings, setSettings, loadError, retryLoad, authenticated, notices, handleLogin, logout } = useAppConfig(addLog)
     // The stream manager pushes the overlay, and an overlay push that is refused has to run the
     // stream manager's logout; the ref lets the overlay sync be created first.
     const authExpiredRef = useRef<() => Promise<void>>(async () => {})
@@ -53,6 +54,10 @@ export function App() {
         [addLog, setSettings],
     )
 
+    if (loadError !== null && !settings) {
+        return <LoadFailed message={loadError} onRetry={retryLoad} />
+    }
+
     if (!settings) {
         return (
             <div className="flex items-center justify-center h-screen bg-main">
@@ -62,7 +67,7 @@ export function App() {
     }
 
     if (!authenticated) {
-        return <Login onLogin={handleLogin} />
+        return <Login onLogin={handleLogin} notices={notices} />
     }
 
     return (

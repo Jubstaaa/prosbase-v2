@@ -18,11 +18,12 @@ const SETTINGS: Settings = {
 }
 
 let authenticated = true
+let getConfig: () => unknown = () => ({ settings: SETTINGS, authenticated, warnings: [] })
 let saveConfig: (args: Args) => unknown = () => []
 let adminLogin: (args: Args) => unknown = () => []
 
 const invoke = mock((command: string, args: Args = {}) => {
-    if (command === 'get_config') return Promise.resolve({ settings: SETTINGS, authenticated, warnings: [] })
+    if (command === 'get_config') return Promise.resolve().then(getConfig)
     if (command === 'save_config') return Promise.resolve(saveConfig(args))
     if (command === 'admin_login') return Promise.resolve(adminLogin(args))
     return Promise.reject(new Error(`Unexpected command ${command}`))
@@ -39,6 +40,7 @@ const { App } = await import('./app.tsx')
 afterEach(() => {
     cleanup()
     authenticated = true
+    getConfig = () => ({ settings: SETTINGS, authenticated, warnings: [] })
     saveConfig = () => []
     adminLogin = () => []
 })
@@ -120,5 +122,26 @@ describe('logging in', () => {
 
         expect(screen.getByRole('alert').textContent).toBe('Could not save the admin token in the credential store: denied')
         expect(screen.getByLabelText<HTMLInputElement>('Admin Password').value).toBe('secret')
+    })
+})
+
+describe('loading the settings', () => {
+    test('a failed load blocks the app with its reason until a retry succeeds', async () => {
+        getConfig = () => rejectCommand({ kind: 'platform', message: 'config.json could not be read: locked' })
+        render(<App />)
+        await act(async () => {})
+
+        expect(screen.getByRole('alert').textContent).toContain('config.json could not be read: locked')
+        expect(screen.queryByLabelText('Admin Password')).toBeNull()
+
+        authenticated = false
+        getConfig = () => ({ settings: SETTINGS, authenticated, warnings: ['Could not read the admin token'] })
+        await act(() => {
+            fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
+            return Promise.resolve()
+        })
+
+        expect(screen.getByLabelText('Admin Password')).toBeTruthy()
+        expect(screen.getByRole('alert').textContent).toContain('Could not read the admin token')
     })
 })

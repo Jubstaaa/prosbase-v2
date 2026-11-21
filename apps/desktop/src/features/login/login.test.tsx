@@ -95,6 +95,24 @@ describe('Login', () => {
         expect(loginButton().disabled).toBe(false)
     })
 
+    test('a new attempt clears the previous error', async () => {
+        let attempt = 0
+        render(<Login onLogin={() => (++attempt === 1 ? Promise.reject(new Error('Invalid password or code')) : Promise.resolve())} />)
+
+        fireEvent.change(passwordInput(), { target: { value: 'secret' } })
+        await submit()
+        expect(page().getByText('Invalid password or code')).toBeTruthy()
+        await submit()
+
+        expect(page().queryByText('Invalid password or code')).toBeNull()
+    })
+
+    test('shows the notices the app could not log anywhere else', () => {
+        render(<Login onLogin={() => Promise.resolve()} notices={['Logout failed: config.json: disk full']} />)
+
+        expect(page().getByRole('alert').textContent).toContain('Logout failed: config.json: disk full')
+    })
+
     test('falls back to a generic message when the failure has none', async () => {
         render(<Login onLogin={() => Promise.reject(new Error(''))} />)
 
