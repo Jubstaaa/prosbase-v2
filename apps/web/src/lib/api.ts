@@ -1,5 +1,5 @@
 import type { AppType } from '@prosbase/api'
-import type { LeaderboardQuery, OverlayState, PlayerListFilters, ProbuildQuery, StreamQuery } from '@prosbase/shared'
+import type { LeaderboardQuery, PlayerListFilters, ProbuildQuery, StreamQuery } from '@prosbase/shared'
 import { hc } from 'hono/client'
 import type { ClientResponse, InferRequestType, InferResponseType, parseResponse } from 'hono/client'
 
@@ -260,9 +260,7 @@ export const api = {
 
     // Overlay (OBS browser source)
     overlayKeyValid: (key: string) => call(client.overlay.verify.$get({ query: { key } }, fresh)),
-    // The route returns the stored JSON as read from Redis, so its response is untyped on the API
-    // side; the shape is the one the API validated when the desktop posted it.
-    overlayState: async (key: string) => (await call(client.overlay.state.$get({ query: { key } }, fresh))) as OverlayState,
+    overlayState: (key: string) => call(client.overlay.state.$get({ query: { key } }, fresh)),
 
     getMeta: (path: string) => call(client.meta.$get({ query: { path } })),
 }

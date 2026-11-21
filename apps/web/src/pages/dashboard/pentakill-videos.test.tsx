@@ -157,14 +157,14 @@ describe('DashboardPentakillVideosPage', () => {
         expect(create().hasAttribute('disabled')).toBe(true)
 
         fireEvent.click(within(dialog).getByRole('button', { name: /Search player/ }))
-        fireEvent.change(await screen.findByRole('searchbox', { name: 'Search player...' }), { target: { value: 'ze' } })
+        fireEvent.change(await screen.findByRole('searchbox', { name: 'Player' }), { target: { value: 'ze' } })
         fireEvent.click(await screen.findByRole('option', { name: /Zeus/ }, { timeout: 2000 }))
 
         fireEvent.click(within(dialog).getByRole('button', { name: /Select champion/ }))
         fireEvent.click(await screen.findByRole('option', { name: 'Zed' }))
 
         expect(create().hasAttribute('disabled')).toBe(true)
-        fireEvent.change(within(dialog).getByPlaceholderText('https://www.youtube.com/watch?v=...'), {
+        fireEvent.change(within(dialog).getByLabelText('YouTube URL'), {
             target: { value: 'https://youtu.be/zeus' },
         })
         await waitFor(() => expect(create().hasAttribute('disabled')).toBe(false))

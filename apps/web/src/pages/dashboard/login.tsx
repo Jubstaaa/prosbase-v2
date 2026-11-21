@@ -41,7 +41,7 @@ export function DashboardLoginPage() {
     const [error, setError] = useState('')
     const { data: session } = useQuery(adminQueries.session())
     const codeRequired = session?.codeRequired ?? false
-    const loginMutation = useMutation({
+    const { mutateAsync, isPending } = useMutation({
         mutationFn: () => adminApi.login(password, codeRequired ? code : undefined),
     })
 
@@ -51,14 +51,14 @@ export function DashboardLoginPage() {
             setError('')
 
             try {
-                await loginMutation.mutateAsync()
+                await mutateAsync()
                 queryClient.setQueryData(ADMIN_SESSION_QUERY_KEY, { authenticated: true, codeRequired })
                 await navigate('/dashboard')
             } catch (error) {
                 setError(getErrorMessage(error, 'Connection error'))
             }
         },
-        [codeRequired, loginMutation, navigate, queryClient],
+        [codeRequired, mutateAsync, navigate, queryClient],
     )
 
     return (
@@ -109,10 +109,10 @@ export function DashboardLoginPage() {
 
                     <Button
                         type="submit"
-                        isDisabled={loginMutation.isPending || !password || (codeRequired && code.length !== 6)}
+                        isDisabled={isPending || !password || (codeRequired && code.length !== 6)}
                         className="h-10 w-full rounded-xl bg-brand-700 text-sm font-bold text-white"
                     >
-                        {loginMutation.isPending ? 'Logging in...' : 'Login'}
+                        {isPending ? 'Logging in...' : 'Login'}
                     </Button>
                 </form>
             </DashboardSection>

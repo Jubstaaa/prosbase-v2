@@ -1,5 +1,7 @@
 // @ts-check
 import js from '@eslint/js'
+import pluginQuery from '@tanstack/eslint-plugin-query'
+import jsxA11y from 'eslint-plugin-jsx-a11y'
 import prettier from 'eslint-config-prettier/flat'
 import reactHooks from 'eslint-plugin-react-hooks'
 import { reactRefresh } from 'eslint-plugin-react-refresh'
@@ -48,11 +50,18 @@ export default defineConfig([
     },
     {
         files: REACT_FILES,
-        extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite()],
+        extends: [
+            reactHooks.configs.flat.recommended,
+            reactRefresh.configs.vite(),
+            jsxA11y.flatConfigs.recommended,
+            pluginQuery.configs['flat/recommended'],
+        ],
         languageOptions: { globals: globals.browser },
         rules: {
             // React ignores a handler's return value, so `onClick={async () => …}` is idiomatic here.
             '@typescript-eslint/no-misused-promises': ['error', { checksVoidReturn: { attributes: false } }],
+            // Kit fields opening inside a dialog or popover take focus on purpose; the kit manages it.
+            'jsx-a11y/no-autofocus': ['error', { ignoreNonDOM: true }],
         },
     },
     {

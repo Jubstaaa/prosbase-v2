@@ -406,7 +406,7 @@ function PlayerStreamCard({ source }: { source: ReturnType<typeof getStreamSourc
             </div>
             {canEmbedTwitch ? (
                 stream ? (
-                    <iframe src={twitchEmbedUrl(channel)} className="w-full aspect-video" allowFullScreen />
+                    <iframe src={twitchEmbedUrl(channel)} title={`${channel} on Twitch`} className="w-full aspect-video" allowFullScreen />
                 ) : (
                     <div className="px-4 pb-4 text-sm text-white/60">Not live right now.</div>
                 )

@@ -118,8 +118,11 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
             {!fetchedData ? (
                 <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
                     <div className="md:col-span-2">
-                        <label className={dashboardLabelClass}>Game Name</label>
+                        <label className={dashboardLabelClass} htmlFor="assign-add-summoner-modal-game-name">
+                            Game Name
+                        </label>
                         <input
+                            id="assign-add-summoner-modal-game-name"
                             type="text"
                             placeholder="Hide on bush"
                             className={dashboardInputClass}
@@ -129,8 +132,11 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
                     </div>
 
                     <div>
-                        <label className={dashboardLabelClass}>Tag</label>
+                        <label className={dashboardLabelClass} htmlFor="assign-add-summoner-modal-tag">
+                            Tag
+                        </label>
                         <input
+                            id="assign-add-summoner-modal-tag"
                             type="text"
                             placeholder="KR1"
                             className={dashboardInputClass}
@@ -140,9 +146,10 @@ export function AddSummonerModal({ isOpen, onClose, onSaved }: AddSummonerModalP
                     </div>
 
                     <div>
-                        <label className={dashboardLabelClass}>Region</label>
+                        <span className={dashboardLabelClass}>Region</span>
                         <AsyncSelect
                             queryKey={['admin', 'options', 'summoner-regions']}
+                            aria-label="Region"
                             placeholder="Select region"
                             value={region || null}
                             onChange={(value) => setRegion(typeof value === 'string' ? value : '')}

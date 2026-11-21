@@ -6,6 +6,8 @@ import { ADMIN_SESSION_QUERY_KEY, createQueryClient } from './query-client.ts'
 
 function watchAdminSession(client: ReturnType<typeof createQueryClient>) {
     let checks = 0
+    // The key is the real session key on purpose: the client invalidates exactly that key.
+    // eslint-disable-next-line @tanstack/query/exhaustive-deps
     const observer = new QueryObserver(client, {
         queryKey: ADMIN_SESSION_QUERY_KEY,
         queryFn: () => Promise.resolve({ authenticated: ++checks === 1 }),

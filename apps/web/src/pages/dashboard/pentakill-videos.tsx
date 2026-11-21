@@ -263,9 +263,10 @@ export function DashboardPentakillVideosPage() {
             >
                 <div className="space-y-3">
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Player</label>
+                        <span className={dashboardLabelClass}>Player</span>
                         <AsyncSelect
                             queryKey={['admin', 'options', 'pentakill-video-players']}
+                            aria-label="Player"
                             placeholder="Search player..."
                             value={form.playerId ? String(form.playerId) : null}
                             onChange={(value, option) => {
@@ -298,9 +299,10 @@ export function DashboardPentakillVideosPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Champion</label>
+                        <span className={dashboardLabelClass}>Champion</span>
                         <AsyncSelect
                             queryKey={['admin', 'options', 'pentakill-video-champions']}
+                            aria-label="Champion"
                             placeholder="Select champion"
                             value={form.championId || null}
                             onChange={(value) => setForm((prev) => ({ ...prev, championId: typeof value === 'string' ? value : '' }))}
@@ -320,8 +322,11 @@ export function DashboardPentakillVideosPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>YouTube URL</label>
+                        <label className={dashboardLabelClass} htmlFor="pentakill-videos-youtube-url">
+                            YouTube URL
+                        </label>
                         <input
+                            id="pentakill-videos-youtube-url"
                             type="text"
                             value={form.url}
                             onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))}

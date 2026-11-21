@@ -103,7 +103,7 @@ function StreamCard({ stream }: { stream: LiveStream }) {
             </Link>
 
             {isPlaying ? (
-                <iframe src={embedUrl} className="aspect-video w-full" allowFullScreen />
+                <iframe title={`${stream.username} on Twitch`} src={embedUrl} className="aspect-video w-full" allowFullScreen />
             ) : (
                 <button type="button" onClick={() => setIsPlaying(true)} className="group relative block w-full text-left">
                     <img referrerPolicy="no-referrer" src={previewUrl} className="aspect-video object-cover w-full" alt="Stream Preview" />

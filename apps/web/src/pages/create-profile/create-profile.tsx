@@ -96,7 +96,7 @@ export function CreateProfilePage() {
                                 />
                             </div>
                             <div className="space-y-2">
-                                <label className={dashboardLabelClass}>Role</label>
+                                <span className={dashboardLabelClass}>Role</span>
                                 <OptionSelect
                                     label="Role"
                                     placeholder="Select role"

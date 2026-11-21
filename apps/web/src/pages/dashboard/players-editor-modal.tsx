@@ -88,7 +88,7 @@ export function PlayerEditorModal({
                         <Input className={dashboardInputClass} />
                     </TextField>
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Role</label>
+                        <span className={dashboardLabelClass}>Role</span>
                         <AsyncSelect
                             queryKey={['admin', 'options', 'manual-player-role']}
                             aria-label="Role"
@@ -115,7 +115,7 @@ export function PlayerEditorModal({
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Team</label>
+                        <span className={dashboardLabelClass}>Team</span>
                         <AsyncSelect
                             queryKey={['admin', 'options', 'manual-player-team']}
                             aria-label="Team"
@@ -140,7 +140,7 @@ export function PlayerEditorModal({
                         />
                     </div>
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Photo</label>
+                        <span className={dashboardLabelClass}>Photo</span>
                         <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
                             <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
                             <div className="min-w-0 flex-1">
@@ -171,7 +171,7 @@ export function PlayerEditorModal({
                 </div>
 
                 <div className="space-y-2">
-                    <label className={dashboardLabelClass}>Summoners</label>
+                    <span className={dashboardLabelClass}>Summoners</span>
                     <AsyncSelect
                         queryKey={['admin', 'options', 'manual-player-summoners']}
                         aria-label="Summoners"
@@ -201,7 +201,7 @@ export function PlayerEditorModal({
                 </div>
 
                 <div className="space-y-2">
-                    <label className={dashboardLabelClass}>Nationalities</label>
+                    <span className={dashboardLabelClass}>Nationalities</span>
                     <AsyncSelect
                         queryKey={['admin', 'options', 'manual-player-nationalities']}
                         aria-label="Nationalities"

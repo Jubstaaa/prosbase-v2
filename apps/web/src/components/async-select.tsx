@@ -55,7 +55,7 @@ export function AsyncSelect({
     const selectedValues = useMemo(() => selectedValuesOf(value), [value])
 
     const query = useInfiniteQuery({
-        queryKey: [...queryKey, debouncedSearch],
+        queryKey: [...queryKey, debouncedSearch, limit],
         queryFn: async ({ pageParam }) =>
             toAsyncSelectPage(await loadOptions({ search: debouncedSearch, page: pageParam, limit }), pageParam),
         initialPageParam: 1,

@@ -9,11 +9,11 @@ const DEBOUNCE_MS = 250
 export function useSearch(input: string) {
     const [term] = useDebounce(input.trim(), DEBOUNCE_MS)
     const isSearchable = term.length >= MIN_SEARCH_LENGTH
-    const query = useQuery({
+    const { data, isFetching, isError } = useQuery({
         queryKey: ['search', term],
         queryFn: () => api.search(term),
         enabled: isSearchable,
         placeholderData: keepPreviousData,
     })
-    return { ...query, term, isSearchable }
+    return { data, isFetching, isError, term, isSearchable }
 }

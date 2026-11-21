@@ -300,8 +300,11 @@ export function DashboardSeasonsPage() {
             >
                 <div className="space-y-4">
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Season Name</label>
+                        <label className={dashboardLabelClass} htmlFor="seasons-season-name">
+                            Season Name
+                        </label>
                         <input
+                            id="seasons-season-name"
                             type="text"
                             placeholder="Season 2026"
                             className={dashboardInputClass}
@@ -311,8 +314,11 @@ export function DashboardSeasonsPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <label className={dashboardLabelClass}>Display Order</label>
+                        <label className={dashboardLabelClass} htmlFor="seasons-display-order">
+                            Display Order
+                        </label>
                         <input
+                            id="seasons-display-order"
                             type="number"
                             placeholder="1"
                             className={dashboardInputClass}
