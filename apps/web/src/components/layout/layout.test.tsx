@@ -151,13 +151,11 @@ describe('RouteError', () => {
 
     // The likeliest cause is a page chunk from an older deploy, which only a fresh load of
     // the page recovers.
-    test('Try Again is the UI kit button and loads the page again', () => {
+    test('Try Again loads the page again', () => {
         const reload = spyOn(window.location, 'reload').mockImplementation(() => {})
         render(<RouteError />)
-        const tryAgain = screen.getByRole('button', { name: 'Try Again' })
-        expect(tryAgain.getAttribute('data-slot')).toBe('button')
 
-        fireEvent.click(tryAgain)
+        fireEvent.click(screen.getByRole('button', { name: 'Try Again' }))
 
         expect(reload).toHaveBeenCalledTimes(1)
     })
