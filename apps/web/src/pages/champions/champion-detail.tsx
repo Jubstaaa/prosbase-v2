@@ -1,6 +1,7 @@
 import { Navigate, useLocation, useParams } from 'react-router'
 import { useChampionDetail, useChampions } from '@/lib/use-ddragon.ts'
-import { getChampionIcon, getChampionSplash, classIcon, spellIcon, passiveIcon, type DdragonChampion } from '@/lib/ddragon.ts'
+import { getChampionIcon, classIcon, spellIcon, passiveIcon, type DdragonChampion } from '@/lib/ddragon.ts'
+import { getChampionSplash } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
@@ -45,8 +46,9 @@ export function ChampionDetailPage() {
                 <img
                     referrerPolicy="no-referrer"
                     src={getChampionSplash(champion.id)}
+                    fetchPriority="high"
                     className="w-full h-full object-cover opacity-40 grayscale-[20%]"
-                    alt={champion.name}
+                    alt=""
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-pb-graydark via-pb-graydark/40 to-transparent" />
 

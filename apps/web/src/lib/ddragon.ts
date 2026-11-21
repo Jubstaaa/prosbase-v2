@@ -89,10 +89,6 @@ export function getProfileIconUrl(iconId: number, version = currentVersion): str
     return `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${iconId}.png`
 }
 
-export function getChampionSplash(id: string): string {
-    return dd.images.splash(id, 0)
-}
-
 export function runeIcon(iconPath: string): string {
     return dd.images.rune(iconPath)
 }

@@ -1,3 +1,5 @@
+import { createDdragon } from '@lolmath/ddragon'
+
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
 
 const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
@@ -31,4 +33,12 @@ export function getTeamLogo(logo: string | null, width = DEFAULT_IMAGE_WIDTH): s
 // with the HTML, so both must build it here or the browser downloads it twice.
 export function getPlayerHeroImage(photo: string | null): string {
     return getPlayerImage(photo, 640)
+}
+
+// Splash art has no Data Dragon version in its URL, so this needs neither the version lookup nor
+// ddragon.ts's query code, and the web server preloads the same URL the champion page shows.
+const splashImages = createDdragon({ language: 'en_US' }).images
+
+export function getChampionSplash(championId: string): string {
+    return splashImages.splash(championId, 0)
 }
