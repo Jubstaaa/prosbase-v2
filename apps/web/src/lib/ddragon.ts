@@ -65,7 +65,7 @@ export function getLatestVersion(): Promise<string> {
     return versionPromise
 }
 
-/** Forgets the cached version, or replaces it with `known`; tests use it to start from the same state. */
+/** Test seam: the sync image helpers read the version during render, so it must stay module state that tests can reset. */
 export function resetLatestVersion(known?: string): void {
     versionPromise = known === undefined ? null : Promise.resolve(known)
     currentVersion = known ?? FALLBACK_VERSION
