@@ -31,4 +31,19 @@ describe('ProbuildsFeed', () => {
         expect(screen.getByRole('button', { name: 'EUW', pressed: true })).toBeTruthy()
         expect(screen.getByRole('button', { name: 'ALL', pressed: false })).toBeTruthy()
     })
+
+    test('one role at a time is pressed, and pressing it again clears it', async () => {
+        restoreFetch = failRequestsExcept({ '/probuilds/patches': ['16.1'] })
+        renderRoute(<ProbuildsFeed emptyMessage="No builds found" />)
+        await screen.findByRole('alert')
+
+        expect(screen.getByRole('toolbar', { name: 'Roles' })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: 'mid', pressed: false }))
+        fireEvent.click(screen.getByRole('button', { name: 'top', pressed: false }))
+        expect(screen.getByRole('button', { name: 'top', pressed: true })).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'mid', pressed: false })).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: 'top', pressed: true }))
+        expect(screen.getByRole('button', { name: 'top', pressed: false })).toBeTruthy()
+    })
 })

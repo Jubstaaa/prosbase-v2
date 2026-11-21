@@ -1,6 +1,7 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { ROLES, type Role } from '@prosbase/shared'
 import { RoleIcon } from '@/components/role-icon.tsx'
+import { exclusiveSelection } from '@/components/toggle-selection.ts'
 
 interface RoleToggleGroupProps {
     value: Role | null
@@ -11,10 +12,10 @@ interface RoleToggleGroupProps {
 export function RoleToggleGroup({ value, onChange }: RoleToggleGroupProps) {
     return (
         <ToggleButtonGroup
-            aria-label="Role"
-            selectionMode="single"
+            aria-label="Roles"
+            selectionMode="multiple"
             selectedKeys={value ? [value] : []}
-            onSelectionChange={(keys) => onChange(ROLES.find((role) => keys.has(role)) ?? null)}
+            onSelectionChange={(keys) => onChange(exclusiveSelection(keys, ROLES, value))}
             className="flex overflow-hidden rounded-xl border border-white/5"
         >
             {ROLES.map((role) => (

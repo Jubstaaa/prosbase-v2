@@ -49,8 +49,8 @@ describe('ProsPage', () => {
         expect((await screen.findByRole('heading', { level: 1 })).textContent).toBe('Professional Mid Lane Players')
         await screen.findByRole('link', { name: /Faker/ })
         expect(listRequests()).toEqual([{ role: 'mid', limit: '27' }])
-        expect(screen.getByRole('radiogroup', { name: 'Role' })).toBeTruthy()
-        expect(screen.getByRole('radio', { name: 'mid' }).getAttribute('aria-checked')).toBe('true')
+        expect(screen.getByRole('toolbar', { name: 'Roles' })).toBeTruthy()
+        expect(screen.getByRole('button', { name: 'mid' }).getAttribute('aria-pressed')).toBe('true')
     })
 
     test('search and the women filter are read from the address, so a filtered list can be shared', async () => {

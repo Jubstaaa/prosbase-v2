@@ -5,7 +5,6 @@ import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { playerOptions } from '@/lib/player-options.ts'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
-import { cn } from '@/lib/cn.ts'
 import { matchEndedAt } from '@/lib/match-ended-at.ts'
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { OptionSelect } from '@/components/option-select.tsx'
@@ -13,14 +12,15 @@ import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
+import { exclusiveSelection } from '@/components/toggle-selection.ts'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { VirtualList } from '@/components/virtual-list.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import type { ProbuildQuery } from '@prosbase/shared'
-import { Spinner } from '@heroui/react'
+import { Spinner, ToggleButton, ToggleButtonGroup } from '@heroui/react'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 
@@ -36,6 +36,10 @@ const RANKS = [
     { value: 'BRONZE', label: 'Bronze+' },
     { value: 'IRON', label: 'Iron+' },
 ] as const
+
+const REGION_CODES = SUMMONER_REGIONS.map((region) => region.code)
+const REGION_BUTTON_CLASS =
+    'flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500'
 
 const REGION_OPTIONS = [
     { value: '', label: 'All Regions' },
@@ -79,6 +83,8 @@ export function ProbuildsFeed({
     const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
 
     const patch = filters.patch ?? patches?.[0]
+    const currentRegion = REGION_CODES.find((code) => code === filters.region) ?? null
+    const currentRole = ROLES.find((role) => role === filters.role) ?? null
 
     const { data: champData } = useChampions({ enabled: showChampionFilter })
 
@@ -137,31 +143,28 @@ export function ProbuildsFeed({
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
             <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-                <button
-                    onClick={() => handleFilterChange('region', null)}
-                    aria-pressed={!filters.region}
-                    className={cn(
-                        'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                        !filters.region && 'text-brand-500 !opacity-100',
-                    )}
+                <ToggleButton
+                    isSelected={!filters.region}
+                    onChange={() => handleFilterChange('region', null)}
+                    className={REGION_BUTTON_CLASS}
                 >
                     <Icon type="leagues" className="h-5 w-5" />
                     ALL
-                </button>
-                {[...SUMMONER_REGIONS].map((region) => (
-                    <button
-                        key={region.code}
-                        onClick={() => handleFilterChange('region', filters.region === region.code ? null : region.code)}
-                        aria-pressed={filters.region === region.code}
-                        className={cn(
-                            'flex flex-col items-center gap-1 text-3xs font-bold text-white/50 hover:text-brand-500 transition-all px-2 py-1',
-                            filters.region === region.code && 'text-brand-500 !opacity-100',
-                        )}
-                    >
-                        <RegionIcon region={region.code} alt="" className="h-5 w-5" />
-                        {region.code}
-                    </button>
-                ))}
+                </ToggleButton>
+                <ToggleButtonGroup
+                    aria-label="Regions"
+                    selectionMode="multiple"
+                    selectedKeys={filters.region ? [filters.region] : []}
+                    onSelectionChange={(keys) => handleFilterChange('region', exclusiveSelection(keys, REGION_CODES, currentRegion))}
+                    className="contents"
+                >
+                    {SUMMONER_REGIONS.map((region) => (
+                        <ToggleButton key={region.code} id={region.code} className={REGION_BUTTON_CLASS}>
+                            <RegionIcon region={region.code} alt="" className="h-5 w-5" />
+                            {region.code}
+                        </ToggleButton>
+                    ))}
+                </ToggleButtonGroup>
             </div>
 
             <div className="flex w-full flex-wrap items-center gap-2.5">
@@ -195,22 +198,7 @@ export function ProbuildsFeed({
                     />
                 )}
 
-                <div className="flex rounded-xl overflow-hidden border border-white/5">
-                    {ROLES.map((role) => (
-                        <button
-                            key={role}
-                            onClick={() => handleFilterChange('role', filters.role === role ? null : role)}
-                            aria-label={role}
-                            aria-pressed={filters.role === role}
-                            className={cn(
-                                'w-10 h-10 flex items-center justify-center opacity-60 transition-all',
-                                filters.role === role ? 'bg-brand-500 opacity-100' : 'bg-pb-graydark hover:bg-pb-grayhover',
-                            )}
-                        >
-                            <RoleIcon role={role} className="h-4 w-4" />
-                        </button>
-                    ))}
-                </div>
+                <RoleToggleGroup value={currentRole} onChange={(role) => handleFilterChange('role', role)} />
 
                 <AsyncSelect
                     queryKey={['options', 'probuild-patches', patches]}

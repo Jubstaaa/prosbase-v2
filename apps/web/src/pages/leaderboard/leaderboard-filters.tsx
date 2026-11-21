@@ -10,7 +10,10 @@ import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
+import { exclusiveSelection } from '@/components/toggle-selection.ts'
 import type { LeaderboardFilterState } from './use-leaderboard-filters.ts'
+
+const TEAM_FILTERS = ['true', 'false'] as const
 
 const regionButtonClass =
     'flex h-auto min-w-0 shrink-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500'
@@ -106,15 +109,11 @@ export function LeaderboardFilters({ state }: { state: LeaderboardFilterState })
                     ))}
                 </ToggleButtonGroup>
 
-                {/* Two exclusive toggles kept as pressed buttons: picking one drops the other. */}
                 <ToggleButtonGroup
                     aria-label="Team"
                     selectionMode="multiple"
                     selectedKeys={state.hasTeam ? [state.hasTeam] : []}
-                    onSelectionChange={(keys) => {
-                        const added = (['true', 'false'] as const).find((key) => keys.has(key) && key !== state.hasTeam)
-                        state.setHasTeam(added ?? null)
-                    }}
+                    onSelectionChange={(keys) => state.setHasTeam(exclusiveSelection(keys, TEAM_FILTERS, state.hasTeam))}
                     className="flex overflow-hidden rounded-xl border border-white/5"
                 >
                     <ToggleButton id="true" className={segmentClass}>
