@@ -57,9 +57,9 @@ export function LeagueDetailPage() {
 
             {topPlayers.length > 0 && (
                 <>
-                    <h1 className="text-pb-white text-xl sm:text-[32px] font-bold">
+                    <h2 className="text-pb-white text-xl sm:text-[32px] font-bold">
                         <span className="text-brand-500">Top</span> 3 Players in {league.name}
-                    </h1>
+                    </h2>
                     <div className="flex flex-col relative gap-4 w-full">
                         <div className="bg-pb-graymid rounded-2xl overflow-hidden border border-white/5">
                             <div className="hidden lg:flex items-center bg-pb-grayhover/60">
@@ -154,7 +154,7 @@ export function LeagueDetailPage() {
                 </>
             )}
 
-            <h1 className="text-pb-white text-xl sm:text-[32px] font-bold">Teams</h1>
+            <h2 className="text-pb-white text-xl sm:text-[32px] font-bold">Teams</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
                 {league.teams?.map((team) => (
                     <Link

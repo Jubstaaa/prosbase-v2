@@ -93,6 +93,13 @@ describe('injectHead', () => {
         expect(html).toContain('href="https://example.com/a.png&quot;&gt;&lt;script&gt;"')
     })
 
+    test('lays the shell out of flow and behind the app, so removing it shifts nothing', () => {
+        const head = injectHead(HTML, { ...META, h1: 'Faker' })
+
+        expect(head).toContain('#pb-shell{position:absolute;top:0;left:0;width:100%;z-index:-1}')
+        expect(head).toContain('body{isolation:isolate}')
+    })
+
     test('marks noindex pages', () => {
         expect(injectHead(HTML, { ...META, noindex: true })).toContain('content="noindex, follow"')
         expect(injectHead(HTML, META)).toContain('content="index, follow, max-image-preview:large"')
@@ -104,11 +111,20 @@ describe('injectShell', () => {
         expect(injectShell(HTML, META)).toBe(HTML)
     })
 
-    test('renders the heading and intro inside #root, keeping replacement patterns literal', () => {
+    test('renders the heading and intro next to an empty #root, keeping replacement patterns literal', () => {
         const html = injectShell(HTML, { ...META, h1: 'Top $& <Mid>', intro: 'Costs $$5 $`' })
 
-        expect(html).toContain('<div id="root"><div id="pb-shell"><h1>Top $&amp; &lt;Mid&gt;</h1><p>Costs $$5 $`</p>')
+        expect(html).toContain('<div id="pb-shell"><div class="pb-shell-body"><h1>Top $&amp; &lt;Mid&gt;</h1><p>Costs $$5 $`</p>')
+        // React renders into #root without touching the shell, so the shell's paint stays a
+        // largest-contentful-paint candidate until the page removes it.
+        expect(html).toContain('</div></div><div id="root"></div>')
         expect(html.match(/id="root"/g)).toHaveLength(1)
+    })
+
+    test('puts the champion splash above the heading, inside the shell', () => {
+        const html = injectShell(HTML, { ...META, h1: 'Ahri Pro Builds', championId: 'Ahri' })
+
+        expect(html).toMatch(/<div id="pb-shell"><img class="pb-shell-splash"[^>]*><div class="pb-shell-body"><h1>/)
     })
 
     test('paints the player photo from the HTML, the same URL the page and the preload use', () => {

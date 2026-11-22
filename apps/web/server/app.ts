@@ -13,9 +13,9 @@ const META_TIMEOUT_MS = 5000
 const META_CACHE_LIMIT = 5000
 const META_FRESH_MS = 60_000
 const API_TIMEOUT_MS = 30_000
-// Written by scripts/generate-icons.ts. Their names carry no content hash, so a week rather than
-// forever: a regenerated icon reaches every visitor within one.
-const SELF_HOSTED_ICONS = /^\/(ranks|runes)\//
+// Icons in public/ (most written by scripts/generate-icons.ts). Their names carry no content hash,
+// so a week rather than forever: a regenerated icon reaches every visitor within one.
+const SELF_HOSTED_ICONS = /^\/(ranks|runes|regions|champions)\//
 
 export interface AppOptions {
     indexHtml: string

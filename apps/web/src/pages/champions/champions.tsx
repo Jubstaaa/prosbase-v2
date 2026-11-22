@@ -8,6 +8,7 @@ import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { VirtualGrid } from '@/components/virtual-grid.tsx'
+import { useColumns } from '@/components/use-columns.ts'
 
 const GRID_COLUMNS = { default: 3, sm: 4, md: 6, lg: 8, xl: 10 }
 
@@ -16,6 +17,8 @@ export function ChampionsPage() {
     const [debouncedSearch] = useDebounce(search, 500)
 
     const { data: champData, isLoading, isError } = useChampions()
+    // The first row is in view on load and one of its squares is the page's largest paint.
+    const firstRowLength = useColumns(GRID_COLUMNS)
 
     const items = useMemo(() => {
         if (!champData) return []
@@ -41,7 +44,7 @@ export function ChampionsPage() {
                     columns={GRID_COLUMNS}
                     estimateRowSize={140}
                     gap={10}
-                    renderItem={(champ) => (
+                    renderItem={(champ, index) => (
                         <Link to={`/champions/${champ.id}`} className="group block">
                             <div className="bg-pb-graymid border border-white/5 p-1.5 flex flex-col items-center gap-1.5 rounded-xl hover:border-brand-500/30 transition-all hover:-translate-y-0.5">
                                 <div className="relative aspect-square w-full rounded-lg overflow-hidden">
@@ -50,7 +53,8 @@ export function ChampionsPage() {
                                         src={getChampionIcon(champ.image.full)}
                                         className="w-full h-full object-cover transition-all duration-300 grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110"
                                         alt={champ.name}
-                                        loading="lazy"
+                                        loading={index < firstRowLength ? 'eager' : 'lazy'}
+                                        fetchPriority={index < firstRowLength ? 'high' : undefined}
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-50 group-hover:opacity-0 transition-opacity" />
                                 </div>

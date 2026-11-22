@@ -2,6 +2,7 @@ import { queryOptions } from '@tanstack/react-query'
 import { createDdragon } from '@lolmath/ddragon'
 import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/shared'
 import { CDN_URL } from './images.ts'
+import selfHostedChampionIds from './champion-icon-ids.json'
 import selfHostedRuneIds from './rune-icon-ids.json'
 
 export const dd = createDdragon({ language: 'en_US' })
@@ -82,8 +83,14 @@ export async function fetchRunes(): Promise<DdragonRuneTree[]> {
     return fetchDdragonJson<DdragonRuneTree[]>(dd.data.runes())
 }
 
+const SELF_HOSTED_CHAMPIONS = new Set<string>(selfHostedChampionIds)
+
+// Data Dragon serves squares over HTTP/1.1 with no cache lifetime, and one is the largest paint on
+// /champions; public/champions has small WebP copies (scripts/generate-icons.ts). A champion added
+// since they were generated still loads from Data Dragon.
 export function getChampionIcon(full: string): string {
-    return dd.images.champion(full)
+    const id = full.replace(/\.png$/, '')
+    return SELF_HOSTED_CHAMPIONS.has(id) ? `/champions/${id}.webp` : dd.images.champion(full)
 }
 
 export function getProfileIconUrl(iconId: number, version = currentVersion): string {
