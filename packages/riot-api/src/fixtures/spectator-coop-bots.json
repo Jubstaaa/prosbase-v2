@@ -29,7 +29,7 @@
             "gameCustomizationObjects": []
         }
     ],
-    "observers": { "encryptionKey": "Q1w2E3r4T5y6U7i8O9p0A1s2D3f4G5h6" },
+    "observers": { "encryptionKey": "fixture-encryption-key-coop" },
     "platformId": "KR",
     "bannedChampions": [],
     "gameStartTime": 1763700000000,
