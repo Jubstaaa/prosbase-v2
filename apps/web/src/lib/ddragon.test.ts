@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import {
     fetchChampions,
     fetchRunes,
+    getChampionIcon,
     getLatestVersion,
     getPerkIcon,
     groupItemsByTimestamp,
@@ -97,6 +98,17 @@ describe('groupItemsByTimestamp', () => {
 
     test('returns no groups for no purchases', () => {
         expect(groupItemsByTimestamp([])).toEqual([])
+    })
+})
+
+describe('getChampionIcon', () => {
+    test('serves the champion squares the site hosts itself from /champions', () => {
+        expect(getChampionIcon('Ahri.png')).toBe('/champions/Ahri.webp')
+        expect(getChampionIcon('MonkeyKing.png')).toBe('/champions/MonkeyKing.webp')
+    })
+
+    test('falls back to Data Dragon for a champion newer than the self-hosted icons', () => {
+        expect(getChampionIcon('Newchamp.png')).toBe('https://ddragon.leagueoflegends.com/cdn/15.1.1/img/champion/Newchamp.png')
     })
 })
 

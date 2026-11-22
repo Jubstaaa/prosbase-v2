@@ -1,16 +1,20 @@
-// Writes the rank emblems and rune icons the site serves itself. The upstream PNGs are 130 to
-// 360 KiB each and shown at 16 to 88 px; these WebP copies are a few KiB. Run it again when Riot
-// adds a tier or a rune: `bun run generate:icons` in apps/web, then commit public/ and the id list.
+// Writes the rank emblems, rune icons and champion squares the site serves itself. The upstream
+// PNGs are 130 to 360 KiB each for ranks and runes and shown at 16 to 88 px; Data Dragon serves
+// champion squares over HTTP/1.1 with no cache lifetime. These WebP copies are a few KiB. Run it
+// again when Riot adds a tier, a rune or a champion: `bun run generate:icons` in apps/web, then
+// commit public/ and the id lists.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import sharp from 'sharp'
-import { fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/shared'
+import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion } from '@prosbase/shared'
 import { RANK_TIERS } from '../src/lib/rank-tiers.ts'
 
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
 const RANKS_DIR = resolve(PUBLIC_DIR, 'ranks')
 const RUNES_DIR = resolve(PUBLIC_DIR, 'runes')
+const CHAMPIONS_DIR = resolve(PUBLIC_DIR, 'champions')
 const RUNE_IDS_PATH = resolve(import.meta.dir, '..', 'src', 'lib', 'rune-icon-ids.json')
+const CHAMPION_IDS_PATH = resolve(import.meta.dir, '..', 'src', 'lib', 'champion-icon-ids.json')
 
 const RANK_SOURCE = 'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images'
 const DDRAGON_IMAGES = 'https://ddragon.leagueoflegends.com/cdn/img'
@@ -19,6 +23,8 @@ const DDRAGON_IMAGES = 'https://ddragon.leagueoflegends.com/cdn/img'
 // keystones 56 px in the rune tree.
 const RANK_SIZE = 176
 const RUNE_SIZE = 112
+// Data Dragon's own size: squares are shown at up to about 110 px, and the source is never enlarged.
+const CHAMPION_SIZE = 120
 
 interface Rune {
     id: number
@@ -66,5 +72,22 @@ async function generateRunes() {
     console.log(`${ids.length} rune icons from Data Dragon ${version} written to public/runes`)
 }
 
+async function generateChampions() {
+    const version = await fetchLatestDdragonVersion()
+    const champions = await fetchDdragonChampions<{ id: string }>(version)
+    const ids = Object.values(champions)
+        .map((champion) => champion.id)
+        .toSorted()
+
+    resetDir(CHAMPIONS_DIR)
+    for (const id of ids) {
+        const source = await download(`https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${id}.png`)
+        await writeWebp(source, CHAMPION_SIZE, resolve(CHAMPIONS_DIR, `${id}.webp`))
+    }
+    writeFileSync(CHAMPION_IDS_PATH, `${JSON.stringify(ids)}\n`)
+    console.log(`${ids.length} champion squares from Data Dragon ${version} written to public/champions`)
+}
+
 await generateRanks()
 await generateRunes()
+await generateChampions()
