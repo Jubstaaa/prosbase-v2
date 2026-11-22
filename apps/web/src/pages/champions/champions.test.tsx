@@ -56,6 +56,24 @@ describe('ChampionsPage', () => {
         expect(screen.getAllByRole('link')[0]?.textContent).toContain('Mage')
     })
 
+    test('loads the first row of squares at once and first, as one of them is the largest paint', async () => {
+        const roster = ['Aatrox', 'Ahri', 'Akali', 'Akshan', 'Alistar'].map((id, i) => champion(id, id, String(i + 1), ['Fighter']))
+        api = mockApi({ ...DDRAGON, '/champion.json': { data: Object.fromEntries(roster.map((c) => [c.id, c])) } })
+
+        renderRoute(
+            <InViewport>
+                <ChampionsPage />
+            </InViewport>,
+            { path: '/champions' },
+        )
+
+        await screen.findByRole('link', { name: /Alistar/ })
+        // The test window is 390 px wide: three columns.
+        const squares = roster.map((c) => screen.getByRole('img', { name: c.name }))
+        expect(squares.map((img) => img.getAttribute('loading'))).toEqual(['eager', 'eager', 'eager', 'lazy', 'lazy'])
+        expect(squares.map((img) => img.getAttribute('fetchpriority'))).toEqual(['high', 'high', 'high', null, null])
+    })
+
     test('search narrows the list by name and says when nothing matches', async () => {
         api = mockApi(DDRAGON)
         renderRoute(
