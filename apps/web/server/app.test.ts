@@ -312,8 +312,12 @@ describe('static files', () => {
         dir = await mkdtemp(join(tmpdir(), 'prosbase-web-static-'))
         await mkdir(join(dir, 'dist', 'ranks'), { recursive: true })
         await mkdir(join(dir, 'dist', 'runes'), { recursive: true })
+        await mkdir(join(dir, 'dist', 'regions'), { recursive: true })
+        await mkdir(join(dir, 'dist', 'champions'), { recursive: true })
         await writeFile(join(dir, 'dist', 'ranks', 'gold.webp'), 'webp')
         await writeFile(join(dir, 'dist', 'runes', '8112.webp'), 'webp')
+        await writeFile(join(dir, 'dist', 'regions', 'kr.svg'), '<svg/>')
+        await writeFile(join(dir, 'dist', 'champions', 'Ahri.webp'), 'webp')
         await writeFile(join(dir, 'dist', 'robots.txt'), 'User-agent: *')
         // The static root is relative to the working directory, as it is in the image.
         originalCwd = process.cwd()
@@ -325,10 +329,10 @@ describe('static files', () => {
         await rm(dir, { recursive: true, force: true })
     })
 
-    test('caches the self-hosted rank and rune icons for a week, as their names carry no hash', async () => {
+    test('caches the self-hosted rank, rune, region and champion icons for a week, as their names carry no hash', async () => {
         const { app } = appWith()
 
-        for (const path of ['/ranks/gold.webp', '/runes/8112.webp']) {
+        for (const path of ['/ranks/gold.webp', '/runes/8112.webp', '/regions/kr.svg', '/champions/Ahri.webp']) {
             const res = await app.request(`http://prosbase.com${path}`)
             expect(res.status).toBe(200)
             expect(res.headers.get('Cache-Control')).toBe('public, max-age=604800, stale-while-revalidate=86400')
