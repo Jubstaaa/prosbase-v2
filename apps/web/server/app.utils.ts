@@ -13,8 +13,11 @@ const SHELL_NAV = [
     { label: 'Pentakills', href: '/pentakills' },
 ]
 
+// The shell sits out of flow and behind #root: until React paints it is all there is to see, and
+// once React's opaque layout covers it nothing moves when it goes. body gets its own stacking
+// context so the z-index:-1 shell paints above body's background, whichever element carries it.
 const SHELL_STYLE =
-    '<style>#pb-shell{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}.pb-shell-photo{display:block;width:100%;max-width:22rem;height:260px;object-fit:cover;object-position:top;border-radius:28px;margin:0 0 1.5rem}.pb-shell-splash{display:block;width:100%;height:400px;object-fit:cover;opacity:.4}</style>'
+    '<style>body{isolation:isolate}#pb-shell{position:absolute;top:0;left:0;width:100%;z-index:-1}.pb-shell-body{max-width:64rem;margin:0 auto;padding:4rem 1.5rem;color:#fafafa;font-family:ui-sans-serif,system-ui,sans-serif}#pb-shell h1{font-size:1.75rem;font-weight:800;line-height:1.3;margin:0 0 .75rem}#pb-shell p{font-size:.9375rem;line-height:1.7;color:rgba(250,250,250,.6);margin:0 0 1.5rem;max-width:48rem}#pb-shell nav{display:flex;flex-wrap:wrap;gap:.5rem 1.25rem;font-size:.8125rem}#pb-shell a{color:rgba(250,250,250,.5);text-decoration:none}.pb-shell-photo{display:block;width:100%;max-width:22rem;height:260px;object-fit:cover;object-position:top;border-radius:28px;margin:0 0 1.5rem}.pb-shell-splash{display:block;width:100%;height:400px;object-fit:cover;opacity:.4}</style>'
 
 interface HeroImage {
     url: string
@@ -86,9 +89,11 @@ export function injectHead(html: string, m: RouteMeta): string {
     return html.replace(/<title>.*?<\/title>/is, '').replace('</head>', () => `    ${tags}\n</head>`)
 }
 
-// Rendered inside #root so crawlers and social bots get real text in the first
-// response instead of an empty div. createRoot() drops these children on
-// hydration, so users only ever see it while JS is still loading.
+// Crawlers and social bots get real text in the first response instead of an empty div, and
+// users see it while JS is still loading. It is rendered next to #root rather than inside it:
+// createRoot() empties #root at once, and Chrome drops an LCP candidate whose node is gone
+// before its paint is presented, so the LCP fell to React's later, smaller elements. The app
+// removes the shell after React's first frame (src/lib/server-shell.ts, called from src/app.tsx).
 export function injectShell(html: string, m: RouteMeta): string {
     if (!m.h1) return html
 
@@ -99,18 +104,19 @@ export function injectShell(html: string, m: RouteMeta): string {
         : ''
 
     const shell = [
-        hero?.className === 'pb-shell-splash' ? heroTag : '',
         '<div id="pb-shell">',
+        hero?.className === 'pb-shell-splash' ? heroTag : '',
+        '<div class="pb-shell-body">',
         hero?.className === 'pb-shell-photo' ? heroTag : '',
         `<h1>${escapeHtml(m.h1)}</h1>`,
         m.intro ? `<p>${escapeHtml(m.intro)}</p>` : '',
         `<nav aria-label="Prosbase sections">${nav}</nav>`,
-        '</div>',
+        '</div></div>',
     ]
         .filter(Boolean)
         .join('')
 
-    return html.replace('<div id="root"></div>', () => `<div id="root">${shell}</div>`)
+    return html.replace('<div id="root"></div>', () => `${shell}<div id="root"></div>`)
 }
 
 // Strips the retired /lol prefix and any trailing slash in one pass, so a URL
