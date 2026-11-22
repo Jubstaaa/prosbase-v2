@@ -30,7 +30,7 @@
             "perks": { "perkIds": [8010, 9111, 9104, 8299, 8444, 8451, 5005, 5008, 5001], "perkStyle": 8000, "perkSubStyle": 8400 }
         }
     ],
-    "observers": { "encryptionKey": "0Ytq8l2pE1ZC2Q0rhF7dWb3O2uKzQ0Vx" },
+    "observers": { "encryptionKey": "fixture-encryption-key-ranked" },
     "platformId": "KR",
     "bannedChampions": [
         { "championId": 157, "teamId": 100, "pickTurn": 1 },
