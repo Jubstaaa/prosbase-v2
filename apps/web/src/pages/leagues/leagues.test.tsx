@@ -151,7 +151,9 @@ describe('LeagueDetailPage', () => {
         renderLeague()
 
         expect(await screen.findByRole('heading', { level: 1, name: 'LoL Champions Korea' })).toBeTruthy()
-        expect(screen.getByRole('heading', { name: 'Top 3 Players in LoL Champions Korea' })).toBeTruthy()
+        expect(screen.getByRole('heading', { level: 2, name: 'Top 3 Players in LoL Champions Korea' })).toBeTruthy()
+        expect(screen.getByRole('heading', { level: 2, name: 'Teams' })).toBeTruthy()
+        expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
         expect(screen.getAllByRole('link', { name: /Faker/ })[0]?.getAttribute('href')).toBe('/player/faker')
         expect(screen.getByRole('link', { name: /T1/ }).getAttribute('href')).toBe('/teams/t1')
         expect(screen.getByRole('link', { name: /Gen\.G/ }).textContent).toContain('Team')
