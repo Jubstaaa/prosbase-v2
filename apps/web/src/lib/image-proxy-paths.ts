@@ -11,10 +11,11 @@ export type ImageUpstream =
           source: 'fandom'
           url: string
           width: number
-          // The public URL names a fixed file revision, so its bytes never change.
-          pinned: boolean
+          // The public URL carries Fandom's cb, which changes with each new upload, so a cache may
+          // keep it longer. It is not a fixed revision: revision/latest is whatever the wiki holds.
+          cacheBusted: boolean
       }
-    | { source: 'splash'; url: string; pinned: false }
+    | { source: 'splash'; url: string; cacheBusted: false }
 
 const FANDOM_ORIGIN = 'https://static.wikia.nocookie.net'
 
@@ -97,14 +98,14 @@ function fandomUpstream(pathname: string, query: string | null): ImageUpstream |
         source: 'fandom',
         url: `${FANDOM_ORIGIN}${FANDOM_UPLOADS}/${d1}/${d2}/${file}/revision/latest/scale-to-width-down/${servedWidth}`,
         width: servedWidth,
-        pinned: query !== null,
+        cacheBusted: query !== null,
     }
 }
 
 function splashUpstream(pathname: string, query: string | null): ImageUpstream | null {
     const id = PROXIED_SPLASH_PATH.exec(pathname)?.groups?.id
     if (query !== null || !id || !knownChampions.has(id)) return null
-    return { source: 'splash', url: splashImages.splash(id, 0), pinned: false }
+    return { source: 'splash', url: splashImages.splash(id, 0), cacheBusted: false }
 }
 
 /**

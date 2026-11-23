@@ -18,7 +18,7 @@ describe('fandomImagePath', () => {
         expect(fandomImagePath(FAKER, 256)).toBe('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w256.webp')
     })
 
-    test('keeps the revision cache-buster, and only that, from a pinned upload', () => {
+    test('keeps the revision cache-buster, and only that', () => {
         expect(fandomImagePath(`${FAKER}/revision/latest?cb=${REVISION}&format=original`, 640)).toBe(
             `/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp?cb=${REVISION}`,
         )
@@ -101,18 +101,18 @@ describe('imageUpstream', () => {
             source: 'fandom',
             url: `${FAKER}/revision/latest/scale-to-width-down/256`,
             width: 256,
-            pinned: false,
+            cacheBusted: false,
         })
     })
 
     // Fandom's revision/latest answers the same bytes with or without cb; it only has to differ in
     // the public URL, where it gives the browser and the edge a new object for a new revision.
-    test('marks a path with a revision as pinned, without sending the revision upstream', () => {
+    test('marks a path with a revision as cache-busted, without sending the revision upstream', () => {
         expect(imageUpstream(`/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp?cb=${REVISION}`)).toEqual({
             source: 'fandom',
             url: `${FAKER}/revision/latest/scale-to-width-down/640`,
             width: 640,
-            pinned: true,
+            cacheBusted: true,
         })
     })
 
@@ -126,7 +126,7 @@ describe('imageUpstream', () => {
         expect(imageUpstream('/img/splash/Ahri_0.webp')).toEqual({
             source: 'splash',
             url: 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg',
-            pinned: false,
+            cacheBusted: false,
         })
         expect(imageUpstream('/img/splash/Fiddlesticks_0.webp')?.url).toBe(
             'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/FiddleSticks_0.jpg',

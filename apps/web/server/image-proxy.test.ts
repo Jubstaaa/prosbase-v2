@@ -175,16 +175,18 @@ describe('wiki images', () => {
 describe('cache headers', () => {
     const CSP = "default-src 'none'"
 
-    test('a revision-pinned wiki image is cached for good', async () => {
+    // cb only busts caches: Fandom's revision/latest is whatever the wiki holds now, so even a cb
+    // URL may change (a vandalised upload) and must not be frozen at the edge for a year.
+    test('a wiki image with a cache-buster is cached for 30 days, never as immutable', async () => {
         const res = await proxyWith().get(`${FAKER_PATH}?cb=${REVISION}`)
 
         expect(res.status).toBe(200)
-        expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=2592000, stale-while-revalidate=86400')
         expect(res.headers.get('Content-Security-Policy')).toBe(CSP)
     })
 
     // A vandalised upload that the wiki reverts must not stay on visitors' screens for a week.
-    test('an unpinned wiki image is cached for a day and revalidated in the background', async () => {
+    test('a wiki image without a cache-buster is cached for a day and revalidated in the background', async () => {
         const res = await proxyWith().get(FAKER_PATH)
 
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=86400, stale-while-revalidate=86400')

@@ -28,9 +28,11 @@ const SERVED_TYPES = new Set(['image/webp', 'image/png', 'image/jpeg', 'image/gi
 const USER_AGENT = 'Prosbase image proxy (+https://prosbase.com)'
 const LOG_INTERVAL_MS = 60_000
 
-const CACHE_PINNED = 'public, max-age=31536000, immutable'
-// A wiki upload can be vandalised and reverted; a day bounds how long a bad one lingers.
-const CACHE_WIKI_UNPINNED = 'public, max-age=86400, stale-while-revalidate=86400'
+// A wiki upload can be vandalised and reverted, and cb does not pin a revision (revision/latest is
+// whatever the wiki holds now), so no wiki image is immutable: 30 days with a cache-buster, a day
+// without one, bound how long a bad one lingers.
+const CACHE_WIKI_BUSTED = 'public, max-age=2592000, stale-while-revalidate=86400'
+const CACHE_WIKI_UNBUSTED = 'public, max-age=86400, stale-while-revalidate=86400'
 const CACHE_SPLASH = 'public, max-age=604800, stale-while-revalidate=86400'
 // Cheap for Cloudflare to absorb probing of paths the proxy will never serve.
 const CACHE_UNSERVED_PATH = 'public, max-age=3600'
@@ -133,7 +135,7 @@ function isMissing(upstream: ImageUpstream, status: number): boolean {
 
 function cacheControl(upstream: ImageUpstream): string {
     if (upstream.source === 'splash') return CACHE_SPLASH
-    return upstream.pinned ? CACHE_PINNED : CACHE_WIKI_UNPINNED
+    return upstream.cacheBusted ? CACHE_WIKI_BUSTED : CACHE_WIKI_UNBUSTED
 }
 
 export function createImageProxy({
