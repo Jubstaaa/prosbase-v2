@@ -319,6 +319,8 @@ services:
         # The /img proxy keeps up to 16 MiB of images in memory and runs sharp (libvips) for
         # splashes, on top of the Bun process that served pages in 96m before.
         mem_limit: 192m
+        # Equal to mem_limit: no swap, so a leak shows as an OOM restart, not a slow container.
+        memswap_limit: 192m
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         environment:
