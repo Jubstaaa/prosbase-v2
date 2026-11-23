@@ -22,10 +22,15 @@ const USER_AGENT = 'Prosbase image proxy (+https://prosbase.com)'
 // (hero photos, splashes) have a narrow lane of their own, since they are the large fetches and
 // the sharp jobs, so a page of thumbnails cannot hold them up. A thumbnail lane full of the
 // largest bodies it accepts holds 16 x 512 KiB.
-const LANES: Record<ImageLane, { slots: number; maxQueued: number; maxBodyBytes: number }> = {
+interface LaneConfig {
+    slots: number
+    maxQueued: number
+    maxBodyBytes: number
+}
+const LANES = {
     hero: { slots: 2, maxQueued: 50, maxBodyBytes: 3 * 1024 * 1024 },
     thumbnail: { slots: 16, maxQueued: 256, maxBodyBytes: 512 * 1024 },
-}
+} satisfies Record<ImageLane, LaneConfig>
 
 type Sharp = (typeof import('sharp'))['default']
 
@@ -39,6 +44,12 @@ export interface LoadedImage {
     body: Uint8Array<ArrayBuffer>
     type: string
     fetchedAt: number
+}
+
+export interface ImageLoad {
+    image: LoadedImage
+    // The copy was kept because loading it again failed, so it may be out of date.
+    stale: boolean
 }
 
 /** The upstream has no such image (Fandom's 404, Data Dragon's 403). */
@@ -56,14 +67,12 @@ export class LaneFull extends Error {
 
 class Lane {
     private readonly slots: Semaphore
+    private readonly maxQueued: number
     private waiting = 0
 
-    constructor(
-        private readonly name: ImageLane,
-        capacity: number,
-        private readonly maxQueued: number,
-    ) {
-        this.slots = new Semaphore(capacity)
+    constructor(private readonly name: ImageLane) {
+        this.slots = new Semaphore(LANES[name].slots)
+        this.maxQueued = LANES[name].maxQueued
     }
 
     async run<T>(job: () => Promise<T>): Promise<T> {
@@ -101,16 +110,23 @@ async function importSharp(): Promise<Sharp> {
     return sharp
 }
 
-function servedType(response: Response): string {
-    const type = (response.headers.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
-    if (!SERVED_TYPES.has(type)) throw new Error(`upstream content type "${type}" is not a served image type`)
-    return type
+function contentType(response: Response): string {
+    return (response.headers.get('Content-Type') ?? '').split(';')[0]?.trim().toLowerCase() ?? ''
+}
+
+// A body that is not read is cancelled, so its connection is released now rather than whenever
+// the garbage collector gets to it.
+async function refuse(response: Response, error: Error): Promise<never> {
+    await response.body?.cancel()
+    throw error
 }
 
 // fetch has no response size limit and Content-Length may be missing, so the body is counted
-// as it streams in and the read stops as soon as it passes the cap.
+// as it streams in and the read stops as soon as it passes the cap (leaving for-await cancels it).
 async function readCapped(response: Response, maxBytes: number): Promise<Uint8Array<ArrayBuffer>> {
-    if (Number(response.headers.get('Content-Length')) > maxBytes) throw new Error(`upstream body announced over ${maxBytes} bytes`)
+    if (Number(response.headers.get('Content-Length')) > maxBytes) {
+        return refuse(response, new Error(`upstream body announced over ${maxBytes} bytes`))
+    }
     const chunks: Uint8Array[] = []
     let size = 0
     for await (const chunk of response.body ?? []) {
@@ -129,8 +145,9 @@ function isMissing(upstream: ImageUpstream, status: number): boolean {
 }
 
 // A cb names when the wiki got the upload. One newer than the cached copy, and not from the
-// future, means the copy predates it: fetch once more. Each real upload costs one refetch, and a
-// made-up cb can at most refetch an image once a second.
+// future, means the copy predates it: fetch once more. Each real upload costs one refetch. A
+// made-up cb can refetch an image at most once a second while those fetches succeed; a failed one
+// leaves the copy's time as it was, so then only the lanes bound it.
 function isNewerUpload(upstream: ImageUpstream, cached: LoadedImage | undefined): boolean {
     if (upstream.source !== 'fandom' || upstream.revision === undefined || !cached) return false
     const uploadedAt = revisionTime(upstream.revision)
@@ -143,10 +160,7 @@ export function createImageLoader({
     loadSharp = importSharp,
     upstreamTimeoutMs = UPSTREAM_TIMEOUT_MS,
 }: ImageLoaderOptions = {}) {
-    const lanes: Record<ImageLane, Lane> = {
-        hero: new Lane('hero', LANES.hero.slots, LANES.hero.maxQueued),
-        thumbnail: new Lane('thumbnail', LANES.thumbnail.slots, LANES.thumbnail.maxQueued),
-    }
+    const lanes: Record<ImageLane, Lane> = { hero: new Lane('hero'), thumbnail: new Lane('thumbnail') }
     let sharpModule: Promise<Sharp> | undefined
 
     // A failed load is forgotten so the next splash tries again, rather than failing until a restart.
@@ -179,10 +193,11 @@ export function createImageLoader({
                 signal,
             }),
         )
-        if (isMissing(upstream, response.status)) throw new UpstreamMissing()
-        if (!response.ok) throw new Error(`upstream status ${response.status}`)
+        if (isMissing(upstream, response.status)) return refuse(response, new UpstreamMissing())
+        if (!response.ok) return refuse(response, new Error(`upstream status ${response.status}`))
+        const type = contentType(response)
+        if (!SERVED_TYPES.has(type)) return refuse(response, new Error(`upstream content type "${type}" is not a served image type`))
 
-        const type = servedType(response)
         const body = await readCapped(response, LANES[upstream.lane].maxBodyBytes)
         const fetchedAt = Date.now()
         if (upstream.source === 'splash') return { body: await transcodeSplash(body), type: 'image/webp', fetchedAt }
@@ -192,32 +207,39 @@ export function createImageLoader({
     // One deadline from before the wait for a slot, over the fetch and the transcode. Two timers
     // carry it because the semaphore wait cannot be aborted: withTimeout answers the caller in
     // time, the signal aborts the fetch itself. A transcode under way finishes and frees its slot.
+    // When lru-cache abandons the load (its entry was evicted or replaced), the cache signal
+    // aborts the fetch and lifts withTimeout's timer with it.
     function load(upstream: ImageUpstream, cacheSignal: AbortSignal): Promise<LoadedImage> {
         const signal = AbortSignal.any([cacheSignal, AbortSignal.timeout(upstreamTimeoutMs)])
-        return withTimeout(() => lanes[upstream.lane].run(() => fetchUpstream(upstream, signal)), upstreamTimeoutMs)
+        return withTimeout(() => lanes[upstream.lane].run(() => fetchUpstream(upstream, signal)), upstreamTimeoutMs, {
+            signal: cacheSignal,
+        })
     }
 
     // Keyed without cb, so every path that decodes to one image shares one entry and concurrent
-    // misses for it share one fetch. A failed load is not stored; a failed refetch of an expired
-    // or superseded entry serves the copy it had.
+    // misses for it share one fetch, and its outcome: a rejection reaches every request that
+    // joined it. A failed load is not stored, and a failed refetch keeps the copy it would have
+    // replaced.
     const images = new LRUCache<string, LoadedImage, { upstream: ImageUpstream }>({
         maxSize: MEMORY_CACHE_BYTES,
         sizeCalculation: (image) => image.body.byteLength,
         ttl: WIKI_TTL_MS,
-        allowStaleOnFetchRejection: true,
+        noDeleteOnFetchRejection: true,
         fetchMethod: (_key, _stale, { signal, context }) => load(context.upstream, signal),
     })
 
     return {
-        async load(upstream: ImageUpstream): Promise<LoadedImage> {
+        async load(upstream: ImageUpstream): Promise<ImageLoad> {
             const forceRefresh = isNewerUpload(upstream, images.peek(upstream.cacheKey, { allowStale: true }))
             const ttl = upstream.source === 'splash' ? SPLASH_TTL_MS : WIKI_TTL_MS
-            // With allowStaleOnFetchRejection a rejected load with no copy to fall back on resolves
-            // to undefined; the status keeps the error, which decides the response.
-            const status: LRUCache.Status<string, LoadedImage, { upstream: ImageUpstream }> = {}
-            const image = await images.fetch(upstream.cacheKey, { context: { upstream }, ttl, forceRefresh, status })
-            if (!image) throw status.fetchError ?? new Error('image cache returned nothing')
-            return image
+            try {
+                return { image: await images.forceFetch(upstream.cacheKey, { context: { upstream }, ttl, forceRefresh }), stale: false }
+            } catch (error) {
+                // An upstream that is down then costs a possibly outdated image, not a broken one.
+                const kept = images.peek(upstream.cacheKey, { allowStale: true })
+                if (kept) return { image: kept, stale: true }
+                throw error
+            }
         },
     }
 }

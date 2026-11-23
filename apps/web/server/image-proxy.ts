@@ -1,7 +1,7 @@
 import type { Context, Handler } from 'hono'
 import { LRUCache } from 'lru-cache'
 import { imageUpstream, type ImageUpstream } from '../src/lib/image-proxy-paths.ts'
-import { createImageLoader, LaneFull, UpstreamMissing, type ImageLoaderOptions, type LoadedImage } from './image-loader.ts'
+import { createImageLoader, LaneFull, UpstreamMissing, type ImageLoad, type ImageLoaderOptions, type LoadedImage } from './image-loader.ts'
 
 const RETRY_AFTER_SECONDS = '5'
 const LOG_INTERVAL_MS = 60_000
@@ -15,10 +15,14 @@ const CACHE_SPLASH = 'public, max-age=604800, stale-while-revalidate=86400'
 // Cheap for Cloudflare to absorb probing of paths the proxy will never serve.
 const CACHE_UNSERVED_PATH = 'public, max-age=3600'
 const CACHE_UPSTREAM_MISSING = 'public, max-age=300'
+// A copy kept because the upstream failed may be outdated (it can be the very copy a newer cb
+// asked to replace), so the edge asks again in five minutes instead of holding it for days.
+const CACHE_STALE_FALLBACK = 'public, max-age=300'
 
 export type ImageProxyOptions = ImageLoaderOptions
 
-function cacheControl(upstream: ImageUpstream): string {
+function cacheControl(upstream: ImageUpstream, { stale }: ImageLoad): string {
+    if (stale) return CACHE_STALE_FALLBACK
     if (upstream.source === 'splash') return CACHE_SPLASH
     return upstream.revision === undefined ? CACHE_WIKI_UNBUSTED : CACHE_WIKI_BUSTED
 }
@@ -50,7 +54,8 @@ export function createImageProxy(options: ImageProxyOptions = {}): Handler {
         if (!upstream) return answer(c, 404, CACHE_UNSERVED_PATH)
 
         try {
-            return answer(c, 200, cacheControl(upstream), await loader.load(upstream))
+            const loaded = await loader.load(upstream)
+            return answer(c, 200, cacheControl(upstream, loaded), loaded.image)
         } catch (error) {
             if (error instanceof UpstreamMissing) return answer(c, 404, CACHE_UPSTREAM_MISSING)
             if (error instanceof LaneFull) {

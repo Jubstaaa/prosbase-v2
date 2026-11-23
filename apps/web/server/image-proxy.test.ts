@@ -288,6 +288,45 @@ describe('upstream failures', () => {
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
     })
 
+    // Only the request that starts a load is its initiator; the others join it, and must still
+    // answer with what the load found, or a missing image would turn into an uncacheable 502.
+    test('concurrent requests for a missing image all answer 404', async () => {
+        const { get, requests } = proxyWith(async () => {
+            await Bun.sleep(5)
+            return new Response('gone', { status: 404 })
+        })
+
+        const responses = await Promise.all([get(FAKER_PATH), get(FAKER_PATH)])
+
+        expect(requests).toHaveLength(1)
+        expect(responses.map((r) => [r.status, r.headers.get('Cache-Control')])).toEqual([
+            [404, 'public, max-age=300'],
+            [404, 'public, max-age=300'],
+        ])
+    })
+
+    // Fetch's own body is discarded, not left for the garbage collector, when it is not read.
+    test.each<[string, number, string]>([
+        ['a missing image', 404, 'image/webp'],
+        ['an error status', 500, 'image/webp'],
+        ['a type it does not serve', 200, 'text/html'],
+    ])('cancel the upstream body of %s', async (_case, status, type) => {
+        silenceErrors()
+        let cancelled = false
+        const body = new ReadableStream(
+            {
+                cancel() {
+                    cancelled = true
+                },
+            },
+            { highWaterMark: 0 },
+        )
+
+        await proxyWith(() => Promise.resolve(new Response(body, { status, headers: { 'Content-Type': type } }))).get(FAKER_PATH)
+
+        expect(cancelled).toBe(true)
+    })
+
     test.each([403, 429])("treat Fandom's %p as a failure, not a missing image", async (status) => {
         silenceErrors()
         const res = await proxyWith(() => Promise.resolve(new Response('no', { status }))).get(FAKER_PATH)
@@ -510,6 +549,20 @@ describe('load on the web container', () => {
         expect(turnedAway.status).toBe(503)
     })
 
+    test('concurrent requests for one image behind a full lane all answer 503', async () => {
+        silenceErrors()
+        const { get } = proxyWith(hangUntilAborted, { upstreamTimeoutMs: 200 })
+
+        const pending = Array.from({ length: 52 }, (_, i) => get(hero(i)))
+        const turnedAway = await Promise.all([get(hero(99)), get(hero(99))])
+        await Promise.all(pending)
+
+        expect(turnedAway.map((r) => [r.status, r.headers.get('Retry-After')])).toEqual([
+            [503, '5'],
+            [503, '5'],
+        ])
+    })
+
     test.each<[string, FetchImage]>([
         ['fetch errors', () => Promise.reject(new TypeError('fetch failed'))],
         ['bodies over the cap', () => Promise.resolve(image(new Uint8Array(THUMBNAIL_MAX_BODY + 1)))],
@@ -565,7 +618,7 @@ describe('load on the web container', () => {
         const release: (() => void)[] = []
         let stuck = true
         const counter = inFlightCounter()
-        const { get } = proxyWith(
+        const { get, requests } = proxyWith(
             () => (stuck ? new Promise<Response>((resolve) => release.push(() => resolve(image()))) : counter.fetch()),
             { upstreamTimeoutMs: 50 },
         )
@@ -578,6 +631,7 @@ describe('load on the web container', () => {
         const later = await Promise.all(Array.from({ length: 5 }, (_, i) => get(hero(10 + i))))
 
         expect(queued.status).toBe(502)
+        expect(requests.map((r) => r.url)).not.toContain(`${WIKI}/5/5a/Player_2.png/revision/latest/scale-to-width-down/640`)
         expect(later.every((r) => r.status === 200)).toBe(true)
         expect(counter.peak).toBe(2)
     })
@@ -668,6 +722,42 @@ describe('revisions', () => {
         expect(requests).toHaveLength(2)
         expect(res.status).toBe(200)
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP_BYTES)
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+    })
+
+    test('concurrent requests during an outage all get the cached copy', async () => {
+        silenceErrors()
+        setSystemTime(new Date('2026-01-10T00:00:00Z'))
+        let failing = false
+        const { get, requests } = proxyWith(async () => {
+            if (!failing) return image()
+            await Bun.sleep(5)
+            throw new TypeError('fetch failed')
+        })
+        await get(FAKER_PATH)
+
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        failing = true
+        const responses = await Promise.all([get(`${FAKER_PATH}?cb=${NEW_REVISION}`), get(`${FAKER_PATH}?cb=${NEW_REVISION}`)])
+
+        expect(requests).toHaveLength(2)
+        expect(responses.map((r) => [r.status, r.headers.get('Cache-Control')])).toEqual([
+            [200, 'public, max-age=300'],
+            [200, 'public, max-age=300'],
+        ])
+    })
+
+    // lru-cache shares one refetch among concurrent forced fetches of a key.
+    test('concurrent requests with one newer revision refetch the image once', async () => {
+        setSystemTime(new Date('2026-01-10T00:00:00Z'))
+        const { get, requests } = versioned()
+        await get(FAKER_PATH)
+
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        const responses = await Promise.all([get(`${FAKER_PATH}?cb=${NEW_REVISION}`), get(`${FAKER_PATH}?cb=${NEW_REVISION}`)])
+
+        expect(requests).toHaveLength(2)
+        expect(await Promise.all(responses.map(bytes))).toEqual([[2], [2]])
     })
 })
 
@@ -722,6 +812,7 @@ describe('memory cache', () => {
         expect(requests).toHaveLength(2)
         expect(res.status).toBe(200)
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP_BYTES)
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
     })
 
     test('holds at most 16 MiB of images, dropping the least recently used', async () => {
