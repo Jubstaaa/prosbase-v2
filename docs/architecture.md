@@ -10,7 +10,7 @@ How the processes fit together and the conventions they share. The [README](../R
 | Main worker      | `apps/worker/src/index.ts`   | `worker`           | Postgres, Redis, cache-redis, Riot API, Leaguepedia, Twitch                |
 | Match worker     | `apps/worker/src/match.ts`   | `match-worker`     | Postgres, Mongo, Redis (queue), Riot API                                   |
 | Esports worker   | `apps/worker/src/esports.ts` | `esports-worker`   | Redis, Postgres (recording), lolesports, Discord                           |
-| Web server       | `apps/web/server/index.ts`   | `web`              | API (proxies `/api`)                                                       |
+| Web server       | `apps/web/server/index.ts`   | `web`              | API (proxies `/api`), Fandom and Data Dragon images (proxies `/img`)       |
 | Schema migration | `packages/db/Dockerfile`     | `migrate`          | Postgres, as the owner role; runs once per deploy and exits                |
 
 The three worker processes share one image and one codebase and differ only in the entry point. They are separate so that a memory-heavy job in the main worker cannot stall match processing into BullMQ lock expiry, and so that the unofficial lolesports polling stays apart from the Riot API work.
@@ -52,6 +52,8 @@ From the browser inwards:
 1. **Cloudflare edge.** The API's cache middleware sets `Cache-Control: public, max-age=N, s-maxage=N, stale-while-revalidate=60` on cacheable responses and reduces `Vary` to `Accept-Encoding` (CORS would otherwise add `Vary: Origin`, which stops Cloudflare from caching). Routes behind auth use an edge TTL of 0, which sends `private, no-store`; every admin response is `no-store`.
 2. **cache-redis.** The same middleware stores the response body under a key built from the path and an allow-list of query parameters, sorted, so unknown parameters cannot mint new keys. TTLs are per route, from 30 s (live game, streams) to an hour (static game data). It is a separate Redis with `allkeys-lru`, so a traffic spike evicts cache entries instead of filling the `noeviction` Redis that queues depend on. Without `CACHE_REDIS_URL` it falls back to `REDIS_URL`.
 3. **Worker-written Redis data.** The esports worker and the stream-status job write finished JSON to the main Redis with TTLs that outlive several missed runs, so a failed poll keeps serving the last good data instead of overwriting it with nothing.
+
+The web server's `/img` image proxy is a separate path to the edge: its responses end in `.webp`, which Cloudflare caches by extension, with `Cache-Control: public, max-age=31536000, immutable` for a Fandom URL pinned to a revision (`?cb=`) and a week plus `stale-while-revalidate` otherwise. Behind it an in-memory LRU (48 MiB, one hour) shares one upstream fetch among concurrent misses. Paths it does not serve answer 404 cached for an hour, a missing upstream image 404 for five minutes, and any other upstream failure 502 `no-store`.
 
 Invalidation: after admin writes the API deletes the player-related cache patterns; the leaderboard job deletes cached leaderboard responses once fresh ranks are stored. Shared key names that one process writes and another reads live in `packages/shared` (`SHARED_REDIS_KEYS`) and `packages/lolesports` (`ESPORTS_KEYS`); production data sits under those exact strings, so they never change without a migration.
 
