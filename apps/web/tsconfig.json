@@ -1,11 +1,10 @@
 {
     "extends": "../../tsconfig.json",
     "compilerOptions": {
-        // DOM.AsyncIterable types the for-await over a fetch body that Bun supports.
-        "lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"],
         "paths": {
             "@/*": ["./src/*"]
         }
     },
-    "include": ["src", "server", "scripts", "vite.config.ts"]
+    // server/ has its own tsconfig: it runs on Bun, not in the browser.
+    "include": ["src", "scripts", "vite.config.ts"]
 }
