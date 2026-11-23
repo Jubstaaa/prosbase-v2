@@ -6,7 +6,7 @@ import { secureHeaders } from 'hono/secure-headers'
 import { LRUCache } from 'lru-cache'
 import type { RouteMeta } from '@prosbase/shared'
 import { canonicalPath, injectHead, injectShell, metaResponse } from './app.utils.ts'
-import { createImageProxy } from './image-proxy.ts'
+import { createImageProxy, type ImageProxyOptions } from './image-proxy.ts'
 
 // 3s was cutting off cold reads that finish in ~3.2s and serving them as 503s, which for a
 // crawler means the page does not get indexed at all. Waiting a little longer beats that.
@@ -23,7 +23,7 @@ export interface AppOptions {
     apiOrigin: string
     siteUrl: string
     fetchApi?: (request: Request) => Promise<Response>
-    fetchImage?: (request: Request) => Promise<Response>
+    imageProxy?: ImageProxyOptions
 }
 
 // A redirect or 404 is passed to the page but never cached, so it cannot replace the last
@@ -34,7 +34,7 @@ class UncachedMeta extends Error {
     }
 }
 
-export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch, fetchImage }: AppOptions): Hono {
+export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch, imageProxy }: AppOptions): Hono {
     const canonicalHost = URL.canParse(siteUrl) ? new URL(siteUrl).host.toLowerCase() : 'prosbase.com'
 
     // Last known-good meta per path. Entries younger than META_FRESH_MS are served
@@ -151,7 +151,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch, fet
     })
 
     // Ahead of the static files: these paths end in .webp but are not files in dist.
-    app.get('/img/*', createImageProxy({ fetchImage }))
+    app.get('/img/*', createImageProxy(imageProxy))
 
     const staticFiles = serveStatic({
         root: './dist',
