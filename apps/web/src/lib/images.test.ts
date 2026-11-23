@@ -37,7 +37,9 @@ describe('getPlayerImage', () => {
     })
 
     test('rescales an image stored already scaled', () => {
-        expect(getPlayerImage(`${photo}/revision/latest/scale-to-width-down/40?cb=1`, 96)).toBe(`${proxied}/w96.webp?cb=1`)
+        expect(getPlayerImage(`${photo}/revision/latest/scale-to-width-down/40?cb=20260112184526`, 96)).toBe(
+            `${proxied}/w96.webp?cb=20260112184526`,
+        )
     })
 
     test('leaves images from other hosts untouched', () => {

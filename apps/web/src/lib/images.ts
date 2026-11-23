@@ -1,5 +1,5 @@
 import { createDdragon } from '@lolmath/ddragon'
-import { championSplashPath, fandomImagePath } from './image-proxy-paths.ts'
+import { championSplashPath, fandomImagePath, HERO_IMAGE_WIDTH } from './image-proxy-paths.ts'
 import { isRankTier } from './rank-tiers.ts'
 
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
@@ -28,7 +28,7 @@ export function getTeamLogo(logo: string | null, width = DEFAULT_IMAGE_WIDTH): s
 // The hero photo is the player page's largest paint. The web server preloads this same URL
 // with the HTML, so both must build it here or the browser downloads it twice.
 export function getPlayerHeroImage(photo: string | null): string {
-    return getPlayerImage(photo, 640)
+    return getPlayerImage(photo, HERO_IMAGE_WIDTH)
 }
 
 // The splash is the champion page's largest paint; served from the site it is a ~1280px WebP

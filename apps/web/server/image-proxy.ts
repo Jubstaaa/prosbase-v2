@@ -106,11 +106,11 @@ export function createImageProxy({ fetchImage = fetch }: ImageProxyOptions = {})
 
     // Keyed by the upstream URL, so every path that decodes to one image shares one entry, and
     // concurrent misses for it share one fetch. A failed load is not stored.
-    const images = new LRUCache<string, ProxiedImage, ImageUpstream>({
+    const images = new LRUCache<string, ProxiedImage, { upstream: ImageUpstream }>({
         maxSize: MEMORY_CACHE_BYTES,
         sizeCalculation: (image) => image.body.byteLength,
         ttl: MEMORY_CACHE_TTL_MS,
-        fetchMethod: (_url, _stale, { signal, context }) => load(context, signal),
+        fetchMethod: (_url, _stale, { signal, context }) => load(context.upstream, signal),
     })
 
     function answer(c: Context, status: 200 | 404 | 502, cacheControl: string, image?: ProxiedImage): Response {
@@ -127,7 +127,7 @@ export function createImageProxy({ fetchImage = fetch }: ImageProxyOptions = {})
         if (!upstream) return answer(c, 404, CACHE_UNSERVED_PATH)
 
         try {
-            const image = await images.fetch(upstream.url, { context: upstream })
+            const image = await images.fetch(upstream.url, { context: { upstream } })
             if (!image) throw new Error('image cache returned nothing')
             return answer(c, 200, upstream.pinned ? CACHE_PINNED : CACHE_UNPINNED, image)
         } catch (error) {

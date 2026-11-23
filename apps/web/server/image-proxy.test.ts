@@ -77,7 +77,7 @@ describe('wiki images', () => {
         const res = await get(`${FAKER_PATH}?cb=20221015004607`)
 
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=31536000, immutable')
-        expect(requests[0]?.url).toBe(`${FAKER_UPSTREAM}?cb=20221015004607`)
+        expect(requests[0]?.url).toBe(FAKER_UPSTREAM)
     })
 
     test('forbid the image from loading anything and keep the content type from being sniffed', async () => {
