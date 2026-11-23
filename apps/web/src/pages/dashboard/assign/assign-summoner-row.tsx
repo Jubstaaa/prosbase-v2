@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import type { AdminApiResult } from '@/lib/api.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { RatingCell } from '@/pages/dashboard/assign/rating-cell.tsx'
 
 export type Summoner = AdminApiResult<'getSummoners'>['data'][number]
@@ -35,7 +35,7 @@ export function SummonerRow({ summoner, index, onAssign, onUnassign, onDelete }:
                     <div className="flex items-center gap-2">
                         <img
                             referrerPolicy="no-referrer"
-                            src={getPlayerImage(summoner.player.photo)}
+                            src={getPlayerImage(summoner.player.photo, SMALL_IMAGE_WIDTH)}
                             alt={summoner.player.rosterName ?? undefined}
                             className="h-7 w-7 rounded-md object-cover"
                         />

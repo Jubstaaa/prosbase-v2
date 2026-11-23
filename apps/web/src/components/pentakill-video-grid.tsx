@@ -5,7 +5,7 @@ import { Play } from 'lucide-react'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
 import { extractYoutubeId } from '@/lib/youtube.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import type { ApiResult } from '@/lib/api.ts'
 import { Skeleton } from '@heroui/react'
 
@@ -137,7 +137,7 @@ export function PentakillVideoGrid({ rows, isLoading, emptyMessage = 'No pentaki
                                         >
                                             <img
                                                 referrerPolicy="no-referrer"
-                                                src={getPlayerImage(row.playerPhoto)}
+                                                src={getPlayerImage(row.playerPhoto, SMALL_IMAGE_WIDTH)}
                                                 alt=""
                                                 className="w-4 h-4 rounded object-cover bg-[#151515] flex-shrink-0"
                                             />

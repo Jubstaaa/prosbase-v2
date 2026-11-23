@@ -47,6 +47,8 @@ const RESULTS: SearchResults = {
     ],
 }
 
+const WIKI = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
+
 function serve(answer: unknown) {
     const api = mockApi({ '/search': answer })
     restoreFetch = api.restore
@@ -56,6 +58,28 @@ function serve(answer: unknown) {
 function searchTerms(requests: ApiRequest[]) {
     return requests.filter((r) => r.path.endsWith('/search')).map((r) => r.query.get('q'))
 }
+
+// The result card shows the photo at 88 px and a team card's logo at 56 px, so they keep the
+// 256 px copy; the team badge next to the name is 16 px and takes the small one.
+describe('result images', () => {
+    test('load at the width each one is shown at', async () => {
+        const [faker] = RESULTS.players
+        const [fnatic] = RESULTS.teams
+        if (!faker?.team || !fnatic) throw new Error('fixture changed')
+        serve({
+            ...RESULTS,
+            players: [{ ...faker, photo: `${WIKI}/1/1a/Faker.png`, team: { ...faker.team, logo: `${WIKI}/2/2b/T1logo.png` } }],
+            teams: [{ ...fnatic, logo: `${WIKI}/3/3c/Fnaticlogo.png` }],
+        })
+
+        renderSearch('/search?q=fa')
+
+        await screen.findByText('Faker')
+        expect(screen.getByAltText('Faker').getAttribute('src')).toBe('/img/fandom/1/1a/Faker.png/w256.webp')
+        expect(screen.getByAltText('T1').getAttribute('src')).toBe('/img/fandom/2/2b/T1logo.png/w96.webp')
+        expect(screen.getByAltText('Fnatic').getAttribute('src')).toBe('/img/fandom/3/3c/Fnaticlogo.png/w256.webp')
+    })
+})
 
 function renderSearch(url = '/search') {
     renderRoute(<SearchPage />, { path: '/search', url })

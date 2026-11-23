@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { cn } from '@/lib/cn.ts'
 import { winRate } from '@/lib/format.ts'
-import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/images.ts'
+import { getPlayerImage, getRankImage, getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
@@ -21,7 +21,7 @@ export function LeaderboardPlayerColumn({ player }: { player?: Omit<LeaderboardP
                 <img
                     referrerPolicy="no-referrer"
                     className="w-9 h-9 object-cover object-top rounded-lg bg-[#151515]"
-                    src={getPlayerImage(player.photo)}
+                    src={getPlayerImage(player.photo, SMALL_IMAGE_WIDTH)}
                     alt=""
                 />
                 {player.role && (
@@ -83,7 +83,12 @@ export function LeaderboardTeamColumn({ team }: { team?: Pick<LeaderboardTeam, '
     return (
         <Link to={`/teams/${team.slug}`} title={team.name} className="flex-shrink-0">
             {team.logo && (
-                <img referrerPolicy="no-referrer" className="object-contain w-8 h-8" src={getTeamLogo(team.logo)} alt={team.name} />
+                <img
+                    referrerPolicy="no-referrer"
+                    className="object-contain w-8 h-8"
+                    src={getTeamLogo(team.logo, SMALL_IMAGE_WIDTH)}
+                    alt={team.name}
+                />
             )}
         </Link>
     )

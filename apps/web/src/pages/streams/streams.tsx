@@ -4,7 +4,7 @@ import { Link } from 'react-router'
 import { useUrlSearchText } from '@/lib/url-state.ts'
 import { Play } from 'lucide-react'
 import { streamQueries } from './streams.queries.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { twitchEmbedUrl, twitchPreviewUrl } from '@/lib/twitch.ts'
 import { Flag } from '@/components/flag.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
@@ -80,7 +80,7 @@ function StreamCard({ stream }: { stream: LiveStream }) {
                     <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
                         <img
                             referrerPolicy="no-referrer"
-                            src={getPlayerImage(player.photo)}
+                            src={getPlayerImage(player.photo, SMALL_IMAGE_WIDTH)}
                             className="w-full h-full object-cover"
                             alt=""
                         />

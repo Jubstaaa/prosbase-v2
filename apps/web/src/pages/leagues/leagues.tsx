@@ -3,7 +3,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 import { api } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/images.ts'
+import { getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { Icon } from '@/components/icons.tsx'
 import { SearchInput } from '@/components/search-input.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -72,7 +72,7 @@ export function LeaguesPage() {
                                                         <img
                                                             referrerPolicy="no-referrer"
                                                             key={team.id}
-                                                            src={getTeamLogo(team.logo)}
+                                                            src={getTeamLogo(team.logo, SMALL_IMAGE_WIDTH)}
                                                             className="w-5 h-5 object-contain flex-shrink-0"
                                                             alt={team.name}
                                                         />

@@ -7,6 +7,12 @@ const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/s
 
 const DEFAULT_IMAGE_WIDTH = 256
 
+/**
+ * For photos and logos shown at 40 CSS px or less (table rows, badges, pickers): enough for a
+ * high-density phone at about a third of the bytes of the default 256 px copy.
+ */
+export const SMALL_IMAGE_WIDTH = 96
+
 // Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown at 36px.
 // They are served resized from the site's own origin (server/image-proxy.ts), which saves both the
 // bytes and a connection to another host; see fandomImageUrl.

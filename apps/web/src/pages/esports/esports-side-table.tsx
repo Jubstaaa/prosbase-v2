@@ -3,7 +3,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 
 import { percent } from './esports.utils.ts'
 import type { EsportsEventTeam, EsportsSide, EsportsPlayerLine } from '@prosbase/shared'
@@ -26,7 +26,7 @@ function PlayerName({ player }: EsportsPlayerNameProps) {
             {player.photo && (
                 <img
                     referrerPolicy="no-referrer"
-                    src={getPlayerImage(player.photo)}
+                    src={getPlayerImage(player.photo, SMALL_IMAGE_WIDTH)}
                     alt=""
                     className="h-6 w-6 shrink-0 rounded-full object-cover object-top"
                 />
