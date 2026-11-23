@@ -1,47 +1,56 @@
 import { describe, expect, test } from 'bun:test'
 
 import {
-    championSplashPath,
-    fandomImagePath,
+    championSplashUrl,
+    fandomImageUrl,
     HERO_IMAGE_WIDTH,
     IMAGE_UPSTREAM_ORIGINS,
     imageUpstream,
     imageUpstreamPath,
+    revisionTime,
 } from './image-proxy-paths.ts'
 
 const WIKI = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
 const FAKER = `${WIKI}/5/5a/T1_Faker_2026_LCK_Cup.png`
+const FAKER_PROXIED = '/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png'
 const REVISION = '20221015004607'
+const NOW = Date.UTC(2026, 10, 23, 12, 0, 0)
 
-describe('fandomImagePath', () => {
+function upstream(pathAndQuery: string, now = NOW) {
+    const queryStart = pathAndQuery.indexOf('?')
+    return queryStart === -1
+        ? imageUpstream(pathAndQuery, '', now)
+        : imageUpstream(pathAndQuery.slice(0, queryStart), pathAndQuery.slice(queryStart), now)
+}
+
+describe('fandomImageUrl', () => {
     test('serves a wiki upload from the site under its own path, ending in .webp so the edge caches it', () => {
-        expect(fandomImagePath(FAKER, 256)).toBe('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w256.webp')
+        expect(fandomImageUrl(FAKER, 256)).toBe(`${FAKER_PROXIED}/w256.webp`)
     })
 
-    test('keeps the revision cache-buster, and only that', () => {
-        expect(fandomImagePath(`${FAKER}/revision/latest?cb=${REVISION}&format=original`, 640)).toBe(
-            `/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp?cb=${REVISION}`,
+    test('keeps the revision cache-buster, and only that, from a revisioned upload', () => {
+        expect(fandomImageUrl(`${FAKER}/revision/latest?cb=${REVISION}&format=original`, 640)).toBe(
+            `${FAKER_PROXIED}/w640.webp?cb=${REVISION}`,
         )
     })
 
     test.each(['x1', '1', '2022101500460', '202210150046071', ''])('drops a cache-buster %p that is not a MediaWiki timestamp', (cb) => {
-        expect(fandomImagePath(`${FAKER}/revision/latest?cb=${cb}`, 64)).toBe('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w64.webp')
+        expect(fandomImageUrl(`${FAKER}/revision/latest?cb=${cb}`, 96)).toBe(`${FAKER_PROXIED}/w96.webp`)
     })
 
     test('rescales an image stored already scaled to the width asked for', () => {
-        expect(fandomImagePath(`${FAKER}/revision/latest/scale-to-width-down/40?cb=${REVISION}`, 96)).toBe(
-            `/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w96.webp?cb=${REVISION}`,
+        expect(fandomImageUrl(`${FAKER}/revision/latest/scale-to-width-down/40?cb=${REVISION}`, 96)).toBe(
+            `${FAKER_PROXIED}/w96.webp?cb=${REVISION}`,
         )
     })
 
     // Rounding up keeps an image sharp at the size asked for; a width that is not a number at all
     // gets the largest, as blurring a hero image is worse than a few extra KiB on a thumbnail.
     test.each([
-        [0, 64],
-        [-5, 64],
-        [1, 64],
-        [64, 64],
-        [65, 96],
+        [0, 96],
+        [-5, 96],
+        [1, 96],
+        [64, 96],
         [96, 96],
         [97, 256],
         [256, 256],
@@ -51,94 +60,130 @@ describe('fandomImagePath', () => {
         [Infinity, 640],
         [NaN, 640],
     ])('serves a width of %p at %p px', (asked, served) => {
-        expect(fandomImagePath(FAKER, asked)).toEndWith(`/w${served}.webp`)
+        expect(fandomImageUrl(FAKER, asked)).toEndWith(`/w${served}.webp`)
     })
 
     test('keeps a percent-encoded file name as it is', () => {
-        expect(fandomImagePath(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png`, 256)).toBe(
+        expect(fandomImageUrl(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png`, 256)).toBe(
             "/img/fandom/a/b3/Caf%C3%A9_(LoL)_Player's.png/w256.webp",
         )
     })
 
     test('accepts the host in any case and with the default port spelled out', () => {
         const url = 'https://Static.Wikia.NOCOOKIE.net:443/lolesports_gamepedia_en/images/5/5a/T1_Faker_2026_LCK_Cup.png'
-        expect(fandomImagePath(url, 256)).toBe('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w256.webp')
+        expect(fandomImageUrl(url, 256)).toBe(`${FAKER_PROXIED}/w256.webp`)
+    })
+
+    // Fandom still resizes what the site cannot proxy, rather than send a 500 KB original.
+    test.each([
+        ['a character outside the file name set', `${WIKI}/2/26/A&B.png`, `${WIKI}/2/26/A&B.png/revision/latest/scale-to-width-down/96`],
+        [
+            'a revisioned odd name, keeping its query',
+            `${WIKI}/2/26/A&B.png/revision/latest?cb=1`,
+            `${WIKI}/2/26/A&B.png/revision/latest/scale-to-width-down/96?cb=1`,
+        ],
+        [
+            'an odd name stored already scaled, rescaled to the width asked for',
+            `${WIKI}/2/26/A&B.png/revision/latest/scale-to-width-down/40`,
+            `${WIKI}/2/26/A&B.png/revision/latest/scale-to-width-down/96`,
+        ],
+        [
+            'another wiki on the same host',
+            'https://static.wikia.nocookie.net/other_wiki/images/5/5a/A.png',
+            'https://static.wikia.nocookie.net/other_wiki/images/5/5a/A.png/revision/latest/scale-to-width-down/96',
+        ],
+        ['an encoded slash in the file name', `${WIKI}/5/5a/a%2Fb.png`, `${WIKI}/5/5a/a%2Fb.png/revision/latest/scale-to-width-down/96`],
+        [
+            'user info, which is dropped',
+            'https://user:secret@static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/A.png',
+            `${WIKI}/5/5a/A.png/revision/latest/scale-to-width-down/96`,
+        ],
+    ])("falls back to Fandom's own thumbnail for %s", (_case, url, expected) => {
+        expect(fandomImageUrl(url, 80)).toBe(expected)
     })
 
     test.each([
         ['another host', 'https://prosbasev2.fra1.digitaloceanspaces.com/players/faker.webp'],
-        ['another wiki on the same host', 'https://static.wikia.nocookie.net/other_wiki/images/5/5a/A.png'],
-        ['a path that is not an upload', `${WIKI}/5/5a/A.png/revision/42`],
-        ['a hash directory out of range', `${WIKI}/g/5a/A.png`],
-        ['an encoded slash in the file name', `${WIKI}/5/5a/a%2F..%2Fb.png`],
-        ['a file type that is not an image', `${WIKI}/5/5a/A.html`],
-        ['a character outside the file name set', `${WIKI}/5/5a/A&B.png`],
         ['not a URL at all', 'not a url'],
-        ['plain http', 'http://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/A.png'],
-        ['another port', 'https://static.wikia.nocookie.net:8443/lolesports_gamepedia_en/images/5/5a/A.png'],
-        ['user info', 'https://user:secret@static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/A.png'],
-        ['a user name alone', 'https://user@static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/A.png'],
-    ])('has no path for %s', (_case, url) => {
-        expect(fandomImagePath(url, 256)).toBeNull()
+        ['a lookalike host', 'https://static.wikia.nocookie.net.evil.example/lolesports_gamepedia_en/images/5/5a/A.png'],
+    ])('leaves %s as it is', (_case, url) => {
+        expect(fandomImageUrl(url, 256)).toBe(url)
     })
 })
 
-describe('championSplashPath', () => {
+describe('championSplashUrl', () => {
     test("serves a known champion's base splash from the site", () => {
-        expect(championSplashPath('Ahri')).toBe('/img/splash/Ahri_0.webp')
-        expect(championSplashPath('Fiddlesticks')).toBe('/img/splash/Fiddlesticks_0.webp')
+        expect(championSplashUrl('Ahri')).toBe('/img/splash/Ahri_0.webp')
+        expect(championSplashUrl('Fiddlesticks')).toBe('/img/splash/Fiddlesticks_0.webp')
     })
 
-    test('has no path for a champion the site does not know yet', () => {
-        expect(championSplashPath('Newchamp')).toBeNull()
-        expect(championSplashPath('../Ahri')).toBeNull()
+    test("falls back to Data Dragon's unversioned splash for a champion the site does not list yet", () => {
+        expect(championSplashUrl('Newchamp')).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Newchamp_0.jpg')
     })
+})
+
+describe('revisionTime', () => {
+    test('reads a MediaWiki timestamp as UTC', () => {
+        expect(revisionTime(REVISION)).toBe(Date.UTC(2022, 9, 15, 0, 46, 7))
+    })
+
+    test.each(['20221315004607', '20220230004607', '20221015244607', '20221015006007', '20221015004660', 'abcdefghijklmn', '2022'])(
+        'is NaN for %p, which is not a real moment',
+        (revision) => {
+            expect(revisionTime(revision)).toBeNaN()
+        },
+    )
 })
 
 describe('imageUpstream', () => {
-    test("maps a wiki path to Fandom's resized WebP for that width", () => {
-        expect(imageUpstream('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w256.webp')).toEqual({
+    test("maps a wiki path to Fandom's resized WebP for that width, in the thumbnail lane", () => {
+        expect(upstream(`${FAKER_PROXIED}/w256.webp`)).toEqual({
             source: 'fandom',
             url: `${FAKER}/revision/latest/scale-to-width-down/256`,
+            cacheKey: `${FAKER}/revision/latest/scale-to-width-down/256`,
             width: 256,
-            cacheBusted: false,
+            lane: 'thumbnail',
+            revision: undefined,
         })
     })
 
-    // Fandom's revision/latest answers the same bytes with or without cb; it only has to differ in
-    // the public URL, where it gives the browser and the edge a new object for a new revision.
-    test('marks a path with a revision as cache-busted, without sending the revision upstream', () => {
-        expect(imageUpstream(`/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp?cb=${REVISION}`)).toEqual({
+    // The revision goes upstream, so Fandom's CDN answers with the upload it names; the cache key
+    // leaves it out, so a stream of made-up revisions cannot mint new memory cache entries.
+    test('sends the revision upstream but keys the image without it', () => {
+        expect(upstream(`${FAKER_PROXIED}/w96.webp?cb=${REVISION}`)).toEqual({
             source: 'fandom',
-            url: `${FAKER}/revision/latest/scale-to-width-down/640`,
-            width: 640,
-            cacheBusted: true,
+            url: `${FAKER}/revision/latest/scale-to-width-down/96?cb=${REVISION}`,
+            cacheKey: `${FAKER}/revision/latest/scale-to-width-down/96`,
+            width: 96,
+            lane: 'thumbnail',
+            revision: REVISION,
+        })
+    })
+
+    test('puts the hero photo and the splash in the hero lane', () => {
+        expect(upstream(`${FAKER_PROXIED}/w${HERO_IMAGE_WIDTH}.webp`)?.lane).toBe('hero')
+        expect(upstream('/img/splash/Ahri_0.webp')).toEqual({
+            source: 'splash',
+            url: 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg',
+            cacheKey: 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg',
+            lane: 'hero',
         })
     })
 
     test('reverses every path the builder makes', () => {
-        const path = fandomImagePath(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png/revision/latest?cb=${REVISION}`, 96)
-        expect(path).not.toBeNull()
-        expect(imageUpstream(path ?? '')?.url).toBe(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png/revision/latest/scale-to-width-down/96`)
+        const path = fandomImageUrl(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png/revision/latest?cb=${REVISION}`, 96)
+        expect(upstream(path)?.url).toBe(`${WIKI}/a/b3/Caf%C3%A9_(LoL)_Player's.png/revision/latest/scale-to-width-down/96?cb=${REVISION}`)
     })
 
-    test("maps a splash path to Data Dragon's base splash, under the file name Data Dragon uses", () => {
-        expect(imageUpstream('/img/splash/Ahri_0.webp')).toEqual({
-            source: 'splash',
-            url: 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg',
-            cacheBusted: false,
-        })
-        expect(imageUpstream('/img/splash/Fiddlesticks_0.webp')?.url).toBe(
+    test("uses Data Dragon's own file name for a splash", () => {
+        expect(upstream('/img/splash/Fiddlesticks_0.webp')?.url).toBe(
             'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/FiddleSticks_0.jpg',
         )
     })
 
-    test('names the hero width', () => {
-        expect(HERO_IMAGE_WIDTH).toBe(640)
-    })
-
     test.each([
-        ['a width it does not serve', '/img/fandom/5/5a/A.png/w100.webp'],
+        ['a width it no longer serves', `${FAKER_PROXIED}/w64.webp`],
+        ['a width it never served', `${FAKER_PROXIED}/w100.webp`],
         ['another suffix', '/img/fandom/5/5a/A.png/w256.png'],
         ['an upper-case hash directory', '/img/fandom/5/5A/A.png/w256.webp'],
         ['a hash directory of the wrong length', '/img/fandom/55/5a/A.png/w256.webp'],
@@ -161,14 +206,13 @@ describe('imageUpstream', () => {
         ['an unknown source', '/img/other/Ahri_0.webp'],
         ['a path outside /img', '/fandom/5/5a/A.png/w256.webp'],
         ['a protocol-relative path', '//evil.example/img/splash/Ahri_0.webp'],
-        ['a full URL', 'https://evil.example/img/splash/Ahri_0.webp'],
     ])('rejects %s', (_case, path) => {
-        expect(imageUpstream(path)).toBeNull()
+        expect(upstream(path)).toBeNull()
     })
 
     // Only the query the builders emit, so no other query can mint a new edge cache entry.
     test.each([
-        ['a cache-buster that is not digits', `?cb=1;x`],
+        ['a cache-buster that is not digits', '?cb=1;x'],
         ['a short cache-buster', '?cb=1'],
         ['an empty cache-buster', '?cb='],
         ['a repeated cache-buster', `?cb=${REVISION}&cb=${REVISION}`],
@@ -177,35 +221,47 @@ describe('imageUpstream', () => {
         ['another parameter after the cache-buster', `?cb=${REVISION}&utm=x`],
         ['another parameter before the cache-buster', `?utm=x&cb=${REVISION}`],
         ['an encoded cache-buster name', `?%63b=${REVISION}`],
+        ['a month that does not exist', '?cb=20221315004607'],
+        ['the 30th of February', '?cb=20220230004607'],
+        ['a revision before Leaguepedia moved to Fandom', '?cb=20041231235959'],
+        ['a revision more than a day ahead', '?cb=20261124120001'],
     ])('rejects a wiki path with %s', (_case, query) => {
-        expect(imageUpstream(`/img/fandom/5/5a/A.png/w256.webp${query}`)).toBeNull()
+        expect(upstream(`/img/fandom/5/5a/A.png/w256.webp${query}`)).toBeNull()
     })
 
-    test.each(['?cb=20221015004607', '?foo=1', '?'])('rejects a splash path with the query %p', (query) => {
-        expect(imageUpstream(`/img/splash/Ahri_0.webp${query}`)).toBeNull()
+    test.each([
+        ['the earliest revision accepted', '?cb=20050101000000'],
+        ['a revision up to a day ahead, for clock skew', '?cb=20261124120000'],
+    ])('accepts %s', (_case, query) => {
+        expect(upstream(`/img/fandom/5/5a/A.png/w256.webp${query}`)).not.toBeNull()
+    })
+
+    test.each(['?cb=20221015004607', '?foo=1'])('rejects a splash path with the query %p', (query) => {
+        expect(upstream(`/img/splash/Ahri_0.webp${query}`)).toBeNull()
     })
 })
 
 describe('imageUpstreamPath', () => {
     test('is the path and query the Vite dev proxy asks the upstream for', () => {
-        expect(imageUpstreamPath(`/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp?cb=${REVISION}`)).toBe(
-            '/lolesports_gamepedia_en/images/5/5a/T1_Faker_2026_LCK_Cup.png/revision/latest/scale-to-width-down/640',
+        expect(imageUpstreamPath(`${FAKER_PROXIED}/w640.webp?cb=${REVISION}`)).toBe(
+            `/lolesports_gamepedia_en/images/5/5a/T1_Faker_2026_LCK_Cup.png/revision/latest/scale-to-width-down/640?cb=${REVISION}`,
         )
         expect(imageUpstreamPath('/img/splash/Ahri_0.webp')).toBe('/cdn/img/champion/splash/Ahri_0.jpg')
     })
 
     test('is null for a path the proxy does not serve', () => {
         expect(imageUpstreamPath('/img/fandom/5/5a/..%2Fx.png/w640.webp')).toBeNull()
+        expect(imageUpstreamPath('/img/fandom/5/5a/A.png/w256.webp?foo=1')).toBeNull()
     })
 })
 
 describe('IMAGE_UPSTREAM_ORIGINS', () => {
     test('names the one host each /img/{source}/ path is fetched from', () => {
-        const upstreams = [imageUpstream('/img/fandom/5/5a/A.png/w64.webp'), imageUpstream('/img/splash/Ahri_0.webp')]
+        const upstreams = [upstream('/img/fandom/5/5a/A.png/w96.webp'), upstream('/img/splash/Ahri_0.webp')]
 
-        for (const upstream of upstreams) {
-            expect(upstream).not.toBeNull()
-            if (upstream) expect(new URL(upstream.url).origin).toBe(IMAGE_UPSTREAM_ORIGINS[upstream.source])
+        for (const image of upstreams) {
+            expect(image).not.toBeNull()
+            if (image) expect(new URL(image.url).origin).toBe(IMAGE_UPSTREAM_ORIGINS[image.source])
         }
     })
 })

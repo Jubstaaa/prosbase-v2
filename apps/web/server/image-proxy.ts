@@ -1,7 +1,7 @@
 import { Semaphore, withTimeout } from 'es-toolkit'
 import type { Context, Handler } from 'hono'
 import { LRUCache } from 'lru-cache'
-import { HERO_IMAGE_WIDTH, imageUpstream, type ImageUpstream } from '../src/lib/image-proxy-paths.ts'
+import { imageUpstream, type ImageUpstream } from '../src/lib/image-proxy-paths.ts'
 
 const UPSTREAM_TIMEOUT_MS = 8000
 const MAX_UPSTREAM_BYTES = 3 * 1024 * 1024
@@ -135,7 +135,7 @@ function isMissing(upstream: ImageUpstream, status: number): boolean {
 
 function cacheControl(upstream: ImageUpstream): string {
     if (upstream.source === 'splash') return CACHE_SPLASH
-    return upstream.cacheBusted ? CACHE_WIKI_BUSTED : CACHE_WIKI_UNBUSTED
+    return upstream.revision === undefined ? CACHE_WIKI_UNBUSTED : CACHE_WIKI_BUSTED
 }
 
 export function createImageProxy({
@@ -148,7 +148,7 @@ export function createImageProxy({
     let sharpModule: Promise<Sharp> | undefined
 
     function laneFor(upstream: ImageUpstream): Lane {
-        return upstream.source === 'splash' || upstream.width === HERO_IMAGE_WIDTH ? heroLane : thumbnailLane
+        return upstream.lane === 'hero' ? heroLane : thumbnailLane
     }
 
     async function transcodeSplash(input: Uint8Array<ArrayBuffer>): Promise<ProxiedImage> {
@@ -214,12 +214,12 @@ export function createImageProxy({
 
     return async (c) => {
         const url = new URL(c.req.url)
-        const upstream = imageUpstream(`${url.pathname}${url.search}`)
+        const upstream = imageUpstream(url.pathname, url.search)
         if (!upstream) return answer(c, 404, CACHE_UNSERVED_PATH)
 
         try {
             const ttl = upstream.source === 'splash' ? SPLASH_TTL_MS : THUMBNAIL_TTL_MS
-            const image = await images.fetch(upstream.url, { context: { upstream }, ttl })
+            const image = await images.fetch(upstream.cacheKey, { context: { upstream }, ttl })
             if (!image) throw new Error('image cache returned nothing')
             return answer(c, 200, cacheControl(upstream), image)
         } catch (error) {

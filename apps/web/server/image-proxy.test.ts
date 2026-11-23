@@ -153,14 +153,14 @@ describe('wiki images', () => {
         expect(request?.headers.get('Cookie')).toBeNull()
     })
 
-    test('paths that differ only in their revision share one upstream fetch', async () => {
+    test('paths that differ only in an older revision share one upstream fetch, which names the first revision', async () => {
         const { get, requests } = proxyWith()
 
         await get(`${FAKER_PATH}?cb=${REVISION}`)
         await get(`${FAKER_PATH}?cb=20250101000000`)
         await get(FAKER_PATH)
 
-        expect(requests.map((r) => r.url)).toEqual([FAKER_UPSTREAM])
+        expect(requests.map((r) => r.url)).toEqual([`${FAKER_UPSTREAM}?cb=${REVISION}`])
     })
 
     test('accept the other raster types, with parameters on the content type', async () => {

@@ -33,7 +33,7 @@ describe('getPlayerImage', () => {
     })
 
     test('keeps the cache-busting query of a pinned revision', () => {
-        expect(getPlayerImage(`${photo}/revision/latest?cb=20260112184526`, 64)).toBe(`${proxied}/w64.webp?cb=20260112184526`)
+        expect(getPlayerImage(`${photo}/revision/latest?cb=20260112184526`, 96)).toBe(`${proxied}/w96.webp?cb=20260112184526`)
     })
 
     test('rescales an image stored already scaled', () => {
@@ -46,8 +46,8 @@ describe('getPlayerImage', () => {
     test("falls back to Fandom's own thumbnail for a wiki upload the site does not proxy", () => {
         const odd = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/26/A&B_Player.png'
         expect(getPlayerImage(odd, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96`)
-        expect(getTeamLogo(`${odd}/revision/latest?cb=1`, 64)).toBe(`${odd}/revision/latest/scale-to-width-down/64?cb=1`)
-        expect(getPlayerImage(`${odd}/revision/latest/scale-to-width-down/40`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/40`)
+        expect(getTeamLogo(`${odd}/revision/latest?cb=1`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96?cb=1`)
+        expect(getPlayerImage(`${odd}/revision/latest/scale-to-width-down/40`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96`)
     })
 
     test('leaves images from other hosts untouched', () => {
@@ -63,7 +63,7 @@ describe('getPlayerImage', () => {
 describe('getTeamLogo', () => {
     test('serves wiki logos resized from the site and keeps an empty value empty', () => {
         const logo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/6/61/Fnaticlogo_profile.png'
-        expect(getTeamLogo(logo, 64)).toBe('/img/fandom/6/61/Fnaticlogo_profile.png/w64.webp')
+        expect(getTeamLogo(logo, 96)).toBe('/img/fandom/6/61/Fnaticlogo_profile.png/w96.webp')
         expect(getTeamLogo(null)).toBe('')
     })
 })

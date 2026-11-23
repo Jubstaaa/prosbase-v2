@@ -11,8 +11,12 @@ function devImageProxy(target: string): ProxyOptions {
         target,
         changeOrigin: true,
         headers: { Accept: 'image/webp' },
-        bypass: (req) => (imageUpstreamPath(req.url ?? '') === null ? false : undefined),
-        rewrite: (requested) => imageUpstreamPath(requested) ?? requested,
+        // Vite proxies whatever req.url holds once bypass returns, so it is rewritten here, once.
+        bypass: (req) => {
+            const upstreamPath = imageUpstreamPath(req.url ?? '')
+            if (upstreamPath === null) return false
+            req.url = upstreamPath
+        },
     }
 }
 
