@@ -1,23 +1,18 @@
 import { createDdragon } from '@lolmath/ddragon'
+import { championSplashPath, fandomImagePath } from './image-proxy-paths.ts'
 import { isRankTier } from './rank-tiers.ts'
 
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
 
 const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
-const FANDOM_IMAGE_HOST = 'static.wikia.nocookie.net'
 const DEFAULT_IMAGE_WIDTH = 256
 
-// Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown
-// at 36px. Fandom serves a resized copy through its own URL scheme, which cuts that ~100x.
+// Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown at 36px.
+// The site serves Fandom's resized copy under its own origin (server/image-proxy.ts), which saves
+// both the bytes and a connection to another host. Other hosts' images are used as they are.
 function fandomThumbnail(url: string, width: number): string {
-    if (!URL.canParse(url)) return url
-    const parsed = new URL(url)
-    if (parsed.hostname !== FANDOM_IMAGE_HOST || parsed.pathname.includes('/scale-to-width')) return url
-
-    const revision = parsed.pathname.endsWith('/revision/latest') ? '' : '/revision/latest'
-    parsed.pathname = `${parsed.pathname}${revision}/scale-to-width-down/${width}`
-    return parsed.toString()
+    return fandomImagePath(url, width) ?? url
 }
 
 export function getPlayerImage(photo: string | null | undefined, width = DEFAULT_IMAGE_WIDTH): string {
@@ -36,12 +31,13 @@ export function getPlayerHeroImage(photo: string | null): string {
     return getPlayerImage(photo, 640)
 }
 
-// Splash art has no Data Dragon version in its URL, so this needs neither the version lookup nor
-// ddragon.ts's query code, and the web server preloads the same URL the champion page shows.
+// The splash is the champion page's largest paint; served from the site it is a ~1280px WebP
+// instead of Data Dragon's full JPEG. A champion newer than champion-icon-ids.json still gets
+// Data Dragon's unversioned URL, which needs no version lookup either.
 const splashImages = createDdragon({ language: 'en_US' }).images
 
 export function getChampionSplash(championId: string): string {
-    return splashImages.splash(championId, 0)
+    return championSplashPath(championId) ?? splashImages.splash(championId, 0)
 }
 
 export function getRankImage(rank: string | null): string {

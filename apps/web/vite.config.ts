@@ -1,7 +1,29 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type ProxyOptions } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import path from 'node:path'
+import { IMAGE_UPSTREAM_ORIGINS, imageUpstream } from './src/lib/image-proxy-paths.ts'
+
+// Dev stand-in for server/image-proxy.ts: same paths, same allow-list, but the upstream bytes
+// as they are (a splash arrives as Data Dragon's JPEG, not resized).
+function devImageProxy(target: string): ProxyOptions {
+    return {
+        target,
+        changeOrigin: true,
+        headers: { Accept: 'image/webp' },
+        bypass: (req) => (imageUpstream(req.url ?? '') ? undefined : false),
+        rewrite: (requested) => {
+            const upstream = imageUpstream(requested)
+            if (!upstream) return requested
+            const { pathname, search } = new URL(upstream.url)
+            return `${pathname}${search}`
+        },
+    }
+}
+
+const devImageProxies = Object.fromEntries(
+    Object.entries(IMAGE_UPSTREAM_ORIGINS).map(([source, origin]) => [`/img/${source}/`, devImageProxy(origin)]),
+)
 
 export default defineConfig({
     plugins: [react(), tailwindcss()],
@@ -20,5 +42,6 @@ export default defineConfig({
         host: '127.0.0.1',
         port: 3000,
         strictPort: true,
+        proxy: devImageProxies,
     },
 })
