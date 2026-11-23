@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, setSystemTime, spyOn, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -15,7 +15,8 @@ const AHRI_PATH = '/img/splash/Ahri_0.webp'
 const AHRI_UPSTREAM = 'https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg'
 const WEBP_BYTES = new Uint8Array([0x52, 0x49, 0x46, 0x46, 1, 2, 3, 4])
 const MIB = 1024 * 1024
-const MAX_BODY = 3 * MIB
+const HERO_MAX_BODY = 3 * MIB
+const THUMBNAIL_MAX_BODY = 512 * 1024
 
 type FetchImage = (request: Request) => Promise<Response>
 
@@ -348,7 +349,7 @@ describe('body size cap', () => {
         let sent = 0
         return new ReadableStream<Uint8Array>({
             pull(controller) {
-                const chunk = Math.min(256 * 1024, size - sent)
+                const chunk = Math.min(64 * 1024, size - sent)
                 if (chunk <= 0) return controller.close()
                 sent += chunk
                 controller.enqueue(new Uint8Array(chunk))
@@ -356,19 +357,29 @@ describe('body size cap', () => {
         })
     }
 
-    test('accept a body of exactly 3 MiB, announced or not', async () => {
-        const announced = await proxyWith(() =>
-            Promise.resolve(image(new Uint8Array(MAX_BODY), 'image/webp', { headers: { 'Content-Length': String(MAX_BODY) } })),
-        ).get(FAKER_PATH)
-        const unannounced = await proxyWith(() => Promise.resolve(image(streamed(MAX_BODY)))).get(FAKER_PATH)
+    function announced(size: number): Response {
+        return image(new Uint8Array(size), 'image/webp', { headers: { 'Content-Length': String(size) } })
+    }
 
-        expect(announced.status).toBe(200)
-        expect((await announced.arrayBuffer()).byteLength).toBe(MAX_BODY)
-        expect(unannounced.status).toBe(200)
-        expect((await unannounced.arrayBuffer()).byteLength).toBe(MAX_BODY)
+    // A hero photo or a splash source can be large; a thumbnail never is, so a thumbnail lane full
+    // of oversized bodies cannot hold much memory.
+    test.each([
+        ['a hero photo', FAKER_PATH, HERO_MAX_BODY],
+        ['a thumbnail', thumbnail(1), THUMBNAIL_MAX_BODY],
+    ])('accept %s body of exactly its lane cap, announced or not', async (_case, path, cap) => {
+        const declared = await proxyWith(() => Promise.resolve(announced(cap))).get(path)
+        const undeclared = await proxyWith(() => Promise.resolve(image(streamed(cap)))).get(path)
+
+        expect(declared.status).toBe(200)
+        expect((await declared.arrayBuffer()).byteLength).toBe(cap)
+        expect(undeclared.status).toBe(200)
+        expect((await undeclared.arrayBuffer()).byteLength).toBe(cap)
     })
 
-    test('refuse a body one byte over 3 MiB that announces its size, before reading it', async () => {
+    test.each([
+        ['a hero photo', FAKER_PATH, HERO_MAX_BODY],
+        ['a thumbnail', thumbnail(1), THUMBNAIL_MAX_BODY],
+    ])('refuse %s body one byte over its lane cap that announces its size, before reading it', async (_case, path, cap) => {
         silenceErrors()
         let pulled = false
         const body = new ReadableStream(
@@ -380,16 +391,19 @@ describe('body size cap', () => {
             { highWaterMark: 0 },
         )
         const res = await proxyWith(() =>
-            Promise.resolve(image(body, 'image/webp', { headers: { 'Content-Length': String(MAX_BODY + 1) } })),
-        ).get(FAKER_PATH)
+            Promise.resolve(image(body, 'image/webp', { headers: { 'Content-Length': String(cap + 1) } })),
+        ).get(path)
 
         expect(res.status).toBe(502)
         expect(pulled).toBe(false)
     })
 
-    test('stop reading a body that grows one byte past 3 MiB without announcing its size', async () => {
+    test.each([
+        ['a hero photo', FAKER_PATH, HERO_MAX_BODY],
+        ['a thumbnail', thumbnail(1), THUMBNAIL_MAX_BODY],
+    ])('stop reading %s body that grows one byte past its lane cap without announcing its size', async (_case, path, cap) => {
         silenceErrors()
-        const res = await proxyWith(() => Promise.resolve(image(streamed(MAX_BODY + 1)))).get(FAKER_PATH)
+        const res = await proxyWith(() => Promise.resolve(image(streamed(cap + 1)))).get(path)
 
         expect(res.status).toBe(502)
     })
@@ -407,14 +421,31 @@ describe('load on the web container', () => {
         expect(requests).toHaveLength(1)
     })
 
-    test('at most six thumbnails are fetched at once', async () => {
+    test('at most sixteen thumbnails are fetched at once', async () => {
         const counter = inFlightCounter()
         const { get } = proxyWith(counter.fetch)
 
-        const responses = await Promise.all(Array.from({ length: 12 }, (_, i) => get(thumbnail(i))))
+        const responses = await Promise.all(Array.from({ length: 40 }, (_, i) => get(thumbnail(i))))
 
         expect(responses.every((r) => r.status === 200)).toBe(true)
-        expect(counter.peak).toBe(6)
+        expect(counter.peak).toBe(16)
+    })
+
+    // A leaderboard page shows about 60 distinct avatars and logos; on a cold edge every one of them
+    // reaches the proxy at once and must be queued, not turned away.
+    test('a cold page of 60 distinct thumbnails is served in full at a realistic upstream delay', async () => {
+        let calls = 0
+        const { get } = proxyWith(async () => {
+            calls += 1
+            await Bun.sleep(50 + ((calls * 37) % 150))
+            return image()
+        })
+
+        const responses = await Promise.all(Array.from({ length: 60 }, (_, i) => get(thumbnail(i))))
+
+        expect(responses.filter((r) => r.status === 503)).toHaveLength(0)
+        expect(responses.filter((r) => r.status === 502)).toHaveLength(0)
+        expect(responses.filter((r) => r.status === 200)).toHaveLength(60)
     })
 
     // The largest paints get a lane of their own: a burst of thumbnails cannot hold them up, and
@@ -426,12 +457,12 @@ describe('load on the web container', () => {
 
         const responses = await Promise.all([
             ...Array.from({ length: 8 }, (_, i) => get(hero(i))),
-            ...Array.from({ length: 12 }, (_, i) => get(thumbnail(i))),
+            ...Array.from({ length: 40 }, (_, i) => get(thumbnail(i))),
         ])
 
         expect(responses.every((r) => r.status === 200)).toBe(true)
         expect(heroes.peak).toBe(2)
-        expect(thumbnails.peak).toBe(6)
+        expect(thumbnails.peak).toBe(16)
     })
 
     test('queued loads beyond the lane all complete, never more than the lane at once, even when some fail', async () => {
@@ -443,16 +474,16 @@ describe('load on the web container', () => {
         })
         const { get } = proxyWith(counter.fetch)
 
-        const responses = await Promise.all(Array.from({ length: 20 }, (_, i) => get(thumbnail(i))))
+        const responses = await Promise.all(Array.from({ length: 48 }, (_, i) => get(thumbnail(i))))
         const statuses = responses.map((r) => r.status)
 
-        expect(statuses.filter((s) => s === 502)).toHaveLength(6)
-        expect(statuses.filter((s) => s === 200)).toHaveLength(14)
-        expect(counter.peak).toBe(6)
+        expect(statuses.filter((s) => s === 502)).toHaveLength(16)
+        expect(statuses.filter((s) => s === 200)).toHaveLength(32)
+        expect(counter.peak).toBe(16)
     })
 
-    test('a lane queues at most 50 loads; the next is turned away with a 503 without reaching upstream', async () => {
-        silenceErrors()
+    test('the hero lane queues at most 50 loads; the next is turned away with a 503, without reaching upstream', async () => {
+        const errors = silenceErrors()
         const { get, requests } = proxyWith(hangUntilAborted, { upstreamTimeoutMs: 200 })
 
         const pending = Array.from({ length: 52 }, (_, i) => get(hero(i)))
@@ -463,11 +494,25 @@ describe('load on the web container', () => {
         expect(turnedAway.status).toBe(503)
         expect(requests.map((r) => r.url)).not.toContain(`${WIKI}/5/5a/Player_99.png/revision/latest/scale-to-width-down/640`)
         expect((await thumbnailMeanwhile.get(thumbnail(1))).status).toBe(200)
+        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(
+            `[web] image proxy hero lane is full (50 queued), turning ${hero(99)} away:`,
+        )
+    })
+
+    test('the thumbnail lane queues at most 256 loads; the next is turned away with a 503', async () => {
+        silenceErrors()
+        const { get } = proxyWith(hangUntilAborted, { upstreamTimeoutMs: 300 })
+
+        const pending = Array.from({ length: 16 + 256 }, (_, i) => get(thumbnail(i)))
+        const turnedAway = await get(thumbnail(999))
+        await Promise.all(pending)
+
+        expect(turnedAway.status).toBe(503)
     })
 
     test.each<[string, FetchImage]>([
         ['fetch errors', () => Promise.reject(new TypeError('fetch failed'))],
-        ['bodies over the cap', () => Promise.resolve(image(new Uint8Array(MAX_BODY + 1)))],
+        ['bodies over the cap', () => Promise.resolve(image(new Uint8Array(THUMBNAIL_MAX_BODY + 1)))],
         ['error statuses', () => Promise.resolve(new Response('busy', { status: 500 }))],
     ])('every slot comes back after %s', async (_case, failure) => {
         silenceErrors()
@@ -475,13 +520,13 @@ describe('load on the web container', () => {
         const counter = inFlightCounter()
         const { get } = proxyWith((request) => (failing ? failure(request) : counter.fetch()))
 
-        const failed = await Promise.all(Array.from({ length: 7 }, (_, i) => get(thumbnail(i))))
+        const failed = await Promise.all(Array.from({ length: 17 }, (_, i) => get(thumbnail(i))))
         failing = false
-        const served = await Promise.all(Array.from({ length: 7 }, (_, i) => get(thumbnail(100 + i))))
+        const served = await Promise.all(Array.from({ length: 17 }, (_, i) => get(thumbnail(100 + i))))
 
         expect(failed.every((r) => r.status === 502)).toBe(true)
         expect(served.every((r) => r.status === 200)).toBe(true)
-        expect(counter.peak).toBe(6)
+        expect(counter.peak).toBe(16)
     })
 
     test('every slot comes back after splashes that fail to transcode', async () => {
@@ -504,13 +549,13 @@ describe('load on the web container', () => {
         const counter = inFlightCounter()
         const { get } = proxyWith((request) => (hang ? hangUntilAborted(request) : counter.fetch()), { upstreamTimeoutMs: 50 })
 
-        const hung = await Promise.all(Array.from({ length: 6 }, (_, i) => get(thumbnail(i))))
+        const hung = await Promise.all(Array.from({ length: 16 }, (_, i) => get(thumbnail(i))))
         hang = false
-        const served = await Promise.all(Array.from({ length: 7 }, (_, i) => get(thumbnail(100 + i))))
+        const served = await Promise.all(Array.from({ length: 17 }, (_, i) => get(thumbnail(100 + i))))
 
-        expect(hung.map((r) => [r.status, r.headers.get('Cache-Control')])).toEqual(Array.from({ length: 6 }, () => [502, 'no-store']))
+        expect(hung.map((r) => [r.status, r.headers.get('Cache-Control')])).toEqual(Array.from({ length: 16 }, () => [502, 'no-store']))
         expect(served.every((r) => r.status === 200)).toBe(true)
-        expect(counter.peak).toBe(6)
+        expect(counter.peak).toBe(16)
     })
 
     // The deadline starts before the wait for a slot, so a load stuck behind upstreams that never
@@ -538,6 +583,94 @@ describe('load on the web container', () => {
     })
 })
 
+// A cb in the public URL changes when the wiki gets a new upload. The cached copy is keyed without
+// it, so a made-up cb cannot mint entries, but a real new one must not be answered with old bytes.
+describe('revisions', () => {
+    const NEW_REVISION = '20260114000000'
+
+    function versioned() {
+        let version = 0
+        return proxyWith(() => {
+            version += 1
+            return Promise.resolve(image(new Uint8Array([version])))
+        })
+    }
+
+    async function bytes(res: Response): Promise<number[]> {
+        return [...new Uint8Array(await res.arrayBuffer())]
+    }
+
+    afterEach(() => {
+        setSystemTime()
+    })
+
+    test('a revision newer than the cached copy fetches the image again, once, and every path then gets the new bytes', async () => {
+        setSystemTime(new Date('2026-01-10T00:00:00Z'))
+        const { get, requests } = versioned()
+        await get(FAKER_PATH)
+
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        const updated = await get(`${FAKER_PATH}?cb=${NEW_REVISION}`)
+        const again = await get(`${FAKER_PATH}?cb=${NEW_REVISION}`)
+        const plain = await get(FAKER_PATH)
+
+        expect(requests.map((r) => r.url)).toEqual([FAKER_UPSTREAM, `${FAKER_UPSTREAM}?cb=${NEW_REVISION}`])
+        expect([await bytes(updated), await bytes(again), await bytes(plain)]).toEqual([[2], [2], [2]])
+    })
+
+    test('a revision older than the cached copy is served from memory', async () => {
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        const { get, requests } = versioned()
+        await get(FAKER_PATH)
+
+        const older = await get(`${FAKER_PATH}?cb=${NEW_REVISION}`)
+
+        expect(requests).toHaveLength(1)
+        expect(await bytes(older)).toEqual([1])
+    })
+
+    // Up to a day ahead is accepted for clock skew, but a revision from the future is no evidence
+    // of an upload this server has missed, so it cannot force a fetch.
+    test('a revision ahead of the clock is served from memory', async () => {
+        setSystemTime(new Date('2026-01-14T00:00:00Z'))
+        const { get, requests } = versioned()
+        await get(FAKER_PATH)
+
+        setSystemTime(new Date('2026-01-14T12:00:00Z'))
+        const ahead = await get(`${FAKER_PATH}?cb=20260114230000`)
+
+        expect(ahead.status).toBe(200)
+        expect(requests).toHaveLength(1)
+    })
+
+    test('a revision more than a day ahead is a 404 that reaches no upstream', async () => {
+        setSystemTime(new Date('2026-01-14T00:00:00Z'))
+        const { get, requests } = versioned()
+
+        const res = await get(`${FAKER_PATH}?cb=20260115000001`)
+
+        expect(res.status).toBe(404)
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=3600')
+        expect(requests).toHaveLength(0)
+    })
+
+    test('a refresh that fails keeps serving the cached copy', async () => {
+        silenceErrors()
+        setSystemTime(new Date('2026-01-10T00:00:00Z'))
+        let failing = false
+        const { get, requests } = proxyWith(() => (failing ? Promise.reject(new TypeError('fetch failed')) : Promise.resolve(image())))
+        await get(FAKER_PATH)
+
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        failing = true
+        const res = await get(`${FAKER_PATH}?cb=${NEW_REVISION}`)
+
+        expect(requests).toHaveLength(2)
+        expect(res.status).toBe(200)
+        expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP_BYTES)
+    })
+})
+
 describe('memory cache', () => {
     beforeEach(() => {
         jest.useFakeTimers()
@@ -547,7 +680,7 @@ describe('memory cache', () => {
         jest.useRealTimers()
     })
 
-    test('keeps a thumbnail for an hour', async () => {
+    test('keeps a wiki image for an hour', async () => {
         const { get, requests } = proxyWith()
 
         await get(FAKER_PATH)
@@ -575,11 +708,27 @@ describe('memory cache', () => {
         expect(requests).toHaveLength(2)
     })
 
-    test('holds at most 16 MiB of images, dropping the least recently used', async () => {
-        const { get, requests } = proxyWith(() => Promise.resolve(image(new Uint8Array(MAX_BODY))))
+    // An upstream that is down then costs a stale image rather than a broken one.
+    test('serves an expired image when fetching it again fails', async () => {
+        silenceErrors()
+        let failing = false
+        const { get, requests } = proxyWith(() => (failing ? Promise.reject(new TypeError('fetch failed')) : Promise.resolve(image())))
 
-        for (let i = 0; i < 6; i++) await get(thumbnail(i))
-        await get(thumbnail(0))
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        failing = true
+        const res = await get(FAKER_PATH)
+
+        expect(requests).toHaveLength(2)
+        expect(res.status).toBe(200)
+        expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP_BYTES)
+    })
+
+    test('holds at most 16 MiB of images, dropping the least recently used', async () => {
+        const { get, requests } = proxyWith(() => Promise.resolve(image(new Uint8Array(HERO_MAX_BODY))))
+
+        for (let i = 0; i < 6; i++) await get(hero(i))
+        await get(hero(0))
 
         expect(requests).toHaveLength(7)
     })
@@ -627,6 +776,21 @@ describe('champion splashes', () => {
 
         expect((await get(AHRI_PATH)).status).toBe(502)
         expect((await get(FAKER_PATH)).status).toBe(200)
+    })
+
+    test('try loading sharp again on the next splash after a failed load', async () => {
+        silenceErrors()
+        const jpeg = await splashJpeg()
+        let attempts = 0
+        const { get } = proxyWith(() => Promise.resolve(image(jpeg, 'image/jpeg')), {
+            loadSharp: () => {
+                attempts += 1
+                return attempts === 1 ? Promise.reject(new Error('Could not load the "sharp" module')) : Promise.resolve(sharp)
+            },
+        })
+
+        expect((await get(AHRI_PATH)).status).toBe(502)
+        expect((await get('/img/splash/Akali_0.webp')).status).toBe(200)
     })
 
     // The container's memory limit is small: libvips' operation cache and a worker thread per
