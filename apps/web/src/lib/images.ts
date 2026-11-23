@@ -8,11 +8,24 @@ const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/s
 
 const DEFAULT_IMAGE_WIDTH = 256
 
+const FANDOM_IMAGE_HOST = 'static.wikia.nocookie.net'
+
 // Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown at 36px.
 // The site serves Fandom's resized copy under its own origin (server/image-proxy.ts), which saves
-// both the bytes and a connection to another host. Other hosts' images are used as they are.
+// both the bytes and a connection to another host. An upload the proxy does not accept (an odd
+// file name or layout) still gets Fandom's resized copy, straight from Fandom.
 function fandomThumbnail(url: string, width: number): string {
-    return fandomImagePath(url, width) ?? url
+    return fandomImagePath(url, width) ?? fandomDirectThumbnail(url, width)
+}
+
+function fandomDirectThumbnail(url: string, width: number): string {
+    if (!URL.canParse(url)) return url
+    const parsed = new URL(url)
+    if (parsed.hostname !== FANDOM_IMAGE_HOST || parsed.pathname.includes('/scale-to-width')) return url
+
+    const revision = parsed.pathname.endsWith('/revision/latest') ? '' : '/revision/latest'
+    parsed.pathname = `${parsed.pathname}${revision}/scale-to-width-down/${width}`
+    return parsed.toString()
 }
 
 export function getPlayerImage(photo: string | null | undefined, width = DEFAULT_IMAGE_WIDTH): string {

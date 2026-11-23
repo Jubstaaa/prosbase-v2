@@ -42,6 +42,14 @@ describe('getPlayerImage', () => {
         )
     })
 
+    // Fandom still resizes what the site cannot proxy, rather than send a 500 KB original.
+    test("falls back to Fandom's own thumbnail for a wiki upload the site does not proxy", () => {
+        const odd = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/26/A&B_Player.png'
+        expect(getPlayerImage(odd, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96`)
+        expect(getTeamLogo(`${odd}/revision/latest?cb=1`, 64)).toBe(`${odd}/revision/latest/scale-to-width-down/64?cb=1`)
+        expect(getPlayerImage(`${odd}/revision/latest/scale-to-width-down/40`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/40`)
+    })
+
     test('leaves images from other hosts untouched', () => {
         const own = 'https://prosbasev2.fra1.digitaloceanspaces.com/players/faker.webp'
         expect(getPlayerImage(own, 96)).toBe(own)
