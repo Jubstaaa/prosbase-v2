@@ -858,6 +858,20 @@ describe('champion splashes', () => {
         expect(String(errors.mock.calls[0]?.[0])).toStartWith(`[web] image proxy failed for ${AHRI_PATH}`)
     })
 
+    // A few KB of PNG can decode to a bitmap of hundreds of MB; the pixel limit refuses it before
+    // libvips allocates it, in a container with 192 MiB.
+    test('refuse a source of more than 25 megapixels, however small the file', async () => {
+        silenceErrors()
+        const bomb = await sharp({ create: { width: 5001, height: 5001, channels: 3, background: '#000000' } })
+            .png({ compressionLevel: 9 })
+            .toBuffer()
+        expect(bomb.byteLength).toBeLessThan(200 * 1024)
+
+        const res = await proxyWith(() => Promise.resolve(image(new Uint8Array(bomb), 'image/png'))).get(AHRI_PATH)
+
+        expect(res.status).toBe(502)
+    })
+
     test('answer 502 when sharp cannot be loaded, while wiki images keep working', async () => {
         silenceErrors()
         const jpeg = await splashJpeg()
