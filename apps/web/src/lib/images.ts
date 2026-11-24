@@ -8,8 +8,9 @@ const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/s
 const DEFAULT_IMAGE_WIDTH = 256
 
 /**
- * For photos and logos shown at 40 CSS px or less (table rows, badges, pickers): enough for a
- * high-density phone at about a third of the bytes of the default 256 px copy.
+ * For photos and logos shown at 40 CSS px or less (table rows, badges, pickers): sharp at 2x up to
+ * 48 CSS px, and close to it at 3x for the 32 px the rows use, at about a third of the bytes of the
+ * default 256 px copy.
  */
 export const SMALL_IMAGE_WIDTH = 96
 
