@@ -37,6 +37,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       desktop: ${{ steps.filter.outputs.desktop }}
+      docker: ${{ steps.filter.outputs.docker }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -70,10 +71,23 @@ jobs:
             cmp -s "$RUNNER_TEMP/base.json" "$RUNNER_TEMP/head.json" || desktop=true
           fi
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
+          # The web image copies sharp's native files out of node_modules, which only an image
+          # build exercises: build it when a Dockerfile, a manifest, the lockfile, a compose file
+          # (or what the build sees: .dockerignore, bunfig.toml), the web server it bundles, or this
+          # workflow changes.
+          docker=false
+          if grep -Eq '^(apps/[^/]+/Dockerfile|apps/web/server/.+|packages/[^/]+/Dockerfile|(.+/)?package\.json|bun\.lock|bunfig\.toml|\.dockerignore|docker-compose[^/]*\.yml|\.github/workflows/check\.yml)$' <<< "$files"; then
+            docker=true
+          fi
+          echo "docker=$docker" >> "$GITHUB_OUTPUT"
 
   check:
+    needs: changes
+    # Runs whether or not the changes job ran (it is skipped outside pull requests) or succeeded;
+    # the image build below reads its output and fails closed.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       # Explicit, so the Turbo cache step and turbo agree on the directory.
       TURBO_CACHE_DIR: .turbo/cache
@@ -174,6 +188,27 @@ jobs:
           scan-ref: .
           trivy-config: trivy.yaml
           version: v0.76.1
+
+      # Decided in the changes job rather than with a paths filter, which would leave this required
+      # check pending. Every run outside a pull request (deploy, preview, desktop release) builds,
+      # and so does a pull request whose changes job did not succeed. The image's own build step
+      # loads sharp, so a broken native copy fails here instead of on the droplet after merge. The
+      # image is a gate, not the artifact: the droplet builds its own from the same commit.
+      - name: Set up Docker Buildx
+        if: github.event_name != 'pull_request' || needs.changes.outputs.docker != 'false'
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Web image builds
+        if: github.event_name != 'pull_request' || needs.changes.outputs.docker != 'false'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          push: false
+          cache-from: type=gha,scope=web-image
+          # Written only outside pull requests: per-PR copies of every build stage would crowd the
+          # Turbo and Trivy caches out of the repository's cache quota.
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=web-image,mode=max' || '' }}
 
   desktop:
     needs: changes

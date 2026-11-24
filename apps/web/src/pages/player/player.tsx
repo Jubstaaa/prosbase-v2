@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'
 import { cn } from '@/lib/cn.ts'
-import { getTeamLogo, getPlayerHeroImage } from '@/lib/images.ts'
+import { getTeamLogo, getPlayerHeroImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { EsportsLiveBanner } from '@/features/esports/esports-live-banner.tsx'
@@ -167,7 +167,7 @@ function PlayerHero({ player }: { player: PlayerProfile }) {
                                     {player.team.logo && (
                                         <img
                                             referrerPolicy="no-referrer"
-                                            src={getTeamLogo(player.team.logo)}
+                                            src={getTeamLogo(player.team.logo, SMALL_IMAGE_WIDTH)}
                                             alt=""
                                             className="w-5 h-5 object-contain"
                                         />

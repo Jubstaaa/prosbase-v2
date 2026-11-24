@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import type { OverlayActiveGame, OverlayPoll, OverlayPollOption, OverlayProPlayer } from '@prosbase/shared'
 import type { ApiResult } from '@/lib/api.ts'
-import { CDN_URL, getPlayerImage } from '@/lib/images.ts'
+import { CDN_URL, getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import type { DdragonChampion } from '@/lib/ddragon.ts'
 import { getSpectateTarget, overlayChampionsQuery, overlayGameQuery, overlayKeyQuery, overlayStateQuery } from './overlay.queries.ts'
@@ -60,7 +60,7 @@ type PlayerCard = Pick<
 
 function PlayerRow({ player, champions }: { player: PlayerCard; champions: Champions }) {
     const champUrl = getChampionImageUrl(player.championId, champions)
-    const photo = getPlayerImage(player.photo)
+    const photo = getPlayerImage(player.photo, SMALL_IMAGE_WIDTH)
     const flagUrl = player.nationalities[0] ? `https://flagsapi.com/${player.nationalities[0].toUpperCase()}/flat/64.png` : null
     const rankTier = player.rank?.split(' ')[0]?.toLowerCase() || 'unranked'
     const rankIcon = `${CDN_URL}/mini-ranks/${rankTier}.webp`

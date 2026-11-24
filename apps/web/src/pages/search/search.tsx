@@ -9,7 +9,7 @@ import { RoleIcon } from '@/components/role-icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { formatRank } from '@/lib/format.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { getPlayerImage, getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { Spinner } from '@heroui/react'
 
 function SearchSection({ title, count, children }: { title: string; count: number; children: React.ReactNode }) {
@@ -129,7 +129,7 @@ export function SearchPage() {
                                                 {player.team.logo && (
                                                     <img
                                                         referrerPolicy="no-referrer"
-                                                        src={getTeamLogo(player.team.logo)}
+                                                        src={getTeamLogo(player.team.logo, SMALL_IMAGE_WIDTH)}
                                                         className="w-4 h-4 object-contain flex-shrink-0"
                                                         alt={player.team.name}
                                                     />

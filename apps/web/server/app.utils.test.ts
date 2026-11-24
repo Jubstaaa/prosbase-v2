@@ -68,21 +68,21 @@ describe('injectHead', () => {
         expect(html).toContain('"name":"\\u003c/script>\\u003cb>"')
     })
 
-    test('preloads the player photo exactly as the hero image requests it', () => {
+    test("preloads the player photo from the site's own origin, exactly as the hero image requests it", () => {
         const photo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/T1_Faker.png'
         const html = injectHead(HTML, { ...META, playerPhoto: photo })
 
         expect(html).toContain(
-            `<link rel="preload" as="image" href="${photo}/revision/latest/scale-to-width-down/640" fetchpriority="high" referrerpolicy="no-referrer">`,
+            '<link rel="preload" as="image" href="/img/fandom/5/5a/T1_Faker.png/w640.webp" fetchpriority="high" referrerpolicy="no-referrer">',
         )
         expect(injectHead(HTML, META)).not.toContain('rel="preload"')
     })
 
-    test('preloads the champion splash exactly as the champion page requests it', () => {
+    test("preloads the champion splash from the site's own origin, exactly as the champion page requests it", () => {
         const html = injectHead(HTML, { ...META, championId: 'Ahri' })
 
         expect(html).toContain(
-            '<link rel="preload" as="image" href="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg" fetchpriority="high" referrerpolicy="no-referrer">',
+            '<link rel="preload" as="image" href="/img/splash/Ahri_0.webp" fetchpriority="high" referrerpolicy="no-referrer">',
         )
     })
 
@@ -132,7 +132,7 @@ describe('injectShell', () => {
         const html = injectShell(HTML, { ...META, h1: 'Faker', playerPhoto: photo })
 
         expect(html).toContain(
-            `<img class="pb-shell-photo" src="${photo}/revision/latest/scale-to-width-down/640" alt="" width="352" height="260" fetchpriority="high" referrerpolicy="no-referrer">`,
+            '<img class="pb-shell-photo" src="/img/fandom/5/5a/T1_Faker.png/w640.webp" alt="" width="352" height="260" fetchpriority="high" referrerpolicy="no-referrer">',
         )
     })
 
@@ -140,7 +140,7 @@ describe('injectShell', () => {
         const html = injectShell(HTML, { ...META, h1: 'Ahri Pro Builds', championId: 'Ahri' })
 
         expect(html).toContain(
-            '<img class="pb-shell-splash" src="https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg" alt="" width="1280" height="400" fetchpriority="high" referrerpolicy="no-referrer">',
+            '<img class="pb-shell-splash" src="/img/splash/Ahri_0.webp" alt="" width="1280" height="400" fetchpriority="high" referrerpolicy="no-referrer">',
         )
     })
 

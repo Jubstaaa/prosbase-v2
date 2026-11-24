@@ -1,47 +1,41 @@
-import { createDdragon } from '@lolmath/ddragon'
+import { championSplashUrl, fandomImageUrl, HERO_IMAGE_WIDTH } from './image-proxy-paths.ts'
 import { isRankTier } from './rank-tiers.ts'
 
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
 
 const GHOST_PLAYER_IMAGE_URL = 'https://prosbasev2.fra1.digitaloceanspaces.com/system/ghost-player.webp'
 
-const FANDOM_IMAGE_HOST = 'static.wikia.nocookie.net'
 const DEFAULT_IMAGE_WIDTH = 256
 
-// Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown
-// at 36px. Fandom serves a resized copy through its own URL scheme, which cuts that ~100x.
-function fandomThumbnail(url: string, width: number): string {
-    if (!URL.canParse(url)) return url
-    const parsed = new URL(url)
-    if (parsed.hostname !== FANDOM_IMAGE_HOST || parsed.pathname.includes('/scale-to-width')) return url
+/**
+ * For photos and logos shown at 40 CSS px or less (table rows, badges, pickers): sharp at 2x up to
+ * 48 CSS px, and close to it at 3x for the 32 px the rows use, at about a third of the bytes of the
+ * default 256 px copy.
+ */
+export const SMALL_IMAGE_WIDTH = 96
 
-    const revision = parsed.pathname.endsWith('/revision/latest') ? '' : '/revision/latest'
-    parsed.pathname = `${parsed.pathname}${revision}/scale-to-width-down/${width}`
-    return parsed.toString()
-}
-
+// Photos and logos are Leaguepedia uploads on Fandom's CDN, often 500 KB+ originals shown at 36px.
+// They are served resized from the site's own origin (server/image-proxy.ts), which saves both the
+// bytes and a connection to another host; see fandomImageUrl.
 export function getPlayerImage(photo: string | null | undefined, width = DEFAULT_IMAGE_WIDTH): string {
     if (!photo) return GHOST_PLAYER_IMAGE_URL
-    return fandomThumbnail(photo, width)
+    return fandomImageUrl(photo, width)
 }
 
 export function getTeamLogo(logo: string | null, width = DEFAULT_IMAGE_WIDTH): string {
     if (!logo) return ''
-    return fandomThumbnail(logo, width)
+    return fandomImageUrl(logo, width)
 }
 
 // The hero photo is the player page's largest paint. The web server preloads this same URL
 // with the HTML, so both must build it here or the browser downloads it twice.
 export function getPlayerHeroImage(photo: string | null): string {
-    return getPlayerImage(photo, 640)
+    return getPlayerImage(photo, HERO_IMAGE_WIDTH)
 }
 
-// Splash art has no Data Dragon version in its URL, so this needs neither the version lookup nor
-// ddragon.ts's query code, and the web server preloads the same URL the champion page shows.
-const splashImages = createDdragon({ language: 'en_US' }).images
-
+// The splash is the champion page's largest paint; the web server preloads this same URL.
 export function getChampionSplash(championId: string): string {
-    return splashImages.splash(championId, 0)
+    return championSplashUrl(championId)
 }
 
 export function getRankImage(rank: string | null): string {

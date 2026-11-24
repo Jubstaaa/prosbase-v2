@@ -9,7 +9,7 @@ import { getErrorMessage, type AdminApiResult } from '@/lib/api.ts'
 import { PageContent } from '@/components/page-content.tsx'
 import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime } from '@/lib/format.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 import { DashboardError, DashboardListState, DashboardSection, dashboardHelperClass } from '@/components/dashboard-ui.tsx'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
@@ -93,7 +93,7 @@ export function DashboardPentakillsPage() {
                                                     >
                                                         <img
                                                             referrerPolicy="no-referrer"
-                                                            src={getPlayerImage(row.playerPhoto)}
+                                                            src={getPlayerImage(row.playerPhoto, SMALL_IMAGE_WIDTH)}
                                                             alt={row.playerRosterName ?? row.summonerGameName}
                                                             className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
                                                         />

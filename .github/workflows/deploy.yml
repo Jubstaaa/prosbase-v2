@@ -94,6 +94,88 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
     steps:
+      # How the live web container fared since this deploy's predecessor created it, read before
+      # this deploy replaces it: the image proxy's memory bound and its failures show nowhere else.
+      # Counted from creation, not the last start: an OOM restart resets OOMKilled and StartedAt.
+      # RestartCount is the count that survives (web is unless-stopped, without swap). Docker's
+      # oom events cover only its last 256 events, shared by every container and filled by
+      # healthchecks within minutes, so they catch a recent kill only. Read-only; it never fails
+      # the deploy. The proxy logs at most one line a minute per image or full lane, and json-file
+      # keeps 30 MB, so the log counts are lower bounds. How to read it: docs/operations.md.
+      - name: Read the live web container
+        id: preflight
+        continue-on-error: true
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        with:
+          host: ${{ secrets.DO_HOST }}
+          username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
+          key: ${{ secrets.DO_SSH_KEY }}
+          fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
+          capture_stdout: true
+          command_timeout: 2m
+          script: |
+            cd /opt/prosbase || exit 0
+            cid=$(docker compose ps -q web 2>/dev/null | awk 'NR==1')
+            [ -n "$cid" ] || { echo "preflight.container=none"; exit 0; }
+            created=$(docker inspect -f '{{.Created}}' "$cid" 2>/dev/null)
+            echo "preflight.container=$cid"
+            echo "preflight.created=$created"
+            echo "preflight.restarts=$(docker inspect -f '{{.RestartCount}}' "$cid" 2>/dev/null)"
+            # A measurement that fails prints unknown, never a 0 that reads as healthy.
+            if events=$(timeout 20 docker events --since "$created" --until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --filter container="$cid" --filter event=oom --format x 2>/dev/null); then
+              echo "preflight.oom_kills=$(grep -c . <<< "$events" || true)"
+            else
+              echo "preflight.oom_kills=unknown"
+            fi
+            echo "preflight.memory=$(docker stats --no-stream --format '{{.MemUsage}}' "$cid" 2>/dev/null)"
+            if counts=$(set -o pipefail; timeout 60 docker logs --since "$created" "$cid" 2>&1 | awk '
+              /\[web\] image proxy/ { lines++ }
+              /\[web\] image proxy failed/ { failed++ }
+              /\[web\] image proxy [a-z]+ lane is full/ { full++ }
+              /\[web\] image proxy upstream has no/ { missing++ }
+              END { printf "preflight.proxy_lines=%d\npreflight.proxy_failed=%d\npreflight.lane_full=%d\npreflight.missing=%d\n", lines, failed, full, missing }'); then
+              echo "$counts"
+            else
+              printf 'preflight.%s=unknown\n' proxy_lines proxy_failed lane_full missing
+            fi
+            exit 0
+
+      - name: Summarise the live web container
+        if: always()
+        continue-on-error: true
+        env:
+          PREFLIGHT: ${{ steps.preflight.outputs.stdout }}
+        run: |
+          set -u
+          get() { grep -m1 "^preflight\.$1=" <<< "$PREFLIGHT" | cut -d= -f2- || true; }
+          container=$(get container)
+          {
+            echo "### Live web container before this deploy"
+            if [ -z "$container" ]; then
+              echo "Could not read the droplet."
+            elif [ "$container" = none ]; then
+              echo "No web container was running."
+            else
+              echo "| Created | OOM kills (recent only) | Restarts | Memory now | \`[web] image proxy\` lines | failed (502 or kept copy) | lane full (503) | upstream missing (404) |"
+              echo "|---|---|---|---|---|---|---|---|"
+              echo "| $(get created) | $(get oom_kills) | $(get restarts) | $(get memory) | $(get proxy_lines) | $(get proxy_failed) | $(get lane_full) | $(get missing) |"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$container" ]; then
+            echo "::warning::could not read the live web container; this deploy's summary has no memory or image proxy counts"
+          fi
+          if grep -q '=unknown$' <<< "$PREFLIGHT"; then
+            echo "::warning::some live web container counts could not be measured; they read unknown in the summary"
+          fi
+          oom_kills=$(get oom_kills)
+          if [[ "$oom_kills" =~ ^[0-9]+$ ]] && [ "$oom_kills" != 0 ]; then
+            echo "::warning::the live web container was OOM killed $oom_kills times since it was created; check its memory limit"
+          fi
+          restarts=$(get restarts)
+          if [ -n "$restarts" ] && [ "$restarts" != 0 ]; then
+            echo "::warning::the live web container restarted $restarts times since it was created (an OOM kill shows up as a restart); see docs/operations.md, Reading the deploy summary"
+          fi
+
       - name: Deploy via SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
@@ -227,9 +309,16 @@ jobs:
             done
             # The web container publishes no host port (traffic arrives through the tunnel), so the
             # end-to-end check runs inside it: web, its /api proxy and the API.
-            web_health() { docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
+            web_health() { timeout 10 docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
+            # The image proxy, offline: a path it never serves must be its own 404 with the image
+            # CSP, not the page shell, without reaching Fandom or Data Dragon.
+            img_health() {
+              local response
+              response=$(timeout 10 docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /img/health-probe.webp HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && cat <&3' | tr -d '\r') || return 1
+              grep -q '^HTTP/1\.[01] 404' <<< "$response" && grep -qi "^content-security-policy: default-src 'none'" <<< "$response"
+            }
             for attempt in 1 2 3 4 5; do
-              web_health && break
+              web_health && img_health && break
               [ "$attempt" = 5 ] && rollback
               sleep 2
             done

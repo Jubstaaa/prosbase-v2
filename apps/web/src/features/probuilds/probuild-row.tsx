@@ -3,7 +3,7 @@ import { itemIcon, summonerSpellIcon, getPerkIcon, type DdragonRuneTree } from '
 import { cn } from '@/lib/cn.ts'
 import { timeAgo, formatDuration } from '@/lib/format.ts'
 import { matchEndedAt } from '@/lib/match-ended-at.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons.tsx'
 
@@ -34,7 +34,7 @@ export const ProbuildRow = memo(function ProbuildRow({ build, runes }: { build: 
                     <div className="w-8 h-8 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover flex-shrink-0">
                         <img
                             referrerPolicy="no-referrer"
-                            src={getPlayerImage(build.playerPhoto ?? null)}
+                            src={getPlayerImage(build.playerPhoto ?? null, SMALL_IMAGE_WIDTH)}
                             className="w-full h-full object-cover object-top"
                             width={32}
                             height={32}

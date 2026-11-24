@@ -3,38 +3,51 @@ import { describe, expect, test } from 'bun:test'
 import { getChampionSplash, getPlayerHeroImage, getPlayerImage, getRankImage, getTeamLogo } from './images.ts'
 
 describe('getPlayerHeroImage', () => {
-    test('asks for a thumbnail wide enough for the hero card on a high-density phone', () => {
+    test("serves a thumbnail wide enough for the hero card on a high-density phone from the site's own origin", () => {
         const photo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/5/5a/T1_Faker_2026_LCK_Cup.png'
-        expect(getPlayerHeroImage(photo)).toBe(`${photo}/revision/latest/scale-to-width-down/640`)
+        expect(getPlayerHeroImage(photo)).toBe('/img/fandom/5/5a/T1_Faker_2026_LCK_Cup.png/w640.webp')
     })
 })
 
 describe('getChampionSplash', () => {
-    test("builds Data Dragon's unversioned splash URL, so the web server can build it too", () => {
-        expect(getChampionSplash('Ahri')).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Ahri_0.jpg')
-        expect(getChampionSplash('Fiddlesticks')).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/FiddleSticks_0.jpg')
+    test('serves the splash of a champion the site knows from its own origin', () => {
+        expect(getChampionSplash('Ahri')).toBe('/img/splash/Ahri_0.webp')
+        expect(getChampionSplash('Fiddlesticks')).toBe('/img/splash/Fiddlesticks_0.webp')
+    })
+
+    test("falls back to Data Dragon's unversioned splash for a champion released since the list was made", () => {
+        expect(getChampionSplash('Newchamp')).toBe('https://ddragon.leagueoflegends.com/cdn/img/champion/splash/Newchamp_0.jpg')
     })
 })
 
 describe('getPlayerImage', () => {
     const photo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/26/BOOM_Mrozku_2026_Split_1.png'
+    const proxied = '/img/fandom/2/26/BOOM_Mrozku_2026_Split_1.png'
 
-    test('asks the wiki CDN for a thumbnail instead of the full-size upload', () => {
-        expect(getPlayerImage(photo, 96)).toBe(`${photo}/revision/latest/scale-to-width-down/96`)
+    test('serves a thumbnail from the site instead of the full-size upload on the wiki CDN', () => {
+        expect(getPlayerImage(photo, 96)).toBe(`${proxied}/w96.webp`)
     })
 
     test('defaults to a thumbnail wide enough for avatars on a high-density screen', () => {
-        expect(getPlayerImage(photo)).toBe(`${photo}/revision/latest/scale-to-width-down/256`)
+        expect(getPlayerImage(photo)).toBe(`${proxied}/w256.webp`)
     })
 
-    test('scales a pinned revision and keeps its cache-busting query', () => {
-        const pinned = `${photo}/revision/latest?cb=20260112184526`
-        expect(getPlayerImage(pinned, 64)).toBe(`${photo}/revision/latest/scale-to-width-down/64?cb=20260112184526`)
+    test('keeps the cache-busting query of a pinned revision', () => {
+        expect(getPlayerImage(`${photo}/revision/latest?cb=20260112184526`, 96)).toBe(`${proxied}/w96.webp?cb=20260112184526`)
     })
 
-    test('leaves an already-scaled wiki image alone', () => {
-        const scaled = `${photo}/revision/latest/scale-to-width-down/40?cb=1`
-        expect(getPlayerImage(scaled, 96)).toBe(scaled)
+    test('rescales an image stored already scaled', () => {
+        expect(getPlayerImage(`${photo}/revision/latest/scale-to-width-down/40?cb=20260112184526`, 96)).toBe(
+            `${proxied}/w96.webp?cb=20260112184526`,
+        )
+    })
+
+    // Fandom still resizes what the site cannot proxy, rather than send a 500 KB original.
+    test("falls back to Fandom's own thumbnail for a wiki upload the site does not proxy", () => {
+        const odd = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/2/26/A&B_Player.png'
+        expect(getPlayerImage(odd, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96`)
+        expect(getTeamLogo(`${odd}/revision/latest?cb=1`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96?cb=1`)
+        expect(getPlayerImage(`${odd}/revision/latest/scale-to-width-down/40`, 96)).toBe(`${odd}/revision/latest/scale-to-width-down/96`)
     })
 
     test('leaves images from other hosts untouched', () => {
@@ -48,9 +61,9 @@ describe('getPlayerImage', () => {
 })
 
 describe('getTeamLogo', () => {
-    test('resizes wiki logos and keeps an empty value empty', () => {
+    test('serves wiki logos resized from the site and keeps an empty value empty', () => {
         const logo = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/6/61/Fnaticlogo_profile.png'
-        expect(getTeamLogo(logo, 64)).toBe(`${logo}/revision/latest/scale-to-width-down/64`)
+        expect(getTeamLogo(logo, 96)).toBe('/img/fandom/6/61/Fnaticlogo_profile.png/w96.webp')
         expect(getTeamLogo(null)).toBe('')
     })
 })

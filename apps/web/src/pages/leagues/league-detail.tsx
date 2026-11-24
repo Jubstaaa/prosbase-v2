@@ -2,7 +2,7 @@ import { Link, useParams } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { leagueQueries } from './league.queries.ts'
 import { isNotFound } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/images.ts'
+import { getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import { Loading } from '@/components/loading.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
@@ -166,7 +166,7 @@ export function LeagueDetailPage() {
                             {team.logo ? (
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={getTeamLogo(team.logo)}
+                                    src={getTeamLogo(team.logo, SMALL_IMAGE_WIDTH)}
                                     alt={`${team.name} Team Logo`}
                                     className="w-9 h-9 object-contain"
                                 />

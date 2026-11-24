@@ -2,7 +2,7 @@ import type { ChangeEvent, RefObject } from 'react'
 import { Button, Input, Label, TextField } from '@heroui/react'
 import { Upload } from 'lucide-react'
 import { adminApi, api } from '@/lib/api.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { getPlayerImage, getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
 import {
     DashboardError,
     DashboardModal,
@@ -132,7 +132,7 @@ export function PlayerEditorModal({
                                     data: result.data.map((team) => ({
                                         value: String(team.id),
                                         label: team.name,
-                                        imageUrl: getTeamLogo(team.logo),
+                                        imageUrl: getTeamLogo(team.logo, SMALL_IMAGE_WIDTH),
                                     })),
                                     meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
                                 }

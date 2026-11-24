@@ -160,7 +160,7 @@ describe('ChampionDetailPage', () => {
 
         await screen.findByRole('heading', { level: 1, name: 'Ahri' })
         expect(screen.queryByRole('img', { name: 'Ahri' })).toBeNull()
-        const splash = container.querySelector('img[src$="/splash/Ahri_0.jpg"]')
+        const splash = container.querySelector('img[src="/img/splash/Ahri_0.webp"]')
         expect(splash?.getAttribute('alt')).toBe('')
         expect(splash?.getAttribute('fetchpriority')).toBe('high')
     })
