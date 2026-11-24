@@ -96,10 +96,12 @@ jobs:
     steps:
       # How the live web container fared since this deploy's predecessor created it, read before
       # this deploy replaces it: the image proxy's memory bound and its failures show nowhere else.
-      # Counted from creation, not the last start: an OOM restart resets OOMKilled and StartedAt,
-      # so Docker's oom events are the record that survives it. Read-only, and it can never fail
-      # the deploy. The proxy logs at most one line a minute per image or full lane, so the counts
-      # are lower bounds.
+      # Counted from creation, not the last start: an OOM restart resets OOMKilled and StartedAt.
+      # RestartCount is the count that survives (web is unless-stopped, without swap). Docker's
+      # oom events cover only its last 256 events, shared by every container and filled by
+      # healthchecks within minutes, so they catch a recent kill only. Read-only; it never fails
+      # the deploy. The proxy logs at most one line a minute per image or full lane, and json-file
+      # keeps 30 MB, so the log counts are lower bounds. How to read it: docs/operations.md.
       - name: Read the live web container
         id: preflight
         continue-on-error: true
@@ -144,7 +146,7 @@ jobs:
             elif [ "$container" = none ]; then
               echo "No web container was running."
             else
-              echo "| Created | OOM kills | Restarts | Memory now | \`[web] image proxy\` lines | of which failed | lane full |"
+              echo "| Created | OOM kills (recent only) | Restarts | Memory now | \`[web] image proxy\` lines | failed (502 or kept copy) | lane full (503) |"
               echo "|---|---|---|---|---|---|---|"
               echo "| $(get created) | $(get oom_kills) | $(get restarts) | $(get memory) | $(get proxy_lines) | $(get proxy_failed) | $(get lane_full) |"
             fi
@@ -155,7 +157,7 @@ jobs:
           fi
           restarts=$(get restarts)
           if [ -n "$restarts" ] && [ "$restarts" != 0 ]; then
-            echo "::warning::the live web container restarted $restarts times since it was created"
+            echo "::warning::the live web container restarted $restarts times since it was created (an OOM kill shows up as a restart); see docs/operations.md, Reading the deploy summary"
           fi
 
       - name: Deploy via SSH

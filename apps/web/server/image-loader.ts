@@ -218,8 +218,9 @@ export function createImageLoader({
 
     // Keyed without cb, so every path that decodes to one image shares one entry and concurrent
     // misses for it share one fetch, and its outcome: a rejection reaches every request that
-    // joined it. A failed load is not stored, and a failed refetch keeps the copy it would have
-    // replaced.
+    // joined it. A failed load is not stored. A failed refetch keeps the copy it would have
+    // replaced (noDeleteOnFetchRejection), unless the upstream said the image is gone: load()
+    // below drops it then.
     const images = new LRUCache<string, LoadedImage, { upstream: ImageUpstream }>({
         maxSize: MEMORY_CACHE_BYTES,
         sizeCalculation: (image) => image.body.byteLength,

@@ -15,8 +15,9 @@ const CACHE_SPLASH = 'public, max-age=604800, stale-while-revalidate=86400'
 // Cheap for Cloudflare to absorb probing of paths the proxy will never serve.
 const CACHE_UNSERVED_PATH = 'public, max-age=3600'
 const CACHE_UPSTREAM_MISSING = 'public, max-age=300'
-// A copy kept because the upstream failed may be outdated (it can be the very copy a newer cb
-// asked to replace), so the edge asks again in five minutes instead of holding it for days.
+// A copy kept because its refetch failed or found the lane full may be outdated (it can be the
+// very copy a newer cb asked to replace), so the edge asks again in five minutes instead of
+// holding it for days.
 const CACHE_STALE_FALLBACK = 'public, max-age=300'
 
 export type ImageProxyOptions = ImageLoaderOptions
