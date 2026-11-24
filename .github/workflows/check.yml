@@ -73,9 +73,10 @@ jobs:
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
           # The web image copies sharp's native files out of node_modules, which only an image
           # build exercises: build it when a Dockerfile, a manifest, the lockfile, a compose file
-          # (or what the build sees: .dockerignore, bunfig.toml) or this workflow changes.
+          # (or what the build sees: .dockerignore, bunfig.toml), the web server it bundles, or this
+          # workflow changes.
           docker=false
-          if grep -Eq '^(apps/[^/]+/Dockerfile|packages/[^/]+/Dockerfile|(.+/)?package\.json|bun\.lock|bunfig\.toml|\.dockerignore|docker-compose[^/]*\.yml|\.github/workflows/check\.yml)$' <<< "$files"; then
+          if grep -Eq '^(apps/[^/]+/Dockerfile|apps/web/server/.+|packages/[^/]+/Dockerfile|(.+/)?package\.json|bun\.lock|bunfig\.toml|\.dockerignore|docker-compose[^/]*\.yml|\.github/workflows/check\.yml)$' <<< "$files"; then
             docker=true
           fi
           echo "docker=$docker" >> "$GITHUB_OUTPUT"

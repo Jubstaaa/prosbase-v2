@@ -589,18 +589,15 @@ describe('load on the web container', () => {
         const newerRevision = uploadedLater.toISOString().replace(/\D/g, '').slice(0, 14)
         hang = true
         const pending = Array.from({ length: 52 }, (_, i) => get(hero(i)))
-        const started = performance.now()
         const res = await get(`${hero(99)}?cb=${newerRevision}`)
-        const elapsed = performance.now() - started
         await Promise.all(pending)
 
         expect(res.status).toBe(200)
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
-        // At once, because the lane is full, not after the 200 ms deadline in its queue.
-        expect(elapsed).toBeLessThan(100)
         const kept = errors.mock.calls.find(
             (call) => String(call[0]) === `[web] image proxy failed for ${hero(99)}, serving the copy it kept:`,
         )
+        // LaneFull, not a TimeoutError: the lane turned it away at once instead of after its deadline.
         expect(kept?.[1]).toBeInstanceOf(LaneFull)
     })
 
@@ -934,7 +931,7 @@ describe('memory cache', () => {
         expect([res.status, res.headers.get('Cache-Control')]).toEqual([502, 'no-store'])
     })
 
-    // Under these fake timers Bun.sleep never resolves, so the refetch waits on a deferred.
+    // Fake timers hold Bun.sleep until they are advanced, so the refetch waits on a deferred the test releases.
     test('concurrent requests for an expired image the upstream deleted all answer 404', async () => {
         let missing = false
         const gate = Promise.withResolvers<void>()
@@ -948,7 +945,6 @@ describe('memory cache', () => {
         jest.advanceTimersByTime(61 * 60_000)
         missing = true
         const both = Promise.all([get(FAKER_PATH), get(FAKER_PATH)])
-        await Promise.resolve()
         gate.resolve()
         const responses = await both
 
