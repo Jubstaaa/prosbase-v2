@@ -73,9 +73,9 @@ jobs:
           echo "desktop=$desktop" >> "$GITHUB_OUTPUT"
           # The web image copies sharp's native files out of node_modules, which only an image
           # build exercises: build it when a Dockerfile, a manifest, the lockfile, a compose file
-          # or this workflow changes.
+          # (or what the build sees: .dockerignore, bunfig.toml) or this workflow changes.
           docker=false
-          if grep -Eq '^(apps/[^/]+/Dockerfile|packages/[^/]+/Dockerfile|(.+/)?package\.json|bun\.lock|docker-compose[^/]*\.yml|\.github/workflows/check\.yml)$' <<< "$files"; then
+          if grep -Eq '^(apps/[^/]+/Dockerfile|packages/[^/]+/Dockerfile|(.+/)?package\.json|bun\.lock|bunfig\.toml|\.dockerignore|docker-compose[^/]*\.yml|\.github/workflows/check\.yml)$' <<< "$files"; then
             docker=true
           fi
           echo "docker=$docker" >> "$GITHUB_OUTPUT"
@@ -191,7 +191,8 @@ jobs:
       # Decided in the changes job rather than with a paths filter, which would leave this required
       # check pending. Every run outside a pull request (deploy, preview, desktop release) builds,
       # and so does a pull request whose changes job did not succeed. The image's own build step
-      # loads sharp, so a broken native copy fails here instead of on the droplet after merge.
+      # loads sharp, so a broken native copy fails here instead of on the droplet after merge. The
+      # image is a gate, not the artifact: the droplet builds its own from the same commit.
       - name: Set up Docker Buildx
         if: github.event_name != 'pull_request' || needs.changes.outputs.docker != 'false'
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -204,7 +205,9 @@ jobs:
           file: apps/web/Dockerfile
           push: false
           cache-from: type=gha,scope=web-image
-          cache-to: type=gha,scope=web-image,mode=max
+          # Written only outside pull requests: per-PR copies of every build stage would crowd the
+          # Turbo and Trivy caches out of the repository's cache quota.
+          cache-to: ${{ github.event_name != 'pull_request' && 'type=gha,scope=web-image,mode=max' || '' }}
 
   desktop:
     needs: changes
