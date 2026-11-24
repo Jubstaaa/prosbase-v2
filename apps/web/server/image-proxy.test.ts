@@ -974,6 +974,58 @@ describe('memory cache', () => {
         expect([res.status, res.headers.get('Cache-Control')]).toEqual([200, 'public, max-age=300'])
     })
 
+    // A stored URL to a deleted upload, or an upstream refusing the proxy, must show in the log.
+    test('logs an image the upstream does not have', async () => {
+        const errors = silenceErrors()
+        await proxyWith(() => Promise.resolve(new Response('gone', { status: 404 }))).get(FAKER_PATH)
+
+        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(`[web] image proxy upstream has no ${FAKER_PATH}:`)
+    })
+
+    // A listed champion's splash exists, so Data Dragon's 403 for it is more likely a refusal than a
+    // deletion: the copy it has is kept rather than dropped.
+    test('keeps an expired splash when Data Dragon then answers 403', async () => {
+        silenceErrors()
+        const jpeg = await sharp({ create: { width: 64, height: 36, channels: 3, background: '#336699' } })
+            .jpeg()
+            .toBuffer()
+        let refused = false
+        const { get } = proxyWith(() =>
+            Promise.resolve(
+                refused
+                    ? new Response('<Error/>', { status: 403, headers: { 'Content-Type': 'application/xml' } })
+                    : image(new Uint8Array(jpeg), 'image/jpeg'),
+            ),
+        )
+
+        await get(AHRI_PATH)
+        jest.advanceTimersByTime(25 * 60 * 60_000)
+        refused = true
+        const res = await get(AHRI_PATH)
+
+        expect([res.status, res.headers.get('Cache-Control')]).toEqual([200, 'public, max-age=300'])
+    })
+
+    // Degraded (a kept copy) and broken (a 502) are logged apart, so the change between them shows.
+    test('logs a 502 for an image even right after logging a kept copy of it', async () => {
+        const errors = silenceErrors()
+        let failing = false
+        const { get } = proxyWith((request) =>
+            failing && request.url.includes('T1_Faker')
+                ? Promise.reject(new TypeError('fetch failed'))
+                : Promise.resolve(image(new Uint8Array(HERO_MAX_BODY))),
+        )
+
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        failing = true
+        expect((await get(FAKER_PATH)).status).toBe(200)
+        for (let i = 0; i < 6; i++) await get(hero(i))
+        expect((await get(FAKER_PATH)).status).toBe(502)
+
+        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(`[web] image proxy failed for ${FAKER_PATH}:`)
+    })
+
     test('holds at most 16 MiB of images, dropping the least recently used', async () => {
         const { get, requests } = proxyWith(() => Promise.resolve(image(new Uint8Array(HERO_MAX_BODY))))
 

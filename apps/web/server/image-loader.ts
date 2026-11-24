@@ -193,7 +193,7 @@ export function createImageLoader({
                 signal,
             }),
         )
-        if (isMissing(upstream, response.status)) return refuse(response, new UpstreamMissing())
+        if (isMissing(upstream, response.status)) return refuse(response, new UpstreamMissing(`upstream status ${response.status}`))
         if (!response.ok) return refuse(response, new Error(`upstream status ${response.status}`))
         const type = contentType(response)
         if (!SERVED_TYPES.has(type)) return refuse(response, new Error(`upstream content type "${type}" is not a served image type`))
@@ -219,8 +219,8 @@ export function createImageLoader({
     // Keyed without cb, so every path that decodes to one image shares one entry and concurrent
     // misses for it share one fetch, and its outcome: a rejection reaches every request that
     // joined it. A failed load is not stored. A failed refetch keeps the copy it would have
-    // replaced (noDeleteOnFetchRejection), unless the upstream said the image is gone: load()
-    // below drops it then.
+    // replaced (noDeleteOnFetchRejection), unless Fandom said the upload is gone: load() below
+    // drops it then.
     const images = new LRUCache<string, LoadedImage, { upstream: ImageUpstream }>({
         maxSize: MEMORY_CACHE_BYTES,
         sizeCalculation: (image) => image.body.byteLength,
@@ -236,9 +236,11 @@ export function createImageLoader({
             try {
                 return { image: await images.forceFetch(upstream.cacheKey, { context: { upstream }, ttl, forceRefresh }), stale: false }
             } catch (error) {
-                // The upstream's own answer that the image is gone wins over the copy: a deleted or
-                // taken-down upload stops being served instead of lingering while it stays hot.
-                if (error instanceof UpstreamMissing) {
+                // Fandom's own answer that an upload is gone wins over the copy: a deleted or
+                // taken-down upload stops being served instead of lingering while it stays hot. A
+                // splash is only asked for a champion the site lists, so Data Dragon's 403 for one
+                // is more likely a refusal than a deletion, and its copy is kept like any failure's.
+                if (error instanceof UpstreamMissing && upstream.source === 'fandom') {
                     images.delete(upstream.cacheKey)
                     throw error
                 }
