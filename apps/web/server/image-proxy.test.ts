@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 
 import { createApp } from './app.ts'
+import { LaneFull } from './image-loader.ts'
 import type { ImageProxyOptions } from './image-proxy.ts'
 
 const WIKI = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
@@ -588,14 +589,19 @@ describe('load on the web container', () => {
         const newerRevision = uploadedLater.toISOString().replace(/\D/g, '').slice(0, 14)
         hang = true
         const pending = Array.from({ length: 52 }, (_, i) => get(hero(i)))
+        const started = performance.now()
         const res = await get(`${hero(99)}?cb=${newerRevision}`)
+        const elapsed = performance.now() - started
         await Promise.all(pending)
 
         expect(res.status).toBe(200)
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
-        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(
-            `[web] image proxy failed for ${hero(99)}, serving the copy it kept:`,
+        // At once, because the lane is full, not after the 200 ms deadline in its queue.
+        expect(elapsed).toBeLessThan(100)
+        const kept = errors.mock.calls.find(
+            (call) => String(call[0]) === `[web] image proxy failed for ${hero(99)}, serving the copy it kept:`,
         )
+        expect(kept?.[1]).toBeInstanceOf(LaneFull)
     })
 
     test.each<[string, FetchImage]>([
@@ -691,6 +697,29 @@ describe('revisions', () => {
 
     afterEach(() => {
         setSystemTime()
+    })
+
+    test('a newer revision whose refetch finds the image deleted answers 404 and drops the copy', async () => {
+        silenceErrors()
+        setSystemTime(new Date('2026-01-10T00:00:00Z'))
+        let mode: 'ok' | 'missing' | 'down' = 'ok'
+        const { get } = proxyWith(() =>
+            mode === 'ok'
+                ? Promise.resolve(image())
+                : mode === 'missing'
+                  ? Promise.resolve(new Response('gone', { status: 404 }))
+                  : Promise.reject(new TypeError('fetch failed')),
+        )
+
+        await get(FAKER_PATH)
+        setSystemTime(new Date('2026-01-15T00:00:00Z'))
+        mode = 'missing'
+        const res = await get(`${FAKER_PATH}?cb=${NEW_REVISION}`)
+        mode = 'down'
+        const later = await get(FAKER_PATH)
+
+        expect([res.status, res.headers.get('Cache-Control')]).toEqual([404, 'public, max-age=300'])
+        expect(later.status).toBe(502)
     })
 
     test('a revision newer than the cached copy fetches the image again, once, and every path then gets the new bytes', async () => {
@@ -881,6 +910,72 @@ describe('memory cache', () => {
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
         expect(again.status).toBe(404)
         expect(requests).toHaveLength(3)
+    })
+
+    // The dropped copy must not come back as an outage's fallback.
+    test('a copy dropped for a 404 is not served again when the upstream then fails', async () => {
+        silenceErrors()
+        let mode: 'ok' | 'missing' | 'down' = 'ok'
+        const { get } = proxyWith(() =>
+            mode === 'ok'
+                ? Promise.resolve(image())
+                : mode === 'missing'
+                  ? Promise.resolve(new Response('gone', { status: 404 }))
+                  : Promise.reject(new TypeError('fetch failed')),
+        )
+
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        mode = 'missing'
+        expect((await get(FAKER_PATH)).status).toBe(404)
+        mode = 'down'
+        const res = await get(FAKER_PATH)
+
+        expect([res.status, res.headers.get('Cache-Control')]).toEqual([502, 'no-store'])
+    })
+
+    // Under these fake timers Bun.sleep never resolves, so the refetch waits on a deferred.
+    test('concurrent requests for an expired image the upstream deleted all answer 404', async () => {
+        let missing = false
+        const gate = Promise.withResolvers<void>()
+        const { get, requests } = proxyWith(async () => {
+            if (!missing) return image()
+            await gate.promise
+            return new Response('gone', { status: 404 })
+        })
+
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        missing = true
+        const both = Promise.all([get(FAKER_PATH), get(FAKER_PATH)])
+        await Promise.resolve()
+        gate.resolve()
+        const responses = await both
+
+        expect(requests).toHaveLength(2)
+        expect(responses.map((r) => [r.status, r.headers.get('Cache-Control')])).toEqual([
+            [404, 'public, max-age=300'],
+            [404, 'public, max-age=300'],
+        ])
+    })
+
+    // Otherwise the edge would hold an outdated splash for its usual week.
+    test('serves an expired splash for five minutes when loading it again fails', async () => {
+        silenceErrors()
+        const jpeg = await sharp({ create: { width: 64, height: 36, channels: 3, background: '#336699' } })
+            .jpeg()
+            .toBuffer()
+        let failing = false
+        const { get } = proxyWith(() =>
+            failing ? Promise.reject(new TypeError('fetch failed')) : Promise.resolve(image(new Uint8Array(jpeg), 'image/jpeg')),
+        )
+
+        await get(AHRI_PATH)
+        jest.advanceTimersByTime(25 * 60 * 60_000)
+        failing = true
+        const res = await get(AHRI_PATH)
+
+        expect([res.status, res.headers.get('Cache-Control')]).toEqual([200, 'public, max-age=300'])
     })
 
     test('holds at most 16 MiB of images, dropping the least recently used', async () => {
