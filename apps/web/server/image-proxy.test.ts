@@ -327,6 +327,19 @@ describe('upstream failures', () => {
         expect(cancelled).toBe(true)
     })
 
+    // A connection reset after the headers errors the body, and cancelling an errored body rejects.
+    test('a missing image is still a 404 when its body has already failed', async () => {
+        const body = new ReadableStream({
+            start(controller) {
+                controller.error(new TypeError('connection reset'))
+            },
+        })
+
+        const res = await proxyWith(() => Promise.resolve(new Response(body, { status: 404 }))).get(FAKER_PATH)
+
+        expect([res.status, res.headers.get('Cache-Control')]).toEqual([404, 'public, max-age=300'])
+    })
+
     test.each([403, 429])("treat Fandom's %p as a failure, not a missing image", async (status) => {
         silenceErrors()
         const res = await proxyWith(() => Promise.resolve(new Response('no', { status }))).get(FAKER_PATH)
@@ -561,6 +574,28 @@ describe('load on the web container', () => {
             [503, '5'],
             [503, '5'],
         ])
+    })
+
+    // The copy is the right image, only possibly out of date: under load it beats a 503.
+    test('a full lane serves the kept copy of an image it already has, for five minutes', async () => {
+        const errors = silenceErrors()
+        let hang = false
+        const { get } = proxyWith((request) => (hang ? hangUntilAborted(request) : Promise.resolve(image())), { upstreamTimeoutMs: 200 })
+        await get(hero(99))
+        const uploadedLater = new Date(Date.now() + 60_000)
+        setSystemTime(uploadedLater)
+        restoreAfterTest.push(() => setSystemTime())
+        const newerRevision = uploadedLater.toISOString().replace(/\D/g, '').slice(0, 14)
+        hang = true
+        const pending = Array.from({ length: 52 }, (_, i) => get(hero(i)))
+        const res = await get(`${hero(99)}?cb=${newerRevision}`)
+        await Promise.all(pending)
+
+        expect(res.status).toBe(200)
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(
+            `[web] image proxy failed for ${hero(99)}, serving the copy it kept:`,
+        )
     })
 
     test.each<[string, FetchImage]>([
@@ -813,6 +848,39 @@ describe('memory cache', () => {
         expect(res.status).toBe(200)
         expect(new Uint8Array(await res.arrayBuffer())).toEqual(WEBP_BYTES)
         expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+    })
+
+    // Otherwise an upstream outage is answered from memory without a trace in the log.
+    test('logs the failure when it serves the kept copy', async () => {
+        const errors = silenceErrors()
+        let failing = false
+        const { get } = proxyWith(() => (failing ? Promise.reject(new TypeError('fetch failed')) : Promise.resolve(image())))
+
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        failing = true
+        await get(FAKER_PATH)
+
+        expect(errors.mock.calls.map((call) => String(call[0]))).toContain(
+            `[web] image proxy failed for ${FAKER_PATH}, serving the copy it kept:`,
+        )
+    })
+
+    // A deleted or taken-down upload must stop being served, not linger for as long as it is hot.
+    test('drops an expired image the upstream no longer has, and answers 404', async () => {
+        let missing = false
+        const { get, requests } = proxyWith(() => Promise.resolve(missing ? new Response('gone', { status: 404 }) : image()))
+
+        await get(FAKER_PATH)
+        jest.advanceTimersByTime(61 * 60_000)
+        missing = true
+        const res = await get(FAKER_PATH)
+        const again = await get(FAKER_PATH)
+
+        expect(res.status).toBe(404)
+        expect(res.headers.get('Cache-Control')).toBe('public, max-age=300')
+        expect(again.status).toBe(404)
+        expect(requests).toHaveLength(3)
     })
 
     test('holds at most 16 MiB of images, dropping the least recently used', async () => {

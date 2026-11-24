@@ -46,11 +46,10 @@ export interface LoadedImage {
     fetchedAt: number
 }
 
-export interface ImageLoad {
-    image: LoadedImage
-    // The copy was kept because loading it again failed, so it may be out of date.
-    stale: boolean
-}
+export type ImageLoad =
+    | { image: LoadedImage; stale: false }
+    // The copy was kept because loading it again failed (cause), so it may be out of date.
+    | { image: LoadedImage; stale: true; cause: unknown }
 
 /** The upstream has no such image (Fandom's 404, Data Dragon's 403). */
 export class UpstreamMissing extends Error {}
@@ -115,9 +114,10 @@ function contentType(response: Response): string {
 }
 
 // A body that is not read is cancelled, so its connection is released now rather than whenever
-// the garbage collector gets to it.
+// the garbage collector gets to it. That release is best effort: cancelling a stream that has
+// already errored rejects, and the refusal, not that rejection, decides the response.
 async function refuse(response: Response, error: Error): Promise<never> {
-    await response.body?.cancel()
+    await response.body?.cancel().catch(() => undefined)
     throw error
 }
 
@@ -235,9 +235,16 @@ export function createImageLoader({
             try {
                 return { image: await images.forceFetch(upstream.cacheKey, { context: { upstream }, ttl, forceRefresh }), stale: false }
             } catch (error) {
-                // An upstream that is down then costs a possibly outdated image, not a broken one.
+                // The upstream's own answer that the image is gone wins over the copy: a deleted or
+                // taken-down upload stops being served instead of lingering while it stays hot.
+                if (error instanceof UpstreamMissing) {
+                    images.delete(upstream.cacheKey)
+                    throw error
+                }
+                // An upstream that is down, or a full lane, then costs a possibly outdated image,
+                // not a broken one.
                 const kept = images.peek(upstream.cacheKey, { allowStale: true })
-                if (kept) return { image: kept, stale: true }
+                if (kept) return { image: kept, stale: true, cause: error }
                 throw error
             }
         },

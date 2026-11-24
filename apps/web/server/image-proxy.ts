@@ -55,6 +55,8 @@ export function createImageProxy(options: ImageProxyOptions = {}): Handler {
 
         try {
             const loaded = await loader.load(upstream)
+            if (loaded.stale)
+                logOnce(upstream.cacheKey, `[web] image proxy failed for ${pathname}, serving the copy it kept:`, loaded.cause)
             return answer(c, 200, cacheControl(upstream, loaded), loaded.image)
         } catch (error) {
             if (error instanceof UpstreamMissing) return answer(c, 404, CACHE_UPSTREAM_MISSING)
