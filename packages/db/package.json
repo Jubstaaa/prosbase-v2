@@ -18,7 +18,7 @@
     "dependencies": {
         "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
-        "es-toolkit": "1.53.1",
+        "es-toolkit": "1.53.2",
         "ioredis": "^6.0.0",
         "postgres": "^4.1.1"
     },
