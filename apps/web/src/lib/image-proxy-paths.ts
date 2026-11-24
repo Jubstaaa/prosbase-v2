@@ -115,8 +115,9 @@ function proxiedFandomPath(parsed: URL, width: number): string | null {
     const { d1, d2, file } = STORED_FANDOM_PATH.exec(parsed.pathname)?.groups ?? {}
     if (!d1 || !d2 || !file || !isSafeFileName(file)) return null
 
+    // Only a cb the decoder accepts: any other would make the image the proxy's cached 404.
     const revision = parsed.searchParams.get('cb')
-    const query = revision !== null && REVISION.test(revision) ? `?cb=${revision}` : ''
+    const query = revision !== null && isPlausibleRevision(revision, Date.now()) ? `?cb=${revision}` : ''
     return `/img/fandom/${d1}/${d2}/${file}/w${width}.webp${query}`
 }
 
