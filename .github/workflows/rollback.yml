@@ -29,14 +29,16 @@ jobs:
     steps:
       - name: Switch release via SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+        # Not TARGET: the action's entrypoint sets TARGET to its own binary's path, which would
+        # replace the input before the script runs.
         env:
-          TARGET: ${{ inputs.sha }}
+          ROLLBACK_SHA: ${{ inputs.sha }}
         with:
           host: ${{ secrets.DO_HOST }}
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: TARGET
+          envs: ROLLBACK_SHA
           command_timeout: 8m
           script: |
             set -euo pipefail
@@ -46,6 +48,7 @@ jobs:
             flock -w 300 9 || { echo "::error::droplet busy"; exit 1; }
 
             CUR=$(cat .release)
+            TARGET=${ROLLBACK_SHA:-}
             if [ -z "$TARGET" ]; then
               TARGET=$(awk -v c="$CUR" '$0 == c { print prev; exit } { prev = $0 }' .releases)
             fi
