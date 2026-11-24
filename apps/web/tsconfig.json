@@ -5,6 +5,5 @@
             "@/*": ["./src/*"]
         }
     },
-    // server/ has its own tsconfig: it runs on Bun, not in the browser.
-    "include": ["src", "scripts", "vite.config.ts"]
+    "include": ["src", "server", "scripts", "vite.config.ts"]
 }

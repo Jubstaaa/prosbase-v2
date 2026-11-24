@@ -55,27 +55,7 @@ function leaderboardRequests(requests: ApiRequest[]) {
     return requests.filter((r) => r.path.endsWith('/leaderboard')).map((r) => Object.fromEntries(r.query))
 }
 
-const WIKI = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images'
-
 describe('LeaderboardPage', () => {
-    // The row shows the photo at 36 px and the logo at 32 px: 96 px covers a high-density phone
-    // at a third of the bytes of the 256 px copy.
-    test("loads each row's photo and team logo at the small width", async () => {
-        const faker = row('Faker', 1500)
-        faker.player.photo = `${WIKI}/1/1a/Faker.png`
-        if (faker.player.team) faker.player.team.logo = `${WIKI}/2/2b/T1logo.png`
-        serve(page([faker]))
-
-        renderRoute(<LeaderboardPage />, { path: '/leaderboards' })
-
-        await screen.findByText('Faker')
-        const sources = [...document.querySelectorAll('img')]
-            .map((img) => img.getAttribute('src'))
-            .filter((src) => src?.startsWith('/img/'))
-        expect(sources).toContain('/img/fandom/1/1a/Faker.png/w96.webp')
-        expect(sources).toContain('/img/fandom/2/2b/T1logo.png/w96.webp')
-    })
-
     test('lists the first page of players across all regions', async () => {
         const api = serve(page([row('Faker', 1500), row('Chovy', 1400)]))
 

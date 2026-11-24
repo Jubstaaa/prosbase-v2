@@ -2,7 +2,7 @@ import { Link } from 'react-router'
 import { Button } from '@heroui/react'
 import type { AdminApiResult } from '@/lib/api.ts'
 import { getChampionIcon, type DdragonChampion } from '@/lib/ddragon.ts'
-import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/youtube.ts'
 
 export type PentakillVideo = AdminApiResult<'getPentakillVideos'>['data'][number]
@@ -25,7 +25,7 @@ export function PentakillVideoRow({ row, index, champion, isDeleting, onEdit, on
                 <Link to={`/player/${row.playerSlug}`} className="group flex items-center gap-2.5 min-w-0">
                     <img
                         referrerPolicy="no-referrer"
-                        src={getPlayerImage(row.playerPhoto, SMALL_IMAGE_WIDTH)}
+                        src={getPlayerImage(row.playerPhoto)}
                         alt={row.playerRosterName ?? undefined}
                         className="h-9 w-9 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
                     />

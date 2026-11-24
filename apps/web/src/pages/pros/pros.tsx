@@ -3,7 +3,7 @@ import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { api } from '@/lib/api.ts'
-import { getPlayerImage, getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
@@ -121,7 +121,7 @@ export function ProsPage() {
                                             {player.team.logo && (
                                                 <img
                                                     referrerPolicy="no-referrer"
-                                                    src={getTeamLogo(player.team.logo, SMALL_IMAGE_WIDTH)}
+                                                    src={getTeamLogo(player.team.logo)}
                                                     className="w-4 h-4 object-contain flex-shrink-0"
                                                     alt={player.team.name}
                                                 />

@@ -316,11 +316,7 @@ services:
                 DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@127.0.0.1:5432/prosbase
         restart: unless-stopped
         init: true
-        # The /img proxy keeps up to 16 MiB of images in memory and runs sharp (libvips) for
-        # splashes, on top of the Bun process that served pages in 96m before.
-        mem_limit: 192m
-        # Equal to mem_limit: no swap, so a leak shows as an OOM restart, not a slow container.
-        memswap_limit: 192m
+        mem_limit: 96m
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         environment:

@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router'
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
-import { getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import { playerOptions } from '@/lib/player-options.ts'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
 import { Flag } from '@/components/flag.tsx'
@@ -50,7 +50,7 @@ async function loadTeams({ search, page, limit }: { search: string; page: number
             value: String(team.id),
             label: team.name,
             subtitle: team.leagues?.[0]?.name ?? null,
-            imageUrl: getTeamLogo(team.logo, SMALL_IMAGE_WIDTH),
+            imageUrl: getTeamLogo(team.logo),
         })),
     }
 }

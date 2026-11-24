@@ -1,5 +1,5 @@
 import { adminApi } from '@/lib/api.ts'
-import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import type { AsyncSelectPage } from '@/components/async-select.utils.ts'
 
 const MIN_SEARCH_LENGTH = 2
@@ -14,7 +14,7 @@ export async function loadAdminPlayerOptions({ search }: { search: string }): Pr
             value: String(player.id),
             label: player.rosterName ?? '',
             subtitle: player.team?.name ?? player.slug,
-            imageUrl: getPlayerImage(player.photo, SMALL_IMAGE_WIDTH),
+            imageUrl: getPlayerImage(player.photo),
         })),
     }
 }

@@ -1,8 +1,0 @@
-{
-    "extends": "../tsconfig.json",
-    "compilerOptions": {
-        // The Bun server reads fetch bodies with for await, which the browser bundle's lib does not type.
-        "lib": ["ESNext", "DOM", "DOM.Iterable", "DOM.AsyncIterable"]
-    },
-    "include": ["."]
-}

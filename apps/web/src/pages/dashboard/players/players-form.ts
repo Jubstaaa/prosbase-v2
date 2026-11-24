@@ -1,5 +1,5 @@
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
-import { getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getTeamLogo } from '@/lib/images.ts'
 import type { ManualPlayer } from '@/pages/dashboard/players/players.types.ts'
 
 export interface PlayerFormState {
@@ -45,7 +45,7 @@ export function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
             ? {
                   value: String(player.team.id),
                   label: player.team.name,
-                  imageUrl: getTeamLogo(player.team.logo, SMALL_IMAGE_WIDTH),
+                  imageUrl: getTeamLogo(player.team.logo),
               }
             : null,
         photo: player.photo ?? '',

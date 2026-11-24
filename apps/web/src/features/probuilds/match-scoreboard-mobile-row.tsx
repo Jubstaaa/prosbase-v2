@@ -1,5 +1,5 @@
 import { type DdragonRuneTree, type DdragonChampion, getPerkIcon, summonerSpellIcon, getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage, getRankImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage, getRankImage } from '@/lib/images.ts'
 import { winRate } from '@/lib/format.ts'
 import { cn } from '@/lib/cn.ts'
 import { Link } from 'react-router'
@@ -34,7 +34,7 @@ export function MobilePlayerRow({
                 <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
                     <img
                         referrerPolicy="no-referrer"
-                        src={getPlayerImage(p.pro?.photo ?? null, SMALL_IMAGE_WIDTH)}
+                        src={getPlayerImage(p.pro?.photo ?? null)}
                         className="w-full h-full object-cover object-top"
                         alt=""
                     />

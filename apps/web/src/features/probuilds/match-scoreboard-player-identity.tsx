@@ -1,6 +1,6 @@
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { type DdragonChampion, summonerSpellIcon, getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { Link } from 'react-router'
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -30,7 +30,7 @@ export function PlayerIdentityCell({ player: p, champ }: { player: ScoreboardPla
                     <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
                         <img
                             referrerPolicy="no-referrer"
-                            src={getPlayerImage(p.pro?.photo ?? null, SMALL_IMAGE_WIDTH)}
+                            src={getPlayerImage(p.pro?.photo ?? null)}
                             className="w-full h-full object-cover object-top"
                             alt=""
                         />
