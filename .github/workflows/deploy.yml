@@ -121,13 +121,23 @@ jobs:
             echo "preflight.container=$cid"
             echo "preflight.created=$created"
             echo "preflight.restarts=$(docker inspect -f '{{.RestartCount}}' "$cid" 2>/dev/null)"
-            echo "preflight.oom_kills=$(timeout 20 docker events --since "$created" --until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --filter container="$cid" --filter event=oom --format x 2>/dev/null | wc -l)"
+            # A measurement that fails prints unknown, never a 0 that reads as healthy.
+            if events=$(timeout 20 docker events --since "$created" --until "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --filter container="$cid" --filter event=oom --format x 2>/dev/null); then
+              echo "preflight.oom_kills=$(grep -c . <<< "$events" || true)"
+            else
+              echo "preflight.oom_kills=unknown"
+            fi
             echo "preflight.memory=$(docker stats --no-stream --format '{{.MemUsage}}' "$cid" 2>/dev/null)"
-            timeout 60 docker logs --since "$created" "$cid" 2>&1 | awk '
+            if counts=$(set -o pipefail; timeout 60 docker logs --since "$created" "$cid" 2>&1 | awk '
               /\[web\] image proxy/ { lines++ }
               /\[web\] image proxy failed/ { failed++ }
               /\[web\] image proxy [a-z]+ lane is full/ { full++ }
-              END { printf "preflight.proxy_lines=%d\npreflight.proxy_failed=%d\npreflight.lane_full=%d\n", lines, failed, full }'
+              /\[web\] image proxy upstream has no/ { missing++ }
+              END { printf "preflight.proxy_lines=%d\npreflight.proxy_failed=%d\npreflight.lane_full=%d\npreflight.missing=%d\n", lines, failed, full, missing }'); then
+              echo "$counts"
+            else
+              printf 'preflight.%s=unknown\n' proxy_lines proxy_failed lane_full missing
+            fi
             exit 0
 
       - name: Summarise the live web container
@@ -146,13 +156,19 @@ jobs:
             elif [ "$container" = none ]; then
               echo "No web container was running."
             else
-              echo "| Created | OOM kills (recent only) | Restarts | Memory now | \`[web] image proxy\` lines | failed (502 or kept copy) | lane full (503) |"
-              echo "|---|---|---|---|---|---|---|"
-              echo "| $(get created) | $(get oom_kills) | $(get restarts) | $(get memory) | $(get proxy_lines) | $(get proxy_failed) | $(get lane_full) |"
+              echo "| Created | OOM kills (recent only) | Restarts | Memory now | \`[web] image proxy\` lines | failed (502 or kept copy) | lane full (503) | upstream missing (404) |"
+              echo "|---|---|---|---|---|---|---|---|"
+              echo "| $(get created) | $(get oom_kills) | $(get restarts) | $(get memory) | $(get proxy_lines) | $(get proxy_failed) | $(get lane_full) | $(get missing) |"
             fi
           } >> "$GITHUB_STEP_SUMMARY"
+          if [ -z "$container" ]; then
+            echo "::warning::could not read the live web container; this deploy's summary has no memory or image proxy counts"
+          fi
+          if grep -q '=unknown$' <<< "$PREFLIGHT"; then
+            echo "::warning::some live web container counts could not be measured; they read unknown in the summary"
+          fi
           oom_kills=$(get oom_kills)
-          if [ -n "$oom_kills" ] && [ "$oom_kills" != 0 ]; then
+          if [[ "$oom_kills" =~ ^[0-9]+$ ]] && [ "$oom_kills" != 0 ]; then
             echo "::warning::the live web container was OOM killed $oom_kills times since it was created; check its memory limit"
           fi
           restarts=$(get restarts)
