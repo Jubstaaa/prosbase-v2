@@ -14,7 +14,7 @@ import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
 import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
 import { streamQueries } from '@/pages/streams/streams.queries.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { matchEndedAt } from '@/lib/match-ended-at.ts'
 import { timeAgo } from '@/lib/format.ts'
 import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
@@ -108,7 +108,7 @@ export function HomePage() {
                             >
                                 <img
                                     referrerPolicy="no-referrer"
-                                    src={getPlayerImage(stream.player?.photo, SMALL_IMAGE_WIDTH)}
+                                    src={getPlayerImage(stream.player?.photo)}
                                     alt=""
                                     className="h-9 w-9 shrink-0 rounded-full bg-[#151515] object-cover object-top"
                                 />

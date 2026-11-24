@@ -81,9 +81,7 @@ services:
                 VITE_API_URL: /api
                 DATABASE_URL: postgresql://prosbase_ro:${POSTGRES_RO_PASSWORD}@127.0.0.1:5432/prosbase
         restart: unless-stopped
-        # Same image and limits as web in docker-compose.yml (the /img proxy needs the headroom).
-        mem_limit: 192m
-        memswap_limit: 192m
+        mem_limit: 96m
         # Same as web in docker-compose.yml: the non-root process binds port 80.
         sysctls:
             net.ipv4.ip_unprivileged_port_start: '0'

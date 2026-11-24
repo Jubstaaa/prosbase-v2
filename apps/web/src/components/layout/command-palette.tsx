@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router'
 import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField, Spinner } from '@heroui/react'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { getPlayerImage, getTeamLogo, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { roleLabel } from '@/lib/format.ts'
 import { Icon } from '../icons.tsx'
 
@@ -81,7 +81,7 @@ function CommandPaletteSearch({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
                     to: `/player/${player.slug}`,
                     label: player.rosterName || player.realName || 'Unknown',
                     hint: player.team?.name ?? (player.role ? roleLabel(player.role) : null),
-                    image: getPlayerImage(player.photo, SMALL_IMAGE_WIDTH),
+                    image: getPlayerImage(player.photo),
                     fallbackIcon: 'pros' as const,
                 })),
             },
@@ -94,7 +94,7 @@ function CommandPaletteSearch({ onClose }: Pick<CommandPaletteProps, 'onClose'>)
                     to: `/teams/${team.slug}`,
                     label: team.name,
                     hint: team.shortName,
-                    image: team.logo ? getTeamLogo(team.logo, SMALL_IMAGE_WIDTH) : null,
+                    image: team.logo ? getTeamLogo(team.logo) : null,
                     fallbackIcon: 'teams' as const,
                 })),
             },

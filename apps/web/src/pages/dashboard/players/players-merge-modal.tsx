@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 import { adminApi } from '@/lib/api.ts'
-import { getPlayerImage, SMALL_IMAGE_WIDTH } from '@/lib/images.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import { DashboardError, DashboardModal, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
 import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
 
@@ -67,7 +67,7 @@ export function PlayerMergeModal({
                             value: String(player.id),
                             label: player.rosterName ?? player.slug,
                             subtitle: player.team?.name ?? player.slug,
-                            imageUrl: getPlayerImage(player.photo, SMALL_IMAGE_WIDTH),
+                            imageUrl: getPlayerImage(player.photo),
                         }))
                     }}
                 />
