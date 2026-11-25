@@ -157,10 +157,8 @@ jobs:
       - name: Dependency graph
         run: bun run deps:graph
 
-      # Ignored advisory: basic-ftp (GHSA-c475-qrg2-pj4r) is reachable only through release-it's
-      # exact-pinned proxy-agent chain, has no fix in its 5.x line, and never runs in production.
       - name: Dependency audit
-        run: bun audit --audit-level=high --ignore=GHSA-c475-qrg2-pj4r
+        run: bun audit --audit-level=high
 
       # HIGH/CRITICAL vulnerabilities in bun.lock and Cargo.lock, committed secrets and Dockerfile
       # misconfigurations, with the settings in trivy.yaml (shared with `bun run security:fs`).
