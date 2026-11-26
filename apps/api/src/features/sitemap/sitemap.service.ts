@@ -1,7 +1,7 @@
 import { db, leagues, playerPentakillVideos, players, scoreboardPlayers, summoners, teams } from '@prosbase/db'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { chunk } from 'es-toolkit'
-import { desc, sql } from 'drizzle-orm'
+import { desc, eq, sql } from 'drizzle-orm'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
 import { getChampionList } from '../../lib/champions.ts'
@@ -57,21 +57,12 @@ const STATIC_ROUTES: [path: string, changefreq: string, priority: string][] = [
     ...ROLES.map((role): [string, string, string] => [`/pros/${role}`, 'daily', '0.7']),
 ]
 
-function xmlEscape(value: string) {
-    return value
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;')
-}
-
 // Sitemaps are served as files under /sitemaps, so each name maps to one rendered document.
 export function renderSitemaps(siteUrl: string, data: SitemapData, now: Date): Map<string, string> {
     const nowIso = now.toISOString()
     const iso = (date: Date | null) => (date ? date.toISOString() : nowIso)
     const url = (path: string, lastmod: string, changefreq: string, priority: string) => `  <url>
-    <loc>${xmlEscape(`${siteUrl}${path}`)}</loc>
+    <loc>${Bun.escapeHTML(`${siteUrl}${path}`)}</loc>
     <lastmod>${lastmod}</lastmod>
     <changefreq>${changefreq}</changefreq>
     <priority>${priority}</priority>
@@ -123,7 +114,7 @@ export function renderSitemaps(siteUrl: string, data: SitemapData, now: Date): M
     const index = [...files.keys()]
         .map(
             (name) => `  <sitemap>
-    <loc>${xmlEscape(`${siteUrl}/${name}`)}</loc>
+    <loc>${Bun.escapeHTML(`${siteUrl}/${name}`)}</loc>
     <lastmod>${nowIso}</lastmod>
   </sitemap>`,
         )
@@ -153,12 +144,10 @@ const rowDate = ({ updatedAt, createdAt }: { updatedAt: Date | null; createdAt: 
 
 // One probe per player on each index, so the cost follows the player count rather than the
 // size of summoners or scoreboard_players, which a DISTINCT over player_id would read whole.
-// Drizzle leaves columns in a select list unqualified, where "id" would bind to the inner
-// table, so both sides are named in full.
+// The condition goes through eq(): Drizzle leaves top-level columns of a select field
+// unqualified, where "id" would bind to the inner table.
 const has = (table: typeof summoners | typeof playerPentakillVideos | typeof scoreboardPlayers) =>
-    sql<boolean>`exists (select 1 from ${table} where ${table}.${sql.identifier(table.playerId.name)} = ${players}.${sql.identifier(players.id.name)})`.mapWith(
-        Boolean,
-    )
+    sql<boolean>`exists (select 1 from ${table} where ${eq(table.playerId, players.id)})`.mapWith(Boolean)
 
 async function loadSitemapData(): Promise<SitemapData> {
     const [playerRows, teamRows, leagueRows, patches, championIds] = await Promise.all([

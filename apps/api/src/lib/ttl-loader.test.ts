@@ -87,17 +87,20 @@ describe('ttlLoader with serveStale', () => {
         expect(await get()).toEqual({ call: 2 })
     })
 
-    test('a failed reload keeps the last good value and is retried on the next call', async () => {
+    test('a failed reload keeps the last good value and is retried after a short wait, not on every call', async () => {
         const source = counting((call) => (call === 2 ? Promise.reject(new Error('db down')) : Promise.resolve({ call })))
-        const get = ttlLoader(1000, source.load, { serveStale: true })
+        const get = ttlLoader(60 * 60 * 1000, source.load, { serveStale: true, retryAfterFailureMs: 1000 })
 
         await get()
-        jest.advanceTimersByTime(1001)
+        jest.advanceTimersByTime(60 * 60 * 1000 + 1)
         expect(await get()).toEqual({ call: 1 })
         await settle()
         expect(await get()).toEqual({ call: 1 })
-        // Only possible once the failed reload settled: one still in flight would be shared.
-        expect(source.calls()).toBe(3)
+        expect(await get()).toEqual({ call: 1 })
+        expect(source.calls()).toBe(2)
+
+        jest.advanceTimersByTime(1001)
+        expect(await get()).toEqual({ call: 1 })
         await settle()
         expect(await get()).toEqual({ call: 3 })
     })

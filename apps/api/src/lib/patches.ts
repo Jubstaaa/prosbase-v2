@@ -32,7 +32,7 @@ export interface PatchLastPlayed {
 // index one distinct value at a time — each step an index-only scan for the next patch
 // greater than the last — returns the same list in 3.9ms. Newest-played first.
 export async function getPatchesWithLastPlayed(): Promise<PatchLastPlayed[]> {
-    const rows = await db.execute(sql`
+    const rows = await db.execute<{ patch: string; last_seen: string | null }>(sql`
         WITH RECURSIVE p AS (
             SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch IS NOT NULL) AS patch
             UNION ALL
@@ -48,8 +48,5 @@ export async function getPatchesWithLastPlayed(): Promise<PatchLastPlayed[]> {
         ORDER BY ordered.last_seen DESC NULLS LAST
     `)
 
-    return [...rows].map((row) => {
-        const { patch, last_seen } = row as { patch: string; last_seen: string | null }
-        return { patch: String(patch), lastPlayed: last_seen ? new Date(last_seen) : null }
-    })
+    return rows.map(({ patch, last_seen }) => ({ patch, lastPlayed: last_seen ? new Date(last_seen) : null }))
 }
