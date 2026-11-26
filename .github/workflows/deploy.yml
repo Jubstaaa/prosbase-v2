@@ -45,7 +45,7 @@ jobs:
             # The newest finished run of the PR's `check` job on that head decides: a rerun after a
             # failure counts, and a run cancelled by a close/reopen or a superseded push does not.
             latest=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check&filter=all" \
-              --jq '[.check_runs[] | select(.conclusion != null and .conclusion != "cancelled")]
+              --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != null and .conclusion != "cancelled")]
                     | sort_by(.completed_at) | last | .conclusion // "none"')
             if [ "$main_tree" = "$head_tree" ] && [ "$latest" = "success" ]; then
               verified=true
@@ -146,7 +146,8 @@ jobs:
     needs: [check, images]
     if: always() && !cancelled() && needs.images.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Above command_timeout, so the SSH step always ends first and reports.
+    timeout-minutes: 80
     permissions:
       contents: read
       packages: read
@@ -167,7 +168,6 @@ jobs:
           # Valid only for this job, so the droplet keeps no lasting registry credential.
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          REGISTRY: ${{ env.REGISTRY }}
         with:
           host: ${{ secrets.DO_HOST }}
           # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
@@ -175,8 +175,10 @@ jobs:
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: SHA,GHCR_USER,GHCR_TOKEN,REGISTRY
-          command_timeout: 25m
+          envs: SHA,GHCR_USER,GHCR_TOKEN
+          # The budget inside: lock wait 15m + pull + dump 30m + plan 5m + migrate 15m + swaps
+          # and checks ~6m. A dropped session would kill migrate halfway, so it must fit.
+          command_timeout: 75m
           script: |
             set -euo pipefail
             cd /opt/prosbase
@@ -226,8 +228,11 @@ jobs:
               exit 1
             fi
 
+            # A throwaway config, so the registry credential never lands in the deploy user's home.
+            DOCKER_CONFIG=$(mktemp -d)
+            export DOCKER_CONFIG
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
-            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             export RELEASE="$SHA"
             docker compose pull --quiet $IMAGES
@@ -263,13 +268,18 @@ jobs:
             # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
 
-            # The images the checked-out compose file names for release $1, pulled from GHCR when
-            # they are not on the droplet. Images under any other registry are never pulled: a
-            # bare name such as prosbase/api would resolve to Docker Hub.
+            # The app images the checked-out compose file names for release $1, pulled from GHCR
+            # when they are not on the droplet. Images under any other registry are never pulled:
+            # a bare name such as prosbase/api would resolve to Docker Hub.
             have_release() {
-              for ref in $(RELEASE="$1" docker compose config --images | sort -u); do
+              local refs ref
+              refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] || return 1
+              for ref in $(sort -u <<< "$refs"); do
                 docker image inspect "$ref" >/dev/null 2>&1 && continue
-                case "$ref" in ghcr.io/*) docker pull --quiet "$ref" >/dev/null || return 1 ;; *) return 1 ;; esac
+                case "$ref" in
+                  ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref could not be pulled from GHCR"; return 1; } ;;
+                  *) echo "::error::$ref is no longer on the droplet"; return 1 ;;
+                esac
               done
             }
 
@@ -313,19 +323,26 @@ jobs:
               sleep 2
             done
 
+            # Image names come from the compose file alone, so the registry is named in one place.
+            refs=$(docker compose config --images $IMAGES | sort -u)
+            for ref in $refs; do docker tag "$ref" "${ref%:*}:current"; done
             echo "$SHA" > .release.tmp && mv .release.tmp .release
             grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
             tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
-            for image in $IMAGES; do docker tag "$REGISTRY/$image:$SHA" "$REGISTRY/$image:current"; done
-            # Older releases stay in GHCR; the droplet keeps only the ones .releases lists.
+            # Older releases stay in GHCR; the droplet keeps only the ones .releases lists. The
+            # legacy names lose their :current too once no kept release uses them.
+            for ref in $refs; do
+              repo=${ref%:*}
+              for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
+                case "$tag" in
+                  current|"$SHA") ;;
+                  *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null 2>&1 || true ;;
+                esac
+              done
+            done
             for image in $IMAGES; do
-              for repo in "$REGISTRY/$image" "$LEGACY/$image"; do
-                for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
-                  case "$tag" in
-                    current|"$SHA") ;;
-                    *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null 2>&1 || true ;;
-                  esac
-                done
+              for tag in $(docker image ls "$LEGACY/$image" --format '{{.Tag}}'); do
+                grep -qxF "$tag" .releases || docker image rm "$LEGACY/$image:$tag" >/dev/null 2>&1 || true
               done
             done
             docker image prune -f

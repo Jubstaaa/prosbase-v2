@@ -19,7 +19,8 @@ permissions:
 jobs:
   rollback:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Above command_timeout, so the SSH step always ends first and reports.
+    timeout-minutes: 20
     environment:
       name: production
       url: https://prosbase.com
@@ -29,6 +30,12 @@ jobs:
       group: rollback-production
       cancel-in-progress: false
     steps:
+      # Checked here as well as on the droplet, so a malformed value never reaches its shell.
+      - name: Validate the SHA
+        env:
+          ROLLBACK_SHA: ${{ inputs.sha }}
+        run: '[[ "$ROLLBACK_SHA" =~ ^([0-9a-f]{40})?$ ]] || { echo "::error::sha must be empty or a full 40-character commit SHA"; exit 1; }'
+
       - name: Switch release via SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # Not TARGET: the action's entrypoint sets TARGET to its own binary's path, which would
@@ -44,13 +51,14 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
           envs: ROLLBACK_SHA,GHCR_USER,GHCR_TOKEN
-          command_timeout: 8m
+          # Lock wait 2m + pulls of a release the droplet no longer keeps + two 2m swaps.
+          command_timeout: 15m
           script: |
             set -euo pipefail
             cd /opt/prosbase
 
             exec 9>/var/lock/prosbase-droplet.lock
-            flock -w 300 9 || { echo "::error::droplet busy"; exit 1; }
+            flock -w 120 9 || { echo "::error::droplet busy"; exit 1; }
 
             CUR=$(cat .release)
             TARGET=${ROLLBACK_SHA:-}
@@ -58,20 +66,26 @@ jobs:
               TARGET=$(awk -v c="$CUR" '$0 == c { print prev; exit } { prev = $0 }' .releases)
             fi
             if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept; pass a SHA"; cat .releases; exit 1; fi
-            [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$TARGET is not a full commit SHA"; exit 1; }
+            [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the target is not a full commit SHA"; exit 1; }
             [ "$TARGET" != "$CUR" ] || { echo "::error::$TARGET is already live"; exit 1; }
             git fetch --quiet origin main
             git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
 
+            # A throwaway config, so the registry credential never lands in the deploy user's home.
+            DOCKER_CONFIG=$(mktemp -d)
+            export DOCKER_CONFIG
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
-            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             git checkout --force --detach "$TARGET"
             export RELEASE="$TARGET"
-            # The images that commit's compose file names, pulled from GHCR when not kept here.
-            # Images under any other registry are never pulled: a bare name such as prosbase/api
-            # would resolve to Docker Hub.
-            for ref in $(docker compose config --images | sort -u); do
+            APP="api worker match-worker esports-worker web"
+            # The app images that commit's compose file names, pulled from GHCR when not kept
+            # here. Images under any other registry are never pulled: a bare name such as
+            # prosbase/api would resolve to Docker Hub.
+            refs=$(docker compose config --images $APP | sort -u) && [ -n "$refs" ] \
+              || { echo "::error::the compose file of $TARGET does not resolve here"; git checkout --force --detach "$CUR"; exit 1; }
+            for ref in $refs; do
               docker image inspect "$ref" >/dev/null 2>&1 && continue
               case "$ref" in
                 ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref is not in GHCR; roll forward instead"; git checkout --force --detach "$CUR"; exit 1; } ;;
@@ -88,9 +102,8 @@ jobs:
               sleep 2
             done
 
-            for ref in $(docker compose config --images | sort -u); do
-              case "$ref" in *":$TARGET") docker tag "$ref" "${ref%:"$TARGET"}:current" ;; esac
-            done
+            for ref in $refs; do docker tag "$ref" "${ref%:*}:current"; done
+            # .releases stays the deploy order, which an empty sha walks back through; a target
+            # pulled from GHCR is not added to it.
             echo "$TARGET" > .release.tmp && mv .release.tmp .release
-            grep -qxF "$TARGET" .releases || echo "$TARGET" >> .releases
             echo "Live release is now $TARGET (was $CUR). Schema not rolled back."

@@ -148,10 +148,12 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         }
     }
 
-    app.all('/api/*', (c) => proxyToApi(c, c.req.path))
+    // The raw path, not c.req.path: Hono decodes it, and a decoded backslash is read as a
+    // slash upstream, so ..%5C would climb out of /api on the API origin.
+    app.all('/api/*', (c) => proxyToApi(c, new URL(c.req.url).pathname))
     // The API builds the sitemaps from the database; the image itself is built without one.
     app.get('/sitemap.xml', (c) => proxyToApi(c, '/api/sitemap.xml'))
-    app.get('/sitemaps/*', (c) => proxyToApi(c, `/api${c.req.path}`))
+    app.get('/sitemaps/:file{[a-z0-9-]+\\.xml}', (c) => proxyToApi(c, `/api/sitemaps/${c.req.param('file')}`))
 
     const staticFiles = serveStatic({
         root: './dist',

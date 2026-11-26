@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { app } from '../../index.ts'
-import { database } from '../../test/setup.ts'
+import { database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
+import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearChampionCache } from '../../lib/champions.ts'
 import { clearSitemapCache } from './sitemap.service.ts'
 
@@ -34,6 +35,27 @@ describe('/api/sitemap.xml', () => {
 
         expect(res.status).toBe(200)
         expect(await res.text()).toContain('<urlset')
+    })
+
+    test('a name the sitemap can never produce is not found without building anything', async () => {
+        const res = await app.request('/api/sitemaps/anything.xml')
+
+        expect(res.status).toBe(404)
+        expect(database.queries).toBe(0)
+    })
+
+    test('only players whose pages exist are listed', async () => {
+        const seen: RecordedQuery[] = []
+        database.query = (query) => {
+            seen.push(query)
+            return Promise.resolve([])
+        }
+
+        await app.request('/api/sitemap.xml')
+
+        const playerQuery = seen.find((query) => queriedTable(query) === 'players')
+        expect(playerQuery).toBeDefined()
+        expect(whereIncludes(playerQuery!, visiblePlayerCondition())).toBe(true)
     })
 
     test('a file that is not rendered is not found', async () => {

@@ -367,6 +367,15 @@ describe('sitemaps', () => {
         ])
     })
 
+    test('only the names the API can serve are forwarded', async () => {
+        const { app, requests } = appWith(() => Promise.resolve(new Response('<urlset/>')))
+
+        const res = await app.request('http://prosbase.com/sitemaps/anything.txt')
+
+        expect(res.status).not.toBe(200)
+        expect(requests.map((request) => new URL(request.url).pathname)).not.toContain('/api/sitemaps/anything.txt')
+    })
+
     test('an unreachable API is a 502, not the app shell', async () => {
         silenceErrors()
         const { app } = appWith(() => Promise.reject(new Error('down')))
@@ -374,5 +383,17 @@ describe('sitemaps', () => {
         const res = await app.request('http://prosbase.com/sitemap.xml')
 
         expect(res.status).toBe(502)
+    })
+})
+
+describe('API proxy paths', () => {
+    // Hono decodes the path, and the URL parser reads a decoded backslash as a slash, so
+    // forwarding the decoded path would let ..%5C climb out of /api on the API origin.
+    test.each(['/api/..%5Cx', '/api/a%5C..%5C..%5Cy'])('%s stays under /api upstream', async (path) => {
+        const { app, requests } = appWith(() => Promise.resolve(Response.json({ ok: true })))
+
+        await app.request(`http://prosbase.com${path}`)
+
+        for (const request of requests) expect(new URL(request.url).pathname).toStartWith('/api/')
     })
 })

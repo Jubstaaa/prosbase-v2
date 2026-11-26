@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { answerByTable, cacheRedis, database, redis } from '../test/setup.ts'
-import { getLatestPatch } from './patches.ts'
+import { getLatestPatch, getPatchesWithLastPlayed } from './patches.ts'
 
 beforeEach(() => {
     database.reset()
@@ -39,5 +39,25 @@ describe('getLatestPatch', () => {
         expect(await getLatestPatch()).toBe('16.22')
         get.mockRestore()
         set.mockRestore()
+    })
+})
+
+describe('getPatchesWithLastPlayed', () => {
+    beforeEach(() => {
+        database.reset()
+    })
+
+    test('keeps the database order and reads the last game as UTC', async () => {
+        answerByTable({
+            execute: () => [
+                { patch: '16.22', last_seen: '2026-11-25T18:04:05.123Z' },
+                { patch: '16.21', last_seen: null },
+            ],
+        })
+
+        expect(await getPatchesWithLastPlayed()).toEqual([
+            { patch: '16.22', lastPlayed: new Date('2026-11-25T18:04:05.123Z') },
+            { patch: '16.21', lastPlayed: null },
+        ])
     })
 })

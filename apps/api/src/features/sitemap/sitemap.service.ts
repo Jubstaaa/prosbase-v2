@@ -1,10 +1,12 @@
-import { db, leagues, matchInfo, playerPentakillVideos, players, scoreboardPlayers, summoners, teams } from '@prosbase/db'
+import { db, leagues, playerPentakillVideos, players, scoreboardPlayers, summoners, teams } from '@prosbase/db'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
 import { chunk } from 'es-toolkit'
-import { desc, isNotNull, max } from 'drizzle-orm'
+import { desc, sql } from 'drizzle-orm'
 import { env } from '../../env.ts'
 import { createLogger } from '../../logger.ts'
 import { getChampionList } from '../../lib/champions.ts'
+import { getPatchesWithLastPlayed } from '../../lib/patches.ts'
+import { visiblePlayerCondition } from '../players/visibility.ts'
 import { ttlLoader } from '../../lib/ttl-loader.ts'
 
 const log = createLogger('sitemap')
@@ -147,19 +149,32 @@ ${entries.join('\n')}
     return documents
 }
 
-const idSet = (rows: { playerId: number | null }[]) => new Set(rows.map((row) => row.playerId))
-
 const rowDate = ({ updatedAt, createdAt }: { updatedAt: Date | null; createdAt: Date }) => updatedAt ?? createdAt
 
+// One probe per player on each index, so the cost follows the player count rather than the
+// size of summoners or scoreboard_players, which a DISTINCT over player_id would read whole.
+// Drizzle leaves columns in a select list unqualified, where "id" would bind to the inner
+// table, so both sides are named in full.
+const has = (table: typeof summoners | typeof playerPentakillVideos | typeof scoreboardPlayers) =>
+    sql<boolean>`exists (select 1 from ${table} where ${table}.${sql.identifier(table.playerId.name)} = ${players}.${sql.identifier(players.id.name)})`.mapWith(
+        Boolean,
+    )
+
 async function loadSitemapData(): Promise<SitemapData> {
-    const [playerRows, withSummoners, withPentakills, withStats, teamRows, leagueRows, patchRows, championIds] = await Promise.all([
+    const [playerRows, teamRows, leagueRows, patches, championIds] = await Promise.all([
         db
-            .select({ id: players.id, slug: players.slug, updatedAt: players.updatedAt, createdAt: players.createdAt })
+            .select({
+                slug: players.slug,
+                updatedAt: players.updatedAt,
+                createdAt: players.createdAt,
+                hasSummoners: has(summoners),
+                hasPentakills: has(playerPentakillVideos),
+                hasStats: has(scoreboardPlayers),
+            })
             .from(players)
+            // The player pages answer 404 for anyone else, so they are not listed.
+            .where(visiblePlayerCondition())
             .orderBy(desc(players.updatedAt), desc(players.createdAt)),
-        db.selectDistinct({ playerId: summoners.playerId }).from(summoners).where(isNotNull(summoners.playerId)).then(idSet),
-        db.selectDistinct({ playerId: playerPentakillVideos.playerId }).from(playerPentakillVideos).then(idSet),
-        db.selectDistinct({ playerId: scoreboardPlayers.playerId }).from(scoreboardPlayers).then(idSet),
         db
             .select({ slug: teams.slug, updatedAt: teams.updatedAt, createdAt: teams.createdAt })
             .from(teams)
@@ -168,12 +183,7 @@ async function loadSitemapData(): Promise<SitemapData> {
             .select({ slug: leagues.slug, updatedAt: leagues.updatedAt, createdAt: leagues.createdAt })
             .from(leagues)
             .orderBy(desc(leagues.updatedAt), desc(leagues.createdAt)),
-        db
-            .select({ patch: matchInfo.patch, lastmod: max(matchInfo.gameStartTime) })
-            .from(matchInfo)
-            .where(isNotNull(matchInfo.patch))
-            .groupBy(matchInfo.patch)
-            .orderBy(desc(max(matchInfo.gameStartTime))),
+        getPatchesWithLastPlayed(),
         // Data Dragon is a third party: without it the champion pages are left out, not the sitemap.
         getChampionList().then(
             (list) => list.map((champion) => champion.id),
@@ -188,18 +198,29 @@ async function loadSitemapData(): Promise<SitemapData> {
         players: playerRows.map((row) => ({
             slug: row.slug,
             lastmod: rowDate(row),
-            hasStats: withStats.has(row.id),
-            hasSummoners: withSummoners.has(row.id),
-            hasPentakills: withPentakills.has(row.id),
+            hasStats: row.hasStats,
+            hasSummoners: row.hasSummoners,
+            hasPentakills: row.hasPentakills,
         })),
         teams: teamRows.map((row) => ({ slug: row.slug, lastmod: rowDate(row) })),
         leagues: leagueRows.map((row) => ({ slug: row.slug, lastmod: rowDate(row) })),
-        patches: patchRows.flatMap(({ patch, lastmod }) => (patch ? [{ patch, lastmod }] : [])),
+        patches: patches.map(({ patch, lastPlayed }) => ({ patch, lastmod: lastPlayed })),
         championIds,
     }
 }
 
-const loadSitemaps = ttlLoader(REBUILD_AFTER_MS, async () => renderSitemaps(env.SITE_URL, await loadSitemapData(), new Date()))
+async function buildSitemaps() {
+    try {
+        return renderSitemaps(env.SITE_URL, await loadSitemapData(), new Date())
+    } catch (error) {
+        // A reload behind a stale copy has no caller to report to, so it is logged here.
+        log.error({ err: error }, 'Sitemap rebuild failed')
+        throw error
+    }
+}
+
+// Crawlers get the last good copy while it rebuilds, or when a rebuild fails.
+const loadSitemaps = ttlLoader(REBUILD_AFTER_MS, buildSitemaps, { serveStale: true })
 
 export function clearSitemapCache() {
     loadSitemaps.clear()

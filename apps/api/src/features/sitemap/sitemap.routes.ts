@@ -13,4 +13,7 @@ async function serve(c: Context, name: string) {
 
 export const sitemapRoutes = new Hono()
     .get('/sitemap.xml', (c) => serve(c, 'sitemap.xml'))
-    .get('/sitemaps/:file{[a-z0-9-]+\\.xml}', (c) => serve(c, `sitemaps/${c.req.param('file')}`))
+    // Only names renderSitemaps can produce, so a made-up name cannot start a rebuild.
+    .get('/sitemaps/:file{(?:static|champions|patches|(?:players|teams|leagues)-\\d+)\\.xml}', (c) =>
+        serve(c, `sitemaps/${c.req.param('file')}`),
+    )
