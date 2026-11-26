@@ -89,7 +89,7 @@ jobs:
       url: https://prosbase.com
     # Never cancel a running deploy. A newer pending run replaces an older pending one,
     # which is right: each run deploys its own commit, and the newest should win.
-    # The droplet's flock serializes this with preview.yml.
+    # The droplet's flock serializes this with rollback.yml.
     concurrency:
       group: deploy-production
       cancel-in-progress: false

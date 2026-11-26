@@ -100,10 +100,9 @@ cleanup() {
 trap cleanup EXIT
 
 # Server state a rebuilt droplet needs and the repo does not hold. Paths that do not exist are
-# skipped, so the list can name optional pieces such as the preview stack.
+# skipped, so the list can name optional pieces.
 CONFIG_PATHS=(
     opt/prosbase/.env
-    opt/prosbase-preview/.env.preview
     usr/local/bin/prosbase-firewall.sh
     etc/systemd/system/prosbase-firewall.service
     etc/prosbase

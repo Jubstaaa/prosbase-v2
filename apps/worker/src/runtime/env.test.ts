@@ -25,7 +25,7 @@ describe('parseWorkerEnv', () => {
         expect(parseWorkerEnv(esportsWorkerEnvSchema, database).ESPORTS_RECORD).toBe(true)
     })
 
-    // ESPORTS_RECORD is what keeps preview from writing Postgres, so a spelling it does not
+    // ESPORTS_RECORD off keeps the esports worker from writing Postgres, so a spelling it does not
     // understand must stop the worker instead of quietly turning recording on.
     test.each(['false', 'False', 'FALSE', '0', 'no', 'off'])('ESPORTS_RECORD=%s turns recording off', (value) => {
         expect(parseWorkerEnv(esportsWorkerEnvSchema, { ESPORTS_RECORD: value }).ESPORTS_RECORD).toBe(false)

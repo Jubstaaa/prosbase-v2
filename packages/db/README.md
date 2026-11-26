@@ -18,7 +18,7 @@ There are no migration files. `drizzle-kit push` diffs `src/schema` against the 
 
 ## Roles
 
-In production the app processes and the web build connect as `prosbase_app`, which can read and write rows but not change tables; only `migrate` connects as the owner. The preview stack uses the read-only `prosbase_ro`. Setup: [docs/operations.md](../../docs/operations.md#server-prerequisites-not-in-this-repo).
+In production the app processes and the web build connect as `prosbase_app`, which can read and write rows but not change tables; only `migrate` connects as the owner. Setup: [docs/operations.md](../../docs/operations.md#server-prerequisites-not-in-this-repo).
 
 ## Scripts
 

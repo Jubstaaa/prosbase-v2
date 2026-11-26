@@ -11,7 +11,6 @@ Prosbase tracks League of Legends pro players. [prosbase.com](https://prosbase.c
 - [Everyday commands](#everyday-commands)
 - [Testing](#testing)
 - [Contributing](#contributing)
-- [Preview environment](#preview-environment)
 - [Deployment and operations](#deployment-and-operations)
 - [Desktop app](#desktop-app)
 - [Versioning](#versioning)
@@ -110,8 +109,7 @@ prosbase-v2/
 ├── docs/             # architecture.md, operations.md
 ├── scripts/          # Backup and restore, k6 load test, git hook installer, root bun test guard
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
-├── docker-compose.yml            # Production stack
-└── docker-compose.preview.yml    # Review environment for a preview/* branch
+└── docker-compose.yml            # Production stack
 ```
 
 Each workspace has its own README: [api](apps/api/README.md), [web](apps/web/README.md), [worker](apps/worker/README.md), [desktop](apps/desktop/README.md), [db](packages/db/README.md), [match-db](packages/match-db/README.md), [riot-api](packages/riot-api/README.md), [lolesports](packages/lolesports/README.md), [shared](packages/shared/README.md).
@@ -209,7 +207,7 @@ Every variable is listed, with comments, in [`.env.example`](.env.example); the 
 | Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                               |
 | Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT` |
 
-`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md). The preview stack has its own list in [`.env.preview.example`](.env.preview.example).
+`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md).
 
 ## Everyday commands
 
@@ -260,22 +258,6 @@ CI (`.github/workflows/check.yml`) also runs `bun audit`, Trivy (`trivy.yaml`; `
 
 Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), new dependency versions must be at least 14 days old, and schema changes are additive only. The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Preview environment
-
-To try a branch against real data before merging, push it as `preview/<anything>`:
-
-```bash
-git push origin HEAD:preview/my-change
-```
-
-`.github/workflows/preview.yml` runs the checks and deploys it to `https://preview.prosbase.com`. There is one slot: the latest push to any `preview/*` branch owns it. The preview runs the API, the web app and the esports worker (with recording off) against production Postgres and Mongo through read-only roles, with its own Redis. So:
-
-- every write fails (admin edits, profile requests, uploads);
-- no schema push runs, so a branch that changes the schema cannot be previewed until that schema is live;
-- the main and match workers do not run there.
-
-Delete the branch, or run the workflow manually with `action: teardown`, to free the slot.
-
 ## Deployment and operations
 
 - A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds and deploys that commit to the production host and rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
@@ -310,7 +292,6 @@ Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/taur
 | Type-check or lint result looks stale                                                          | Turbo replayed a cached result. Add `--force`, for example `bunx turbo type-check --force`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Desktop app cannot open the spectator                                                          | Vanguard must be fully closed (tray icon, Exit) before launching the app.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Windows SmartScreen warns on the desktop installer                                             | Expected: the installers carry no Authenticode signature. Choose "More info", then "Run anyway".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| A `preview/*` push deploys but writes fail or new columns are missing                          | Expected: the preview is read-only and pushes no schema. See [Preview environment](#preview-environment).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## License
 

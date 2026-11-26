@@ -19,7 +19,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 .env
 .env.*
 !.env.example
-!.env.preview.example
 
 # caches
 .eslintcache

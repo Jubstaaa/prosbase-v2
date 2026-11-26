@@ -1,5 +1,5 @@
-# Pinned so the project keeps its name (and with it the prosbase_default network the
-# preview stack joins, and the volume names) whatever directory compose is run from.
+# Pinned so the project keeps its name (and with it the network and volume names) whatever
+# directory compose is run from.
 name: prosbase
 
 # Rotation for every service. Applies on recreate: datastore changes are only applied
@@ -38,7 +38,6 @@ services:
     postgres:
         image: postgres:17
         restart: unless-stopped
-        networks: [default, readonly]
         logging: *default-logging
         # Postgres flushes on SIGTERM; the 10 s default can cut that short.
         stop_grace_period: 60s
@@ -69,7 +68,6 @@ services:
     mongo:
         image: mongo:8
         restart: unless-stopped
-        networks: [default, readonly]
         logging: *default-logging
         stop_grace_period: 60s
         command:
@@ -341,7 +339,7 @@ services:
 
     # Behind the `tunnel` profile, so a deploy never starts or recreates it: it is started once
     # with `docker compose --profile tunnel up -d --no-deps cloudflared` and keeps running across
-    # releases. The tunnel was created from the CLI (like preview's), so the origin is given here
+    # releases. The tunnel was created from the CLI, so the origin is given here
     # rather than in a dashboard-managed ingress config. It targets web's container port directly.
     cloudflared:
         profiles: ['tunnel']
@@ -354,14 +352,6 @@ services:
             - web
         environment:
             TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
-
-networks:
-    default:
-    # Postgres and Mongo only. The preview stack joins this one instead of the production
-    # network, so branch code reaches the databases through its read-only roles but cannot
-    # see either Redis (no passwords) or the production app containers.
-    readonly:
-        name: prosbase_readonly
 
 volumes:
     postgres_data:

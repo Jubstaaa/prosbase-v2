@@ -4,7 +4,7 @@ import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/shared/logger'
 import { z } from 'zod'
 
 // What any module of the worker may read. The three entry points need different datastores
-// (the esports worker runs on Redis alone in preview), so each one adds its own required keys
+// (the esports worker can run on Redis alone), so each one adds its own required keys
 // with the schemas below instead of this one demanding all of them.
 const workerEnvSchema = z.object({
     REDIS_URL: z.string().default(DEFAULT_REDIS_URL),
@@ -19,7 +19,7 @@ const workerEnvSchema = z.object({
     TWITCH_CLIENT_ID: z.string().optional(),
     TWITCH_OAUTH_TOKEN: z.string().optional(),
     ESPORTS_DISCORD_WEBHOOK_URL: z.string().optional(),
-    // Off is what keeps preview from writing Postgres, so an unrecognised value fails at
+    // Off keeps the esports worker from writing Postgres, so an unrecognised value fails at
     // startup rather than being read as on. Unset means on, as in production.
     ESPORTS_RECORD: z.stringbool().default(true),
     // Read by @prosbase/lolesports; listed here so a rotated key is part of the checked env.

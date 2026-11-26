@@ -1,6 +1,6 @@
 name: Check
 
-# Runs on every pull request and is called by the deploy, preview and desktop release
+# Runs on every pull request and is called by the deploy and desktop release
 # workflows. Callers deploy the `sha` output, so what is tested is what ships.
 on:
   pull_request:
