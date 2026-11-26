@@ -224,7 +224,7 @@ jobs:
             docker_root=$(docker info -f '{{ .DockerRootDir }}')
             free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
             if [ "$free_kb" -lt $((4 * 1024 * 1024)) ]; then
-              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 4 GB is needed to pull. Run 'docker image prune -a' on the droplet, then re-run."
+              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 4 GB is needed to pull. Run 'docker builder prune -af' and 'docker image prune' on the droplet, then re-run. Not 'prune -a': it deletes the kept releases' images."
               exit 1
             fi
 
