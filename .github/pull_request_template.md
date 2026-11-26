@@ -8,7 +8,7 @@
 
 ## How it was verified
 
-<!-- Commands run, tests added, preview URL, screenshots for UI changes. -->
+<!-- Commands run, tests added, screenshots for UI changes. -->
 
 ## Checklist
 

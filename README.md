@@ -75,7 +75,7 @@ flowchart LR
 - **Match worker** (`match.ts`): consumes the `match-process` queue the match collection fills, fetches each match and its timeline, and writes participants to Postgres and the timeline events to Mongo. Its own process, so a heavy job in the main worker cannot stall it.
 - **Esports worker** (`esports.ts`): polls lolesports.com for the schedule, live games and frames, and publishes them to Redis for the API. It also records finished series into Postgres, retrains the win-probability model and posts "match is live" to Discord.
 - **API** (`apps/api`, Hono): serves `/api/*` from Postgres, Mongo and the worker-written Redis keys, caches public responses in `cache-redis`, and runs the admin endpoints behind a JWT.
-- **Web** (`apps/web`): a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
+- **Web** (`apps/web`): a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` (and `/sitemap.xml`, `/sitemaps/*.xml`, which the API builds) to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
 - **Desktop** (`apps/desktop`, Tauri): always talks to the production API (`/api/live/*`, `/api/overlay/state`, `/api/admin/login`).
 - **Production topology**: Cloudflare → tunnel (`cloudflared`) → `web` → `api`. No public host port. Deploys never touch the datastores. Details in [docs/operations.md](docs/operations.md).
 
@@ -262,7 +262,7 @@ Work on a branch, open a pull request, and squash-merge once CI passes. A merge 
 
 - A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds that commit's images in CI, pushes them to GHCR by commit SHA, and the production host pulls and runs them; it rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
 - `drizzle-kit push` applies the schema on every deploy; there are no migration files.
-- The `Rollback Production` workflow switches back to any earlier commit on `main` whose images are in GHCR.
+- The `Rollback Production` workflow switches back to an earlier deployed commit on `main`: one of the last five on the droplet, or any release in GHCR.
 - Datastores are never recreated by a deploy.
 
 Deploy internals, rollback, datastore maintenance, backups and restore, server prerequisites, the Cloudflare tunnel and emergency procedures: [docs/operations.md](docs/operations.md).

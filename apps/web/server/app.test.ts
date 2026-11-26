@@ -367,14 +367,18 @@ describe('sitemaps', () => {
         ])
     })
 
-    test('only the names the API can serve are forwarded', async () => {
-        const { app, requests } = appWith(() => Promise.resolve(new Response('<urlset/>')))
+    test.each(['/sitemaps/A.xml', '/sitemaps/a_b.xml', '/sitemaps/x.xml.bak', '/sitemaps/..%2Fx.xml'])(
+        '%s is not forwarded to the sitemap API',
+        async (path) => {
+            const { app, requests } = appWith()
 
-        const res = await app.request('http://prosbase.com/sitemaps/anything.txt')
+            await app.request(`http://prosbase.com${path}`)
 
-        expect(res.status).not.toBe(200)
-        expect(requests.map((request) => new URL(request.url).pathname)).not.toContain('/api/sitemaps/anything.txt')
-    })
+            expect(
+                requests.map((request) => new URL(request.url).pathname).filter((pathname) => pathname.startsWith('/api/sitemaps')),
+            ).toEqual([])
+        },
+    )
 
     test('an unreachable API is a 502, not the app shell', async () => {
         silenceErrors()
@@ -394,6 +398,7 @@ describe('API proxy paths', () => {
 
         await app.request(`http://prosbase.com${path}`)
 
-        for (const request of requests) expect(new URL(request.url).pathname).toStartWith('/api/')
+        expect(requests).toHaveLength(1)
+        expect(new URL(requests[0]!.url).pathname).toStartWith('/api/')
     })
 })

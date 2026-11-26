@@ -18,7 +18,7 @@ src/
 └── index.ts, env.ts, logger.ts, redis.ts
 ```
 
-Code lives next to its only user and moves to `lib/` once a second feature needs it. A feature may import another feature's service (meta reads players, game-data, probuilds and esports), but `lib/` never imports from a feature. Folder, file and router names follow the URL segment, in its plural form; `game-data` (mounted at `/`) and `live-game` (`/live`) are the two exceptions.
+Code lives next to its only user and moves to `lib/` once a second feature needs it. A feature may import another feature's service (meta reads players, game-data, probuilds and esports), but `lib/` never imports from a feature. Folder, file and router names follow the URL segment, in its plural form; `game-data` and `sitemap` (both mounted at `/`) and `live-game` (`/live`) are the exceptions.
 
 ## Errors
 
@@ -65,6 +65,7 @@ Optional: `REDIS_URL` (default `redis://localhost:56379` (the dev Redis)), `CACH
 
 Errors and logging are described under [Errors](#errors) above.
 
+- **Sitemaps.** `GET /api/sitemap.xml` (the index) and `GET /api/sitemaps/{static,champions,patches,players-N,teams-N,leagues-N}.xml` are built from the database by `features/sitemap` and kept in process memory, not cache-redis, for an hour. After the hour the old copy is served while one rebuild runs, and a failed rebuild keeps the last good copy and logs `Sitemap rebuild failed`; only the first build after a start makes a request wait. Responses carry `Cache-Control: public, max-age=3600, s-maxage=3600`. URLs use `SITE_URL`, and players whose pages answer 404 are left out. The web server proxies `/sitemap.xml` and `/sitemaps/*.xml` here.
 - **Admin auth.** `POST /api/admin/login` checks `ADMIN_PASSWORD` (and the TOTP code when `ADMIN_TOTP_SECRET` is set) and sets a JWT signed with `JWT_SECRET` (`hono/jwt`), valid for 7 days, as the `admin_token` cookie. `adminAuth` accepts the cookie or an `Authorization: Bearer` header. Logout puts the token on a revocation list in Redis.
 - **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [docs/architecture.md](../../docs/architecture.md#rate-limiting).
 - **The manual-player body is strict.** `manualPlayerSchema` (the only strict admin body) answers 400 `Unknown fields: …` to a field it does not know instead of dropping it, so a dashboard tab from an older release fails loudly rather than saving half a player. Other validation failures name the field, e.g. `socialLinks.0.link: Invalid URL`.

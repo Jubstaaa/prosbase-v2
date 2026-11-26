@@ -87,21 +87,34 @@ describe('ttlLoader with serveStale', () => {
         expect(await get()).toEqual({ call: 2 })
     })
 
-    test('a failed reload keeps the last good value', async () => {
-        const source = counting((call) => (call === 1 ? Promise.resolve({ call }) : Promise.reject(new Error('db down'))))
+    test('a failed reload keeps the last good value and is retried on the next call', async () => {
+        const source = counting((call) => (call === 2 ? Promise.reject(new Error('db down')) : Promise.resolve({ call })))
         const get = ttlLoader(1000, source.load, { serveStale: true })
 
-        expect(await get()).toEqual({ call: 1 })
+        await get()
         jest.advanceTimersByTime(1001)
         expect(await get()).toEqual({ call: 1 })
         await settle()
-        expect(source.calls()).toBe(2)
         expect(await get()).toEqual({ call: 1 })
+        // Only possible once the failed reload settled: one still in flight would be shared.
+        expect(source.calls()).toBe(3)
+        await settle()
+        expect(await get()).toEqual({ call: 3 })
     })
 
     test('with nothing loaded yet, a failure still reaches the caller', async () => {
         const get = ttlLoader(1000, () => Promise.reject(new Error('db down')), { serveStale: true })
 
         await expect(get()).rejects.toThrow('db down')
+    })
+
+    test('a failed first load is retried and then cached', async () => {
+        const source = counting((call) => (call === 1 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
+        const get = ttlLoader(1000, source.load, { serveStale: true })
+
+        await expect(get()).rejects.toThrow('down')
+        expect(await get()).toEqual({ call: 2 })
+        expect(await get()).toEqual({ call: 2 })
+        expect(source.calls()).toBe(2)
     })
 })

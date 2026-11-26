@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { app } from '../../index.ts'
-import { database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
+import { PgDialect } from 'drizzle-orm/pg-core'
+import type { SQL } from 'drizzle-orm'
+import { answerByTable, argumentOf, database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
 import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearChampionCache } from '../../lib/champions.ts'
 import { clearSitemapCache } from './sitemap.service.ts'
@@ -71,5 +73,80 @@ describe('/api/sitemap.xml', () => {
 
         expect(afterFirst).toBeGreaterThan(0)
         expect(database.queries).toBe(afterFirst)
+    })
+
+    // Drizzle leaves select-list columns unqualified, so a probe written without full names
+    // would compare the inner table's own id and mark every player alike. The fake database
+    // runs no SQL, so the rendered text is what is checked.
+    test('each sub page flag probes its own table by the outer player id', async () => {
+        const seen: RecordedQuery[] = []
+        database.query = (query) => {
+            seen.push(query)
+            return Promise.resolve([])
+        }
+        await app.request('/api/sitemap.xml')
+
+        const select = argumentOf(
+            seen.find((query) => queriedTable(query) === 'players')!,
+            'select',
+        ) as Record<string, SQL>
+        const render = (fragment: SQL) => new PgDialect().sqlToQuery(fragment).sql
+        expect(render(select.hasSummoners!)).toBe('exists (select 1 from "summoners" where "summoners"."player_id" = "players"."id")')
+        expect(render(select.hasPentakills!)).toBe(
+            'exists (select 1 from "player_pentakill_videos" where "player_pentakill_videos"."player_id" = "players"."id")',
+        )
+        expect(render(select.hasStats!)).toBe(
+            'exists (select 1 from "scoreboard_players" where "scoreboard_players"."player_id" = "players"."id")',
+        )
+    })
+
+    test('patches are listed through the index walk, not a GROUP BY over every match', async () => {
+        const seen: RecordedQuery[] = []
+        database.query = (query) => {
+            seen.push(query)
+            return Promise.resolve([])
+        }
+        await app.request('/api/sitemap.xml')
+
+        const patches = seen.find((query) => query.path[0] === 'execute')!
+        expect(new PgDialect().sqlToQuery(argumentOf(patches, 'execute') as SQL).sql).toContain('WITH RECURSIVE')
+    })
+
+    test('rows become pages with the sub pages they have data for, dated by their last change', async () => {
+        answerByTable({
+            players: () => [
+                {
+                    slug: 'faker',
+                    updatedAt: null,
+                    createdAt: new Date('2026-01-01T00:00:00Z'),
+                    hasSummoners: true,
+                    hasPentakills: false,
+                    hasStats: true,
+                },
+            ],
+            teams: () => [{ slug: 't1', updatedAt: new Date('2026-02-02T00:00:00Z'), createdAt: new Date('2020-01-01T00:00:00Z') }],
+            leagues: () => [],
+            execute: () => [{ patch: '16.22', last_seen: '2026-11-25T18:04:05.123Z' }],
+        })
+
+        const players = await (await app.request('/api/sitemaps/players-0.xml')).text()
+        const teams = await (await app.request('/api/sitemaps/teams-0.xml')).text()
+        const patches = await (await app.request('/api/sitemaps/patches.xml')).text()
+
+        expect(players).toContain('/player/faker/stats</loc>')
+        expect(players).toContain('/player/faker/probuilds</loc>')
+        expect(players).not.toContain('/player/faker/pentakills')
+        expect(players).toContain('<lastmod>2026-01-01T00:00:00.000Z</lastmod>')
+        expect(teams).toContain('<lastmod>2026-02-02T00:00:00.000Z</lastmod>')
+        expect(patches).toContain('<lastmod>2026-11-25T18:04:05.123Z</lastmod>')
+    })
+
+    test('a first build that fails is an error the edge does not keep', async () => {
+        database.query = () => Promise.reject(new Error('db down'))
+
+        const res = await app.request('/api/sitemap.xml')
+
+        expect(res.status).toBe(500)
+        expect(res.headers.get('cache-control') ?? '').not.toContain('public')
     })
 })

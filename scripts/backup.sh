@@ -106,6 +106,7 @@ CONFIG_PATHS=(
     usr/local/bin/prosbase-firewall.sh
     etc/systemd/system/prosbase-firewall.service
     etc/prosbase
+    # The production tunnel's origin certificate; the -preview name is historical.
     root/.cloudflared-preview
     root/.ssh/authorized_keys
 )

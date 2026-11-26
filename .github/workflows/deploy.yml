@@ -147,7 +147,7 @@ jobs:
     if: always() && !cancelled() && needs.images.result == 'success'
     runs-on: ubuntu-latest
     # Above command_timeout, so the SSH step always ends first and reports.
-    timeout-minutes: 80
+    timeout-minutes: 90
     permissions:
       contents: read
       packages: read
@@ -176,9 +176,9 @@ jobs:
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
           envs: SHA,GHCR_USER,GHCR_TOKEN
-          # The budget inside: lock wait 15m + pull + dump 30m + plan 5m + migrate 15m + swaps
+          # The budget inside: lock wait 15m + pull 10m + dump 30m + plan 5m + migrate 15m + swaps
           # and checks ~6m. A dropped session would kill migrate halfway, so it must fit.
-          command_timeout: 75m
+          command_timeout: 85m
           script: |
             set -euo pipefail
             cd /opt/prosbase
@@ -235,7 +235,7 @@ jobs:
             printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 
             export RELEASE="$SHA"
-            docker compose pull --quiet $IMAGES
+            timeout 10m docker compose pull --quiet $IMAGES
 
             # With no previous release the dump is the only way back past a migration, so it always
             # runs and a failure stops the deploy. With one, a failed dump is logged and the migration runs.
