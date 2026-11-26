@@ -136,10 +136,7 @@ services:
             retries: 5
 
     migrate:
-        image: prosbase/migrate:${RELEASE:-current}
-        build:
-            context: .
-            dockerfile: packages/db/Dockerfile
+        image: ghcr.io/jubstaaa/prosbase-v2/migrate:${RELEASE:-current}
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         depends_on:
@@ -153,10 +150,7 @@ services:
         restart: 'no'
 
     api:
-        image: prosbase/api:${RELEASE:-current}
-        build:
-            context: .
-            dockerfile: apps/api/Dockerfile
+        image: ghcr.io/jubstaaa/prosbase-v2/api:${RELEASE:-current}
         restart: unless-stopped
         init: true
         mem_limit: 384m
@@ -207,13 +201,10 @@ services:
             PROFILE_DISCORD_WEBHOOK_URL: ${PROFILE_DISCORD_WEBHOOK_URL:-${ESPORTS_DISCORD_WEBHOOK_URL:-}}
             LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
-    # One image, built once here; match-worker and esports-worker run the same code
+    # One image; match-worker and esports-worker run the same code
     # with a different entry point.
     worker:
-        image: prosbase/worker:${RELEASE:-current}
-        build:
-            context: .
-            dockerfile: apps/worker/Dockerfile
+        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
         restart: unless-stopped
         init: true
         stop_grace_period: 30s
@@ -245,7 +236,7 @@ services:
             TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
 
     match-worker:
-        image: prosbase/worker:${RELEASE:-current}
+        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
         pull_policy: never
         restart: unless-stopped
         init: true
@@ -274,7 +265,7 @@ services:
             RIOT_API_KEY: ${RIOT_API_KEY}
 
     esports-worker:
-        image: prosbase/worker:${RELEASE:-current}
+        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
         pull_policy: never
         restart: unless-stopped
         init: true
@@ -302,16 +293,7 @@ services:
             LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
     web:
-        image: prosbase/web:${RELEASE:-current}
-        build:
-            context: .
-            dockerfile: apps/web/Dockerfile
-            # Build-time sitemap generation reads the database; see README, Deploy.
-            network: host
-            args:
-                VITE_API_URL: /api
-                VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID}
-                DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@127.0.0.1:5432/prosbase
+        image: ghcr.io/jubstaaa/prosbase-v2/web:${RELEASE:-current}
         restart: unless-stopped
         init: true
         mem_limit: 96m

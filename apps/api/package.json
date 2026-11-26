@@ -25,6 +25,7 @@
         "@prosbase/riot-api": "workspace:*",
         "@prosbase/shared": "workspace:*",
         "drizzle-orm": "^0.45.4",
+        "es-toolkit": "1.53.2",
         "exceljs": "^4.4.0",
         "hono": "^4.13.19",
         "hono-rate-limiter": "0.5.4",

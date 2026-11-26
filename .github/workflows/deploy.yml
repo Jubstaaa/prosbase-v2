@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  REGISTRY: ghcr.io/jubstaaa/prosbase-v2
+
 jobs:
   # A squash merge of a PR that was up to date with main produces exactly the tree the PR's
   # check already tested. Re-running the full check on main for that tree only spends Actions
@@ -74,16 +77,79 @@ jobs:
     if: needs.gate.outputs.verified != 'true'
     uses: ./.github/workflows/check.yml
 
-  deploy:
+  # Built here, once, and pushed by commit SHA: the droplet only pulls, so it never spends the
+  # memory it serves with on a build, and rollback can reach any release still in the registry.
+  images:
     needs: [gate, check]
-    # `always()` lets the deploy run when the check was skipped because the gate verified the PR
+    # `always()` lets this run when the check was skipped because the gate verified the PR
     # check; it still never runs after a failed or cancelled check.
     if: >-
       always() && !cancelled() &&
       (needs.check.result == 'success' ||
        (needs.check.result == 'skipped' && needs.gate.outputs.verified == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: migrate
+            dockerfile: packages/db/Dockerfile
+          - image: api
+            dockerfile: apps/api/Dockerfile
+          - image: worker
+            dockerfile: apps/worker/Dockerfile
+          - image: web
+            dockerfile: apps/web/Dockerfile
+            # Inlined into the bundle; an empty value would ship the site without analytics.
+            build-args: VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+    steps:
+      - name: Require the analytics ID
+        if: matrix.image == 'web'
+        env:
+          GA_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
+        run: test -n "$GA_ID" || { echo "::error::vars.VITE_GA_MEASUREMENT_ID is empty"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha || github.sha }}
+          persist-credentials: false
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ matrix.image }}
+          tags: type=raw,value=${{ needs.check.outputs.sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build-args }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    needs: [check, images]
+    if: always() && !cancelled() && needs.images.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
       url: https://prosbase.com
@@ -98,6 +164,10 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           SHA: ${{ needs.check.outputs.sha || github.sha }}
+          # Valid only for this job, so the droplet keeps no lasting registry credential.
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REGISTRY: ${{ env.REGISTRY }}
         with:
           host: ${{ secrets.DO_HOST }}
           # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
@@ -105,8 +175,8 @@ jobs:
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: SHA
-          command_timeout: 60m
+          envs: SHA,GHCR_USER,GHCR_TOKEN,REGISTRY
+          command_timeout: 25m
           script: |
             set -euo pipefail
             cd /opt/prosbase
@@ -116,6 +186,8 @@ jobs:
 
             APP="api worker match-worker esports-worker web"
             IMAGES="migrate api worker web"
+            # Releases from before images moved to GHCR were built here under this name.
+            LEGACY=prosbase
             DATASTORES="postgres mongo redis cache-redis"
             PREVIOUS=$(cat .release 2>/dev/null || true)
 
@@ -146,17 +218,19 @@ jobs:
               fi
             done
 
-            # Fail before the builds fill the disk, not in the middle of one.
+            # Fail before the pull fills the disk, not in the middle of it.
             docker_root=$(docker info -f '{{ .DockerRootDir }}')
             free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
-            if [ "$free_kb" -lt $((8 * 1024 * 1024)) ]; then
-              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 8 GB is needed to build. Run 'docker builder prune' on the droplet, then re-run."
+            if [ "$free_kb" -lt $((4 * 1024 * 1024)) ]; then
+              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 4 GB is needed to pull. Run 'docker image prune -a' on the droplet, then re-run."
               exit 1
             fi
 
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+
             export RELEASE="$SHA"
-            # Builds run while the current stack keeps serving. Sequential builds cap peak RAM.
-            for image in $IMAGES; do docker compose build "$image"; done
+            docker compose pull --quiet $IMAGES
 
             # With no previous release the dump is the only way back past a migration, so it always
             # runs and a failure stops the deploy. With one, a failed dump is logged and the migration runs.
@@ -189,16 +263,21 @@ jobs:
             # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
 
+            # The images the checked-out compose file names for release $1, pulled from GHCR when
+            # they are not on the droplet. Images under any other registry are never pulled: a
+            # bare name such as prosbase/api would resolve to Docker Hub.
             have_release() {
-              for image in $IMAGES; do docker image inspect "prosbase/$image:$1" >/dev/null 2>&1 || return 1; done
+              for ref in $(RELEASE="$1" docker compose config --images | sort -u); do
+                docker image inspect "$ref" >/dev/null 2>&1 && continue
+                case "$ref" in ghcr.io/*) docker pull --quiet "$ref" >/dev/null || return 1 ;; *) return 1 ;; esac
+              done
             }
 
             rollback() {
               echo "::error::release $SHA failed verification"
               docker compose ps -a $APP || true
               docker compose logs --tail 80 $APP || true
-              if [ -n "$PREVIOUS" ] && have_release "$PREVIOUS"; then
-                git checkout --force --detach "$PREVIOUS"
+              if [ -n "$PREVIOUS" ] && git checkout --force --detach "$PREVIOUS" && have_release "$PREVIOUS"; then
                 RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
                   || echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
                 echo "::error::rolled back to $PREVIOUS. The schema was not rolled back."
@@ -237,15 +316,17 @@ jobs:
             echo "$SHA" > .release.tmp && mv .release.tmp .release
             grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
             tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
-            for image in $IMAGES; do docker tag "prosbase/$image:$SHA" "prosbase/$image:current"; done
+            for image in $IMAGES; do docker tag "$REGISTRY/$image:$SHA" "$REGISTRY/$image:current"; done
+            # Older releases stay in GHCR; the droplet keeps only the ones .releases lists.
             for image in $IMAGES; do
-              for tag in $(docker image ls "prosbase/$image" --format '{{.Tag}}'); do
-                case "$tag" in
-                  current|"$SHA") ;;
-                  *) grep -qxF "$tag" .releases || docker image rm "prosbase/$image:$tag" >/dev/null 2>&1 || true ;;
-                esac
+              for repo in "$REGISTRY/$image" "$LEGACY/$image"; do
+                for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
+                  case "$tag" in
+                    current|"$SHA") ;;
+                    *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null 2>&1 || true ;;
+                  esac
+                done
               done
             done
             docker image prune -f
-            docker builder prune -f --filter until=72h
             echo "Live release is $SHA"

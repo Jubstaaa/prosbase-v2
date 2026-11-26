@@ -348,3 +348,31 @@ describe('static files', () => {
         expect(res.headers.get('Cache-Control')).toBeNull()
     })
 })
+
+describe('sitemaps', () => {
+    test('the index and its files come from the API, which builds them from the database', async () => {
+        const { app, requests } = appWith(() =>
+            Promise.resolve(new Response('<sitemapindex/>', { headers: { 'Content-Type': 'application/xml; charset=utf-8' } })),
+        )
+
+        const index = await app.request('http://prosbase.com/sitemap.xml')
+        const file = await app.request('http://prosbase.com/sitemaps/players-0.xml')
+
+        expect(index.status).toBe(200)
+        expect(index.headers.get('Content-Type')).toStartWith('application/xml')
+        expect(await file.text()).toBe('<sitemapindex/>')
+        expect(requests.map((request) => request.url)).toEqual([
+            'http://api.test:3001/api/sitemap.xml',
+            'http://api.test:3001/api/sitemaps/players-0.xml',
+        ])
+    })
+
+    test('an unreachable API is a 502, not the app shell', async () => {
+        silenceErrors()
+        const { app } = appWith(() => Promise.reject(new Error('down')))
+
+        const res = await app.request('http://prosbase.com/sitemap.xml')
+
+        expect(res.status).toBe(502)
+    })
+})

@@ -1,18 +1,20 @@
 name: Rollback Production
 
-# Manual only. Switches the running containers back to an image set that the deploy kept
-# on the droplet (the last five releases). It does not touch the database schema, and it
-# does not change main: revert the bad commit on main afterwards, or the next push ships it again.
+# Manual only. Switches the running containers to the images of an earlier commit on main:
+# the droplet keeps the last five releases, and any other is pulled from GHCR. It does not
+# touch the database schema, and it does not change main: revert the bad commit on main
+# afterwards, or the next push ships it again.
 on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Full commit SHA from /opt/prosbase/.releases. Empty means the release before the live one.
+        description: Full commit SHA on main whose images were pushed. Empty means the release before the live one.
         required: false
         type: string
         default: ''
 
-permissions: {}
+permissions:
+  packages: read
 
 jobs:
   rollback:
@@ -33,12 +35,15 @@ jobs:
         # replace the input before the script runs.
         env:
           ROLLBACK_SHA: ${{ inputs.sha }}
+          # Valid only for this job, so the droplet keeps no lasting registry credential.
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DO_HOST }}
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: ROLLBACK_SHA
+          envs: ROLLBACK_SHA,GHCR_USER,GHCR_TOKEN
           command_timeout: 8m
           script: |
             set -euo pipefail
@@ -52,17 +57,27 @@ jobs:
             if [ -z "$TARGET" ]; then
               TARGET=$(awk -v c="$CUR" '$0 == c { print prev; exit } { prev = $0 }' .releases)
             fi
-            if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept"; cat .releases; exit 1; fi
-            grep -qxF "$TARGET" .releases || { echo "::error::$TARGET is not a kept release"; cat .releases; exit 1; }
+            if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept; pass a SHA"; cat .releases; exit 1; fi
+            [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::$TARGET is not a full commit SHA"; exit 1; }
             [ "$TARGET" != "$CUR" ] || { echo "::error::$TARGET is already live"; exit 1; }
+            git fetch --quiet origin main
+            git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
 
-            for image in migrate api worker web; do
-              docker image inspect "prosbase/$image:$TARGET" >/dev/null 2>&1 \
-                || { echo "::error::image prosbase/$image:$TARGET is gone; roll forward instead"; exit 1; }
-            done
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+            trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
 
             git checkout --force --detach "$TARGET"
             export RELEASE="$TARGET"
+            # The images that commit's compose file names, pulled from GHCR when not kept here.
+            # Images under any other registry are never pulled: a bare name such as prosbase/api
+            # would resolve to Docker Hub.
+            for ref in $(docker compose config --images | sort -u); do
+              docker image inspect "$ref" >/dev/null 2>&1 && continue
+              case "$ref" in
+                ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref is not in GHCR; roll forward instead"; git checkout --force --detach "$CUR"; exit 1; } ;;
+                *) echo "::error::$ref is gone from the droplet; roll forward instead"; git checkout --force --detach "$CUR"; exit 1 ;;
+              esac
+            done
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web
             # Inside the web container: it publishes no host port (traffic arrives through the tunnel).
@@ -73,6 +88,9 @@ jobs:
               sleep 2
             done
 
-            for image in migrate api worker web; do docker tag "prosbase/$image:$TARGET" "prosbase/$image:current"; done
+            for ref in $(docker compose config --images | sort -u); do
+              case "$ref" in *":$TARGET") docker tag "$ref" "${ref%:"$TARGET"}:current" ;; esac
+            done
             echo "$TARGET" > .release.tmp && mv .release.tmp .release
+            grep -qxF "$TARGET" .releases || echo "$TARGET" >> .releases
             echo "Live release is now $TARGET (was $CUR). Schema not rolled back."

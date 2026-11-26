@@ -20,6 +20,7 @@ import { metaRoutes } from './features/meta/meta.routes.ts'
 import { championStatsRoutes } from './features/champion-stats/champion-stats.routes.ts'
 import { esportsRoutes } from './features/esports/esports.routes.ts'
 import { profileRequestsRoutes } from './features/profile-requests/profile-requests.routes.ts'
+import { sitemapRoutes } from './features/sitemap/sitemap.routes.ts'
 
 export const app = new Hono()
 const allowedOrigins = [...env.CORS_ORIGIN]
@@ -73,6 +74,7 @@ const api = new Hono()
     .route('/meta', metaRoutes)
     .route('/esports', esportsRoutes)
     .route('/profile-requests', profileRequestsRoutes)
+    .route('/', sitemapRoutes)
 
 export type AppType = typeof api
 
