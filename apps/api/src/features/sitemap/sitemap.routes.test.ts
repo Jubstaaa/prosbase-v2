@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
 import { app } from '../../index.ts'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
@@ -148,5 +148,32 @@ describe('/api/sitemap.xml', () => {
 
         expect(res.status).toBe(500)
         expect(res.headers.get('cache-control') ?? '').not.toContain('public')
+    })
+})
+
+describe('/api/sitemap.xml after a good build', () => {
+    // lru-cache reads performance.now(), which only Bun's fake timers move; off zero first.
+    beforeAll(() => {
+        jest.useFakeTimers()
+        jest.advanceTimersByTime(1)
+    })
+    afterAll(() => {
+        jest.useRealTimers()
+    })
+
+    test('a failed hourly rebuild keeps serving the last good copy without retrying on every request', async () => {
+        const first = await (await app.request('/api/sitemap.xml')).text()
+        database.query = () => Promise.reject(new Error('db down'))
+        jest.advanceTimersByTime(60 * 60 * 1000 + 1)
+
+        const res = await app.request('/api/sitemap.xml')
+        expect(res.status).toBe(200)
+        expect(res.headers.get('cache-control')).toContain('public')
+        expect(await res.text()).toBe(first)
+
+        for (let turn = 0; turn < 20; turn++) await Promise.resolve()
+        const queriesAfterFailure = database.queries
+        expect((await app.request('/api/sitemaps/static.xml')).status).toBe(200)
+        expect(database.queries).toBe(queriesAfterFailure)
     })
 })

@@ -391,6 +391,18 @@ describe('sitemaps', () => {
 })
 
 describe('API proxy paths', () => {
+    test('encoded paths and queries reach the API byte for byte', async () => {
+        const { app, requests } = appWith(() => Promise.resolve(Response.json({ ok: true })))
+
+        await app.request('http://prosbase.com/api/players/caf%C3%A9%20x?q=a%26b')
+        await app.request('http://prosbase.com/api/players/a%2Fb')
+
+        expect(requests.map((request) => request.url)).toEqual([
+            'http://api.test:3001/api/players/caf%C3%A9%20x?q=a%26b',
+            'http://api.test:3001/api/players/a%2Fb',
+        ])
+    })
+
     // Hono decodes the path, and the URL parser reads a decoded backslash as a slash, so
     // forwarding the decoded path would let ..%5C climb out of /api on the API origin.
     test.each(['/api/..%5Cx', '/api/a%5C..%5C..%5Cy'])('%s stays under /api upstream', async (path) => {
