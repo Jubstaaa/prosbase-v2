@@ -96,7 +96,7 @@ jobs:
             switch_back() {
               echo "::error::the switch to the target failed; switching back to $CUR"
               docker compose logs --tail 80 $APP || true
-              git checkout --force --detach "$CUR"
+              git checkout --force --detach "$CUR" || { echo "::error::cannot check out $CUR; act on the droplet"; exit 1; }
               RELEASE="$CUR" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
                 || echo "::error::switching back to $CUR also failed; act on the droplet"
               exit 1
@@ -111,8 +111,10 @@ jobs:
               sleep 2
             done
 
-            for ref in $refs; do docker tag "$ref" "${ref%:*}:current"; done
             # .releases stays the deploy order, which an empty sha walks back through; a target
             # pulled from GHCR is not added to it.
             echo "$TARGET" > .release.tmp && mv .release.tmp .release
+            for ref in $refs; do
+              docker tag "$ref" "${ref%:*}:current" || echo "::warning::$TARGET is live, but $ref was not tagged :current"
+            done
             echo "Live release is now $TARGET (was $CUR). Schema not rolled back."

@@ -2,10 +2,10 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spy
 import { app } from '../../index.ts'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
-import { answerByTable, argumentOf, database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
+import { answerByTable, argumentOf, requestUrl, database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
 import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearChampionCache } from '../../lib/champions.ts'
-import { clearSitemapCache } from './sitemap.service.ts'
+import { clearSitemapCache, resetSitemapState } from './sitemap.service.ts'
 
 // Data Dragon is down for these tests: the sitemap must still be served without champions.
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>>
@@ -13,7 +13,7 @@ let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>>
 beforeEach(() => {
     database.reset()
     database.query = () => Promise.resolve([])
-    clearSitemapCache()
+    resetSitemapState()
     clearChampionCache()
     fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('down', { status: 503 }))
 })
@@ -175,5 +175,26 @@ describe('/api/sitemap.xml after a good build', () => {
         const queriesAfterFailure = database.queries
         expect((await app.request('/api/sitemaps/static.xml')).status).toBe(200)
         expect(database.queries).toBe(queriesAfterFailure)
+    })
+})
+
+describe('champion pages', () => {
+    test('a Data Dragon outage keeps the champion pages of the last good build', async () => {
+        fetchSpy.mockImplementation(((input: RequestInfo | URL) =>
+            Promise.resolve(
+                requestUrl(input).endsWith('/api/versions.json')
+                    ? Response.json(['15.1.1'])
+                    : Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } }),
+            )) as unknown as typeof fetch)
+        expect(await (await app.request('/api/sitemaps/champions.xml')).text()).toContain('/champions/Ahri</loc>')
+
+        fetchSpy.mockImplementation((() => Promise.resolve(new Response('down', { status: 503 }))) as unknown as typeof fetch)
+        clearChampionCache()
+        clearSitemapCache()
+
+        const res = await app.request('/api/sitemaps/champions.xml')
+        expect(fetchSpy).toHaveBeenCalledTimes(3)
+        expect(res.status).toBe(200)
+        expect(await res.text()).toContain('/champions/Ahri</loc>')
     })
 })

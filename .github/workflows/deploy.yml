@@ -74,7 +74,8 @@ jobs:
 
   check:
     needs: gate
-    if: needs.gate.outputs.verified != 'true'
+    # always(): a gate that errored has no verdict, so the full check runs rather than nothing.
+    if: always() && !cancelled() && needs.gate.outputs.verified != 'true'
     uses: ./.github/workflows/check.yml
 
   # Built here, once, and pushed by commit SHA: the droplet only pulls, so it never spends the
@@ -191,7 +192,12 @@ jobs:
             # Releases from before images moved to GHCR were built here under this name.
             LEGACY=prosbase
             DATASTORES="postgres mongo redis cache-redis"
-            PREVIOUS=$(cat .release 2>/dev/null || true)
+            if [ -e .release ]; then
+              PREVIOUS=$(cat .release)
+            else
+              PREVIOUS=""
+              echo "::warning::no .release on the droplet; deploying as a first release, with no automatic rollback"
+            fi
 
             git fetch --quiet origin main
             if ! git merge-base --is-ancestor "$SHA" origin/main; then
@@ -260,10 +266,11 @@ jobs:
             # on the first statement, which is expected. Push applies statements one by one
             # with no transaction, so this is the only place they can be seen before they run.
             echo "Planned schema changes:"
-            timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
+            plan=$(timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
               'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
-              | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' \
-              | grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' || true
+              | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g') || true
+            grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' <<< "$plan" \
+              || echo "::warning::the schema plan printed nothing recognisable; the migration runs unreviewed"
 
             # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
@@ -273,7 +280,8 @@ jobs:
             # a bare name such as prosbase/api would resolve to Docker Hub.
             have_release() {
               local refs ref
-              refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] || return 1
+              refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] \
+                || { echo "::error::the compose file of $1 does not resolve its app images"; return 1; }
               for ref in $(sort -u <<< "$refs"); do
                 docker image inspect "$ref" >/dev/null 2>&1 && continue
                 case "$ref" in
@@ -287,12 +295,14 @@ jobs:
               echo "::error::release $SHA failed verification"
               docker compose ps -a $APP || true
               docker compose logs --tail 80 $APP || true
-              if [ -n "$PREVIOUS" ] && git checkout --force --detach "$PREVIOUS" && have_release "$PREVIOUS"; then
-                RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
-                  || echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
+              if [ -z "$PREVIOUS" ]; then
+                echo "::error::no previous release is available to roll back to"
+              elif ! { git checkout --force --detach "$PREVIOUS" && have_release "$PREVIOUS"; }; then
+                echo "::error::could not prepare $PREVIOUS for a rollback (see above); act on the droplet"
+              elif RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP; then
                 echo "::error::rolled back to $PREVIOUS. The schema was not rolled back."
               else
-                echo "::error::no previous release is available to roll back to"
+                echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
               fi
               exit 1
             }
@@ -305,12 +315,14 @@ jobs:
             # faster than the healthcheck notices still shows as restarts in this window. The
             # baseline is taken after the last recreate: restarts from before this run (the known
             # worker leak) must not fail a re-run of an unchanged release.
+            containers=$(docker compose ps -aq $APP) && [ -n "$containers" ] \
+              || { echo "::error::no app containers found after the swap"; rollback; }
             baseline=""
-            for container in $(docker compose ps -aq $APP); do
+            for container in $containers; do
               baseline="$baseline$container $(docker inspect -f '{{.RestartCount}}' "$container")"$'\n'
             done
             sleep 20
-            for container in $(docker compose ps -aq $APP); do
+            for container in $containers; do
               want=$(awk -v c="$container" '$1 == c { print $2 }' <<< "$baseline")
               [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$container")" = "true ${want:-none}" ] || rollback
             done
@@ -323,12 +335,15 @@ jobs:
               sleep 2
             done
 
-            # Image names come from the compose file alone, so the registry is named in one place.
-            refs=$(docker compose config --images $IMAGES | sort -u)
-            for ref in $refs; do docker tag "$ref" "${ref%:*}:current"; done
+            # Recorded first: from here on SHA is what serves, whatever the bookkeeping below does.
             echo "$SHA" > .release.tmp && mv .release.tmp .release
             grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
             tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
+            # Image names come from the compose file alone, so the registry is named in one place.
+            refs=$(docker compose config --images $IMAGES | sort -u)
+            for ref in $refs; do
+              docker tag "$ref" "${ref%:*}:current" || echo "::warning::$SHA is live, but $ref was not tagged :current"
+            done
             # Older releases stay in GHCR; the droplet keeps only the ones .releases lists. The
             # legacy names lose their :current too once no kept release uses them.
             for ref in $refs; do
@@ -336,13 +351,13 @@ jobs:
               for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
                 case "$tag" in
                   current|"$SHA") ;;
-                  *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null 2>&1 || true ;;
+                  *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null || true ;;
                 esac
               done
             done
             for image in $IMAGES; do
               for tag in $(docker image ls "$LEGACY/$image" --format '{{.Tag}}'); do
-                grep -qxF "$tag" .releases || docker image rm "$LEGACY/$image:$tag" >/dev/null 2>&1 || true
+                grep -qxF "$tag" .releases || docker image rm "$LEGACY/$image:$tag" >/dev/null || true
               done
             done
             docker image prune -f

@@ -13,7 +13,8 @@ interface TtlLoaderOptions {
     // For values that are slow to build and fine to serve late: an expired value is returned
     // at once while one reload runs behind it, and a failed reload keeps the last good value
     // for `retryAfterFailureMs` before trying again. Only a first load that fails reaches
-    // the caller, which then retries on its next call.
+    // the caller, which then retries on its next call. A failed reload reaches no caller, so
+    // `load` must log its own failures.
     serveStale?: boolean
     retryAfterFailureMs?: number
 }

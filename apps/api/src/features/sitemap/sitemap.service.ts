@@ -149,6 +149,19 @@ const rowDate = ({ updatedAt, createdAt }: { updatedAt: Date | null; createdAt: 
 const has = (table: typeof summoners | typeof playerPentakillVideos | typeof scoreboardPlayers) =>
     sql<boolean>`exists (select 1 from ${table} where ${eq(table.playerId, players.id)})`.mapWith(Boolean)
 
+// Data Dragon is a third party, and the sitemap is cached for an hour: an outage must not drop
+// the champion pages for that hour, so the last list that loaded stands in for it.
+let lastChampionIds: string[] = []
+
+async function loadChampionIds(): Promise<string[]> {
+    try {
+        lastChampionIds = (await getChampionList()).map((champion) => champion.id)
+    } catch (error) {
+        log.error({ err: error, kept: lastChampionIds.length }, 'Champion list unavailable, keeping the last one in the sitemap')
+    }
+    return lastChampionIds
+}
+
 async function loadSitemapData(): Promise<SitemapData> {
     const [playerRows, teamRows, leagueRows, patches, championIds] = await Promise.all([
         db
@@ -173,14 +186,7 @@ async function loadSitemapData(): Promise<SitemapData> {
             .from(leagues)
             .orderBy(desc(leagues.updatedAt), desc(leagues.createdAt)),
         getPatchesWithLastPlayed(),
-        // Data Dragon is a third party: without it the champion pages are left out, not the sitemap.
-        getChampionList().then(
-            (list) => list.map((champion) => champion.id),
-            (error: unknown) => {
-                log.warn({ err: error }, 'Champion list unavailable, leaving champion pages out of the sitemap')
-                return []
-            },
-        ),
+        loadChampionIds(),
     ])
 
     return {
@@ -211,8 +217,15 @@ async function buildSitemaps() {
 // Crawlers get the last good copy while it rebuilds, or when a rebuild fails.
 const loadSitemaps = ttlLoader(REBUILD_AFTER_MS, buildSitemaps, { serveStale: true })
 
+// The built files only; the last good champion list survives, as it does a rebuild.
 export function clearSitemapCache() {
     loadSitemaps.clear()
+}
+
+// Everything the module remembers, for tests that must start from nothing.
+export function resetSitemapState() {
+    loadSitemaps.clear()
+    lastChampionIds = []
 }
 
 export async function getSitemapFile(name: string): Promise<string | undefined> {
