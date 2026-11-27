@@ -1,6 +1,13 @@
-# Contributing
+# Engineering rules
 
-The rules below keep `main` deployable: every merge to `main` goes to production within minutes. Set up your machine with the [README](README.md#quick-start) first.
+The rules that are specific to this repository. The general contribution
+process — branching, commit format, running the checks before a pull request —
+is in [CONTRIBUTING.md](https://github.com/Jubstaaa/.github/blob/main/CONTRIBUTING.md),
+shared across the account.
+
+Everything below exists because of something that broke, or would break, in this
+system in particular. Read it before changing the schema, the API shape, the Bun
+version or a dependency.
 
 ## Branches and pull requests
 
@@ -38,7 +45,6 @@ Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.p
 
 ## Dependencies
 
-- **14-day rule.** A new dependency, or a new version of one, must have been published at least 14 days ago. Dependabot enforces this with `cooldown.default-days: 14` for every ecosystem; apply the same rule when you add or bump something by hand. Hijacked and broken releases are usually found and pulled within that window.
 - Dependabot opens grouped weekly PRs (Mondays) for Bun packages, Cargo crates, GitHub Actions, the Bun base images and the `cloudflared` image. Datastore images (Postgres, Mongo, Redis) are upgraded by hand, because a changed datastore makes the deploy's guard stop ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
 - TypeScript majors are held back until typescript-eslint supports them (`ignore` in `.github/dependabot.yml`).
 - Keep the `@tauri-apps/*` npm packages and the Tauri crates on the same minor version; the Tauri CLI refuses a mismatch.
