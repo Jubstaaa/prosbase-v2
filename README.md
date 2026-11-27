@@ -258,7 +258,7 @@ CI (`.github/workflows/check.yml`) also runs `bun audit`, Trivy (`trivy.yaml`; `
 
 ## Contributing
 
-Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), new dependency versions must be at least 14 days old, and schema changes are additive only. The full rules are in [CONTRIBUTING.md](CONTRIBUTING.md).
+Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), new dependency versions must be at least 14 days old, and schema changes are additive only. The rules specific to this repository are in [docs/engineering.md](docs/engineering.md); the general process is in the [account-wide CONTRIBUTING](https://github.com/Jubstaaa/.github/blob/main/CONTRIBUTING.md).
 
 ## Preview environment
 
