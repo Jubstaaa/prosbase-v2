@@ -20,16 +20,6 @@
             "minimumReleaseAge": "14 days"
         },
         {
-            "matchPackageNames": [
-                "typescript",
-                "@typescript/typescript6"
-            ],
-            "matchUpdateTypes": [
-                "major"
-            ],
-            "enabled": false
-        },
-        {
             "matchManagers": [
                 "docker-compose"
             ],
