@@ -1,39 +1,19 @@
 {
     "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-    "extends": [
-        "github>Jubstaaa/configs",
-        "github>Jubstaaa/configs:cooldown"
-    ],
+    "extends": ["github>Jubstaaa/configs", "github>Jubstaaa/configs:cooldown"],
     "packageRules": [
         {
-            "matchManagers": [
-                "npm",
-                "bun",
-                "cargo",
-                "github-actions"
-            ],
-            "matchUpdateTypes": [
-                "major",
-                "minor",
-                "patch"
-            ],
+            "matchManagers": ["npm", "bun", "cargo", "github-actions"],
+            "matchUpdateTypes": ["major", "minor", "patch"],
             "minimumReleaseAge": "14 days"
         },
         {
-            "matchManagers": [
-                "docker-compose"
-            ],
-            "matchPackageNames": [
-                "!cloudflare/cloudflared"
-            ],
+            "matchManagers": ["docker-compose"],
+            "matchPackageNames": ["!cloudflare/cloudflared"],
             "enabled": false
         },
         {
-            "matchPackageNames": [
-                "oven/bun",
-                "bun",
-                "oven-sh/bun"
-            ],
+            "matchPackageNames": ["oven/bun", "bun", "oven-sh/bun"],
             "groupName": "bun",
             "automerge": false
         }
