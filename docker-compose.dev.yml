@@ -1,11 +1,4 @@
-# Local datastores for `bun run dev:db`. The fixed project name keeps the volumes the same
-# whatever the checkout's folder is called; a second checkout that needs its own datastores sets
-# COMPOSE_PROJECT_NAME and other ports in its .env (README, Running two checkouts).
 name: prosbase-dev
-
-# Host ports are off the standard ones on purpose. A Homebrew Postgres or Redis on 5432 or 6379
-# does not always make the publish fail (OrbStack, split IPv4/IPv6 binds): localhost then reaches
-# that server instead and setup fails with confusing errors such as 'role "prosbase" does not exist'.
 
 services:
     postgres:

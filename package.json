@@ -1,5 +1,10 @@
 {
     "name": "prosbase-v2",
+    "license": "MIT",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/Jubstaaa/prosbase-v2.git"
+    },
     "private": true,
     "workspaces": [
         "apps/*",
@@ -15,24 +20,21 @@
         "db:push": "cd packages/db && bun --env-file=../../.env run db:push",
         "db:studio": "cd packages/db && bun --env-file=../../.env run db:studio",
         "build": "turbo run build",
-        "check": "bun run lint && bun run format:check && bun run type-check && bun run test && bun run build && bun run knip && bun run dupes && bun run deps:graph",
+        "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build && bun run knip && bun run jscpd && bun run depcruise",
         "test": "turbo run test",
-        "type-check": "turbo run type-check",
+        "typecheck": "turbo run type-check",
         "lint": "turbo run lint //#lint:root --continue",
-        "lint:root": "eslint --max-warnings 0 scripts eslint.config.mjs commitlint.config.mjs",
+        "lint:root": "eslint --max-warnings 0 scripts eslint.config.mjs",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
         "knip": "knip",
-        "dupes": "jscpd .",
-        "deps:graph": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "jscpd": "jscpd .",
+        "depcruise": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
         "security:fs": "trivy fs --config trivy.yaml .",
-        "release:desktop": "cd apps/desktop && bun run release",
-        "prepare": "bun run --if-present scripts/install-git-hooks.mjs"
+        "release:desktop": "cd apps/desktop && bun run release"
     },
     "packageManager": "bun@1.4.4",
     "devDependencies": {
-        "@commitlint/cli": "21.2.4",
-        "@commitlint/config-conventional": "21.2.4",
         "@eslint/js": "^10.0.1",
         "@tanstack/eslint-plugin-query": "5.107.1",
         "@types/bun": "^1.4.4",
@@ -46,7 +48,6 @@
         "globals": "^17.14.0",
         "jscpd": "5.4.3",
         "knip": "6.45.0",
-        "lefthook": "2.2.2",
         "prettier": "^3.10.1",
         "turbo": "^2.11.13",
         "typescript": "^5.9.3",

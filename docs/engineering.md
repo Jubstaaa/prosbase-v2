@@ -28,23 +28,19 @@ The duplication and dependency-graph gates were set at the green state of 2026-1
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) are required, not a style preference:
 
 - `apps/desktop/CHANGELOG.md` is generated from the commits that touch `apps/desktop` (release-it with the `conventionalcommits` preset). A `feat` becomes a feature entry, a `fix` a bug fix entry; anything else is left out or grouped.
-- Dependabot already writes `build(deps): ...` and `ci(deps): ...`.
-- A `commit-msg` hook (lefthook + commitlint) rejects messages that do not parse.
+- Renovate already writes `chore(deps): ...`.
+- The `title / title` check rejects a pull request whose title does not parse. Pull requests are squash-merged, so the title becomes the commit message.
 
 Format: `type(scope): summary in the imperative`. Types in use: `feat`, `fix`, `perf`, `refactor`, `test`, `docs`, `style`, `build`, `ci`, `chore`. Scopes in use: `api`, `web`, `worker`, `desktop`, `db`, `logging`, `docker`, `deps`; several scopes are comma-separated (`feat(api,worker): ...`). Breaking changes get `!` after the scope and a `BREAKING CHANGE:` footer.
 
-## Git hooks and editor
-
-`bun install` sets up lefthook. The `pre-commit` hook runs Prettier on the staged files only; `commit-msg` runs commitlint. Both take a second or two; type-check and tests stay in CI. If the hooks are missing (for example after cloning with a different Bun), run `bunx lefthook install`.
-
-For a throwaway checkout (a review, a measurement, a scratch clone or a `git worktree`), install with `CI=1 bunx bun@1.4.4 install --frozen-lockfile`. The `prepare` script (`scripts/install-git-hooks.mjs`) skips `lefthook install` whenever `CI` is set to any non-empty value, as it is on CI runners. Without it, the install rewrites the git hooks, and a worktree shares those with your main checkout.
+## Editor
 
 Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.prettierrc.json`) and `.editorconfig`. Linting is ESLint with the flat config in `eslint.config.mjs`: typescript-eslint's type-aware `recommendedTypeChecked` preset on every file, with `no-explicit-any` as an error, and `--max-warnings 0`, so a warning fails the build just like an error. An `eslint-disable` needs a `-- reason` and is only for a wrong third-party type. VS Code users get the recommended extensions offered from `.vscode/extensions.json`.
 
 ## Dependencies
 
-- Dependabot opens grouped weekly PRs (Mondays) for Bun packages, Cargo crates, GitHub Actions, the Bun base images and the `cloudflared` image. Datastore images (Postgres, Mongo, Redis) are upgraded by hand, because a changed datastore makes the deploy's guard stop ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
-- TypeScript majors are held back until typescript-eslint supports them (`ignore` in `.github/dependabot.yml`).
+- Renovate opens grouped weekly PRs (Monday nights) for Bun packages, Cargo crates, GitHub Actions, the Bun base images and the `cloudflared` image, with the shared rules from `Jubstaaa/configs`. Datastore images (Postgres, Mongo, Redis) are upgraded by hand and `renovate.json` turns them off, because a changed datastore makes the deploy's guard stop ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
+- TypeScript majors are held back until typescript-eslint supports them (a rule in the shared `Jubstaaa/configs` preset).
 - Keep the `@tauri-apps/*` npm packages and the Tauri crates on the same minor version; the Tauri CLI refuses a mismatch.
 - **Library first.** Before writing generic code (validation, parsing, dates, retries, timeouts, chunking, rate limiting, query strings, crypto, UI primitives), use, in this order: a dependency the workspace already has (for example zod, es-toolkit, Hono's middleware, HeroUI components), a Bun or platform built-in, then an established, maintained library. Hand-written code is for domain logic; if you write a generic helper anyway, say why in one line.
 
@@ -53,7 +49,7 @@ Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.p
 Bun is pinned to **1.4.4** in `package.json` `packageManager`, and every `FROM oven/bun:` line in the Dockerfiles uses the same version. Bun 1.3.6 leaked native memory in the long-running worker processes and 1.4.4 fixed it, so a Bun upgrade needs a soak test of the workers: after it deploys, watch their memory for a few hours and roll back if it climbs.
 
 - If your global Bun differs, run `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`; a different Bun can rewrite `bun.lock`.
-- To upgrade, bump `packageManager` and every Dockerfile in one PR. CI fails if they disagree; Dependabot's base-image PRs therefore need the `packageManager` bump added.
+- To upgrade, bump `packageManager` and every Dockerfile in one PR. CI fails if they disagree; Renovate's base-image PRs therefore need the `packageManager` bump added.
 
 ## Database schema
 
