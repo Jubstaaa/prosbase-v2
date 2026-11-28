@@ -2,20 +2,96 @@
 
 Prosbase tracks League of Legends pro players. [prosbase.com](https://prosbase.com) shows solo-queue leaderboards of pros, their accounts and ranks, probuilds (the items and skill orders pros play), live games, pentakills, Twitch streams, and esports schedules, live games and standings. Background workers collect the data from the Riot API, the lolesports.com feeds, Leaguepedia and Twitch. Admins manage players and accounts in `/dashboard`. A Windows desktop app, the PROSBASE Stream Manager, lets a streamer spectate pro games chosen by Twitch chat, with an OBS overlay served by the web app. Everything runs in production on one Docker host behind Cloudflare.
 
+- [Getting started](#getting-started)
 - [Architecture](#architecture)
 - [Repository map](#repository-map)
-- [Prerequisites](#prerequisites)
-- [Quick start](#quick-start)
-- [Getting data locally](#getting-data-locally)
-- [Environment variables](#environment-variables)
-- [Everyday commands](#everyday-commands)
-- [Testing](#testing)
-- [Contributing](#contributing)
-- [Deployment and operations](#deployment-and-operations)
+- [Development](#development)
+- [Deployment](#deployment)
 - [Desktop app](#desktop-app)
-- [Versioning](#versioning)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
+
+## Getting started
+
+### Prerequisites
+
+- **Bun 1.4.4** exactly, the version in `package.json` `packageManager`. The Docker images and CI use the same one, and the pin is deliberate (see [CONTRIBUTING.md](CONTRIBUTING.md#bun-version)). If your global Bun is different, prefix commands with `bunx bun@1.4.4`, for example `bunx bun@1.4.4 install`.
+- **Docker** with Compose v2, for the local datastores.
+- **Git**.
+- Free local ports 3000 (web), 3001 (API), 55432 (Postgres), 56379 (Redis), 57017 (Mongo). The datastores deliberately avoid the standard ports, so a Homebrew Postgres or Redis can keep running; all of them can be moved (see [Troubleshooting](#troubleshooting)).
+- **Desktop app only**: Rust stable (`rustup`) and Windows 10+ to build installers; macOS works for development. The Tauri CLI comes with `bun install` (`@tauri-apps/cli` in `apps/desktop`), so nothing else is installed with cargo.
+
+### Quick start
+
+About five minutes on a machine that already has Bun and Docker:
+
+```bash
+bun install
+
+# Environment: copy the example, then link it into the apps that read it
+cp .env.example .env
+ln -s ../../.env apps/api/.env
+ln -s ../../.env apps/web/.env
+ln -s ../../.env apps/worker/.env
+
+# Postgres, Mongo and Redis in Docker on ports 55432, 57017 and 56379; waits until they are healthy
+bun run dev:db
+
+# pg_trgm extension and the Drizzle schema; one run is enough, also on an empty database
+bun run db:setup
+
+# API + web + main worker in watch mode
+bun run dev
+```
+
+| Service            | URL                                                                                                                           |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Web                | http://localhost:3000                                                                                                         |
+| API                | http://localhost:3001 (`/api/health`)                                                                                         |
+| Admin panel        | http://localhost:3000/dashboard/login                                                                                         |
+| Desktop dev server | http://localhost:3003 (`bun run dev:desktop`; logs in to production, read the [desktop README](apps/desktop/README.md) first) |
+
+`.env.example` works as it is copied: every secret in it is a dev-only placeholder (never use them in production; the API refuses the example `JWT_SECRET` when `NODE_ENV=production`).
+
+The site is empty at this point: the local database starts with no data and nothing is seeded. The next section fills it, and the main worker starts importing Leaguepedia data on its own right away.
+
+### Getting data locally
+
+**Esports, no key needed.** The esports worker reads the public lolesports.com feeds and needs only Redis, plus Postgres to record finished series:
+
+```bash
+cd apps/worker
+bun run src/esports.ts
+```
+
+Within about two minutes (measured, it will vary) `/esports` shows the schedule and any live games. Set `ESPORTS_RECORD=false` to poll without writing to Postgres.
+
+**Riot data needs a development key.** Sign in at [developer.riotgames.com](https://developer.riotgames.com) and copy the development API key into `RIOT_API_KEY` in `.env`. A development key expires after 24 hours and has low rate limits, so expect slow progress and renew it daily. With the `RGAPI-xxx` placeholder the main worker starts, but every Riot call fails with 401 or 403.
+
+**Players and teams come from Leaguepedia.** The main worker's Leaguepedia sync starts 5 seconds after `bun run dev` and runs leagues, teams, team-league links and players in that order (then once a day). Measured on an empty database (it will vary): leagues within half a minute, teams after 5 to 10 minutes (it logs its progress about once a minute), then team-league links and players about a minute or two apart; Leaguepedia's own rate limits and outages can stretch this. It needs no Riot key, so it runs even with the placeholder. Restarting the worker starts the sequence again from leagues. If teams fail, team-league links and players are skipped for that run rather than written against a half-filled teams table, and a step that has not succeeded for two days logs a warning on each run.
+
+**Link Riot accounts to players.** Log in at `/dashboard/login` with `ADMIN_PASSWORD` from `.env`. Under **Summoners** (`/dashboard/assign`), add an account by Riot ID and assign it to a player; players missing from Leaguepedia can be created under **Players**. Adding an account looks it up at Riot, so the API needs `RIOT_API_KEY` too. The main worker then picks the accounts up: summoner refresh updates ranks, match collection queues their recent ranked games every 5 minutes, and the leaderboard job fetches the Challenger, Grandmaster and Master ladders.
+
+**Probuilds** need the match worker as well, which turns queued match ids into probuild rows:
+
+```bash
+cd apps/worker
+bun run src/match.ts
+```
+
+### Environment variables
+
+Every variable is listed, with comments, in [`.env.example`](.env.example); the defaults match `docker-compose.dev.yml`. The API and each worker validate their environment with zod at startup and exit with `Invalid API environment` or `Invalid worker environment` and the missing keys. An empty value counts as unset.
+
+| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*` |
+| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
+| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
+| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:robots` reads `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT`                |
+
+`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md).
 
 ## Architecture
 
@@ -129,87 +205,9 @@ Each workspace has its own README: [api](apps/api/README.md), [web](apps/web/REA
 | Media                     | DigitalOcean Spaces (S3 API)                  |
 | Desktop                   | Tauri 2 (Rust + React)                        |
 
-## Prerequisites
+## Development
 
-- **Bun 1.4.4** exactly, the version in `package.json` `packageManager`. The Docker images and CI use the same one, and the pin is deliberate (see [CONTRIBUTING.md](CONTRIBUTING.md#bun-version)). If your global Bun is different, prefix commands with `bunx bun@1.4.4`, for example `bunx bun@1.4.4 install`.
-- **Docker** with Compose v2, for the local datastores.
-- **Git**.
-- Free local ports 3000 (web), 3001 (API), 55432 (Postgres), 56379 (Redis), 57017 (Mongo). The datastores deliberately avoid the standard ports, so a Homebrew Postgres or Redis can keep running; all of them can be moved (see [Troubleshooting](#troubleshooting)).
-- **Desktop app only**: Rust stable (`rustup`) and Windows 10+ to build installers; macOS works for development. The Tauri CLI comes with `bun install` (`@tauri-apps/cli` in `apps/desktop`), so nothing else is installed with cargo.
-
-## Quick start
-
-About five minutes on a machine that already has Bun and Docker:
-
-```bash
-bun install
-
-# Environment: copy the example, then link it into the apps that read it
-cp .env.example .env
-ln -s ../../.env apps/api/.env
-ln -s ../../.env apps/web/.env
-ln -s ../../.env apps/worker/.env
-
-# Postgres, Mongo and Redis in Docker on ports 55432, 57017 and 56379; waits until they are healthy
-bun run dev:db
-
-# pg_trgm extension and the Drizzle schema; one run is enough, also on an empty database
-bun run db:setup
-
-# API + web + main worker in watch mode
-bun run dev
-```
-
-| Service            | URL                                                                                                                           |
-| ------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
-| Web                | http://localhost:3000                                                                                                         |
-| API                | http://localhost:3001 (`/api/health`)                                                                                         |
-| Admin panel        | http://localhost:3000/dashboard/login                                                                                         |
-| Desktop dev server | http://localhost:3003 (`bun run dev:desktop`; logs in to production, read the [desktop README](apps/desktop/README.md) first) |
-
-`.env.example` works as it is copied: every secret in it is a dev-only placeholder (never use them in production; the API refuses the example `JWT_SECRET` when `NODE_ENV=production`).
-
-The site is empty at this point: the local database starts with no data and nothing is seeded. The next section fills it, and the main worker starts importing Leaguepedia data on its own right away.
-
-## Getting data locally
-
-**Esports, no key needed.** The esports worker reads the public lolesports.com feeds and needs only Redis, plus Postgres to record finished series:
-
-```bash
-cd apps/worker
-bun run src/esports.ts
-```
-
-Within about two minutes (measured, it will vary) `/esports` shows the schedule and any live games. Set `ESPORTS_RECORD=false` to poll without writing to Postgres.
-
-**Riot data needs a development key.** Sign in at [developer.riotgames.com](https://developer.riotgames.com) and copy the development API key into `RIOT_API_KEY` in `.env`. A development key expires after 24 hours and has low rate limits, so expect slow progress and renew it daily. With the `RGAPI-xxx` placeholder the main worker starts, but every Riot call fails with 401 or 403.
-
-**Players and teams come from Leaguepedia.** The main worker's Leaguepedia sync starts 5 seconds after `bun run dev` and runs leagues, teams, team-league links and players in that order (then once a day). Measured on an empty database (it will vary): leagues within half a minute, teams after 5 to 10 minutes (it logs its progress about once a minute), then team-league links and players about a minute or two apart; Leaguepedia's own rate limits and outages can stretch this. It needs no Riot key, so it runs even with the placeholder. Restarting the worker starts the sequence again from leagues. If teams fail, team-league links and players are skipped for that run rather than written against a half-filled teams table, and a step that has not succeeded for two days logs a warning on each run.
-
-**Link Riot accounts to players.** Log in at `/dashboard/login` with `ADMIN_PASSWORD` from `.env`. Under **Summoners** (`/dashboard/assign`), add an account by Riot ID and assign it to a player; players missing from Leaguepedia can be created under **Players**. Adding an account looks it up at Riot, so the API needs `RIOT_API_KEY` too. The main worker then picks the accounts up: summoner refresh updates ranks, match collection queues their recent ranked games every 5 minutes, and the leaderboard job fetches the Challenger, Grandmaster and Master ladders.
-
-**Probuilds** need the match worker as well, which turns queued match ids into probuild rows:
-
-```bash
-cd apps/worker
-bun run src/match.ts
-```
-
-## Environment variables
-
-Every variable is listed, with comments, in [`.env.example`](.env.example); the defaults match `docker-compose.dev.yml`. The API and each worker validate their environment with zod at startup and exit with `Invalid API environment` or `Invalid worker environment` and the missing keys. An empty value counts as unset.
-
-| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                      |
-| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*` |
-| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
-| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
-| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
-| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:robots` reads `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT`                |
-
-`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md).
-
-## Everyday commands
+### Everyday commands
 
 Run from the repository root.
 
@@ -248,17 +246,21 @@ REDIS_URL=redis://localhost:56380
 
 Checkouts that keep the default project share one set of containers, so `bun run dev:db:down` in one stops them for all. The web dev server's port (3000) is fixed, so only one checkout runs `bun run dev` at a time; the API's port follows `PORT` in `.env`, but the web app expects it on 3001 unless `VITE_API_URL` and `CORS_ORIGIN` are changed to match.
 
-## Testing
+### Testing
 
 `bun run test` runs `bun test` in every workspace through Turbo. Tests need no `.env` and no running datastores: the API's test preload (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
 
 CI (`.github/workflows/check.yml`) also runs `bun audit`, Trivy (`trivy.yaml`; `bun run security:fs` locally) and checks that the Dockerfiles use the pinned Bun; pull requests that touch the Rust crate (`apps/desktop/src-tauri/`) add `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test` and `cargo audit` on Windows. The web, desktop and API bundles are built on Linux in every run.
 
-## Contributing
+### Contributing
 
 Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), and schema changes are additive only. The rules specific to this repository are in [docs/engineering.md](docs/engineering.md); the general process is in the [account-wide CONTRIBUTING](https://github.com/Jubstaaa/.github/blob/main/CONTRIBUTING.md).
 
-## Deployment and operations
+### Versioning
+
+Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/tauri.conf.json`, with `apps/desktop/CHANGELOG.md` generated from conventional commits. The web app, API and workers deploy continuously from `main`; their version is the commit SHA.
+
+## Deployment
 
 - A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds that commit's images in CI, pushes them to GHCR by commit SHA, and the production host pulls and runs them; it rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
 - `drizzle-kit push` applies the schema on every deploy; there are no migration files.
@@ -270,10 +272,6 @@ Deploy internals, rollback, datastore maintenance, backups and restore, server p
 ## Desktop app
 
 The PROSBASE Stream Manager finds live games of pros, runs a Twitch chat poll to pick one, opens it in the League spectator and drives the OBS overlay. Setup, development hazards (dev mode talks to production) and the release are in [apps/desktop/README.md](apps/desktop/README.md).
-
-## Versioning
-
-Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/tauri.conf.json`, with `apps/desktop/CHANGELOG.md` generated from conventional commits. The web app, API and workers deploy continuously from `main`; their version is the commit SHA.
 
 ## Troubleshooting
 
