@@ -1,4 +1,4 @@
-# Prettier also honours .gitignore (dist, node_modules, .turbo, generated sitemaps, drizzle output, tauri target).
+# Prettier also honours .gitignore (dist, node_modules, .turbo, generated robots.txt, drizzle output, tauri target).
 bun.lock
 .claude
 .full-review

@@ -11,7 +11,6 @@ Prosbase tracks League of Legends pro players. [prosbase.com](https://prosbase.c
 - [Everyday commands](#everyday-commands)
 - [Testing](#testing)
 - [Contributing](#contributing)
-- [Preview environment](#preview-environment)
 - [Deployment and operations](#deployment-and-operations)
 - [Desktop app](#desktop-app)
 - [Versioning](#versioning)
@@ -76,7 +75,7 @@ flowchart LR
 - **Match worker** (`match.ts`): consumes the `match-process` queue the match collection fills, fetches each match and its timeline, and writes participants to Postgres and the timeline events to Mongo. Its own process, so a heavy job in the main worker cannot stall it.
 - **Esports worker** (`esports.ts`): polls lolesports.com for the schedule, live games and frames, and publishes them to Redis for the API. It also records finished series into Postgres, retrains the win-probability model and posts "match is live" to Discord.
 - **API** (`apps/api`, Hono): serves `/api/*` from Postgres, Mongo and the worker-written Redis keys, caches public responses in `cache-redis`, and runs the admin endpoints behind a JWT.
-- **Web** (`apps/web`): a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
+- **Web** (`apps/web`): a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` (and `/sitemap.xml`, `/sitemaps/*.xml`, which the API builds) to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
 - **Desktop** (`apps/desktop`, Tauri): always talks to the production API (`/api/live/*`, `/api/overlay/state`, `/api/admin/login`).
 - **Production topology**: Cloudflare → tunnel (`cloudflared`) → `web` → `api`. No public host port. Deploys never touch the datastores. Details in [docs/operations.md](docs/operations.md).
 
@@ -110,8 +109,7 @@ prosbase-v2/
 ├── docs/             # architecture.md, operations.md
 ├── scripts/          # Backup and restore, k6 load test, git hook installer, root bun test guard
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
-├── docker-compose.yml            # Production stack
-└── docker-compose.preview.yml    # Review environment for a preview/* branch
+└── docker-compose.yml            # Production stack
 ```
 
 Each workspace has its own README: [api](apps/api/README.md), [web](apps/web/README.md), [worker](apps/worker/README.md), [desktop](apps/desktop/README.md), [db](packages/db/README.md), [match-db](packages/match-db/README.md), [riot-api](packages/riot-api/README.md), [lolesports](packages/lolesports/README.md), [shared](packages/shared/README.md).
@@ -201,15 +199,15 @@ bun run src/match.ts
 
 Every variable is listed, with comments, in [`.env.example`](.env.example); the defaults match `docker-compose.dev.yml`. The API and each worker validate their environment with zod at startup and exit with `Invalid API environment` or `Invalid worker environment` and the missing keys. An empty value counts as unset.
 
-| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                       |
-| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*`  |
-| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                   |
-| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                                |
-| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                               |
-| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:seo` reads `DATABASE_URL` and `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT` |
+| Process        | Required                                                      | Reads in addition (optional, empty = feature off)                                                                                                                                                      |
+| -------------- | ------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| API            | `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL` | `REDIS_URL`, `CACHE_REDIS_URL`, `PORT`, `CORS_ORIGIN`, `SITE_URL`, `LOG_LEVEL`, `OVERLAY_KEY`, `ADMIN_TOTP_SECRET`, `RIOT_API_KEY`, `LOLESPORTS_API_KEY`, `PROFILE_DISCORD_WEBHOOK_URL`, `DO_SPACES_*` |
+| Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
+| Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
+| Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:robots` reads `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT`                |
 
-`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md). The preview stack has its own list in [`.env.preview.example`](.env.preview.example).
+`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [docs/operations.md](docs/operations.md).
 
 ## Everyday commands
 
@@ -260,27 +258,11 @@ CI (`.github/workflows/check.yml`) also runs `bun audit`, Trivy (`trivy.yaml`; `
 
 Work on a branch, open a pull request, and squash-merge once CI passes. A merge to `main` deploys to production automatically. Commit messages follow Conventional Commits (the desktop changelog is generated from them), and schema changes are additive only. The rules specific to this repository are in [docs/engineering.md](docs/engineering.md); the general process is in the [account-wide CONTRIBUTING](https://github.com/Jubstaaa/.github/blob/main/CONTRIBUTING.md).
 
-## Preview environment
-
-To try a branch against real data before merging, push it as `preview/<anything>`:
-
-```bash
-git push origin HEAD:preview/my-change
-```
-
-`.github/workflows/preview.yml` runs the checks and deploys it to `https://preview.prosbase.com`. There is one slot: the latest push to any `preview/*` branch owns it. The preview runs the API, the web app and the esports worker (with recording off) against production Postgres and Mongo through read-only roles, with its own Redis. So:
-
-- every write fails (admin edits, profile requests, uploads);
-- no schema push runs, so a branch that changes the schema cannot be previewed until that schema is live;
-- the main and match workers do not run there.
-
-Delete the branch, or run the workflow manually with `action: teardown`, to free the slot.
-
 ## Deployment and operations
 
-- A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds and deploys that commit to the production host and rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
+- A push to `main` runs the checks, then `.github/workflows/deploy.yml` builds that commit's images in CI, pushes them to GHCR by commit SHA, and the production host pulls and runs them; it rolls back automatically if health checks fail. Markdown-only and desktop-only pushes do not deploy.
 - `drizzle-kit push` applies the schema on every deploy; there are no migration files.
-- The `Rollback Production` workflow switches back to one of the last five releases.
+- The `Rollback Production` workflow switches back to an earlier deployed commit on `main`: one of the last five on the droplet, or any release in GHCR.
 - Datastores are never recreated by a deploy.
 
 Deploy internals, rollback, datastore maintenance, backups and restore, server prerequisites, the Cloudflare tunnel and emergency procedures: [docs/operations.md](docs/operations.md).
@@ -310,7 +292,6 @@ Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/taur
 | Type-check or lint result looks stale                                                          | Turbo replayed a cached result. Add `--force`, for example `bunx turbo type-check --force`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | Desktop app cannot open the spectator                                                          | Vanguard must be fully closed (tray icon, Exit) before launching the app.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | Windows SmartScreen warns on the desktop installer                                             | Expected: the installers carry no Authenticode signature. Choose "More info", then "Run anyway".                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| A `preview/*` push deploys but writes fail or new columns are missing                          | Expected: the preview is read-only and pushes no schema. See [Preview environment](#preview-environment).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## License
 

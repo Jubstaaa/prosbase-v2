@@ -62,3 +62,100 @@ describe('ttlLoader', () => {
         expect(await get()).toEqual({ call: 3 })
     })
 })
+
+// Lets a background reload finish: it settles over a few promise turns, not one.
+async function settle() {
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve()
+}
+
+describe('ttlLoader with serveStale', () => {
+    test('an expired value is served at once while one reload runs behind it', async () => {
+        let release!: () => void
+        const source = counting((call) =>
+            call === 1 ? Promise.resolve({ call }) : new Promise<{ call: number }>((resolve) => (release = () => resolve({ call }))),
+        )
+        const get = ttlLoader(1000, source.load, { serveStale: true })
+
+        expect(await get()).toEqual({ call: 1 })
+        jest.advanceTimersByTime(1001)
+        expect(await get()).toEqual({ call: 1 })
+        expect(await get()).toEqual({ call: 1 })
+        expect(source.calls()).toBe(2)
+
+        release()
+        await settle()
+        expect(await get()).toEqual({ call: 2 })
+    })
+
+    test('a failed reload keeps the last good value and is retried after a short wait, not on every call', async () => {
+        const source = counting((call) => (call === 2 ? Promise.reject(new Error('db down')) : Promise.resolve({ call })))
+        const get = ttlLoader(60 * 60 * 1000, source.load, { serveStale: true, retryAfterFailureMs: 1000 })
+
+        await get()
+        jest.advanceTimersByTime(60 * 60 * 1000 + 1)
+        expect(await get()).toEqual({ call: 1 })
+        await settle()
+        expect(await get()).toEqual({ call: 1 })
+        expect(await get()).toEqual({ call: 1 })
+        expect(source.calls()).toBe(2)
+
+        jest.advanceTimersByTime(1001)
+        expect(await get()).toEqual({ call: 1 })
+        await settle()
+        expect(await get()).toEqual({ call: 3 })
+    })
+
+    test('with nothing loaded yet, a failure still reaches the caller', async () => {
+        const get = ttlLoader(1000, () => Promise.reject(new Error('db down')), { serveStale: true })
+
+        await expect(get()).rejects.toThrow('db down')
+    })
+
+    test('once a reload succeeds after a failure, the value lives for the full TTL again', async () => {
+        const source = counting((call) => (call === 2 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
+        const get = ttlLoader(10_000, source.load, { serveStale: true, retryAfterFailureMs: 1000 })
+
+        await get()
+        jest.advanceTimersByTime(10_001)
+        await get()
+        await settle()
+        jest.advanceTimersByTime(1001)
+        await get()
+        await settle()
+        expect(await get()).toEqual({ call: 3 })
+
+        jest.advanceTimersByTime(5000)
+        await get()
+        await settle()
+        expect(source.calls()).toBe(3)
+
+        jest.advanceTimersByTime(5001)
+        await get()
+        await settle()
+        expect(source.calls()).toBe(4)
+    })
+
+    test('the wait after a failure never outlasts the normal TTL', async () => {
+        const source = counting((call) => (call === 2 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
+        const get = ttlLoader(1000, source.load, { serveStale: true, retryAfterFailureMs: 60_000 })
+
+        await get()
+        jest.advanceTimersByTime(1001)
+        await get()
+        await settle()
+        jest.advanceTimersByTime(1001)
+        await get()
+        await settle()
+        expect(source.calls()).toBe(3)
+    })
+
+    test('a failed first load is retried and then cached', async () => {
+        const source = counting((call) => (call === 1 ? Promise.reject(new Error('down')) : Promise.resolve({ call })))
+        const get = ttlLoader(1000, source.load, { serveStale: true })
+
+        await expect(get()).rejects.toThrow('down')
+        expect(await get()).toEqual({ call: 2 })
+        expect(await get()).toEqual({ call: 2 })
+        expect(source.calls()).toBe(2)
+    })
+})

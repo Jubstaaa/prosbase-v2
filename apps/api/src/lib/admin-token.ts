@@ -7,7 +7,7 @@ export const TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60
 const ALGORITHM = 'HS256'
 
 // The audience is the site the token was issued for (SITE_URL), so a token from one environment
-// (production, preview) is refused by the other even if they ever share a secret.
+// (production, local development) is refused by the other even if they ever share a secret.
 export interface TokenKey {
     secret: string
     audience: string

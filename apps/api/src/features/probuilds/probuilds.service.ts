@@ -8,6 +8,7 @@ import { playerSlugIs } from '../../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/shared'
 import type { CursorResponse, ProbuildDetail, ProbuildListRow, ProbuildTimeline } from '@prosbase/shared'
 import { createLogger } from '../../logger.ts'
+import { getPatchesWithLastPlayed } from '../../lib/patches.ts'
 
 const log = createLogger('probuilds')
 
@@ -161,27 +162,8 @@ export async function getLatestMatchEnd(): Promise<Date | null> {
     return new Date(row.gameStartTime.getTime() + durationMs)
 }
 
-// A plain GROUP BY over patch measured 12.6s on production: Postgres has no skip scan, so
-// it reads all 7.4M rows to find ~56 distinct values. Walking the (patch, game_start_time)
-// index one distinct value at a time — each step an index-only scan for the next patch
-// greater than the last — returns the same list in 3.9ms.
 export async function getPatchesByLastPlayed(): Promise<string[]> {
-    const rows = await db.execute(sql`
-        WITH RECURSIVE p AS (
-            SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch IS NOT NULL) AS patch
-            UNION ALL
-            SELECT (SELECT min(patch) FROM summoners_match_info WHERE patch > p.patch)
-            FROM p WHERE p.patch IS NOT NULL
-        )
-        SELECT patch FROM (
-            SELECT patch,
-                   (SELECT max(game_start_time) FROM summoners_match_info m WHERE m.patch = p.patch) AS last_seen
-            FROM p WHERE patch IS NOT NULL
-        ) ordered
-        ORDER BY last_seen DESC NULLS LAST
-    `)
-
-    return [...rows].map((row) => String((row as { patch: string }).patch))
+    return (await getPatchesWithLastPlayed()).map(({ patch }) => patch)
 }
 
 const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/

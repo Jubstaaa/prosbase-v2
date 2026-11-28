@@ -3,8 +3,8 @@
     "tasks": {
         "build": {
             "dependsOn": ["^build"],
-            "env": ["DATABASE_URL", "SITE_URL", "TAURI_ENV_DEBUG"],
-            "outputs": ["dist/**", "public/robots.txt", "public/sitemap.xml", "public/sitemaps/**"]
+            "env": ["SITE_URL", "TAURI_ENV_DEBUG"],
+            "outputs": ["dist/**", "public/robots.txt"]
         },
         "dev": {
             "cache": false,

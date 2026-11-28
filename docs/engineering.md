@@ -23,8 +23,6 @@ The duplication and dependency-graph gates were set at the green state of 2026-1
 4. Merge with **squash**. The PR title becomes the commit on `main`, so it must be a conventional commit (below). GitHub appends the PR number.
 5. The merge deploys automatically (`.github/workflows/deploy.yml`) unless the PR changes only Markdown or desktop files. Watch the run; if production misbehaves, use the `Rollback Production` workflow and revert the commit ([docs/operations.md](docs/operations.md#deploy-rollback-and-restore)).
 
-To try a branch on real data before merging, push it as `preview/<name>` ([README, Preview environment](README.md#preview-environment)).
-
 ## Commit messages
 
 [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) are required, not a style preference:
@@ -52,7 +50,7 @@ Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.p
 
 ## Bun version
 
-Bun is pinned to **1.4.4** in `package.json` `packageManager`, and every `FROM oven/bun:` line in the Dockerfiles uses the same version. Bun 1.3.6 leaked native memory in the long-running worker processes and 1.4.4 fixed it, so a Bun upgrade needs a soak test of the workers (memory over a few hours) on the preview environment before it lands.
+Bun is pinned to **1.4.4** in `package.json` `packageManager`, and every `FROM oven/bun:` line in the Dockerfiles uses the same version. Bun 1.3.6 leaked native memory in the long-running worker processes and 1.4.4 fixed it, so a Bun upgrade needs a soak test of the workers: after it deploys, watch their memory for a few hours and roll back if it climbs.
 
 - If your global Bun differs, run `bunx bun@1.4.4 install` and `bunx bun@1.4.4 run <script>`; a different Bun can rewrite `bun.lock`.
 - To upgrade, bump `packageManager` and every Dockerfile in one PR. CI fails if they disagree; Dependabot's base-image PRs therefore need the `packageManager` bump added.
@@ -64,7 +62,6 @@ The schema lives in `packages/db/src/schema` and is applied with `drizzle-kit pu
 - **Additive only per release**: new tables, new nullable columns (or with a default), new indexes. Drops and renames ship one release after the code stopped using the old shape.
 - Postgres extensions go in `packages/db/scripts/ensure-extensions.ts`; push cannot install them.
 - A new unique index over existing duplicates fails the deploy. Clean the data first with a script run by hand (`packages/db/scripts/dedupe-match-info.ts` is the example).
-- A branch that changes the schema cannot be previewed until the schema is live.
 
 Details: [docs/operations.md](docs/operations.md#deploy-rollback-and-restore) and [packages/db/README.md](packages/db/README.md).
 

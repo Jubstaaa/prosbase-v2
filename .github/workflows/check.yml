@@ -1,6 +1,6 @@
 name: Check
 
-# Runs on every pull request and is called by the deploy, preview and desktop release
+# Runs on every pull request and is called by the deploy and desktop release
 # workflows. Callers deploy the `sha` output, so what is tested is what ships.
 on:
   pull_request:
@@ -138,9 +138,8 @@ jobs:
         run: bun run test
 
       # Every workspace with a build script: the web and desktop front ends (vite) and the API
-      # bundle, so a build break fails here instead of in docker compose build after merge.
-      # Without DATABASE_URL the web sitemap lists only the static and champion routes; the web
-      # server bundle is built and exercised by apps/web/server/bundle.test.ts.
+      # bundle, so a build break fails here instead of in the deploy's image build after merge.
+      # The web server bundle is built and exercised by apps/web/server/bundle.test.ts.
       - name: Build
         run: bun run build
 
@@ -159,6 +158,17 @@ jobs:
 
       - name: Dependency audit
         run: bun audit --audit-level=high
+
+      # actionlint checks run: steps only; the scripts the deploy and rollback send over SSH
+      # are the riskiest shell in the repo, so they are pulled out and checked here too.
+      - name: Shellcheck the droplet scripts
+        run: |
+          set -euo pipefail
+          for workflow in deploy rollback; do
+            bun -e "const y = Bun.YAML.parse(await Bun.file('.github/workflows/$workflow.yml').text()); for (const job of Object.values(y.jobs)) for (const step of job.steps ?? []) if ((step.uses ?? '').includes('ssh-action')) console.log(step.with.script)" > "$RUNNER_TEMP/$workflow.sh"
+            test -s "$RUNNER_TEMP/$workflow.sh" || { echo "::error::no SSH script found in $workflow.yml"; exit 1; }
+            shellcheck -s bash --severity=warning "$RUNNER_TEMP/$workflow.sh"
+          done
 
       # HIGH/CRITICAL vulnerabilities in bun.lock and Cargo.lock, committed secrets and Dockerfile
       # misconfigurations, with the settings in trivy.yaml (shared with `bun run security:fs`).

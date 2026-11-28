@@ -11,6 +11,9 @@ on:
 permissions:
   contents: read
 
+env:
+  REGISTRY: ghcr.io/jubstaaa/prosbase-v2
+
 jobs:
   # A squash merge of a PR that was up to date with main produces exactly the tree the PR's
   # check already tested. Re-running the full check on main for that tree only spends Actions
@@ -42,7 +45,7 @@ jobs:
             # The newest finished run of the PR's `check` job on that head decides: a rerun after a
             # failure counts, and a run cancelled by a close/reopen or a superseded push does not.
             latest=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check&filter=all" \
-              --jq '[.check_runs[] | select(.conclusion != null and .conclusion != "cancelled")]
+              --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != null and .conclusion != "cancelled")]
                     | sort_by(.completed_at) | last | .conclusion // "none"')
             if [ "$main_tree" = "$head_tree" ] && [ "$latest" = "success" ]; then
               verified=true
@@ -71,25 +74,90 @@ jobs:
 
   check:
     needs: gate
-    if: needs.gate.outputs.verified != 'true'
+    # always(): a gate that errored has no verdict, so the full check runs rather than nothing.
+    if: always() && !cancelled() && needs.gate.outputs.verified != 'true'
     uses: ./.github/workflows/check.yml
 
-  deploy:
+  # Built here, once, and pushed by commit SHA: the droplet only pulls, so it never spends the
+  # memory it serves with on a build, and rollback can reach any release still in the registry.
+  images:
     needs: [gate, check]
-    # `always()` lets the deploy run when the check was skipped because the gate verified the PR
+    # `always()` lets this run when the check was skipped because the gate verified the PR
     # check; it still never runs after a failed or cancelled check.
     if: >-
       always() && !cancelled() &&
       (needs.check.result == 'success' ||
        (needs.check.result == 'skipped' && needs.gate.outputs.verified == 'true'))
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      matrix:
+        include:
+          - image: migrate
+            dockerfile: packages/db/Dockerfile
+          - image: api
+            dockerfile: apps/api/Dockerfile
+          - image: worker
+            dockerfile: apps/worker/Dockerfile
+          - image: web
+            dockerfile: apps/web/Dockerfile
+            # Inlined into the bundle; an empty value would ship the site without analytics.
+            build-args: VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+    steps:
+      - name: Require the analytics ID
+        if: matrix.image == 'web'
+        env:
+          GA_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
+        run: test -n "$GA_ID" || { echo "::error::vars.VITE_GA_MEASUREMENT_ID is empty"; exit 1; }
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.check.outputs.sha || github.sha }}
+          persist-credentials: false
+
+      - id: meta
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.REGISTRY }}/${{ matrix.image }}
+          tags: type=raw,value=${{ needs.check.outputs.sha || github.sha }}
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: ${{ matrix.build-args }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+  deploy:
+    needs: [check, images]
+    if: always() && !cancelled() && needs.images.result == 'success'
+    runs-on: ubuntu-latest
+    # Above command_timeout, so the SSH step always ends first and reports.
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      packages: read
     environment:
       name: production
       url: https://prosbase.com
     # Never cancel a running deploy. A newer pending run replaces an older pending one,
     # which is right: each run deploys its own commit, and the newest should win.
-    # The droplet's flock serializes this with preview.yml.
+    # The droplet's flock serializes this with rollback.yml.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -98,6 +166,9 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           SHA: ${{ needs.check.outputs.sha || github.sha }}
+          # Valid only for this job, so the droplet keeps no lasting registry credential.
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DO_HOST }}
           # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
@@ -105,8 +176,10 @@ jobs:
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: SHA
-          command_timeout: 60m
+          envs: SHA,GHCR_USER,GHCR_TOKEN
+          # The budget inside: lock wait 15m + pull 10m + dump 30m + plan 5m + migrate 15m + swaps
+          # and checks ~6m. A dropped session would kill migrate halfway, so it must fit.
+          command_timeout: 85m
           script: |
             set -euo pipefail
             cd /opt/prosbase
@@ -116,8 +189,15 @@ jobs:
 
             APP="api worker match-worker esports-worker web"
             IMAGES="migrate api worker web"
+            # Releases from before images moved to GHCR were built here under this name.
+            LEGACY=prosbase
             DATASTORES="postgres mongo redis cache-redis"
-            PREVIOUS=$(cat .release 2>/dev/null || true)
+            if [ -e .release ]; then
+              PREVIOUS=$(cat .release)
+            else
+              PREVIOUS=""
+              echo "::warning::no .release on the droplet; deploying as a first release, with no automatic rollback"
+            fi
 
             git fetch --quiet origin main
             if ! git merge-base --is-ancestor "$SHA" origin/main; then
@@ -146,17 +226,22 @@ jobs:
               fi
             done
 
-            # Fail before the builds fill the disk, not in the middle of one.
+            # Fail before the pull fills the disk, not in the middle of it.
             docker_root=$(docker info -f '{{ .DockerRootDir }}')
             free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
-            if [ "$free_kb" -lt $((8 * 1024 * 1024)) ]; then
-              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 8 GB is needed to build. Run 'docker builder prune' on the droplet, then re-run."
+            if [ "$free_kb" -lt $((4 * 1024 * 1024)) ]; then
+              echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 4 GB is needed to pull. Run 'docker builder prune -af' and 'docker image prune' on the droplet, then re-run. Not 'prune -a': it deletes the kept releases' images."
               exit 1
             fi
 
+            # A throwaway config, so the registry credential never lands in the deploy user's home.
+            DOCKER_CONFIG=$(mktemp -d)
+            export DOCKER_CONFIG
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
+
             export RELEASE="$SHA"
-            # Builds run while the current stack keeps serving. Sequential builds cap peak RAM.
-            for image in $IMAGES; do docker compose build "$image"; done
+            timeout 10m docker compose pull --quiet $IMAGES
 
             # With no previous release the dump is the only way back past a migration, so it always
             # runs and a failure stops the deploy. With one, a failed dump is logged and the migration runs.
@@ -181,29 +266,43 @@ jobs:
             # on the first statement, which is expected. Push applies statements one by one
             # with no transaction, so this is the only place they can be seen before they run.
             echo "Planned schema changes:"
-            timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
+            plan=$(timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
               'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
-              | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g' \
-              | grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' || true
+              | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g') || true
+            grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' <<< "$plan" \
+              || echo "::warning::the schema plan printed nothing recognisable; the migration runs unreviewed"
 
             # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
 
+            # The app images the checked-out compose file names for release $1, pulled from GHCR
+            # when they are not on the droplet. Images under any other registry are never pulled:
+            # a bare name such as prosbase/api would resolve to Docker Hub.
             have_release() {
-              for image in $IMAGES; do docker image inspect "prosbase/$image:$1" >/dev/null 2>&1 || return 1; done
+              local refs ref
+              refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] \
+                || { echo "::error::the compose file of $1 does not resolve its app images"; return 1; }
+              for ref in $(sort -u <<< "$refs"); do
+                docker image inspect "$ref" >/dev/null 2>&1 && continue
+                case "$ref" in
+                  ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref could not be pulled from GHCR"; return 1; } ;;
+                  *) echo "::error::$ref is no longer on the droplet"; return 1 ;;
+                esac
+              done
             }
 
             rollback() {
               echo "::error::release $SHA failed verification"
               docker compose ps -a $APP || true
               docker compose logs --tail 80 $APP || true
-              if [ -n "$PREVIOUS" ] && have_release "$PREVIOUS"; then
-                git checkout --force --detach "$PREVIOUS"
-                RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
-                  || echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
+              if [ -z "$PREVIOUS" ]; then
+                echo "::error::no previous release is available to roll back to"
+              elif ! { git checkout --force --detach "$PREVIOUS" && have_release "$PREVIOUS"; }; then
+                echo "::error::could not prepare $PREVIOUS for a rollback (see above); act on the droplet"
+              elif RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP; then
                 echo "::error::rolled back to $PREVIOUS. The schema was not rolled back."
               else
-                echo "::error::no previous release is available to roll back to"
+                echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
               fi
               exit 1
             }
@@ -216,12 +315,14 @@ jobs:
             # faster than the healthcheck notices still shows as restarts in this window. The
             # baseline is taken after the last recreate: restarts from before this run (the known
             # worker leak) must not fail a re-run of an unchanged release.
+            containers=$(docker compose ps -aq $APP) && [ -n "$containers" ] \
+              || { echo "::error::no app containers found after the swap"; rollback; }
             baseline=""
-            for container in $(docker compose ps -aq $APP); do
+            for container in $containers; do
               baseline="$baseline$container $(docker inspect -f '{{.RestartCount}}' "$container")"$'\n'
             done
             sleep 20
-            for container in $(docker compose ps -aq $APP); do
+            for container in $containers; do
               want=$(awk -v c="$container" '$1 == c { print $2 }' <<< "$baseline")
               [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$container")" = "true ${want:-none}" ] || rollback
             done
@@ -234,18 +335,30 @@ jobs:
               sleep 2
             done
 
+            # Recorded first: from here on SHA is what serves, whatever the bookkeeping below does.
             echo "$SHA" > .release.tmp && mv .release.tmp .release
             grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
             tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
-            for image in $IMAGES; do docker tag "prosbase/$image:$SHA" "prosbase/$image:current"; done
-            for image in $IMAGES; do
-              for tag in $(docker image ls "prosbase/$image" --format '{{.Tag}}'); do
+            # Image names come from the compose file alone, so the registry is named in one place.
+            refs=$(docker compose config --images $IMAGES | sort -u)
+            for ref in $refs; do
+              docker tag "$ref" "${ref%:*}:current" || echo "::warning::$SHA is live, but $ref was not tagged :current"
+            done
+            # Older releases stay in GHCR; the droplet keeps only the ones .releases lists. The
+            # legacy names lose their :current too once no kept release uses them.
+            for ref in $refs; do
+              repo=${ref%:*}
+              for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
                 case "$tag" in
                   current|"$SHA") ;;
-                  *) grep -qxF "$tag" .releases || docker image rm "prosbase/$image:$tag" >/dev/null 2>&1 || true ;;
+                  *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null || true ;;
                 esac
               done
             done
+            for image in $IMAGES; do
+              for tag in $(docker image ls "$LEGACY/$image" --format '{{.Tag}}'); do
+                grep -qxF "$tag" .releases || docker image rm "$LEGACY/$image:$tag" >/dev/null || true
+              done
+            done
             docker image prune -f
-            docker builder prune -f --filter until=72h
             echo "Live release is $SHA"

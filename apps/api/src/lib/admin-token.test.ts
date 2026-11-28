@@ -89,7 +89,7 @@ describe('admin token', () => {
         for (const token of ['', 'no-dots', 'a.b', 'a.b.c', 'payload.0123abcd']) expect(await verifyToken(KEY, token)).toBeNull()
     })
 
-    test('a token issued for another site (e.g. preview) is refused', async () => {
+    test('a token issued for another site is refused', async () => {
         const previewToken = await createToken({ ...KEY, audience: 'https://preview.prosbase.com' }, NOW)
         setSystemTime(NOW)
 

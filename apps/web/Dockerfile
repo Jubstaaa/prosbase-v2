@@ -2,10 +2,8 @@ FROM oven/bun:1.4.4 AS build
 WORKDIR /app
 ARG VITE_API_URL=/api
 ARG VITE_GA_MEASUREMENT_ID
-ARG DATABASE_URL
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
-ENV DATABASE_URL=$DATABASE_URL
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/

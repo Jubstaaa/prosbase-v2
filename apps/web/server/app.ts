@@ -1,5 +1,5 @@
 import { Hono } from 'hono'
-import type { MiddlewareHandler } from 'hono'
+import type { Context, MiddlewareHandler } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
@@ -127,7 +127,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         return c.redirect(`${canonicalPath(url.pathname)}${url.search}`, 301)
     })
 
-    app.all('/api/*', async (c) => {
+    const proxyToApi = async (c: Context, pathname: string) => {
         const url = new URL(c.req.url)
         // The timer only covers the wait for the API to start answering; it is cleared
         // before the body is streamed so a long download is not cut off halfway.
@@ -135,7 +135,7 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         const timer = setTimeout(() => timeout.abort(), API_TIMEOUT_MS)
 
         try {
-            return await proxy(`${apiOrigin}${url.pathname}${url.search}`, {
+            return await proxy(`${apiOrigin}${pathname}${url.search}`, {
                 raw: c.req.raw,
                 customFetch: fetchApi,
                 signal: AbortSignal.any([c.req.raw.signal, timeout.signal]),
@@ -146,7 +146,14 @@ export function createApp({ indexHtml, apiOrigin, siteUrl, fetchApi = fetch }: A
         } finally {
             clearTimeout(timer)
         }
-    })
+    }
+
+    // The raw path, not c.req.path: Hono decodes it, and a decoded backslash is read as a
+    // slash upstream, so ..%5C would climb out of /api on the API origin.
+    app.all('/api/*', (c) => proxyToApi(c, new URL(c.req.url).pathname))
+    // The API builds the sitemaps from the database; the image itself is built without one.
+    app.get('/sitemap.xml', (c) => proxyToApi(c, '/api/sitemap.xml'))
+    app.get('/sitemaps/:file{[a-z0-9-]+\\.xml}', (c) => proxyToApi(c, `/api/sitemaps/${c.req.param('file')}`))
 
     const staticFiles = serveStatic({
         root: './dist',

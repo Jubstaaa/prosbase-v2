@@ -348,3 +348,69 @@ describe('static files', () => {
         expect(res.headers.get('Cache-Control')).toBeNull()
     })
 })
+
+describe('sitemaps', () => {
+    test('the index and its files come from the API, which builds them from the database', async () => {
+        const { app, requests } = appWith(() =>
+            Promise.resolve(new Response('<sitemapindex/>', { headers: { 'Content-Type': 'application/xml; charset=utf-8' } })),
+        )
+
+        const index = await app.request('http://prosbase.com/sitemap.xml')
+        const file = await app.request('http://prosbase.com/sitemaps/players-0.xml')
+
+        expect(index.status).toBe(200)
+        expect(index.headers.get('Content-Type')).toStartWith('application/xml')
+        expect(await file.text()).toBe('<sitemapindex/>')
+        expect(requests.map((request) => request.url)).toEqual([
+            'http://api.test:3001/api/sitemap.xml',
+            'http://api.test:3001/api/sitemaps/players-0.xml',
+        ])
+    })
+
+    test.each(['/sitemaps/A.xml', '/sitemaps/a_b.xml', '/sitemaps/x.xml.bak', '/sitemaps/..%2Fx.xml'])(
+        '%s is not forwarded to the sitemap API',
+        async (path) => {
+            const { app, requests } = appWith()
+
+            await app.request(`http://prosbase.com${path}`)
+
+            expect(
+                requests.map((request) => new URL(request.url).pathname).filter((pathname) => pathname.startsWith('/api/sitemaps')),
+            ).toEqual([])
+        },
+    )
+
+    test('an unreachable API is a 502, not the app shell', async () => {
+        silenceErrors()
+        const { app } = appWith(() => Promise.reject(new Error('down')))
+
+        const res = await app.request('http://prosbase.com/sitemap.xml')
+
+        expect(res.status).toBe(502)
+    })
+})
+
+describe('API proxy paths', () => {
+    test('encoded paths and queries reach the API byte for byte', async () => {
+        const { app, requests } = appWith(() => Promise.resolve(Response.json({ ok: true })))
+
+        await app.request('http://prosbase.com/api/players/caf%C3%A9%20x?q=a%26b')
+        await app.request('http://prosbase.com/api/players/a%2Fb')
+
+        expect(requests.map((request) => request.url)).toEqual([
+            'http://api.test:3001/api/players/caf%C3%A9%20x?q=a%26b',
+            'http://api.test:3001/api/players/a%2Fb',
+        ])
+    })
+
+    // Hono decodes the path, and the URL parser reads a decoded backslash as a slash, so
+    // forwarding the decoded path would let ..%5C climb out of /api on the API origin.
+    test.each(['/api/..%5Cx', '/api/a%5C..%5C..%5Cy'])('%s stays under /api upstream', async (path) => {
+        const { app, requests } = appWith(() => Promise.resolve(Response.json({ ok: true })))
+
+        await app.request(`http://prosbase.com${path}`)
+
+        expect(requests).toHaveLength(1)
+        expect(new URL(requests[0]!.url).pathname).toStartWith('/api/')
+    })
+})

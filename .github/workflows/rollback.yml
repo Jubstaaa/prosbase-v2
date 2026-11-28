@@ -1,23 +1,26 @@
 name: Rollback Production
 
-# Manual only. Switches the running containers back to an image set that the deploy kept
-# on the droplet (the last five releases). It does not touch the database schema, and it
-# does not change main: revert the bad commit on main afterwards, or the next push ships it again.
+# Manual only. Switches the running containers to the images of an earlier commit on main:
+# the droplet keeps the last five releases, and any other is pulled from GHCR. It does not
+# touch the database schema, and it does not change main: revert the bad commit on main
+# afterwards, or the next push ships it again.
 on:
   workflow_dispatch:
     inputs:
       sha:
-        description: Full commit SHA from /opt/prosbase/.releases. Empty means the release before the live one.
+        description: Full commit SHA on main whose images were pushed. Empty means the release before the live one.
         required: false
         type: string
         default: ''
 
-permissions: {}
+permissions:
+  packages: read
 
 jobs:
   rollback:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Above command_timeout, so the SSH step always ends first and reports.
+    timeout-minutes: 20
     environment:
       name: production
       url: https://prosbase.com
@@ -27,52 +30,91 @@ jobs:
       group: rollback-production
       cancel-in-progress: false
     steps:
+      # Checked here as well as on the droplet, so a malformed value never reaches its shell.
+      - name: Validate the SHA
+        env:
+          ROLLBACK_SHA: ${{ inputs.sha }}
+        run: '[[ "$ROLLBACK_SHA" =~ ^([0-9a-f]{40})?$ ]] || { echo "::error::sha must be empty or a full 40-character commit SHA"; exit 1; }'
+
       - name: Switch release via SSH
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         # Not TARGET: the action's entrypoint sets TARGET to its own binary's path, which would
         # replace the input before the script runs.
         env:
           ROLLBACK_SHA: ${{ inputs.sha }}
+          # Valid only for this job, so the droplet keeps no lasting registry credential.
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DO_HOST }}
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-          envs: ROLLBACK_SHA
-          command_timeout: 8m
+          envs: ROLLBACK_SHA,GHCR_USER,GHCR_TOKEN
+          # Lock wait 2m + pulls of a release the droplet no longer keeps + two 2m swaps.
+          command_timeout: 15m
           script: |
             set -euo pipefail
             cd /opt/prosbase
 
             exec 9>/var/lock/prosbase-droplet.lock
-            flock -w 300 9 || { echo "::error::droplet busy"; exit 1; }
+            flock -w 120 9 || { echo "::error::droplet busy"; exit 1; }
 
             CUR=$(cat .release)
             TARGET=${ROLLBACK_SHA:-}
             if [ -z "$TARGET" ]; then
               TARGET=$(awk -v c="$CUR" '$0 == c { print prev; exit } { prev = $0 }' .releases)
             fi
-            if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept"; cat .releases; exit 1; fi
-            grep -qxF "$TARGET" .releases || { echo "::error::$TARGET is not a kept release"; cat .releases; exit 1; }
+            if [ -z "$TARGET" ]; then echo "::error::no earlier release is kept; pass a SHA"; cat .releases; exit 1; fi
+            [[ "$TARGET" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::the target is not a full commit SHA"; exit 1; }
             [ "$TARGET" != "$CUR" ] || { echo "::error::$TARGET is already live"; exit 1; }
+            git fetch --quiet origin main
+            git merge-base --is-ancestor "$TARGET" origin/main || { echo "::error::$TARGET is not on main"; exit 1; }
 
-            for image in migrate api worker web; do
-              docker image inspect "prosbase/$image:$TARGET" >/dev/null 2>&1 \
-                || { echo "::error::image prosbase/$image:$TARGET is gone; roll forward instead"; exit 1; }
-            done
+            # A throwaway config, so the registry credential never lands in the deploy user's home.
+            DOCKER_CONFIG=$(mktemp -d)
+            export DOCKER_CONFIG
+            trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+            printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 
             git checkout --force --detach "$TARGET"
             export RELEASE="$TARGET"
-            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker
-            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web
+            APP="api worker match-worker esports-worker web"
+            # The app images that commit's compose file names, pulled from GHCR when not kept
+            # here. Images under any other registry are never pulled: a bare name such as
+            # prosbase/api would resolve to Docker Hub.
+            refs=$(docker compose config --images $APP | sort -u) && [ -n "$refs" ] \
+              || { echo "::error::the compose file of $TARGET does not resolve here"; git checkout --force --detach "$CUR"; exit 1; }
+            for ref in $refs; do
+              docker image inspect "$ref" >/dev/null 2>&1 && continue
+              case "$ref" in
+                ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref is not in GHCR; roll forward instead"; git checkout --force --detach "$CUR"; exit 1; } ;;
+                *) echo "::error::$ref is gone from the droplet; roll forward instead"; git checkout --force --detach "$CUR"; exit 1 ;;
+              esac
+            done
+            # A switch that fails halfway must not leave api and web on different releases.
+            switch_back() {
+              echo "::error::the switch to the target failed; switching back to $CUR"
+              docker compose logs --tail 80 $APP || true
+              git checkout --force --detach "$CUR" || { echo "::error::cannot check out $CUR; act on the droplet"; exit 1; }
+              RELEASE="$CUR" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP \
+                || echo "::error::switching back to $CUR also failed; act on the droplet"
+              exit 1
+            }
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker || switch_back
+            docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web || switch_back
             # Inside the web container: it publishes no host port (traffic arrives through the tunnel).
             web_health() { docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
             for attempt in 1 2 3 4 5; do
               web_health && break
-              [ "$attempt" = 5 ] && { echo "::error::web is not serving /api/health after the rollback"; exit 1; }
+              [ "$attempt" = 5 ] && switch_back
               sleep 2
             done
 
-            for image in migrate api worker web; do docker tag "prosbase/$image:$TARGET" "prosbase/$image:current"; done
+            # .releases stays the deploy order, which an empty sha walks back through; a target
+            # pulled from GHCR is not added to it.
             echo "$TARGET" > .release.tmp && mv .release.tmp .release
+            for ref in $refs; do
+              docker tag "$ref" "${ref%:*}:current" || echo "::warning::$TARGET is live, but $ref was not tagged :current"
+            done
             echo "Live release is now $TARGET (was $CUR). Schema not rolled back."

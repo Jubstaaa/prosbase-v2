@@ -18,7 +18,7 @@ function decodesToTotpKey(value: string): boolean {
 }
 
 // Optional features (overlay, image uploads, Discord posts) stay optional: each one switches
-// itself off when its keys are missing, and the preview stack runs without them.
+// itself off when its keys are missing.
 const apiEnvSchema = z
     .object({
         ADMIN_PASSWORD: z.string(),
@@ -37,8 +37,8 @@ const apiEnvSchema = z
             .default('http://localhost:3000')
             .transform((value) => value.split(',').map((origin) => origin.trim())),
         SITE_URL: z.string().optional().transform(normalizeSiteUrl),
-        // Optional because live game checks and admin account lookups are the only users, and
-        // the preview stack may run without a key. @prosbase/riot-api reads it from process.env
+        // Optional because live game checks and admin account lookups are the only users.
+        // @prosbase/riot-api reads it from process.env
         // itself, since the worker shares that package.
         RIOT_API_KEY: z.string().optional(),
         OVERLAY_KEY: z.string().optional(),
