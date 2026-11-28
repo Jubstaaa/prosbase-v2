@@ -1,11 +1,21 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+
 import { app } from './index.ts'
-import { cacheRedis, database, redis, whereParams, requestUrl } from './test/setup.ts'
+import {
+    cacheRedis,
+    database,
+    redis,
+    requestUrl,
+    whereParams,
+} from './test/setup.ts'
 
 const realFetch = globalThis.fetch
 const from = (ip: string) => ({ headers: { 'CF-Connecting-IP': ip } })
 
-async function isLimitedWithin(attempts: number, request: (attempt: number) => Response | Promise<Response>) {
+async function isLimitedWithin(
+    attempts: number,
+    request: (attempt: number) => Promise<Response> | Response
+) {
     for (let attempt = 0; attempt < attempts; attempt++) {
         if ((await request(attempt)).status === 429) return true
     }
@@ -17,74 +27,108 @@ beforeEach(() => {
     cacheRedis.entries.clear()
     database.reset()
     database.query = () => Promise.resolve([])
-    // Search lists champions from Data Dragon; an empty list keeps that off the network.
+
     globalThis.fetch = ((input: RequestInfo | URL) =>
-        Promise.resolve(Response.json(requestUrl(input).endsWith('versions.json') ? ['1.1.1'] : { data: {} }))) as typeof fetch
+        Promise.resolve(
+            Response.json(
+                requestUrl(input).endsWith('versions.json')
+                    ? ['1.1.1']
+                    : { data: {} }
+            )
+        )) as typeof fetch
 })
 afterEach(() => {
     globalThis.fetch = realFetch
 })
 
 describe('GET /api/search', () => {
-    // Regression: each distinct query is a cache miss by nature, each miss is five database
-    // queries, and nothing bounded how many one client could cause.
     test('uncached searches are rate limited', async () => {
-        expect(await isLimitedWithin(200, (attempt) => app.request(`/api/search?q=zz${attempt}`, from('198.51.100.20')))).toBe(true)
+        expect(
+            await isLimitedWithin(200, attempt =>
+                app.request(`/api/search?q=zz${attempt}`, from('198.51.100.20'))
+            )
+        ).toBe(true)
     })
 
     test('repeating a cached search is not', async () => {
-        expect(await isLimitedWithin(200, () => app.request('/api/search?q=faker', from('198.51.100.21')))).toBe(false)
+        expect(
+            await isLimitedWithin(200, () =>
+                app.request('/api/search?q=faker', from('198.51.100.21'))
+            )
+        ).toBe(false)
     })
 })
 
 describe('GET /api/leaderboard', () => {
-    // Regression: every filter combination that missed the cache ran the full ranking query.
     test('uncached pages are rate limited', async () => {
-        expect(await isLimitedWithin(200, (attempt) => app.request(`/api/leaderboard?page=${attempt + 1}`, from('198.51.100.22')))).toBe(
-            true,
-        )
+        expect(
+            await isLimitedWithin(200, attempt =>
+                app.request(
+                    `/api/leaderboard?page=${attempt + 1}`,
+                    from('198.51.100.22')
+                )
+            )
+        ).toBe(true)
     })
 
     test('repeating a cached page is not', async () => {
-        expect(await isLimitedWithin(200, () => app.request('/api/leaderboard', from('198.51.100.23')))).toBe(false)
+        expect(
+            await isLimitedWithin(200, () =>
+                app.request('/api/leaderboard', from('198.51.100.23'))
+            )
+        ).toBe(false)
     })
 })
 
 describe('GET /api/champion-stats/popular', () => {
-    const popular = (query = '') => app.request(`/api/champion-stats/popular${query}`)
-    const cachedKeys = () => [...cacheRedis.entries.keys()].filter((key) => key.startsWith('champions:popular:'))
+    const popular = (query = '') =>
+        app.request(`/api/champion-stats/popular${query}`)
+    const cachedKeys = () =>
+        [...cacheRedis.entries.keys()].filter(key =>
+            key.startsWith('champions:popular:')
+        )
 
-    // Regression: the key was the raw string, so 8, 08, 8.0 and 8.9 each ran the ~350 ms
-    // aggregate, and so did every junk value.
     test('equivalent limits share one cache entry and one aggregate', async () => {
         await popular('?limit=8')
         const queries = database.queries
 
-        for (const limit of ['08', '8.0', '8.9', ' 8']) await popular(`?limit=${encodeURIComponent(limit)}`)
+        for (const limit of ['08', '8.0', '8.9', ' 8'])
+            await popular(`?limit=${encodeURIComponent(limit)}`)
 
         expect(database.queries).toBe(queries)
         expect(cachedKeys()).toEqual(['champions:popular:8'])
     })
 
     test('a missing or unreadable limit is the default', async () => {
-        for (const query of ['', '?limit=abc', '?limit=Infinity', '?limit=1e999']) expect((await popular(query)).status).toBe(200)
+        for (const query of [
+            '',
+            '?limit=abc',
+            '?limit=Infinity',
+            '?limit=1e999',
+        ])
+            expect((await popular(query)).status).toBe(200)
 
         expect(cachedKeys()).toEqual(['champions:popular:8'])
     })
 
     test('out-of-range limits are clamped', async () => {
-        for (const limit of ['9999', '30', '0', '-5', '1']) await popular(`?limit=${limit}`)
+        for (const limit of ['9999', '30', '0', '-5', '1'])
+            await popular(`?limit=${limit}`)
 
-        expect(cachedKeys().sort()).toEqual(['champions:popular:1', 'champions:popular:30'])
+        expect(cachedKeys().sort()).toEqual([
+            'champions:popular:1',
+            'champions:popular:30',
+        ])
     })
 })
 
 describe('malformed query params', () => {
-    // Every value a list route binds for LIMIT and OFFSET, so a test can see what reached SQL.
     function boundPaging() {
         const bound: unknown[] = []
-        database.query = (query) => {
-            for (const call of query.calls) if (call.method === 'limit' || call.method === 'offset') bound.push(...call.args)
+        database.query = query => {
+            for (const call of query.calls)
+                if (call.method === 'limit' || call.method === 'offset')
+                    bound.push(...call.args)
             return Promise.resolve([])
         }
         return bound
@@ -113,29 +157,39 @@ describe('malformed query params', () => {
             const res = await app.request(url, from('198.51.100.40'))
 
             expect(res.status).toBeLessThan(500)
-            for (const value of bound) expect(Number.isSafeInteger(value)).toBe(true)
+            for (const value of bound)
+                expect(Number.isSafeInteger(value)).toBe(true)
         })
     }
 
     test('a non-numeric championId is ignored rather than compared with NaN', async () => {
         const params: unknown[] = []
-        database.query = (query) => {
+        database.query = query => {
             params.push(...whereParams(query))
             return Promise.resolve([])
         }
 
-        expect((await app.request('/api/probuilds?championId=abc&patch=all')).status).toBe(200)
-        expect(params.some((value) => Number.isNaN(value))).toBe(false)
+        expect(
+            (await app.request('/api/probuilds?championId=abc&patch=all'))
+                .status
+        ).toBe(200)
+        expect(params.some(value => Number.isNaN(value))).toBe(false)
     })
 })
 
 describe('repeated query params and the cache', () => {
-    // One row per LIMIT, so a response shows which limit the handler really used.
     function answerWithLimitRows() {
-        database.query = (query) => {
-            const limit = query.calls.find((call) => call.method === 'limit')?.args[0]
+        database.query = query => {
+            const limit = query.calls.find(call => call.method === 'limit')
+                ?.args[0]
             return Promise.resolve(
-                typeof limit === 'number' ? Array.from({ length: limit }, (_, i) => ({ championId: i + 1, picks: 1, share: 1 })) : [],
+                typeof limit === 'number'
+                    ? Array.from({ length: limit }, (_, i) => ({
+                          championId: i + 1,
+                          picks: 1,
+                          share: 1,
+                      }))
+                    : []
             )
         }
     }
@@ -144,12 +198,16 @@ describe('repeated query params and the cache', () => {
         return (await app.request(url, from('198.51.100.41'))).text()
     }
 
-    // Regression: the key read the first value while the validator saw an array and fell
-    // back to the default, so ?limit=5&limit=abc stored 8 champions as the answer for 5.
     test('a repeated param cannot store another response under a clean request’s key', async () => {
         const pairs = [
-            ['/api/champion-stats/popular?limit=5&limit=abc', '/api/champion-stats/popular?limit=5'],
-            ['/api/champion-stats/popular?limit=abc&limit=5', '/api/champion-stats/popular?limit=abc'],
+            [
+                '/api/champion-stats/popular?limit=5&limit=abc',
+                '/api/champion-stats/popular?limit=5',
+            ],
+            [
+                '/api/champion-stats/popular?limit=abc&limit=5',
+                '/api/champion-stats/popular?limit=abc',
+            ],
         ]
 
         for (const [repeated, clean] of pairs) {

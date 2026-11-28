@@ -1,45 +1,74 @@
-import { describe, expect, spyOn, test } from 'bun:test'
-import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
-import { processGhostDiscovery, promotionRow, redisBelowTierMemory } from './ghost-discovery.ts'
+
+import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
+import { describe, expect, spyOn, test } from 'bun:test'
+
 import type { BelowTierMemory } from './ghost-discovery.ts'
+
 import { createLogger } from '../runtime/logger.ts'
+import {
+    processGhostDiscovery,
+    promotionRow,
+    redisBelowTierMemory,
+} from './ghost-discovery.ts'
 
 type Row = Record<string, unknown>
 
-const candidate = (puuid: string) => ({ puuid, gameName: puuid, tagLine: 'EUW', platform: 'EUW1', appearances: 12 })
+const candidate = (puuid: string) => ({
+    appearances: 12,
+    gameName: puuid,
+    platform: 'EUW1',
+    puuid,
+    tagLine: 'EUW',
+})
 
-function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; stored?: string[]; deleted?: string[] }) {
+function fakeDb({
+    candidates,
+    deleted = [],
+    stored = [],
+}: {
+    candidates: Row[]
+    deleted?: string[]
+    stored?: string[]
+}) {
     const inserted: Row[] = []
 
     const db = {
-        // The default linkEarlierMatches runs against this fake too; it has nothing to link.
-        update: () => ({ set: () => ({ where: () => Promise.resolve([]) }) }),
+        insert: (table: unknown) => ({
+            values: (rows: Row[]) => ({
+                onConflictDoNothing: () => {
+                    if (table !== summoners)
+                        return Promise.reject(new Error('unexpected insert'))
+                    inserted.push(...rows)
+                    return Promise.resolve()
+                },
+            }),
+        }),
         select: () => ({
             from: (table: unknown) => {
                 if (table === matchInfo) {
                     const grouped = {
                         groupBy: () => grouped,
                         having: () => grouped,
-                        orderBy: () => grouped,
                         limit: () => Promise.resolve(candidates),
+                        orderBy: () => grouped,
                     }
                     return { innerJoin: () => ({ where: () => grouped }) }
                 }
-                if (table === summoners) return { where: () => Promise.resolve(stored.map((id) => ({ id }))) }
-                if (table === deletedSummoners) return { where: () => Promise.resolve(deleted.map((puuid) => ({ puuid }))) }
+                if (table === summoners)
+                    return {
+                        where: () =>
+                            Promise.resolve(stored.map(id => ({ id }))),
+                    }
+                if (table === deletedSummoners)
+                    return {
+                        where: () =>
+                            Promise.resolve(deleted.map(puuid => ({ puuid }))),
+                    }
                 throw new Error('unexpected select')
             },
         }),
-        insert: (table: unknown) => ({
-            values: (rows: Row[]) => ({
-                onConflictDoNothing: () => {
-                    if (table !== summoners) return Promise.reject(new Error('unexpected insert'))
-                    inserted.push(...rows)
-                    return Promise.resolve()
-                },
-            }),
-        }),
+        update: () => ({ set: () => ({ where: () => Promise.resolve([]) }) }),
     }
 
     return { db: db as unknown as Database, inserted }
@@ -48,38 +77,70 @@ function fakeDb({ candidates, stored = [], deleted = [] }: { candidates: Row[]; 
 function memory(known: string[] = []) {
     const remembered = new Set(known)
     const store: BelowTierMemory = {
-        recent: (puuids) => Promise.resolve(new Set(puuids.filter((puuid) => remembered.has(puuid)))),
-        remember: (puuids) => {
+        recent: puuids =>
+            Promise.resolve(
+                new Set(puuids.filter(puuid => remembered.has(puuid)))
+            ),
+        remember: puuids => {
             for (const puuid of puuids) remembered.add(puuid)
             return Promise.resolve()
         },
     }
-    return { store, remembered }
+    return { remembered, store }
 }
 
-const diamond = () => Promise.resolve([{ queueType: 'RANKED_SOLO_5x5', tier: 'DIAMOND', rank: 'I', leaguePoints: 50, wins: 10, losses: 5 }])
+const diamond = () =>
+    Promise.resolve([
+        {
+            leaguePoints: 50,
+            losses: 5,
+            queueType: 'RANKED_SOLO_5x5',
+            rank: 'I',
+            tier: 'DIAMOND',
+            wins: 10,
+        },
+    ])
 
-const master = () => Promise.resolve([{ queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I', leaguePoints: 100, wins: 10, losses: 5 }])
+const master = () =>
+    Promise.resolve([
+        {
+            leaguePoints: 100,
+            losses: 5,
+            queueType: 'RANKED_SOLO_5x5',
+            rank: 'I',
+            tier: 'MASTER',
+            wins: 10,
+        },
+    ])
 
 describe('processGhostDiscovery', () => {
     test('promotes a high-elo account that is not stored yet', async () => {
-        const { db, inserted } = fakeDb({ candidates: [candidate('new-ghost')] })
+        const { db, inserted } = fakeDb({
+            candidates: [candidate('new-ghost')],
+        })
 
-        await processGhostDiscovery({ db, getLeagueEntriesByPuuid: master, belowTierMemory: memory().store })
+        await processGhostDiscovery({
+            belowTierMemory: memory().store,
+            db,
+            getLeagueEntriesByPuuid: master,
+        })
 
-        expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+        expect(inserted.map(row => row.id)).toEqual(['new-ghost'])
     })
 
     test('links the earlier games of the accounts it promoted, after storing them', async () => {
-        const { db, inserted } = fakeDb({ candidates: [candidate('new-ghost'), candidate('stored-one')], stored: ['stored-one'] })
+        const { db, inserted } = fakeDb({
+            candidates: [candidate('new-ghost'), candidate('stored-one')],
+            stored: ['stored-one'],
+        })
         const linked: string[][] = []
 
         await processGhostDiscovery({
-            db,
             belowTierMemory: memory().store,
+            db,
             getLeagueEntriesByPuuid: master,
             linkEarlierMatches: (_db, puuids) => {
-                expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+                expect(inserted.map(row => row.id)).toEqual(['new-ghost'])
                 linked.push(puuids)
                 return Promise.resolve()
             },
@@ -89,14 +150,18 @@ describe('processGhostDiscovery', () => {
     })
 
     test('links nothing when nobody was promoted', async () => {
-        const { db } = fakeDb({ candidates: [candidate('stored-one')], stored: ['stored-one'] })
+        const { db } = fakeDb({
+            candidates: [candidate('stored-one')],
+            stored: ['stored-one'],
+        })
         const linked: string[][] = []
 
         await processGhostDiscovery({
-            db,
             belowTierMemory: memory().store,
+            db,
             getLeagueEntriesByPuuid: master,
-            linkEarlierMatches: (_db, puuids) => Promise.resolve(void linked.push(puuids)),
+            linkEarlierMatches: (_db, puuids) =>
+                Promise.resolve(void linked.push(puuids)),
         })
 
         expect(linked).toEqual([])
@@ -104,11 +169,14 @@ describe('processGhostDiscovery', () => {
 
     test('never brings back an account an admin deleted', async () => {
         const lookups: string[] = []
-        const { db, inserted } = fakeDb({ candidates: [candidate('deleted-one'), candidate('new-ghost')], deleted: ['deleted-one'] })
+        const { db, inserted } = fakeDb({
+            candidates: [candidate('deleted-one'), candidate('new-ghost')],
+            deleted: ['deleted-one'],
+        })
 
         await processGhostDiscovery({
-            db,
             belowTierMemory: memory().store,
+            db,
             getLeagueEntriesByPuuid: async (puuid: string) => {
                 lookups.push(puuid)
                 return master()
@@ -116,17 +184,17 @@ describe('processGhostDiscovery', () => {
         })
 
         expect(lookups).toEqual(['new-ghost'])
-        expect(inserted.map((row) => row.id)).toEqual(['new-ghost'])
+        expect(inserted.map(row => row.id)).toEqual(['new-ghost'])
     })
 
     test('remembers an account below Master and skips it on the next cycles', async () => {
         const lookups: string[] = []
-        const { store, remembered } = memory()
+        const { remembered, store } = memory()
         const run = async () => {
             const { db } = fakeDb({ candidates: [candidate('diamond-one')] })
             await processGhostDiscovery({
-                db,
                 belowTierMemory: store,
+                db,
                 getLeagueEntriesByPuuid: async (puuid: string) => {
                     lookups.push(puuid)
                     return diamond()
@@ -141,45 +209,55 @@ describe('processGhostDiscovery', () => {
         expect([...remembered]).toEqual(['diamond-one'])
     })
 
-    // Nothing was learned about an account whose match platform is not one we know, so it must
-    // not be filed as below Master; it is counted apart instead.
     test('does not remember an account whose match platform is unknown as below Master', async () => {
-        const { store, remembered } = memory()
-        const { db } = fakeDb({ candidates: [{ ...candidate('far-away'), platform: 'XX9' }] })
-        const info = spyOn(createLogger('ghost-discovery'), 'info').mockImplementation(() => undefined)
+        const { remembered, store } = memory()
+        const { db } = fakeDb({
+            candidates: [{ ...candidate('far-away'), platform: 'XX9' }],
+        })
+        const info = spyOn(
+            createLogger('ghost-discovery'),
+            'info'
+        ).mockImplementation(() => undefined)
 
         try {
-            await processGhostDiscovery({ db, belowTierMemory: store, getLeagueEntriesByPuuid: master })
+            await processGhostDiscovery({
+                belowTierMemory: store,
+                db,
+                getLeagueEntriesByPuuid: master,
+            })
 
             expect([...remembered]).toEqual([])
-            expect(info.mock.calls.map(([fields]) => fields)).toContainEqual(expect.objectContaining({ belowTier: 0, unknownPlatform: 1 }))
+            expect(info.mock.calls.map(([fields]) => fields)).toContainEqual(
+                expect.objectContaining({ belowTier: 0, unknownPlatform: 1 })
+            )
         } finally {
             info.mockRestore()
         }
     })
 
     test('does not remember an account whose lookup failed, so it is tried again', async () => {
-        const { store, remembered } = memory()
+        const { remembered, store } = memory()
         const { db } = fakeDb({ candidates: [candidate('flaky')] })
 
         await processGhostDiscovery({
-            db,
             belowTierMemory: store,
-            getLeagueEntriesByPuuid: () => Promise.reject(new Error('Riot 503')),
+            db,
+            getLeagueEntriesByPuuid: () =>
+                Promise.reject(new Error('Riot 503')),
         })
 
         expect(remembered.size).toBe(0)
     })
 
-    // Riot match data lists every bot with the puuid "BOT"; grouping by puuid folds them all into
-    // one candidate that Riot then rejects with 400 on every cycle.
     test('never looks up the shared bot puuid', async () => {
         const lookups: string[] = []
-        const { db } = fakeDb({ candidates: [candidate('BOT'), candidate('new-ghost')] })
+        const { db } = fakeDb({
+            candidates: [candidate('BOT'), candidate('new-ghost')],
+        })
 
         await processGhostDiscovery({
-            db,
             belowTierMemory: memory().store,
+            db,
             getLeagueEntriesByPuuid: async (puuid: string) => {
                 lookups.push(puuid)
                 return master()
@@ -195,14 +273,11 @@ describe('redisBelowTierMemory', () => {
         const values = new Map<string, string>()
         const expiries = new Map<string, number>()
         const redis = {
-            mget: (keys: string[]) => Promise.resolve(keys.map((key) => values.get(key) ?? null)),
+            mget: (keys: string[]) =>
+                Promise.resolve(keys.map(key => values.get(key) ?? null)),
             multi: () => {
                 const ops: [string, number][] = []
                 const tx = {
-                    set: (key: string, _value: string, _mode: 'EX', seconds: number) => {
-                        ops.push([key, seconds])
-                        return tx
-                    },
                     exec: () => {
                         for (const [key, seconds] of ops) {
                             values.set(key, '1')
@@ -210,11 +285,22 @@ describe('redisBelowTierMemory', () => {
                         }
                         return Promise.resolve([])
                     },
+                    set: (
+                        key: string,
+                        _value: string,
+                        _mode: 'EX',
+                        seconds: number
+                    ) => {
+                        ops.push([key, seconds])
+                        return tx
+                    },
                 }
                 return tx
             },
         }
-        const store = redisBelowTierMemory(redis as unknown as Parameters<typeof redisBelowTierMemory>[0])
+        const store = redisBelowTierMemory(
+            redis as unknown as Parameters<typeof redisBelowTierMemory>[0]
+        )
 
         await store.remember(['a'])
 
@@ -224,20 +310,32 @@ describe('redisBelowTierMemory', () => {
 })
 
 describe('promotionRow', () => {
-    const entry = (queueType: string, tier: string) => ({ queueType, tier, rank: 'I', leaguePoints: 321, wins: 40, losses: 30 })
+    const entry = (queueType: string, tier: string) => ({
+        leaguePoints: 321,
+        losses: 30,
+        queueType,
+        rank: 'I',
+        tier,
+        wins: 40,
+    })
 
     test('promotes a solo queue account at Master or above with its rank as peak', () => {
-        expect(promotionRow(candidate('pro'), 'EUW', [entry('RANKED_FLEX_SR', 'IRON'), entry('RANKED_SOLO_5x5', 'master')])).toEqual({
-            id: 'pro',
+        expect(
+            promotionRow(candidate('pro'), 'EUW', [
+                entry('RANKED_FLEX_SR', 'IRON'),
+                entry('RANKED_SOLO_5x5', 'master'),
+            ])
+        ).toEqual({
             gameName: 'pro',
-            tagLine: 'EUW',
-            region: 'EUW',
-            rank: 'MASTER I',
+            id: 'pro',
             leaguePoints: 321,
-            wins: 40,
             losses: 30,
-            peakedRank: 'MASTER I',
             peakedLp: 321,
+            peakedRank: 'MASTER I',
+            rank: 'MASTER I',
+            region: 'EUW',
+            tagLine: 'EUW',
+            wins: 40,
         })
     })
 

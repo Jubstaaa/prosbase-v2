@@ -1,6 +1,15 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+
 import { ConflictError, NotFoundError } from '../../lib/errors.ts'
-import { answerByStatement, argumentOf, cacheRedis, database, requestUrl, statementOf, whereParams } from '../../test/setup.ts'
+import {
+    answerByStatement,
+    argumentOf,
+    cacheRedis,
+    database,
+    requestUrl,
+    statementOf,
+    whereParams,
+} from '../../test/setup.ts'
 import {
     assignSummoner,
     createSummoner,
@@ -11,7 +20,8 @@ import {
     lookupRiotSummoner,
 } from './admin-summoners.service.ts'
 
-const postgresError = (code: string) => Object.assign(new Error('postgres error'), { code })
+const postgresError = (code: string) =>
+    Object.assign(new Error('postgres error'), { code })
 
 describe('isForeignKeyViolation', () => {
     test('recognises the Postgres code on the error itself', () => {
@@ -19,63 +29,87 @@ describe('isForeignKeyViolation', () => {
     })
 
     test('recognises it under the error drizzle wraps around the driver error', () => {
-        expect(isForeignKeyViolation(new Error('Failed query', { cause: postgresError('23503') }))).toBe(true)
+        expect(
+            isForeignKeyViolation(
+                new Error('Failed query', { cause: postgresError('23503') })
+            )
+        ).toBe(true)
     })
 
     test('is false for other failures', () => {
         expect(isForeignKeyViolation(postgresError('23505'))).toBe(false)
-        expect(isForeignKeyViolation(new Error('Failed query', { cause: new Error('connection refused') }))).toBe(false)
-        expect(isForeignKeyViolation(new Error('violates foreign key constraint 23503'))).toBe(false)
+        expect(
+            isForeignKeyViolation(
+                new Error('Failed query', {
+                    cause: new Error('connection refused'),
+                })
+            )
+        ).toBe(false)
+        expect(
+            isForeignKeyViolation(
+                new Error('violates foreign key constraint 23503')
+            )
+        ).toBe(false)
         expect(isForeignKeyViolation(null)).toBe(false)
     })
 })
 
 describe('createSummoner', () => {
-    // The stub's query counter is process-wide: other test files run before this one in an
-    // order that differs between machines, so it is cleared before each test, not after.
     beforeEach(() => database.reset())
 
     const input = {
-        puuid: 'new-puuid',
         gameName: 'Faker',
-        tagLine: 'KR1',
-        profileIcon: 1,
-        summonerLevel: 500,
-        region: 'KR' as const,
-        rank: 'CHALLENGER I',
         leaguePoints: 1000,
-        wins: 10,
         losses: 5,
+        profileIcon: 1,
+        puuid: 'new-puuid',
+        rank: 'CHALLENGER I',
+        region: 'KR' as const,
+        summonerLevel: 500,
+        tagLine: 'KR1',
+        wins: 10,
     }
 
-    // Games the account played before it was added were stored with summoner_id NULL, and
-    // stay out of its probuilds and pentakills unless they are linked once it exists.
     test('links the earlier games of the account it adds, after the insert', async () => {
-        // findFirst answers undefined for a missing row; insert ... returning answers the row.
         const answers: unknown[] = [undefined, [{ id: 'new-puuid' }], []]
         database.query = () => Promise.resolve(answers.shift())
 
         const result = await createSummoner(input)
 
         expect(result).toEqual({ id: 'new-puuid', puuid: 'new-puuid' } as never)
-        // lookup, insert, then the link update
+
         expect(database.queries).toBe(3)
         expect(answers).toEqual([])
     })
 
     test('refuses an account that already exists and links nothing', async () => {
-        database.query = () => Promise.resolve({ id: 'new-puuid', gameName: 'Faker', tagLine: 'KR1', region: 'KR', player: null })
+        database.query = () =>
+            Promise.resolve({
+                gameName: 'Faker',
+                id: 'new-puuid',
+                player: null,
+                region: 'KR',
+                tagLine: 'KR1',
+            })
 
-        await expect(createSummoner(input)).rejects.toBeInstanceOf(ConflictError)
+        await expect(createSummoner(input)).rejects.toBeInstanceOf(
+            ConflictError
+        )
 
         expect(database.queries).toBe(1)
     })
 
     test('says an already added account is not assigned yet', async () => {
-        database.query = () => Promise.resolve({ gameName: 'Caps', tagLine: 'EUW', region: 'EUW', player: null })
+        database.query = () =>
+            Promise.resolve({
+                gameName: 'Caps',
+                player: null,
+                region: 'EUW',
+                tagLine: 'EUW',
+            })
 
         await expect(createSummoner(input)).rejects.toThrow(
-            'Caps#EUW (EUW) is already added but not assigned to a player; find it in the list below and assign it',
+            'Caps#EUW (EUW) is already added but not assigned to a player; find it in the list below and assign it'
         )
     })
 })
@@ -87,18 +121,33 @@ describe('lookupRiotSummoner', () => {
         globalThis.fetch = realFetch
     })
 
-    // Answers Riot by the endpoint each call goes to, and remembers the hosts it was asked on.
-    function fakeRiot({ activeRegion = 'euw1', leagues = [] as object[] } = {}) {
+    function fakeRiot({
+        activeRegion = 'euw1',
+        leagues = [] as object[],
+    } = {}) {
         const hosts: string[] = []
         globalThis.fetch = ((input: RequestInfo | URL) => {
             const url = new URL(requestUrl(input))
             hosts.push(url.hostname.split('.')[0]!)
             const path = url.pathname
             if (path.includes('/accounts/by-riot-id/'))
-                return Promise.resolve(Response.json({ puuid: 'puuid-1', gameName: 'Caps', tagLine: 'EUW' }))
-            if (path.includes('/region/')) return Promise.resolve(Response.json({ puuid: 'puuid-1', region: activeRegion }))
-            if (path.includes('/summoners/by-puuid/')) return Promise.resolve(Response.json({ profileIconId: 7, summonerLevel: 300 }))
-            if (path.includes('/entries/by-puuid/')) return Promise.resolve(Response.json(leagues))
+                return Promise.resolve(
+                    Response.json({
+                        gameName: 'Caps',
+                        puuid: 'puuid-1',
+                        tagLine: 'EUW',
+                    })
+                )
+            if (path.includes('/region/'))
+                return Promise.resolve(
+                    Response.json({ puuid: 'puuid-1', region: activeRegion })
+                )
+            if (path.includes('/summoners/by-puuid/'))
+                return Promise.resolve(
+                    Response.json({ profileIconId: 7, summonerLevel: 300 })
+                )
+            if (path.includes('/entries/by-puuid/'))
+                return Promise.resolve(Response.json(leagues))
             return Promise.resolve(Response.json({}, { status: 404 }))
         }) as typeof fetch
         return hosts
@@ -108,24 +157,38 @@ describe('lookupRiotSummoner', () => {
         database.query = () => Promise.resolve(undefined)
         const hosts = fakeRiot({
             leagues: [
-                { queueType: 'RANKED_FLEX_SR', tier: 'GOLD', rank: 'I', leaguePoints: 10, wins: 1, losses: 1 },
-                { queueType: 'RANKED_SOLO_5x5', tier: 'CHALLENGER', rank: 'I', leaguePoints: 1200, wins: 90, losses: 40 },
+                {
+                    leaguePoints: 10,
+                    losses: 1,
+                    queueType: 'RANKED_FLEX_SR',
+                    rank: 'I',
+                    tier: 'GOLD',
+                    wins: 1,
+                },
+                {
+                    leaguePoints: 1200,
+                    losses: 40,
+                    queueType: 'RANKED_SOLO_5x5',
+                    rank: 'I',
+                    tier: 'CHALLENGER',
+                    wins: 90,
+                },
             ],
         })
 
         const summoner = await lookupRiotSummoner('Caps', 'EUW', 'NA')
 
         expect(summoner).toEqual({
-            puuid: 'puuid-1',
             gameName: 'Caps',
-            tagLine: 'EUW',
-            profileIcon: 7,
-            summonerLevel: 300,
-            region: 'EUW',
-            rank: 'CHALLENGER I',
             leaguePoints: 1200,
-            wins: 90,
             losses: 40,
+            profileIcon: 7,
+            puuid: 'puuid-1',
+            rank: 'CHALLENGER I',
+            region: 'EUW',
+            summonerLevel: 300,
+            tagLine: 'EUW',
+            wins: 90,
         })
         expect(hosts).toContain('euw1')
         expect(hosts).not.toContain('na1')
@@ -135,18 +198,32 @@ describe('lookupRiotSummoner', () => {
         database.query = () => Promise.resolve(undefined)
         fakeRiot()
 
-        expect(await lookupRiotSummoner('Caps', 'EUW', 'EUW')).toMatchObject({ rank: null, leaguePoints: 0, wins: 0, losses: 0 })
+        expect(await lookupRiotSummoner('Caps', 'EUW', 'EUW')).toMatchObject({
+            leaguePoints: 0,
+            losses: 0,
+            rank: null,
+            wins: 0,
+        })
     })
 
     test('refuses an account that is already added, naming the player it belongs to', async () => {
         database.query = () =>
-            Promise.resolve({ gameName: 'Caps', tagLine: 'EUW', region: 'EUW', player: { rosterName: 'Caps', slug: 'caps' } })
+            Promise.resolve({
+                gameName: 'Caps',
+                player: { rosterName: 'Caps', slug: 'caps' },
+                region: 'EUW',
+                tagLine: 'EUW',
+            })
         fakeRiot()
 
-        const error = await lookupRiotSummoner('Caps', 'EUW', 'EUW').catch((caught: unknown) => caught)
+        const error = await lookupRiotSummoner('Caps', 'EUW', 'EUW').catch(
+            (caught: unknown) => caught
+        )
 
         expect(error).toBeInstanceOf(ConflictError)
-        expect((error as Error).message).toBe('Caps#EUW (EUW) is already added and assigned to Caps (/player/caps)')
+        expect((error as Error).message).toBe(
+            'Caps#EUW (EUW) is already added and assigned to Caps (/player/caps)'
+        )
     })
 })
 
@@ -165,32 +242,53 @@ describe('summoner list and writes', () => {
             'select summoners': () => [{ count: '12' }],
         })
 
-        // `puuid` names the account id the way requests do; `id` stays for clients a release behind.
-        expect(await listSummoners({ search: 'caps', unassigned: true, region: 'euw' }, { limit: 10, offset: 0 })).toEqual({
+        expect(
+            await listSummoners(
+                { region: 'euw', search: 'caps', unassigned: true },
+                { limit: 10, offset: 0 }
+            )
+        ).toEqual({
             data: [{ id: 'p1', puuid: 'p1' }],
             total: 12,
         } as never)
         expect(whereParams(asked[1]!)).toContain('EUW')
     })
 
-    // The dashboard's query string can carry the literal text of a missing value.
-    test.each(['undefined', 'null'])('treats a search of "%s" as no search', async (search) => {
-        const asked = answerByStatement({ 'query summoners': () => [], 'select summoners': () => [] })
+    test.each(['undefined', 'null'])(
+        'treats a search of "%s" as no search',
+        async search => {
+            const asked = answerByStatement({
+                'query summoners': () => [],
+                'select summoners': () => [],
+            })
 
-        expect(await listSummoners({ search }, { limit: 10, offset: 0 })).toEqual({ data: [], total: 0 })
-        expect(whereParams(asked[1]!)).toEqual([])
-    })
+            expect(
+                await listSummoners({ search }, { limit: 10, offset: 0 })
+            ).toEqual({ data: [], total: 0 })
+            expect(whereParams(asked[1]!)).toEqual([])
+        }
+    )
 
     test('exports the filtered accounts', async () => {
         answerByStatement({ 'select summoners': () => [{ gameName: 'Caps' }] })
 
-        expect(await exportSummoners({ search: 'caps' })).toEqual([{ gameName: 'Caps' }] as never)
+        expect(await exportSummoners({ search: 'caps' })).toEqual([
+            { gameName: 'Caps' },
+        ] as never)
     })
 
     test('assigns an account to a player and drops the player caches', async () => {
-        const asked = answerByStatement({ 'update summoners': (query) => [{ id: 'p1', ...(argumentOf(query, 'set') as object) }] })
+        const asked = answerByStatement({
+            'update summoners': query => [
+                { id: 'p1', ...(argumentOf(query, 'set') as object) },
+            ],
+        })
 
-        expect(await assignSummoner('p1', 5)).toMatchObject({ id: 'p1', puuid: 'p1', playerId: 5 })
+        expect(await assignSummoner('p1', 5)).toMatchObject({
+            id: 'p1',
+            playerId: 5,
+            puuid: 'p1',
+        })
         expect(whereParams(asked[0]!)).toEqual(['p1'])
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(false)
     })
@@ -198,18 +296,23 @@ describe('summoner list and writes', () => {
     test('answers not found when assigning an unknown account', async () => {
         answerByStatement({ 'update summoners': () => [] })
 
-        await expect(assignSummoner('p1', null)).rejects.toBeInstanceOf(NotFoundError)
+        await expect(assignSummoner('p1', null)).rejects.toBeInstanceOf(
+            NotFoundError
+        )
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(true)
     })
 
-    // Ghost discovery skips deleted accounts; marking it in the same transaction as the delete
-    // keeps a failed delete from hiding an account that still exists.
     test('marks the account deleted and deletes it in one transaction', async () => {
-        const asked = answerByStatement({ 'insert deleted_summoners': () => [], 'delete summoners': () => [{ id: 'p1' }] })
+        const asked = answerByStatement({
+            'delete summoners': () => [{ id: 'p1' }],
+            'insert deleted_summoners': () => [],
+        })
 
         await deleteSummoner('p1')
 
-        expect(asked.map((query) => [statementOf(query), query.transaction])).toEqual([
+        expect(
+            asked.map(query => [statementOf(query), query.transaction])
+        ).toEqual([
             ['delete summoners', 1],
             ['insert deleted_summoners', 1],
         ])
@@ -217,20 +320,24 @@ describe('summoner list and writes', () => {
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(false)
     })
 
-    // A tombstone hides the puuid from ghost discovery for good, so an id that names no stored
-    // account must not leave one behind.
     test('answers not found for an unknown account and marks nothing deleted', async () => {
-        const asked = answerByStatement({ 'insert deleted_summoners': () => [], 'delete summoners': () => [] })
+        const asked = answerByStatement({
+            'delete summoners': () => [],
+            'insert deleted_summoners': () => [],
+        })
 
-        await expect(deleteSummoner('not-a-stored-puuid')).rejects.toBeInstanceOf(NotFoundError)
+        await expect(
+            deleteSummoner('not-a-stored-puuid')
+        ).rejects.toBeInstanceOf(NotFoundError)
         expect(asked.map(statementOf)).not.toContain('insert deleted_summoners')
         expect(cacheRedis.entries.has(CACHED_PROFILE)).toBe(true)
     })
 
     test('passes on a failure that is not a foreign key violation', async () => {
         answerByStatement({
+            'delete summoners': () =>
+                Promise.reject(new Error('connection lost')),
             'insert deleted_summoners': () => [],
-            'delete summoners': () => Promise.reject(new Error('connection lost')),
         })
 
         await expect(deleteSummoner('p1')).rejects.toThrow('connection lost')

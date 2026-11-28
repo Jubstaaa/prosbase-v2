@@ -1,13 +1,26 @@
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+
 import { api } from '@/lib/api.ts'
 
 export const streamQueries = {
     list: (search: string) =>
+        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
-            queryKey: ['streams', 'list', search],
-            queryFn: ({ pageParam }) => api.streams({ page: pageParam, limit: 9, ...(search ? { search } : {}) }),
+            queryFn: ({ pageParam }) =>
+                api.streams({
+                    limit: 9,
+                    page: pageParam,
+                    ...(search ? { search } : {}),
+                }),
             initialPageParam: 1,
-            getNextPageParam: ({ meta }) => (meta.hasNextPage ? meta.page + 1 : undefined),
+            getNextPageParam: ({ meta }) =>
+                meta.hasNextPage ? meta.page + 1 : undefined,
+            queryKey: ['streams', 'list', search],
         }),
-    live: (limit: number) => queryOptions({ queryKey: ['streams', 'live', limit], queryFn: () => api.streams({ page: 1, limit }) }),
+    /* eslint-enable perfectionist/sort-objects */
+    live: (limit: number) =>
+        queryOptions({
+            queryFn: () => api.streams({ limit, page: 1 }),
+            queryKey: ['streams', 'live', limit],
+        }),
 }

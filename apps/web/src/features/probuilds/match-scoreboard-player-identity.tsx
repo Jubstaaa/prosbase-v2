@@ -1,10 +1,22 @@
-import { RoleIcon } from '@/components/role-icon.tsx'
-import { type DdragonChampion, summonerSpellIcon, getChampionIcon } from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/images.ts'
 import { Link } from 'react-router'
+
+import { RoleIcon } from '@/components/role-icon.tsx'
+import {
+    type DdragonChampion,
+    getChampionIcon,
+    summonerSpellIcon,
+} from '@/lib/ddragon.ts'
+import { getPlayerImage } from '@/lib/images.ts'
+
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
-export function PlayerIdentityCell({ player: p, champ }: { player: ScoreboardPlayer; champ: DdragonChampion | undefined }) {
+export function PlayerIdentityCell({
+    champ,
+    player: p,
+}: {
+    champ: DdragonChampion | undefined
+    player: ScoreboardPlayer
+}) {
     return (
         <td className="px-8 py-4">
             <div className="flex items-center gap-4">
@@ -12,37 +24,37 @@ export function PlayerIdentityCell({ player: p, champ }: { player: ScoreboardPla
                     <div className="flex flex-col gap-1 shrink-0">
                         <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
                             <img
+                                alt=""
+                                className="w-full h-full object-cover"
                                 referrerPolicy="no-referrer"
                                 src={summonerSpellIcon(p.spell1Id)}
-                                className="w-full h-full object-cover"
-                                alt=""
                             />
                         </div>
                         <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
                             <img
+                                alt=""
+                                className="w-full h-full object-cover"
                                 referrerPolicy="no-referrer"
                                 src={summonerSpellIcon(p.spell2Id)}
-                                className="w-full h-full object-cover"
-                                alt=""
                             />
                         </div>
                     </div>
                     <div className="w-9 h-9 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
                         <img
+                            alt=""
+                            className="w-full h-full object-cover object-top"
                             referrerPolicy="no-referrer"
                             src={getPlayerImage(p.pro?.photo ?? null)}
-                            className="w-full h-full object-cover object-top"
-                            alt=""
                         />
                     </div>
                     <div className="relative shrink-0">
                         <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/10 shadow-lg group-hover:scale-105 transition-transform">
                             {champ ? (
                                 <img
+                                    alt=""
+                                    className="w-full h-full object-cover"
                                     referrerPolicy="no-referrer"
                                     src={getChampionIcon(champ.image.full)}
-                                    className="w-full h-full object-cover"
-                                    alt=""
                                 />
                             ) : (
                                 <div className="w-full h-full bg-white/5" />
@@ -55,7 +67,12 @@ export function PlayerIdentityCell({ player: p, champ }: { player: ScoreboardPla
                         )}
                         {p.role && !p.champLevel && (
                             <div className="absolute -bottom-1 -right-1 bg-[#1a1a1a] border border-white/10 rounded-md w-6 h-6 flex items-center justify-center shadow-xl z-20">
-                                <RoleIcon role={p.role} width={12} height={12} className="text-brand-500" />
+                                <RoleIcon
+                                    className="text-brand-500"
+                                    height={12}
+                                    role={p.role}
+                                    width={12}
+                                />
                             </div>
                         )}
                     </div>
@@ -73,9 +90,8 @@ function PlayerName({ player: p }: { player: ScoreboardPlayer }) {
             {p.pro ? (
                 <div className="flex flex-col">
                     <Link
-                        to={`/player/${p.pro.slug}`}
                         className="text-sm font-black text-brand-500 uppercase tracking-tight italic hover:underline truncate"
-                    >
+                        to={`/player/${p.pro.slug}`}>
                         {p.pro.name}
                     </Link>
                     {p.gameName && (
@@ -88,13 +104,14 @@ function PlayerName({ player: p }: { player: ScoreboardPlayer }) {
             ) : (
                 <div className="flex flex-col">
                     <span className="text-sm font-black text-white uppercase tracking-tight italic truncate">
-                        {p.isGhost ? '???' : `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}`}
+                        {p.isGhost
+                            ? '???'
+                            : `${p.gameName}${p.tagLine ? `#${p.tagLine}` : ''}`}
                     </span>
                     {!p.isGhost && p.gameName && (
                         <Link
-                            to={`/create-profile?ghost_name=${encodeURIComponent(p.gameName)}`}
                             className="text-[9px] font-black text-brand-500 uppercase tracking-widest hover:underline mt-0.5 whitespace-nowrap"
-                        >
+                            to={`/create-profile?ghost_name=${encodeURIComponent(p.gameName)}`}>
                             Register on Prosbase
                         </Link>
                     )}

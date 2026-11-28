@@ -1,6 +1,6 @@
 {
-  "httpStatus": 404,
-  "errorCode": "RESOURCE_NOT_FOUND",
-  "message": "Stats are disabled for game EsportsGameId{116952475624364078}. Cannot fetch stats.",
-  "implementationDetails": "filtered"
+    "httpStatus": 404,
+    "errorCode": "RESOURCE_NOT_FOUND",
+    "message": "Stats are disabled for game EsportsGameId{116952475624364078}. Cannot fetch stats.",
+    "implementationDetails": "filtered"
 }

@@ -1,43 +1,69 @@
-import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { type ChangeEvent, useCallback, useRef, useState } from 'react'
+
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
-import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
-import { usePlayerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
+import type {
+    AccountsFilter,
+    ManualPlayer,
+    SourceFilter,
+} from '@/pages/dashboard/players/players.types.ts'
+
 import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { createEmptyFormState, mapPlayerToFormState, type PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
-import type { AccountsFilter, ManualPlayer, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
+import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
+import {
+    createEmptyFormState,
+    mapPlayerToFormState,
+    type PlayerFormState,
+} from '@/pages/dashboard/players/players-form.ts'
+import { usePlayerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 interface ManualPlayersQuery {
+    accounts: AccountsFilter
     page: number
     search: string
     source: SourceFilter
-    accounts: AccountsFilter
 }
 
-export function useManualPlayers({ page, search, source, accounts }: ManualPlayersQuery) {
-    const { data, isLoading, isError, error, refetch } = useQuery(
-        adminQueries.manualPlayers({ page, limit: 20, search: search || undefined, source, accounts: accounts || undefined }),
+export function useManualPlayers({
+    accounts,
+    page,
+    search,
+    source,
+}: ManualPlayersQuery) {
+    const { data, error, isError, isLoading, refetch } = useQuery(
+        adminQueries.manualPlayers({
+            accounts: accounts || undefined,
+            limit: 20,
+            page,
+            search: search || undefined,
+            source,
+        })
     )
 
     const players: ManualPlayer[] = data?.data ?? []
-    const loadError = isError ? getErrorMessage(error, 'Failed to load players') : null
+    const loadError = isError
+        ? getErrorMessage(error, 'Failed to load players')
+        : null
     const { total, totalPages } = pageTotals(data?.meta)
 
-    return { players, loadError, total, totalPages, isLoading, refetch }
+    return { isLoading, loadError, players, refetch, total, totalPages }
 }
 
 export function usePlayerActions() {
     const mutations = usePlayerMutations()
     const [isEditorOpen, setIsEditorOpen] = useState(false)
     const [isMergeOpen, setIsMergeOpen] = useState(false)
-    const [editingPlayer, setEditingPlayer] = useState<ManualPlayer | null>(null)
+    const [editingPlayer, setEditingPlayer] = useState<ManualPlayer | null>(
+        null
+    )
     const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
     const [isUploading, setIsUploading] = useState(false)
     const [actionError, setActionError] = useState('')
-    const [mergeTargetId, setMergeTargetId] = useState<string | null>(null)
-    const [mergeTargetOption, setMergeTargetOption] = useState<AsyncSelectOption | null>(null)
+    const [mergeTargetId, setMergeTargetId] = useState<null | string>(null)
+    const [mergeTargetOption, setMergeTargetOption] =
+        useState<AsyncSelectOption | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
 
@@ -78,9 +104,15 @@ export function usePlayerActions() {
         setActionError('')
     }, [])
 
-    const setField = useCallback(<K extends keyof PlayerFormState>(key: K, value: PlayerFormState[K]) => {
-        setForm((prev) => ({ ...prev, [key]: value }))
-    }, [])
+    const setField = useCallback(
+        <K extends keyof PlayerFormState>(
+            key: K,
+            value: PlayerFormState[K]
+        ) => {
+            setForm(prev => ({ ...prev, [key]: value }))
+        },
+        []
+    )
 
     const savePlayer = useCallback(async () => {
         if (!form.rosterName.trim()) return
@@ -89,26 +121,29 @@ export function usePlayerActions() {
 
         try {
             const payload = {
-                rosterName: form.rosterName.trim(),
-                realName: form.realName.trim() || null,
-                role: form.role.trim() || null,
                 birthdate: form.birthdate || null,
-                teamId: form.teamId ? Number(form.teamId) : null,
-                photo: form.photo.trim() || null,
                 nationalities: form.nationalities
                     .split(',')
-                    .map((value) => value.trim().toUpperCase())
+                    .map(value => value.trim().toUpperCase())
                     .filter(Boolean),
+                photo: form.photo.trim() || null,
                 puuids: form.puuids,
+                realName: form.realName.trim() || null,
+                role: form.role.trim() || null,
+                rosterName: form.rosterName.trim(),
                 socialLinks: form.socialLinks
-                    .map((entry) => ({
-                        platform: entry.platform.trim().toUpperCase(),
+                    .map(entry => ({
                         link: entry.link.trim(),
+                        platform: entry.platform.trim().toUpperCase(),
                     }))
-                    .filter((entry) => entry.platform && entry.link),
+                    .filter(entry => entry.platform && entry.link),
+                teamId: form.teamId ? Number(form.teamId) : null,
             }
 
-            await mutations.save.mutateAsync({ id: editingPlayer?.id ?? null, payload })
+            await mutations.save.mutateAsync({
+                id: editingPlayer?.id ?? null,
+                payload,
+            })
             resetForm()
         } catch (error) {
             setActionError(getErrorMessage(error, 'Failed to save player'))
@@ -118,8 +153,8 @@ export function usePlayerActions() {
     const deletePlayer = useCallback(
         async (player: ManualPlayer) => {
             const ok = await confirm({
-                title: 'Delete manual player',
                 message: `Delete manual player "${player.rosterName ?? player.slug}"?`,
+                title: 'Delete manual player',
             })
             if (!ok) return
 
@@ -127,22 +162,29 @@ export function usePlayerActions() {
             try {
                 await mutations.remove.mutateAsync(player.id)
             } catch (error) {
-                setActionError(getErrorMessage(error, 'Failed to delete player'))
+                setActionError(
+                    getErrorMessage(error, 'Failed to delete player')
+                )
             }
         },
-        [confirm, mutations.remove],
+        [confirm, mutations.remove]
     )
 
     const toggleWomenLeague = useCallback(
         async (player: ManualPlayer) => {
             setActionError('')
             try {
-                await mutations.setWomenLeague.mutateAsync({ id: player.id, womenLeague: !player.womenLeague })
+                await mutations.setWomenLeague.mutateAsync({
+                    id: player.id,
+                    womenLeague: !player.womenLeague,
+                })
             } catch (error) {
-                setActionError(getErrorMessage(error, 'Failed to update player'))
+                setActionError(
+                    getErrorMessage(error, 'Failed to update player')
+                )
             }
         },
-        [mutations.setWomenLeague],
+        [mutations.setWomenLeague]
     )
 
     const mergePlayer = useCallback(async () => {
@@ -150,7 +192,10 @@ export function usePlayerActions() {
 
         setActionError('')
         try {
-            await mutations.merge.mutateAsync({ id: editingPlayer.id, targetPlayerId: Number(mergeTargetId) })
+            await mutations.merge.mutateAsync({
+                id: editingPlayer.id,
+                targetPlayerId: Number(mergeTargetId),
+            })
             closeMergeModal()
         } catch (error) {
             setActionError(getErrorMessage(error, 'Failed to merge player'))
@@ -178,34 +223,34 @@ export function usePlayerActions() {
                 setIsUploading(false)
             }
         },
-        [setField],
+        [setField]
     )
 
     return {
+        actionError,
+        closeMergeModal,
+        confirmDialogProps,
+        deletePlayer,
+        editingPlayer,
+        fileInputRef,
+        form,
+        handleFileChange,
+        handleUploadClick,
         isEditorOpen,
         isMergeOpen,
-        editingPlayer,
-        form,
         isSubmitting: mutations.save.isPending || mutations.merge.isPending,
         isUploading,
-        actionError,
+        mergePlayer,
         mergeTargetId,
         mergeTargetOption,
-        setMergeTargetId,
-        setMergeTargetOption,
-        fileInputRef,
-        resetForm,
         openCreateModal,
         openEditModal,
         openMergeModal,
-        closeMergeModal,
-        setField,
+        resetForm,
         savePlayer,
-        deletePlayer,
+        setField,
+        setMergeTargetId,
+        setMergeTargetOption,
         toggleWomenLeague,
-        mergePlayer,
-        handleUploadClick,
-        handleFileChange,
-        confirmDialogProps,
     }
 }

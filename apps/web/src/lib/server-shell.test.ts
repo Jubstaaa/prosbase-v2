@@ -2,16 +2,17 @@ import { afterEach, describe, expect, test } from 'bun:test'
 
 import { firstContentfulPaint, retireServerShell } from './server-shell.ts'
 
-function nextFrame(): Promise<void> {
-    return new Promise((resolve) => requestAnimationFrame(() => resolve()))
-}
-
 async function frames(count: number) {
     for (let i = 0; i < count; i++) await nextFrame()
 }
 
+function nextFrame(): Promise<void> {
+    return new Promise(resolve => requestAnimationFrame(() => resolve()))
+}
+
 function renderShell() {
-    document.body.innerHTML = '<div id="pb-shell"><h1>Faker</h1><nav><a href="/pros">Pro Players</a></nav></div><div id="root"></div>'
+    document.body.innerHTML =
+        '<div id="pb-shell"><h1>Faker</h1><nav><a href="/pros">Pro Players</a></nav></div><div id="root"></div>'
     return document.getElementById('pb-shell')!
 }
 
@@ -32,7 +33,7 @@ describe('retireServerShell', () => {
     test('keeps the shell until its first paint has been reported, then removes it after two frames', async () => {
         const shell = renderShell()
         let reportPaint = () => {}
-        const painted = new Promise<void>((resolve) => (reportPaint = resolve))
+        const painted = new Promise<void>(resolve => (reportPaint = resolve))
 
         retireServerShell(painted)
         await frames(3)
@@ -57,7 +58,10 @@ describe('retireServerShell', () => {
 
 describe('firstContentfulPaint', () => {
     test('resolves at once where the browser reports no paint entries, so the shell is still removed', async () => {
-        const winner = await Promise.race([firstContentfulPaint().then(() => 'resolved'), frames(1).then(() => 'pending')])
+        const winner = await Promise.race([
+            firstContentfulPaint().then(() => 'resolved'),
+            frames(1).then(() => 'pending'),
+        ])
 
         expect(winner).toBe('resolved')
     })

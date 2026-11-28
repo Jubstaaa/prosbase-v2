@@ -1,199 +1,81 @@
-export type EsportsMatchState = 'unstarted' | 'inProgress' | 'completed'
-
-export interface EsportsLeagueRef {
-    slug: string
-    name: string
-    image: string | null
-}
-
-export interface EsportsTeamRef {
-    id: string | null
-    name: string
-    code: string
-    image: string | null
-    prosbaseSlug: string | null
-}
-
-export interface EsportsRecord {
-    wins: number
-    losses: number
-}
-
-export interface EsportsEventTeam extends EsportsTeamRef {
-    gameWins: number
-    outcome: 'win' | 'loss' | null
-    record: EsportsRecord | null
-}
-
-export interface EsportsMedia {
-    provider: string
-    locale: string
-    language: string
-    languageName: string
-    label: string
-    url: string
-}
-
-export interface EsportsEvent {
-    matchId: string
-    startTime: string
-    state: EsportsMatchState
-    blockName: string | null
-    league: EsportsLeagueRef
-    bestOf: number
-    teams: EsportsEventTeam[]
-    streams: EsportsMedia[]
-}
-
-export interface EsportsSchedule {
-    leagues: EsportsLeagueRef[]
-    live: EsportsEvent[]
-    upcoming: EsportsEvent[]
-    recent: EsportsEvent[]
-    updatedAt: string
-}
-
-export interface EsportsPlayerLine {
-    participantId: number
-    esportsPlayerId: string | null
-    summonerName: string
-    name: string
-    champion: string
-    role: string
-    level: number
-    kills: number
-    deaths: number
-    assists: number
-    cs: number
-    gold: number
-    hp: number
-    maxHp: number
-    items: number[]
-    killParticipation: number | null
-    damageShare: number | null
-    wardsPlaced: number | null
-    prosbaseSlug: string | null
-    photo: string | null
-}
-
-export interface EsportsSide {
-    teamId: string
-    gold: number
-    kills: number
-    towers: number
-    inhibitors: number
-    barons: number
-    dragons: string[]
-    players: EsportsPlayerLine[]
-}
-
-export type EsportsFrameState = 'in_game' | 'paused' | 'finished'
-
-export interface EsportsGameSnapshot {
-    hasStats: boolean
-    frameState: EsportsFrameState | null
-    frameTime: string | null
-    patch: string | null
-    blueWinProbability?: number | null
-    blue: EsportsSide
-    red: EsportsSide
-}
-
-export type EsportsGameEventType = 'kill' | 'multikill' | 'ace' | 'tower' | 'inhibitor' | 'dragon' | 'baron'
-
-export interface EsportsEventPlayer {
-    name: string
-    champion: string
-}
-
-// Derived from consecutive feed frames, which carry counts but no events: a kill pairs the
-// players whose kills rose with the enemies whose deaths rose in the same frame.
-export interface EsportsGameEvent {
-    id: number
-    type: EsportsGameEventType
-    side: 'blue' | 'red'
-    gameSeconds: number
-    killers?: EsportsEventPlayer[]
-    victims?: EsportsEventPlayer[]
-    isFirstBlood?: boolean
-    multikill?: number
-    dragon?: string
-}
-
-export interface EsportsGame {
-    id: string
-    number: number
-    state: EsportsMatchState
-    blueTeamId: string | null
-    redTeamId: string | null
-    vods: EsportsMedia[]
-    snapshot: EsportsGameSnapshot | null
-    events?: EsportsGameEvent[]
-}
-
-export interface EsportsMatch {
-    matchId: string
-    state: EsportsMatchState
-    startTime: string | null
-    blockName: string | null
-    league: EsportsLeagueRef
-    tournamentId: string | null
-    bestOf: number
-    teams: EsportsEventTeam[]
-    games: EsportsGame[]
-    streams: EsportsMedia[]
-    updatedAt: string
-}
-
-export interface EsportsMinuteStats {
-    kills: number
-    towers: number
-    dragons: number
-}
-
-export interface EsportsGoldPoint {
-    minute: number
-    blue: number
-    red: number
-    blueWinProbability?: number
-    stats?: { blue: EsportsMinuteStats; red: EsportsMinuteStats }
-}
-
-export interface EsportsStandingRow {
-    ordinal: number
-    team: EsportsTeamRef
-    record: EsportsRecord | null
-}
-
 export interface EsportsBracketMatch {
     id: string
     state: EsportsMatchState
     teams: EsportsEventTeam[]
 }
 
-export interface EsportsStandingSection {
+export interface EsportsEvent {
+    bestOf: number
+    blockName: null | string
+    league: EsportsLeagueRef
+    matchId: string
+    startTime: string
+    state: EsportsMatchState
+    streams: EsportsMedia[]
+    teams: EsportsEventTeam[]
+}
+
+export interface EsportsEventPlayer {
+    champion: string
     name: string
-    rankings: EsportsStandingRow[]
-    matches: EsportsBracketMatch[]
 }
 
-export interface EsportsStandingStage {
-    name: string
-    slug: string
-    sections: EsportsStandingSection[]
+export interface EsportsEventTeam extends EsportsTeamRef {
+    gameWins: number
+    outcome: 'loss' | 'win' | null
+    record: EsportsRecord | null
 }
 
-export interface EsportsStandings {
-    tournamentId: string
-    stages: EsportsStandingStage[]
-}
+export type EsportsFrameState = 'finished' | 'in_game' | 'paused'
 
-export interface EsportsTournament {
+export interface EsportsGame {
+    blueTeamId: null | string
+    events?: EsportsGameEvent[] | undefined
     id: string
+    number: number
+    redTeamId: null | string
+    snapshot: EsportsGameSnapshot | null
+    state: EsportsMatchState
+    vods: EsportsMedia[]
+}
+
+export interface EsportsGameEvent {
+    dragon?: string | undefined
+    gameSeconds: number
+    id: number
+    isFirstBlood?: boolean | undefined
+    killers?: EsportsEventPlayer[] | undefined
+    multikill?: number | undefined
+    side: 'blue' | 'red'
+    type: EsportsGameEventType
+    victims?: EsportsEventPlayer[] | undefined
+}
+
+export type EsportsGameEventType =
+    'ace' | 'baron' | 'dragon' | 'inhibitor' | 'kill' | 'multikill' | 'tower'
+
+export interface EsportsGameSnapshot {
+    blue: EsportsSide
+    blueWinProbability?: null | number | undefined
+    frameState: EsportsFrameState | null
+    frameTime: null | string
+    hasStats: boolean
+    patch: null | string
+    red: EsportsSide
+}
+
+export interface EsportsGoldPoint {
+    blue: number
+    blueWinProbability?: number | undefined
+    minute: number
+    red: number
+    stats?: undefined | { blue: EsportsMinuteStats; red: EsportsMinuteStats }
+}
+
+export interface EsportsLeagueRef {
+    image: null | string
+    name: string
     slug: string
-    label: string
-    startDate: string
-    endDate: string
 }
 
 export interface EsportsLeagueTournaments {
@@ -202,6 +84,121 @@ export interface EsportsLeagueTournaments {
     tournaments: EsportsTournament[]
 }
 
-// The lolesports feed does not always mark a game's last frame "finished": some end on
-// "in_game". A frame that has not advanced for this long is the final one regardless.
+export interface EsportsMatch {
+    bestOf: number
+    blockName: null | string
+    games: EsportsGame[]
+    league: EsportsLeagueRef
+    matchId: string
+    startTime: null | string
+    state: EsportsMatchState
+    streams: EsportsMedia[]
+    teams: EsportsEventTeam[]
+    tournamentId: null | string
+    updatedAt: string
+}
+
+export type EsportsMatchState = 'completed' | 'inProgress' | 'unstarted'
+
+export interface EsportsMedia {
+    label: string
+    language: string
+    languageName: string
+    locale: string
+    provider: string
+    url: string
+}
+
+export interface EsportsMinuteStats {
+    dragons: number
+    kills: number
+    towers: number
+}
+
+export interface EsportsPlayerLine {
+    assists: number
+    champion: string
+    cs: number
+    damageShare: null | number
+    deaths: number
+    esportsPlayerId: null | string
+    gold: number
+    hp: number
+    items: number[]
+    killParticipation: null | number
+    kills: number
+    level: number
+    maxHp: number
+    name: string
+    participantId: number
+    photo: null | string
+    prosbaseSlug: null | string
+    role: string
+    summonerName: string
+    wardsPlaced: null | number
+}
+
+export interface EsportsRecord {
+    losses: number
+    wins: number
+}
+
+export interface EsportsSchedule {
+    leagues: EsportsLeagueRef[]
+    live: EsportsEvent[]
+    recent: EsportsEvent[]
+    upcoming: EsportsEvent[]
+    updatedAt: string
+}
+
+export interface EsportsSide {
+    barons: number
+    dragons: string[]
+    gold: number
+    inhibitors: number
+    kills: number
+    players: EsportsPlayerLine[]
+    teamId: string
+    towers: number
+}
+
+export interface EsportsStandingRow {
+    ordinal: number
+    record: EsportsRecord | null
+    team: EsportsTeamRef
+}
+
+export interface EsportsStandings {
+    stages: EsportsStandingStage[]
+    tournamentId: string
+}
+
+export interface EsportsStandingSection {
+    matches: EsportsBracketMatch[]
+    name: string
+    rankings: EsportsStandingRow[]
+}
+
+export interface EsportsStandingStage {
+    name: string
+    sections: EsportsStandingSection[]
+    slug: string
+}
+
+export interface EsportsTeamRef {
+    code: string
+    id: null | string
+    image: null | string
+    name: string
+    prosbaseSlug: null | string
+}
+
+export interface EsportsTournament {
+    endDate: string
+    id: string
+    label: string
+    slug: string
+    startDate: string
+}
+
 export const FEED_SETTLED_MS = 10 * 60_000

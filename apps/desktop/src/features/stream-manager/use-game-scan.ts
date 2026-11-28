@@ -1,58 +1,56 @@
-import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 import { DEFAULT_SITE_URL } from '@prosbase/shared'
-import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
-import { toPollOptions } from './poll-options.ts'
+import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
+
+import type {
+    ActiveGame,
+    DesktopOverlayState,
+    Settings,
+} from '../../tauri/commands.ts'
 import type { GameMonitor } from './game-monitor.ts'
-import type { ActiveGame, DesktopOverlayState, Settings } from '../../tauri/commands.ts'
 import type { PollOption, TwitchStreamBot } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
-type ScanForGames = (settings: Settings, bot: TwitchStreamBot) => Promise<void>
-
-// The run state lives in the stream manager, because its teardown resets it and has to exist
-// before this hook can be given the auth-expiry handler that calls it.
-interface RunRefs {
-    botRef: RefObject<TwitchStreamBot | null>
-    lastSpectatedRef: RefObject<string | null>
-    currentGameOptionRef: RefObject<PollOption | null>
-    activeGamesRef: RefObject<ActiveGame[]>
-}
+import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { toPollOptions } from './poll-options.ts'
 
 interface GameScanOptions extends RunRefs {
-    monitor: GameMonitor
-    setStatus: (status: string) => void
-    setCurrentGame: (game: string | null) => void
     addLog: (msg: string) => void
-    syncOverlay: SyncOverlay
+    monitor: GameMonitor
     onAuthExpired: () => Promise<void>
+    setCurrentGame: (game: null | string) => void
+    setStatus: (status: string) => void
+    syncOverlay: SyncOverlay
 }
 
-function spectatingOverlay(option: PollOption): DesktopOverlayState {
-    return { mode: 'spectating', gameName: option.gameName, tagLine: option.tagLine, region: option.region }
+interface RunRefs {
+    activeGamesRef: RefObject<ActiveGame[]>
+    botRef: RefObject<null | TwitchStreamBot>
+    currentGameOptionRef: RefObject<null | PollOption>
+    lastSpectatedRef: RefObject<null | string>
 }
 
-// Scanning picks a game, spectating it starts the game monitor, and the monitor scans again once
-// the game is over. A run is identified by its bot: anything still awaiting compares against
-// botRef to tell whether the run it belongs to was stopped in the meantime.
+type ScanForGames = (settings: Settings, bot: TwitchStreamBot) => Promise<void>
+
 export function useGameScan({
-    botRef,
-    lastSpectatedRef,
-    currentGameOptionRef,
     activeGamesRef,
-    monitor,
-    setStatus,
-    setCurrentGame,
     addLog,
-    syncOverlay,
+    botRef,
+    currentGameOptionRef,
+    lastSpectatedRef,
+    monitor,
     onAuthExpired,
+    setCurrentGame,
+    setStatus,
+    syncOverlay,
 }: GameScanOptions) {
-    // The monitor that spectateGame starts has to call the scan, which is declared after it.
-    // Through this ref the rescan after a game runs the scan of the latest render, while the
-    // monitor itself keeps the callbacks it was started with.
-    const scanForGamesRef = useRef<ScanForGames | null>(null)
+    const scanForGamesRef = useRef<null | ScanForGames>(null)
 
     const spectateGame = useCallback(
-        async (option: PollOption, settings: Settings, bot: TwitchStreamBot) => {
+        async (
+            option: PollOption,
+            settings: Settings,
+            bot: TwitchStreamBot
+        ) => {
             const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
             if (lastSpectatedRef.current === gameKey) return
             lastSpectatedRef.current = gameKey
@@ -64,7 +62,11 @@ export function useGameScan({
                 const game = await commands.fetchLiveGame(option)
                 if (botRef.current !== bot) return
 
-                if (!game?.gameId || !game?.observers?.encryptionKey || !game?.platformId) {
+                if (
+                    !game?.gameId ||
+                    !game.observers?.encryptionKey ||
+                    !game.platformId
+                ) {
                     addLog('Game not found or ended')
                     setStatus('Game not found')
                     lastSpectatedRef.current = null
@@ -72,31 +74,45 @@ export function useGameScan({
                 }
 
                 addLog('Killing existing LoL...')
-                // kill_league returns once the process has exited, so the launch below cannot
-                // start on top of a client that is still shutting down.
+
                 try {
                     await commands.killLeague()
                 } catch (err) {
                     if (botRef.current !== bot) return
-                    // Launching on top of a client that is still there is what fails to fetch
-                    // the spectator data, so this game is left for the next scan.
-                    addLog(`Could not close League of Legends: ${errorMessage(err)}`)
+
+                    addLog(
+                        `Could not close League of Legends: ${errorMessage(err)}`
+                    )
                     setStatus('Spectate failed')
                     lastSpectatedRef.current = null
                     return
                 }
                 if (botRef.current !== bot) return
 
-                addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
-                await commands.launchSpectator(game.platformId, game.observers.encryptionKey, game.gameId)
+                addLog(
+                    `Launching spectator: ${game.platformId} game ${game.gameId}`
+                )
+                await commands.launchSpectator(
+                    game.platformId,
+                    game.observers.encryptionKey,
+                    game.gameId
+                )
                 if (botRef.current !== bot) return
 
-                const allProPlayers = (game.participants ?? []).flatMap((p) => (p.player ? [p.player] : []))
-                // A pro the API knows without a roster name would show up as an empty name.
-                const allNames = allProPlayers.flatMap((p) => (p.rosterName ? [p.rosterName] : []))
-                const allSlugs = allProPlayers.map((p) => p.slug)
+                const allProPlayers = (game.participants ?? []).flatMap(p =>
+                    p.player ? [p.player] : []
+                )
 
-                setCurrentGame(allNames.length > 0 ? `${game.platformId} — ${allNames.join(', ')}` : option.label)
+                const allNames = allProPlayers.flatMap(p =>
+                    p.rosterName ? [p.rosterName] : []
+                )
+                const allSlugs = allProPlayers.map(p => p.slug)
+
+                setCurrentGame(
+                    allNames.length > 0
+                        ? `${game.platformId} — ${allNames.join(', ')}`
+                        : option.label
+                )
                 setStatus('Spectating')
                 addLog('Spectator launched')
 
@@ -106,14 +122,20 @@ export function useGameScan({
                 monitor.start({
                     game: option,
                     log: addLog,
-                    onStillLive: () => syncOverlay(spectatingOverlay(option)),
                     onAuthExpired,
                     onSpectatorDelayOver: () => {
                         currentGameOptionRef.current = null
                         lastSpectatedRef.current = null
 
                         bot.resetPoll()
-                        scanForGamesRef.current?.(settings, bot).catch((err) => addLog(`Scan failed: ${errorMessage(err)}`))
+                        scanForGamesRef
+                            .current?.(settings, bot)
+                            .catch((err: unknown) => {
+                                addLog(`Scan failed: ${errorMessage(err)}`)
+                            })
+                    },
+                    onStillLive: () => {
+                        syncOverlay(spectatingOverlay(option))
                     },
                 })
 
@@ -121,18 +143,23 @@ export function useGameScan({
                     const title = `SoloQ: ${allNames.length > 0 ? allNames.join(', ') : option.label}`
                     commands
                         .updateTwitchTitle({
-                            clientId: settings.twitch_client_id,
                             channel: settings.twitch_channel,
+                            clientId: settings.twitch_client_id,
                             title,
                         })
-                        .then(() => addLog(`Title updated: ${title}`))
-                        .catch((err) => addLog(`Title update failed: ${errorMessage(err)}`))
+                        .then(() => {
+                            addLog(`Title updated: ${title}`)
+                        })
+                        .catch((err: unknown) => {
+                            addLog(`Title update failed: ${errorMessage(err)}`)
+                        })
                 }
 
                 if (allSlugs.length > 0) {
-                    const links = allSlugs.map((s) => `${DEFAULT_SITE_URL}/player/${s}`).join(', ')
-                    // say() logs its own send failures, and awaiting it would hold up the
-                    // poll reset that follows this call.
+                    const links = allSlugs
+                        .map(s => `${DEFAULT_SITE_URL}/player/${s}`)
+                        .join(', ')
+
                     void bot.say(`Watch The Legends: ${links}`)
                 }
             } catch (err) {
@@ -142,7 +169,17 @@ export function useGameScan({
                 lastSpectatedRef.current = null
             }
         },
-        [botRef, lastSpectatedRef, currentGameOptionRef, monitor, setStatus, setCurrentGame, addLog, syncOverlay, onAuthExpired],
+        [
+            botRef,
+            lastSpectatedRef,
+            currentGameOptionRef,
+            monitor,
+            setStatus,
+            setCurrentGame,
+            addLog,
+            syncOverlay,
+            onAuthExpired,
+        ]
     )
 
     const scanForGames = useCallback(
@@ -187,7 +224,7 @@ export function useGameScan({
                 addLog(`Scan failed: ${errorMessage(err)}`)
             }
         },
-        [botRef, activeGamesRef, setStatus, addLog, spectateGame, onAuthExpired],
+        [botRef, activeGamesRef, setStatus, addLog, spectateGame, onAuthExpired]
     )
 
     useLayoutEffect(() => {
@@ -195,4 +232,13 @@ export function useGameScan({
     }, [scanForGames])
 
     return { scanForGames, spectateGame }
+}
+
+function spectatingOverlay(option: PollOption): DesktopOverlayState {
+    return {
+        gameName: option.gameName,
+        mode: 'spectating',
+        region: option.region,
+        tagLine: option.tagLine,
+    }
 }

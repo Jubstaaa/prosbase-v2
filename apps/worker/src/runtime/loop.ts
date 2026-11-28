@@ -1,22 +1,24 @@
 import { createLogger } from './logger.ts'
 
-type LoopTrigger = 'startup' | 'interval'
-
 interface GuardedLoopOptions {
-    // Also the logger module, so the loop's lines sit with the ones its task writes.
-    name: string
     intervalMs: number
-    // Left out, the first run starts at once.
-    startupDelayMs?: number
-    // Called with no arguments, so a task with optional parameters can be passed as it is.
+    name: string
+
     run: () => Promise<unknown>
+
+    startupDelayMs?: number
 }
 
-// Runs a task on a fixed interval and skips a tick while the previous run is still going.
-// These tasks are not BullMQ jobs, so nothing else keeps a slow run from piling up on itself.
-export function startGuardedLoop({ name, intervalMs, startupDelayMs, run }: GuardedLoopOptions) {
+type LoopTrigger = 'interval' | 'startup'
+
+export function startGuardedLoop({
+    intervalMs,
+    name,
+    run,
+    startupDelayMs,
+}: GuardedLoopOptions) {
     const log = createLogger(name)
-    let inFlight: Promise<void> | null = null
+    let inFlight: null | Promise<void> = null
 
     const execute = async () => {
         try {
@@ -31,8 +33,7 @@ export function startGuardedLoop({ name, intervalMs, startupDelayMs, run }: Guar
             log.debug({ trigger }, `Skip ${trigger}, already running`)
             return
         }
-        // Cleared in a callback, never inline: a run that throws before its first await would
-        // otherwise clear the guard before it is set and leave the loop stuck on "running".
+
         inFlight = execute().finally(() => {
             inFlight = null
         })
@@ -40,11 +41,15 @@ export function startGuardedLoop({ name, intervalMs, startupDelayMs, run }: Guar
 
     let startupTimer: ReturnType<typeof setTimeout> | undefined
     if (startupDelayMs === undefined) tick('startup')
-    else startupTimer = setTimeout(() => tick('startup'), startupDelayMs)
-    const intervalTimer = setInterval(() => tick('interval'), intervalMs)
+    else
+        startupTimer = setTimeout(() => {
+            tick('startup')
+        }, startupDelayMs)
+    const intervalTimer = setInterval(() => {
+        tick('interval')
+    }, intervalMs)
 
     return {
-        // Resolves once the run in flight, if any, has finished.
         async stop() {
             clearTimeout(startupTimer)
             clearInterval(intervalTimer)

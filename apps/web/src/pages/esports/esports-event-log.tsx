@@ -1,63 +1,39 @@
-import { useEffect, useRef } from 'react'
+import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/shared'
+
 import { Flame, Skull, Swords } from 'lucide-react'
+import { useEffect, useRef } from 'react'
+
 import { Icon } from '@/components/icons.tsx'
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/cn.ts'
+import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDuration } from '@/lib/format.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
 import { eventHeadline } from './esports.utils.ts'
-import type { EsportsGameEvent, EsportsEventPlayer } from '@prosbase/shared'
-
-interface EsportsEventLogProps {
-    blueCode: string
-    redCode: string
-    events: EsportsGameEvent[]
-}
-
-interface EsportsEventPlayersProps {
-    players: EsportsEventPlayer[]
-    className: string
-}
 
 interface EsportsEventIconProps {
     event: EsportsGameEvent
 }
 
+interface EsportsEventLogProps {
+    blueCode: string
+    events: EsportsGameEvent[]
+    redCode: string
+}
+
+interface EsportsEventPlayersProps {
+    className: string
+    players: EsportsEventPlayer[]
+}
+
 const SIDE_TEXT = { blue: 'text-blue-300', red: 'text-red-300' }
 const SIDE_BAR = { blue: 'bg-pb-blue', red: 'bg-pb-red' }
 
-function Players({ players, className }: EsportsEventPlayersProps) {
-    return (
-        <span className={cn('flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1', className)}>
-            {players.map((player) => (
-                <span key={player.name} className="flex items-center gap-1.5">
-                    {player.champion && (
-                        <img
-                            src={getChampionIcon(`${player.champion}.png`)}
-                            alt={player.champion}
-                            className="h-5 w-5 rounded"
-                            loading="lazy"
-                        />
-                    )}
-                    {player.name}
-                </span>
-            ))}
-        </span>
-    )
-}
-
-function EventIcon({ event }: EsportsEventIconProps) {
-    const className = cn('h-4 w-4', SIDE_TEXT[event.side])
-    if (event.type === 'kill') return <Swords className={className} />
-    if (event.type === 'multikill') return <Flame className={className} />
-    if (event.type === 'ace') return <Skull className={className} />
-    if (event.type === 'dragon') return <DragonIcon dragon={event.dragon ?? ''} className="h-5 w-5 bg-transparent" />
-    return <Icon type={event.type} className={className} />
-}
-
-// A running log of the game read from the recorded events, newest at the bottom like a chat.
-export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogProps) {
+export function EsportsEventLog({
+    blueCode,
+    events,
+    redCode,
+}: EsportsEventLogProps) {
     const listRef = useRef<HTMLOListElement>(null)
 
     useEffect(() => {
@@ -72,16 +48,29 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
             <div className="border-b border-white/5 px-4 py-3 text-3xs font-black uppercase tracking-[0.2em] text-white/50 lg:px-5">
                 Game log
             </div>
-            <ol ref={listRef} className="max-h-96 divide-y divide-white/5 overflow-y-auto">
-                {events.map((event) => {
+            <ol
+                className="max-h-96 divide-y divide-white/5 overflow-y-auto"
+                ref={listRef}>
+                {events.map(event => {
                     const otherSide = event.side === 'blue' ? 'red' : 'blue'
-                    const isHighlight = event.type === 'multikill' || event.type === 'ace' || event.type === 'baron' || event.isFirstBlood
+                    const isHighlight =
+                        event.type === 'multikill' ||
+                        event.type === 'ace' ||
+                        event.type === 'baron' ||
+                        event.isFirstBlood
                     return (
                         <li
-                            key={event.id}
-                            className={cn('flex items-center gap-3 px-4 py-2.5 text-sm lg:px-5', isHighlight && 'bg-white/[0.03]')}
-                        >
-                            <span className={cn('h-6 w-1 shrink-0 rounded-full', SIDE_BAR[event.side])} />
+                            className={cn(
+                                'flex items-center gap-3 px-4 py-2.5 text-sm lg:px-5',
+                                isHighlight && 'bg-white/[0.03]'
+                            )}
+                            key={event.id}>
+                            <span
+                                className={cn(
+                                    'h-6 w-1 shrink-0 rounded-full',
+                                    SIDE_BAR[event.side]
+                                )}
+                            />
                             <span className="w-11 shrink-0 text-xs font-bold tabular-nums text-white/50">
                                 {formatDuration(event.gameSeconds)}
                             </span>
@@ -95,13 +84,30 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                                             First blood
                                         </span>
                                     )}
-                                    <Players players={event.killers ?? []} className={SIDE_TEXT[event.side]} />
+                                    <Players
+                                        className={SIDE_TEXT[event.side]}
+                                        players={event.killers ?? []}
+                                    />
                                     <span className="text-white/50">⚔️</span>
-                                    <Players players={event.victims} className={SIDE_TEXT[otherSide]} />
+                                    <Players
+                                        className={SIDE_TEXT[otherSide]}
+                                        players={event.victims}
+                                    />
                                 </span>
                             ) : (
-                                <span className={cn('min-w-0 font-semibold', isHighlight ? 'font-black text-white' : 'text-white/80')}>
-                                    {eventHeadline(event, event.side === 'blue' ? blueCode : redCode)}
+                                <span
+                                    className={cn(
+                                        'min-w-0 font-semibold',
+                                        isHighlight
+                                            ? 'font-black text-white'
+                                            : 'text-white/80'
+                                    )}>
+                                    {eventHeadline(
+                                        event,
+                                        event.side === 'blue'
+                                            ? blueCode
+                                            : redCode
+                                    )}
                                 </span>
                             )}
                         </li>
@@ -109,5 +115,44 @@ export function EsportsEventLog({ blueCode, redCode, events }: EsportsEventLogPr
                 })}
             </ol>
         </div>
+    )
+}
+
+function EventIcon({ event }: EsportsEventIconProps) {
+    const className = cn('h-4 w-4', SIDE_TEXT[event.side])
+    if (event.type === 'kill') return <Swords className={className} />
+    if (event.type === 'multikill') return <Flame className={className} />
+    if (event.type === 'ace') return <Skull className={className} />
+    if (event.type === 'dragon')
+        return (
+            <DragonIcon
+                className="h-5 w-5 bg-transparent"
+                dragon={event.dragon ?? ''}
+            />
+        )
+    return <Icon className={className} type={event.type} />
+}
+
+function Players({ className, players }: EsportsEventPlayersProps) {
+    return (
+        <span
+            className={cn(
+                'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1',
+                className
+            )}>
+            {players.map(player => (
+                <span className="flex items-center gap-1.5" key={player.name}>
+                    {player.champion && (
+                        <img
+                            alt={player.champion}
+                            className="h-5 w-5 rounded"
+                            loading="lazy"
+                            src={getChampionIcon(`${player.champion}.png`)}
+                        />
+                    )}
+                    {player.name}
+                </span>
+            ))}
+        </span>
     )
 }

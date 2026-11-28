@@ -1,13 +1,16 @@
-import { Worker } from 'bullmq'
-import type { ConnectionOptions, Queue } from 'bullmq'
-import { db, summoners, matchList, matchListSummoner } from '@prosbase/db'
 import type { Database } from '@prosbase/db'
+import type { ConnectionOptions, Queue } from 'bullmq'
+
+import { db, matchList, matchListSummoner, summoners } from '@prosbase/db'
+import { getMatchIdsByPuuid } from '@prosbase/riot-api'
+import { Worker } from 'bullmq'
 import { and, desc, eq, gt, inArray, isNotNull, or, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { getMatchIdsByPuuid } from '@prosbase/riot-api'
-import { createLogger } from '../runtime/logger.ts'
-import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
+
 import type { MatchProcessPayload } from './match-process.ts'
+
+import { QUEUE_NAMES, SWEEP_WORKER_OPTIONS } from '../queues.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('match-collection')
 
@@ -22,84 +25,81 @@ export interface MatchCollectionDeps {
     matchProcessQueue: Pick<Queue, 'addBulk'>
 }
 
-const defaultDeps: Omit<MatchCollectionDeps, 'matchProcessQueue'> = { db, getMatchIdsByPuuid }
-
-// Re-queues matches whose info or timeline never landed: the process died between the
-// insert and the enqueue, or the job ran out of attempts. The job id is the match id, so
-// a match that is still queued or running is not added twice.
-async function queueUnfetchedMatches({ db, matchProcessQueue }: MatchCollectionDeps) {
-    const pending = await db
-        .select({ id: matchList.id, matchId: matchList.matchId })
-        .from(matchList)
-        .where(
-            and(
-                or(eq(matchList.isFetchedMatchInfo, false), eq(matchList.isFetchedMatchTimeline, false)),
-                gt(matchList.createdAt, sql`now() - interval '7 days'`),
-            ),
-        )
-        .orderBy(desc(matchList.id))
-        .limit(SWEEP_LIMIT)
-
-    if (pending.length > 0) {
-        await matchProcessQueue.addBulk(
-            pending.map((row) => ({
-                name: `process-${row.matchId}`,
-                data: { matchListId: row.id, matchId: row.matchId } satisfies MatchProcessPayload,
-                opts: {
-                    jobId: row.matchId,
-                    removeOnComplete: true,
-                    removeOnFail: true,
-                    attempts: 3,
-                    backoff: { type: 'exponential' as const, delay: 30000 },
-                },
-            })),
-        )
-    }
-
-    return pending.length
+const defaultDeps: Omit<MatchCollectionDeps, 'matchProcessQueue'> = {
+    db,
+    getMatchIdsByPuuid,
 }
 
-export async function processMatchCollection(overrides: Partial<MatchCollectionDeps> & Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
+export function createMatchCollectionWorker(
+    connection: ConnectionOptions,
+    deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>
+) {
+    return new Worker(
+        QUEUE_NAMES.matchCollection,
+        () => processMatchCollection(deps),
+        { connection, ...SWEEP_WORKER_OPTIONS }
+    )
+}
+
+export async function processMatchCollection(
+    overrides: Partial<MatchCollectionDeps> &
+        Pick<MatchCollectionDeps, 'matchProcessQueue'>
+) {
     const deps = { ...defaultDeps, ...overrides }
     const { db, getMatchIdsByPuuid } = deps
 
     log.debug('Starting collection cycle')
 
-    const activeSummoners = await db.select().from(summoners).where(isNotNull(summoners.playerId))
+    const activeSummoners = await db
+        .select()
+        .from(summoners)
+        .where(isNotNull(summoners.playerId))
 
-    const pairs: Array<{ summonerId: string; matchId: string }> = []
+    const pairs: { matchId: string; summonerId: string }[] = []
     let errors = 0
 
     for (const group of chunk(activeSummoners, RIOT_PARALLEL)) {
         const results = await Promise.allSettled(
-            group.map(async (summonerRow) => ({
+            group.map(async summonerRow => ({
+                matchIds: await getMatchIdsByPuuid(
+                    summonerRow.id,
+                    summonerRow.region
+                ),
                 summonerId: summonerRow.id,
-                matchIds: await getMatchIdsByPuuid(summonerRow.id, summonerRow.region),
-            })),
+            }))
         )
 
         for (const [resultIndex, result] of results.entries()) {
             if (result.status !== 'fulfilled') {
                 errors++
-                const summoner = group[resultIndex]!
-                log.warn({ err: result.reason, summonerId: summoner.id }, `Match list for ${summoner.gameName} failed`)
+                const summoner = group[resultIndex]
+                if (summoner === undefined) continue
+                log.warn(
+                    { err: result.reason, summonerId: summoner.id },
+                    `Match list for ${summoner.gameName} failed`
+                )
                 continue
             }
 
             for (const matchId of result.value.matchIds) {
-                pairs.push({ summonerId: result.value.summonerId, matchId })
+                pairs.push({ matchId, summonerId: result.value.summonerId })
             }
         }
     }
 
-    const matchIds = [...new Set(pairs.map((pair) => pair.matchId))]
+    const matchIds = [...new Set(pairs.map(pair => pair.matchId))]
 
     const insertedIds = new Map<string, number>()
 
     for (const group of chunk(matchIds, INSERT_CHUNK)) {
         const inserted = await db
             .insert(matchList)
-            .values(group.map((matchId) => ({ matchId, region: matchId.split('_')[0] ?? 'UNKNOWN' })))
+            .values(
+                group.map(matchId => ({
+                    matchId,
+                    region: matchId.split('_')[0] ?? 'UNKNOWN',
+                }))
+            )
             .onConflictDoNothing()
             .returning({ id: matchList.id, matchId: matchList.matchId })
 
@@ -109,7 +109,7 @@ export async function processMatchCollection(overrides: Partial<MatchCollectionD
     const idByMatchId = new Map(insertedIds)
 
     for (const group of chunk(matchIds, LOOKUP_CHUNK)) {
-        const pending = group.filter((matchId) => !idByMatchId.has(matchId))
+        const pending = group.filter(matchId => !idByMatchId.has(matchId))
         if (pending.length === 0) continue
 
         const rows = await db
@@ -122,12 +122,18 @@ export async function processMatchCollection(overrides: Partial<MatchCollectionD
 
     const links = [
         ...new Map(
-            pairs.map((pair) => [
+            pairs.map(pair => [
                 `${pair.matchId}:${pair.summonerId}`,
-                { matchListId: idByMatchId.get(pair.matchId), summonerId: pair.summonerId },
-            ]),
+                {
+                    matchListId: idByMatchId.get(pair.matchId),
+                    summonerId: pair.summonerId,
+                },
+            ])
         ).values(),
-    ].filter((link): link is { matchListId: number; summonerId: string } => link.matchListId !== undefined)
+    ].filter(
+        (link): link is { matchListId: number; summonerId: string } =>
+            link.matchListId !== undefined
+    )
 
     for (const group of chunk(links, INSERT_CHUNK)) {
         await db.insert(matchListSummoner).values(group).onConflictDoNothing()
@@ -136,11 +142,48 @@ export async function processMatchCollection(overrides: Partial<MatchCollectionD
     const queued = await queueUnfetchedMatches(deps)
 
     log.info(
-        { seen: matchIds.length, new: insertedIds.size, queued, errors },
-        `${matchIds.length} matches seen, ${insertedIds.size} new, ${queued} unfetched queued, ${errors} errors`,
+        { errors, new: insertedIds.size, queued, seen: matchIds.length },
+        `${matchIds.length} matches seen, ${insertedIds.size} new, ${queued} unfetched queued, ${errors} errors`
     )
 }
 
-export function createMatchCollectionWorker(connection: ConnectionOptions, deps: Pick<MatchCollectionDeps, 'matchProcessQueue'>) {
-    return new Worker(QUEUE_NAMES.matchCollection, () => processMatchCollection(deps), { connection, ...SWEEP_WORKER_OPTIONS })
+async function queueUnfetchedMatches({
+    db,
+    matchProcessQueue,
+}: MatchCollectionDeps) {
+    const pending = await db
+        .select({ id: matchList.id, matchId: matchList.matchId })
+        .from(matchList)
+        .where(
+            and(
+                or(
+                    eq(matchList.isFetchedMatchInfo, false),
+                    eq(matchList.isFetchedMatchTimeline, false)
+                ),
+                gt(matchList.createdAt, sql`now() - interval '7 days'`)
+            )
+        )
+        .orderBy(desc(matchList.id))
+        .limit(SWEEP_LIMIT)
+
+    if (pending.length > 0) {
+        await matchProcessQueue.addBulk(
+            pending.map(row => ({
+                data: {
+                    matchId: row.matchId,
+                    matchListId: row.id,
+                } satisfies MatchProcessPayload,
+                name: `process-${row.matchId}`,
+                opts: {
+                    attempts: 3,
+                    backoff: { delay: 30000, type: 'exponential' as const },
+                    jobId: row.matchId,
+                    removeOnComplete: true,
+                    removeOnFail: true,
+                },
+            }))
+        )
+    }
+
+    return pending.length
 }

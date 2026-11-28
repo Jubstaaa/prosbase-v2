@@ -1,7 +1,13 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { useOverlayState } from '@heroui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { MobileMenu } from './mobile-menu.tsx'
@@ -10,20 +16,22 @@ afterEach(cleanup)
 
 function OpenMenu() {
     const state = useOverlayState({ defaultOpen: true })
-    return <MobileMenu state={state} onOpenSearch={() => {}} />
+    return <MobileMenu onOpenSearch={() => {}} state={state} />
 }
 
 function renderOpenMenu() {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { enabled: false } } })
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { enabled: false } },
+    })
     return render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/']}>
                 <OpenMenu />
                 <Routes>
-                    <Route path="*" element={null} />
+                    <Route element={null} path="*" />
                 </Routes>
             </MemoryRouter>
-        </QueryClientProvider>,
+        </QueryClientProvider>
     )
 }
 
@@ -45,7 +53,9 @@ describe('MobileMenu', () => {
         expect(group.getAttribute('aria-expanded')).toBe('false')
         fireEvent.click(group)
 
-        await waitFor(() => expect(group.getAttribute('aria-expanded')).toBe('true'))
+        await waitFor(() =>
+            expect(group.getAttribute('aria-expanded')).toBe('true')
+        )
         expect(screen.getByRole('link', { name: /Teams/ })).toBeTruthy()
     })
 

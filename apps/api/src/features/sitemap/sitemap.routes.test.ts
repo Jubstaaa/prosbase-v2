@@ -1,13 +1,32 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
-import { app } from '../../index.ts'
-import { PgDialect } from 'drizzle-orm/pg-core'
 import type { SQL } from 'drizzle-orm'
-import { answerByTable, argumentOf, requestUrl, database, queriedTable, whereIncludes, type RecordedQuery } from '../../test/setup.ts'
-import { visiblePlayerCondition } from '../players/visibility.ts'
+
+import {
+    afterAll,
+    afterEach,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    spyOn,
+    test,
+} from 'bun:test'
+import { PgDialect } from 'drizzle-orm/pg-core'
+
+import { app } from '../../index.ts'
 import { clearChampionCache } from '../../lib/champions.ts'
+import {
+    answerByTable,
+    argumentOf,
+    database,
+    queriedTable,
+    type RecordedQuery,
+    requestUrl,
+    whereIncludes,
+} from '../../test/setup.ts'
+import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearSitemapCache, resetSitemapState } from './sitemap.service.ts'
 
-// Data Dragon is down for these tests: the sitemap must still be served without champions.
 let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>>
 
 beforeEach(() => {
@@ -15,7 +34,9 @@ beforeEach(() => {
     database.query = () => Promise.resolve([])
     resetSitemapState()
     clearChampionCache()
-    fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(new Response('down', { status: 503 }))
+    fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(
+        new Response('down', { status: 503 })
+    )
 })
 
 afterEach(() => {
@@ -48,14 +69,16 @@ describe('/api/sitemap.xml', () => {
 
     test('only players whose pages exist are listed', async () => {
         const seen: RecordedQuery[] = []
-        database.query = (query) => {
+        database.query = query => {
             seen.push(query)
             return Promise.resolve([])
         }
 
         await app.request('/api/sitemap.xml')
 
-        const playerQuery = seen.find((query) => queriedTable(query) === 'players')
+        const playerQuery = seen.find(
+            query => queriedTable(query) === 'players'
+        )
         expect(playerQuery).toBeDefined()
         expect(whereIncludes(playerQuery!, visiblePlayerCondition())).toBe(true)
     })
@@ -75,63 +98,80 @@ describe('/api/sitemap.xml', () => {
         expect(database.queries).toBe(afterFirst)
     })
 
-    // Drizzle leaves select-list columns unqualified, so a probe written without full names
-    // would compare the inner table's own id and mark every player alike. The fake database
-    // runs no SQL, so the rendered text is what is checked.
     test('each sub page flag probes its own table by the outer player id', async () => {
         const seen: RecordedQuery[] = []
-        database.query = (query) => {
+        database.query = query => {
             seen.push(query)
             return Promise.resolve([])
         }
         await app.request('/api/sitemap.xml')
 
         const select = argumentOf(
-            seen.find((query) => queriedTable(query) === 'players')!,
-            'select',
+            seen.find(query => queriedTable(query) === 'players')!,
+            'select'
         ) as Record<string, SQL>
-        const render = (fragment: SQL) => new PgDialect().sqlToQuery(fragment).sql
-        expect(render(select.hasSummoners!)).toBe('exists (select 1 from "summoners" where "summoners"."player_id" = "players"."id")')
+        const render = (fragment: SQL) =>
+            new PgDialect().sqlToQuery(fragment).sql
+        expect(render(select.hasSummoners!)).toBe(
+            'exists (select 1 from "summoners" where "summoners"."player_id" = "players"."id")'
+        )
         expect(render(select.hasPentakills!)).toBe(
-            'exists (select 1 from "player_pentakill_videos" where "player_pentakill_videos"."player_id" = "players"."id")',
+            'exists (select 1 from "player_pentakill_videos" where "player_pentakill_videos"."player_id" = "players"."id")'
         )
         expect(render(select.hasStats!)).toBe(
-            'exists (select 1 from "scoreboard_players" where "scoreboard_players"."player_id" = "players"."id")',
+            'exists (select 1 from "scoreboard_players" where "scoreboard_players"."player_id" = "players"."id")'
         )
     })
 
     test('patches are listed through the index walk, not a GROUP BY over every match', async () => {
         const seen: RecordedQuery[] = []
-        database.query = (query) => {
+        database.query = query => {
             seen.push(query)
             return Promise.resolve([])
         }
         await app.request('/api/sitemap.xml')
 
-        const patches = seen.find((query) => query.path[0] === 'execute')!
-        expect(new PgDialect().sqlToQuery(argumentOf(patches, 'execute') as SQL).sql).toContain('WITH RECURSIVE')
+        const patches = seen.find(query => query.path[0] === 'execute')!
+        expect(
+            new PgDialect().sqlToQuery(argumentOf(patches, 'execute') as SQL)
+                .sql
+        ).toContain('WITH RECURSIVE')
     })
 
     test('rows become pages with the sub pages they have data for, dated by their last change', async () => {
         answerByTable({
+            execute: () => [
+                { last_seen: '2026-11-25T18:04:05.123Z', patch: '16.22' },
+            ],
+            leagues: () => [],
             players: () => [
                 {
-                    slug: 'faker',
-                    updatedAt: null,
                     createdAt: new Date('2026-01-01T00:00:00Z'),
-                    hasSummoners: true,
                     hasPentakills: false,
                     hasStats: true,
+                    hasSummoners: true,
+                    slug: 'faker',
+                    updatedAt: null,
                 },
             ],
-            teams: () => [{ slug: 't1', updatedAt: new Date('2026-02-02T00:00:00Z'), createdAt: new Date('2020-01-01T00:00:00Z') }],
-            leagues: () => [],
-            execute: () => [{ patch: '16.22', last_seen: '2026-11-25T18:04:05.123Z' }],
+            teams: () => [
+                {
+                    createdAt: new Date('2020-01-01T00:00:00Z'),
+                    slug: 't1',
+                    updatedAt: new Date('2026-02-02T00:00:00Z'),
+                },
+            ],
         })
 
-        const players = await (await app.request('/api/sitemaps/players-0.xml')).text()
-        const teams = await (await app.request('/api/sitemaps/teams-0.xml')).text()
-        const patches = await (await app.request('/api/sitemaps/patches.xml')).text()
+        const players = await (
+            await app.request('/api/sitemaps/players-0.xml')
+        ).text()
+        const teams = await (
+            await app.request('/api/sitemaps/teams-0.xml')
+        ).text()
+        const patches = await (
+            await app.request('/api/sitemaps/patches.xml')
+        ).text()
 
         expect(players).toContain('/player/faker/stats</loc>')
         expect(players).toContain('/player/faker/probuilds</loc>')
@@ -152,7 +192,6 @@ describe('/api/sitemap.xml', () => {
 })
 
 describe('/api/sitemap.xml after a good build', () => {
-    // lru-cache reads performance.now(), which only Bun's fake timers move; off zero first.
     beforeAll(() => {
         jest.useFakeTimers()
         jest.advanceTimersByTime(1)
@@ -184,11 +223,24 @@ describe('champion pages', () => {
             Promise.resolve(
                 requestUrl(input).endsWith('/api/versions.json')
                     ? Response.json(['15.1.1'])
-                    : Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } }),
+                    : Response.json({
+                          data: {
+                              Ahri: {
+                                  id: 'Ahri',
+                                  name: 'Ahri',
+                                  title: 'the Nine-Tailed Fox',
+                              },
+                          },
+                      })
             )) as unknown as typeof fetch)
-        expect(await (await app.request('/api/sitemaps/champions.xml')).text()).toContain('/champions/Ahri</loc>')
+        expect(
+            await (await app.request('/api/sitemaps/champions.xml')).text()
+        ).toContain('/champions/Ahri</loc>')
 
-        fetchSpy.mockImplementation((() => Promise.resolve(new Response('down', { status: 503 }))) as unknown as typeof fetch)
+        fetchSpy.mockImplementation((() =>
+            Promise.resolve(
+                new Response('down', { status: 503 })
+            )) as unknown as typeof fetch)
         clearChampionCache()
         clearSitemapCache()
 

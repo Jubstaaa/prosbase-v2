@@ -1,4 +1,3 @@
-// The tiers with a self-hosted emblem in public/ranks, written by scripts/generate-icons.ts.
 export const RANK_TIERS = [
     'iron',
     'bronze',

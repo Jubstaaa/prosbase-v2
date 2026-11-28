@@ -1,19 +1,19 @@
-export interface StreamQuery {
-    page?: number
-    limit?: number
-    search?: string
+export interface LiveStream {
+    player: LiveStreamPlayer
+    username: string
+    viewerCount: number
 }
 
 export interface LiveStreamPlayer {
-    rosterName: string | null
-    slug: string
-    photo: string | null
-    role: string | null
     nationalities: { code: string }[]
+    photo: null | string
+    role: null | string
+    rosterName: null | string
+    slug: string
 }
 
-export interface LiveStream {
-    username: string
-    viewerCount: number
-    player: LiveStreamPlayer
+export interface StreamQuery {
+    limit?: number
+    page?: number
+    search?: string
 }

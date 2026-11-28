@@ -1,42 +1,69 @@
-import { useState, useMemo } from 'react'
+import type { LiveStream } from '@prosbase/shared'
+
+import { Skeleton } from '@heroui/react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Link } from 'react-router'
-import { useUrlSearchText } from '@/lib/url-state.ts'
 import { Play } from 'lucide-react'
-import { streamQueries } from './streams.queries.ts'
-import { getPlayerImage } from '@/lib/images.ts'
-import { twitchEmbedUrl, twitchPreviewUrl } from '@/lib/twitch.ts'
-import { Flag } from '@/components/flag.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { VirtualGrid } from '@/components/virtual-grid.tsx'
+import { Flag } from '@/components/flag.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
-import type { LiveStream } from '@prosbase/shared'
-import { Skeleton } from '@heroui/react'
+import { PageContent } from '@/components/page-content.tsx'
+import { RoleIcon } from '@/components/role-icon.tsx'
 import { SearchInput } from '@/components/search-input.tsx'
+import { VirtualGrid } from '@/components/virtual-grid.tsx'
+import { getPlayerImage } from '@/lib/images.ts'
+import { twitchEmbedUrl, twitchPreviewUrl } from '@/lib/twitch.ts'
+import { useUrlSearchText } from '@/lib/url-state.ts'
 
-const GRID_COLUMNS = { default: 1, md: 2, lg: 3 }
+import { streamQueries } from './streams.queries.ts'
+
+const GRID_COLUMNS = { default: 1, lg: 3, md: 2 }
 
 export function StreamsPage() {
     const search = useUrlSearchText('search', 700)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
-        useInfiniteQuery(streamQueries.list(search.committed))
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isLoading,
+        isLoadingError,
+        refetch,
+    } = useInfiniteQuery(streamQueries.list(search.committed))
 
-    const streams = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
+    const streams = useMemo(
+        () => data?.pages.flatMap(page => page.data) ?? [],
+        [data]
+    )
 
     if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
-    const filterContent = <SearchInput label="Search streams" placeholder="Search Stream" value={search.text} onChange={search.setText} />
+    const filterContent = (
+        <SearchInput
+            label="Search streams"
+            onChange={search.setText}
+            placeholder="Search Stream"
+            value={search.text}
+        />
+    )
 
     return (
-        <PageContent title="Streams" subtitle="Live streams from professional players" filters={filterContent}>
+        <PageContent
+            filters={filterContent}
+            subtitle="Live streams from professional players"
+            title="Streams">
             {isLoading && streams.length === 0 && (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {Array.from({ length: 6 }).map((_, i) => (
-                        <Skeleton key={i} animationType="pulse" className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
+                        <Skeleton
+                            animationType="pulse"
+                            className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden"
+                            key={i}>
                             <div className="h-12" />
                             <div className="aspect-video bg-white/5" />
                         </Skeleton>
@@ -46,20 +73,25 @@ export function StreamsPage() {
 
             {streams.length > 0 && (
                 <VirtualGrid
-                    items={streams}
                     columns={GRID_COLUMNS}
                     estimateRowSize={260}
                     gap={12}
-                    renderItem={(stream) => <StreamCard stream={stream} />}
+                    items={streams}
+                    renderItem={stream => <StreamCard stream={stream} />}
                 />
             )}
 
-            {streams.length === 0 && !isLoading && <EmptyState message="No streams currently online" icon="streams" />}
+            {streams.length === 0 && !isLoading && (
+                <EmptyState
+                    icon="streams"
+                    message="No streams currently online"
+                />
+            )}
 
             <LoadMore
+                failed={isFetchNextPageError}
                 hasMore={hasNextPage}
                 loading={isFetchingNextPage}
-                failed={isFetchNextPageError}
                 onClick={() => void fetchNextPage()}
             />
         </PageContent>
@@ -75,38 +107,69 @@ function StreamCard({ stream }: { stream: LiveStream }) {
 
     return (
         <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">
-            <Link to={`/player/${player.slug}`} className="flex h-12 px-3 justify-between items-center min-w-0">
+            <Link
+                className="flex h-12 px-3 justify-between items-center min-w-0"
+                to={`/player/${player.slug}`}>
                 <div className="flex items-center gap-2 min-w-0 flex-1">
                     <div className="bg-[#151515] w-7 h-7 rounded-full overflow-hidden flex-shrink-0">
                         <img
+                            alt=""
+                            className="w-full h-full object-cover"
                             referrerPolicy="no-referrer"
                             src={getPlayerImage(player.photo)}
-                            className="w-full h-full object-cover"
-                            alt=""
                         />
                     </div>
                     <div className="flex flex-col min-w-0">
                         <div className="flex items-center gap-1 text-[13px] font-bold min-w-0">
-                            <Flag code={flagCode} className="!w-4 !h-3 object-cover rounded-sm flex-shrink-0" />
-                            <span className="truncate">{player.rosterName}</span>
+                            <Flag
+                                className="!w-4 !h-3 object-cover rounded-sm flex-shrink-0"
+                                code={flagCode}
+                            />
+                            <span className="truncate">
+                                {player.rosterName}
+                            </span>
                         </div>
-                        <span className="text-2xs text-white/50 truncate">{stream.username}</span>
+                        <span className="text-2xs text-white/50 truncate">
+                            {stream.username}
+                        </span>
                     </div>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0 ml-2">
-                    <RoleIcon role={player.role} className="w-3.5 h-3.5 flex-shrink-0" />
+                    <RoleIcon
+                        className="w-3.5 h-3.5 flex-shrink-0"
+                        role={player.role}
+                    />
                     <div className="flex items-center gap-1 text-xs font-bold">
                         <div className="w-2 h-2 rounded-full bg-[#EA1616] shadow-[0_0_6px_rgba(234,22,22,0.5)]" />
-                        {stream.viewerCount > 0 && <span className="text-2xs tabular-nums text-white/60">{stream.viewerCount}</span>}
+                        {stream.viewerCount > 0 && (
+                            <span className="text-2xs tabular-nums text-white/60">
+                                {stream.viewerCount}
+                            </span>
+                        )}
                     </div>
                 </div>
             </Link>
 
             {isPlaying ? (
-                <iframe title={`${stream.username} on Twitch`} src={embedUrl} className="aspect-video w-full" allowFullScreen />
+                <iframe
+                    allowFullScreen
+                    className="aspect-video w-full"
+                    src={embedUrl}
+                    title={`${stream.username} on Twitch`}
+                />
             ) : (
-                <button type="button" onClick={() => setIsPlaying(true)} className="group relative block w-full text-left">
-                    <img referrerPolicy="no-referrer" src={previewUrl} className="aspect-video object-cover w-full" alt="Stream Preview" />
+                <button
+                    className="group relative block w-full text-left"
+                    onClick={() => {
+                        setIsPlaying(true)
+                    }}
+                    type="button">
+                    <img
+                        alt="Stream Preview"
+                        className="aspect-video object-cover w-full"
+                        referrerPolicy="no-referrer"
+                        src={previewUrl}
+                    />
                     <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent" />
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <div className="flex h-14 w-14 items-center justify-center rounded-full bg-black/55 text-white transition-transform group-hover:scale-105">

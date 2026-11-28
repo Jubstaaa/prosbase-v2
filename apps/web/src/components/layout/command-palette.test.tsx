@@ -1,10 +1,12 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router'
 import type { SearchResults } from '@prosbase/shared'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { MemoryRouter, useLocation } from 'react-router'
+
 import { mockApi } from '@/test/render.tsx'
+
 import { CommandPalette } from './command-palette.tsx'
 
 let restoreFetch = () => {}
@@ -15,35 +17,35 @@ afterEach(() => {
 })
 
 const RESULTS: SearchResults = {
+    champions: [{ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' }],
+    leagues: [],
     players: [
         {
             id: 1,
-            slug: 'faker',
-            rosterName: 'Faker',
+            isRetired: false,
+            nationalities: [],
+            photo: null,
             realName: null,
             role: 'MID',
-            photo: null,
-            isRetired: false,
-            team: { name: 'T1', slug: 't1', logo: null },
-            nationalities: [],
+            rosterName: 'Faker',
+            slug: 'faker',
+            team: { logo: null, name: 'T1', slug: 't1' },
+        },
+    ],
+    summoners: [
+        {
+            gameName: 'Mystery',
+            id: 'puuid-9',
+            leaguePoints: 10,
+            player: null,
+            previousName: null,
+            profileIcon: null,
+            rank: 'GOLD',
+            region: 'EUW',
+            tagLine: 'EUW',
         },
     ],
     teams: [],
-    leagues: [],
-    champions: [{ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' }],
-    summoners: [
-        {
-            id: 'puuid-9',
-            gameName: 'Mystery',
-            tagLine: 'EUW',
-            region: 'EUW',
-            rank: 'GOLD',
-            leaguePoints: 10,
-            profileIcon: null,
-            previousName: null,
-            player: null,
-        },
-    ],
 }
 
 function Location() {
@@ -56,25 +58,35 @@ function renderPalette(answer: unknown) {
     restoreFetch = api.restore
     const onClose = mock(() => {})
     render(
-        <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <QueryClientProvider
+            client={
+                new QueryClient({
+                    defaultOptions: { queries: { retry: false } },
+                })
+            }>
             <MemoryRouter initialEntries={['/']}>
                 <CommandPalette isOpen onClose={onClose} />
                 <Location />
             </MemoryRouter>
-        </QueryClientProvider>,
+        </QueryClientProvider>
     )
     return { api, onClose }
 }
 
 function type(value: string) {
-    fireEvent.change(screen.getByRole('searchbox', { name: 'Search Prosbase' }), { target: { value } })
+    fireEvent.change(
+        screen.getByRole('searchbox', { name: 'Search Prosbase' }),
+        { target: { value } }
+    )
 }
 
 describe('CommandPalette', () => {
     test('asks for more characters before it searches', () => {
         renderPalette(RESULTS)
 
-        expect(screen.getByText('Type at least 2 characters to search')).toBeDefined()
+        expect(
+            screen.getByText('Type at least 2 characters to search')
+        ).toBeDefined()
     })
 
     test('groups the results and opens the chosen one', async () => {
@@ -82,8 +94,10 @@ describe('CommandPalette', () => {
 
         type('fak')
 
-        expect(await screen.findByRole('option', { name: /Faker/ })).toBeDefined()
-        expect(api.requests.map((r) => r.query.get('q'))).toEqual(['fak'])
+        expect(
+            await screen.findByRole('option', { name: /Faker/ })
+        ).toBeDefined()
+        expect(api.requests.map(r => r.query.get('q'))).toEqual(['fak'])
         expect(screen.getByText('Players')).toBeDefined()
         expect(screen.getByText('Champions')).toBeDefined()
         expect(screen.getByText('GOLD · EUW')).toBeDefined()
@@ -98,13 +112,23 @@ describe('CommandPalette', () => {
         renderPalette(RESULTS)
         type('mystery')
 
-        fireEvent.click(await screen.findByRole('option', { name: /Mystery#EUW/ }))
+        fireEvent.click(
+            await screen.findByRole('option', { name: /Mystery#EUW/ })
+        )
 
-        expect(screen.getByTestId('location').textContent).toBe('/create-profile?ghost_name=Mystery%23EUW')
+        expect(screen.getByTestId('location').textContent).toBe(
+            '/create-profile?ghost_name=Mystery%23EUW'
+        )
     })
 
     test('says when nothing matches', async () => {
-        renderPalette({ players: [], teams: [], leagues: [], champions: [], summoners: [] })
+        renderPalette({
+            champions: [],
+            leagues: [],
+            players: [],
+            summoners: [],
+            teams: [],
+        })
 
         type('zzz')
 
@@ -114,7 +138,10 @@ describe('CommandPalette', () => {
     test('Escape closes the palette', () => {
         const { onClose } = renderPalette(RESULTS)
 
-        fireEvent.keyDown(screen.getByRole('searchbox', { name: 'Search Prosbase' }), { key: 'Escape' })
+        fireEvent.keyDown(
+            screen.getByRole('searchbox', { name: 'Search Prosbase' }),
+            { key: 'Escape' }
+        )
 
         expect(onClose).toHaveBeenCalled()
     })

@@ -1,20 +1,39 @@
 import { db, summoners } from '@prosbase/db'
-import { eq, isNull, desc, count as countFn, and, ilike, or, sql } from 'drizzle-orm'
-import { summonerFilter } from '../../lib/search-filters.ts'
+import {
+    and,
+    count as countFn,
+    desc,
+    eq,
+    ilike,
+    isNull,
+    or,
+    sql,
+} from 'drizzle-orm'
+
 import { prefixPattern } from '../../lib/like-pattern.ts'
+import { summonerFilter } from '../../lib/search-filters.ts'
 
 interface GhostListInput {
-    search?: string
-    region?: string
     limit: number
     offset: number
+    region?: string | undefined
+    search?: string | undefined
 }
 
-export async function getGhostPlayers({ search, region, limit, offset }: GhostListInput) {
+export async function getGhostPlayers({
+    limit,
+    offset,
+    region,
+    search,
+}: GhostListInput) {
     const conditions = [isNull(summoners.playerId)]
 
     if (search) {
-        conditions.push(or(summonerFilter(search), ilike(summoners.tagLine, prefixPattern(search)))!)
+        const combined = or(
+            summonerFilter(search),
+            ilike(summoners.tagLine, prefixPattern(search))
+        )
+        if (combined) conditions.push(combined)
     }
 
     if (region) {
@@ -26,16 +45,16 @@ export async function getGhostPlayers({ search, region, limit, offset }: GhostLi
     const [rows, [counted]] = await Promise.all([
         db
             .select({
-                id: summoners.id,
                 gameName: summoners.gameName,
-                tagLine: summoners.tagLine,
-                rank: summoners.rank,
+                id: summoners.id,
                 leaguePoints: summoners.leaguePoints,
-                wins: summoners.wins,
                 losses: summoners.losses,
                 profileIcon: summoners.profileIcon,
-                summonerLevel: summoners.summonerLevel,
+                rank: summoners.rank,
                 region: summoners.region,
+                summonerLevel: summoners.summonerLevel,
+                tagLine: summoners.tagLine,
+                wins: summoners.wins,
             })
             .from(summoners)
             .where(where)
@@ -53,31 +72,29 @@ export async function getGhostPlayers({ search, region, limit, offset }: GhostLi
                     WHEN ${summoners.rank} LIKE 'IRON%' THEN 0
                     ELSE -1
                 END`),
-                desc(summoners.leaguePoints),
+                desc(summoners.leaguePoints)
             )
             .limit(limit)
             .offset(offset),
         db.select({ total: countFn() }).from(summoners).where(where),
     ])
 
-    const data = rows.map((row) => ({
-        id: row.id,
+    const data = rows.map(row => ({
         gameName: row.gameName,
-        tagLine: row.tagLine,
-        rank: row.rank,
+        id: row.id,
         leaguePoints: row.leaguePoints,
-        wins: row.wins,
         losses: row.losses,
         profileIcon: row.profileIcon,
-        summonerLevel: row.summonerLevel,
+        rank: row.rank,
         region: {
             code: row.region,
             name: row.region,
         },
+        summonerLevel: row.summonerLevel,
+        tagLine: row.tagLine,
+        wins: row.wins,
     }))
 
-    // Selecting the column (rather than max()) is what returns a Date instead of a
-    // string, and it rides the summoners(updated_at) index.
     const [freshest] = await db
         .select({ updatedAt: summoners.updatedAt })
         .from(summoners)
@@ -85,5 +102,9 @@ export async function getGhostPlayers({ search, region, limit, offset }: GhostLi
         .orderBy(desc(summoners.updatedAt))
         .limit(1)
 
-    return { data, total: Number(counted?.total ?? 0), lastUpdated: freshest?.updatedAt ?? null }
+    return {
+        data,
+        lastUpdated: freshest?.updatedAt ?? null,
+        total: counted?.total ?? 0,
+    }
 }

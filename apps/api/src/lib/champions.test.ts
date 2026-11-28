@@ -1,6 +1,21 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, jest, test } from 'bun:test'
-import { clearChampionCache, filterChampions, findChampionBySlug, getChampionList, type ChampionEntry } from './champions.ts'
+import {
+    afterAll,
+    beforeAll,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    test,
+} from 'bun:test'
+
 import { requestUrl } from '../test/setup.ts'
+import {
+    type ChampionEntry,
+    clearChampionCache,
+    filterChampions,
+    findChampionBySlug,
+    getChampionList,
+} from './champions.ts'
 
 const LIST: ChampionEntry[] = [
     { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' },
@@ -14,7 +29,7 @@ const LIST: ChampionEntry[] = [
 describe('filterChampions', () => {
     test('matches by prefix', () => {
         const result = filterChampions(LIST, 'ak', 8)
-        expect(result.map((c) => c.name)).toEqual(['Akali', 'Akshan'])
+        expect(result.map(c => c.name)).toEqual(['Akali', 'Akshan'])
     })
 
     test('exact name outranks other prefix matches', () => {
@@ -27,7 +42,7 @@ describe('filterChampions', () => {
 
     test('prefix match outranks mid-string match', () => {
         const result = filterChampions(LIST, 'sin', 8)
-        expect(result.map((c) => c.name)).toEqual(['Lee Sin'])
+        expect(result.map(c => c.name)).toEqual(['Lee Sin'])
     })
 
     test('is case insensitive', () => {
@@ -59,25 +74,36 @@ describe('champion data cache', () => {
     let ddragonUp = true
     let requests = 0
 
-    // lru-cache reads performance.now(), which only Bun's fake timers move. The fake clock
-    // starts at 0, which lru-cache takes as "no TTL", so it is moved off zero first.
     beforeAll(() => {
         jest.useFakeTimers()
         jest.advanceTimersByTime(1)
         globalThis.fetch = ((input: RequestInfo | URL) => {
             requests++
-            if (!ddragonUp) return Promise.resolve(new Response('<html>outage</html>', { status: 503 }))
-            if (requestUrl(input).endsWith('/api/versions.json')) return Promise.resolve(Response.json(['15.1.1']))
-            return Promise.resolve(Response.json({ data: { Ahri: { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } } }))
+            if (!ddragonUp)
+                return Promise.resolve(
+                    new Response('<html>outage</html>', { status: 503 })
+                )
+            if (requestUrl(input).endsWith('/api/versions.json'))
+                return Promise.resolve(Response.json(['15.1.1']))
+            return Promise.resolve(
+                Response.json({
+                    data: {
+                        Ahri: {
+                            id: 'Ahri',
+                            name: 'Ahri',
+                            title: 'the Nine-Tailed Fox',
+                        },
+                    },
+                })
+            )
         }) as typeof fetch
     })
     afterAll(() => {
         jest.useRealTimers()
         globalThis.fetch = realFetch
     })
-    // Every test starts after the previous test's copy has expired.
+
     beforeEach(() => {
-        // Another test file in the same run may have filled the cache on the real clock.
         clearChampionCache()
         jest.advanceTimersByTime(DAY_MS + 1)
         ddragonUp = true
@@ -85,7 +111,11 @@ describe('champion data cache', () => {
     })
 
     test('is reused for a day, then fetched again', async () => {
-        expect(await findChampionBySlug('ahri')).toEqual({ id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' })
+        expect(await findChampionBySlug('ahri')).toEqual({
+            id: 'Ahri',
+            name: 'Ahri',
+            title: 'the Nine-Tailed Fox',
+        })
         expect(requests).toBe(2)
 
         jest.advanceTimersByTime(DAY_MS - 1)
@@ -97,9 +127,12 @@ describe('champion data cache', () => {
         expect(requests).toBe(4)
     })
 
-    // When the day runs out, every request in flight used to fetch Data Dragon on its own.
     test('concurrent requests after expiry share one fetch', async () => {
-        await Promise.all([getChampionList(), findChampionBySlug('ahri'), getChampionList()])
+        await Promise.all([
+            getChampionList(),
+            findChampionBySlug('ahri'),
+            getChampionList(),
+        ])
 
         expect(requests).toBe(2)
     })

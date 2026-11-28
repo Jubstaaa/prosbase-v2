@@ -1,19 +1,25 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test, type Mock } from 'bun:test'
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    type Mock,
+    spyOn,
+    test,
+} from 'bun:test'
+
 import { createLogger } from './logger.ts'
 import { startGuardedLoop } from './loop.ts'
-
-// Lets the promise callbacks a timer started (a run, its `finally`) settle before asserting.
-// Awaiting a real macrotask (setImmediate) under Bun's fake timers stops later timer callbacks
-// from draining microtasks, so this flushes a generous number of ticks instead: far more hops
-// than any chain here takes.
-async function settle() {
-    for (let i = 0; i < 100; i++) await Promise.resolve()
-}
 
 async function advance(ms: number) {
     await settle()
     jest.advanceTimersByTime(ms)
     await settle()
+}
+
+async function settle() {
+    for (let i = 0; i < 100; i++) await Promise.resolve()
 }
 
 describe('startGuardedLoop', () => {
@@ -36,9 +42,10 @@ describe('startGuardedLoop', () => {
     test('runs at once when no startup delay is given, then on every interval', async () => {
         const received: unknown[][] = []
         const loop = startGuardedLoop({
-            name: 'Test',
             intervalMs: 5,
-            run: (...args: unknown[]) => Promise.resolve(void received.push(args)),
+            name: 'Test',
+            run: (...args: unknown[]) =>
+                Promise.resolve(void received.push(args)),
         })
 
         expect(received).toHaveLength(1)
@@ -47,13 +54,21 @@ describe('startGuardedLoop', () => {
         await loop.stop()
 
         expect(received).toHaveLength(3)
-        // Tasks such as runStatsSync take optional arguments that must stay unset.
-        expect(received.every((args) => args.length === 0)).toBe(true)
+
+        expect(received.every(args => args.length === 0)).toBe(true)
     })
 
     test('holds the first run back by the startup delay', async () => {
         let runs = 0
-        const loop = startGuardedLoop({ name: 'Test', intervalMs: 60_000, startupDelayMs: 15, run: () => Promise.resolve(void runs++) })
+        const loop = startGuardedLoop({
+            intervalMs: 60_000,
+            name: 'Test',
+            run: () => {
+                runs++
+                return Promise.resolve()
+            },
+            startupDelayMs: 15,
+        })
 
         await advance(14)
         expect(runs).toBe(0)
@@ -65,10 +80,10 @@ describe('startGuardedLoop', () => {
 
     test('skips a tick while the previous run is still going', async () => {
         let runs = 0
-        const gate = Promise.withResolvers<void>()
+        const gate = Promise.withResolvers<undefined>()
         const loop = startGuardedLoop({
-            name: 'Test',
             intervalMs: 2,
+            name: 'Test',
             run: () => {
                 runs++
                 return gate.promise
@@ -77,17 +92,20 @@ describe('startGuardedLoop', () => {
 
         await advance(10)
         expect(runs).toBe(1)
-        expect(debugLog).toHaveBeenCalledWith({ trigger: 'interval' }, 'Skip interval, already running')
+        expect(debugLog).toHaveBeenCalledWith(
+            { trigger: 'interval' },
+            'Skip interval, already running'
+        )
 
-        gate.resolve()
+        gate.resolve(undefined)
         await loop.stop()
     })
 
     test('a failed run is logged and does not end the loop', async () => {
         let runs = 0
         const loop = startGuardedLoop({
-            name: 'Test',
             intervalMs: 2,
+            name: 'Test',
             run: () => {
                 runs++
                 return Promise.reject(new Error('wiki is down'))
@@ -100,14 +118,16 @@ describe('startGuardedLoop', () => {
 
         expect(runs).toBe(3)
         expect(errorLog.mock.calls[0]![1]).toBe('Run failed')
-        expect((errorLog.mock.calls[0]![0] as { err: Error }).err.message).toBe('wiki is down')
+        expect((errorLog.mock.calls[0]![0] as { err: Error }).err.message).toBe(
+            'wiki is down'
+        )
     })
 
     test('a run that throws before its first await does not leave the loop stuck', async () => {
         let runs = 0
         const loop = startGuardedLoop({
-            name: 'Test',
             intervalMs: 2,
+            name: 'Test',
             run: () => {
                 runs++
                 throw new Error('threw synchronously')
@@ -123,7 +143,15 @@ describe('startGuardedLoop', () => {
 
     test('stop cancels a startup run that has not begun', async () => {
         let runs = 0
-        const loop = startGuardedLoop({ name: 'Test', intervalMs: 5, startupDelayMs: 5, run: () => Promise.resolve(void runs++) })
+        const loop = startGuardedLoop({
+            intervalMs: 5,
+            name: 'Test',
+            run: () => {
+                runs++
+                return Promise.resolve()
+            },
+            startupDelayMs: 5,
+        })
 
         await loop.stop()
         await advance(25)
@@ -134,10 +162,10 @@ describe('startGuardedLoop', () => {
     test('stop waits for the run in flight and starts no further one', async () => {
         let runs = 0
         let finished = false
-        const gate = Promise.withResolvers<void>()
+        const gate = Promise.withResolvers<undefined>()
         const loop = startGuardedLoop({
-            name: 'Test',
             intervalMs: 2,
+            name: 'Test',
             run: async () => {
                 runs++
                 await gate.promise
@@ -149,7 +177,7 @@ describe('startGuardedLoop', () => {
         await advance(10)
         expect(finished).toBe(false)
 
-        gate.resolve()
+        gate.resolve(undefined)
         await stopped
         expect(finished).toBe(true)
 

@@ -1,4 +1,5 @@
 import { createRedisClient } from '@prosbase/db/redis'
+
 import { logOutages } from './redis-outages.ts'
 
 export const redis = createRedisClient('data')

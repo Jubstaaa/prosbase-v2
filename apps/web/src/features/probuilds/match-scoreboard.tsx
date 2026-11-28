@@ -1,44 +1,63 @@
 import { useMemo } from 'react'
-import { type DdragonChampion, type DdragonRuneTree } from '@/lib/ddragon.ts'
-import { cn } from '@/lib/cn.ts'
+
+import type { DdragonChampion, DdragonRuneTree } from '@/lib/ddragon.ts'
+
 import { Icon } from '@/components/icons.tsx'
+import { cn } from '@/lib/cn.ts'
 
-import { MatchSummary } from './match-team-summary.tsx'
-import type { MatchScoreboardProps, ScoreboardTeam } from './match-scoreboard.types.ts'
-import { PlayerRow } from './match-scoreboard-player-row.tsx'
+import type {
+    MatchScoreboardProps,
+    ScoreboardTeam,
+} from './match-scoreboard.types.ts'
+
 import { MobilePlayerRow } from './match-scoreboard-mobile-row.tsx'
+import { PlayerRow } from './match-scoreboard-player-row.tsx'
+import { MatchSummary } from './match-team-summary.tsx'
 
-export function MatchScoreboard({ teams, mode, champions, runes, header }: MatchScoreboardProps) {
+export function MatchScoreboard({
+    champions,
+    header,
+    mode,
+    runes,
+    teams,
+}: MatchScoreboardProps) {
     const getChampById = (key: number) => champions?.get(key)
 
     const maxDamage = useMemo(() => {
-        const damages = teams.flatMap((t) => t.players.map((p) => p.damage ?? 0))
+        const damages = teams.flatMap(t => t.players.map(p => p.damage ?? 0))
         return damages.length > 0 ? Math.max(...damages) : 0
     }, [teams])
 
     return (
         <div className="flex flex-col gap-6">
             {header}
-            <MatchSummary teams={teams} champions={champions} />
-            {teams.map((team) => (
-                <TeamCard key={team.teamId} team={team} mode={mode} runes={runes} maxDamage={maxDamage} getChampById={getChampById} />
+            <MatchSummary champions={champions} teams={teams} />
+            {teams.map(team => (
+                <TeamCard
+                    getChampById={getChampById}
+                    key={team.teamId}
+                    maxDamage={maxDamage}
+                    mode={mode}
+                    runes={runes}
+                    team={team}
+                />
             ))}
         </div>
     )
 }
 
 function TeamCard({
-    team,
+    getChampById,
+    maxDamage,
     mode,
     runes,
-    maxDamage,
-    getChampById,
+    team,
 }: {
-    team: ScoreboardTeam
-    mode: 'live' | 'completed'
-    runes: DdragonRuneTree[]
-    maxDamage: number
     getChampById: (key: number) => DdragonChampion | undefined
+    maxDamage: number
+    mode: 'completed' | 'live'
+    runes: DdragonRuneTree[]
+    team: ScoreboardTeam
 }) {
     const isBlue = team.teamId === 100
 
@@ -47,24 +66,23 @@ function TeamCard({
             <div
                 className={cn(
                     'flex items-center gap-2 px-4 lg:px-8 py-3 border-b',
-                    isBlue ? 'bg-pb-blue/5 border-pb-blue/10' : 'bg-pb-red/5 border-pb-red/10',
-                )}
-            >
+                    isBlue
+                        ? 'bg-pb-blue/5 border-pb-blue/10'
+                        : 'bg-pb-red/5 border-pb-red/10'
+                )}>
                 <div
                     className={cn(
                         'px-3 lg:px-4 py-1 rounded-lg text-2xs font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
-                        isBlue ? 'bg-pb-blue' : 'bg-pb-red',
-                    )}
-                >
+                        isBlue ? 'bg-pb-blue' : 'bg-pb-red'
+                    )}>
                     {isBlue ? 'Blue Team' : 'Red Team'}
                 </div>
                 {team.win !== undefined && (
                     <span
                         className={cn(
                             'text-3xs font-black uppercase tracking-widest italic',
-                            team.win ? 'text-pb-green' : 'text-pb-redlight',
-                        )}
-                    >
+                            team.win ? 'text-pb-green' : 'text-pb-redlight'
+                        )}>
                         {team.win ? 'Victory' : 'Lose'}
                     </span>
                 )}
@@ -85,25 +103,37 @@ function TeamCard({
                                 <>
                                     <th className="px-4 py-3 text-center">
                                         <span className="inline-flex items-center gap-1">
-                                            <Icon type="score" className="w-3 h-3" />
+                                            <Icon
+                                                className="w-3 h-3"
+                                                type="score"
+                                            />
                                             KDA
                                         </span>
                                     </th>
                                     <th className="px-4 py-3 text-center">
                                         <span className="inline-flex items-center gap-1">
-                                            <Icon type="minion" className="w-3 h-3" />
+                                            <Icon
+                                                className="w-3 h-3"
+                                                type="minion"
+                                            />
                                             CS
                                         </span>
                                     </th>
                                     <th className="px-4 py-3 text-center">
                                         <span className="inline-flex items-center gap-1">
-                                            <Icon type="kill-participation" className="w-3 h-3" />
+                                            <Icon
+                                                className="w-3 h-3"
+                                                type="kill-participation"
+                                            />
                                             DMG
                                         </span>
                                     </th>
                                     <th className="px-4 py-3 text-center">
                                         <span className="inline-flex items-center gap-1">
-                                            <Icon type="vision" className="w-3 h-3" />
+                                            <Icon
+                                                className="w-3 h-3"
+                                                type="vision"
+                                            />
                                             VS
                                         </span>
                                     </th>
@@ -116,13 +146,13 @@ function TeamCard({
                     <tbody>
                         {team.players.map((p, i) => (
                             <PlayerRow
-                                key={i}
-                                player={p}
-                                mode={mode}
-                                runes={runes}
-                                maxDamage={maxDamage}
                                 durationSeconds={team.durationSeconds}
                                 getChampById={getChampById}
+                                key={i}
+                                maxDamage={maxDamage}
+                                mode={mode}
+                                player={p}
+                                runes={runes}
                             />
                         ))}
                     </tbody>
@@ -131,7 +161,14 @@ function TeamCard({
 
             <div className="lg:hidden flex flex-col divide-y divide-white/[0.03]">
                 {team.players.map((p, i) => (
-                    <MobilePlayerRow key={i} player={p} mode={mode} runes={runes} maxDamage={maxDamage} getChampById={getChampById} />
+                    <MobilePlayerRow
+                        getChampById={getChampById}
+                        key={i}
+                        maxDamage={maxDamage}
+                        mode={mode}
+                        player={p}
+                        runes={runes}
+                    />
                 ))}
             </div>
         </div>

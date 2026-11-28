@@ -1,29 +1,51 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { OptionSelect } from './option-select.tsx'
 
 afterEach(cleanup)
 
 const OPTIONS = [
-    { value: 'KR', label: 'Korea' },
-    { value: 'EUW', label: 'Europe West' },
+    { label: 'Korea', value: 'KR' },
+    { label: 'Europe West', value: 'EUW' },
 ] as const
 
 describe('OptionSelect', () => {
     test('is a named button showing the placeholder until something is picked', () => {
-        render(<OptionSelect label="Region" placeholder="All Regions" options={OPTIONS} value={null} onChange={() => {}} />)
+        render(
+            <OptionSelect
+                label="Region"
+                onChange={() => {}}
+                options={OPTIONS}
+                placeholder="All Regions"
+                value={null}
+            />
+        )
 
-        expect(screen.getByRole('button', { name: /Region/ }).textContent).toContain('All Regions')
+        expect(
+            screen.getByRole('button', { name: /Region/ }).textContent
+        ).toContain('All Regions')
     })
 
     test('shows the picked option and reports the typed value of a new pick', async () => {
-        const onChange = mock((_value: 'KR' | 'EUW' | null) => {})
-        render(<OptionSelect label="Region" placeholder="All Regions" options={OPTIONS} value="KR" onChange={onChange} />)
-        expect(screen.getByRole('button', { name: /Region/ }).textContent).toContain('Korea')
+        const onChange = mock((_value: 'EUW' | 'KR' | null) => {})
+        render(
+            <OptionSelect
+                label="Region"
+                onChange={onChange}
+                options={OPTIONS}
+                placeholder="All Regions"
+                value="KR"
+            />
+        )
+        expect(
+            screen.getByRole('button', { name: /Region/ }).textContent
+        ).toContain('Korea')
 
         fireEvent.click(screen.getByRole('button', { name: /Region/ }))
-        fireEvent.click(await screen.findByRole('option', { name: 'Europe West' }))
+        fireEvent.click(
+            await screen.findByRole('option', { name: 'Europe West' })
+        )
 
         expect(onChange).toHaveBeenCalledWith('EUW')
     })

@@ -1,5 +1,6 @@
 import { db, playerPentakillVideos } from '@prosbase/db'
 import { desc, eq } from 'drizzle-orm'
+
 import { findVisiblePlayerId, playerNotFound } from './visibility.ts'
 
 export async function getPlayerPentakillsBySlug(slug: string) {
@@ -8,15 +9,18 @@ export async function getPlayerPentakillsBySlug(slug: string) {
 
     const rows = await db
         .select({
-            id: playerPentakillVideos.id,
             championId: playerPentakillVideos.championId,
-            url: playerPentakillVideos.url,
             createdAt: playerPentakillVideos.createdAt,
+            id: playerPentakillVideos.id,
             updatedAt: playerPentakillVideos.updatedAt,
+            url: playerPentakillVideos.url,
         })
         .from(playerPentakillVideos)
         .where(eq(playerPentakillVideos.playerId, playerId))
-        .orderBy(desc(playerPentakillVideos.createdAt), desc(playerPentakillVideos.id))
+        .orderBy(
+            desc(playerPentakillVideos.createdAt),
+            desc(playerPentakillVideos.id)
+        )
 
     return {
         data: rows,

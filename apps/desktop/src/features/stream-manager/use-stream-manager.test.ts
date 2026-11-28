@@ -1,14 +1,27 @@
-import { afterAll, afterEach, beforeEach, describe, expect, jest, mock, test } from 'bun:test'
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
+import {
+    afterAll,
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    mock,
+    test,
+} from 'bun:test'
 
-import { rejectCommand } from '../../test/reject-command.ts'
-
-import type { ActiveGame, CommandError, DesktopOverlayState, LiveGame, Settings } from '../../tauri/commands.ts'
+import type {
+    ActiveGame,
+    CommandError,
+    DesktopOverlayState,
+    LiveGame,
+    Settings,
+} from '../../tauri/commands.ts'
 import type { AutoUpdater } from '../updater/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
-// Testing Library reads the DOM globals when it loads, so they must exist before it is imported.
-// Every test file shares one process under `bun test`, so they are removed again at the end.
+import { rejectCommand } from '../../test/reject-command.ts'
+
 GlobalRegistrator.register()
 afterAll(() => GlobalRegistrator.unregister())
 
@@ -16,76 +29,72 @@ type Args = Record<string, unknown>
 type CommandHandler = (args: Args) => unknown
 
 let commands: Record<string, CommandHandler> = {}
-const invokeCalls: Array<{ command: string; args: Args }> = []
+const invokeCalls: { args: Args; command: string }[] = []
 
-// Commands that take a struct get it as `request` (pinned by the contract fixtures); the
-// tests here only care about its fields.
 const invoke = mock((command: string, sent: Args = {}) => {
     const args = (sent.request ?? sent) as Args
-    invokeCalls.push({ command, args })
+    invokeCalls.push({ args, command })
     const handler = commands[command]
-    if (!handler) return Promise.reject(new Error(`Unexpected command ${command}`))
-    // A handler that throws must still reject, as the command would.
-    return new Promise((resolve) => resolve(handler(args)))
+    if (!handler)
+        return Promise.reject(new Error(`Unexpected command ${command}`))
+
+    return new Promise(resolve => resolve(handler(args)))
 })
 
 await mock.module('@tauri-apps/api/core', () => ({ invoke }))
 
-// Tauri events the backend emits, by name; emit() delivers one as the backend would.
-const eventListeners = new Map<string, Set<(event: { payload: unknown }) => void>>()
-const listen = mock((name: string, handler: (event: { payload: unknown }) => void) => {
-    const handlers = eventListeners.get(name) ?? new Set()
-    handlers.add(handler)
-    eventListeners.set(name, handlers)
-    return Promise.resolve(() => void handlers.delete(handler))
-})
+const eventListeners = new Map<
+    string,
+    Set<(event: { payload: unknown }) => void>
+>()
+const listen = mock(
+    (name: string, handler: (event: { payload: unknown }) => void) => {
+        const handlers = eventListeners.get(name) ?? new Set()
+        handlers.add(handler)
+        eventListeners.set(name, handlers)
+        return Promise.resolve(() => void handlers.delete(handler))
+    }
+)
 await mock.module('@tauri-apps/api/event', () => ({ listen }))
-
-function emit(name: string, payload: unknown) {
-    for (const handler of [...(eventListeners.get(name) ?? [])]) handler({ payload })
-}
 
 type Listener = (...args: never[]) => void
 
-// Stands in for @twurple/chat's ChatClient, so the real TwitchStreamBot runs against it.
 class FakeChatClient {
     static instances: FakeChatClient[] = []
     static loginFails = false
 
     readonly channels: string[]
-    private listeners = new Map<string, Set<Listener>>()
     quitCalls = 0
     sent: string[] = []
+    private listeners = new Map<string, Set<Listener>>()
 
     constructor(options: { channels: string[] }) {
         this.channels = options.channels
         FakeChatClient.instances.push(this)
     }
 
-    private on(event: string, listener: Listener) {
-        const set = this.listeners.get(event) ?? new Set()
-        set.add(listener)
-        this.listeners.set(event, set)
-        return { unbind: () => void set.delete(listener) }
-    }
-
-    emit(event: string, ...args: unknown[]) {
-        for (const listener of [...(this.listeners.get(event) ?? [])]) (listener as (...a: unknown[]) => void)(...args)
-    }
-
-    onConnect = (listener: Listener) => this.on('connect', listener)
-    onAuthenticationSuccess = (listener: Listener) => this.on('authSuccess', listener)
-    onAuthenticationFailure = (listener: Listener) => this.on('authFailure', listener)
-    onTokenFetchFailure = (listener: Listener) => this.on('tokenFailure', listener)
-    onDisconnect = (listener: Listener) => this.on('disconnect', listener)
-    onMessage = (listener: Listener) => this.on('message', listener)
-
     connect() {
         queueMicrotask(() => {
-            if (FakeChatClient.loginFails) this.emit('authFailure', 'Login authentication failed', 0)
+            if (FakeChatClient.loginFails)
+                this.emit('authFailure', 'Login authentication failed', 0)
             else this.emit('authSuccess')
         })
     }
+
+    emit(event: string, ...args: unknown[]) {
+        for (const listener of [...(this.listeners.get(event) ?? [])])
+            (listener as (...a: unknown[]) => void)(...args)
+    }
+
+    onAuthenticationFailure = (listener: Listener) =>
+        this.on('authFailure', listener)
+    onAuthenticationSuccess = (listener: Listener) =>
+        this.on('authSuccess', listener)
+    onConnect = (listener: Listener) => this.on('connect', listener)
+    onDisconnect = (listener: Listener) => this.on('disconnect', listener)
+    onMessage = (listener: Listener) => this.on('message', listener)
+    onTokenFetchFailure = (listener: Listener) =>
+        this.on('tokenFailure', listener)
 
     quit() {
         this.quitCalls += 1
@@ -97,10 +106,32 @@ class FakeChatClient {
     }
 
     vote(userId: string, option: number) {
-        this.emit('message', this.channels[0], `user${userId}`, `!vote${option}`, {
-            userInfo: { userId, userName: `user${userId}`, displayName: `User${userId}` },
-        })
+        this.emit(
+            'message',
+            this.channels[0],
+            `user${userId}`,
+            `!vote${option}`,
+            {
+                userInfo: {
+                    displayName: `User${userId}`,
+                    userId,
+                    userName: `user${userId}`,
+                },
+            }
+        )
     }
+
+    private on(event: string, listener: Listener) {
+        const set = this.listeners.get(event) ?? new Set()
+        set.add(listener)
+        this.listeners.set(event, set)
+        return { unbind: () => void set.delete(listener) }
+    }
+}
+
+function emit(name: string, payload: unknown) {
+    for (const handler of [...(eventListeners.get(name) ?? [])])
+        handler({ payload })
 }
 
 await mock.module('@twurple/chat', () => ({ ChatClient: FakeChatClient }))
@@ -110,63 +141,38 @@ const { useStreamManager } = await import('./use-stream-manager.ts')
 
 const SETTINGS: Settings = {
     twitch_channel: '#prosbase',
-    twitch_oauth: 'oauth:twitch-secret',
     twitch_client_id: 'client-id',
+    twitch_oauth: 'oauth:twitch-secret',
 }
 
 function activeGame(id: number, region: string, names: string[]): ActiveGame {
     return {
         gameId: id,
-        platformId: region,
         gameLength: 600,
-        region,
-        proPlayers: names.map((name) => ({
-            rosterName: name,
-            slug: name.toLowerCase(),
-            role: null,
-            photo: null,
-            nationalities: [],
+        platformId: region,
+        proPlayers: names.map(name => ({
             championId: 1,
             gameName: `${name}Riot`,
-            tagLine: 'EUW',
-            rank: null,
             leaguePoints: null,
+            nationalities: [],
+            photo: null,
+            rank: null,
+            role: null,
+            rosterName: name,
+            slug: name.toLowerCase(),
+            tagLine: 'EUW',
         })),
+        region,
     }
 }
 
 const ENCRYPTION_KEY = 'spectator-encryption-key'
 
-function liveGame(id: number, names: Array<string | null>): LiveGame {
-    return {
-        gameId: id,
-        platformId: 'EUW1',
-        observers: { encryptionKey: ENCRYPTION_KEY },
-        participants: names.map((name, i) => ({ player: { rosterName: name, slug: name?.toLowerCase() ?? `pro-${i}` } })),
-    }
-}
-
-// The shapes CommandError in src-tauri/src/error.rs serialises to.
-function httpError(message: string): CommandError {
-    return { kind: 'http', message }
-}
-
-function unauthorizedError(message: string): CommandError {
-    return { kind: 'unauthorized', message }
-}
-
-function deferred<T>() {
-    let resolve!: (value: T) => void
-    let reject!: (reason: unknown) => void
-    const promise = new Promise<T>((res, rej) => {
-        resolve = res
-        reject = rej
-    })
-    return { promise, resolve, reject }
-}
-
-async function flush() {
-    for (let i = 0; i < 50; i++) await Promise.resolve()
+interface HookProps {
+    addLog: (msg: string) => void
+    authenticated: boolean
+    settings: null | Settings
+    syncOverlay: SyncOverlay
 }
 
 async function advance(ms: number) {
@@ -177,50 +183,101 @@ async function advance(ms: number) {
 }
 
 function callsOf(command: string) {
-    return invokeCalls.filter((call) => call.command === command)
+    return invokeCalls.filter(call => call.command === command)
 }
 
-interface HookProps {
-    settings: Settings | null
-    authenticated: boolean
-    addLog: (msg: string) => void
-    syncOverlay: SyncOverlay
+function deferred<T>() {
+    let resolve!: (value: T) => void
+    let reject!: (reason: unknown) => void
+    const promise = new Promise<T>((res, rej) => {
+        resolve = res
+        reject = rej
+    })
+    return { promise, reject, resolve }
+}
+
+async function flush() {
+    for (let i = 0; i < 50; i++) await Promise.resolve()
+}
+
+function httpError(message: string): CommandError {
+    return { kind: 'http', message }
+}
+
+function liveGame(id: number, names: (null | string)[]): LiveGame {
+    return {
+        gameId: id,
+        observers: { encryptionKey: ENCRYPTION_KEY },
+        participants: names.map((name, i) => ({
+            player: {
+                rosterName: name,
+                slug: name?.toLowerCase() ?? `pro-${i}`,
+            },
+        })),
+        platformId: 'EUW1',
+    }
 }
 
 function setup() {
     const logs: string[] = []
     const addLog = mock((msg: string) => void logs.push(msg))
     const overlay: DesktopOverlayState[] = []
-    const syncOverlay = mock((state: DesktopOverlayState) => void overlay.push(state))
+    const syncOverlay = mock(
+        (state: DesktopOverlayState) => void overlay.push(state)
+    )
     const logout = mock(() => Promise.resolve())
     const updaterEvents: string[] = []
     const updater = {
-        streamStarted: mock(() => void updaterEvents.push('streamStarted')),
         runEnded: mock((reason: string) => {
             updaterEvents.push(`runEnded:${reason}`)
             return Promise.resolve()
         }),
+        streamStarted: mock(() => void updaterEvents.push('streamStarted')),
     }
     const updaterRef = { current: updater as unknown as AutoUpdater }
 
-    const initialProps: HookProps = { settings: SETTINGS, authenticated: true, addLog, syncOverlay }
-    const hook = renderHook((props: HookProps) => useStreamManager({ ...props, logout, updaterRef }), {
-        initialProps,
-    })
+    const initialProps: HookProps = {
+        addLog,
+        authenticated: true,
+        settings: SETTINGS,
+        syncOverlay,
+    }
+    const hook = renderHook(
+        (props: HookProps) =>
+            useStreamManager({ ...props, logout, updaterRef }),
+        {
+            initialProps,
+        }
+    )
 
     const start = () => act(() => hook.result.current.handleStart())
     const stop = () => act(() => hook.result.current.handleStop())
     const chat = () => FakeChatClient.instances.at(-1)!
 
-    return { hook, logs, addLog, overlay, syncOverlay, logout, updater, updaterEvents, start, stop, chat }
+    return {
+        addLog,
+        chat,
+        hook,
+        logout,
+        logs,
+        overlay,
+        start,
+        stop,
+        syncOverlay,
+        updater,
+        updaterEvents,
+    }
 }
 
-// Runs Start and lets the Twitch login and the first scan settle.
 async function started() {
     const ctx = setup()
     await ctx.start()
     await act(flush)
     return ctx
+}
+
+function unauthorizedError(message: string): CommandError {
+    return { kind: 'unauthorized', message }
 }
 
 beforeEach(() => {
@@ -230,11 +287,11 @@ beforeEach(() => {
     invokeCalls.length = 0
     invoke.mockClear()
     commands = {
+        check_game_status: () => ({ active: true, gameLength: 900 }),
         fetch_active_games: () => [],
         fetch_live_game: () => liveGame(42, ['Caps', 'Faker']),
         kill_league: () => undefined,
         launch_spectator: () => 'Spectator launched',
-        check_game_status: () => ({ active: true, gameLength: 900 }),
         toggle_scoreboard: () => undefined,
         update_twitch_title: () => undefined,
     }
@@ -246,21 +303,33 @@ afterEach(() => {
 
 describe('useStreamManager start', () => {
     test('refuses to start without a Twitch OAuth token', async () => {
-        const { hook, logs, addLog, syncOverlay, updater } = setup()
-        hook.rerender({ settings: { ...SETTINGS, twitch_oauth: '' }, authenticated: true, addLog, syncOverlay })
+        const { addLog, hook, logs, syncOverlay, updater } = setup()
+        hook.rerender({
+            addLog,
+            authenticated: true,
+            settings: { ...SETTINGS, twitch_oauth: '' },
+            syncOverlay,
+        })
 
         await act(() => hook.result.current.handleStart())
 
         expect(hook.result.current.running).toBe(false)
-        expect(hook.result.current.status).toBe('Missing OAuth token — check Settings')
+        expect(hook.result.current.status).toBe(
+            'Missing OAuth token — check Settings'
+        )
         expect(logs).toContain('ERROR: No Twitch OAuth token configured')
         expect(updater.streamStarted).not.toHaveBeenCalled()
         expect(FakeChatClient.instances).toHaveLength(0)
     })
 
     test('does nothing while logged out', async () => {
-        const { hook, addLog, syncOverlay, updater } = setup()
-        hook.rerender({ settings: SETTINGS, authenticated: false, addLog, syncOverlay })
+        const { addLog, hook, syncOverlay, updater } = setup()
+        hook.rerender({
+            addLog,
+            authenticated: false,
+            settings: SETTINGS,
+            syncOverlay,
+        })
 
         await act(() => hook.result.current.handleStart())
 
@@ -269,14 +338,16 @@ describe('useStreamManager start', () => {
     })
 
     test('connects to the channel, reports the run start and scans for games', async () => {
-        const { hook, logs, updaterEvents, chat } = await started()
+        const { chat, hook, logs, updaterEvents } = await started()
 
         expect(updaterEvents).toEqual(['streamStarted'])
         expect(chat().channels).toEqual(['prosbase'])
         expect(hook.result.current.running).toBe(true)
         expect(hook.result.current.connected).toBe(true)
         expect(logs).toContain('Starting stream manager...')
-        expect(callsOf('fetch_active_games')).toEqual([{ command: 'fetch_active_games', args: {} }])
+        expect(callsOf('fetch_active_games')).toEqual([
+            { args: {}, command: 'fetch_active_games' },
+        ])
         expect(hook.result.current.status).toBe('No active pro games found')
     })
 
@@ -286,8 +357,13 @@ describe('useStreamManager start', () => {
 
         expect(hook.result.current.running).toBe(false)
         expect(hook.result.current.status).toBe('Connection failed')
-        expect(logs).toContain('Twitch connection failed: Login authentication failed')
-        expect(updaterEvents).toEqual(['streamStarted', 'runEnded:connect-failed'])
+        expect(logs).toContain(
+            'Twitch connection failed: Login authentication failed'
+        )
+        expect(updaterEvents).toEqual([
+            'streamStarted',
+            'runEnded:connect-failed',
+        ])
         expect(callsOf('fetch_active_games')).toHaveLength(0)
     })
 
@@ -303,7 +379,8 @@ describe('useStreamManager start', () => {
     })
 
     test('a failed scan is logged and the run keeps going', async () => {
-        commands.fetch_active_games = () => rejectCommand(httpError('API error: 502'))
+        commands.fetch_active_games = () =>
+            rejectCommand(httpError('API error: 502'))
         const { hook, logs } = await started()
 
         expect(logs).toContain('Scan failed: API error: 502')
@@ -313,32 +390,43 @@ describe('useStreamManager start', () => {
 
 describe('useStreamManager spectating', () => {
     test('a single live game is spectated straight away', async () => {
-        commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps', 'Faker'])]
-        const { hook, logs, overlay, chat } = await started()
+        commands.fetch_active_games = () => [
+            activeGame(42, 'euw', ['Caps', 'Faker']),
+        ]
+        const { chat, hook, logs, overlay } = await started()
 
         expect(logs).toContain('Only 1 game — auto-spectating')
-        expect(callsOf('fetch_live_game').map((call) => call.args)).toEqual([{ region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' }])
-        expect(invokeCalls.map((call) => call.command)).toEqual([
+        expect(callsOf('fetch_live_game').map(call => call.args)).toEqual([
+            { gameName: 'CapsRiot', region: 'euw', tagLine: 'EUW' },
+        ])
+        expect(invokeCalls.map(call => call.command)).toEqual([
             'fetch_active_games',
             'fetch_live_game',
             'kill_league',
             'launch_spectator',
             'update_twitch_title',
         ])
-        expect(callsOf('launch_spectator').map((call) => call.args)).toEqual([
-            { platformId: 'EUW1', encryptionKey: ENCRYPTION_KEY, gameId: 42 },
+        expect(callsOf('launch_spectator').map(call => call.args)).toEqual([
+            { encryptionKey: ENCRYPTION_KEY, gameId: 42, platformId: 'EUW1' },
         ])
-        expect(callsOf('update_twitch_title').map((call) => call.args)).toEqual([
+        expect(callsOf('update_twitch_title').map(call => call.args)).toEqual([
             {
-                clientId: 'client-id',
                 channel: '#prosbase',
+                clientId: 'client-id',
                 title: 'SoloQ: Caps, Faker',
             },
         ])
         expect(hook.result.current.status).toBe('Spectating')
         expect(hook.result.current.currentGame).toBe('EUW1 — Caps, Faker')
-        expect(overlay.at(-1)).toEqual({ mode: 'spectating', gameName: 'CapsRiot', tagLine: 'EUW', region: 'euw' })
-        expect(chat().sent).toEqual(['Watch The Legends: https://prosbase.com/player/caps, https://prosbase.com/player/faker'])
+        expect(overlay.at(-1)).toEqual({
+            gameName: 'CapsRiot',
+            mode: 'spectating',
+            region: 'euw',
+            tagLine: 'EUW',
+        })
+        expect(chat().sent).toEqual([
+            'Watch The Legends: https://prosbase.com/player/caps, https://prosbase.com/player/faker',
+        ])
         expect(logs).toContain('Game monitor started (checking every 30s)')
     })
 
@@ -348,7 +436,7 @@ describe('useStreamManager spectating', () => {
 
         expect(callsOf('launch_spectator')).toHaveLength(1)
         expect(logs).toContain('Spectator launched')
-        expect(logs.filter((l) => l.includes(ENCRYPTION_KEY))).toEqual([])
+        expect(logs.filter(l => l.includes(ENCRYPTION_KEY))).toEqual([])
     })
 
     test('a pro without a roster name is left out of the title and the current game', async () => {
@@ -356,7 +444,9 @@ describe('useStreamManager spectating', () => {
         commands.fetch_live_game = () => liveGame(42, [null, 'Faker'])
         const { hook } = await started()
 
-        expect(callsOf('update_twitch_title').map((call) => call.args.title)).toEqual(['SoloQ: Faker'])
+        expect(
+            callsOf('update_twitch_title').map(call => call.args.title)
+        ).toEqual(['SoloQ: Faker'])
         expect(hook.result.current.currentGame).toBe('EUW1 — Faker')
     })
 
@@ -365,17 +455,25 @@ describe('useStreamManager spectating', () => {
         commands.fetch_live_game = () => liveGame(42, [null])
         const { hook } = await started()
 
-        expect(callsOf('update_twitch_title').map((call) => call.args.title)).toEqual(['SoloQ: EUW — Caps'])
+        expect(
+            callsOf('update_twitch_title').map(call => call.args.title)
+        ).toEqual(['SoloQ: EUW — Caps'])
         expect(hook.result.current.currentGame).toBe('EUW — Caps')
     })
 
     test('a League of Legends that cannot be closed stops the spectate before launching', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        commands.kill_league = () => rejectCommand({ kind: 'platform', message: 'League of Legends is still running after 10s' })
+        commands.kill_league = () =>
+            rejectCommand({
+                kind: 'platform',
+                message: 'League of Legends is still running after 10s',
+            })
         const { hook, logs } = await started()
 
         expect(callsOf('launch_spectator')).toHaveLength(0)
-        expect(logs).toContain('Could not close League of Legends: League of Legends is still running after 10s')
+        expect(logs).toContain(
+            'Could not close League of Legends: League of Legends is still running after 10s'
+        )
         expect(hook.result.current.status).toBe('Spectate failed')
 
         commands.kill_league = () => undefined
@@ -388,12 +486,19 @@ describe('useStreamManager spectating', () => {
         const { hook, logs } = await started()
 
         await act(async () => {
-            emit('spectator-exited', 'League of Legends closed right after starting (exit status: 1)')
+            emit(
+                'spectator-exited',
+                'League of Legends closed right after starting (exit status: 1)'
+            )
             await flush()
         })
 
-        expect(logs).toContain('League of Legends closed right after starting (exit status: 1)')
-        expect(hook.result.current.status).toBe('Spectator closed: check League of Legends')
+        expect(logs).toContain(
+            'League of Legends closed right after starting (exit status: 1)'
+        )
+        expect(hook.result.current.status).toBe(
+            'Spectator closed: check League of Legends'
+        )
     })
 
     test('a game that is no longer live is reported and not launched', async () => {
@@ -408,10 +513,15 @@ describe('useStreamManager spectating', () => {
 
     test('a failed live-game fetch is reported as a failure, not a missing game, and retried on the next scan', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        commands.fetch_live_game = () => rejectCommand(httpError('Live game check failed: 500 Internal Server Error'))
+        commands.fetch_live_game = () =>
+            rejectCommand(
+                httpError('Live game check failed: 500 Internal Server Error')
+            )
         const { hook, logs } = await started()
 
-        expect(logs).toContain('Spectate failed: Live game check failed: 500 Internal Server Error')
+        expect(logs).toContain(
+            'Spectate failed: Live game check failed: 500 Internal Server Error'
+        )
         expect(logs).not.toContain('Game not found or ended')
         expect(hook.result.current.status).toBe('Spectate failed')
         expect(callsOf('kill_league')).toHaveLength(0)
@@ -449,9 +559,19 @@ describe('useStreamManager spectating', () => {
         await advance(15000)
         expect(callsOf('toggle_scoreboard')).toHaveLength(2)
         expect(callsOf('check_game_status')).toEqual([
-            { command: 'check_game_status', args: { region: 'euw', gameName: 'CapsRiot', tagLine: 'EUW' } },
+            {
+                args: { gameName: 'CapsRiot', region: 'euw', tagLine: 'EUW' },
+                command: 'check_game_status',
+            },
         ])
-        expect(overlay.slice(overlayBefore)).toEqual([{ mode: 'spectating', gameName: 'CapsRiot', tagLine: 'EUW', region: 'euw' }])
+        expect(overlay.slice(overlayBefore)).toEqual([
+            {
+                gameName: 'CapsRiot',
+                mode: 'spectating',
+                region: 'euw',
+                tagLine: 'EUW',
+            },
+        ])
     })
 
     test('no scan runs while a game is being watched', async () => {
@@ -464,12 +584,14 @@ describe('useStreamManager spectating', () => {
 
     test('a game that ends goes back to scanning after the 3 minute spectator delay', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { logs, hook } = await started()
+        const { hook, logs } = await started()
 
         commands.check_game_status = () => ({ active: false, gameLength: null })
         await advance(30000)
 
-        expect(logs).toContain('Game ended — waiting 3 minutes for spectator delay...')
+        expect(logs).toContain(
+            'Game ended — waiting 3 minutes for spectator delay...'
+        )
         const checksAtEnd = callsOf('check_game_status').length
         const togglesAtEnd = callsOf('toggle_scoreboard').length
 
@@ -481,50 +603,80 @@ describe('useStreamManager spectating', () => {
         commands.check_game_status = () => ({ active: true, gameLength: 30 })
         await advance(1000)
 
-        expect(logs).toContain('Spectator delay over — scanning for new games...')
+        expect(logs).toContain(
+            'Spectator delay over — scanning for new games...'
+        )
         expect(callsOf('fetch_active_games')).toHaveLength(2)
-        // The same game is spectated again: the delay forgets what was last watched.
+
         expect(callsOf('fetch_live_game')).toHaveLength(2)
         expect(hook.result.current.status).toBe('Spectating')
     })
 
     test('a failed live-game check keeps spectating and is logged once per streak', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { logs, hook } = await started()
+        const { hook, logs } = await started()
 
-        commands.check_game_status = () => rejectCommand(httpError('Game status check failed: 502 Bad Gateway'))
+        commands.check_game_status = () =>
+            rejectCommand(
+                httpError('Game status check failed: 502 Bad Gateway')
+            )
         await advance(30000)
         await advance(30000)
         await advance(30000)
 
-        expect(logs.filter((l) => l.startsWith('Game status check failed, still spectating'))).toEqual([
+        expect(
+            logs.filter(l =>
+                l.startsWith('Game status check failed, still spectating')
+            )
+        ).toEqual([
             'Game status check failed, still spectating: Game status check failed: 502 Bad Gateway',
         ])
         expect(callsOf('check_game_status')).toHaveLength(3)
-        expect(logs).not.toContain('Game ended — waiting 3 minutes for spectator delay...')
+        expect(logs).not.toContain(
+            'Game ended — waiting 3 minutes for spectator delay...'
+        )
         expect(hook.result.current.status).toBe('Spectating')
         expect(callsOf('fetch_active_games')).toHaveLength(1)
 
         commands.check_game_status = () => ({ active: true, gameLength: 900 })
         await advance(30000)
-        commands.check_game_status = () => rejectCommand(httpError('Game status check failed: 502 Bad Gateway'))
+        commands.check_game_status = () =>
+            rejectCommand(
+                httpError('Game status check failed: 502 Bad Gateway')
+            )
         await advance(30000)
-        expect(logs.filter((l) => l.startsWith('Game status check failed, still spectating'))).toHaveLength(2)
+        expect(
+            logs.filter(l =>
+                l.startsWith('Game status check failed, still spectating')
+            )
+        ).toHaveLength(2)
     })
 })
 
 describe('useStreamManager poll', () => {
-    const games = [activeGame(1, 'euw', ['Caps']), activeGame(2, 'kr', ['Faker', 'Zeus', 'Oner', 'Gumayusi'])]
+    const games = [
+        activeGame(1, 'euw', ['Caps']),
+        activeGame(2, 'kr', ['Faker', 'Zeus', 'Oner', 'Gumayusi']),
+    ]
 
     test('several games start a 45s poll, and the winner is spectated', async () => {
         commands.fetch_active_games = () => games
-        commands.fetch_live_game = (args) => (args.region === 'kr' ? liveGame(2, ['Faker']) : liveGame(1, ['Caps']))
-        const { hook, logs, overlay, chat } = await started()
+        commands.fetch_live_game = args =>
+            args.region === 'kr'
+                ? liveGame(2, ['Faker'])
+                : liveGame(1, ['Caps'])
+        const { chat, hook, logs, overlay } = await started()
 
         expect(logs).toContain('Starting poll with 2 games')
         expect(hook.result.current.poll?.status).toBe('active')
-        expect(hook.result.current.poll?.options.map((o) => o.label)).toEqual(['EUW — Caps', 'KR — Faker, Zeus, Oner +1'])
-        expect(overlay.at(-1)).toMatchObject({ mode: 'poll', activeGames: games })
+        expect(hook.result.current.poll?.options.map(o => o.label)).toEqual([
+            'EUW — Caps',
+            'KR — Faker, Zeus, Oner +1',
+        ])
+        expect(overlay.at(-1)).toMatchObject({
+            activeGames: games,
+            mode: 'poll',
+        })
 
         await act(async () => {
             chat().vote('1', 2)
@@ -532,18 +684,18 @@ describe('useStreamManager poll', () => {
             await flush()
         })
 
-        // Viewers get the full 45 s: one tick before it the vote is still open.
         await advance(44900)
         expect(hook.result.current.poll?.status).toBe('active')
         expect(callsOf('fetch_live_game')).toHaveLength(0)
 
         await advance(100)
 
-        expect(callsOf('fetch_live_game').map((call) => call.args.region)).toEqual(['kr'])
+        expect(
+            callsOf('fetch_live_game').map(call => call.args.region)
+        ).toEqual(['kr'])
         expect(hook.result.current.status).toBe('Spectating')
         expect(hook.result.current.poll?.status).toBe('ended')
 
-        // The result stays on the overlay for 10 s.
         await advance(9900)
         expect(hook.result.current.poll?.status).toBe('ended')
         await advance(100)
@@ -562,7 +714,8 @@ describe('useStreamManager poll', () => {
 describe('useStreamManager stop', () => {
     test('Stop ends the Twitch connection, the timers and the run, then reports it stopped', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { hook, logs, overlay, updaterEvents, chat, stop } = await started()
+        const { chat, hook, logs, overlay, stop, updaterEvents } =
+            await started()
 
         await stop()
 
@@ -584,13 +737,15 @@ describe('useStreamManager stop', () => {
     test('Stop during the spectator delay cancels the rescan', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
         commands.check_game_status = () => ({ active: false, gameLength: null })
-        const { stop, logs } = await started()
+        const { logs, stop } = await started()
 
         await advance(30000)
         await stop()
         await advance(180000)
 
-        expect(logs).not.toContain('Spectator delay over — scanning for new games...')
+        expect(logs).not.toContain(
+            'Spectator delay over — scanning for new games...'
+        )
         expect(callsOf('fetch_active_games')).toHaveLength(1)
     })
 
@@ -629,9 +784,9 @@ describe('useStreamManager stop', () => {
     })
 
     test('a live-game check that answers after Stop is ignored', async () => {
-        const ended = deferred<{ active: boolean; gameLength: number | null }>()
+        const ended = deferred<{ active: boolean; gameLength: null | number }>()
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { stop, logs } = await started()
+        const { logs, stop } = await started()
 
         commands.check_game_status = () => ended.promise
         await advance(30000)
@@ -642,20 +797,24 @@ describe('useStreamManager stop', () => {
         })
         await advance(180000)
 
-        expect(logs).not.toContain('Game ended — waiting 3 minutes for spectator delay...')
+        expect(logs).not.toContain(
+            'Game ended — waiting 3 minutes for spectator delay...'
+        )
         expect(callsOf('fetch_active_games')).toHaveLength(1)
     })
 
     test('a 401 from a live-game check that answers after Stop does not log out', async () => {
         const unauthorized = deferred<never>()
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { stop, logs, updaterEvents, logout } = await started()
+        const { logout, logs, stop, updaterEvents } = await started()
 
         commands.check_game_status = () => unauthorized.promise
         await advance(30000)
         await stop()
         await act(async () => {
-            unauthorized.reject(unauthorizedError('Game status check failed: 401 Unauthorized'))
+            unauthorized.reject(
+                unauthorizedError('Game status check failed: 401 Unauthorized')
+            )
             await flush()
         })
 
@@ -685,7 +844,7 @@ describe('useStreamManager stop', () => {
 
     test('unmounting clears the timers and leaves Twitch', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { hook, chat } = await started()
+        const { chat, hook } = await started()
 
         hook.unmount()
         const callsAtUnmount = invokeCalls.length
@@ -702,34 +861,45 @@ describe('useStreamManager stop', () => {
 describe('useStreamManager expired session', () => {
     test('a 401 from the live-game check logs out once', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
-        const { hook, logs, overlay, logout, updaterEvents, chat } = await started()
+        const { chat, hook, logout, logs, overlay, updaterEvents } =
+            await started()
 
-        commands.check_game_status = () => rejectCommand(unauthorizedError('Game status check failed: 401 Unauthorized'))
+        commands.check_game_status = () =>
+            rejectCommand(
+                unauthorizedError('Game status check failed: 401 Unauthorized')
+            )
         await advance(30000)
 
-        expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
+        expect(logs.filter(l => l === 'Auth expired')).toHaveLength(1)
         expect(logout).toHaveBeenCalledTimes(1)
         expect(hook.result.current.running).toBe(false)
         expect(hook.result.current.status).toBe('Idle')
         expect(overlay.at(-1)).toEqual({ mode: 'idle' })
         expect(chat().quitCalls).toBeGreaterThan(0)
-        expect(updaterEvents).toEqual(['streamStarted', 'runEnded:auth-expired'])
+        expect(updaterEvents).toEqual([
+            'streamStarted',
+            'runEnded:auth-expired',
+        ])
 
         const callsAfterLogout = invokeCalls.length
         await advance(600000)
         expect(invokeCalls).toHaveLength(callsAfterLogout)
-        expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
+        expect(logs.filter(l => l === 'Auth expired')).toHaveLength(1)
     })
 
     test('a 401 from the scan logs out once', async () => {
-        commands.fetch_active_games = () => rejectCommand(unauthorizedError('API error: 401'))
-        const { hook, logs, updaterEvents, logout } = await started()
+        commands.fetch_active_games = () =>
+            rejectCommand(unauthorizedError('API error: 401'))
+        const { hook, logout, logs, updaterEvents } = await started()
 
-        expect(logs.filter((l) => l === 'Auth expired')).toHaveLength(1)
+        expect(logs.filter(l => l === 'Auth expired')).toHaveLength(1)
         expect(logout).toHaveBeenCalledTimes(1)
-        expect(logs.some((l) => l.startsWith('Scan failed'))).toBe(false)
+        expect(logs.some(l => l.startsWith('Scan failed'))).toBe(false)
         expect(hook.result.current.running).toBe(false)
-        expect(updaterEvents).toEqual(['streamStarted', 'runEnded:auth-expired'])
+        expect(updaterEvents).toEqual([
+            'streamStarted',
+            'runEnded:auth-expired',
+        ])
 
         await advance(600000)
         expect(callsOf('fetch_active_games')).toHaveLength(1)
@@ -737,29 +907,41 @@ describe('useStreamManager expired session', () => {
 })
 
 describe('useStreamManager latest callbacks', () => {
-    // The game monitor keeps the callbacks of the render that started it, while the rescan after
-    // the spectator delay runs the scan of the latest render. These pin which version runs.
     test('the rescan after a game uses the latest render, the monitor and the minute scan keep theirs', async () => {
         commands.fetch_active_games = () => [activeGame(42, 'euw', ['Caps'])]
         const { hook, logs, syncOverlay } = await started()
 
         const laterLogs: string[] = []
         const laterAddLog = (msg: string) => void laterLogs.push(msg)
-        hook.rerender({ settings: SETTINGS, authenticated: true, addLog: laterAddLog, syncOverlay })
+        hook.rerender({
+            addLog: laterAddLog,
+            authenticated: true,
+            settings: SETTINGS,
+            syncOverlay,
+        })
 
         commands.check_game_status = () => ({ active: false, gameLength: null })
         commands.fetch_active_games = () => []
         await advance(30000)
         await advance(180000)
 
-        expect(logs).toContain('Game ended — waiting 3 minutes for spectator delay...')
-        expect(logs).toContain('Spectator delay over — scanning for new games...')
-        expect(laterLogs).not.toContain('Spectator delay over — scanning for new games...')
+        expect(logs).toContain(
+            'Game ended — waiting 3 minutes for spectator delay...'
+        )
+        expect(logs).toContain(
+            'Spectator delay over — scanning for new games...'
+        )
+        expect(laterLogs).not.toContain(
+            'Spectator delay over — scanning for new games...'
+        )
         expect(hook.result.current.status).toBe('No active pro games found')
 
-        commands.fetch_active_games = () => rejectCommand(httpError('API error: 502'))
+        commands.fetch_active_games = () =>
+            rejectCommand(httpError('API error: 502'))
         await advance(60000)
-        expect(logs.filter((l) => l === 'Scan failed: API error: 502')).toHaveLength(1)
+        expect(
+            logs.filter(l => l === 'Scan failed: API error: 502')
+        ).toHaveLength(1)
         expect(laterLogs).not.toContain('Scan failed: API error: 502')
     })
 
@@ -768,10 +950,18 @@ describe('useStreamManager latest callbacks', () => {
         const { hook, logs, syncOverlay } = await started()
 
         const laterLogs: string[] = []
-        hook.rerender({ settings: SETTINGS, authenticated: true, addLog: (msg) => void laterLogs.push(msg), syncOverlay })
+        hook.rerender({
+            addLog: msg => void laterLogs.push(msg),
+            authenticated: true,
+            settings: SETTINGS,
+            syncOverlay,
+        })
 
         commands.check_game_status = () => ({ active: false, gameLength: null })
-        commands.fetch_active_games = () => [activeGame(7, 'kr', ['Faker']), activeGame(8, 'kr', ['Zeus'])]
+        commands.fetch_active_games = () => [
+            activeGame(7, 'kr', ['Faker']),
+            activeGame(8, 'kr', ['Zeus']),
+        ]
         await advance(30000)
         await advance(180000)
 

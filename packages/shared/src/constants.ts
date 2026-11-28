@@ -1,6 +1,3 @@
-// The one list of regions the site serves. `code` is the site's region code (EUW), stored in
-// summoners.region and shown to users; `region` is Riot's platform id (euw1), which picks the
-// API host. Riot's regional routing (europe, asia) is derived from the platform by riot-api.
 export const SUMMONER_REGIONS = [
     { code: 'EUW', name: 'Europe West', region: 'euw1' },
     { code: 'KR', name: 'Korea', region: 'kr' },
@@ -55,23 +52,25 @@ export const RANKS = [
     'CHALLENGER I',
 ] as const
 
-// The single source of rank order: every score and tier filter is derived from RANKS.
-export const RANK_TIERS: string[] = [...new Set(RANKS.map((rank) => rank.split(' ')[0]!))]
+export const RANK_TIERS: string[] = [
+    ...new Set(RANKS.map(rank => rank.split(' ')[0] ?? rank)),
+]
 
-// Riot gives these no divisions; they share one LP ladder.
-export const APEX_TIERS: string[] = RANK_TIERS.slice(RANK_TIERS.indexOf('MASTER'))
+export const APEX_TIERS: string[] = RANK_TIERS.slice(
+    RANK_TIERS.indexOf('MASTER')
+)
 
-export function tiersAtOrAbove(tier: string): string[] | null {
+export function tiersAtOrAbove(tier: string): null | string[] {
     const index = RANK_TIERS.indexOf(tier.toUpperCase())
     return index < 0 ? null : RANK_TIERS.slice(index)
 }
 
 export const RANKED_SOLO_QUEUE_ID = 420
 
-export type RegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 export type PlatformId = (typeof SUMMONER_REGIONS)[number]['region']
-/** @deprecated Use PlatformId; "region" here always meant the platform id. */
+
 export type Region = PlatformId
+export type RegionCode = (typeof SUMMONER_REGIONS)[number]['code']
 
 export const ROLES = ['top', 'jungle', 'mid', 'bot', 'support'] as const
 export type Role = (typeof ROLES)[number]

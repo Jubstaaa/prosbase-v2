@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test, type Mock } from 'bun:test'
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    type Mock,
+    spyOn,
+    test,
+} from 'bun:test'
+
 import { createLogger } from './logger.ts'
 import { runShutdown } from './shutdown.ts'
 
@@ -31,7 +40,10 @@ describe('runShutdown', () => {
     test('a step that fails is logged and the remaining steps still run', async () => {
         let closed = false
 
-        await runShutdown([() => Promise.reject(new Error('worker would not close')), () => void (closed = true)])
+        await runShutdown([
+            () => Promise.reject(new Error('worker would not close')),
+            () => void (closed = true),
+        ])
 
         expect(closed).toBe(true)
         expect(errorLog.mock.calls[0]![1]).toBe('Shutdown step failed')
@@ -43,6 +55,8 @@ describe('runShutdown', () => {
         await runShutdown([() => new Promise(() => {})], 20)
 
         expect(Date.now() - started).toBeLessThan(1000)
-        expect(errorLog.mock.calls[0]![1]).toContain('Shutdown did not finish within 20ms')
+        expect(errorLog.mock.calls[0]![1]).toContain(
+            'Shutdown did not finish within 20ms'
+        )
     })
 })

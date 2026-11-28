@@ -1,47 +1,68 @@
-import { db, matchInfo, matchList, teamMatchInfo, summoners, players } from '@prosbase/db'
-import { eq, and, desc, sql, inArray, type SQL, isNull, isNotNull, lt, or } from 'drizzle-orm'
+import type {
+    CursorResponse,
+    ProbuildDetail,
+    ProbuildListRow,
+    ProbuildTimeline,
+} from '@prosbase/shared'
+
+import {
+    db,
+    matchInfo,
+    matchList,
+    players,
+    summoners,
+    teamMatchInfo,
+} from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { cursorResponse, encodeCursor, decodeCursor } from '../../lib/pagination.ts'
-import { cacheRedis } from '../../redis.ts'
-import { NotFoundError } from '../../lib/errors.ts'
-import { playerSlugIs } from '../../lib/player-slug.ts'
 import { tiersAtOrAbove } from '@prosbase/shared'
-import type { CursorResponse, ProbuildDetail, ProbuildListRow, ProbuildTimeline } from '@prosbase/shared'
-import { createLogger } from '../../logger.ts'
+import {
+    and,
+    desc,
+    eq,
+    inArray,
+    isNotNull,
+    isNull,
+    lt,
+    or,
+    sql,
+    type SQL,
+} from 'drizzle-orm'
+
+import { NotFoundError } from '../../lib/errors.ts'
+import {
+    cursorResponse,
+    decodeCursor,
+    encodeCursor,
+} from '../../lib/pagination.ts'
 import { getPatchesWithLastPlayed } from '../../lib/patches.ts'
+import { playerSlugIs } from '../../lib/player-slug.ts'
+import { createLogger } from '../../logger.ts'
+import { cacheRedis } from '../../redis.ts'
 
 const log = createLogger('probuilds')
+
+interface ProbuildDetailResult {
+    detail: ProbuildDetail
+    timelineFailed: boolean
+}
 
 function fixRole(role: string | undefined): string | undefined {
     if (!role) return undefined
     const map: Record<string, string> = {
-        mid: 'MIDDLE',
         bot: 'BOTTOM',
+        jungle: 'JUNGLE',
+        mid: 'MIDDLE',
         support: 'UTILITY',
         top: 'TOP',
-        jungle: 'JUNGLE',
     }
     return map[role.toLowerCase()] ?? role.toUpperCase()
 }
 
-interface ProbuildDetailResult {
-    timelineFailed: boolean
-    detail: ProbuildDetail
-}
-
-// What a list row and the match page both show of a participant: champion, score, items,
-// spells and keystone.
 const participantBuildColumns = {
+    assists: matchInfo.assists,
     championId: matchInfo.championId,
     champLevel: matchInfo.champLevel,
-    teamId: matchInfo.teamId,
-    teamPosition: matchInfo.teamPosition,
-    kills: matchInfo.kills,
     deaths: matchInfo.deaths,
-    assists: matchInfo.assists,
-    totalMinionsKilled: matchInfo.totalMinionsKilled,
-    totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
-    totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
     goldEarned: matchInfo.goldEarned,
     item0: matchInfo.item0,
     item1: matchInfo.item1,
@@ -50,115 +71,52 @@ const participantBuildColumns = {
     item4: matchInfo.item4,
     item5: matchInfo.item5,
     item6: matchInfo.item6,
+    kills: matchInfo.kills,
+    primaryPerk1: matchInfo.primaryPerk1,
+    primaryStyle: matchInfo.primaryStyle,
     roleBoundItem: matchInfo.roleBoundItem,
+    subStyle: matchInfo.subStyle,
     summoner1Id: matchInfo.summoner1Id,
     summoner2Id: matchInfo.summoner2Id,
-    primaryStyle: matchInfo.primaryStyle,
-    primaryPerk1: matchInfo.primaryPerk1,
-    subStyle: matchInfo.subStyle,
+    teamId: matchInfo.teamId,
+    teamPosition: matchInfo.teamPosition,
+    totalAllyJungleMinionsKilled: matchInfo.totalAllyJungleMinionsKilled,
+    totalEnemyJungleMinionsKilled: matchInfo.totalEnemyJungleMinionsKilled,
+    totalMinionsKilled: matchInfo.totalMinionsKilled,
 }
 
 interface ProbuildFilters {
-    championId?: number
-    playerSlug?: string
-    rank?: string
-    role?: string
-    region?: string
-    patch?: string
-    cursor?: string
+    championId?: number | undefined
+    cursor?: string | undefined
     limit: number
+    patch?: string | undefined
+    playerSlug?: string | undefined
+    rank?: string | undefined
+    region?: string | undefined
+    role?: string | undefined
 }
 
-export async function getProbuilds(filters: ProbuildFilters): Promise<CursorResponse<ProbuildListRow<Date>>> {
-    const { limit } = filters
-    const cursor = decodeCursor(filters.cursor)
-
-    const miConditions: SQL[] = []
-    if (filters.patch) miConditions.push(eq(matchInfo.patch, filters.patch))
-    if (filters.championId) miConditions.push(eq(matchInfo.championId, filters.championId))
-    if (filters.role) {
-        const mapped = fixRole(filters.role)
-        if (mapped) miConditions.push(eq(matchInfo.teamPosition, mapped))
-    }
-
-    const listConditions: SQL[] = [isNull(players.deathdate), isNotNull(matchInfo.gameStartTime), ...miConditions]
-    if (filters.region) listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
-    if (filters.playerSlug) listConditions.push(playerSlugIs(filters.playerSlug))
-    if (filters.rank) {
-        const allowed = tiersAtOrAbove(filters.rank)
-        if (allowed) listConditions.push(inArray(sql`upper(split_part(${summoners.rank}, ' ', 1))`, allowed))
-    }
-    if (cursor) {
-        const cd = new Date(cursor.value)
-        const keyset = or(lt(matchInfo.gameStartTime, cd), and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id)))
-        if (keyset) listConditions.push(keyset)
-    }
-
-    const where = and(...listConditions)
-
-    const rows = await db
-        .select({
-            matchId: matchList.matchId,
-            matchListId: matchList.id,
-            matchInfoId: matchInfo.id,
-            gameDurationMinutes: matchList.gameDurationMinutes,
-            gameDurationSeconds: matchList.gameDurationSeconds,
-            gameStartTime: matchList.gameStartTime,
-            gameVersion: matchList.gameVersion,
-            ...participantBuildColumns,
-            rosterName: players.rosterName,
-            playerSlug: players.slug,
-            playerPhoto: players.photo,
-            region: summoners.region,
-            win: teamMatchInfo.win,
-        })
-        .from(matchInfo)
-        .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
-        .innerJoin(teamMatchInfo, and(eq(teamMatchInfo.matchListId, matchList.id), eq(teamMatchInfo.teamId, matchInfo.teamId)))
-        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
-        .innerJoin(players, eq(summoners.playerId, players.id))
-        .where(where)
-        .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
-        .limit(limit + 1)
-
-    // Only the first page carries freshness: later pages walk backwards in time, so their
-    // newest row says nothing about how current the list is. The head row is already
-    // sorted newest-first here, so this costs no extra query.
-    const head = rows[0]
-    const freshness =
-        cursor || !head
-            ? undefined
-            : {
-                  updatedAt: head.gameStartTime
-                      ? new Date(
-                            head.gameStartTime.getTime() + ((head.gameDurationMinutes ?? 0) * 60 + (head.gameDurationSeconds ?? 0)) * 1000,
-                        ).toISOString()
-                      : null,
-                  patch: head.gameVersion ? head.gameVersion.split('.').slice(0, 2).join('.') : null,
-              }
-
-    return cursorResponse(rows, limit, (row) => encodeCursor(row.gameStartTime as Date, row.matchInfoId), freshness)
-}
-
-// Ordering by the indexed start time and adding the duration in JS keeps this to an
-// index scan on one row. Two reasons not to compute it in SQL: max() of an expression
-// would scan the table, and a raw sql<Date> comes back as a string because drizzle only
-// converts values it can tie to a column.
 export async function getLatestMatchEnd(): Promise<Date | null> {
     const [row] = await db
         .select({
-            gameStartTime: matchList.gameStartTime,
             durationMinutes: matchList.gameDurationMinutes,
             durationSeconds: matchList.gameDurationSeconds,
+            gameStartTime: matchList.gameStartTime,
         })
         .from(matchList)
-        .where(and(eq(matchList.isFetchedMatchInfo, true), isNotNull(matchList.gameStartTime)))
+        .where(
+            and(
+                eq(matchList.isFetchedMatchInfo, true),
+                isNotNull(matchList.gameStartTime)
+            )
+        )
         .orderBy(desc(matchList.gameStartTime))
         .limit(1)
 
     if (!row?.gameStartTime) return null
 
-    const durationMs = ((row.durationMinutes ?? 0) * 60 + (row.durationSeconds ?? 0)) * 1000
+    const durationMs =
+        ((row.durationMinutes ?? 0) * 60 + (row.durationSeconds ?? 0)) * 1000
     return new Date(row.gameStartTime.getTime() + durationMs)
 }
 
@@ -166,34 +124,118 @@ export async function getPatchesByLastPlayed(): Promise<string[]> {
     return (await getPatchesWithLastPlayed()).map(({ patch }) => patch)
 }
 
-const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
+export async function getProbuilds(
+    filters: ProbuildFilters
+): Promise<CursorResponse<ProbuildListRow<Date>>> {
+    const { limit } = filters
+    const cursor = decodeCursor(filters.cursor)
 
-// Validating one patch must not cost what listing them all costs: this existence check is
-// an index-only scan at 2ms warm, and meta resolution sits in the SSR path, where a slow
-// answer is served as a 503.
-export async function patchExists(patch: string): Promise<boolean> {
-    if (!PATCH_PATTERN.test(patch)) return false
+    const miConditions: SQL[] = []
+    if (filters.patch) miConditions.push(eq(matchInfo.patch, filters.patch))
+    if (filters.championId)
+        miConditions.push(eq(matchInfo.championId, filters.championId))
+    if (filters.role) {
+        const mapped = fixRole(filters.role)
+        if (mapped) miConditions.push(eq(matchInfo.teamPosition, mapped))
+    }
 
-    const cacheKey = `patch-exists:${patch}`
-    // A cache failure only costs the index scan; the cache middleware logs an outage of this Redis.
-    const cached = await cacheRedis.get(cacheKey).catch(() => null)
-    if (cached !== null) return cached === '1'
+    const listConditions: SQL[] = [
+        isNull(players.deathdate),
+        isNotNull(matchInfo.gameStartTime),
+        ...miConditions,
+    ]
+    if (filters.region)
+        listConditions.push(eq(summoners.region, filters.region.toUpperCase()))
+    if (filters.playerSlug)
+        listConditions.push(playerSlugIs(filters.playerSlug))
+    if (filters.rank) {
+        const allowed = tiersAtOrAbove(filters.rank)
+        if (allowed)
+            listConditions.push(
+                inArray(
+                    sql`upper(split_part(${summoners.rank}, ' ', 1))`,
+                    allowed
+                )
+            )
+    }
+    if (cursor) {
+        const cd = new Date(cursor.value)
+        const keyset = or(
+            lt(matchInfo.gameStartTime, cd),
+            and(eq(matchInfo.gameStartTime, cd), lt(matchInfo.id, cursor.id))
+        )
+        if (keyset) listConditions.push(keyset)
+    }
 
-    const [row] = await db.select({ patch: matchInfo.patch }).from(matchInfo).where(eq(matchInfo.patch, patch)).limit(1)
+    const where = and(...listConditions)
 
-    const exists = Boolean(row)
+    const rows = await db
+        .select({
+            gameDurationMinutes: matchList.gameDurationMinutes,
+            gameDurationSeconds: matchList.gameDurationSeconds,
+            gameStartTime: matchList.gameStartTime,
+            gameVersion: matchList.gameVersion,
+            matchId: matchList.matchId,
+            matchInfoId: matchInfo.id,
+            matchListId: matchList.id,
+            ...participantBuildColumns,
+            playerPhoto: players.photo,
+            playerSlug: players.slug,
+            region: summoners.region,
+            rosterName: players.rosterName,
+            win: teamMatchInfo.win,
+        })
+        .from(matchInfo)
+        .innerJoin(matchList, eq(matchInfo.matchListId, matchList.id))
+        .innerJoin(
+            teamMatchInfo,
+            and(
+                eq(teamMatchInfo.matchListId, matchList.id),
+                eq(teamMatchInfo.teamId, matchInfo.teamId)
+            )
+        )
+        .innerJoin(summoners, eq(matchInfo.summonerId, summoners.id))
+        .innerJoin(players, eq(summoners.playerId, players.id))
+        .where(where)
+        .orderBy(desc(matchInfo.gameStartTime), desc(matchInfo.id))
+        .limit(limit + 1)
 
-    // Warm it is 2ms, but the first read of a rarely-touched patch measured 3.2s on
-    // production because the index pages come off disk — enough to trip the SSR fetch
-    // timeout. Whether a patch exists never stops being true, so cache it for a day. That it
-    // does not exist stops being true when its first game is stored: a day-long "no" taken
-    // on patch day kept the new patch's page a 404 until the next day.
-    await cacheRedis.set(cacheKey, exists ? '1' : '0', 'EX', exists ? 86400 : 300).catch(() => null)
+    const head = rows[0]
+    const freshness =
+        cursor || !head
+            ? undefined
+            : {
+                  patch: head.gameVersion
+                      ? head.gameVersion.split('.').slice(0, 2).join('.')
+                      : null,
+                  updatedAt: head.gameStartTime
+                      ? new Date(
+                            head.gameStartTime.getTime() +
+                                ((head.gameDurationMinutes ?? 0) * 60 +
+                                    (head.gameDurationSeconds ?? 0)) *
+                                    1000
+                        ).toISOString()
+                      : null,
+              }
 
-    return exists
+    return cursorResponse(
+        rows,
+        limit,
+        row => {
+            if (!row.gameStartTime) {
+                throw new Error(`Match ${row.matchId} has no start time`)
+            }
+            return encodeCursor(row.gameStartTime, row.matchInfoId)
+        },
+        freshness
+    )
 }
 
-export async function getProbuildDetail(matchId: string): Promise<ProbuildDetailResult> {
+const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
+
+export async function getProbuildDetail(
+    matchId: string
+): Promise<ProbuildDetailResult> {
     const match = await db.query.matchList.findFirst({
         where: eq(matchList.matchId, matchId),
     })
@@ -205,41 +247,47 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
             .select({
                 id: matchInfo.id,
                 ...participantBuildColumns,
-                totalDamageDealtToChampions: matchInfo.totalDamageDealtToChampions,
-                visionScore: matchInfo.visionScore,
+                gameName: matchInfo.gameName,
+                playerPhoto: players.photo,
+                playerSlug: players.slug,
                 primaryPerk2: matchInfo.primaryPerk2,
                 primaryPerk3: matchInfo.primaryPerk3,
                 primaryPerk4: matchInfo.primaryPerk4,
+                rosterName: players.rosterName,
+                runeDefense: matchInfo.runeDefense,
+                runeFlex: matchInfo.runeFlex,
+                runeOffense: matchInfo.runeOffense,
                 subPerk1: matchInfo.subPerk1,
                 subPerk2: matchInfo.subPerk2,
-                runeOffense: matchInfo.runeOffense,
-                runeFlex: matchInfo.runeFlex,
-                runeDefense: matchInfo.runeDefense,
-                gameName: matchInfo.gameName,
                 tagLine: matchInfo.tagLine,
-                rosterName: players.rosterName,
-                playerSlug: players.slug,
-                playerPhoto: players.photo,
+                totalDamageDealtToChampions:
+                    matchInfo.totalDamageDealtToChampions,
+                visionScore: matchInfo.visionScore,
             })
             .from(matchInfo)
             .leftJoin(summoners, eq(matchInfo.summonerId, summoners.id))
             .leftJoin(players, eq(summoners.playerId, players.id))
-            .where(and(eq(matchInfo.matchListId, match.id), sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`)),
+            .where(
+                and(
+                    eq(matchInfo.matchListId, match.id),
+                    sql`(${players.id} IS NULL OR ${players.deathdate} IS NULL)`
+                )
+            ),
         db
             .select({
-                teamId: teamMatchInfo.teamId,
-                win: teamMatchInfo.win,
-                baronKills: teamMatchInfo.baronKills,
-                towerKills: teamMatchInfo.towerKills,
-                dragonKills: teamMatchInfo.dragonKills,
-                inhibitorKills: teamMatchInfo.inhibitorKills,
-                riftHeraldKills: teamMatchInfo.riftHeraldKills,
-                voidMonsterKills: teamMatchInfo.voidMonsterKills,
                 ban1: teamMatchInfo.ban1,
                 ban2: teamMatchInfo.ban2,
                 ban3: teamMatchInfo.ban3,
                 ban4: teamMatchInfo.ban4,
                 ban5: teamMatchInfo.ban5,
+                baronKills: teamMatchInfo.baronKills,
+                dragonKills: teamMatchInfo.dragonKills,
+                inhibitorKills: teamMatchInfo.inhibitorKills,
+                riftHeraldKills: teamMatchInfo.riftHeraldKills,
+                teamId: teamMatchInfo.teamId,
+                towerKills: teamMatchInfo.towerKills,
+                voidMonsterKills: teamMatchInfo.voidMonsterKills,
+                win: teamMatchInfo.win,
             })
             .from(teamMatchInfo)
             .where(eq(teamMatchInfo.matchListId, match.id)),
@@ -251,7 +299,7 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
     if (allPlayers.length > 0) {
         try {
             const collection = getTimelineCollection()
-            const matchInfoIds = allPlayers.map((p) => p.id)
+            const matchInfoIds = allPlayers.map(p => p.id)
             const timelineDocs = await collection
                 .find({
                     match_info_id: { $in: matchInfoIds },
@@ -260,17 +308,32 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
 
             for (const doc of timelineDocs) {
                 timelineMap.set(doc.match_info_id, {
-                    itemPurchases: doc.events.item_purchases.map((e) => ({ itemId: e.item_id, timestamp: e.timestamp })),
-                    skillLevelUps: doc.events.skill_level_ups.map((e) => ({ skillSlot: e.skill_slot, timestamp: e.timestamp })),
+                    itemPurchases: doc.events.item_purchases.map(e => ({
+                        itemId: e.item_id,
+                        timestamp: e.timestamp,
+                    })),
+                    skillLevelUps: doc.events.skill_level_ups.map(e => ({
+                        skillSlot: e.skill_slot,
+                        timestamp: e.timestamp,
+                    })),
                 })
             }
         } catch (error) {
             timelineFailed = true
-            log.error({ err: error, matchId }, `Timeline load failed for ${matchId}`)
+            log.error(
+                { err: error, matchId },
+                `Timeline load failed for ${matchId}`
+            )
         }
     }
 
-    const posOrder: Record<string, number> = { top: 0, jungle: 1, middle: 2, bottom: 3, utility: 4 }
+    const posOrder: Record<string, number> = {
+        bottom: 3,
+        jungle: 1,
+        middle: 2,
+        top: 0,
+        utility: 4,
+    }
 
     const mapPlayer = (p: (typeof allPlayers)[0]) => ({
         ...p,
@@ -278,29 +341,70 @@ export async function getProbuildDetail(matchId: string): Promise<ProbuildDetail
     })
 
     const team100 = allPlayers
-        .filter((p) => p.teamId === 100)
-        .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
+        .filter(p => p.teamId === 100)
+        .sort(
+            (a, b) =>
+                (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) -
+                (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5)
+        )
         .map(mapPlayer)
 
     const team200 = allPlayers
-        .filter((p) => p.teamId === 200)
-        .sort((a, b) => (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) - (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5))
+        .filter(p => p.teamId === 200)
+        .sort(
+            (a, b) =>
+                (posOrder[a.teamPosition?.toLowerCase() ?? ''] ?? 5) -
+                (posOrder[b.teamPosition?.toLowerCase() ?? ''] ?? 5)
+        )
         .map(mapPlayer)
 
-    const teamInfo100 = teamRows.find((t) => t.teamId === 100)
-    const teamInfo200 = teamRows.find((t) => t.teamId === 200)
+    const teamInfo100 = teamRows.find(t => t.teamId === 100)
+    const teamInfo200 = teamRows.find(t => t.teamId === 200)
 
     return {
-        timelineFailed,
         detail: {
-            matchId: match.matchId,
             gameDurationMinutes: match.gameDurationMinutes,
             gameDurationSeconds: match.gameDurationSeconds,
             gameVersion: match.gameVersion,
+            matchId: match.matchId,
             teams: [
-                { teamId: 100, win: teamInfo100?.win, objectives: teamInfo100, players: team100 },
-                { teamId: 200, win: teamInfo200?.win, objectives: teamInfo200, players: team200 },
+                {
+                    objectives: teamInfo100,
+                    players: team100,
+                    teamId: 100,
+                    win: teamInfo100?.win,
+                },
+                {
+                    objectives: teamInfo200,
+                    players: team200,
+                    teamId: 200,
+                    win: teamInfo200?.win,
+                },
             ],
         },
+        timelineFailed,
     }
+}
+
+export async function patchExists(patch: string): Promise<boolean> {
+    if (!PATCH_PATTERN.test(patch)) return false
+
+    const cacheKey = `patch-exists:${patch}`
+
+    const cached = await cacheRedis.get(cacheKey).catch(() => null)
+    if (cached !== null) return cached === '1'
+
+    const [row] = await db
+        .select({ patch: matchInfo.patch })
+        .from(matchInfo)
+        .where(eq(matchInfo.patch, patch))
+        .limit(1)
+
+    const exists = Boolean(row)
+
+    await cacheRedis
+        .set(cacheKey, exists ? '1' : '0', 'EX', exists ? 86400 : 300)
+        .catch(() => null)
+
+    return exists
 }

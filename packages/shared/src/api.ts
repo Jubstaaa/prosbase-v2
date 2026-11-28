@@ -1,23 +1,8 @@
-export interface PageMeta {
-    page: number
-    limit: number
-    total: number
-    totalPages: number
-    hasNextPage: boolean
-    hasPrevPage: boolean
-    freshness?: DataFreshness
-}
-
-export interface PaginatedResponse<T> {
-    data: T[]
-    meta: PageMeta
-}
-
 export interface CursorMeta {
-    limit: number
-    hasNextPage: boolean
-    nextCursor: string | null
     freshness?: DataFreshness
+    hasNextPage: boolean
+    limit: number
+    nextCursor: null | string
 }
 
 export interface CursorResponse<T> {
@@ -25,76 +10,71 @@ export interface CursorResponse<T> {
     meta: CursorMeta
 }
 
-// Attached to list responses under `meta.freshness` so a page can state how current its
-// data is and what it covers, e.g. "Updated 4m ago · Patch 26.15 · EUW · 38 matches".
 export interface DataFreshness {
-    updatedAt: string | null
-    patch?: string | null
-    scope?: string | null
-    count?: number | null
-    countLabel?: string | null
+    count?: null | number
+    countLabel?: null | string
+    patch?: null | string
+    scope?: null | string
+    updatedAt: null | string
+}
+
+export interface PageMeta {
+    freshness?: DataFreshness
+    hasNextPage: boolean
+    hasPrevPage: boolean
+    limit: number
+    page: number
+    total: number
+    totalPages: number
+}
+
+export interface PaginatedResponse<T> {
+    data: T[]
+    meta: PageMeta
 }
 
 export interface RiotAccountResponse {
-    puuid: string
     gameName: string
+    puuid: string
     tagLine: string
 }
 
-export interface RiotSummonerResponse {
-    id: string
-    accountId: string
-    puuid: string
-    profileIconId: number
-    revisionDate: number
-    summonerLevel: number
+export interface RiotChallengerLeague {
+    entries: {
+        leaguePoints: number
+        losses: number
+        puuid: string
+        rank: string
+        summonerId?: string
+        wins: number
+    }[]
+    leagueId: string
+    queue: string
+    tier: string
 }
 
 export interface RiotLeagueEntry {
-    leagueId: string
-    summonerId: string
-    queueType: string
-    tier: string
-    rank: string
-    leaguePoints: number
-    wins: number
-    losses: number
-    veteran: boolean
-    inactive: boolean
     freshBlood: boolean
     hotStreak: boolean
-}
-
-export interface RiotMatchResponse {
-    metadata: {
-        dataVersion: string
-        matchId: string
-        participants: string[]
-    }
-    info: {
-        gameCreation: number
-        gameDuration: number
-        gameId: number
-        gameMode: string
-        gameStartTimestamp: number
-        gameVersion: string
-        queueId: number
-        participants: RiotMatchParticipant[]
-        teams: RiotMatchTeam[]
-    }
+    inactive: boolean
+    leagueId: string
+    leaguePoints: number
+    losses: number
+    queueType: string
+    rank: string
+    summonerId: string
+    tier: string
+    veteran: boolean
+    wins: number
 }
 
 export interface RiotMatchParticipant {
-    puuid: string
-    riotIdGameName: string
-    riotIdTagline: string
+    assists: number
     championId: number
     champLevel: number
-    teamId: number
-    teamPosition: string
-    kills: number
     deaths: number
-    assists: number
+    doubleKills: number
+    goldEarned: number
     item0: number
     item1: number
     item2: number
@@ -102,96 +82,114 @@ export interface RiotMatchParticipant {
     item4: number
     item5: number
     item6: number
-    roleBoundItem?: number
-    goldEarned: number
-    totalMinionsKilled: number
-    totalAllyJungleMinionsKilled: number
-    totalEnemyJungleMinionsKilled: number
-    totalDamageDealt: number
-    totalDamageDealtToChampions: number
-    totalDamageTaken: number
-    wardsKilled: number
-    wardsPlaced: number
-    visionScore: number
-    doubleKills: number
-    tripleKills: number
-    quadraKills: number
+    kills: number
     pentaKills: number
-    summoner1Casts: number
-    summoner2Casts: number
-    summoner1Id: number
-    summoner2Id: number
     perks: {
         statPerks: {
             defense: number
             flex: number
             offense: number
         }
-        styles: Array<{
+        styles: {
             description: string
-            style: number
-            selections: Array<{
+            selections: {
                 perk: number
-            }>
-        }>
+            }[]
+            style: number
+        }[]
     }
+    puuid: string
+    quadraKills: number
+    riotIdGameName: string
+    riotIdTagline: string
+    roleBoundItem?: number | undefined
+    summoner1Casts: number
+    summoner1Id: number
+    summoner2Casts: number
+    summoner2Id: number
+    teamId: number
+    teamPosition: string
+    totalAllyJungleMinionsKilled: number
+    totalDamageDealt: number
+    totalDamageDealtToChampions: number
+    totalDamageTaken: number
+    totalEnemyJungleMinionsKilled: number
+    totalMinionsKilled: number
+    tripleKills: number
+    visionScore: number
+    wardsKilled: number
+    wardsPlaced: number
     win: boolean
+}
+
+export interface RiotMatchResponse {
+    info: {
+        gameCreation: number
+        gameDuration: number
+        gameId: number
+        gameMode: string
+        gameStartTimestamp: number
+        gameVersion: string
+        participants: RiotMatchParticipant[]
+        queueId: number
+        teams: RiotMatchTeam[]
+    }
+    metadata: {
+        dataVersion: string
+        matchId: string
+        participants: string[]
+    }
 }
 
 export interface RiotMatchTeam {
-    teamId: number
-    win: boolean
-    bans: Array<{
+    bans: {
         championId: number
         pickTurn: number
-    }>
+    }[]
     objectives: {
         baron: { kills: number }
         dragon: { kills: number }
+        horde?: undefined | { kills: number }
         inhibitor: { kills: number }
         riftHerald: { kills: number }
         tower: { kills: number }
-        horde?: { kills: number }
     }
+    teamId: number
+    win: boolean
 }
 
 export interface RiotMatchTimeline {
+    info: {
+        frameInterval: number
+        frames: {
+            events: RiotTimelineEvent[]
+            timestamp: number
+        }[]
+        participants: {
+            participantId: number
+            puuid: string
+        }[]
+    }
     metadata: {
         matchId: string
         participants: string[]
     }
-    info: {
-        frameInterval: number
-        participants: Array<{
-            participantId: number
-            puuid: string
-        }>
-        frames: Array<{
-            events: RiotTimelineEvent[]
-            timestamp: number
-        }>
-    }
+}
+
+export interface RiotSummonerResponse {
+    accountId: string
+    id: string
+    profileIconId: number
+    puuid: string
+    revisionDate: number
+    summonerLevel: number
 }
 
 export interface RiotTimelineEvent {
-    type: string
-    timestamp: number
-    participantId?: number
     itemId?: number
-    skillSlot?: number
     levelUpType?: string
-}
-
-export interface RiotChallengerLeague {
-    tier: string
-    leagueId: string
-    queue: string
-    entries: Array<{
-        puuid: string
-        summonerId?: string
-        leaguePoints: number
-        rank: string
-        wins: number
-        losses: number
-    }>
+    participantId?: number
+    skillSlot?: number
+    timestamp: number
+    type: string
 }

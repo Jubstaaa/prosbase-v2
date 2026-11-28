@@ -1,64 +1,73 @@
 import type { AsyncSelectOption } from '@/components/async-select.tsx'
-import { getTeamLogo } from '@/lib/images.ts'
 import type { ManualPlayer } from '@/pages/dashboard/players/players.types.ts'
 
+import { getTeamLogo } from '@/lib/images.ts'
+
 export interface PlayerFormState {
-    rosterName: string
+    birthdate: string
+    nationalities: string
+    photo: string
+    puuids: string[]
     realName: string
     role: string
-    birthdate: string
-    teamId: string | null
-    teamOption: AsyncSelectOption | null
-    photo: string
-    nationalities: string
-    puuids: string[]
+    rosterName: string
+    socialLinks: { link: string; platform: string }[]
     summonerOptions: AsyncSelectOption[]
-    socialLinks: Array<{ platform: string; link: string }>
+    teamId: null | string
+    teamOption: AsyncSelectOption | null
 }
 
-export type SetPlayerField = <K extends keyof PlayerFormState>(key: K, value: PlayerFormState[K]) => void
+export type SetPlayerField = <K extends keyof PlayerFormState>(
+    key: K,
+    value: PlayerFormState[K]
+) => void
 
 export function createEmptyFormState(): PlayerFormState {
     return {
-        rosterName: '',
+        birthdate: '',
+        nationalities: '',
+        photo: '',
+        puuids: [],
         realName: '',
         role: '',
-        birthdate: '',
+        rosterName: '',
+        socialLinks: [{ link: '', platform: '' }],
+        summonerOptions: [],
         teamId: null,
         teamOption: null,
-        photo: '',
-        nationalities: '',
-        puuids: [],
-        summonerOptions: [],
-        socialLinks: [{ platform: '', link: '' }],
     }
 }
 
 export function mapPlayerToFormState(player: ManualPlayer): PlayerFormState {
     return {
-        rosterName: player.rosterName ?? '',
+        birthdate: player.birthdate ?? '',
+        nationalities: player.nationalities
+            .map(entry => entry.countryCode)
+            .join(', '),
+        photo: player.photo ?? '',
+        puuids: player.summoners.map(entry => entry.puuid),
         realName: player.realName ?? '',
         role: player.role ?? '',
-        birthdate: player.birthdate ?? '',
+        rosterName: player.rosterName ?? '',
+        socialLinks:
+            player.socialLinks.length > 0
+                ? player.socialLinks.map(entry => ({
+                      link: entry.link,
+                      platform: entry.platform,
+                  }))
+                : [{ link: '', platform: '' }],
+        summonerOptions: player.summoners.map(entry => ({
+            label: `${entry.gameName}#${entry.tagLine}`,
+            subtitle: entry.region,
+            value: entry.puuid,
+        })),
         teamId: player.team ? String(player.team.id) : null,
         teamOption: player.team
             ? {
-                  value: String(player.team.id),
-                  label: player.team.name,
                   imageUrl: getTeamLogo(player.team.logo),
+                  label: player.team.name,
+                  value: String(player.team.id),
               }
             : null,
-        photo: player.photo ?? '',
-        nationalities: player.nationalities.map((entry) => entry.countryCode).join(', '),
-        puuids: player.summoners.map((entry) => entry.puuid),
-        summonerOptions: player.summoners.map((entry) => ({
-            value: entry.puuid,
-            label: `${entry.gameName}#${entry.tagLine}`,
-            subtitle: entry.region,
-        })),
-        socialLinks:
-            player.socialLinks.length > 0
-                ? player.socialLinks.map((entry) => ({ platform: entry.platform, link: entry.link }))
-                : [{ platform: '', link: '' }],
     }
 }

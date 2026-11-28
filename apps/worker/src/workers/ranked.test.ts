@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test'
+
 import { findSoloQueue, rankLabel } from './ranked.ts'
 
-const flex = { queueType: 'RANKED_FLEX_SR', tier: 'DIAMOND', rank: 'II' }
-const solo = { queueType: 'RANKED_SOLO_5x5', tier: 'MASTER', rank: 'I' }
+const flex = { queueType: 'RANKED_FLEX_SR', rank: 'II', tier: 'DIAMOND' }
+const solo = { queueType: 'RANKED_SOLO_5x5', rank: 'I', tier: 'MASTER' }
 
 describe('findSoloQueue', () => {
     test('picks the solo queue entry whatever its position', () => {
@@ -20,6 +21,6 @@ describe('rankLabel', () => {
     })
 
     test('upper-cases the tier, as summoners.rank and the rank order expect', () => {
-        expect(rankLabel({ tier: 'master', rank: 'I' })).toBe('MASTER I')
+        expect(rankLabel({ rank: 'I', tier: 'master' })).toBe('MASTER I')
     })
 })

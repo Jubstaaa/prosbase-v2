@@ -1,22 +1,22 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 import ReactGA from 'react-ga4'
 
 import { initAnalytics, resetAnalytics, trackPageView } from './analytics.ts'
 
 type GtagWindow = Window & { dataLayer?: IArguments[]; gtag?: unknown }
 
-// What gtag.js would read: every gtag() call is queued on window.dataLayer.
 function commands() {
-    return ((window as GtagWindow).dataLayer ?? []).map((args): unknown[] => [...args])
+    return ((window as GtagWindow).dataLayer ?? []).map((args): unknown[] => [
+        ...args,
+    ])
 }
 
-// gtag.js sends a page_view for every `config` command unless it says send_page_view: false.
 function countPageViews() {
     let count = 0
     for (const [name, target, params] of commands()) {
         if (name === 'event' && target === 'page_view') count++
-        const options = params as { send_page_view?: boolean } | undefined
+        const options = params as undefined | { send_page_view?: boolean }
         if (name === 'config' && options?.send_page_view !== false) count++
     }
     return count
@@ -26,7 +26,9 @@ afterEach(() => {
     const gtagWindow = window as GtagWindow
     delete gtagWindow.dataLayer
     delete gtagWindow.gtag
-    document.querySelectorAll('script[src*="googletagmanager"]').forEach((script) => script.remove())
+    document
+        .querySelectorAll('script[src*="googletagmanager"]')
+        .forEach(script => script.remove())
     ReactGA.reset()
     resetAnalytics()
 })
@@ -54,7 +56,11 @@ describe('analytics', () => {
         await started()
 
         expect(countPageViews()).toBe(1)
-        expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/esports' }])
+        expect(commands().at(-1)).toEqual([
+            'event',
+            'page_view',
+            { page_path: '/esports' },
+        ])
     })
 
     test('counts each route visited before gtag starts once, in order', async () => {
@@ -64,7 +70,11 @@ describe('analytics', () => {
         await started()
 
         expect(countPageViews()).toBe(2)
-        expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/pros' }])
+        expect(commands().at(-1)).toEqual([
+            'event',
+            'page_view',
+            { page_path: '/pros' },
+        ])
     })
 
     test('counts each later route change once', async () => {
@@ -74,13 +84,20 @@ describe('analytics', () => {
         trackPageView('/pros?region=EUW')
 
         expect(countPageViews()).toBe(2)
-        expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/pros?region=EUW' }])
+        expect(commands().at(-1)).toEqual([
+            'event',
+            'page_view',
+            { page_path: '/pros?region=EUW' },
+        ])
     })
 
     test('starts at once and sends the queued page views when the visitor hides or leaves the page first', async () => {
         for (const leave of [
             () => {
-                Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' })
+                Object.defineProperty(document, 'visibilityState', {
+                    configurable: true,
+                    value: 'hidden',
+                })
                 document.dispatchEvent(new Event('visibilitychange'))
             },
             () => window.dispatchEvent(new Event('pagehide')),
@@ -91,9 +108,13 @@ describe('analytics', () => {
             leave()
 
             expect(ReactGA.isInitialized).toBe(true)
-            expect(commands().at(-1)).toEqual(['event', 'page_view', { page_path: '/esports' }])
-            // The idle start that was still pending must not send the page again.
-            await new Promise((resolve) => setTimeout(resolve, 20))
+            expect(commands().at(-1)).toEqual([
+                'event',
+                'page_view',
+                { page_path: '/esports' },
+            ])
+
+            await new Promise(resolve => setTimeout(resolve, 20))
             expect(countPageViews()).toBe(1)
 
             delete (document as { visibilityState?: unknown }).visibilityState
@@ -106,7 +127,7 @@ describe('analytics', () => {
     test('sends nothing without a measurement id', async () => {
         initAnalytics(undefined)
         trackPageView('/')
-        await new Promise((resolve) => setTimeout(resolve, 20))
+        await new Promise(resolve => setTimeout(resolve, 20))
 
         expect(commands()).toEqual([])
         expect(gtagScript()).toBeNull()

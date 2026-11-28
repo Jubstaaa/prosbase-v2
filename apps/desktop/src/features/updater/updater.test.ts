@@ -1,31 +1,35 @@
 import { describe, expect, mock, test } from 'bun:test'
 
-import { AutoUpdater } from './updater.ts'
-
 import type { PendingUpdate } from './updater.ts'
+
+import { AutoUpdater } from './updater.ts'
 
 function fakeUpdate(overrides: Partial<PendingUpdate> = {}) {
     return {
-        version: '0.1.17',
         download: mock(async () => {}),
         install: mock(async () => {}),
+        version: '0.1.17',
         ...overrides,
     }
 }
 
-function setup(update: PendingUpdate | null, streaming = false) {
+function setup(update: null | PendingUpdate, streaming = false) {
     const logs: string[] = []
     const relaunch = mock(async () => {})
     const check = mock(() => Promise.resolve(update))
-    const updater = new AutoUpdater({ check, relaunch, log: (message) => logs.push(message) })
+    const updater = new AutoUpdater({
+        check,
+        log: message => logs.push(message),
+        relaunch,
+    })
     if (streaming) updater.streamStarted()
-    return { updater, logs, relaunch, check }
+    return { check, logs, relaunch, updater }
 }
 
 describe('AutoUpdater', () => {
     test('installs and relaunches right away when no stream is running', async () => {
         const update = fakeUpdate()
-        const { updater, relaunch } = setup(update)
+        const { relaunch, updater } = setup(update)
 
         await updater.checkForUpdate()
 
@@ -36,13 +40,15 @@ describe('AutoUpdater', () => {
 
     test('downloads during a stream but installs only after the operator presses Stop', async () => {
         const update = fakeUpdate()
-        const { updater, logs, relaunch } = setup(update, true)
+        const { logs, relaunch, updater } = setup(update, true)
 
         await updater.checkForUpdate()
 
         expect(update.download).toHaveBeenCalledTimes(1)
         expect(update.install).not.toHaveBeenCalled()
-        expect(logs.filter((l) => l.includes('after you press Stop'))).toHaveLength(1)
+        expect(
+            logs.filter(l => l.includes('after you press Stop'))
+        ).toHaveLength(1)
 
         await updater.runEnded('stopped')
 
@@ -50,21 +56,24 @@ describe('AutoUpdater', () => {
         expect(relaunch).toHaveBeenCalledTimes(1)
     })
 
-    test.each(['auth-expired', 'connect-failed'] as const)('keeps waiting when the run ends by %s', async (reason) => {
-        const update = fakeUpdate()
-        const { updater, relaunch } = setup(update, true)
+    test.each(['auth-expired', 'connect-failed'] as const)(
+        'keeps waiting when the run ends by %s',
+        async reason => {
+            const update = fakeUpdate()
+            const { relaunch, updater } = setup(update, true)
 
-        await updater.checkForUpdate()
-        await updater.runEnded(reason)
-        await updater.checkForUpdate()
+            await updater.checkForUpdate()
+            await updater.runEnded(reason)
+            await updater.checkForUpdate()
 
-        expect(update.install).not.toHaveBeenCalled()
-        expect(relaunch).not.toHaveBeenCalled()
-    })
+            expect(update.install).not.toHaveBeenCalled()
+            expect(relaunch).not.toHaveBeenCalled()
+        }
+    )
 
     test('an update found after Stop installs at once', async () => {
         const update = fakeUpdate()
-        const { updater, check } = setup(null, true)
+        const { check, updater } = setup(null, true)
         await updater.runEnded('stopped')
 
         check.mockImplementation(() => Promise.resolve(update))
@@ -74,7 +83,7 @@ describe('AutoUpdater', () => {
     })
 
     test('does not check again while a downloaded update waits', async () => {
-        const { updater, check } = setup(fakeUpdate(), true)
+        const { check, updater } = setup(fakeUpdate(), true)
 
         await updater.checkForUpdate()
         await updater.checkForUpdate()
@@ -83,7 +92,7 @@ describe('AutoUpdater', () => {
     })
 
     test('does nothing when there is no update', async () => {
-        const { updater, logs, relaunch } = setup(null)
+        const { logs, relaunch, updater } = setup(null)
 
         await updater.checkForUpdate()
 
@@ -92,8 +101,10 @@ describe('AutoUpdater', () => {
     })
 
     test('logs a failed download and tries again on the next check', async () => {
-        const update = fakeUpdate({ download: mock(async () => Promise.reject(new Error('offline'))) })
-        const { updater, logs, check } = setup(update)
+        const update = fakeUpdate({
+            download: mock(async () => Promise.reject(new Error('offline'))),
+        })
+        const { check, logs, updater } = setup(update)
 
         await updater.checkForUpdate()
         await updater.checkForUpdate()
@@ -104,8 +115,10 @@ describe('AutoUpdater', () => {
     })
 
     test('logs a failed install and downloads again on the next check', async () => {
-        const update = fakeUpdate({ install: mock(async () => Promise.reject(new Error('locked'))) })
-        const { updater, logs, relaunch } = setup(update)
+        const update = fakeUpdate({
+            install: mock(async () => Promise.reject(new Error('locked'))),
+        })
+        const { logs, relaunch, updater } = setup(update)
 
         await updater.checkForUpdate()
         await updater.checkForUpdate()

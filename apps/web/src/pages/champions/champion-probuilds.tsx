@@ -7,11 +7,11 @@ interface ChampionProbuildsProps {
 export function ChampionProbuilds({ championId }: ChampionProbuildsProps) {
     return (
         <ProbuildsFeed
-            key={championId}
             baseFilters={{ championId }}
             emptyMessage="No builds found for this champion"
-            showChampionFilter={false}
             filterVariant="card"
+            key={championId}
+            showChampionFilter={false}
         />
     )
 }

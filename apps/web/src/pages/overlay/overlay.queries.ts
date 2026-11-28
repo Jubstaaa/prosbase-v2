@@ -1,40 +1,30 @@
-import { queryOptions, replaceEqualDeep } from '@tanstack/react-query'
 import type { OverlaySpectateTarget, OverlayState } from '@prosbase/shared'
-import { ApiError, api, type ApiResult } from '@/lib/api.ts'
+
+import {
+    queryOptions,
+    replaceEqualDeep,
+    skipToken,
+} from '@tanstack/react-query'
+
+import { api, ApiError, type ApiResult } from '@/lib/api.ts'
 import { ddragonQueries } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
 export const GAME_POLL_MS = 15000
 export const RETRY_MS = 10000
 
-// The overlay runs unattended inside OBS, so every query has to recover by itself.
-// react-query pauses `retry` while the document is hidden and OBS decides when that
-// is, so recovery is driven by the background refetch interval instead.
 const unattended = {
-    retry: false,
-    refetchIntervalInBackground: true,
     networkMode: 'always',
+    refetchIntervalInBackground: true,
+    retry: false,
 } as const
 
-export function retryUntilLoaded(query: { state: { data: unknown } }): number | false {
-    return query.state.data === undefined ? RETRY_MS : false
-}
-
-export function getSpectateTarget(state: OverlayState): OverlaySpectateTarget | null {
+export function getSpectateTarget(
+    state: OverlayState
+): null | OverlaySpectateTarget {
     if (state.mode !== 'spectating') return null
-    const { region, gameName, tagLine } = state
-    return { region, gameName, tagLine }
-}
-
-export function overlayKeyQuery(key: string) {
-    return queryOptions({
-        ...unattended,
-        queryKey: ['overlay-key', key],
-        queryFn: () => api.overlayKeyValid(key),
-        enabled: key !== '',
-        staleTime: Infinity,
-        refetchInterval: retryUntilLoaded,
-    })
+    const { gameName, region, tagLine } = state
+    return { gameName, region, tagLine }
 }
 
 export function overlayChampionsQuery(authorized: boolean) {
@@ -46,42 +36,58 @@ export function overlayChampionsQuery(authorized: boolean) {
     })
 }
 
+export function overlayGameQuery(target: null | OverlaySpectateTarget) {
+    return queryOptions({
+        ...unattended,
+        enabled: target !== null,
+        gcTime: 0,
+        queryFn: target === null ? skipToken : () => fetchLiveGame(target),
+        queryKey: ['overlay-game', target],
+        refetchInterval: GAME_POLL_MS,
+        structuralSharing: (previous: unknown, next: unknown) =>
+            next === null
+                ? (previous ?? null)
+                : replaceEqualDeep(previous, next),
+    })
+}
+
+export function overlayKeyQuery(key: string) {
+    return queryOptions({
+        ...unattended,
+        enabled: key !== '',
+        queryFn: () => api.overlayKeyValid(key),
+        queryKey: ['overlay-key', key],
+        refetchInterval: retryUntilLoaded,
+        staleTime: Infinity,
+    })
+}
+
 export function overlayStateQuery(key: string, authorized: boolean) {
     return queryOptions({
         ...unattended,
-        queryKey: ['overlay-state', key],
-        queryFn: () => api.overlayState(key),
         enabled: authorized,
-        refetchInterval: (query) => (query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS),
+        queryFn: () => api.overlayState(key),
+        queryKey: ['overlay-state', key],
+        refetchInterval: query =>
+            query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS,
     })
 }
 
-async function fetchLiveGame({ region, gameName, tagLine }: OverlaySpectateTarget): Promise<ApiResult<'liveGame'>> {
+export function retryUntilLoaded(query: {
+    state: { data: unknown }
+}): false | number {
+    return query.state.data === undefined ? RETRY_MS : false
+}
+
+async function fetchLiveGame({
+    gameName,
+    region,
+    tagLine,
+}: OverlaySpectateTarget): Promise<ApiResult<'liveGame'>> {
     try {
         return (await api.liveGame(region, gameName, tagLine)) ?? null
     } catch (error) {
-        // 404 is "no such summoner", which for the overlay is the same as "not in a game".
         if (error instanceof ApiError && error.status === 404) return null
         throw error
     }
-}
-
-// The target is the whole key and nothing is kept once it changes (gcTime 0), so a
-// game can only be on screen for the player it was fetched for, and leaving
-// spectating mode never leaves a stale game behind to flash on the next visit.
-//
-// Within one target, "not in a game" keeps the last game: Riot reports the game over
-// in real time, but the stream is still showing its last few minutes through the
-// spectator delay. The desktop ends the spectate (and changes the overlay mode) only
-// after that delay, which is what clears the screen.
-export function overlayGameQuery(target: OverlaySpectateTarget | null) {
-    return queryOptions({
-        ...unattended,
-        queryKey: ['overlay-game', target],
-        queryFn: () => fetchLiveGame(target!),
-        enabled: target !== null,
-        gcTime: 0,
-        refetchInterval: GAME_POLL_MS,
-        structuralSharing: (previous: unknown, next: unknown) => (next === null ? (previous ?? null) : replaceEqualDeep(previous, next)),
-    })
 }

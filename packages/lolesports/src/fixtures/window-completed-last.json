@@ -1,373 +1,357 @@
 {
-  "esportsGameId": "113475871524050788",
-  "esportsMatchId": "113475871524050783",
-  "gameMetadata": {
-    "patchVersion": "15.20.719.545",
-    "blueTeamMetadata": {
-      "esportsTeamId": "99566404579461230",
-      "participantMetadata": [
-        {
-          "participantId": 1,
-          "esportsPlayerId": "107492121209956865",
-          "summonerName": "KT PerfecT",
-          "championId": "Yorick",
-          "role": "top"
+    "esportsGameId": "113475871524050788",
+    "esportsMatchId": "113475871524050783",
+    "gameMetadata": {
+        "patchVersion": "15.20.719.545",
+        "blueTeamMetadata": {
+            "esportsTeamId": "99566404579461230",
+            "participantMetadata": [
+                {
+                    "participantId": 1,
+                    "esportsPlayerId": "107492121209956865",
+                    "summonerName": "KT PerfecT",
+                    "championId": "Yorick",
+                    "role": "top"
+                },
+                {
+                    "participantId": 2,
+                    "esportsPlayerId": "98767975940969117",
+                    "summonerName": "KT Cuzz",
+                    "championId": "Sejuani",
+                    "role": "jungle"
+                },
+                {
+                    "participantId": 3,
+                    "esportsPlayerId": "98767975949926165",
+                    "summonerName": "KT Bdd",
+                    "championId": "Smolder",
+                    "role": "mid"
+                },
+                {
+                    "participantId": 4,
+                    "esportsPlayerId": "102483272156027229",
+                    "summonerName": "KT deokdam",
+                    "championId": "Ziggs",
+                    "role": "bottom"
+                },
+                {
+                    "participantId": 5,
+                    "esportsPlayerId": "106267619732229182",
+                    "summonerName": "KT Peter",
+                    "championId": "Nautilus",
+                    "role": "support"
+                }
+            ]
         },
-        {
-          "participantId": 2,
-          "esportsPlayerId": "98767975940969117",
-          "summonerName": "KT Cuzz",
-          "championId": "Sejuani",
-          "role": "jungle"
-        },
-        {
-          "participantId": 3,
-          "esportsPlayerId": "98767975949926165",
-          "summonerName": "KT Bdd",
-          "championId": "Smolder",
-          "role": "mid"
-        },
-        {
-          "participantId": 4,
-          "esportsPlayerId": "102483272156027229",
-          "summonerName": "KT deokdam",
-          "championId": "Ziggs",
-          "role": "bottom"
-        },
-        {
-          "participantId": 5,
-          "esportsPlayerId": "106267619732229182",
-          "summonerName": "KT Peter",
-          "championId": "Nautilus",
-          "role": "support"
+        "redTeamMetadata": {
+            "esportsTeamId": "98767991853197861",
+            "participantMetadata": [
+                {
+                    "participantId": 6,
+                    "esportsPlayerId": "102186485482484390",
+                    "summonerName": "T1 Doran",
+                    "championId": "Camille",
+                    "role": "top"
+                },
+                {
+                    "participantId": 7,
+                    "esportsPlayerId": "105320682452092471",
+                    "summonerName": "T1 Oner",
+                    "championId": "Pantheon",
+                    "role": "jungle"
+                },
+                {
+                    "participantId": 8,
+                    "esportsPlayerId": "98767991747728851",
+                    "summonerName": "T1 Faker",
+                    "championId": "Galio",
+                    "role": "mid"
+                },
+                {
+                    "participantId": 9,
+                    "esportsPlayerId": "103495716775975785",
+                    "summonerName": "T1 Gumayusi",
+                    "championId": "MissFortune",
+                    "role": "bottom"
+                },
+                {
+                    "participantId": 10,
+                    "esportsPlayerId": "103495716561790834",
+                    "summonerName": "T1 Keria",
+                    "championId": "Leona",
+                    "role": "support"
+                }
+            ]
         }
-      ]
     },
-    "redTeamMetadata": {
-      "esportsTeamId": "98767991853197861",
-      "participantMetadata": [
+    "frames": [
         {
-          "participantId": 6,
-          "esportsPlayerId": "102186485482484390",
-          "summonerName": "T1 Doran",
-          "championId": "Camille",
-          "role": "top"
+            "rfc460Timestamp": "2025-11-09T12:08:26.574Z",
+            "gameState": "in_game",
+            "blueTeam": {
+                "totalGold": 61203,
+                "inhibitors": 0,
+                "towers": 1,
+                "barons": 0,
+                "totalKills": 11,
+                "dragons": ["mountain", "cloud"],
+                "participants": [
+                    {
+                        "participantId": 1,
+                        "totalGold": 11576,
+                        "level": 16,
+                        "kills": 1,
+                        "deaths": 7,
+                        "assists": 7,
+                        "creepScore": 227,
+                        "currentHealth": 0,
+                        "maxHealth": 3703
+                    },
+                    {
+                        "participantId": 2,
+                        "totalGold": 10910,
+                        "level": 15,
+                        "kills": 0,
+                        "deaths": 2,
+                        "assists": 8,
+                        "creepScore": 226,
+                        "currentHealth": 0,
+                        "maxHealth": 4221
+                    },
+                    {
+                        "participantId": 3,
+                        "totalGold": 18033,
+                        "level": 18,
+                        "kills": 8,
+                        "deaths": 4,
+                        "assists": 1,
+                        "creepScore": 373,
+                        "currentHealth": 0,
+                        "maxHealth": 2790
+                    },
+                    {
+                        "participantId": 4,
+                        "totalGold": 12977,
+                        "level": 16,
+                        "kills": 2,
+                        "deaths": 5,
+                        "assists": 6,
+                        "creepScore": 309,
+                        "currentHealth": 0,
+                        "maxHealth": 2205
+                    },
+                    {
+                        "participantId": 5,
+                        "totalGold": 7707,
+                        "level": 14,
+                        "kills": 0,
+                        "deaths": 5,
+                        "assists": 8,
+                        "creepScore": 42,
+                        "currentHealth": 0,
+                        "maxHealth": 2610
+                    }
+                ]
+            },
+            "redTeam": {
+                "totalGold": 74584,
+                "inhibitors": 2,
+                "towers": 10,
+                "barons": 1,
+                "totalKills": 23,
+                "dragons": ["chemtech", "cloud", "cloud", "cloud"],
+                "participants": [
+                    {
+                        "participantId": 6,
+                        "totalGold": 16495,
+                        "level": 18,
+                        "kills": 5,
+                        "deaths": 5,
+                        "assists": 9,
+                        "creepScore": 307,
+                        "currentHealth": 1301,
+                        "maxHealth": 3229
+                    },
+                    {
+                        "participantId": 7,
+                        "totalGold": 16578,
+                        "level": 18,
+                        "kills": 9,
+                        "deaths": 1,
+                        "assists": 11,
+                        "creepScore": 268,
+                        "currentHealth": 2064,
+                        "maxHealth": 3733
+                    },
+                    {
+                        "participantId": 8,
+                        "totalGold": 14120,
+                        "level": 18,
+                        "kills": 2,
+                        "deaths": 2,
+                        "assists": 11,
+                        "creepScore": 289,
+                        "currentHealth": 2733,
+                        "maxHealth": 3441
+                    },
+                    {
+                        "participantId": 9,
+                        "totalGold": 18349,
+                        "level": 18,
+                        "kills": 7,
+                        "deaths": 1,
+                        "assists": 8,
+                        "creepScore": 376,
+                        "currentHealth": 0,
+                        "maxHealth": 2456
+                    },
+                    {
+                        "participantId": 10,
+                        "totalGold": 9042,
+                        "level": 14,
+                        "kills": 0,
+                        "deaths": 2,
+                        "assists": 16,
+                        "creepScore": 33,
+                        "currentHealth": 885,
+                        "maxHealth": 2922
+                    }
+                ]
+            }
         },
         {
-          "participantId": 7,
-          "esportsPlayerId": "105320682452092471",
-          "summonerName": "T1 Oner",
-          "championId": "Pantheon",
-          "role": "jungle"
-        },
-        {
-          "participantId": 8,
-          "esportsPlayerId": "98767991747728851",
-          "summonerName": "T1 Faker",
-          "championId": "Galio",
-          "role": "mid"
-        },
-        {
-          "participantId": 9,
-          "esportsPlayerId": "103495716775975785",
-          "summonerName": "T1 Gumayusi",
-          "championId": "MissFortune",
-          "role": "bottom"
-        },
-        {
-          "participantId": 10,
-          "esportsPlayerId": "103495716561790834",
-          "summonerName": "T1 Keria",
-          "championId": "Leona",
-          "role": "support"
+            "rfc460Timestamp": "2025-11-09T12:08:26.575Z",
+            "gameState": "finished",
+            "blueTeam": {
+                "totalGold": 61203,
+                "inhibitors": 0,
+                "towers": 1,
+                "barons": 0,
+                "totalKills": 11,
+                "dragons": ["mountain", "cloud"],
+                "participants": [
+                    {
+                        "participantId": 1,
+                        "totalGold": 11576,
+                        "level": 16,
+                        "kills": 1,
+                        "deaths": 7,
+                        "assists": 7,
+                        "creepScore": 227,
+                        "currentHealth": 0,
+                        "maxHealth": 3703
+                    },
+                    {
+                        "participantId": 2,
+                        "totalGold": 10910,
+                        "level": 15,
+                        "kills": 0,
+                        "deaths": 2,
+                        "assists": 8,
+                        "creepScore": 226,
+                        "currentHealth": 0,
+                        "maxHealth": 4221
+                    },
+                    {
+                        "participantId": 3,
+                        "totalGold": 18033,
+                        "level": 18,
+                        "kills": 8,
+                        "deaths": 4,
+                        "assists": 1,
+                        "creepScore": 373,
+                        "currentHealth": 0,
+                        "maxHealth": 2790
+                    },
+                    {
+                        "participantId": 4,
+                        "totalGold": 12977,
+                        "level": 16,
+                        "kills": 2,
+                        "deaths": 5,
+                        "assists": 6,
+                        "creepScore": 309,
+                        "currentHealth": 0,
+                        "maxHealth": 2205
+                    },
+                    {
+                        "participantId": 5,
+                        "totalGold": 7707,
+                        "level": 14,
+                        "kills": 0,
+                        "deaths": 5,
+                        "assists": 8,
+                        "creepScore": 42,
+                        "currentHealth": 0,
+                        "maxHealth": 2610
+                    }
+                ]
+            },
+            "redTeam": {
+                "totalGold": 74584,
+                "inhibitors": 2,
+                "towers": 10,
+                "barons": 1,
+                "totalKills": 23,
+                "dragons": ["chemtech", "cloud", "cloud", "cloud"],
+                "participants": [
+                    {
+                        "participantId": 6,
+                        "totalGold": 16495,
+                        "level": 18,
+                        "kills": 5,
+                        "deaths": 5,
+                        "assists": 9,
+                        "creepScore": 307,
+                        "currentHealth": 1301,
+                        "maxHealth": 3229
+                    },
+                    {
+                        "participantId": 7,
+                        "totalGold": 16578,
+                        "level": 18,
+                        "kills": 9,
+                        "deaths": 1,
+                        "assists": 11,
+                        "creepScore": 268,
+                        "currentHealth": 2064,
+                        "maxHealth": 3733
+                    },
+                    {
+                        "participantId": 8,
+                        "totalGold": 14120,
+                        "level": 18,
+                        "kills": 2,
+                        "deaths": 2,
+                        "assists": 11,
+                        "creepScore": 289,
+                        "currentHealth": 2733,
+                        "maxHealth": 3441
+                    },
+                    {
+                        "participantId": 9,
+                        "totalGold": 18349,
+                        "level": 18,
+                        "kills": 7,
+                        "deaths": 1,
+                        "assists": 8,
+                        "creepScore": 376,
+                        "currentHealth": 0,
+                        "maxHealth": 2456
+                    },
+                    {
+                        "participantId": 10,
+                        "totalGold": 9042,
+                        "level": 14,
+                        "kills": 0,
+                        "deaths": 2,
+                        "assists": 16,
+                        "creepScore": 33,
+                        "currentHealth": 885,
+                        "maxHealth": 2922
+                    }
+                ]
+            }
         }
-      ]
-    }
-  },
-  "frames": [
-    {
-      "rfc460Timestamp": "2025-11-09T12:08:26.574Z",
-      "gameState": "in_game",
-      "blueTeam": {
-        "totalGold": 61203,
-        "inhibitors": 0,
-        "towers": 1,
-        "barons": 0,
-        "totalKills": 11,
-        "dragons": [
-          "mountain",
-          "cloud"
-        ],
-        "participants": [
-          {
-            "participantId": 1,
-            "totalGold": 11576,
-            "level": 16,
-            "kills": 1,
-            "deaths": 7,
-            "assists": 7,
-            "creepScore": 227,
-            "currentHealth": 0,
-            "maxHealth": 3703
-          },
-          {
-            "participantId": 2,
-            "totalGold": 10910,
-            "level": 15,
-            "kills": 0,
-            "deaths": 2,
-            "assists": 8,
-            "creepScore": 226,
-            "currentHealth": 0,
-            "maxHealth": 4221
-          },
-          {
-            "participantId": 3,
-            "totalGold": 18033,
-            "level": 18,
-            "kills": 8,
-            "deaths": 4,
-            "assists": 1,
-            "creepScore": 373,
-            "currentHealth": 0,
-            "maxHealth": 2790
-          },
-          {
-            "participantId": 4,
-            "totalGold": 12977,
-            "level": 16,
-            "kills": 2,
-            "deaths": 5,
-            "assists": 6,
-            "creepScore": 309,
-            "currentHealth": 0,
-            "maxHealth": 2205
-          },
-          {
-            "participantId": 5,
-            "totalGold": 7707,
-            "level": 14,
-            "kills": 0,
-            "deaths": 5,
-            "assists": 8,
-            "creepScore": 42,
-            "currentHealth": 0,
-            "maxHealth": 2610
-          }
-        ]
-      },
-      "redTeam": {
-        "totalGold": 74584,
-        "inhibitors": 2,
-        "towers": 10,
-        "barons": 1,
-        "totalKills": 23,
-        "dragons": [
-          "chemtech",
-          "cloud",
-          "cloud",
-          "cloud"
-        ],
-        "participants": [
-          {
-            "participantId": 6,
-            "totalGold": 16495,
-            "level": 18,
-            "kills": 5,
-            "deaths": 5,
-            "assists": 9,
-            "creepScore": 307,
-            "currentHealth": 1301,
-            "maxHealth": 3229
-          },
-          {
-            "participantId": 7,
-            "totalGold": 16578,
-            "level": 18,
-            "kills": 9,
-            "deaths": 1,
-            "assists": 11,
-            "creepScore": 268,
-            "currentHealth": 2064,
-            "maxHealth": 3733
-          },
-          {
-            "participantId": 8,
-            "totalGold": 14120,
-            "level": 18,
-            "kills": 2,
-            "deaths": 2,
-            "assists": 11,
-            "creepScore": 289,
-            "currentHealth": 2733,
-            "maxHealth": 3441
-          },
-          {
-            "participantId": 9,
-            "totalGold": 18349,
-            "level": 18,
-            "kills": 7,
-            "deaths": 1,
-            "assists": 8,
-            "creepScore": 376,
-            "currentHealth": 0,
-            "maxHealth": 2456
-          },
-          {
-            "participantId": 10,
-            "totalGold": 9042,
-            "level": 14,
-            "kills": 0,
-            "deaths": 2,
-            "assists": 16,
-            "creepScore": 33,
-            "currentHealth": 885,
-            "maxHealth": 2922
-          }
-        ]
-      }
-    },
-    {
-      "rfc460Timestamp": "2025-11-09T12:08:26.575Z",
-      "gameState": "finished",
-      "blueTeam": {
-        "totalGold": 61203,
-        "inhibitors": 0,
-        "towers": 1,
-        "barons": 0,
-        "totalKills": 11,
-        "dragons": [
-          "mountain",
-          "cloud"
-        ],
-        "participants": [
-          {
-            "participantId": 1,
-            "totalGold": 11576,
-            "level": 16,
-            "kills": 1,
-            "deaths": 7,
-            "assists": 7,
-            "creepScore": 227,
-            "currentHealth": 0,
-            "maxHealth": 3703
-          },
-          {
-            "participantId": 2,
-            "totalGold": 10910,
-            "level": 15,
-            "kills": 0,
-            "deaths": 2,
-            "assists": 8,
-            "creepScore": 226,
-            "currentHealth": 0,
-            "maxHealth": 4221
-          },
-          {
-            "participantId": 3,
-            "totalGold": 18033,
-            "level": 18,
-            "kills": 8,
-            "deaths": 4,
-            "assists": 1,
-            "creepScore": 373,
-            "currentHealth": 0,
-            "maxHealth": 2790
-          },
-          {
-            "participantId": 4,
-            "totalGold": 12977,
-            "level": 16,
-            "kills": 2,
-            "deaths": 5,
-            "assists": 6,
-            "creepScore": 309,
-            "currentHealth": 0,
-            "maxHealth": 2205
-          },
-          {
-            "participantId": 5,
-            "totalGold": 7707,
-            "level": 14,
-            "kills": 0,
-            "deaths": 5,
-            "assists": 8,
-            "creepScore": 42,
-            "currentHealth": 0,
-            "maxHealth": 2610
-          }
-        ]
-      },
-      "redTeam": {
-        "totalGold": 74584,
-        "inhibitors": 2,
-        "towers": 10,
-        "barons": 1,
-        "totalKills": 23,
-        "dragons": [
-          "chemtech",
-          "cloud",
-          "cloud",
-          "cloud"
-        ],
-        "participants": [
-          {
-            "participantId": 6,
-            "totalGold": 16495,
-            "level": 18,
-            "kills": 5,
-            "deaths": 5,
-            "assists": 9,
-            "creepScore": 307,
-            "currentHealth": 1301,
-            "maxHealth": 3229
-          },
-          {
-            "participantId": 7,
-            "totalGold": 16578,
-            "level": 18,
-            "kills": 9,
-            "deaths": 1,
-            "assists": 11,
-            "creepScore": 268,
-            "currentHealth": 2064,
-            "maxHealth": 3733
-          },
-          {
-            "participantId": 8,
-            "totalGold": 14120,
-            "level": 18,
-            "kills": 2,
-            "deaths": 2,
-            "assists": 11,
-            "creepScore": 289,
-            "currentHealth": 2733,
-            "maxHealth": 3441
-          },
-          {
-            "participantId": 9,
-            "totalGold": 18349,
-            "level": 18,
-            "kills": 7,
-            "deaths": 1,
-            "assists": 8,
-            "creepScore": 376,
-            "currentHealth": 0,
-            "maxHealth": 2456
-          },
-          {
-            "participantId": 10,
-            "totalGold": 9042,
-            "level": 14,
-            "kills": 0,
-            "deaths": 2,
-            "assists": 16,
-            "creepScore": 33,
-            "currentHealth": 885,
-            "maxHealth": 2922
-          }
-        ]
-      }
-    }
-  ]
+    ]
 }

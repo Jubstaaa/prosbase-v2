@@ -1,66 +1,66 @@
 {
-  "data": {
-    "leagues": [
-      {
-        "id": "98767975604431411",
-        "slug": "worlds",
-        "name": "Worlds",
-        "region": "INTERNATIONAL",
-        "image": "http://static.lolesports.com/leagues/1592594612171_WorldsDarkBG.png",
-        "priority": 1,
-        "displayPriority": {
-          "position": 0,
-          "status": "force_selected"
-        }
-      },
-      {
-        "id": "98767991302996019",
-        "slug": "lec",
-        "name": "LEC",
-        "region": "EMEA",
-        "image": "http://static.lolesports.com/leagues/1592516184297_LEC-01-FullonDark.png",
-        "priority": 1,
-        "displayPriority": {
-          "position": 5,
-          "status": "selected"
-        }
-      },
-      {
-        "id": "98767991310872058",
-        "slug": "lck",
-        "name": "LCK",
-        "region": "KOREA",
-        "image": "http://static.lolesports.com/leagues/lck-color-on-black.png",
-        "priority": 1,
-        "displayPriority": {
-          "position": 3,
-          "status": "not_selected"
-        }
-      },
-      {
-        "id": "98767991343597634",
-        "slug": "turkiye-sampiyonluk-ligi",
-        "name": "TCL",
-        "region": "EMEA",
-        "image": "http://static.lolesports.com/leagues/1738338347640_ampiyonlukLigi-AMBLEM.png",
-        "priority": 1,
-        "displayPriority": {
-          "position": 10,
-          "status": "not_selected"
-        }
-      },
-      {
-        "id": "107213827295848783",
-        "slug": "vcs",
-        "name": "VCS",
-        "region": "VIETNAM",
-        "image": "http://static.lolesports.com/leagues/1677578094811_VCS_SYMBOL_TITANIUM_RGB.png",
-        "priority": 1,
-        "displayPriority": {
-          "position": 26,
-          "status": "not_selected"
-        }
-      }
-    ]
-  }
+    "data": {
+        "leagues": [
+            {
+                "id": "98767975604431411",
+                "slug": "worlds",
+                "name": "Worlds",
+                "region": "INTERNATIONAL",
+                "image": "http://static.lolesports.com/leagues/1592594612171_WorldsDarkBG.png",
+                "priority": 1,
+                "displayPriority": {
+                    "position": 0,
+                    "status": "force_selected"
+                }
+            },
+            {
+                "id": "98767991302996019",
+                "slug": "lec",
+                "name": "LEC",
+                "region": "EMEA",
+                "image": "http://static.lolesports.com/leagues/1592516184297_LEC-01-FullonDark.png",
+                "priority": 1,
+                "displayPriority": {
+                    "position": 5,
+                    "status": "selected"
+                }
+            },
+            {
+                "id": "98767991310872058",
+                "slug": "lck",
+                "name": "LCK",
+                "region": "KOREA",
+                "image": "http://static.lolesports.com/leagues/lck-color-on-black.png",
+                "priority": 1,
+                "displayPriority": {
+                    "position": 3,
+                    "status": "not_selected"
+                }
+            },
+            {
+                "id": "98767991343597634",
+                "slug": "turkiye-sampiyonluk-ligi",
+                "name": "TCL",
+                "region": "EMEA",
+                "image": "http://static.lolesports.com/leagues/1738338347640_ampiyonlukLigi-AMBLEM.png",
+                "priority": 1,
+                "displayPriority": {
+                    "position": 10,
+                    "status": "not_selected"
+                }
+            },
+            {
+                "id": "107213827295848783",
+                "slug": "vcs",
+                "name": "VCS",
+                "region": "VIETNAM",
+                "image": "http://static.lolesports.com/leagues/1677578094811_VCS_SYMBOL_TITANIUM_RGB.png",
+                "priority": 1,
+                "displayPriority": {
+                    "position": 26,
+                    "status": "not_selected"
+                }
+            }
+        ]
+    }
 }

@@ -1,12 +1,13 @@
+import { Skeleton } from '@heroui/react'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
+
 import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
-import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
-import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
+import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { cn } from '@/lib/cn.ts'
-import { Skeleton } from '@heroui/react'
+import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
 
 interface LeagueEsportsProps {
     leagueSlug: string
@@ -16,29 +17,45 @@ const MATCH_LIMIT = 5
 const TOURNAMENT_LIMIT = 4
 
 export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
-    const [tournamentId, setTournamentId] = useState<string | null>(null)
+    const [tournamentId, setTournamentId] = useState<null | string>(null)
     const [openedAt] = useState(() => Date.now())
 
     const { data: catalog } = useQuery(esportsQueries.tournaments())
     const { data: schedule } = useEsportsSchedule()
 
-    const entry = useMemo(() => catalog?.find((item) => item.prosbaseSlugs.includes(leagueSlug)) ?? null, [catalog, leagueSlug])
-    const tournaments = useMemo(() => entry?.tournaments.slice(0, TOURNAMENT_LIMIT) ?? [], [entry])
-    // Newest tournament that has already started; a split announced for next year should
-    // not replace the one being played.
+    const entry = useMemo(
+        () =>
+            catalog?.find(item => item.prosbaseSlugs.includes(leagueSlug)) ??
+            null,
+        [catalog, leagueSlug]
+    )
+    const tournaments = useMemo(
+        () => entry?.tournaments.slice(0, TOURNAMENT_LIMIT) ?? [],
+        [entry]
+    )
+
     const activeTournamentId =
         tournamentId ??
-        tournaments.find((tournament) => new Date(tournament.startDate).getTime() <= openedAt)?.id ??
+        tournaments.find(
+            tournament => new Date(tournament.startDate).getTime() <= openedAt
+        )?.id ??
         tournaments[0]?.id ??
         null
 
-    const { data: standings } = useQuery({ ...esportsQueries.standings(activeTournamentId ?? ''), enabled: !!activeTournamentId })
+    const { data: standings } = useQuery({
+        ...esportsQueries.standings(activeTournamentId ?? ''),
+        enabled: !!activeTournamentId,
+    })
 
     const matches = useMemo(() => {
         if (!entry || !schedule) return { next: [], recent: [] }
-        const inLeague = (events: typeof schedule.live) => events.filter((event) => event.league.slug === entry.league.slug)
+        const inLeague = (events: typeof schedule.live) =>
+            events.filter(event => event.league.slug === entry.league.slug)
         return {
-            next: [...inLeague(schedule.live), ...inLeague(schedule.upcoming)].slice(0, MATCH_LIMIT),
+            next: [
+                ...inLeague(schedule.live),
+                ...inLeague(schedule.upcoming),
+            ].slice(0, MATCH_LIMIT),
             recent: inLeague(schedule.recent).slice(0, MATCH_LIMIT),
         }
     }, [entry, schedule])
@@ -49,9 +66,12 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
         <section className="flex flex-col gap-5">
             <div className="flex items-end justify-between gap-4">
                 <h2 className="text-pb-white text-xl sm:text-[32px] font-bold">
-                    <span className="text-brand-500">Esports</span> {entry.league.name}
+                    <span className="text-brand-500">Esports</span>{' '}
+                    {entry.league.name}
                 </h2>
-                <Link to="/esports" className="shrink-0 text-xs font-semibold text-white/50 transition-colors hover:text-brand-500">
+                <Link
+                    className="shrink-0 text-xs font-semibold text-white/50 transition-colors hover:text-brand-500"
+                    to="/esports">
                     All esports →
                 </Link>
             </div>
@@ -59,20 +79,29 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
             {(matches.next.length > 0 || matches.recent.length > 0) && (
                 <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
                     {[
-                        { title: 'Live & upcoming', events: matches.next },
-                        { title: 'Recent results', events: matches.recent },
+                        { events: matches.next, title: 'Live & upcoming' },
+                        { events: matches.recent, title: 'Recent results' },
                     ].map(
-                        (block) =>
+                        block =>
                             block.events.length > 0 && (
-                                <div key={block.title} className="flex flex-col gap-2">
-                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">{block.title}</h3>
+                                <div
+                                    className="flex flex-col gap-2"
+                                    key={block.title}>
+                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">
+                                        {block.title}
+                                    </h3>
                                     <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                                        {block.events.map((event) => (
-                                            <EsportsMatchRow key={event.matchId} showDate showLeague={false} event={event} />
+                                        {block.events.map(event => (
+                                            <EsportsMatchRow
+                                                event={event}
+                                                key={event.matchId}
+                                                showDate
+                                                showLeague={false}
+                                            />
                                         ))}
                                     </div>
                                 </div>
-                            ),
+                            )
                     )}
                 </div>
             )}
@@ -80,19 +109,22 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
             {tournaments.length > 0 && (
                 <div className="flex flex-col gap-4">
                     <div className="flex flex-wrap gap-2">
-                        {tournaments.map((tournament) => (
+                        {tournaments.map(tournament => (
                             <button
-                                key={tournament.id}
-                                type="button"
-                                aria-pressed={activeTournamentId === tournament.id}
+                                aria-pressed={
+                                    activeTournamentId === tournament.id
+                                }
                                 className={cn(
                                     'h-9 rounded-full border px-3.5 text-xs font-bold transition-colors',
                                     activeTournamentId === tournament.id
                                         ? 'border-brand-500/40 bg-brand-500/15 text-white'
-                                        : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white',
+                                        : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white'
                                 )}
-                                onClick={() => setTournamentId(tournament.id)}
-                            >
+                                key={tournament.id}
+                                onClick={() => {
+                                    setTournamentId(tournament.id)
+                                }}
+                                type="button">
                                 {tournament.label}
                             </button>
                         ))}
@@ -100,7 +132,10 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
                     {standings ? (
                         <EsportsStandings standings={standings} />
                     ) : (
-                        <Skeleton animationType="pulse" className="h-40 rounded-2xl bg-pb-graymid" />
+                        <Skeleton
+                            animationType="pulse"
+                            className="h-40 rounded-2xl bg-pb-graymid"
+                        />
                     )}
                 </div>
             )}

@@ -1,34 +1,36 @@
-import { createFailureStreak } from './failure-streak.ts'
-import { errorMessage, isAuthError } from '../../tauri/commands.ts'
 import type { commands } from '../../tauri/commands.ts'
 
-export type MonitorCommands = Pick<typeof commands, 'checkGameStatus' | 'toggleScoreboard'>
+import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { createFailureStreak } from './failure-streak.ts'
 
-interface WatchedGame {
-    region: string
-    gameName: string
-    tagLine: string
-}
-
-// Everything a watch needs from its caller is passed to start(), so a watch keeps running with
-// the callbacks it was started with even after the caller has re-rendered with new ones.
 export interface GameWatch {
     game: WatchedGame
     log: (message: string) => void
-    onStillLive: () => void
     onAuthExpired: () => Promise<void>
     onSpectatorDelayOver: () => void
+    onStillLive: () => void
+}
+
+export type MonitorCommands = Pick<
+    typeof commands,
+    'checkGameStatus' | 'toggleScoreboard'
+>
+
+interface WatchedGame {
+    gameName: string
+    region: string
+    tagLine: string
 }
 
 export const GAME_STATUS_INTERVAL_MS = 30_000
 export const SCOREBOARD_TOGGLE_INTERVAL_MS = 15_000
-// The spectator feed runs about three minutes behind the game, so the end is still on screen.
+
 export const SPECTATOR_DELAY_MS = 180_000
 
 export class GameMonitor {
-    private statusTimer: ReturnType<typeof setInterval> | null = null
-    private scoreboardTimer: ReturnType<typeof setInterval> | null = null
-    private spectatorDelayTimer: ReturnType<typeof setTimeout> | null = null
+    private scoreboardTimer: null | ReturnType<typeof setInterval> = null
+    private spectatorDelayTimer: null | ReturnType<typeof setTimeout> = null
+    private statusTimer: null | ReturnType<typeof setInterval> = null
 
     constructor(private readonly commands: MonitorCommands) {}
 
@@ -37,11 +39,12 @@ export class GameMonitor {
         const { game, log } = watch
 
         let statusCheckFailing = false
-        const checkStatus = async (statusTimer: ReturnType<typeof setInterval>) => {
+        const checkStatus = async (
+            statusTimer: ReturnType<typeof setInterval>
+        ) => {
             try {
                 const status = await this.commands.checkGameStatus(game)
 
-                // A check that was in flight when the watch was stopped or replaced must not act on it.
                 if (this.statusTimer !== statusTimer) return
 
                 if (status.active) {
@@ -65,19 +68,28 @@ export class GameMonitor {
                     return
                 }
 
-                // A failed status check says nothing about the game; keep spectating.
-                if (!statusCheckFailing) log(`Game status check failed, still spectating: ${errorMessage(err)}`)
+                if (!statusCheckFailing)
+                    log(
+                        `Game status check failed, still spectating: ${errorMessage(err)}`
+                    )
                 statusCheckFailing = true
             }
         }
         const statusTimer = setInterval(() => {
-            checkStatus(statusTimer).catch((err) => log(`Game status check failed: ${errorMessage(err)}`))
+            checkStatus(statusTimer).catch((err: unknown) => {
+                log(`Game status check failed: ${errorMessage(err)}`)
+            })
         }, GAME_STATUS_INTERVAL_MS)
         this.statusTimer = statusTimer
 
-        const toggleFailures = createFailureStreak(log, 'Scoreboard toggle skipped')
+        const toggleFailures = createFailureStreak(
+            log,
+            'Scoreboard toggle skipped'
+        )
         this.scoreboardTimer = setInterval(() => {
-            this.commands.toggleScoreboard().then(toggleFailures.succeeded, toggleFailures.failed)
+            this.commands
+                .toggleScoreboard()
+                .then(toggleFailures.succeeded, toggleFailures.failed)
         }, SCOREBOARD_TOGGLE_INTERVAL_MS)
 
         log('Game monitor started (checking every 30s)')

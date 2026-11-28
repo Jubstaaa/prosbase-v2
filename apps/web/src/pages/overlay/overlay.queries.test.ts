@@ -1,26 +1,27 @@
-import { afterEach, describe, expect, test } from 'bun:test'
-import { QueryClient, QueryObserver } from '@tanstack/react-query'
-
 import type { OverlayState } from '@prosbase/shared'
+
+import { QueryClient, QueryObserver } from '@tanstack/react-query'
+import { afterEach, describe, expect, test } from 'bun:test'
+
 import {
     GAME_POLL_MS,
-    RETRY_MS,
-    STATE_POLL_MS,
     getSpectateTarget,
     overlayGameQuery,
     overlayKeyQuery,
     overlayStateQuery,
+    RETRY_MS,
     retryUntilLoaded,
+    STATE_POLL_MS,
 } from './overlay.queries.ts'
 
 const realFetch = globalThis.fetch
 
-const FAKER = { region: 'kr', gameName: 'Hide on bush', tagLine: 'KR1' }
-const CAPS = { region: 'euw1', gameName: 'Caps', tagLine: 'EUW' }
+const FAKER = { gameName: 'Hide on bush', region: 'kr', tagLine: 'KR1' }
+const CAPS = { gameName: 'Caps', region: 'euw1', tagLine: 'EUW' }
 
 function respondWith(handler: (url: URL) => Response) {
     const calls: URL[] = []
-    // The client always calls fetch with a URL string.
+
     globalThis.fetch = ((input: string) => {
         const url = new URL(input)
         calls.push(url)
@@ -40,7 +41,12 @@ afterEach(() => {
 describe('getSpectateTarget', () => {
     test('is null outside spectating mode', () => {
         expect(getSpectateTarget({ mode: 'idle' })).toBeNull()
-        expect(getSpectateTarget({ mode: 'poll', poll: { status: 'active', options: [], totalVotes: 0 } })).toBeNull()
+        expect(
+            getSpectateTarget({
+                mode: 'poll',
+                poll: { options: [], status: 'active', totalVotes: 0 },
+            })
+        ).toBeNull()
     })
 
     test('returns the player being spectated', () => {
@@ -52,30 +58,47 @@ describe('overlayGameQuery', () => {
     test('keeps the last game on screen after Riot reports it over, through the spectator delay', async () => {
         let body: unknown = { gameId: 1 }
         respondWith(() => Response.json(body))
-        const observer = new QueryObserver(new QueryClient(), overlayGameQuery(FAKER))
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayGameQuery(FAKER)
+        )
         const unsubscribe = observer.subscribe(() => {})
 
-        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 1 })
+        expect((await observer.refetch()).data as unknown).toEqual({
+            gameId: 1,
+        })
 
         body = null
-        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 1 })
+        expect((await observer.refetch()).data as unknown).toEqual({
+            gameId: 1,
+        })
 
         body = { gameId: 2 }
-        expect<unknown>((await observer.refetch()).data).toEqual({ gameId: 2 })
+        expect((await observer.refetch()).data as unknown).toEqual({
+            gameId: 2,
+        })
 
         unsubscribe()
     })
 
     test('shows nothing when the player has not been in a game since the target was set', async () => {
         respondWith(() => Response.json(null))
-        const observer = new QueryObserver(new QueryClient(), overlayGameQuery(FAKER))
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayGameQuery(FAKER)
+        )
 
         expect((await observer.refetch()).data).toBeNull()
     })
 
     test('treats an unknown summoner as not in a game', async () => {
-        respondWith(() => Response.json({ error: 'Summoner not found' }, { status: 404 }))
-        const observer = new QueryObserver(new QueryClient(), overlayGameQuery(FAKER))
+        respondWith(() =>
+            Response.json({ error: 'Summoner not found' }, { status: 404 })
+        )
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayGameQuery(FAKER)
+        )
 
         const result = await observer.refetch()
 
@@ -86,7 +109,10 @@ describe('overlayGameQuery', () => {
     test('keeps the current game through a transient failure', async () => {
         let response = () => Response.json({ gameId: 1 })
         respondWith(() => response())
-        const observer = new QueryObserver(new QueryClient(), overlayGameQuery(FAKER))
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayGameQuery(FAKER)
+        )
         const unsubscribe = observer.subscribe(() => {})
         await observer.refetch()
 
@@ -94,13 +120,19 @@ describe('overlayGameQuery', () => {
         const result = await observer.refetch()
 
         expect(result.isError).toBe(true)
-        expect<unknown>(result.data).toEqual({ gameId: 1 })
+        expect(result.data as unknown).toEqual({ gameId: 1 })
 
         unsubscribe()
     })
 
     test("never shows the previous player's game after switching players", async () => {
-        respondWith((url) => Response.json(url.searchParams.get('gameName') === 'Caps' ? null : { gameId: 1 }))
+        respondWith(url =>
+            Response.json(
+                url.searchParams.get('gameName') === 'Caps'
+                    ? null
+                    : { gameId: 1 }
+            )
+        )
         const client = new QueryClient()
         const observer = new QueryObserver(client, overlayGameQuery(FAKER))
         const unsubscribe = observer.subscribe(() => {})
@@ -117,16 +149,25 @@ describe('overlayGameQuery', () => {
     test('does not replay a cached game when spectating resumes', async () => {
         respondWith(() => Response.json({ gameId: 1 }))
         const client = new QueryClient()
-        const observer = new QueryObserver(client, overlayGameQuery(getSpectateTarget(spectating(FAKER))))
+        const observer = new QueryObserver(
+            client,
+            overlayGameQuery(getSpectateTarget(spectating(FAKER)))
+        )
         const unsubscribe = observer.subscribe(() => {})
         await observer.refetch()
 
-        observer.setOptions(overlayGameQuery(getSpectateTarget({ mode: 'idle' })))
+        observer.setOptions(
+            overlayGameQuery(getSpectateTarget({ mode: 'idle' }))
+        )
         expect(observer.getCurrentResult().data).toBeUndefined()
-        await new Promise((resolve) => setTimeout(resolve, 0))
+        await new Promise(resolve => setTimeout(resolve, 0))
 
-        respondWith(() => new Promise<Response>(() => {}) as unknown as Response)
-        observer.setOptions(overlayGameQuery(getSpectateTarget(spectating(FAKER))))
+        respondWith(
+            () => new Promise<Response>(() => {}) as unknown as Response
+        )
+        observer.setOptions(
+            overlayGameQuery(getSpectateTarget(spectating(FAKER)))
+        )
 
         expect(observer.getCurrentResult().data).toBeUndefined()
 
@@ -135,7 +176,10 @@ describe('overlayGameQuery', () => {
 
     test('does not ask the API while nobody is being spectated', () => {
         const calls = respondWith(() => Response.json(null))
-        const observer = new QueryObserver(new QueryClient(), overlayGameQuery(null))
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayGameQuery(null)
+        )
         const unsubscribe = observer.subscribe(() => {})
 
         expect(calls).toHaveLength(0)
@@ -175,7 +219,10 @@ describe('overlayKeyQuery', () => {
 
     test('stops checking once the API has answered, even with a rejected key', async () => {
         respondWith(() => Response.json({ valid: false }))
-        const observer = new QueryObserver(new QueryClient(), overlayKeyQuery('wrong'))
+        const observer = new QueryObserver(
+            new QueryClient(),
+            overlayKeyQuery('wrong')
+        )
 
         await observer.refetch()
 
@@ -198,7 +245,9 @@ describe('overlayStateQuery', () => {
         respondWith(() => response())
         const options = overlayStateQuery('secret', true)
         const observer = new QueryObserver(new QueryClient(), options)
-        const interval = options.refetchInterval as (query: ReturnType<typeof observer.getCurrentQuery>) => number
+        const interval = options.refetchInterval as (
+            query: ReturnType<typeof observer.getCurrentQuery>
+        ) => number
 
         await observer.refetch()
         expect(interval(observer.getCurrentQuery())).toBe(RETRY_MS)

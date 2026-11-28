@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { Flag } from './flag.tsx'
 
@@ -11,7 +11,7 @@ describe('Flag', () => {
             <a href="/player/faker">
                 <Flag code={null} />
                 Faker
-            </a>,
+            </a>
         )
 
         expect(screen.queryByRole('button')).toBeNull()

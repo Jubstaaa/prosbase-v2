@@ -1,35 +1,57 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+
+import type { Settings as SettingsValues } from './tauri/commands.ts'
+
+import { AppHeader, type View } from './app-header.tsx'
 import { Login } from './features/login/login.tsx'
 import { LoadFailed } from './features/settings/load-failed.tsx'
 import { Settings } from './features/settings/settings.tsx'
-import { Dashboard } from './features/stream-manager/dashboard.tsx'
-import { AppHeader, type View } from './app-header.tsx'
-import { useActivityLog } from './use-activity-log.ts'
-import { useAutoUpdater } from './features/updater/use-auto-updater.ts'
 import { useAppConfig } from './features/settings/use-app-config.ts'
+import { Dashboard } from './features/stream-manager/dashboard.tsx'
 import { useOverlaySync } from './features/stream-manager/use-overlay-sync.ts'
 import { useStreamManager } from './features/stream-manager/use-stream-manager.ts'
-
+import { useAutoUpdater } from './features/updater/use-auto-updater.ts'
 import { commands, errorMessage } from './tauri/commands.ts'
-import type { Settings as SettingsValues } from './tauri/commands.ts'
+import { useActivityLog } from './use-activity-log.ts'
 
 export function App() {
     const [view, setView] = useState<View>('dashboard')
-    const { logs, addLog } = useActivityLog()
+    const { addLog, logs } = useActivityLog()
     const updaterRef = useAutoUpdater(addLog)
-    const { settings, setSettings, loadError, retryLoad, authenticated, notices, handleLogin, logout } = useAppConfig(addLog)
-    // The stream manager pushes the overlay, and an overlay push that is refused has to run the
-    // stream manager's logout; the ref lets the overlay sync be created first.
+    const {
+        authenticated,
+        handleLogin,
+        loadError,
+        logout,
+        notices,
+        retryLoad,
+        setSettings,
+        settings,
+    } = useAppConfig(addLog)
+
     const authExpiredRef = useRef<() => Promise<void>>(async () => {})
     const onOverlayAuthExpired = useCallback(() => authExpiredRef.current(), [])
-    const syncOverlay = useOverlaySync(authenticated, addLog, onOverlayAuthExpired)
-    const { running, connected, poll, status, currentGame, handleStart, handleStop, handleAuthExpired } = useStreamManager({
-        settings,
+    const syncOverlay = useOverlaySync(
+        authenticated,
+        addLog,
+        onOverlayAuthExpired
+    )
+    const {
+        connected,
+        currentGame,
+        handleAuthExpired,
+        handleStart,
+        handleStop,
+        poll,
+        running,
+        status,
+    } = useStreamManager({
+        addLog,
         authenticated,
         logout,
-        updaterRef,
-        addLog,
+        settings,
         syncOverlay,
+        updaterRef,
     })
 
     useLayoutEffect(() => {
@@ -43,7 +65,7 @@ export function App() {
                 warnings = await commands.saveConfig(newSettings)
             } catch (err) {
                 addLog(`Config save failed: ${errorMessage(err)}`)
-                // Settings stays open with what was typed and shows the failure there too.
+
                 throw err
             }
             setSettings(newSettings)
@@ -51,7 +73,7 @@ export function App() {
             addLog('Config saved')
             warnings.forEach(addLog)
         },
-        [addLog, setSettings],
+        [addLog, setSettings]
     )
 
     if (loadError !== null && !settings) {
@@ -67,24 +89,30 @@ export function App() {
     }
 
     if (!authenticated) {
-        return <Login onLogin={handleLogin} notices={notices} />
+        return <Login notices={notices} onLogin={handleLogin} />
     }
 
     return (
         <div className="min-h-screen flex flex-col bg-main">
-            <AppHeader connected={connected} view={view} onViewChange={setView} />
+            <AppHeader
+                connected={connected}
+                onViewChange={setView}
+                view={view}
+            />
             <main className="flex-1 overflow-auto">
                 {view === 'settings' ? (
-                    <Settings settings={settings} onSave={handleSaveSettings} />
+                    <Settings onSave={handleSaveSettings} settings={settings} />
                 ) : (
                     <Dashboard
-                        running={running}
-                        status={status}
-                        poll={poll}
                         currentGame={currentGame}
                         logs={logs}
-                        onStart={handleStart}
+                        onStart={() => {
+                            void handleStart()
+                        }}
                         onStop={handleStop}
+                        poll={poll}
+                        running={running}
+                        status={status}
                     />
                 )}
             </main>

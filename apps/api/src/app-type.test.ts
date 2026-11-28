@@ -1,9 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { hc } from 'hono/client'
+
 import type { AppType } from './index.ts'
 
-// The assertions that matter here are the property accesses: they only type-check while
-// AppType carries these routers, which is what the web's typed client is built from.
 describe('AppType', () => {
     test('exposes the esports, overlay and profile request routes to the typed client', () => {
         const client = hc<AppType>('http://localhost/api')

@@ -1,3 +1,14 @@
+import type { FeedResult } from './client.ts'
+import type {
+    RawDetails,
+    RawEventDetailsResponse,
+    RawLeaguesResponse,
+    RawScheduleResponse,
+    RawStandingsResponse,
+    RawTournamentsResponse,
+    RawWindow,
+} from './raw-schemas.ts'
+
 import { livestats, persisted } from './client.ts'
 import {
     rawDetails,
@@ -9,34 +20,56 @@ import {
     rawWindow,
 } from './raw-schemas.ts'
 
-export function fetchSchedule(leagueIds: string[], pageToken?: string) {
-    return persisted('getSchedule', rawScheduleResponse, { leagueId: leagueIds.join(','), pageToken })
+export function fetchDetails(
+    gameId: string,
+    startingTime: string
+): Promise<FeedResult<RawDetails>> {
+    return livestats(`details/${gameId}`, rawDetails, { startingTime })
 }
 
-export function fetchLeagues() {
+export function fetchEventDetails(
+    matchId: string
+): Promise<FeedResult<RawEventDetailsResponse>> {
+    return persisted('getEventDetails', rawEventDetailsResponse, {
+        id: matchId,
+    })
+}
+
+export function fetchLeagues(): Promise<FeedResult<RawLeaguesResponse>> {
     return persisted('getLeagues', rawLeaguesResponse)
 }
 
-export function fetchLive() {
+export function fetchLive(): Promise<FeedResult<RawScheduleResponse>> {
     return persisted('getLive', rawScheduleResponse)
 }
 
-export function fetchEventDetails(matchId: string) {
-    return persisted('getEventDetails', rawEventDetailsResponse, { id: matchId })
+export function fetchSchedule(
+    leagueIds: string[],
+    pageToken?: string
+): Promise<FeedResult<RawScheduleResponse>> {
+    return persisted('getSchedule', rawScheduleResponse, {
+        leagueId: leagueIds.join(','),
+        pageToken,
+    })
 }
 
-export function fetchTournaments(leagueId: string) {
-    return persisted('getTournamentsForLeague', rawTournamentsResponse, { leagueId })
-}
-
-export function fetchStandings(tournamentId: string) {
+export function fetchStandings(
+    tournamentId: string
+): Promise<FeedResult<RawStandingsResponse>> {
     return persisted('getStandings', rawStandingsResponse, { tournamentId })
 }
 
-export function fetchWindow(gameId: string, startingTime?: string) {
-    return livestats(`window/${gameId}`, rawWindow, { startingTime })
+export function fetchTournaments(
+    leagueId: string
+): Promise<FeedResult<RawTournamentsResponse>> {
+    return persisted('getTournamentsForLeague', rawTournamentsResponse, {
+        leagueId,
+    })
 }
 
-export function fetchDetails(gameId: string, startingTime: string) {
-    return livestats(`details/${gameId}`, rawDetails, { startingTime })
+export function fetchWindow(
+    gameId: string,
+    startingTime?: string
+): Promise<FeedResult<RawWindow>> {
+    return livestats(`window/${gameId}`, rawWindow, { startingTime })
 }

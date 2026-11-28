@@ -1,15 +1,13 @@
-import { describe, expect, test } from 'bun:test'
 import type { JobsOptions } from 'bullmq'
+
+import { describe, expect, test } from 'bun:test'
+
 import { setupSchedulers } from './queues.ts'
 
-// Models the part of BullMQ that matters here: an add whose jobId is still stored, in any
-// state, is ignored, and a failed job stays stored unless removeOnFail says otherwise.
 function fakeQueue() {
     const stored = new Map<string, JobsOptions>()
     const runs: string[] = []
     return {
-        runs,
-        upsertJobScheduler: () => Promise.resolve({}),
         add: (name: string, _data: unknown, options: JobsOptions = {}) => {
             const id = options.jobId ?? `${name}-${runs.length}`
             if (stored.has(id)) return Promise.resolve({})
@@ -18,19 +16,22 @@ function fakeQueue() {
             return Promise.resolve({})
         },
         failAll: () => {
-            for (const [id, options] of stored) if (options.removeOnFail === true) stored.delete(id)
+            for (const [id, options] of stored)
+                if (options.removeOnFail === true) stored.delete(id)
         },
+        runs,
+        upsertJobScheduler: () => Promise.resolve({}),
     }
 }
 
 function fakeQueues() {
     return {
+        ghostDiscovery: fakeQueue(),
         leaderboard: fakeQueue(),
         matchCollection: fakeQueue(),
-        ghostDiscovery: fakeQueue(),
-        summonerRefresh: fakeQueue(),
-        streamStatus: fakeQueue(),
         seasonArchive: fakeQueue(),
+        streamStatus: fakeQueue(),
+        summonerRefresh: fakeQueue(),
     }
 }
 

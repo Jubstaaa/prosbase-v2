@@ -1,6 +1,8 @@
-import { describe, expect, test } from 'bun:test'
-import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import type { EsportsGameEvent } from '@prosbase/shared'
+
+import { ESPORTS_KEYS } from '@prosbase/lolesports'
+import { describe, expect, test } from 'bun:test'
+
 import { appendGameEvents } from './recorded-events.ts'
 
 function memoryStore(initial: Record<string, string> = {}) {
@@ -16,7 +18,12 @@ function memoryStore(initial: Record<string, string> = {}) {
 }
 
 const KEY = ESPORTS_KEYS.events('g1')
-const kill = (id: number): EsportsGameEvent => ({ id, type: 'kill', side: 'blue', gameSeconds: id * 60 })
+const kill = (id: number): EsportsGameEvent => ({
+    gameSeconds: id * 60,
+    id,
+    side: 'blue',
+    type: 'kill',
+})
 
 describe('appendGameEvents', () => {
     test('appends new events after the stored ones', async () => {
@@ -35,9 +42,16 @@ describe('appendGameEvents', () => {
         expect(JSON.parse(store.entries.get(KEY)!)).toEqual([kill(1)])
     })
 
-    // Overwriting an unreadable history with only the new events would lose it for good.
     test('leaves a stored history that does not match the schema untouched and writes nothing', async () => {
-        const unreadable = JSON.stringify([kill(1), { id: 2, type: 'quadra-dragon-soul', side: 'red', gameSeconds: 120 }])
+        const unreadable = JSON.stringify([
+            kill(1),
+            {
+                gameSeconds: 120,
+                id: 2,
+                side: 'red',
+                type: 'quadra-dragon-soul',
+            },
+        ])
         const store = memoryStore({ [KEY]: unreadable })
 
         expect(await appendGameEvents(store, 'g1', [kill(3)], 60)).toBe(false)

@@ -1,11 +1,29 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    spyOn,
+    test,
+} from 'bun:test'
+
+import type {
+    BotEvent,
+    ChatSender,
+    PollOption,
+    TwitchChat,
+} from './twitch-bot.ts'
 
 import { TwitchStreamBot } from './twitch-bot.ts'
-import type { BotEvent, ChatSender, PollOption, TwitchChat } from './twitch-bot.ts'
 
 type Handler<Args extends unknown[]> = (...args: Args) => void
 
 class Emitter<Args extends unknown[]> {
+    get size() {
+        return this.handlers.size
+    }
+
     private handlers = new Set<Handler<Args>>()
 
     bind = (handler: Handler<Args>) => {
@@ -16,40 +34,58 @@ class Emitter<Args extends unknown[]> {
     emit(...args: Args) {
         for (const handler of [...this.handlers]) handler(...args)
     }
-
-    get size() {
-        return this.handlers.size
-    }
 }
 
 class FakeChat implements TwitchChat {
     static instances: FakeChat[] = []
 
-    readonly socketOpened = new Emitter<[]>()
-    readonly authSuccess = new Emitter<[]>()
     readonly authFailure = new Emitter<[text: string, retryCount: number]>()
-    readonly tokenFailure = new Emitter<[error: Error]>()
-    readonly disconnected = new Emitter<[manually: boolean, reason?: Error]>()
-    readonly message = new Emitter<[channel: string, user: string, text: string, msg: { userInfo: ChatSender }]>()
-
+    readonly authSuccess = new Emitter<[]>()
     connectCalls = 0
-    quitCalls = 0
-    sent: Array<{ channel: string; text: string }> = []
-    sayResult: () => Promise<void> = () => Promise.resolve()
+    readonly disconnected = new Emitter<[manually: boolean, reason?: Error]>()
+    readonly message = new Emitter<
+        [
+            channel: string,
+            user: string,
+            text: string,
+            msg: { userInfo: ChatSender },
+        ]
+    >()
+    onAuthenticationFailure = this.authFailure.bind
 
+    onAuthenticationSuccess = this.authSuccess.bind
+    readonly socketOpened = new Emitter<[]>()
+    onConnect = this.socketOpened.bind
+    onDisconnect = this.disconnected.bind
+
+    onMessage = this.message.bind
+
+    readonly tokenFailure = new Emitter<[error: Error]>()
+    onTokenFetchFailure = this.tokenFailure.bind
+    quitCalls = 0
+    sent: { channel: string; text: string }[] = []
+    get listenerCount() {
+        return (
+            this.authSuccess.size +
+            this.authFailure.size +
+            this.tokenFailure.size +
+            this.disconnected.size +
+            this.message.size
+        )
+    }
     constructor(
         readonly accessToken: string,
-        readonly channel: string,
+        readonly channel: string
     ) {
         FakeChat.instances.push(this)
     }
 
-    onConnect = this.socketOpened.bind
-    onAuthenticationSuccess = this.authSuccess.bind
-    onAuthenticationFailure = this.authFailure.bind
-    onTokenFetchFailure = this.tokenFailure.bind
-    onDisconnect = this.disconnected.bind
-    onMessage = this.message.bind
+    chat(userId: string, text: string, displayName = `User${userId}`) {
+        const userName = displayName.toLowerCase()
+        this.message.emit(this.channel, userName, text, {
+            userInfo: { displayName, userId, userName },
+        })
+    }
 
     connect() {
         this.connectCalls += 1
@@ -64,23 +100,30 @@ class FakeChat implements TwitchChat {
         return this.sayResult()
     }
 
-    chat(userId: string, text: string, displayName = `User${userId}`) {
-        const userName = displayName.toLowerCase()
-        this.message.emit(this.channel, userName, text, { userInfo: { userId, userName, displayName } })
-    }
+    sayResult: () => Promise<void> = () => Promise.resolve()
+}
 
-    get listenerCount() {
-        return this.authSuccess.size + this.authFailure.size + this.tokenFailure.size + this.disconnected.size + this.message.size
-    }
+async function connected() {
+    const { bot, events } = createBot()
+    const { connecting } = await startConnect(bot, 'oauth:secret', '#channel')
+    lastChat().authSuccess.emit()
+    await connecting
+    return { bot, chat: lastChat(), events }
 }
 
 function createBot() {
     const events: BotEvent[] = []
     const bot = new TwitchStreamBot(
-        (event) => events.push(event),
-        (accessToken, channel) => new FakeChat(accessToken, channel),
+        event => events.push(event),
+        (accessToken, channel) => new FakeChat(accessToken, channel)
     )
     return { bot, events }
+}
+
+function eventsOf<T extends BotEvent['type']>(events: BotEvent[], type: T) {
+    return events.filter(
+        (event): event is Extract<BotEvent, { type: T }> => event.type === type
+    )
 }
 
 function lastChat() {
@@ -89,36 +132,27 @@ function lastChat() {
     return chat
 }
 
-// connect() closes the previous client first, so the new one only exists a few microtasks later.
-async function startConnect(bot: TwitchStreamBot, token: string, channel: string) {
-    const connecting = bot.connect(token, channel)
-    for (let i = 0; i < 10; i++) await Promise.resolve()
-    return { connecting }
-}
-
-async function connected() {
-    const { bot, events } = createBot()
-    const { connecting } = await startConnect(bot, 'oauth:secret', '#channel')
-    lastChat().authSuccess.emit()
-    await connecting
-    return { bot, events, chat: lastChat() }
-}
-
 function option(label: string): PollOption {
     return {
+        gameName: label,
         index: 0,
         label,
         players: [],
         playerSlugs: [],
         region: 'euw1',
-        gameName: label,
         tagLine: 'EUW',
         votes: 0,
     }
 }
 
-function eventsOf<T extends BotEvent['type']>(events: BotEvent[], type: T) {
-    return events.filter((event): event is Extract<BotEvent, { type: T }> => event.type === type)
+async function startConnect(
+    bot: TwitchStreamBot,
+    token: string,
+    channel: string
+) {
+    const connecting = bot.connect(token, channel)
+    for (let i = 0; i < 10; i++) await Promise.resolve()
+    return { connecting }
 }
 
 beforeEach(() => {
@@ -134,7 +168,11 @@ describe('TwitchStreamBot connection lifecycle', () => {
     test('connects with the bare token and channel name and reports the joined channel', async () => {
         const { bot, events } = createBot()
 
-        const { connecting } = await startConnect(bot, 'oauth:secret', '#Channel')
+        const { connecting } = await startConnect(
+            bot,
+            'oauth:secret',
+            '#Channel'
+        )
         const chat = lastChat()
         expect(chat.accessToken).toBe('secret')
         expect(chat.channel).toBe('Channel')
@@ -143,7 +181,9 @@ describe('TwitchStreamBot connection lifecycle', () => {
         chat.authSuccess.emit()
         await connecting
 
-        expect(eventsOf(events, 'connected')).toEqual([{ type: 'connected', channel: '#Channel' }])
+        expect(eventsOf(events, 'connected')).toEqual([
+            { channel: '#Channel', type: 'connected' },
+        ])
     })
 
     test('accepts a token and channel without prefixes', async () => {
@@ -205,7 +245,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
     })
 
     test('disconnect closes an open connection, reports it and ignores later chat', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
 
         bot.disconnect()
 
@@ -230,10 +270,12 @@ describe('TwitchStreamBot connection lifecycle', () => {
     })
 
     test('an unexpected drop is reported and a later re-login reports connected again', async () => {
-        const { events, chat } = await connected()
+        const { chat, events } = await connected()
 
         chat.disconnected.emit(false, new Error('ping timeout'))
-        expect(eventsOf(events, 'disconnected')).toEqual([{ type: 'disconnected', reason: 'ping timeout' }])
+        expect(eventsOf(events, 'disconnected')).toEqual([
+            { reason: 'ping timeout', type: 'disconnected' },
+        ])
         expect(chat.quitCalls).toBe(0)
 
         chat.authSuccess.emit()
@@ -241,7 +283,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
     })
 
     test('failed reconnect attempts after a mid-stream drop leave the client retrying', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
 
         chat.disconnected.emit(false, new Error('ping timeout'))
         chat.disconnected.emit(false, new Error('retry socket failed'))
@@ -268,7 +310,6 @@ describe('TwitchStreamBot connection lifecycle', () => {
         await expect(connecting).rejects.toThrow('Login authentication failed')
         expect(chat.quitCalls).toBe(1)
 
-        // twurple's own retry after the failure handler: IrcClient.reconnect() is quit() + connect().
         chat.socketOpened.emit()
         expect(chat.quitCalls).toBe(2)
         expect(chat.socketOpened.size).toBe(0)
@@ -289,7 +330,7 @@ describe('TwitchStreamBot connection lifecycle', () => {
 
 describe('TwitchStreamBot votes', () => {
     test('counts one vote per user and reports it', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
         bot.startPoll([option('a'), option('b')])
 
         chat.chat('1', '  !VOTE2 ', 'Alice')
@@ -298,18 +339,25 @@ describe('TwitchStreamBot votes', () => {
 
         const poll = bot.getPoll()
         expect(poll.totalVotes).toBe(2)
-        expect(poll.options.map((o) => o.votes)).toEqual([0, 2])
+        expect(poll.options.map(o => o.votes)).toEqual([0, 2])
         expect(eventsOf(events, 'vote')).toEqual([
-            { type: 'vote', username: 'Alice', optionIndex: 2 },
-            { type: 'vote', username: 'Bob', optionIndex: 2 },
+            { optionIndex: 2, type: 'vote', username: 'Alice' },
+            { optionIndex: 2, type: 'vote', username: 'Bob' },
         ])
     })
 
     test('ignores messages that are not a valid vote', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
         bot.startPoll([option('a'), option('b')])
 
-        for (const text of ['!vote0', '!vote3', '!vote 1', '!vote1x', 'vote1', 'hello']) {
+        for (const text of [
+            '!vote0',
+            '!vote3',
+            '!vote 1',
+            '!vote1x',
+            'vote1',
+            'hello',
+        ]) {
             chat.chat('1', text)
         }
 
@@ -329,25 +377,27 @@ describe('TwitchStreamBot votes', () => {
     })
 
     test('falls back to the login name when the display name is empty', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
         bot.startPoll([option('a')])
 
         chat.message.emit('channel', 'carol', '!vote1', {
-            userInfo: { userId: '7', userName: 'carol', displayName: '' },
+            userInfo: { displayName: '', userId: '7', userName: 'carol' },
         })
 
-        expect(eventsOf(events, 'vote')).toEqual([{ type: 'vote', username: 'carol', optionIndex: 1 }])
+        expect(eventsOf(events, 'vote')).toEqual([
+            { optionIndex: 1, type: 'vote', username: 'carol' },
+        ])
     })
 })
 
 describe('TwitchStreamBot poll lifecycle', () => {
     test('a poll counts down, ends with the most voted option and announces it', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
         bot.startPoll([option('a'), option('b'), option('c')], 3)
 
         const started = bot.getPoll()
         expect(started.status).toBe('active')
-        expect(started.options.map((o) => o.index)).toEqual([1, 2, 3])
+        expect(started.options.map(o => o.index)).toEqual([1, 2, 3])
         expect(started.timeLeft).toBe(3)
 
         chat.chat('1', '!vote3')
@@ -365,7 +415,9 @@ describe('TwitchStreamBot poll lifecycle', () => {
         expect(ended.timeLeft).toBe(0)
         expect(ended.winner).toBe(3)
         expect(eventsOf(events, 'poll-ended')).toHaveLength(1)
-        expect(chat.sent).toEqual([{ channel: 'channel', text: 'Winner !: Match 3' }])
+        expect(chat.sent).toEqual([
+            { channel: 'channel', text: 'Winner !: Match 3' },
+        ])
 
         jest.advanceTimersByTime(5000)
         expect(eventsOf(events, 'poll-ended')).toHaveLength(1)
@@ -392,7 +444,7 @@ describe('TwitchStreamBot poll lifecycle', () => {
         bot.startPoll([option('a'), option('b')])
         chat.chat('1', '!vote2')
 
-        expect(bot.getPoll().options.map((o) => o.votes)).toEqual([0, 1])
+        expect(bot.getPoll().options.map(o => o.votes)).toEqual([0, 1])
     })
 
     test('reset returns to an idle poll and stops the countdown', async () => {
@@ -402,12 +454,17 @@ describe('TwitchStreamBot poll lifecycle', () => {
         bot.resetPoll()
         jest.advanceTimersByTime(5000)
 
-        expect(bot.getPoll()).toEqual({ status: 'idle', options: [], totalVotes: 0, duration: 45 })
+        expect(bot.getPoll()).toEqual({
+            duration: 45,
+            options: [],
+            status: 'idle',
+            totalVotes: 0,
+        })
         expect(eventsOf(events, 'poll-ended')).toHaveLength(0)
     })
 
     test('a poll without options ends idle with no winner instead of throwing', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
 
         bot.startPoll([])
         expect(() => bot.endPoll()).not.toThrow()
@@ -415,7 +472,9 @@ describe('TwitchStreamBot poll lifecycle', () => {
         expect(bot.getPoll().status).toBe('idle')
         expect(eventsOf(events, 'poll-ended')).toHaveLength(0)
         expect(chat.sent).toHaveLength(0)
-        expect(eventsOf(events, 'log').map((event) => event.message)).toContain('Poll ended without options')
+        expect(eventsOf(events, 'log').map(event => event.message)).toContain(
+            'Poll ended without options'
+        )
     })
 })
 
@@ -433,7 +492,9 @@ describe('TwitchStreamBot say', () => {
         chat.sayResult = () => Promise.reject(new Error('msg_ratelimit'))
 
         await expect(bot.say('hello')).resolves.toBeUndefined()
-        expect(eventsOf(events, 'log').map((event) => event.message)).toContain('Twitch chat message failed: msg_ratelimit')
+        expect(eventsOf(events, 'log').map(event => event.message)).toContain(
+            'Twitch chat message failed: msg_ratelimit'
+        )
     })
 
     test('does nothing without a connection', async () => {
@@ -444,7 +505,7 @@ describe('TwitchStreamBot say', () => {
     })
 
     test('a failed winner announcement does not break ending the poll', async () => {
-        const { bot, events, chat } = await connected()
+        const { bot, chat, events } = await connected()
         chat.sayResult = () => Promise.reject(new Error('msg_ratelimit'))
 
         bot.startPoll([option('a')])

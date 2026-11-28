@@ -1,31 +1,41 @@
 import { db } from '@prosbase/db'
-import { matchInfo, summoners, players, playerPentakillVideos } from '@prosbase/db'
-import { eq, gte, desc, and, inArray, isNull } from 'drizzle-orm'
+import {
+    matchInfo,
+    playerPentakillVideos,
+    players,
+    summoners,
+} from '@prosbase/db'
+import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm'
+
 import { paginateRows } from '../../lib/pagination.ts'
 import { playerSlugIs } from '../../lib/player-slug.ts'
 import { findSummonerPuuids } from '../../lib/search-filters.ts'
 
-// A pentakill row as the public list and the dashboard's review list show it.
 export const pentakillColumns = {
-    kills: matchInfo.kills,
     assists: matchInfo.assists,
-    deaths: matchInfo.deaths,
-    pentaKills: matchInfo.pentaKills,
     championId: matchInfo.championId,
     createdAt: matchInfo.createdAt,
+    deaths: matchInfo.deaths,
+    kills: matchInfo.kills,
+    pentaKills: matchInfo.pentaKills,
+    playerPhoto: players.photo,
+    playerRosterName: players.rosterName,
+    playerSlug: players.slug,
     summonerGameName: summoners.gameName,
     summonerTagLine: summoners.tagLine,
-    playerRosterName: players.rosterName,
-    playerPhoto: players.photo,
-    playerSlug: players.slug,
 }
 
-export async function getPentakills(filters: { search?: string; limit: number; offset: number }) {
+export async function getPentakills(filters: {
+    limit: number
+    offset: number
+    search?: string | undefined
+}) {
     const conditions = [gte(matchInfo.pentaKills, 1), isNull(players.deathdate)]
 
     if (filters.search) {
         const puuids = await findSummonerPuuids(filters.search)
-        if (puuids.length === 0) return paginateRows([], filters.limit, filters.offset)
+        if (puuids.length === 0)
+            return paginateRows([], filters.limit, filters.offset)
         conditions.push(inArray(matchInfo.summonerId, puuids))
     }
 
@@ -42,7 +52,11 @@ export async function getPentakills(filters: { search?: string; limit: number; o
     return paginateRows(rows, filters.limit, filters.offset)
 }
 
-export async function getPentakillVideos(filters: { playerSlug?: string; limit: number; offset: number }) {
+export async function getPentakillVideos(filters: {
+    limit: number
+    offset: number
+    playerSlug?: string | undefined
+}) {
     const conditions = [isNull(players.deathdate)]
 
     if (filters.playerSlug) {
@@ -51,18 +65,21 @@ export async function getPentakillVideos(filters: { playerSlug?: string; limit: 
 
     const rows = await db
         .select({
-            id: playerPentakillVideos.id,
             championId: playerPentakillVideos.championId,
-            url: playerPentakillVideos.url,
             createdAt: playerPentakillVideos.createdAt,
-            playerRosterName: players.rosterName,
+            id: playerPentakillVideos.id,
             playerPhoto: players.photo,
+            playerRosterName: players.rosterName,
             playerSlug: players.slug,
+            url: playerPentakillVideos.url,
         })
         .from(playerPentakillVideos)
         .innerJoin(players, eq(playerPentakillVideos.playerId, players.id))
         .where(and(...conditions))
-        .orderBy(desc(playerPentakillVideos.createdAt), desc(playerPentakillVideos.id))
+        .orderBy(
+            desc(playerPentakillVideos.createdAt),
+            desc(playerPentakillVideos.id)
+        )
         .limit(filters.limit + 1)
         .offset(filters.offset)
 

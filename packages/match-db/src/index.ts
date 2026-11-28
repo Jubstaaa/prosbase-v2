@@ -1,1 +1,1 @@
-export { mongo, getTimelineCollection, ensureIndexes } from './client.ts'
+export { ensureIndexes, getTimelineCollection, mongo } from './client.ts'

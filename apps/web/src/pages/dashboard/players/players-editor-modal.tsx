@@ -1,113 +1,170 @@
 import type { ChangeEvent, RefObject } from 'react'
+
 import { Button, Input, Label, TextField } from '@heroui/react'
 import { Upload } from 'lucide-react'
-import { adminApi, api } from '@/lib/api.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+
+import type {
+    PlayerFormState,
+    SetPlayerField,
+} from '@/pages/dashboard/players/players-form.ts'
+
+import { AsyncSelect } from '@/components/async-select.tsx'
 import {
     DashboardError,
-    DashboardModal,
     dashboardHelperClass,
     dashboardInputClass,
     dashboardInsetCardClass,
     dashboardLabelClass,
+    DashboardModal,
 } from '@/components/dashboard-ui.tsx'
-import { AsyncSelect } from '@/components/async-select.tsx'
-import type { PlayerFormState, SetPlayerField } from '@/pages/dashboard/players/players-form.ts'
+import { adminApi, api } from '@/lib/api.ts'
+import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'
 
-const ROLE_OPTIONS = ['TOP', 'JUNGLE', 'MID', 'BOT', 'SUPPORT', 'COACH', 'ANALYST', 'MANAGER', 'OWNER', 'STREAMER', 'CASTER', 'SUBSTITUTE']
+const ROLE_OPTIONS = [
+    'TOP',
+    'JUNGLE',
+    'MID',
+    'BOT',
+    'SUPPORT',
+    'COACH',
+    'ANALYST',
+    'MANAGER',
+    'OWNER',
+    'STREAMER',
+    'CASTER',
+    'SUBSTITUTE',
+]
 
 interface PlayerEditorModalProps {
-    isOpen: boolean
-    isEditing: boolean
+    actionError: string
+    fileInputRef: RefObject<HTMLInputElement | null>
     form: PlayerFormState
-    setField: SetPlayerField
+    isEditing: boolean
+    isOpen: boolean
     isSubmitting: boolean
     isUploading: boolean
-    actionError: string
     onClose: () => void
-    onSave: () => Promise<void>
-    fileInputRef: RefObject<HTMLInputElement | null>
-    onUploadClick: () => void
     onFileChange: (event: ChangeEvent<HTMLInputElement>) => void
+    onSave: () => Promise<void>
+    onUploadClick: () => void
+    setField: SetPlayerField
 }
 
 export function PlayerEditorModal({
-    isOpen,
-    isEditing,
+    actionError,
+    fileInputRef,
     form,
-    setField,
+    isEditing,
+    isOpen,
     isSubmitting,
     isUploading,
-    actionError,
     onClose,
-    onSave,
-    fileInputRef,
-    onUploadClick,
     onFileChange,
+    onSave,
+    onUploadClick,
+    setField,
 }: PlayerEditorModalProps) {
     return (
         <DashboardModal
-            isOpen={isOpen}
-            onClose={onClose}
-            title={isEditing ? 'Edit Manual Player' : 'Add Manual Player'}
             description="Manual players are edited here. Leaguepedia records are read-only."
-            size="xl"
             footer={
                 <>
-                    <Button variant="ghost" className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60" onPress={onClose}>
+                    <Button
+                        className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
+                        onPress={onClose}
+                        variant="ghost">
                         Cancel
                     </Button>
                     <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                        type="submit"
                         form="manual-player-form"
                         isPending={isSubmitting}
-                    >
-                        {isSubmitting ? 'Saving...' : isEditing ? 'Save Changes' : 'Create Player'}
+                        type="submit">
+                        {isSubmitting
+                            ? 'Saving...'
+                            : isEditing
+                              ? 'Save Changes'
+                              : 'Create Player'}
                     </Button>
                 </>
             }
-        >
+            isOpen={isOpen}
+            onClose={onClose}
+            size="xl"
+            title={isEditing ? 'Edit Manual Player' : 'Add Manual Player'}>
             <form
-                id="manual-player-form"
                 className="space-y-4"
-                onSubmit={(event) => {
+                id="manual-player-form"
+                onSubmit={event => {
                     event.preventDefault()
-                    // onSave reports its own failures through actionError.
+
                     void onSave()
-                }}
-            >
+                }}>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <TextField isRequired value={form.rosterName} onChange={(value) => setField('rosterName', value)} className="gap-2">
-                        <Label className={dashboardLabelClass}>Roster Name</Label>
+                    <TextField
+                        className="gap-2"
+                        isRequired
+                        onChange={value => {
+                            setField('rosterName', value)
+                        }}
+                        value={form.rosterName}>
+                        <Label className={dashboardLabelClass}>
+                            Roster Name
+                        </Label>
                         <Input className={dashboardInputClass} />
                     </TextField>
-                    <TextField value={form.realName} onChange={(value) => setField('realName', value)} className="gap-2">
+                    <TextField
+                        className="gap-2"
+                        onChange={value => {
+                            setField('realName', value)
+                        }}
+                        value={form.realName}>
                         <Label className={dashboardLabelClass}>Real Name</Label>
                         <Input className={dashboardInputClass} />
                     </TextField>
                     <div className="space-y-2">
                         <span className={dashboardLabelClass}>Role</span>
                         <AsyncSelect
-                            queryKey={['admin', 'options', 'manual-player-role']}
                             aria-label="Role"
-                            placeholder="Select role"
-                            value={form.role || null}
-                            selectedOptions={form.role ? [{ value: form.role, label: form.role }] : []}
-                            onChange={(value) => setField('role', typeof value === 'string' ? value : '')}
                             loadOptions={({ search }) => {
-                                const filtered = ROLE_OPTIONS.filter((role) => role.toLowerCase().includes(search.toLowerCase())).map(
-                                    (role) => ({
-                                        value: role,
-                                        label: role,
-                                    }),
-                                )
+                                const filtered = ROLE_OPTIONS.filter(role =>
+                                    role
+                                        .toLowerCase()
+                                        .includes(search.toLowerCase())
+                                ).map(role => ({
+                                    label: role,
+                                    value: role,
+                                }))
                                 return filtered
                             }}
+                            onChange={value => {
+                                setField(
+                                    'role',
+                                    typeof value === 'string' ? value : ''
+                                )
+                            }}
+                            placeholder="Select role"
+                            queryKey={[
+                                'admin',
+                                'options',
+                                'manual-player-role',
+                            ]}
+                            selectedOptions={
+                                form.role
+                                    ? [{ label: form.role, value: form.role }]
+                                    : []
+                            }
+                            value={form.role || null}
                         />
                     </div>
-                    <TextField type="date" value={form.birthdate} onChange={(value) => setField('birthdate', value)} className="gap-2">
+                    <TextField
+                        className="gap-2"
+                        onChange={value => {
+                            setField('birthdate', value)
+                        }}
+                        type="date"
+                        value={form.birthdate}>
                         <Label className={dashboardLabelClass}>Birthdate</Label>
                         <Input className={dashboardInputClass} />
                     </TextField>
@@ -117,55 +174,92 @@ export function PlayerEditorModal({
                     <div className="space-y-2">
                         <span className={dashboardLabelClass}>Team</span>
                         <AsyncSelect
-                            queryKey={['admin', 'options', 'manual-player-team']}
                             aria-label="Team"
-                            placeholder="Search team..."
-                            value={form.teamId}
-                            selectedOptions={form.teamOption ? [form.teamOption] : []}
-                            onChange={(value, option) => {
-                                setField('teamId', typeof value === 'string' ? value : null)
-                                setField('teamOption', !Array.isArray(option) ? (option ?? null) : null)
-                            }}
-                            loadOptions={async ({ search: term, page, limit }) => {
-                                const result = await api.teams({ search: term || undefined, page, limit })
+                            loadOptions={async ({
+                                limit,
+                                page,
+                                search: term,
+                            }) => {
+                                const result = await api.teams({
+                                    limit,
+                                    page,
+                                    search: term || undefined,
+                                })
                                 return {
-                                    data: result.data.map((team) => ({
-                                        value: String(team.id),
-                                        label: team.name,
+                                    data: result.data.map(team => ({
                                         imageUrl: getTeamLogo(team.logo),
+                                        label: team.name,
+                                        value: String(team.id),
                                     })),
-                                    meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
+                                    meta: {
+                                        hasNextPage: result.meta.hasNextPage,
+                                        page: result.meta.page,
+                                    },
                                 }
                             }}
+                            onChange={(value, option) => {
+                                setField(
+                                    'teamId',
+                                    typeof value === 'string' ? value : null
+                                )
+                                setField(
+                                    'teamOption',
+                                    !Array.isArray(option)
+                                        ? (option ?? null)
+                                        : null
+                                )
+                            }}
+                            placeholder="Search team..."
+                            queryKey={[
+                                'admin',
+                                'options',
+                                'manual-player-team',
+                            ]}
+                            selectedOptions={
+                                form.teamOption ? [form.teamOption] : []
+                            }
+                            value={form.teamId}
                         />
                     </div>
                     <div className="space-y-2">
                         <span className={dashboardLabelClass}>Photo</span>
-                        <div className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
-                            <img src={getPlayerImage(form.photo || null)} alt="Preview" className="h-14 w-14 rounded-xl object-cover" />
+                        <div
+                            className={`${dashboardInsetCardClass} flex items-center gap-3 p-3`}>
+                            <img
+                                alt="Preview"
+                                className="h-14 w-14 rounded-xl object-cover"
+                                src={getPlayerImage(form.photo || null)}
+                            />
                             <div className="min-w-0 flex-1">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <Button
-                                        variant="secondary"
-                                        onPress={onUploadClick}
                                         className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white"
-                                    >
+                                        onPress={onUploadClick}
+                                        variant="secondary">
                                         <Upload className="h-4 w-4" />
-                                        {isUploading ? 'Uploading...' : 'Upload'}
+                                        {isUploading
+                                            ? 'Uploading...'
+                                            : 'Upload'}
                                     </Button>
                                     {form.photo && (
                                         <Button
-                                            variant="danger-soft"
-                                            onPress={() => setField('photo', '')}
                                             className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors data-[hovered=true]:bg-red-500/15"
-                                        >
+                                            onPress={() => {
+                                                setField('photo', '')
+                                            }}
+                                            variant="danger-soft">
                                             Remove
                                         </Button>
                                     )}
                                 </div>
                             </div>
-                            {/* The kit has no file picker; the Upload button above opens this hidden native one. */}
-                            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={onFileChange} />
+                            <input
+                                accept="image/*"
+                                className="hidden"
+                                onChange={onFileChange}
+                                ref={fileInputRef}
+                                type="file"
+                            />
                         </div>
                     </div>
                 </div>
@@ -173,69 +267,109 @@ export function PlayerEditorModal({
                 <div className="space-y-2">
                     <span className={dashboardLabelClass}>Summoners</span>
                     <AsyncSelect
-                        queryKey={['admin', 'options', 'manual-player-summoners']}
                         aria-label="Summoners"
-                        placeholder="Search summoners..."
-                        value={form.puuids}
-                        multiple
-                        selectedOptions={form.summonerOptions}
-                        onChange={(value, option) => {
-                            setField('puuids', Array.isArray(value) ? value : [])
-                            setField('summonerOptions', Array.isArray(option) ? option : [])
-                        }}
-                        loadOptions={async ({ search: term, page, limit }) => {
-                            const result = await adminApi.getSummoners({ page, limit, search: term || undefined })
+                        loadOptions={async ({ limit, page, search: term }) => {
+                            const result = await adminApi.getSummoners({
+                                limit,
+                                page,
+                                search: term || undefined,
+                            })
                             return {
-                                data: result.data.map((summoner) => ({
-                                    value: summoner.puuid,
+                                data: result.data.map(summoner => ({
                                     label: `${summoner.gameName}#${summoner.tagLine}`,
                                     subtitle: summoner.player
                                         ? `Assigned to ${summoner.player.rosterName ?? summoner.player.slug}`
                                         : summoner.region,
+                                    value: summoner.puuid,
                                 })),
-                                meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
+                                meta: {
+                                    hasNextPage: result.meta.hasNextPage,
+                                    page: result.meta.page,
+                                },
                             }
                         }}
+                        multiple
+                        onChange={(value, option) => {
+                            setField(
+                                'puuids',
+                                Array.isArray(value) ? value : []
+                            )
+                            setField(
+                                'summonerOptions',
+                                Array.isArray(option) ? option : []
+                            )
+                        }}
+                        placeholder="Search summoners..."
+                        queryKey={[
+                            'admin',
+                            'options',
+                            'manual-player-summoners',
+                        ]}
+                        selectedOptions={form.summonerOptions}
+                        value={form.puuids}
                     />
-                    <p className={dashboardHelperClass}>Selecting a summoner here reassigns it to this manual player.</p>
+                    <p className={dashboardHelperClass}>
+                        Selecting a summoner here reassigns it to this manual
+                        player.
+                    </p>
                 </div>
 
                 <div className="space-y-2">
                     <span className={dashboardLabelClass}>Nationalities</span>
                     <AsyncSelect
-                        queryKey={['admin', 'options', 'manual-player-nationalities']}
                         aria-label="Nationalities"
-                        placeholder="Select nationalities"
-                        value={form.nationalities
-                            .split(',')
-                            .map((value) => value.trim())
-                            .filter(Boolean)}
-                        multiple
-                        selectedOptions={form.nationalities
-                            .split(',')
-                            .map((value) => value.trim())
-                            .filter(Boolean)
-                            .map((code) => ({ value: code, label: code }))}
-                        onChange={(value) => {
-                            const next = Array.isArray(value) ? value : value ? [value] : []
-                            setField('nationalities', next.join(', '))
-                        }}
-                        loadOptions={async ({ search, page, limit }) => {
-                            const result = await api.countries({ search, page, limit })
+                        loadOptions={async ({ limit, page, search }) => {
+                            const result = await api.countries({
+                                limit,
+                                page,
+                                search,
+                            })
                             return {
-                                data: result.data.map((country) => ({
-                                    value: country.code,
+                                data: result.data.map(country => ({
+                                    imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
                                     label: country.name,
                                     subtitle: country.code,
-                                    imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+                                    value: country.code,
                                 })),
-                                meta: { page: result.meta.page, hasNextPage: result.meta.hasNextPage },
+                                meta: {
+                                    hasNextPage: result.meta.hasNextPage,
+                                    page: result.meta.page,
+                                },
                             }
                         }}
+                        multiple
+                        onChange={value => {
+                            const next = Array.isArray(value)
+                                ? value
+                                : value
+                                  ? [value]
+                                  : []
+                            setField('nationalities', next.join(', '))
+                        }}
+                        placeholder="Select nationalities"
+                        queryKey={[
+                            'admin',
+                            'options',
+                            'manual-player-nationalities',
+                        ]}
+                        selectedOptions={form.nationalities
+                            .split(',')
+                            .map(value => value.trim())
+                            .filter(Boolean)
+                            .map(code => ({ label: code, value: code }))}
+                        value={form.nationalities
+                            .split(',')
+                            .map(value => value.trim())
+                            .filter(Boolean)}
                     />
                 </div>
 
-                <PlayerSocialLinksField socialLinks={form.socialLinks} onChange={(socialLinks) => setField('socialLinks', socialLinks)} />
+                <PlayerSocialLinksField
+                    onChange={socialLinks => {
+                        setField('socialLinks', socialLinks)
+                    }}
+                    socialLinks={form.socialLinks}
+                />
 
                 <DashboardError message={actionError} />
             </form>
