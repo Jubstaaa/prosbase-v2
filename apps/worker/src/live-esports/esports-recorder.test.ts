@@ -654,26 +654,20 @@ describe('retrainWinModel', () => {
             for (const minute of [10, 20, 30]) {
                 const late = minute >= 20
                 frames.push({
+                    blueBarons: late ? baron : 0,
+                    blueDragons: [],
+                    blueGold: 20_000 + minute * 1500 + lead * (minute / 30),
+                    blueInhibitors: 0,
+                    blueKills: 0,
+                    blueTowers: 0,
                     gameId: `g${g}`,
                     minute,
-                    ...{
-                        blueGold: 20_000 + minute * 1500 + lead * (minute / 30),
-                        redGold: 20_000 + minute * 1500,
-                    },
-                    ...{
-                        blueInhibitors: 0,
-                        blueKills: 0,
-                        blueTowers: 0,
-                        redInhibitors: 0,
-                        redKills: 0,
-                        redTowers: 0,
-                    },
-                    ...{
-                        blueBarons: late ? baron : 0,
-                        blueDragons: [],
-                        redBarons: late ? 1 - baron : 0,
-                        redDragons: [],
-                    },
+                    redBarons: late ? 1 - baron : 0,
+                    redDragons: [],
+                    redGold: 20_000 + minute * 1500,
+                    redInhibitors: 0,
+                    redKills: 0,
+                    redTowers: 0,
                 })
             }
         }

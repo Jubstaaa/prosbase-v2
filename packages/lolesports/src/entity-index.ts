@@ -223,7 +223,7 @@ export function linkStandings(
 }
 
 function confusable(value: string) {
-    return normalizeName(value).replace(/[il1]/g, 'l').replace(/0/g, 'o')
+    return normalizeName(value).replaceAll(/[il1]/g, 'l').replaceAll('0', 'o')
 }
 
 function groupBy<T>(items: T[], key: (item: T) => string) {
@@ -255,9 +255,9 @@ function nearlyEqual(a: string, b: string) {
 function normalizeName(value: null | string | undefined) {
     return (value ?? '')
         .normalize('NFKD')
-        .replace(/[̀-ͯ]/g, '')
+        .replaceAll(/[̀-ͯ]/g, '')
         .toLowerCase()
-        .replace(/[^a-z0-9]/g, '')
+        .replaceAll(/[^a-z0-9]/g, '')
 }
 
 function single<T>(items: T[]): null | T {

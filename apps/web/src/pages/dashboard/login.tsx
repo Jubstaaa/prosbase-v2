@@ -122,7 +122,9 @@ export function DashboardLoginPage() {
                                 inputMode="numeric"
                                 maxLength={6}
                                 onChange={e => {
-                                    setCode(e.target.value.replace(/\D/g, ''))
+                                    setCode(
+                                        e.target.value.replaceAll(/\D/g, '')
+                                    )
                                 }}
                                 placeholder="6-digit code"
                                 value={code}

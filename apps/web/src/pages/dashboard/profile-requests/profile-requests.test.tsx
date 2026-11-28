@@ -46,7 +46,7 @@ const REQUESTS = [
 function card(name: string) {
     const element = screen.getByText(name).closest('div.space-y-4')
     if (!(element instanceof HTMLElement))
-        throw new Error(`No card for ${name}`)
+        throw new TypeError(`No card for ${name}`)
     return element
 }
 

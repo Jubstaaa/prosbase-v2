@@ -11,7 +11,7 @@ const team = (
     isRenamed: false,
     leagueSlugs: [],
     shortName: null,
-    slug: overrides.name.toLowerCase().replace(/\W+/g, '-'),
+    slug: overrides.name.toLowerCase().replaceAll(/\W+/g, '-'),
     ...overrides,
 })
 const player = (

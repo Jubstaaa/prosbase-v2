@@ -82,7 +82,9 @@ class FakeChatClient {
     }
 
     emit(event: string, ...args: unknown[]) {
-        for (const listener of [...(this.listeners.get(event) ?? [])])
+        for (const listener of (this.listeners.get(event) ?? new Set())
+            .values()
+            .toArray())
             (listener as (...a: unknown[]) => void)(...args)
     }
 
@@ -130,7 +132,9 @@ class FakeChatClient {
 }
 
 function emit(name: string, payload: unknown) {
-    for (const handler of [...(eventListeners.get(name) ?? [])])
+    for (const handler of (eventListeners.get(name) ?? new Set())
+        .values()
+        .toArray())
         handler({ payload })
 }
 

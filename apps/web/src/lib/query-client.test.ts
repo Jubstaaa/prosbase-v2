@@ -25,7 +25,7 @@ describe('createQueryClient', () => {
     test('retries a failed query once, but not an answer the server will repeat (4xx)', () => {
         const retry = createQueryClient().getDefaultOptions().queries?.retry
         if (typeof retry !== 'function')
-            throw new Error('retry should be a function')
+            throw new TypeError('retry should be a function')
 
         expect(retry(0, new ApiError('Service unavailable', 503))).toBe(true)
         expect(retry(0, new TypeError('Failed to fetch'))).toBe(true)

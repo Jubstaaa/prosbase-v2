@@ -83,7 +83,7 @@ describe('admin auth', () => {
         for (const id of guarded) {
             const [method = '', path = ''] = id.split(' ')
             const res = await app.request(
-                `/api/admin${path.replace(/:\w+/g, '1')}`,
+                `/api/admin${path.replaceAll(/:\w+/g, '1')}`,
                 { method }
             )
             expect([id, res.status]).toEqual([id, 401])

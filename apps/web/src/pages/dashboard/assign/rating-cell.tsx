@@ -6,7 +6,7 @@ interface RatingCellProps {
 }
 
 export function RatingCell({ leaguePoints, rank }: RatingCellProps) {
-    const tier = rank.split(' ')[0]?.substring(0, 2).toUpperCase()
+    const tier = rank.split(' ')[0]?.slice(0, 2).toUpperCase()
     const rankImage = getRankImage(rank)
 
     return (

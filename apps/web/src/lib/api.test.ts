@@ -22,7 +22,8 @@ function mockFetch(response: Response) {
 
 function sentJson(fetchMock: ReturnType<typeof mockFetch>): unknown {
     const body = fetchMock.mock.calls[0]?.[1]?.body
-    if (typeof body !== 'string') throw new Error('Expected a JSON string body')
+    if (typeof body !== 'string')
+        throw new TypeError('Expected a JSON string body')
     return JSON.parse(body)
 }
 

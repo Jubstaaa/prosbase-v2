@@ -1,5 +1,5 @@
-import { createHash } from 'crypto'
 import { decodeHTML } from 'entities'
+import { createHash } from 'node:crypto'
 
 import type { CargoValue } from '../cargo.ts'
 
@@ -26,13 +26,13 @@ export function decodeHtmlEntities(str: CargoValue): string {
 export function normalizeWikiKey(value: CargoValue): string {
     return decodeHtmlEntities(value)
         .trim()
-        .replace(/_/g, ' ')
-        .replace(/\s+/g, ' ')
+        .replaceAll('_', ' ')
+        .replaceAll(/\s+/g, ' ')
 }
 
 export function wikiImageUrl(filename: string): string {
-    const trimmed = filename.trim().replace(/\s/g, '_')
+    const trimmed = filename.trim().replaceAll(/\s/g, '_')
     const normalized = trimmed.charAt(0).toUpperCase() + trimmed.slice(1)
     const hash = createHash('md5').update(normalized).digest('hex')
-    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.substring(0, 2)}/${encodeURIComponent(normalized)}`
+    return `${WIKI_IMAGE_BASE}/${hash[0]}/${hash.slice(0, 2)}/${encodeURIComponent(normalized)}`
 }

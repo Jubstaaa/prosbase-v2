@@ -137,7 +137,15 @@ describe('Login', () => {
     })
 
     test('falls back to a generic message when the failure has none', async () => {
-        render(<Login onLogin={() => Promise.reject(new Error(''))} />)
+        render(
+            <Login
+                onLogin={() =>
+                    Promise.reject(
+                        Object.assign(new Error('unset'), { message: '' })
+                    )
+                }
+            />
+        )
 
         fireEvent.change(passwordInput(), { target: { value: 'secret' } })
         await submit()

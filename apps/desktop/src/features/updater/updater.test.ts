@@ -102,7 +102,9 @@ describe('AutoUpdater', () => {
 
     test('logs a failed download and tries again on the next check', async () => {
         const update = fakeUpdate({
-            download: mock(async () => Promise.reject(new Error('offline'))),
+            download: mock(async () => {
+                throw new Error('offline')
+            }),
         })
         const { check, logs, updater } = setup(update)
 
@@ -116,7 +118,9 @@ describe('AutoUpdater', () => {
 
     test('logs a failed install and downloads again on the next check', async () => {
         const update = fakeUpdate({
-            install: mock(async () => Promise.reject(new Error('locked'))),
+            install: mock(async () => {
+                throw new Error('locked')
+            }),
         })
         const { logs, relaunch, updater } = setup(update)
 

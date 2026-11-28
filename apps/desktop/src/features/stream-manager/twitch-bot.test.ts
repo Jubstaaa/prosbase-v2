@@ -32,7 +32,7 @@ class Emitter<Args extends unknown[]> {
     }
 
     emit(...args: Args) {
-        for (const handler of [...this.handlers]) handler(...args)
+        for (const handler of this.handlers.values().toArray()) handler(...args)
     }
 }
 

@@ -179,7 +179,7 @@ The app reads no environment variables of its own; Tauri sets `TAURI_ENV_DEBUG` 
 ### Releases and signing
 
 The release steps (version bump PR, `desktop-v*` tag, draft release, test install, publish,
-automatic update) are in [CONTRIBUTING.md](../../CONTRIBUTING.md#releasing-the-desktop-app).
+automatic update) are in [the README](../../README.md#releasing-the-desktop-app).
 
 - **Updater signature: yes.** Every installer is signed with the Tauri updater key, and installed
   apps only accept an update whose signature matches the public key in `tauri.conf.json`. Losing
