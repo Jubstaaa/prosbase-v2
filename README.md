@@ -295,4 +295,4 @@ Only the desktop app has version numbers: semver in `apps/desktop/src-tauri/taur
 
 ## License
 
-Proprietary. All rights reserved. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).
