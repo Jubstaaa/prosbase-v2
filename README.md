@@ -107,7 +107,7 @@ prosbase-v2/
 │   ├── lolesports/   # lolesports.com client, live-frame parsing, game events, win model
 │   └── shared/       # Shared types plus small shared runtime code: logger, overlay schema, Redis keys, slugs, site URL, Data Dragon, Discord
 ├── docs/             # architecture.md, operations.md
-├── scripts/          # Backup and restore, k6 load test, git hook installer, root bun test guard
+├── scripts/          # Backup and restore, k6 load test, root bun test guard
 ├── docker-compose.dev.yml        # Local Postgres, Mongo, Redis
 └── docker-compose.yml            # Production stack
 ```
@@ -213,22 +213,22 @@ Every variable is listed, with comments, in [`.env.example`](.env.example); the 
 
 Run from the repository root.
 
-| Command                   | Does                                                                                                                 |
-| ------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                                       |
-| `bun run dev:db`          | Start local Postgres (55432), Mongo (57017) and Redis (56379) and wait until they are healthy                        |
-| `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                             |
-| `bun run dev:all`         | `dev:db` then `dev`                                                                                                  |
-| `bun run db:setup`        | Install extensions, push the schema, apply the table settings; safe to re-run                                        |
-| `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                              |
-| `bun run db:studio`       | Drizzle Studio on the local database                                                                                 |
-| `bun run test`            | Every workspace's tests (Turbo)                                                                                      |
-| `bun run type-check`      | Type-check every workspace                                                                                           |
-| `bun run lint`            | ESLint every workspace and the root scripts                                                                          |
-| `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                                          |
-| `bun run check`           | What CI runs: format check, lint, type-check, tests, builds, knip, `dupes`, `deps:graph`. Run it before opening a PR |
-| `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                                  |
-| `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app))            |
+| Command                   | Does                                                                                                                |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `bun run dev`             | API, web and main worker in watch mode (Turbo)                                                                      |
+| `bun run dev:db`          | Start local Postgres (55432), Mongo (57017) and Redis (56379) and wait until they are healthy                       |
+| `bun run dev:db:down`     | Stop the local datastores (data stays in Docker volumes)                                                            |
+| `bun run dev:all`         | `dev:db` then `dev`                                                                                                 |
+| `bun run db:setup`        | Install extensions, push the schema, apply the table settings; safe to re-run                                       |
+| `bun run db:push`         | Push schema changes from `packages/db/src/schema` to the local database                                             |
+| `bun run db:studio`       | Drizzle Studio on the local database                                                                                |
+| `bun run test`            | Every workspace's tests (Turbo)                                                                                     |
+| `bun run typecheck`       | Type-check every workspace                                                                                          |
+| `bun run lint`            | ESLint every workspace and the root scripts                                                                         |
+| `bun run format`          | Prettier, writing (`format:check` only reports, as CI does)                                                         |
+| `bun run check`           | What CI runs: format check, lint, type-check, tests, builds, knip, `jscpd`, `depcruise`. Run it before opening a PR |
+| `bun run dev:desktop`     | Desktop app in dev mode (Tauri CLI from npm); see the warning in the desktop README                                 |
+| `bun run release:desktop` | Bump the desktop version and changelog (see [CONTRIBUTING.md](CONTRIBUTING.md#releasing-the-desktop-app))           |
 
 The two other worker processes run on their own: `cd apps/worker && bun run src/match.ts` or `bun run src/esports.ts`.
 

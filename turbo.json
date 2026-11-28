@@ -21,7 +21,7 @@
             "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/eslint.config.mjs", "$TURBO_ROOT$/tsconfig.json"]
         },
         "//#lint:root": {
-            "inputs": ["scripts/**", "eslint.config.mjs", "commitlint.config.mjs", "tsconfig.json"]
+            "inputs": ["scripts/**", "eslint.config.mjs", "tsconfig.json"]
         },
         "type-check": {
             "dependsOn": ["transit"],

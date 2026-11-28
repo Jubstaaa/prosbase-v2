@@ -1,20 +1,11 @@
-# Pinned so the project keeps its name (and with it the network and volume names) whatever
-# directory compose is run from.
 name: prosbase
 
-# Rotation for every service. Applies on recreate: datastore changes are only applied
-# through the maintenance step in the README, not by a normal deploy.
 x-logging: &default-logging
     driver: json-file
     options:
         max-size: 10m
         max-file: '3'
 
-# Bun images ship bash but no curl, so probes open a TCP socket and send one request.
-# The request needs a Host header: without one Bun hands the app a bare path, the API and
-# web answer 404 and 500, and the container never reports healthy.
-# Workers serve no HTTP. Each process writes the time to a file while Redis answers and its
-# consumers run (apps/worker/src/runtime/heartbeat.ts); 90 s matches STALE_AFTER_MS there.
 x-worker-heartbeat: &worker-heartbeat
     test:
         [
@@ -39,7 +30,6 @@ services:
         image: postgres:17
         restart: unless-stopped
         logging: *default-logging
-        # Postgres flushes on SIGTERM; the 10 s default can cut that short.
         stop_grace_period: 60s
         command:
             - postgres
@@ -80,8 +70,6 @@ services:
             MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
         volumes:
             - mongo_data:/data/db
-        # A bare TCP probe on purpose: mongosh is a Node process of ~100MB and would run
-        # inside this container's 512m limit on every check.
         healthcheck:
             test: ['CMD', 'bash', '-c', 'exec 3<>/dev/tcp/127.0.0.1/27017']
             interval: 10s
@@ -112,8 +100,6 @@ services:
             timeout: 5s
             retries: 5
 
-    # Response cache only. LRU so it evicts under load instead of refusing writes;
-    # BullMQ and worker data stay on the noeviction instance above.
     cache-redis:
         image: redis:7-alpine
         restart: unless-stopped
@@ -143,8 +129,6 @@ services:
             postgres:
                 condition: service_healthy
         environment:
-            # The only service that connects as the owner: it changes the schema. Everything else uses
-            # prosbase_app, which can read and write rows but not change or drop tables.
             DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
             PGAPPNAME: migrate
         restart: 'no'
@@ -201,8 +185,6 @@ services:
             PROFILE_DISCORD_WEBHOOK_URL: ${PROFILE_DISCORD_WEBHOOK_URL:-${ESPORTS_DISCORD_WEBHOOK_URL:-}}
             LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
 
-    # One image; match-worker and esports-worker run the same code
-    # with a different entry point.
     worker:
         image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
         restart: unless-stopped
@@ -303,7 +285,6 @@ services:
             SITE_URL: ${SITE_URL}
         healthcheck:
             <<: *http-probe
-            # Static file: the probe does not depend on the API being up.
             test:
                 [
                     'CMD',
@@ -313,16 +294,9 @@ services:
                 ]
         depends_on:
             - api
-        # Non-root bun needs this to bind port 80 inside the container.
         sysctls:
             net.ipv4.ip_unprivileged_port_start: '0'
-        # No published ports: Cloudflare reaches web only through the tunnel (cloudflared ->
-        # web:80 on the compose network), so the droplet has no public HTTP origin.
 
-    # Behind the `tunnel` profile, so a deploy never starts or recreates it: it is started once
-    # with `docker compose --profile tunnel up -d --no-deps cloudflared` and keeps running across
-    # releases. The tunnel was created from the CLI, so the origin is given here
-    # rather than in a dashboard-managed ingress config. It targets web's container port directly.
     cloudflared:
         profiles: ['tunnel']
         image: cloudflare/cloudflared:2026.10.7

@@ -1,7 +1,5 @@
 name: Check
 
-# Runs on every pull request and is called by the deploy and desktop release
-# workflows. Callers deploy the `sha` output, so what is tested is what ships.
 on:
   pull_request:
   workflow_call:
@@ -30,8 +28,6 @@ concurrency:
 
 jobs:
   changes:
-    # Path filtering with `paths:` would leave a required check pending when skipped.
-    # Deciding inside the job keeps the desktop job a plain skip.
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -52,16 +48,10 @@ jobs:
           set -euo pipefail
           base=$(git merge-base "$BASE" "$HEAD")
           files=$(git diff --name-only "$base" "$HEAD")
-          # The crate builds from src-tauri alone (frontendDist gets a placeholder below); its
-          # tests also read the command contract fixtures in apps/desktop/src/tauri/fixtures.
-          # bun.lock, packages/shared and the rest of the desktop front end do not need
-          # Windows: the Linux check job lints, tests and builds them.
           desktop=false
           if grep -Eq '^(apps/desktop/src-tauri/|apps/desktop/src/tauri/fixtures/|\.github/workflows/desktop-)' <<< "$files"; then
             desktop=true
           elif grep -qx '.github/workflows/check.yml' <<< "$files"; then
-            # One command per line so set -e stops on any failure instead of reading it as
-            # "unchanged" and skipping Windows.
             command -v yq >/dev/null || { echo "::error::yq is not installed on the runner"; exit 1; }
             git show "$base:.github/workflows/check.yml" > "$RUNNER_TEMP/base.yml"
             git show "$HEAD:.github/workflows/check.yml" > "$RUNNER_TEMP/head.yml"
@@ -75,7 +65,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      # Explicit, so the Turbo cache step and turbo agree on the directory.
       TURBO_CACHE_DIR: .turbo/cache
     outputs:
       sha: ${{ steps.rev.outputs.sha }}
@@ -97,17 +86,12 @@ jobs:
       - name: Install dependencies
         run: bun install --frozen-lockfile
 
-      # --frozen-lockfile ignores a workspace's own version, so a release bump that left bun.lock
-      # behind passed here and every fresh clone then rewrote it. Regenerating the lockfile
-      # catches that and any other drift between the manifests and bun.lock.
       - name: bun.lock matches the manifests
         run: |
           set -euo pipefail
           bun install --lockfile-only
           git diff --exit-code bun.lock || { echo "::error::bun.lock is stale; run bun install and commit it"; exit 1; }
 
-      # The images must run the Bun these checks ran on. Dependabot bumps the base images on
-      # their own, so this is what makes such a PR bump packageManager too.
       - name: Images use the checked Bun version
         run: |
           set -euo pipefail
@@ -116,8 +100,6 @@ jobs:
             | grep -Ev "oven/bun:${want//./\\.}(-[a-z]+)?( |$)" || true)
           [ -z "$stale" ] || { echo "::error::Dockerfiles not on oven/bun:$want"; echo "$stale"; exit 1; }
 
-      # Turbo replays lint, type-check and test for workspaces whose inputs (and dependencies'
-      # hashes) did not change. Keyed per commit so every run saves, restored from the newest.
       - name: Turbo cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -132,35 +114,26 @@ jobs:
         run: bun run format:check
 
       - name: Type-check
-        run: bun run type-check
+        run: bun run typecheck
 
       - name: Test
         run: bun run test
 
-      # Every workspace with a build script: the web and desktop front ends (vite) and the API
-      # bundle, so a build break fails here instead of in the deploy's image build after merge.
-      # The web server bundle is built and exercised by apps/web/server/bundle.test.ts.
       - name: Build
         run: bun run build
 
-      # Unused files, exports and dependencies. knip.json lists the known false positives.
       - name: Knip
         run: bun run knip
 
-      # Fails when duplicated code lines pass the threshold in .jscpd.json (tests and fixtures excluded).
       - name: Duplication
-        run: bun run dupes
+        run: bun run jscpd
 
-      # Import cycles, orphan modules, devDependencies in shipped code, phantom and unresolvable
-      # imports, and the layers between apps and packages. Rules in .dependency-cruiser.cjs.
       - name: Dependency graph
-        run: bun run deps:graph
+        run: bun run depcruise
 
       - name: Dependency audit
         run: bun audit --audit-level=high
 
-      # actionlint checks run: steps only; the scripts the deploy and rollback send over SSH
-      # are the riskiest shell in the repo, so they are pulled out and checked here too.
       - name: Shellcheck the droplet scripts
         run: |
           set -euo pipefail
@@ -170,9 +143,6 @@ jobs:
             shellcheck -s bash --severity=warning "$RUNNER_TEMP/$workflow.sh"
           done
 
-      # HIGH/CRITICAL vulnerabilities in bun.lock and Cargo.lock, committed secrets and Dockerfile
-      # misconfigurations, with the settings in trivy.yaml (shared with `bun run security:fs`).
-      # The action caches the vulnerability database per day.
       - name: Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         env:
@@ -185,15 +155,10 @@ jobs:
 
   desktop:
     needs: changes
-    # Fails closed: when the changes job did not succeed, its output is empty and a skip would
-    # pass the required check, so Windows runs instead.
     if: >-
       !cancelled() && (inputs.desktop ||
       (github.event_name == 'pull_request' &&
       (needs.changes.result != 'success' || needs.changes.outputs.desktop == 'true')))
-    # Windows on purpose: the cfg(target_os = "windows") blocks in src-tauri/src are
-    # what ships, and Linux would skip them. Linux would need the webkit2gtk system packages
-    # and would still leave those blocks uncompiled.
     runs-on: windows-2025
     timeout-minutes: 30
     defaults:
@@ -206,14 +171,11 @@ jobs:
           ref: ${{ inputs.ref }}
           persist-credentials: false
 
-      # tauri-build fails when frontendDist (apps/desktop/dist) does not exist, but none of the
-      # checks below look inside it. The real front-end build runs in the Linux check job, so
-      # Windows needs no Bun and no node_modules.
       - name: Placeholder frontend
         run: mkdir -p apps/desktop/dist && echo '<!doctype html>' > apps/desktop/dist/index.html
 
       - name: Setup Rust
-        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca # stable
+        uses: dtolnay/rust-toolchain@39008827e6b4319a349e9a42dfc90579dd25f1ca
         with:
           components: clippy, rustfmt
 
@@ -234,8 +196,6 @@ jobs:
           cargo clippy --all-targets --locked -- -D warnings
           cargo test --locked
 
-      # The Rust side ships to users' machines and bun audit does not see it. Vulnerabilities
-      # fail the job; unmaintained and unsound notices (gtk/zbus via Tauri) are only printed.
       - name: Rust dependency audit
         working-directory: apps/desktop/src-tauri
         run: cargo audit

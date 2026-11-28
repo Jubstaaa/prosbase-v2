@@ -1,8 +1,5 @@
 name: Desktop Publish
 
-# The installed apps poll desktop/latest.json. desktop-release.yml uploads each build as
-# private files; only publishing its draft release makes that version downloadable and
-# points latest.json at it, so an untested build never auto-installs.
 on:
   release:
     types: [published]
@@ -41,7 +38,6 @@ jobs:
           printf '%s\n' "${keys[@]}" | grep -qx "desktop/$version/latest.json" \
             || { echo "::error::desktop/$version/latest.json is missing; was $TAG built with updater artifacts?"; exit 1; }
 
-          # Installers first, so latest.json never names a file the apps cannot download yet.
           for key in "${keys[@]}"; do
             aws s3api put-object-acl --endpoint-url "$SPACES_ENDPOINT" --bucket "$BUCKET" --key "$key" --acl public-read
           done

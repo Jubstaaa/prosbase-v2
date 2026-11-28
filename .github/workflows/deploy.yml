@@ -15,10 +15,6 @@ env:
   REGISTRY: ghcr.io/jubstaaa/prosbase-v2
 
 jobs:
-  # A squash merge of a PR that was up to date with main produces exactly the tree the PR's
-  # check already tested. Re-running the full check on main for that tree only spends Actions
-  # minutes, so the gate proves the trees match and the PR check passed; anything else (a direct
-  # push, a PR merged while behind main, a failed or missing check) runs the full check below.
   gate:
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -42,8 +38,6 @@ jobs:
           if [ -n "$head" ]; then
             main_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
             head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
-            # The newest finished run of the PR's `check` job on that head decides: a rerun after a
-            # failure counts, and a run cancelled by a close/reopen or a superseded push does not.
             latest=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check&filter=all" \
               --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != null and .conclusion != "cancelled")]
                     | sort_by(.completed_at) | last | .conclusion // "none"')
@@ -57,10 +51,6 @@ jobs:
           echo "verified=$verified" >> "$GITHUB_OUTPUT"
           echo "Reuse the PR check: $verified"
 
-      # PR runs can only restore caches saved on main, and the check that would save the Trivy
-      # database there is usually reused instead of re-run. Saving it from this job keeps PR
-      # runs from downloading it; once today's key exists, actions/cache skips the save.
-      # Nothing here gates the deploy.
       - name: Warm the Trivy database cache
         continue-on-error: true
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -74,16 +64,11 @@ jobs:
 
   check:
     needs: gate
-    # always(): a gate that errored has no verdict, so the full check runs rather than nothing.
     if: always() && !cancelled() && needs.gate.outputs.verified != 'true'
     uses: ./.github/workflows/check.yml
 
-  # Built here, once, and pushed by commit SHA: the droplet only pulls, so it never spends the
-  # memory it serves with on a build, and rollback can reach any release still in the registry.
   images:
     needs: [gate, check]
-    # `always()` lets this run when the check was skipped because the gate verified the PR
-    # check; it still never runs after a failed or cancelled check.
     if: >-
       always() && !cancelled() &&
       (needs.check.result == 'success' ||
@@ -104,7 +89,6 @@ jobs:
             dockerfile: apps/worker/Dockerfile
           - image: web
             dockerfile: apps/web/Dockerfile
-            # Inlined into the bundle; an empty value would ship the site without analytics.
             build-args: VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
     steps:
       - name: Require the analytics ID
@@ -147,7 +131,6 @@ jobs:
     needs: [check, images]
     if: always() && !cancelled() && needs.images.result == 'success'
     runs-on: ubuntu-latest
-    # Above command_timeout, so the SSH step always ends first and reports.
     timeout-minutes: 90
     permissions:
       contents: read
@@ -155,9 +138,6 @@ jobs:
     environment:
       name: production
       url: https://prosbase.com
-    # Never cancel a running deploy. A newer pending run replaces an older pending one,
-    # which is right: each run deploys its own commit, and the newest should win.
-    # The droplet's flock serializes this with rollback.yml.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
@@ -166,19 +146,14 @@ jobs:
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         env:
           SHA: ${{ needs.check.outputs.sha || github.sha }}
-          # Valid only for this job, so the droplet keeps no lasting registry credential.
           GHCR_USER: ${{ github.actor }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           host: ${{ secrets.DO_HOST }}
-          # DEPLOY_SSH_USER is "deploy" since 2026-11-19 (README, Server prerequisites); unset
-          # falls back to root.
           username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
           key: ${{ secrets.DO_SSH_KEY }}
           fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
           envs: SHA,GHCR_USER,GHCR_TOKEN
-          # The budget inside: lock wait 15m + pull 10m + dump 30m + plan 5m + migrate 15m + swaps
-          # and checks ~6m. A dropped session would kill migrate halfway, so it must fit.
           command_timeout: 85m
           script: |
             set -euo pipefail
@@ -189,7 +164,6 @@ jobs:
 
             APP="api worker match-worker esports-worker web"
             IMAGES="migrate api worker web"
-            # Releases from before images moved to GHCR were built here under this name.
             LEGACY=prosbase
             DATASTORES="postgres mongo redis cache-redis"
             if [ -e .release ]; then
@@ -210,8 +184,6 @@ jobs:
             git checkout --force --detach "$SHA"
             git clean -fd -e .env -e '.env.*' -e .docker -e .release -e .releases
 
-            # Datastores are never created, recreated or started by this workflow. If the
-            # running container does not match docker-compose.yml, stop before anything changes.
             for svc in $DATASTORES; do
               cid=$(docker compose ps -aq "$svc" | awk 'NR==1')
               if [ -z "$cid" ]; then
@@ -226,7 +198,6 @@ jobs:
               fi
             done
 
-            # Fail before the pull fills the disk, not in the middle of it.
             docker_root=$(docker info -f '{{ .DockerRootDir }}')
             free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
             if [ "$free_kb" -lt $((4 * 1024 * 1024)) ]; then
@@ -234,7 +205,6 @@ jobs:
               exit 1
             fi
 
-            # A throwaway config, so the registry credential never lands in the deploy user's home.
             DOCKER_CONFIG=$(mktemp -d)
             export DOCKER_CONFIG
             trap 'rm -rf "$DOCKER_CONFIG"' EXIT
@@ -243,8 +213,6 @@ jobs:
             export RELEASE="$SHA"
             timeout 10m docker compose pull --quiet $IMAGES
 
-            # With no previous release the dump is the only way back past a migration, so it always
-            # runs and a failure stops the deploy. With one, a failed dump is logged and the migration runs.
             dump="/var/backups/prosbase/pre-$SHA.dump"
             if [ -z "$PREVIOUS" ] || ! git diff --quiet "$PREVIOUS" "$SHA" -- packages/db/src/schema; then
               mkdir -p /var/backups/prosbase && chmod 700 /var/backups/prosbase
@@ -261,10 +229,6 @@ jobs:
               fi
             fi
 
-            # Logs the statements push is about to run. The session is read-only, so push can
-            # read the catalog exactly as the owner sees it but cannot change anything; it fails
-            # on the first statement, which is expected. Push applies statements one by one
-            # with no transaction, so this is the only place they can be seen before they run.
             echo "Planned schema changes:"
             plan=$(timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
               'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
@@ -272,12 +236,8 @@ jobs:
             grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' <<< "$plan" \
               || echo "::warning::the schema plan printed nothing recognisable; the migration runs unreviewed"
 
-            # --no-deps: compose must not start or recreate postgres as a side effect.
             timeout 15m docker compose run --rm --no-deps -T migrate
 
-            # The app images the checked-out compose file names for release $1, pulled from GHCR
-            # when they are not on the droplet. Images under any other registry are never pulled:
-            # a bare name such as prosbase/api would resolve to Docker Hub.
             have_release() {
               local refs ref
               refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] \
@@ -307,14 +267,9 @@ jobs:
               exit 1
             }
 
-            # The API and workers first, then web. While the API restarts, web keeps serving static files; /api is briefly unavailable.
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker || rollback
             docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web || rollback
 
-            # `--wait` above covers the workers' heartbeat healthcheck; a crash loop that restarts
-            # faster than the healthcheck notices still shows as restarts in this window. The
-            # baseline is taken after the last recreate: restarts from before this run (the known
-            # worker leak) must not fail a re-run of an unchanged release.
             containers=$(docker compose ps -aq $APP) && [ -n "$containers" ] \
               || { echo "::error::no app containers found after the swap"; rollback; }
             baseline=""
@@ -326,8 +281,6 @@ jobs:
               want=$(awk -v c="$container" '$1 == c { print $2 }' <<< "$baseline")
               [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$container")" = "true ${want:-none}" ] || rollback
             done
-            # The web container publishes no host port (traffic arrives through the tunnel), so the
-            # end-to-end check runs inside it: web, its /api proxy and the API.
             web_health() { docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
             for attempt in 1 2 3 4 5; do
               web_health && break
@@ -335,17 +288,13 @@ jobs:
               sleep 2
             done
 
-            # Recorded first: from here on SHA is what serves, whatever the bookkeeping below does.
             echo "$SHA" > .release.tmp && mv .release.tmp .release
             grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
             tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
-            # Image names come from the compose file alone, so the registry is named in one place.
             refs=$(docker compose config --images $IMAGES | sort -u)
             for ref in $refs; do
               docker tag "$ref" "${ref%:*}:current" || echo "::warning::$SHA is live, but $ref was not tagged :current"
             done
-            # Older releases stay in GHCR; the droplet keeps only the ones .releases lists. The
-            # legacy names lose their :current too once no kept release uses them.
             for ref in $refs; do
               repo=${ref%:*}
               for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
