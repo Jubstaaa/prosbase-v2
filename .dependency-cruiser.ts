@@ -1,6 +1,11 @@
-/** @type {import('dependency-cruiser').IConfiguration} */
-module.exports = {
-    extends: '@jubstaa/config/dependency-cruiser',
+import type { IConfiguration } from 'dependency-cruiser'
+
+type BuiltInModules = NonNullable<
+    NonNullable<IConfiguration['options']>['builtInModules']
+>
+
+const config: IConfiguration = {
+    extends: '@jubstaa/config/dist/dependency-cruiser.js',
     forbidden: [
         {
             name: 'no-orphans',
@@ -110,9 +115,11 @@ module.exports = {
                 'k6',
                 'k6/http',
             ],
-        },
+        } as BuiltInModules,
         reporterOptions: {
             text: { highlightFocused: true },
         },
     },
 }
+
+export default config

@@ -30,7 +30,7 @@
         "format:check": "prettier --check .",
         "knip": "knip",
         "jscpd": "jscpd .",
-        "depcruise": "depcruise --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "depcruise": "depcruise --config .dependency-cruiser.ts --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
         "security:fs": "trivy fs --config trivy.yaml .",
         "release:desktop": "cd apps/desktop && bun run release"
     },
@@ -39,7 +39,7 @@
         "node": ">=24"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.3.0",
+        "@jubstaa/config": "^3.5.0",
         "@tanstack/eslint-plugin-query": "5.107.1",
         "@typescript/native": "npm:typescript@^7.0.2",
         "@types/bun": "^1.4.4",

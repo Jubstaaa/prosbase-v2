@@ -8,5 +8,5 @@
         "target": "ESNext",
         "types": ["bun"]
     },
-    "include": ["scripts", "*.ts"]
+    "include": ["scripts", "*.ts", ".dependency-cruiser.ts"]
 }
