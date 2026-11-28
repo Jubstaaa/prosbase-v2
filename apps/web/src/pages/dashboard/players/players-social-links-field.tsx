@@ -1,7 +1,12 @@
 import { Button, Input } from '@heroui/react'
-import { dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
-import { OptionSelect } from '@/components/option-select.tsx'
+
 import type { PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
+
+import {
+    dashboardInputClass,
+    dashboardLabelClass,
+} from '@/components/dashboard-ui.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 
 const SOCIAL_PLATFORMS = [
     'TWITCH',
@@ -24,62 +29,79 @@ const SOCIAL_PLATFORMS = [
     'STREAM',
 ]
 
-const SOCIAL_PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map((platform) => ({ value: platform, label: platform }))
+const SOCIAL_PLATFORM_OPTIONS = SOCIAL_PLATFORMS.map(platform => ({
+    label: platform,
+    value: platform,
+}))
+
+interface PlayerSocialLinksFieldProps {
+    onChange: (socialLinks: SocialLinks) => void
+    socialLinks: SocialLinks
+}
 
 type SocialLinks = PlayerFormState['socialLinks']
 
-interface PlayerSocialLinksFieldProps {
-    socialLinks: SocialLinks
-    onChange: (socialLinks: SocialLinks) => void
-}
-
-export function PlayerSocialLinksField({ socialLinks, onChange }: PlayerSocialLinksFieldProps) {
+export function PlayerSocialLinksField({
+    onChange,
+    socialLinks,
+}: PlayerSocialLinksFieldProps) {
     return (
         <div className="space-y-3">
             <div className="flex items-center justify-between">
                 <span className={dashboardLabelClass}>Social Links</span>
                 <Button
-                    variant="ghost"
-                    size="sm"
-                    onPress={() => onChange([...socialLinks, { platform: '', link: '' }])}
                     className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 data-[hovered=true]:bg-transparent"
-                >
+                    onPress={() => {
+                        onChange([...socialLinks, { link: '', platform: '' }])
+                    }}
+                    size="sm"
+                    variant="ghost">
                     Add Link
                 </Button>
             </div>
             <div className="space-y-2">
                 {socialLinks.map((entry, index) => (
-                    <div key={index} className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]">
+                    <div
+                        className="grid gap-2 lg:grid-cols-[180px_minmax(0,1fr)_auto]"
+                        key={index}>
                         <OptionSelect
-                            label={`Platform ${index + 1}`}
-                            placeholder="Select platform"
                             isRequired={entry.link.trim() !== ''}
-                            options={SOCIAL_PLATFORM_OPTIONS}
-                            value={entry.platform || null}
-                            onChange={(platform) => {
+                            label={`Platform ${index + 1}`}
+                            onChange={platform => {
                                 const next = [...socialLinks]
-                                next[index] = { ...entry, platform: platform ?? '' }
+                                next[index] = {
+                                    ...entry,
+                                    platform: platform ?? '',
+                                }
                                 onChange(next)
                             }}
+                            options={SOCIAL_PLATFORM_OPTIONS}
+                            placeholder="Select platform"
+                            value={entry.platform || null}
                         />
                         <Input
                             aria-label={`Link ${index + 1}`}
-                            required={entry.platform !== ''}
-                            type="url"
                             className={dashboardInputClass}
-                            placeholder="https://..."
-                            value={entry.link}
-                            onChange={(e) => {
+                            onChange={e => {
                                 const next = [...socialLinks]
                                 next[index] = { ...entry, link: e.target.value }
                                 onChange(next)
                             }}
+                            placeholder="https://..."
+                            required={entry.platform !== ''}
+                            type="url"
+                            value={entry.link}
                         />
                         <Button
-                            variant="secondary"
-                            onPress={() => onChange(socialLinks.filter((_, itemIndex) => itemIndex !== index))}
                             className="h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors data-[hovered=true]:bg-pb-graydark data-[hovered=true]:text-white"
-                        >
+                            onPress={() => {
+                                onChange(
+                                    socialLinks.filter(
+                                        (_, itemIndex) => itemIndex !== index
+                                    )
+                                )
+                            }}
+                            variant="secondary">
                             Remove
                         </Button>
                     </div>

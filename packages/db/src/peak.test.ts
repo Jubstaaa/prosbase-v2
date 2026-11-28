@@ -3,12 +3,15 @@ import { sql } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
 delete process.env.DATABASE_URL
-const { keepHigherPeak, ladderScore, peakHistory, peakScore, summoners } = await import('./index.ts')
+const { keepHigherPeak, ladderScore, peakHistory, peakScore, summoners } =
+    await import('./index.ts')
 
 const dialect = new PgDialect()
 
 describe('peakScore', () => {
-    const score = dialect.sqlToQuery(peakScore(sql`excluded.rank`, sql`excluded.league_points`))
+    const score = dialect.sqlToQuery(
+        peakScore(sql`excluded.rank`, sql`excluded.league_points`)
+    )
 
     test('inlines the expressions it is given and binds no parameters', () => {
         expect(score.params).toEqual([])
@@ -17,20 +20,23 @@ describe('peakScore', () => {
     })
 
     test('scores an unranked row as zero', () => {
-        expect(score.sql).toStartWith('(CASE WHEN excluded.rank IS NULL THEN 0 ELSE')
+        expect(score.sql).toStartWith(
+            '(CASE WHEN excluded.rank IS NULL THEN 0 ELSE'
+        )
     })
 
-    // Master, Grandmaster and Challenger are one LP ladder: same base, no division bonus.
     test('puts the apex tiers on one base and ignores their division', () => {
-        expect(score.sql).toContain("WHEN 'CHALLENGER' THEN 80000 WHEN 'GRANDMASTER' THEN 80000 WHEN 'MASTER' THEN 80000")
-        expect(score.sql).toContain("IN ('MASTER', 'GRANDMASTER', 'CHALLENGER') THEN 0 ELSE")
+        expect(score.sql).toContain(
+            "WHEN 'CHALLENGER' THEN 80000 WHEN 'GRANDMASTER' THEN 80000 WHEN 'MASTER' THEN 80000"
+        )
+        expect(score.sql).toContain(
+            "IN ('MASTER', 'GRANDMASTER', 'CHALLENGER') THEN 0 ELSE"
+        )
     })
 })
 
 const squish = (text: string) => text.replace(/\s+/g, ' ').trim()
 
-// Both scores are now generated from RANKS in @prosbase/shared. Stored peak sort keys and the
-// leaderboard order depend on the exact values, so the SQL must stay what it was.
 describe('scores generated from RANKS', () => {
     test('peakScore renders the same SQL it always has', () => {
         expect(squish(dialect.sqlToQuery(peakScore(sql`r`, sql`lp`)).sql)).toBe(
@@ -42,7 +48,7 @@ describe('scores generated from RANKS', () => {
                     WHEN 'IRON' THEN 10000 ELSE 0 END
                 + CASE WHEN split_part(r, ' ', 1) IN ('MASTER', 'GRANDMASTER', 'CHALLENGER') THEN 0 ELSE
                     CASE split_part(r, ' ', 2) WHEN 'I' THEN 3000 WHEN 'II' THEN 2000 WHEN 'III' THEN 1000 ELSE 0 END END
-                + COALESCE(lp, 0) END)::int`),
+                + COALESCE(lp, 0) END)::int`)
         )
     })
 
@@ -64,7 +70,7 @@ describe('scores generated from RANKS', () => {
                 WHEN ${rank} LIKE 'EMERALD III' THEN 21
                 WHEN ${rank} LIKE 'EMERALD IV' THEN 20
                 ELSE 0
-            END`),
+            END`)
         )
     })
 })
@@ -76,20 +82,24 @@ describe('keepHigherPeak', () => {
         expect(incoming).toContain('excluded.rank')
         expect(incoming).not.toContain('"peaked_rank"')
         expect(stored).toContain('"summoners"."peaked_rank"')
-        expect(rank).toEndWith('THEN excluded.rank ELSE "summoners"."peaked_rank" END')
+        expect(rank).toEndWith(
+            'THEN excluded.rank ELSE "summoners"."peaked_rank" END'
+        )
     })
 
     test('moves the LP together with the rank', () => {
         const rank = dialect.sqlToQuery(keepHigherPeak.peakedRank).sql
         const lp = dialect.sqlToQuery(keepHigherPeak.peakedLp).sql
-        expect(lp.split(' THEN excluded.league_points')[0]).toBe(rank.split(' THEN excluded.rank')[0])
-        expect(lp).toEndWith('THEN excluded.league_points ELSE "summoners"."peaked_lp" END')
+        expect(lp.split(' THEN excluded.league_points')[0]).toBe(
+            rank.split(' THEN excluded.rank')[0]
+        )
+        expect(lp).toEndWith(
+            'THEN excluded.league_points ELSE "summoners"."peaked_lp" END'
+        )
     })
 })
 
 describe('peakHistory', () => {
-    // Regression: it was built with the lazy db proxy at module load, so importing
-    // @prosbase/db without DATABASE_URL threw.
     test('is built without a database connection', () => {
         const query = dialect.sqlToQuery(sql`SELECT * FROM ${peakHistory}`).sql
         expect(query).toContain(' union all ')

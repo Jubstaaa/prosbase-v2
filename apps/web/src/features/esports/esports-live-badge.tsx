@@ -1,5 +1,5 @@
-import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { LivePulse } from '@/components/live-pulse.tsx'
+import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 
 export function EsportsLiveBadge() {
     const { data: schedule } = useEsportsSchedule()
@@ -8,8 +8,12 @@ export function EsportsLiveBadge() {
     if (liveCount === 0) return null
 
     return (
-        <span className="ml-1 flex items-center gap-1.5" aria-label={`${liveCount} live esports ${liveCount === 1 ? 'match' : 'matches'}`}>
-            <span className="text-2xs font-black tabular-nums text-red-400">{liveCount}</span>
+        <span
+            aria-label={`${liveCount} live esports ${liveCount === 1 ? 'match' : 'matches'}`}
+            className="ml-1 flex items-center gap-1.5">
+            <span className="text-2xs font-black tabular-nums text-red-400">
+                {liveCount}
+            </span>
             <LivePulse />
         </span>
     )

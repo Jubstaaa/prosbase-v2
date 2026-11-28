@@ -1,38 +1,60 @@
+import type { EsportsLeagueRef } from '@prosbase/shared'
+
 import { cn } from '@/lib/cn.ts'
 
 import { ALL_LEAGUES, FOLLOWING } from './esports.utils.ts'
-import type { EsportsLeagueRef } from '@prosbase/shared'
 
 interface EsportsLeagueFilterProps {
-    selected: string
     followingCount: number
     leagues: EsportsLeagueRef[]
     onChange: (slug: string) => void
+    selected: string
 }
 
-export function EsportsLeagueFilter({ selected, followingCount, leagues, onChange }: EsportsLeagueFilterProps) {
+export function EsportsLeagueFilter({
+    followingCount,
+    leagues,
+    onChange,
+    selected,
+}: EsportsLeagueFilterProps) {
     const options = [
-        { slug: ALL_LEAGUES, name: 'All leagues', image: null },
-        ...(followingCount > 0 ? [{ slug: FOLLOWING, name: `Following (${followingCount})`, image: null }] : []),
+        { image: null, name: 'All leagues', slug: ALL_LEAGUES },
+        ...(followingCount > 0
+            ? [
+                  {
+                      image: null,
+                      name: `Following (${followingCount})`,
+                      slug: FOLLOWING,
+                  },
+              ]
+            : []),
         ...leagues,
     ]
 
     return (
         <div className="flex w-full gap-2 overflow-x-auto [scrollbar-width:none]">
-            {options.map((league) => (
+            {options.map(league => (
                 <button
-                    key={league.slug}
-                    type="button"
                     aria-pressed={selected === league.slug}
                     className={cn(
                         'flex h-9 shrink-0 items-center gap-2 rounded-full border px-3.5 text-xs font-bold transition-colors',
                         selected === league.slug
                             ? 'border-brand-500/40 bg-brand-500/15 text-white'
-                            : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white',
+                            : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white'
                     )}
-                    onClick={() => onChange(league.slug)}
-                >
-                    {league.image && <img referrerPolicy="no-referrer" src={league.image} alt="" className="h-4 w-4 object-contain" />}
+                    key={league.slug}
+                    onClick={() => {
+                        onChange(league.slug)
+                    }}
+                    type="button">
+                    {league.image && (
+                        <img
+                            alt=""
+                            className="h-4 w-4 object-contain"
+                            referrerPolicy="no-referrer"
+                            src={league.image}
+                        />
+                    )}
                     {league.name}
                 </button>
             ))}

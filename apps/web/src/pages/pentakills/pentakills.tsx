@@ -1,21 +1,34 @@
-import { useState, useMemo } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { pentakillQueries } from './pentakills.queries.ts'
-import { playerOptions } from '@/lib/player-options.ts'
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { PageContent } from '@/components/page-content.tsx'
+import { useMemo, useState } from 'react'
+
 import { AsyncSelect } from '@/components/async-select.tsx'
+import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
+import { PageContent } from '@/components/page-content.tsx'
+import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
+import { playerOptions } from '@/lib/player-options.ts'
+
+import { pentakillQueries } from './pentakills.queries.ts'
 
 export function PentakillsPage() {
-    const [player, setPlayer] = useState<string | null>(null)
+    const [player, setPlayer] = useState<null | string>(null)
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading, isLoadingError, isFetchNextPageError, refetch } =
-        useInfiniteQuery(pentakillQueries.list(player))
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isLoading,
+        isLoadingError,
+        refetch,
+    } = useInfiniteQuery(pentakillQueries.list(player))
 
-    const rows = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data])
+    const rows = useMemo(
+        () => data?.pages.flatMap(page => page.data) ?? [],
+        [data]
+    )
 
     if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
@@ -23,22 +36,27 @@ export function PentakillsPage() {
         <div className="w-full lg:w-80">
             <AsyncSelect
                 {...playerOptions}
+                onChange={value => {
+                    setPlayer(typeof value === 'string' ? value : null)
+                }}
                 placeholder="Filter by player..."
+                startIcon={<Icon className="w-[18px] h-[18px]" type="pros" />}
                 value={player}
-                onChange={(value) => setPlayer(typeof value === 'string' ? value : null)}
-                startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
             />
         </div>
     )
 
     return (
-        <PageContent title="Pentakills" subtitle="Pentakill highlight videos from pro players" filters={filterContent}>
-            <PentakillVideoGrid rows={rows} isLoading={isLoading} showPlayer />
+        <PageContent
+            filters={filterContent}
+            subtitle="Pentakill highlight videos from pro players"
+            title="Pentakills">
+            <PentakillVideoGrid isLoading={isLoading} rows={rows} showPlayer />
 
             <LoadMore
+                failed={isFetchNextPageError}
                 hasMore={hasNextPage}
                 loading={isFetchingNextPage}
-                failed={isFetchNextPageError}
                 onClick={() => void fetchNextPage()}
             />
         </PageContent>

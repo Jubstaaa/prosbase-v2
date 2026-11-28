@@ -1,15 +1,26 @@
-import { useState } from 'react'
 import { Button } from '@heroui/react'
-import { DashboardError, DashboardModal, dashboardInputClass, dashboardLabelClass } from '@/components/dashboard-ui.tsx'
+import { useState } from 'react'
+
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
+import {
+    DashboardError,
+    dashboardInputClass,
+    dashboardLabelClass,
+    DashboardModal,
+} from '@/components/dashboard-ui.tsx'
+
 interface CreateSeasonModalProps {
+    createSeason: ReturnType<typeof useSeasonMutations>['createSeason']
     isOpen: boolean
     onClose: () => void
-    createSeason: ReturnType<typeof useSeasonMutations>['createSeason']
 }
 
-export function CreateSeasonModal({ isOpen, onClose, createSeason }: CreateSeasonModalProps) {
+export function CreateSeasonModal({
+    createSeason,
+    isOpen,
+    onClose,
+}: CreateSeasonModalProps) {
     const [name, setName] = useState('')
     const [order, setOrder] = useState('')
 
@@ -18,7 +29,7 @@ export function CreateSeasonModal({ isOpen, onClose, createSeason }: CreateSeaso
         createSeason.reset()
     }
 
-    const submit = () =>
+    const submit = () => {
         createSeason.mutate(
             { name: name.trim(), order: Number(order) },
             {
@@ -27,61 +38,69 @@ export function CreateSeasonModal({ isOpen, onClose, createSeason }: CreateSeaso
                     setOrder('')
                     onClose()
                 },
-            },
+            }
         )
+    }
 
     return (
         <DashboardModal
-            isOpen={isOpen}
-            onClose={close}
-            size="sm"
-            title="Create Season"
             description="Add a new season and define its display order."
             footer={
                 <>
                     <Button
-                        variant="ghost"
                         className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                         onPress={close}
-                    >
+                        variant="ghost">
                         Cancel
                     </Button>
                     <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                        isDisabled={!name.trim() || !order || createSeason.isPending}
-                        onPress={submit}
-                    >
+                        isDisabled={
+                            !name.trim() || !order || createSeason.isPending
+                        }
+                        onPress={submit}>
                         Create Season
                     </Button>
                 </>
             }
-        >
+            isOpen={isOpen}
+            onClose={close}
+            size="sm"
+            title="Create Season">
             <div className="space-y-4">
                 <div className="space-y-2">
-                    <label className={dashboardLabelClass} htmlFor="season-name">
+                    <label
+                        className={dashboardLabelClass}
+                        htmlFor="season-name">
                         Season Name
                     </label>
                     <input
-                        id="season-name"
-                        type="text"
-                        placeholder="Season 2026"
                         className={dashboardInputClass}
+                        id="season-name"
+                        onChange={e => {
+                            setName(e.target.value)
+                        }}
+                        placeholder="Season 2026"
+                        type="text"
                         value={name}
-                        onChange={(e) => setName(e.target.value)}
                     />
                 </div>
 
                 <div className="space-y-2">
-                    <label className={dashboardLabelClass} htmlFor="season-order">
+                    <label
+                        className={dashboardLabelClass}
+                        htmlFor="season-order">
                         Display Order
                     </label>
                     <input
-                        id="season-order"
-                        type="number"
-                        placeholder="1"
                         className={dashboardInputClass}
+                        id="season-order"
+                        onChange={e => {
+                            setOrder(e.target.value)
+                        }}
+                        placeholder="1"
+                        type="number"
                         value={order}
-                        onChange={(e) => setOrder(e.target.value)}
                     />
                 </div>
 

@@ -1,16 +1,18 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+
+import type { LogSpy } from '../test/setup.ts'
+
 import { createLogger } from '../logger.ts'
 import { requestLog } from './request-log.ts'
-import type { LogSpy } from '../test/setup.ts'
 
 const log = createLogger('http')
 
 function app() {
     return new Hono()
         .use('*', requestLog())
-        .get('/api/health', (c) => c.json({ status: 'ok' }))
-        .get('/api/players', (c) => c.json([]))
+        .get('/api/health', c => c.json({ status: 'ok' }))
+        .get('/api/players', c => c.json([]))
         .get('/api/boom', () => {
             throw new Error('boom')
         })
@@ -29,14 +31,21 @@ describe('requestLog', () => {
 
         expect(info).toHaveBeenCalledTimes(1)
         const [fields] = info.mock.calls[0] as [Record<string, unknown>]
-        expect(fields).toMatchObject({ method: 'GET', path: '/api/players', status: 200 })
+        expect(fields).toMatchObject({
+            method: 'GET',
+            path: '/api/players',
+            status: 200,
+        })
         expect(typeof fields.durationMs).toBe('number')
     })
 
     test('logs the status of a request the error handler answered', async () => {
         await app().request('/api/boom')
 
-        expect(info).toHaveBeenCalledWith(expect.objectContaining({ path: '/api/boom', status: 500 }), 'request')
+        expect(info).toHaveBeenCalledWith(
+            expect.objectContaining({ path: '/api/boom', status: 500 }),
+            'request'
+        )
     })
 
     test('skips the health check', async () => {

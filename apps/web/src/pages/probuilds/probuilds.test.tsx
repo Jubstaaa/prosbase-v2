@@ -1,10 +1,17 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor,
+} from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { LocationProbe } from '@/test/location-probe.tsx'
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
+
 import { ProbuildsPage } from './probuilds.tsx'
 
 let api = mockApi()
@@ -15,42 +22,53 @@ afterEach(() => {
     cleanup()
 })
 
-function renderProbuilds(url: string) {
-    return renderRoute(<ProbuildsPage />, { path: url.startsWith('/probuilds/patch/') ? '/probuilds/patch/:patch' : '/probuilds', url })
-}
-
-// Both probuilds routes, so a patch change can move between them.
 function renderBothRoutes(url: string) {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+    })
     render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>
                 <Routes>
-                    <Route path="/probuilds" element={<ProbuildsPage />} />
-                    <Route path="/probuilds/patch/:patch" element={<ProbuildsPage />} />
+                    <Route element={<ProbuildsPage />} path="/probuilds" />
+                    <Route
+                        element={<ProbuildsPage />}
+                        path="/probuilds/patch/:patch"
+                    />
                 </Routes>
                 <LocationProbe />
             </MemoryRouter>
-        </QueryClientProvider>,
+        </QueryClientProvider>
     )
 }
 
+function renderProbuilds(url: string) {
+    return renderRoute(<ProbuildsPage />, {
+        path: url.startsWith('/probuilds/patch/')
+            ? '/probuilds/patch/:patch'
+            : '/probuilds',
+        url,
+    })
+}
+
 const address = () => screen.getByLabelText('Current address').textContent
+
+function feedRequests() {
+    return api.requests
+        .filter(request => request.path.endsWith('/probuilds'))
+        .map(request => Object.fromEntries(request.query))
+}
 
 async function pickPatch(patch: string) {
     fireEvent.click(screen.getByRole('button', { name: /Patch/ }))
     fireEvent.click(await screen.findByRole('option', { name: patch }))
 }
 
-function feedRequests() {
-    return api.requests.filter((request) => request.path.endsWith('/probuilds')).map((request) => Object.fromEntries(request.query))
-}
-
 const ANSWERS = {
-    '/runesReforged.json': unavailable(),
     '/champion.json': unavailable(),
-    '/probuilds/patches': ['15.2', '15.1'],
     '/probuilds': { data: [], meta: { nextCursor: null } },
+    '/probuilds/patches': ['15.2', '15.1'],
+    '/runesReforged.json': unavailable(),
 }
 
 describe('ProbuildsPage', () => {
@@ -59,7 +77,9 @@ describe('ProbuildsPage', () => {
 
         renderProbuilds('/probuilds')
 
-        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Probuilds')
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'Probuilds'
+        )
         expect(await screen.findByText('No builds found')).toBeTruthy()
         await waitFor(() => expect(feedRequests().at(-1)?.patch).toBe('15.2'))
     })
@@ -69,10 +89,14 @@ describe('ProbuildsPage', () => {
 
         renderProbuilds('/probuilds/patch/15.1')
 
-        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('Patch 15.1 Pro Builds')
-        expect(screen.getByText('Builds professional players used on patch 15.1')).toBeTruthy()
+        expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+            'Patch 15.1 Pro Builds'
+        )
+        expect(
+            screen.getByText('Builds professional players used on patch 15.1')
+        ).toBeTruthy()
         await waitFor(() => expect(feedRequests().length).toBeGreaterThan(0))
-        expect(feedRequests().every((query) => query.patch === '15.1')).toBe(true)
+        expect(feedRequests().every(query => query.patch === '15.1')).toBe(true)
     })
 
     test('filters in the address are applied, so a filtered feed can be shared', async () => {
@@ -81,7 +105,11 @@ describe('ProbuildsPage', () => {
         renderProbuilds('/probuilds?role=mid&region=KR&rank=MASTER')
 
         await waitFor(() => expect(feedRequests().length).toBeGreaterThan(0))
-        expect(feedRequests().at(-1)).toMatchObject({ role: 'mid', region: 'KR', rank: 'MASTER' })
+        expect(feedRequests().at(-1)).toMatchObject({
+            rank: 'MASTER',
+            region: 'KR',
+            role: 'mid',
+        })
     })
 
     test('a patch that is not shaped like one is a missing page', () => {
@@ -96,7 +124,9 @@ describe('ProbuildsPage', () => {
     test('filter values the feed does not know are ignored instead of sent', async () => {
         api = mockApi(ANSWERS)
 
-        renderProbuilds('/probuilds?rank=WOOD&role=carry&region=MARS&championId=ahri&patch=latest')
+        renderProbuilds(
+            '/probuilds?rank=WOOD&role=carry&region=MARS&championId=ahri&patch=latest'
+        )
 
         await waitFor(() => expect(feedRequests().length).toBeGreaterThan(0))
         const sent = feedRequests().at(-1) ?? {}
@@ -120,7 +150,7 @@ describe('ProbuildsPage', () => {
         renderBothRoutes('/probuilds/patch/15.1?patch=15.2&role=mid')
 
         await waitFor(() => expect(feedRequests().length).toBeGreaterThan(0))
-        expect(feedRequests().every((query) => query.patch === '15.1')).toBe(true)
+        expect(feedRequests().every(query => query.patch === '15.1')).toBe(true)
 
         await pickPatch('15.2')
         await waitFor(() => expect(address()).toBe('/probuilds?role=mid'))

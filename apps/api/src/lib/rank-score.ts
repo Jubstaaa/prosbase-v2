@@ -3,8 +3,8 @@ import { ladderScore, summoners } from '@prosbase/db'
 export const summonerRankScore = ladderScore(summoners.rank)
 
 interface RankedRow {
+    leaguePoints: null | number
     rankScore: number
-    leaguePoints: number | null
 }
 
 export function byRankThenLeaguePoints(a: RankedRow, b: RankedRow) {

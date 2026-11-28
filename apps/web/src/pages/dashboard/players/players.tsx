@@ -1,105 +1,136 @@
 import { useState } from 'react'
 import { useDebounce } from 'use-debounce'
-import { adminApi } from '@/lib/api.ts'
+
+import type {
+    AccountsFilter,
+    SourceFilter,
+} from '@/pages/dashboard/players/players.types.ts'
+
+import {
+    DashboardConfirmDialog,
+    DashboardError,
+    DashboardListState,
+    DashboardSection,
+} from '@/components/dashboard-ui.tsx'
 import { PageContent } from '@/components/page-content.tsx'
-import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
-import { DashboardConfirmDialog, DashboardError, DashboardListState, DashboardSection } from '@/components/dashboard-ui.tsx'
+import { adminApi } from '@/lib/api.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
-import { useManualPlayers, usePlayerActions } from '@/pages/dashboard/players/use-manual-players.ts'
-import type { AccountsFilter, SourceFilter } from '@/pages/dashboard/players/players.types.ts'
-import { PlayersToolbar } from '@/pages/dashboard/players/players-toolbar.tsx'
-import { PlayerRow } from '@/pages/dashboard/players/players-row.tsx'
 import { PlayerEditorModal } from '@/pages/dashboard/players/players-editor-modal.tsx'
 import { PlayerMergeModal } from '@/pages/dashboard/players/players-merge-modal.tsx'
+import { PlayerRow } from '@/pages/dashboard/players/players-row.tsx'
+import { PlayersToolbar } from '@/pages/dashboard/players/players-toolbar.tsx'
+import {
+    useManualPlayers,
+    usePlayerActions,
+} from '@/pages/dashboard/players/use-manual-players.ts'
+import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 
 export function DashboardPlayersPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
     const [sourceFilter, setSourceFilter] = useState<SourceFilter>('manual')
     const [accountsFilter, setAccountsFilter] = useState<AccountsFilter>('')
-    const [page, setPage] = useFilteredPage(debouncedSearch, sourceFilter, accountsFilter)
+    const [page, setPage] = useFilteredPage(
+        debouncedSearch,
+        sourceFilter,
+        accountsFilter
+    )
 
-    const { players, loadError, total, totalPages, isLoading, refetch } = useManualPlayers({
-        page,
-        search: debouncedSearch,
-        source: sourceFilter,
-        accounts: accountsFilter,
-    })
+    const { isLoading, loadError, players, refetch, total, totalPages } =
+        useManualPlayers({
+            accounts: accountsFilter,
+            page,
+            search: debouncedSearch,
+            source: sourceFilter,
+        })
     const actions = usePlayerActions()
 
     return (
         <PageContent
-            title="Players"
             subtitle="Manage manual players, browse Leaguepedia records, and merge manual players into them when automation catches up"
-        >
+            title="Players">
             <DashboardSection>
                 <PlayersToolbar
-                    search={search}
-                    onSearchChange={setSearch}
-                    sourceFilter={sourceFilter}
-                    onSourceFilterChange={setSourceFilter}
                     accountsFilter={accountsFilter}
-                    onAccountsFilterChange={setAccountsFilter}
                     exportHref={adminApi.exportPlayersUrl({
+                        accounts: accountsFilter || undefined,
                         search: debouncedSearch || undefined,
                         source: sourceFilter,
-                        accounts: accountsFilter || undefined,
                     })}
+                    onAccountsFilterChange={setAccountsFilter}
                     onAdd={actions.openCreateModal}
+                    onSearchChange={setSearch}
+                    onSourceFilterChange={setSourceFilter}
+                    search={search}
+                    sourceFilter={sourceFilter}
                     total={total}
                 />
 
-                {!actions.isEditorOpen && !actions.isMergeOpen && <DashboardError message={actions.actionError} />}
-                <DashboardError message={loadError} onRetry={() => void refetch()} />
+                {!actions.isEditorOpen && !actions.isMergeOpen && (
+                    <DashboardError message={actions.actionError} />
+                )}
+                <DashboardError
+                    message={loadError}
+                    onRetry={() => void refetch()}
+                />
 
                 <DashboardListState
-                    isLoading={isLoading}
+                    emptyMessage={
+                        loadError ? null : 'No players match these filters'
+                    }
                     isEmpty={players.length === 0}
-                    emptyMessage={loadError ? null : 'No players match these filters'}
-                >
+                    isLoading={isLoading}>
                     <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
                         {players.map((player, index) => (
                             <PlayerRow
-                                key={player.id}
-                                player={player}
                                 index={index}
-                                onToggleWomenLeague={actions.toggleWomenLeague}
+                                key={player.id}
+                                onDelete={player =>
+                                    void actions.deletePlayer(player)
+                                }
                                 onEdit={actions.openEditModal}
                                 onMerge={actions.openMergeModal}
-                                onDelete={actions.deletePlayer}
+                                onToggleWomenLeague={player =>
+                                    void actions.toggleWomenLeague(player)
+                                }
+                                player={player}
                             />
                         ))}
                     </div>
                 </DashboardListState>
 
-                <Pagination page={page} totalPages={totalPages} onChange={setPage} />
+                <Pagination
+                    onChange={setPage}
+                    page={page}
+                    totalPages={totalPages}
+                />
             </DashboardSection>
 
             <PlayerEditorModal
-                isOpen={actions.isEditorOpen}
-                isEditing={actions.editingPlayer !== null}
+                actionError={actions.actionError}
+                fileInputRef={actions.fileInputRef}
                 form={actions.form}
-                setField={actions.setField}
+                isEditing={actions.editingPlayer !== null}
+                isOpen={actions.isEditorOpen}
                 isSubmitting={actions.isSubmitting}
                 isUploading={actions.isUploading}
-                actionError={actions.actionError}
                 onClose={actions.resetForm}
+                onFileChange={event => void actions.handleFileChange(event)}
                 onSave={actions.savePlayer}
-                fileInputRef={actions.fileInputRef}
                 onUploadClick={actions.handleUploadClick}
-                onFileChange={actions.handleFileChange}
+                setField={actions.setField}
             />
 
             <PlayerMergeModal
-                isOpen={actions.isMergeOpen}
-                onClose={actions.closeMergeModal}
-                onMerge={actions.mergePlayer}
-                isSubmitting={actions.isSubmitting}
                 actionError={actions.actionError}
-                targetId={actions.mergeTargetId}
-                targetOption={actions.mergeTargetOption}
+                isOpen={actions.isMergeOpen}
+                isSubmitting={actions.isSubmitting}
+                onClose={actions.closeMergeModal}
+                onMerge={() => void actions.mergePlayer()}
                 onTargetIdChange={actions.setMergeTargetId}
                 onTargetOptionChange={actions.setMergeTargetOption}
+                targetId={actions.mergeTargetId}
+                targetOption={actions.mergeTargetOption}
             />
 
             <DashboardConfirmDialog {...actions.confirmDialogProps} />

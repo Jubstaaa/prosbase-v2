@@ -1,20 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pg-proxy'
+
 import type { Database } from './connection.ts'
 
 delete process.env.DATABASE_URL
 const { loadNationalities } = await import('./index.ts')
 const schema = await import('./schema/index.ts')
 
-// pg-proxy hands back rows as value arrays in select order: (player_id, country_code).
-function answeringDb(rows: Array<[number, string]>) {
-    const statements: { sql: string; params: unknown[] }[] = []
+function answeringDb(rows: [number, string][]) {
+    const statements: { params: unknown[]; sql: string }[] = []
     const db = drizzle(
         (sql, params) => {
-            statements.push({ sql, params })
+            statements.push({ params, sql })
             return Promise.resolve({ rows })
         },
-        { schema },
+        { schema }
     )
     return { db: db as unknown as Database, statements }
 }

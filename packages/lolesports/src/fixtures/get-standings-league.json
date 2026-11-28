@@ -1,476 +1,460 @@
 {
-  "data": {
-    "standings": [
-      {
-        "stages": [
-          {
-            "id": "115548147896621274",
-            "name": "Groups",
-            "type": null,
-            "slug": "groups",
-            "sections": [
-              {
-                "name": "Legend Group",
-                "matches": [
-                  {
-                    "id": "115548147900487905",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "98767991853197861",
-                        "slug": "t1",
-                        "name": "T1",
-                        "code": "T1",
-                        "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 1
-                        }
-                      },
-                      {
-                        "id": "100205573496804586",
-                        "slug": "hanwha-life-esports",
-                        "name": "Hanwha Life Esports",
-                        "code": "HLE",
-                        "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 2
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "115548147900553445",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "100205573495116443",
-                        "slug": "geng",
-                        "name": "Gen.G Esports",
-                        "code": "GEN",
-                        "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 2
-                        }
-                      },
-                      {
-                        "id": "100205573496804586",
-                        "slug": "hanwha-life-esports",
-                        "name": "Hanwha Life Esports",
-                        "code": "HLE",
-                        "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 1
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "rankings": [
-                  {
-                    "ordinal": 1,
-                    "teams": [
-                      {
-                        "id": "100205573495116443",
-                        "slug": "geng",
-                        "name": "Gen.G Esports",
-                        "code": "GEN",
-                        "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
-                        "record": {
-                          "wins": 5,
-                          "losses": 3
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 2,
-                    "teams": [
-                      {
-                        "id": "100205573496804586",
-                        "slug": "hanwha-life-esports",
-                        "name": "Hanwha Life Esports",
-                        "code": "HLE",
-                        "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
-                        "record": {
-                          "wins": 4,
-                          "losses": 4
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 3,
-                    "teams": [
-                      {
-                        "id": "98767991853197861",
-                        "slug": "t1",
-                        "name": "T1",
-                        "code": "T1",
-                        "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
-                        "record": {
-                          "wins": 3,
-                          "losses": 5
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 4,
-                    "teams": [
-                      {
-                        "id": "100725845018863243",
-                        "slug": "dwg-kia",
-                        "name": "Dplus KIA",
-                        "code": "DK",
-                        "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
-                        "record": {
-                          "wins": 6,
-                          "losses": 2
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 5,
-                    "teams": [
-                      {
-                        "id": "99566404579461230",
-                        "slug": "kt-rolster",
-                        "name": "kt Rolster",
-                        "code": "KT",
-                        "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
-                        "record": {
-                          "wins": 2,
-                          "losses": 6
-                        }
-                      }
-                    ]
-                  }
+    "data": {
+        "standings": [
+            {
+                "stages": [
+                    {
+                        "id": "115548147896621274",
+                        "name": "Groups",
+                        "type": null,
+                        "slug": "groups",
+                        "sections": [
+                            {
+                                "name": "Legend Group",
+                                "matches": [
+                                    {
+                                        "id": "115548147900487905",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "98767991853197861",
+                                                "slug": "t1",
+                                                "name": "T1",
+                                                "code": "T1",
+                                                "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 1
+                                                }
+                                            },
+                                            {
+                                                "id": "100205573496804586",
+                                                "slug": "hanwha-life-esports",
+                                                "name": "Hanwha Life Esports",
+                                                "code": "HLE",
+                                                "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 2
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "115548147900553445",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "100205573495116443",
+                                                "slug": "geng",
+                                                "name": "Gen.G Esports",
+                                                "code": "GEN",
+                                                "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 2
+                                                }
+                                            },
+                                            {
+                                                "id": "100205573496804586",
+                                                "slug": "hanwha-life-esports",
+                                                "name": "Hanwha Life Esports",
+                                                "code": "HLE",
+                                                "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 1
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "rankings": [
+                                    {
+                                        "ordinal": 1,
+                                        "teams": [
+                                            {
+                                                "id": "100205573495116443",
+                                                "slug": "geng",
+                                                "name": "Gen.G Esports",
+                                                "code": "GEN",
+                                                "image": "http://static.lolesports.com/teams/1773829250929_GENGLOGO_GOLD.png",
+                                                "record": {
+                                                    "wins": 5,
+                                                    "losses": 3
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 2,
+                                        "teams": [
+                                            {
+                                                "id": "100205573496804586",
+                                                "slug": "hanwha-life-esports",
+                                                "name": "Hanwha Life Esports",
+                                                "code": "HLE",
+                                                "image": "http://static.lolesports.com/teams/1631819564399_hle-2021-worlds.png",
+                                                "record": {
+                                                    "wins": 4,
+                                                    "losses": 4
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 3,
+                                        "teams": [
+                                            {
+                                                "id": "98767991853197861",
+                                                "slug": "t1",
+                                                "name": "T1",
+                                                "code": "T1",
+                                                "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+                                                "record": {
+                                                    "wins": 3,
+                                                    "losses": 5
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 4,
+                                        "teams": [
+                                            {
+                                                "id": "100725845018863243",
+                                                "slug": "dwg-kia",
+                                                "name": "Dplus KIA",
+                                                "code": "DK",
+                                                "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+                                                "record": {
+                                                    "wins": 6,
+                                                    "losses": 2
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 5,
+                                        "teams": [
+                                            {
+                                                "id": "99566404579461230",
+                                                "slug": "kt-rolster",
+                                                "name": "kt Rolster",
+                                                "code": "KT",
+                                                "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
+                                                "record": {
+                                                    "wins": 2,
+                                                    "losses": 6
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            },
+                            {
+                                "name": "Rise Group",
+                                "matches": [
+                                    {
+                                        "id": "115548147900684633",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "105505619546859895",
+                                                "slug": "fredit-brion",
+                                                "name": "HANJIN BRION",
+                                                "code": "BRO",
+                                                "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 2
+                                                }
+                                            },
+                                            {
+                                                "id": "100725845022060229",
+                                                "slug": "fearx",
+                                                "name": "BNK FEARX",
+                                                "code": "BFX",
+                                                "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 0
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "115548147900684637",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "99566404585387054",
+                                                "slug": "drx",
+                                                "name": "KIWOOM DRX",
+                                                "code": "KRX",
+                                                "image": "http://static.lolesports.com/teams/1774247803537_horizontal_EN_Wh.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 2
+                                                }
+                                            },
+                                            {
+                                                "id": "105505619546859895",
+                                                "slug": "fredit-brion",
+                                                "name": "HANJIN BRION",
+                                                "code": "BRO",
+                                                "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 1
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "rankings": [
+                                    {
+                                        "ordinal": 1,
+                                        "teams": [
+                                            {
+                                                "id": "105505619546859895",
+                                                "slug": "fredit-brion",
+                                                "name": "HANJIN BRION",
+                                                "code": "BRO",
+                                                "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
+                                                "record": {
+                                                    "wins": 4,
+                                                    "losses": 4
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 2,
+                                        "teams": [
+                                            {
+                                                "id": "102747101565183056",
+                                                "slug": "nongshim-redforce",
+                                                "name": "NONGSHIM RED FORCE",
+                                                "code": "NS",
+                                                "image": "http://static.lolesports.com/teams/NSFullonDark.png",
+                                                "record": {
+                                                    "wins": 5,
+                                                    "losses": 3
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 3,
+                                        "teams": [
+                                            {
+                                                "id": "100725845022060229",
+                                                "slug": "fearx",
+                                                "name": "BNK FEARX",
+                                                "code": "BFX",
+                                                "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
+                                                "record": {
+                                                    "wins": 4,
+                                                    "losses": 4
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 4,
+                                        "teams": [
+                                            {
+                                                "id": "99566404585387054",
+                                                "slug": "drx",
+                                                "name": "KIWOOM DRX",
+                                                "code": "KRX",
+                                                "image": "http://static.lolesports.com/teams/1774247803537_horizontal_EN_Wh.png",
+                                                "record": {
+                                                    "wins": 2,
+                                                    "losses": 6
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "ordinal": 5,
+                                        "teams": [
+                                            {
+                                                "id": "99566404581868574",
+                                                "slug": "kwangdong-freecs",
+                                                "name": "DN SOOPers",
+                                                "code": "DNS",
+                                                "image": "http://static.lolesports.com/teams/1767340467921_DN_SOOPerslogo_profile.webp",
+                                                "record": {
+                                                    "wins": 5,
+                                                    "losses": 3
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ]
+                            }
+                        ]
+                    },
+                    {
+                        "id": "117030731954073657",
+                        "name": "Play-Ins",
+                        "type": null,
+                        "slug": "play_ins",
+                        "sections": [
+                            {
+                                "name": "Play-Ins",
+                                "matches": [
+                                    {
+                                        "id": "117030752644841571",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "105505619546859895",
+                                                "slug": "fredit-brion",
+                                                "name": "HANJIN BRION",
+                                                "code": "BRO",
+                                                "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 2
+                                                }
+                                            },
+                                            {
+                                                "id": "99566404579461230",
+                                                "slug": "kt-rolster",
+                                                "name": "kt Rolster",
+                                                "code": "KT",
+                                                "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 3
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "117030752644841577",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "100725845022060229",
+                                                "slug": "fearx",
+                                                "name": "BNK FEARX",
+                                                "code": "BFX",
+                                                "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 3
+                                                }
+                                            },
+                                            {
+                                                "id": "102747101565183056",
+                                                "slug": "nongshim-redforce",
+                                                "name": "NONGSHIM RED FORCE",
+                                                "code": "NS",
+                                                "image": "http://static.lolesports.com/teams/NSFullonDark.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 1
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "rankings": []
+                            }
+                        ]
+                    },
+                    {
+                        "id": "117030731954073658",
+                        "name": "Regional Championship",
+                        "type": null,
+                        "slug": "regional_championship",
+                        "sections": [
+                            {
+                                "name": "Regional Championship",
+                                "matches": [
+                                    {
+                                        "id": "117030752644841589",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "100725845022060229",
+                                                "slug": "fearx",
+                                                "name": "BNK FEARX",
+                                                "code": "BFX",
+                                                "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 2
+                                                }
+                                            },
+                                            {
+                                                "id": "98767991853197861",
+                                                "slug": "t1",
+                                                "name": "T1",
+                                                "code": "T1",
+                                                "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 3
+                                                }
+                                            }
+                                        ]
+                                    },
+                                    {
+                                        "id": "117030752644841595",
+                                        "state": "completed",
+                                        "previousMatchIds": [],
+                                        "flags": ["hasVod"],
+                                        "teams": [
+                                            {
+                                                "id": "99566404579461230",
+                                                "slug": "kt-rolster",
+                                                "name": "kt Rolster",
+                                                "code": "KT",
+                                                "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
+                                                "result": {
+                                                    "outcome": "win",
+                                                    "gameWins": 3
+                                                }
+                                            },
+                                            {
+                                                "id": "100725845018863243",
+                                                "slug": "dwg-kia",
+                                                "name": "Dplus KIA",
+                                                "code": "DK",
+                                                "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
+                                                "result": {
+                                                    "outcome": "loss",
+                                                    "gameWins": 0
+                                                }
+                                            }
+                                        ]
+                                    }
+                                ],
+                                "rankings": []
+                            }
+                        ]
+                    }
                 ]
-              },
-              {
-                "name": "Rise Group",
-                "matches": [
-                  {
-                    "id": "115548147900684633",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "105505619546859895",
-                        "slug": "fredit-brion",
-                        "name": "HANJIN BRION",
-                        "code": "BRO",
-                        "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 2
-                        }
-                      },
-                      {
-                        "id": "100725845022060229",
-                        "slug": "fearx",
-                        "name": "BNK FEARX",
-                        "code": "BFX",
-                        "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 0
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "115548147900684637",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "99566404585387054",
-                        "slug": "drx",
-                        "name": "KIWOOM DRX",
-                        "code": "KRX",
-                        "image": "http://static.lolesports.com/teams/1774247803537_horizontal_EN_Wh.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 2
-                        }
-                      },
-                      {
-                        "id": "105505619546859895",
-                        "slug": "fredit-brion",
-                        "name": "HANJIN BRION",
-                        "code": "BRO",
-                        "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 1
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "rankings": [
-                  {
-                    "ordinal": 1,
-                    "teams": [
-                      {
-                        "id": "105505619546859895",
-                        "slug": "fredit-brion",
-                        "name": "HANJIN BRION",
-                        "code": "BRO",
-                        "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
-                        "record": {
-                          "wins": 4,
-                          "losses": 4
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 2,
-                    "teams": [
-                      {
-                        "id": "102747101565183056",
-                        "slug": "nongshim-redforce",
-                        "name": "NONGSHIM RED FORCE",
-                        "code": "NS",
-                        "image": "http://static.lolesports.com/teams/NSFullonDark.png",
-                        "record": {
-                          "wins": 5,
-                          "losses": 3
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 3,
-                    "teams": [
-                      {
-                        "id": "100725845022060229",
-                        "slug": "fearx",
-                        "name": "BNK FEARX",
-                        "code": "BFX",
-                        "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
-                        "record": {
-                          "wins": 4,
-                          "losses": 4
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 4,
-                    "teams": [
-                      {
-                        "id": "99566404585387054",
-                        "slug": "drx",
-                        "name": "KIWOOM DRX",
-                        "code": "KRX",
-                        "image": "http://static.lolesports.com/teams/1774247803537_horizontal_EN_Wh.png",
-                        "record": {
-                          "wins": 2,
-                          "losses": 6
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "ordinal": 5,
-                    "teams": [
-                      {
-                        "id": "99566404581868574",
-                        "slug": "kwangdong-freecs",
-                        "name": "DN SOOPers",
-                        "code": "DNS",
-                        "image": "http://static.lolesports.com/teams/1767340467921_DN_SOOPerslogo_profile.webp",
-                        "record": {
-                          "wins": 5,
-                          "losses": 3
-                        }
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          },
-          {
-            "id": "117030731954073657",
-            "name": "Play-Ins",
-            "type": null,
-            "slug": "play_ins",
-            "sections": [
-              {
-                "name": "Play-Ins",
-                "matches": [
-                  {
-                    "id": "117030752644841571",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "105505619546859895",
-                        "slug": "fredit-brion",
-                        "name": "HANJIN BRION",
-                        "code": "BRO",
-                        "image": "http://static.lolesports.com/teams/1716454325887_Nowyprojekt.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 2
-                        }
-                      },
-                      {
-                        "id": "99566404579461230",
-                        "slug": "kt-rolster",
-                        "name": "kt Rolster",
-                        "code": "KT",
-                        "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 3
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "117030752644841577",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "100725845022060229",
-                        "slug": "fearx",
-                        "name": "BNK FEARX",
-                        "code": "BFX",
-                        "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 3
-                        }
-                      },
-                      {
-                        "id": "102747101565183056",
-                        "slug": "nongshim-redforce",
-                        "name": "NONGSHIM RED FORCE",
-                        "code": "NS",
-                        "image": "http://static.lolesports.com/teams/NSFullonDark.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 1
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "rankings": []
-              }
-            ]
-          },
-          {
-            "id": "117030731954073658",
-            "name": "Regional Championship",
-            "type": null,
-            "slug": "regional_championship",
-            "sections": [
-              {
-                "name": "Regional Championship",
-                "matches": [
-                  {
-                    "id": "117030752644841589",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "100725845022060229",
-                        "slug": "fearx",
-                        "name": "BNK FEARX",
-                        "code": "BFX",
-                        "image": "http://static.lolesports.com/teams/1734691810721_BFXfullcolorfordarkbg.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 2
-                        }
-                      },
-                      {
-                        "id": "98767991853197861",
-                        "slug": "t1",
-                        "name": "T1",
-                        "code": "T1",
-                        "image": "http://static.lolesports.com/teams/1726801573959_539px-T1_2019_full_allmode.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 3
-                        }
-                      }
-                    ]
-                  },
-                  {
-                    "id": "117030752644841595",
-                    "state": "completed",
-                    "previousMatchIds": [],
-                    "flags": [
-                      "hasVod"
-                    ],
-                    "teams": [
-                      {
-                        "id": "99566404579461230",
-                        "slug": "kt-rolster",
-                        "name": "kt Rolster",
-                        "code": "KT",
-                        "image": "http://static.lolesports.com/teams/kt_darkbackground.png",
-                        "result": {
-                          "outcome": "win",
-                          "gameWins": 3
-                        }
-                      },
-                      {
-                        "id": "100725845018863243",
-                        "slug": "dwg-kia",
-                        "name": "Dplus KIA",
-                        "code": "DK",
-                        "image": "http://static.lolesports.com/teams/1673260049703_DPlusKIALOGO11.png",
-                        "result": {
-                          "outcome": "loss",
-                          "gameWins": 0
-                        }
-                      }
-                    ]
-                  }
-                ],
-                "rankings": []
-              }
-            ]
-          }
+            }
         ]
-      }
-    ]
-  }
+    }
 }

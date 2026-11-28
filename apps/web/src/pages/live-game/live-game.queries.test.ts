@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { QueryClient } from '@tanstack/react-query'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { searchLiveGame } from './live-game.queries.ts'
 
@@ -16,8 +16,10 @@ describe('searchLiveGame', () => {
             calls++
             return Promise.resolve(Response.json(null))
         }) as unknown as typeof fetch
-        // The app's client keeps results fresh for 30 seconds by default.
-        const queryClient = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000, retry: false } } })
+
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
+        })
 
         await searchLiveGame(queryClient, 'KR', 'Hide on bush', 'KR1')
         await searchLiveGame(queryClient, 'KR', 'Hide on bush', 'KR1')

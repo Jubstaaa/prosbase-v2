@@ -1,232 +1,296 @@
-import { useSearchParams } from 'react-router'
-import { useCallback, useMemo, useState } from 'react'
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import type { ProbuildQuery } from '@prosbase/shared'
+
+import { Spinner } from '@heroui/react'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
-import { playerOptions } from '@/lib/player-options.ts'
-import { dd } from '@/lib/ddragon.ts'
-import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
-import { matchEndedAt } from '@/lib/match-ended-at.ts'
-import { useSearchParamsUpdate } from '@/lib/url-state.ts'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useCallback, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
+
 import { AsyncSelect } from '@/components/async-select.tsx'
-import { OptionSelect } from '@/components/option-select.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { LoadMore } from '@/components/load-more.tsx'
+import { OptionSelect } from '@/components/option-select.tsx'
 import { RegionToggleGroup } from '@/components/region-toggle-group.tsx'
 import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
+import { VirtualList } from '@/components/virtual-list.tsx'
 import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
-import { VirtualList } from '@/components/virtual-list.tsx'
-import { LoadMore } from '@/components/load-more.tsx'
-import type { ProbuildQuery } from '@prosbase/shared'
-import { Spinner } from '@heroui/react'
+import { dd } from '@/lib/ddragon.ts'
+import { matchEndedAt } from '@/lib/match-ended-at.ts'
+import { playerOptions } from '@/lib/player-options.ts'
+import { useSearchParamsUpdate } from '@/lib/url-state.ts'
+import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
 
 type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 
 const RANKS = [
-    { value: 'CHALLENGER', label: 'Challenger' },
-    { value: 'GRANDMASTER', label: 'Grandmaster+' },
-    { value: 'MASTER', label: 'Master+' },
-    { value: 'DIAMOND', label: 'Diamond+' },
-    { value: 'EMERALD', label: 'Emerald+' },
-    { value: 'PLATINUM', label: 'Platinum+' },
-    { value: 'GOLD', label: 'Gold+' },
-    { value: 'SILVER', label: 'Silver+' },
-    { value: 'BRONZE', label: 'Bronze+' },
-    { value: 'IRON', label: 'Iron+' },
+    { label: 'Challenger', value: 'CHALLENGER' },
+    { label: 'Grandmaster+', value: 'GRANDMASTER' },
+    { label: 'Master+', value: 'MASTER' },
+    { label: 'Diamond+', value: 'DIAMOND' },
+    { label: 'Emerald+', value: 'EMERALD' },
+    { label: 'Platinum+', value: 'PLATINUM' },
+    { label: 'Gold+', value: 'GOLD' },
+    { label: 'Silver+', value: 'SILVER' },
+    { label: 'Bronze+', value: 'BRONZE' },
+    { label: 'Iron+', value: 'IRON' },
 ] as const
 
-const REGION_CODES = SUMMONER_REGIONS.map((region) => region.code)
+const REGION_CODES = SUMMONER_REGIONS.map(region => region.code)
 
 const REGION_OPTIONS = [
-    { value: '', label: 'All Regions' },
-    ...SUMMONER_REGIONS.map((region) => ({ value: region.code, label: region.name })),
+    { label: 'All Regions', value: '' },
+    ...SUMMONER_REGIONS.map(region => ({
+        label: region.name,
+        value: region.code,
+    })),
 ]
 
-const RANK_OPTIONS = [{ value: '', label: 'Any rank' }, ...RANKS]
-const RANK_VALUES: readonly string[] = RANKS.map((rank) => rank.value)
+const RANK_OPTIONS = [{ label: 'Any rank', value: '' }, ...RANKS]
+const RANK_VALUES: readonly string[] = RANKS.map(rank => rank.value)
 const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
 
-// A shared or hand-edited link may carry anything; only values the feed offers are applied.
 const ADDRESS_FILTERS: Record<ProbuildFilterKey, (value: string) => boolean> = {
-    championId: (value) => /^\d+$/.test(value),
-    playerSlug: (value) => value.trim() !== '',
-    rank: (value) => RANK_VALUES.includes(value),
-    role: (value) => (ROLES as readonly string[]).includes(value),
-    region: (value) => (REGION_CODES as readonly string[]).includes(value),
-    patch: (value) => PATCH_PATTERN.test(value),
-}
-
-function filtersFromAddress(searchParams: URLSearchParams, ignored: ProbuildQuery): ProbuildQuery {
-    const filters: ProbuildQuery = {}
-    for (const [key, isValid] of Object.entries(ADDRESS_FILTERS) as [ProbuildFilterKey, (value: string) => boolean][]) {
-        const value = searchParams.get(key)
-        if (value && isValid(value) && ignored[key] === undefined) filters[key] = value
-    }
-    return filters
+    championId: value => /^\d+$/.test(value),
+    patch: value => PATCH_PATTERN.test(value),
+    playerSlug: value => value.trim() !== '',
+    rank: value => RANK_VALUES.includes(value),
+    region: value => (REGION_CODES as readonly string[]).includes(value),
+    role: value => (ROLES as readonly string[]).includes(value),
 }
 
 interface ProbuildsFeedProps {
-    baseFilters?: ProbuildQuery
+    baseFilters?: ProbuildQuery | undefined
     emptyMessage: string
+
+    filtersInUrl?: boolean
+    filterVariant?: 'card' | 'inline'
+
+    onPatchChange?: ((patch: null | string) => void) | undefined
     showChampionFilter?: boolean
     useVirtualList?: boolean
-    filterVariant?: 'inline' | 'card'
-    /** Keeps the chosen filters in the address, for the page where the feed is the whole page. */
-    filtersInUrl?: boolean
-    /** Takes over patch changes (a patch landing page moves to another page); null is the latest patch. */
-    onPatchChange?: (patch: string | null) => void
 }
 
 export function ProbuildsFeed({
     baseFilters = {},
     emptyMessage,
+    filtersInUrl = false,
+    filterVariant = 'inline',
+    onPatchChange,
     showChampionFilter = true,
     useVirtualList = false,
-    filterVariant = 'inline',
-    filtersInUrl = false,
-    onPatchChange,
 }: ProbuildsFeedProps) {
     const [searchParams] = useSearchParams()
     const updateSearchParams = useSearchParamsUpdate()
     const [localFilters, setLocalFilters] = useState<ProbuildQuery>({})
-    // The page's own filters (a landing page's patch) win over the address.
-    const filters: ProbuildQuery = { ...(filtersInUrl ? filtersFromAddress(searchParams, baseFilters) : localFilters), ...baseFilters }
+
+    const filters: ProbuildQuery = {
+        ...(filtersInUrl
+            ? filtersFromAddress(searchParams, baseFilters)
+            : localFilters),
+        ...baseFilters,
+    }
     const { data: runes } = useRunes()
 
-    const { data: patches, isPending: isPatchesPending } = useQuery(probuildQueries.patches())
+    const { data: patches, isPending: isPatchesPending } = useQuery(
+        probuildQueries.patches()
+    )
 
     const patch = filters.patch ?? patches?.[0]
-    const currentRole = ROLES.find((role) => role === filters.role) ?? null
+    const currentRole = ROLES.find(role => role === filters.role) ?? null
 
     const { data: champData } = useChampions({ enabled: showChampionFilter })
 
     const champions = useMemo(
-        () => [...Object.values(champData ?? {})].sort((a, b) => (a.name ?? '').localeCompare(b.name ?? '')),
-        [champData],
+        () =>
+            [...Object.values(champData ?? {})].sort((a, b) =>
+                a.name.localeCompare(b.name)
+            ),
+        [champData]
     )
 
     const handleFilterChange = useCallback(
-        (key: ProbuildFilterKey, value: string | string[] | null) => {
-            let chosen = typeof value === 'string' && value !== '' ? value : null
-            // The latest patch is the default, so picking it clears the filter instead of pinning it.
+        (key: ProbuildFilterKey, value: null | string | string[]) => {
+            let chosen =
+                typeof value === 'string' && value !== '' ? value : null
+
             if (key === 'patch' && chosen === patches?.[0]) chosen = null
-            if (key === 'patch' && onPatchChange) return onPatchChange(chosen)
+            if (key === 'patch' && onPatchChange) {
+                onPatchChange(chosen)
+                return
+            }
             if (filtersInUrl) {
-                updateSearchParams((next) => {
+                updateSearchParams(next => {
                     if (chosen) next.set(key, chosen)
                     else next.delete(key)
                 })
                 return
             }
-            setLocalFilters((prev) => {
+            setLocalFilters(prev => {
                 const next = { ...prev }
                 if (chosen) next[key] = chosen
-                else delete next[key]
+                else Reflect.deleteProperty(next, key)
                 return next
             })
         },
-        [filtersInUrl, onPatchChange, patches, updateSearchParams],
+        [filtersInUrl, onPatchChange, patches, updateSearchParams]
     )
 
-    const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isFetchNextPageError, isPending, isError, refetch } = useInfiniteQuery({
-        ...probuildQueries.list({ ...filters, patch }),
+    const {
+        data,
+        fetchNextPage,
+        hasNextPage,
+        isError,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isPending,
+        refetch,
+    } = useInfiniteQuery({
+        ...probuildQueries.list({
+            ...filters,
+            ...(patch === undefined ? {} : { patch }),
+        }),
         enabled: patch !== undefined || !isPatchesPending,
     })
 
-    // Rows arrive ordered by kickoff, because that is the indexed column — ordering by end
-    // time in SQL measured 1.9s against 7.7ms. But the age shown on each row is measured
-    // from the final whistle, and games run 6 to 25 minutes, so kickoff order reads as
-    // shuffled ("10m ago" above "3m ago"). Sorting the loaded rows by end time here makes
-    // the list agree with its own labels.
     const items = useMemo(
         () =>
-            (data?.pages.flatMap((page) => page.data) ?? [])
+            (data?.pages.flatMap(page => page.data) ?? [])
                 .slice()
                 .sort(
                     (a, b) =>
-                        matchEndedAt(b.gameStartTime, b.gameDurationMinutes, b.gameDurationSeconds).getTime() -
-                        matchEndedAt(a.gameStartTime, a.gameDurationMinutes, a.gameDurationSeconds).getTime(),
+                        matchEndedAt(
+                            b.gameStartTime,
+                            b.gameDurationMinutes,
+                            b.gameDurationSeconds
+                        ).getTime() -
+                        matchEndedAt(
+                            a.gameStartTime,
+                            a.gameDurationMinutes,
+                            a.gameDurationSeconds
+                        ).getTime()
                 ),
-        [data],
+        [data]
     )
 
-    // Only the first page reports freshness; later pages walk backwards in time.
     const freshness = data?.pages[0]?.meta.freshness ?? null
 
     const filterContent = (
         <div className="w-full flex flex-col gap-2.5">
-            <RegionToggleGroup value={filters.region ?? null} onChange={(region) => handleFilterChange('region', region)} />
+            <RegionToggleGroup
+                onChange={region => {
+                    handleFilterChange('region', region)
+                }}
+                value={filters.region ?? null}
+            />
 
             <div className="flex w-full flex-wrap items-center gap-2.5">
-                {/* A page that fixes the player (a profile) would ignore this choice. */}
                 {baseFilters.playerSlug === undefined && (
                     <AsyncSelect
                         {...playerOptions}
-                        placeholder="Select Player"
-                        value={filters.playerSlug ?? null}
-                        onChange={(value) => handleFilterChange('playerSlug', value)}
-                        startIcon={<Icon type="search" className="w-[18px] h-[18px]" />}
                         className="w-full lg:flex-[1_1_32%]"
+                        onChange={value => {
+                            handleFilterChange('playerSlug', value)
+                        }}
+                        placeholder="Select Player"
+                        startIcon={
+                            <Icon className="w-[18px] h-[18px]" type="search" />
+                        }
+                        value={filters.playerSlug ?? null}
                     />
                 )}
 
                 {showChampionFilter && (
                     <AsyncSelect
-                        queryKey={['options', 'champions']}
-                        placeholder="All Champions"
-                        value={filters.championId ?? null}
-                        onChange={(value) => handleFilterChange('championId', value)}
-                        startIcon={<Icon type="champions" className="w-[18px] h-[18px]" />}
                         className="w-full lg:flex-[1_1_32%]"
                         loadOptions={({ search }) => {
                             const q = search.trim().toLowerCase()
                             return champions
-                                .filter((champion) => !q || champion.name.toLowerCase().includes(q))
-                                .map((champion) => ({
-                                    value: champion.key,
+                                .filter(
+                                    champion =>
+                                        !q ||
+                                        champion.name.toLowerCase().includes(q)
+                                )
+                                .map(champion => ({
+                                    imageUrl: dd.images.champion(
+                                        champion.image.full
+                                    ),
                                     label: champion.name,
-                                    imageUrl: dd.images.champion(champion.image.full),
+                                    value: champion.key,
                                 }))
                         }}
+                        onChange={value => {
+                            handleFilterChange('championId', value)
+                        }}
+                        placeholder="All Champions"
+                        queryKey={['options', 'champions']}
+                        startIcon={
+                            <Icon
+                                className="w-[18px] h-[18px]"
+                                type="champions"
+                            />
+                        }
+                        value={filters.championId ?? null}
                     />
                 )}
 
-                <RoleToggleGroup value={currentRole} onChange={(role) => handleFilterChange('role', role)} />
+                <RoleToggleGroup
+                    onChange={role => {
+                        handleFilterChange('role', role)
+                    }}
+                    value={currentRole}
+                />
 
                 <AsyncSelect
-                    queryKey={['options', 'probuild-patches', patches]}
-                    placeholder="Patch"
-                    value={patch ?? null}
-                    onChange={(value) => handleFilterChange('patch', value)}
-                    startIcon={<Icon type="patch" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
                     loadOptions={({ search }) => {
                         const q = search.trim().toLowerCase()
                         return (patches ?? [])
-                            .filter((patch) => !q || patch.toLowerCase().includes(q))
-                            .map((patch) => ({ value: patch, label: patch }))
+                            .filter(
+                                patch => !q || patch.toLowerCase().includes(q)
+                            )
+                            .map(patch => ({ label: patch, value: patch }))
                     }}
+                    onChange={value => {
+                        handleFilterChange('patch', value)
+                    }}
+                    placeholder="Patch"
+                    queryKey={['options', 'probuild-patches', patches]}
+                    startIcon={
+                        <Icon className="w-[18px] h-[18px]" type="patch" />
+                    }
+                    value={patch ?? null}
                 />
 
                 <OptionSelect
-                    label="Rank"
-                    placeholder="Select rank"
-                    options={RANK_OPTIONS}
-                    value={RANK_OPTIONS.find((rank) => rank.value === filters.rank)?.value ?? ''}
-                    onChange={(next) => handleFilterChange('rank', next || null)}
-                    startIcon={<Icon type="rank" className="w-[18px] h-[18px]" />}
                     className="w-full lg:flex-[1_1_32%]"
+                    label="Rank"
+                    onChange={next => {
+                        handleFilterChange('rank', next || null)
+                    }}
+                    options={RANK_OPTIONS}
+                    placeholder="Select rank"
+                    startIcon={
+                        <Icon className="w-[18px] h-[18px]" type="rank" />
+                    }
+                    value={
+                        RANK_OPTIONS.find(rank => rank.value === filters.rank)
+                            ?.value ?? ''
+                    }
                 />
 
                 <OptionSelect
-                    label="Region"
-                    placeholder="All Regions"
-                    options={REGION_OPTIONS}
-                    value={filters.region ?? ''}
-                    onChange={(next) => handleFilterChange('region', next || null)}
                     className="lg:hidden"
+                    label="Region"
+                    onChange={next => {
+                        handleFilterChange('region', next || null)
+                    }}
+                    options={REGION_OPTIONS}
+                    placeholder="All Regions"
+                    value={filters.region ?? ''}
                 />
             </div>
         </div>
@@ -236,7 +300,9 @@ export function ProbuildsFeed({
         <div className="flex flex-col gap-4">
             {filterVariant === 'card' ? (
                 <div className="flex flex-col items-start rounded-2xl bg-pb-graymid border border-white/5 overflow-hidden">
-                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">{filterContent}</div>
+                    <div className="w-full flex flex-wrap p-3 lg:p-4 items-center gap-2.5">
+                        {filterContent}
+                    </div>
                 </div>
             ) : (
                 filterContent
@@ -245,18 +311,24 @@ export function ProbuildsFeed({
             <DataFreshness freshness={freshness} />
 
             {isError && items.length === 0 ? (
-                <ErrorMessage message="Failed to load builds." onRetry={() => void refetch()} />
+                <ErrorMessage
+                    message="Failed to load builds."
+                    onRetry={() => void refetch()}
+                />
             ) : isPending && items.length === 0 ? (
                 <div className="flex justify-center py-10">
-                    <Spinner color="current" className="size-5 text-brand-500" />
+                    <Spinner
+                        className="size-5 text-brand-500"
+                        color="current"
+                    />
                 </div>
             ) : items.length === 0 ? (
-                <EmptyState message={emptyMessage} icon="probuilds" />
+                <EmptyState icon="probuilds" message={emptyMessage} />
             ) : useVirtualList ? (
                 <VirtualList
-                    items={items}
                     estimateSize={72}
-                    renderItem={(build) => (
+                    items={items}
+                    renderItem={build => (
                         <div className="pb-2.5">
                             <ProbuildRow build={build} runes={runes ?? []} />
                         </div>
@@ -264,18 +336,38 @@ export function ProbuildsFeed({
                 />
             ) : (
                 <div className="flex flex-col gap-2.5">
-                    {items.map((build) => (
-                        <ProbuildRow key={`${build.matchId}-${build.matchInfoId}`} build={build} runes={runes ?? []} />
+                    {items.map(build => (
+                        <ProbuildRow
+                            build={build}
+                            key={`${build.matchId}-${build.matchInfoId}`}
+                            runes={runes ?? []}
+                        />
                     ))}
                 </div>
             )}
 
             <LoadMore
+                failed={isFetchNextPageError}
                 hasMore={hasNextPage}
                 loading={isFetchingNextPage}
-                failed={isFetchNextPageError}
                 onClick={() => void fetchNextPage()}
             />
         </div>
     )
+}
+
+function filtersFromAddress(
+    searchParams: URLSearchParams,
+    ignored: ProbuildQuery
+): ProbuildQuery {
+    const filters: ProbuildQuery = {}
+    for (const [key, isValid] of Object.entries(ADDRESS_FILTERS) as [
+        ProbuildFilterKey,
+        (value: string) => boolean,
+    ][]) {
+        const value = searchParams.get(key)
+        if (value && isValid(value) && ignored[key] === undefined)
+            filters[key] = value
+    }
+    return filters
 }

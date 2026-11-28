@@ -1,9 +1,10 @@
-import { Link } from 'react-router'
-import { LivePulse } from '@/components/live-pulse.tsx'
-import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { isPlaceholderTeam } from '@/features/esports/esports.ts'
-
 import type { EsportsEvent, EsportsEventTeam } from '@prosbase/shared'
+
+import { Link } from 'react-router'
+
+import { LivePulse } from '@/components/live-pulse.tsx'
+import { isPlaceholderTeam } from '@/features/esports/esports.ts'
+import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 
 interface EsportsLiveCardProps {
     event: EsportsEvent
@@ -20,9 +21,8 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
 
     return (
         <Link
-            to={`/esports/match/${event.matchId}`}
             className="group relative flex min-w-[17rem] flex-col gap-4 overflow-hidden rounded-2xl border border-red-500/15 bg-pb-graymid p-5 transition-colors hover:border-red-500/30"
-        >
+            to={`/esports/match/${event.matchId}`}>
             <div className="absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(239,68,68,0.10),transparent_60%)]" />
             <div className="relative flex items-center justify-between gap-3 text-2xs font-bold uppercase tracking-wider">
                 <span className="flex items-center gap-1.5 text-red-400">
@@ -39,7 +39,9 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                 <LiveCardTeam team={home} />
                 <div className="flex flex-col items-center gap-1">
                     {hideScores ? (
-                        <span className="text-lg font-black text-white/70">VS</span>
+                        <span className="text-lg font-black text-white/70">
+                            VS
+                        </span>
                     ) : (
                         <span className="text-2xl font-black tabular-nums">
                             {home?.gameWins ?? 0}
@@ -47,7 +49,9 @@ export function EsportsLiveCard({ event }: EsportsLiveCardProps) {
                             {away?.gameWins ?? 0}
                         </span>
                     )}
-                    <span className="text-2xs font-semibold text-white/50">Bo{event.bestOf}</span>
+                    <span className="text-2xs font-semibold text-white/50">
+                        Bo{event.bestOf}
+                    </span>
                 </div>
                 <LiveCardTeam team={away} />
             </div>
@@ -61,11 +65,18 @@ function LiveCardTeam({ team }: EsportsLiveCardTeamProps) {
     return (
         <div className="flex min-w-0 flex-col items-center gap-2">
             {team.image && !isPlaceholderTeam(team) ? (
-                <img referrerPolicy="no-referrer" src={team.image} alt="" className="h-12 w-12 object-contain" />
+                <img
+                    alt=""
+                    className="h-12 w-12 object-contain"
+                    referrerPolicy="no-referrer"
+                    src={team.image}
+                />
             ) : (
                 <span className="h-12 w-12 rounded-xl bg-pb-graylight" />
             )}
-            <span className="truncate text-sm font-bold">{isPlaceholderTeam(team) ? 'TBD' : team.code}</span>
+            <span className="truncate text-sm font-bold">
+                {isPlaceholderTeam(team) ? 'TBD' : team.code}
+            </span>
         </div>
     )
 }

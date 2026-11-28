@@ -1,101 +1,37 @@
 import { db, scoreboardPlayers } from '@prosbase/db'
 import { eq } from 'drizzle-orm'
+
 import { findVisiblePlayerId, playerNotFound } from './visibility.ts'
 
 interface StatAgg {
-    games: number
-    wins: number
-    kills: number
-    deaths: number
     assists: number
     cs: number
-    vision: number
-    gold: number
     damage: number
-    teamKills: number
-    teamGold: number
+    deaths: number
+    games: number
+    gold: number
+    kills: number
     minutes: number
-}
-
-function newAgg(): StatAgg {
-    return {
-        games: 0,
-        wins: 0,
-        kills: 0,
-        deaths: 0,
-        assists: 0,
-        cs: 0,
-        vision: 0,
-        gold: 0,
-        damage: 0,
-        teamKills: 0,
-        teamGold: 0,
-        minutes: 0,
-    }
+    teamGold: number
+    teamKills: number
+    vision: number
+    wins: number
 }
 
 type StatRow = Pick<
     typeof scoreboardPlayers.$inferSelect,
-    | 'win'
-    | 'kills'
-    | 'deaths'
     | 'assists'
     | 'cs'
-    | 'visionScore'
-    | 'gold'
     | 'damageToChampions'
-    | 'teamKills'
-    | 'teamGold'
+    | 'deaths'
     | 'gameLengthMin'
+    | 'gold'
+    | 'kills'
+    | 'teamGold'
+    | 'teamKills'
+    | 'visionScore'
+    | 'win'
 >
-
-function addToAgg(agg: StatAgg, row: StatRow) {
-    agg.games += 1
-    agg.wins += row.win ? 1 : 0
-    agg.kills += row.kills ?? 0
-    agg.deaths += row.deaths ?? 0
-    agg.assists += row.assists ?? 0
-    agg.cs += row.cs ?? 0
-    agg.vision += row.visionScore ?? 0
-    agg.gold += row.gold ?? 0
-    agg.damage += row.damageToChampions ?? 0
-    agg.teamKills += row.teamKills ?? 0
-    agg.teamGold += row.teamGold ?? 0
-    agg.minutes += row.gameLengthMin ?? 0
-}
-
-function finalizeAgg(agg: StatAgg) {
-    const g = agg.games || 1
-    const perMin = (sum: number) => (agg.minutes > 0 ? sum / agg.minutes : 0)
-    return {
-        games: agg.games,
-        wins: agg.wins,
-        losses: agg.games - agg.wins,
-        winRate: agg.games > 0 ? agg.wins / agg.games : 0,
-        kills: agg.kills / g,
-        deaths: agg.deaths / g,
-        assists: agg.assists / g,
-        kda: agg.deaths > 0 ? (agg.kills + agg.assists) / agg.deaths : agg.kills + agg.assists,
-        cs: agg.cs / g,
-        csPerMin: perMin(agg.cs),
-        visionScore: agg.vision / g,
-        visionPerMin: perMin(agg.vision),
-        gold: agg.gold / g,
-        goldPerMin: perMin(agg.gold),
-        damage: agg.damage / g,
-        damagePerMin: perMin(agg.damage),
-        killParticipation: agg.teamKills > 0 ? (agg.kills + agg.assists) / agg.teamKills : 0,
-        killShare: agg.teamKills > 0 ? agg.kills / agg.teamKills : 0,
-        goldShare: agg.teamGold > 0 ? agg.gold / agg.teamGold : 0,
-        totalKills: agg.kills,
-        totalDeaths: agg.deaths,
-        totalAssists: agg.assists,
-        totalCs: agg.cs,
-        totalVision: agg.vision,
-        totalDamage: agg.damage,
-        totalGold: agg.gold,
-    }
-}
 
 export async function getPlayerStatsBySlug(slug: string) {
     const playerId = await findVisiblePlayerId(slug)
@@ -103,35 +39,36 @@ export async function getPlayerStatsBySlug(slug: string) {
 
     const rows = await db
         .select({
-            champion: scoreboardPlayers.champion,
-            kills: scoreboardPlayers.kills,
-            deaths: scoreboardPlayers.deaths,
             assists: scoreboardPlayers.assists,
+            champion: scoreboardPlayers.champion,
             cs: scoreboardPlayers.cs,
-            visionScore: scoreboardPlayers.visionScore,
-            gold: scoreboardPlayers.gold,
             damageToChampions: scoreboardPlayers.damageToChampions,
-            teamKills: scoreboardPlayers.teamKills,
-            teamGold: scoreboardPlayers.teamGold,
+            deaths: scoreboardPlayers.deaths,
             gameLengthMin: scoreboardPlayers.gameLengthMin,
-            win: scoreboardPlayers.win,
+            gold: scoreboardPlayers.gold,
+            kills: scoreboardPlayers.kills,
             overviewPage: scoreboardPlayers.overviewPage,
-            tournament: scoreboardPlayers.tournament,
             playedAt: scoreboardPlayers.playedAt,
+            teamGold: scoreboardPlayers.teamGold,
+            teamKills: scoreboardPlayers.teamKills,
+            tournament: scoreboardPlayers.tournament,
+            visionScore: scoreboardPlayers.visionScore,
+            win: scoreboardPlayers.win,
         })
         .from(scoreboardPlayers)
         .where(eq(scoreboardPlayers.playerId, playerId))
 
-    if (rows.length === 0) return { playerId, slug, career: null, tournaments: [] }
+    if (rows.length === 0)
+        return { career: null, playerId, slug, tournaments: [] }
 
     const tournamentMap = new Map<
         string,
         {
-            overviewPage: string
-            tournament: string | null
+            champions: Map<string, StatAgg>
             latest: number
             overall: StatAgg
-            champions: Map<string, StatAgg>
+            overviewPage: string
+            tournament: null | string
         }
     >()
 
@@ -142,7 +79,13 @@ export async function getPlayerStatsBySlug(slug: string) {
         const key = row.overviewPage
         let t = tournamentMap.get(key)
         if (!t) {
-            t = { overviewPage: key, tournament: row.tournament, latest: 0, overall: newAgg(), champions: new Map() }
+            t = {
+                champions: new Map(),
+                latest: 0,
+                overall: newAgg(),
+                overviewPage: key,
+                tournament: row.tournament,
+            }
             tournamentMap.set(key, t)
         }
         const playedMs = row.playedAt ? new Date(row.playedAt).getTime() : 0
@@ -166,22 +109,91 @@ export async function getPlayerStatsBySlug(slug: string) {
 
     const tournaments = [...tournamentMap.values()]
         .sort((a, b) => b.latest - a.latest)
-        .map((t) => ({
-            overviewPage: t.overviewPage,
-            tournament: t.tournament,
-            year: t.latest ? new Date(t.latest).getFullYear() : null,
-            overall: finalizeAgg(t.overall),
+        .map(t => ({
             champions: [...t.champions.entries()]
                 .map(([champion, agg]) => ({ champion, ...finalizeAgg(agg) }))
                 .sort((a, b) => b.games - a.games || b.winRate - a.winRate),
+            overall: finalizeAgg(t.overall),
+            overviewPage: t.overviewPage,
+            tournament: t.tournament,
+            year: t.latest ? new Date(t.latest).getFullYear() : null,
         }))
 
     const career = {
-        overall: finalizeAgg(careerOverall),
         champions: [...careerChampions.entries()]
             .map(([champion, agg]) => ({ champion, ...finalizeAgg(agg) }))
             .sort((a, b) => b.games - a.games || b.winRate - a.winRate),
+        overall: finalizeAgg(careerOverall),
     }
 
-    return { playerId, slug, career, tournaments }
+    return { career, playerId, slug, tournaments }
+}
+
+function addToAgg(agg: StatAgg, row: StatRow) {
+    agg.games += 1
+    agg.wins += row.win ? 1 : 0
+    agg.kills += row.kills
+    agg.deaths += row.deaths
+    agg.assists += row.assists
+    agg.cs += row.cs
+    agg.vision += row.visionScore
+    agg.gold += row.gold
+    agg.damage += row.damageToChampions
+    agg.teamKills += row.teamKills
+    agg.teamGold += row.teamGold
+    agg.minutes += row.gameLengthMin ?? 0
+}
+
+function finalizeAgg(agg: StatAgg) {
+    const g = agg.games || 1
+    const perMin = (sum: number) => (agg.minutes > 0 ? sum / agg.minutes : 0)
+    return {
+        assists: agg.assists / g,
+        cs: agg.cs / g,
+        csPerMin: perMin(agg.cs),
+        damage: agg.damage / g,
+        damagePerMin: perMin(agg.damage),
+        deaths: agg.deaths / g,
+        games: agg.games,
+        gold: agg.gold / g,
+        goldPerMin: perMin(agg.gold),
+        goldShare: agg.teamGold > 0 ? agg.gold / agg.teamGold : 0,
+        kda:
+            agg.deaths > 0
+                ? (agg.kills + agg.assists) / agg.deaths
+                : agg.kills + agg.assists,
+        killParticipation:
+            agg.teamKills > 0 ? (agg.kills + agg.assists) / agg.teamKills : 0,
+        kills: agg.kills / g,
+        killShare: agg.teamKills > 0 ? agg.kills / agg.teamKills : 0,
+        losses: agg.games - agg.wins,
+        totalAssists: agg.assists,
+        totalCs: agg.cs,
+        totalDamage: agg.damage,
+        totalDeaths: agg.deaths,
+        totalGold: agg.gold,
+        totalKills: agg.kills,
+        totalVision: agg.vision,
+        visionPerMin: perMin(agg.vision),
+        visionScore: agg.vision / g,
+        winRate: agg.games > 0 ? agg.wins / agg.games : 0,
+        wins: agg.wins,
+    }
+}
+
+function newAgg(): StatAgg {
+    return {
+        assists: 0,
+        cs: 0,
+        damage: 0,
+        deaths: 0,
+        games: 0,
+        gold: 0,
+        kills: 0,
+        minutes: 0,
+        teamGold: 0,
+        teamKills: 0,
+        vision: 0,
+        wins: 0,
+    }
 }

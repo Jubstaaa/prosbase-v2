@@ -1,8 +1,7 @@
+import { normalizeSiteUrl } from '@prosbase/shared'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { normalizeSiteUrl } from '@prosbase/shared'
 
-// The sitemaps themselves are built by the API from the database and served under /sitemap.xml.
 const SITE_URL = normalizeSiteUrl(process.env.SITE_URL)
 const ROBOTS_PATH = resolve(import.meta.dir, '..', 'public', 'robots.txt')
 

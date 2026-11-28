@@ -4,14 +4,16 @@ module.exports = {
         {
             name: 'no-circular',
             severity: 'error',
-            comment: 'Import cycles make load order matter and keep modules from being understood or tested alone.',
+            comment:
+                'Import cycles make load order matter and keep modules from being understood or tested alone.',
             from: {},
             to: { circular: true },
         },
         {
             name: 'no-orphans',
             severity: 'error',
-            comment: 'A module nothing imports and that imports nothing is dead code; delete it or wire it in.',
+            comment:
+                'A module nothing imports and that imports nothing is dead code; delete it or wire it in.',
             from: {
                 orphan: true,
                 pathNot: [
@@ -28,7 +30,8 @@ module.exports = {
         {
             name: 'not-to-dev-dep',
             severity: 'error',
-            comment: 'Shipped code must only use runtime dependencies; a devDependency is missing from production installs.',
+            comment:
+                'Shipped code must only use runtime dependencies; a devDependency is missing from production installs.',
             from: {
                 path: '^(apps|packages)/[^/]+/(src|server)/',
                 pathNot: ['\\.test\\.tsx?$', '^apps/[^/]+/src/test/'],
@@ -51,14 +54,16 @@ module.exports = {
         {
             name: 'not-to-unresolvable',
             severity: 'error',
-            comment: 'An import that does not resolve is a typo or a dependency missing from package.json.',
+            comment:
+                'An import that does not resolve is a typo or a dependency missing from package.json.',
             from: {},
             to: { couldNotResolve: true },
         },
         {
             name: 'no-app-to-other-app',
             severity: 'error',
-            comment: 'Apps are deployed separately; code two of them need belongs in packages/. The web exception is the next rule.',
+            comment:
+                'Apps are deployed separately; code two of them need belongs in packages/. The web exception is the next rule.',
             from: { path: '^apps/([^/]+)/', pathNot: '^apps/web/' },
             to: { path: '^apps/[^/]+/', pathNot: '^apps/$1/' },
         },
@@ -76,14 +81,19 @@ module.exports = {
         {
             name: 'web-to-api-entry-type-only',
             severity: 'error',
-            comment: 'The API entry may be imported by the web for its types only; a value import would pull the server into the bundle.',
+            comment:
+                'The API entry may be imported by the web for its types only; a value import would pull the server into the bundle.',
             from: { path: '^apps/web/' },
-            to: { path: '^apps/api/src/index\\.ts$', dependencyTypesNot: ['type-only'] },
+            to: {
+                path: '^apps/api/src/index\\.ts$',
+                dependencyTypesNot: ['type-only'],
+            },
         },
         {
             name: 'no-package-to-app',
             severity: 'error',
-            comment: 'Packages sit below the apps; importing an app back would tie a shared package to one deployable.',
+            comment:
+                'Packages sit below the apps; importing an app back would tie a shared package to one deployable.',
             from: { path: '^packages/' },
             to: { path: '^apps/' },
         },
@@ -106,7 +116,8 @@ module.exports = {
         {
             name: 'api-shared-layers-not-to-features',
             severity: 'error',
-            comment: "lib/ and middleware/ serve every feature; depending on one feature's code would invert the layering.",
+            comment:
+                "lib/ and middleware/ serve every feature; depending on one feature's code would invert the layering.",
             from: { path: '^apps/api/src/(lib|middleware)/' },
             to: { path: '^apps/api/src/features/' },
         },
@@ -117,7 +128,17 @@ module.exports = {
         // The only path alias in the repo (@/* in web); every other workspace resolves the same with or without it.
         tsConfig: { fileName: 'apps/web/tsconfig.json' },
         // Bun's runtime modules, and k6's for scripts/load-test.js, which runs under k6 rather than Bun.
-        builtInModules: { add: ['bun', 'bun:test', 'bun:sqlite', 'bun:ffi', 'bun:jsc', 'k6', 'k6/http'] },
+        builtInModules: {
+            add: [
+                'bun',
+                'bun:test',
+                'bun:sqlite',
+                'bun:ffi',
+                'bun:jsc',
+                'k6',
+                'k6/http',
+            ],
+        },
         enhancedResolveOptions: {
             exportsFields: ['exports'],
             conditionNames: ['import', 'require', 'node', 'default', 'types'],

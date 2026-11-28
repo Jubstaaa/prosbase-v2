@@ -1,22 +1,26 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     // A type composing an exported one may stay exported without an importer of its own.
+    "ignoreIssues": { "packages/shared/src/overlay-schema.ts": ["types"] },
     "ignoreExportsUsedInFile": { "interface": true, "type": true },
     "workspaces": {
         ".": {
-            "entry": ["scripts/*.{js,mjs}", "scripts/test-guard/*.test.ts"],
-            "ignoreDependencies": ["k6"],
+            "entry": ["scripts/*.js", "scripts/test-guard/*.test.ts"],
+            "ignoreDependencies": ["k6", "eslint-plugin-jsx-a11y"],
             // A system binary (`bun run security:fs`), like k6; CI installs it with trivy-action.
             "ignoreBinaries": ["trivy"]
         },
         "apps/api": {
-            "ignoreDependencies": ["@img/sharp-linux-x64", "@img/sharp-libvips-linux-x64"]
+            "ignoreDependencies": [
+                "@img/sharp-linux-x64",
+                "@img/sharp-libvips-linux-x64"
+            ]
         },
         "apps/web": {
             "entry": ["server/index.ts", "server/**/*.test.ts", "scripts/*.ts"]
         },
         "apps/desktop": {
-            "entry": ["scripts/*.mjs"]
+            "entry": ["scripts/*.ts"]
         },
         "apps/worker": {
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]

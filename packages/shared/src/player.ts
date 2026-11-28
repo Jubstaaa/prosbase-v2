@@ -1,56 +1,13 @@
 import type { LiveStream } from './stream.ts'
 
-export interface PlayerListFilters {
-    search?: string
-    role?: string
-    women?: boolean
-    cursor?: string
-    limit?: number
+export interface PlayerAccountPeaks {
+    allTimePeak: PlayerPeak
+    seasonPeak: PlayerPeak
 }
 
-export interface PlayerNationality {
-    code: string
-}
-
-// TDate is how timestamps are represented: Date inside the API, an ISO string once the
-// response has been through JSON, which is the default every client sees.
-export interface PlayerTeam<TDate = string> {
-    id: number
-    name: string
-    shortName: string | null
-    slug: string
-    logo: string | null
-    regionCode: string | null
-    isDisbanded: boolean
-    isRenamed: boolean
-    hasOrganization: boolean
-    createdAt: TDate
-    updatedAt: TDate | null
-}
-
-export interface PlayerListRow<TDate = string> {
-    id: number
-    rosterName: string | null
-    realName: string | null
-    slug: string
-    role: string | null
-    photo: string | null
-    teamId: number | null
-    isRetired: boolean
-    birthdate: string | null
-    createdAt: TDate
-    updatedAt: TDate | null
-    peakLp: number
-    team: PlayerTeam<TDate> | null
-    nationalities: PlayerNationality[]
-}
-
-export interface PlayerSocialLink<TDate = string> {
-    id: number
-    playerId: number
-    platform: string
-    link: string
-    createdAt: TDate
+export interface PlayerAccountPlacements {
+    global: PlayerPlacement
+    region: PlayerPlacement
 }
 
 export interface PlayerLeague {
@@ -59,95 +16,138 @@ export interface PlayerLeague {
     slug: string
 }
 
-export interface PlayerSummoner {
-    id: string
-    gameName: string
-    tagLine: string
-    region: { code: string; name: string }
-    rank: string | null
-    leaguePoints: number | null
-    wins: number | null
-    losses: number | null
-    profileIcon: number | null
+export interface PlayerListFilters {
+    cursor?: string
+    limit?: number
+    role?: string
+    search?: string
+    women?: boolean
 }
 
-export interface PlayerProfile<TDate = string> extends PlayerListRow<TDate> {
-    source: string
-    deathdate: string | null
-    peakRank: string | null
-    peakLeaguePoints: number | null
-    peakRegion: string | null
-    peakSplitId: number | null
-    womenLeague: boolean | null
-    socialLinks: PlayerSocialLink<TDate>[]
-    leagues: PlayerLeague[]
-    summoners: PlayerSummoner[]
-    stream: LiveStream | null
-}
-
-export interface PlayerPeak {
-    rank: string | null
-    leaguePoints: number
-    region: string | null
-    split: string | null
-    regionPosition: number | null
-}
-
-export interface PlayerAccountPeaks {
-    seasonPeak: PlayerPeak
-    allTimePeak: PlayerPeak
-}
-
-export interface PlayerPlacement {
-    label: string
-    overall: number | null
-    role: number | null
-    country: number | null
-    roleCountry: number | null
-}
-
-export interface PlayerAccountPlacements {
-    global: PlayerPlacement
-    region: PlayerPlacement
-}
-
-export interface PlayerOverviewAccount<TDate = string> {
-    id: string
-    gameName: string
-    tagLine: string
-    region: string
-    profileIcon: number | null
-    role: string | null
-    countryCode: string | null
-    rank: string | null
-    leaguePoints: number | null
-    wins: number | null
-    losses: number | null
-    peakedRank: string | null
-    peakedLp: number | null
+export interface PlayerListRow<TDate = string> {
+    birthdate: null | string
     createdAt: TDate
-    updatedAt: TDate | null
+    id: number
+    isRetired: boolean
+    nationalities: PlayerNationality[]
+    peakLp: number
+    photo: null | string
+    realName: null | string
+    role: null | string
+    rosterName: null | string
+    slug: string
+    team: null | PlayerTeam<TDate>
+    teamId: null | number
+    updatedAt: null | TDate
 }
 
-export interface PlayerOverviewSummary<TDate = string> extends PlayerAccountPeaks {
-    selectedAccountId: string | null
-    currentRank: { rank: string | null; leaguePoints: number }
-    totalWins: number
-    totalLosses: number
-    totalGames: number
-    winRate: number
-    lastUpdated: TDate | null
+export interface PlayerNationality {
+    code: string
 }
 
 export interface PlayerOverview<TDate = string> {
-    playerId: number
-    slug: string
-    rosterName: string | null
-    realName: string | null
-    role: string | null
-    countryCode: string | null
-    summary: PlayerOverviewSummary<TDate>
+    accounts: PlayerOverviewAccount<TDate>[]
+    countryCode: null | string
     peakSummaryByAccount: Record<string, PlayerAccountPeaks>
     placementsByAccount: Record<string, PlayerAccountPlacements>
-    accounts: PlayerOverviewAccount<TDate>[]
+    playerId: number
+    realName: null | string
+    role: null | string
+    rosterName: null | string
+    slug: string
+    summary: PlayerOverviewSummary<TDate>
+}
+
+export interface PlayerOverviewAccount<TDate = string> {
+    countryCode: null | string
+    createdAt: TDate
+    gameName: string
+    id: string
+    leaguePoints: null | number
+    losses: null | number
+    peakedLp: null | number
+    peakedRank: null | string
+    profileIcon: null | number
+    rank: null | string
+    region: string
+    role: null | string
+    tagLine: string
+    updatedAt: null | TDate
+    wins: null | number
+}
+
+export interface PlayerOverviewSummary<
+    TDate = string,
+> extends PlayerAccountPeaks {
+    currentRank: { leaguePoints: number; rank: null | string }
+    lastUpdated: null | TDate
+    selectedAccountId: null | string
+    totalGames: number
+    totalLosses: number
+    totalWins: number
+    winRate: number
+}
+
+export interface PlayerPeak {
+    leaguePoints: number
+    rank: null | string
+    region: null | string
+    regionPosition: null | number
+    split: null | string
+}
+
+export interface PlayerPlacement {
+    country: null | number
+    label: string
+    overall: null | number
+    role: null | number
+    roleCountry: null | number
+}
+
+export interface PlayerProfile<TDate = string> extends PlayerListRow<TDate> {
+    deathdate: null | string
+    leagues: PlayerLeague[]
+    peakLeaguePoints: null | number
+    peakRank: null | string
+    peakRegion: null | string
+    peakSplitId: null | number
+    socialLinks: PlayerSocialLink<TDate>[]
+    source: string
+    stream: LiveStream | null
+    summoners: PlayerSummoner[]
+    womenLeague: boolean | null
+}
+
+export interface PlayerSocialLink<TDate = string> {
+    createdAt: TDate
+    id: number
+    link: string
+    platform: string
+    playerId: number
+}
+
+export interface PlayerSummoner {
+    gameName: string
+    id: string
+    leaguePoints: null | number
+    losses: null | number
+    profileIcon: null | number
+    rank: null | string
+    region: { code: string; name: string }
+    tagLine: string
+    wins: null | number
+}
+
+export interface PlayerTeam<TDate = string> {
+    createdAt: TDate
+    hasOrganization: boolean
+    id: number
+    isDisbanded: boolean
+    isRenamed: boolean
+    logo: null | string
+    name: string
+    regionCode: null | string
+    shortName: null | string
+    slug: string
+    updatedAt: null | TDate
 }

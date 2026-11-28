@@ -1,11 +1,15 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { act, cleanup, renderHook } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 
 import { useConfirmDialog } from './use-confirm-dialog.ts'
 
 afterEach(cleanup)
 
-const DELETE = { title: 'Delete player', message: 'Delete Faker?', confirmLabel: 'Delete' }
+const DELETE = {
+    confirmLabel: 'Delete',
+    message: 'Delete Faker?',
+    title: 'Delete player',
+}
 
 describe('useConfirmDialog', () => {
     test('shows the request and resolves with the answer, then closes', async () => {
@@ -33,7 +37,10 @@ describe('useConfirmDialog', () => {
             first = result.current.confirm(DELETE)
         })
         act(() => {
-            second = result.current.confirm({ title: 'Merge', message: 'Merge players?' })
+            second = result.current.confirm({
+                message: 'Merge players?',
+                title: 'Merge',
+            })
         })
 
         expect(await first).toBe(false)

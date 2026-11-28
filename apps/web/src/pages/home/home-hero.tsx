@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+
 import { Icon } from '@/components/icons.tsx'
 
 interface HomeHeroProps {
@@ -20,30 +21,33 @@ export function HomeHero({ onOpenSearch }: HomeHeroProps) {
                     Track League of Legends pro players, builds and live games
                 </h1>
                 <p className="max-w-2xl text-sm leading-relaxed text-white/50">
-                    Ranked accounts, match history, item builds, runes, teams and streams from professional players across every major
+                    Ranked accounts, match history, item builds, runes, teams
+                    and streams from professional players across every major
                     region — updated continuously.
                 </p>
             </div>
 
             <button
-                type="button"
-                onClick={onOpenSearch}
                 className="group flex w-full max-w-xl items-center gap-3 rounded-2xl border border-white/10 bg-pb-graydark px-5 py-4 text-left transition-colors hover:border-brand-500/40"
-            >
+                onClick={onOpenSearch}
+                type="button">
                 <span className="text-white/50 transition-colors group-hover:text-brand-500">
-                    <Icon type="search" className="h-5 w-5" />
+                    <Icon className="h-5 w-5" type="search" />
                 </span>
-                <span className="flex-1 text-sm text-white/50">Search a player, team, league or champion</span>
-                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-3xs font-medium text-white/50 sm:block">⌘K</kbd>
+                <span className="flex-1 text-sm text-white/50">
+                    Search a player, team, league or champion
+                </span>
+                <kbd className="hidden rounded-md border border-white/10 px-2 py-1 text-3xs font-medium text-white/50 sm:block">
+                    ⌘K
+                </kbd>
             </button>
 
             <div className="flex flex-wrap items-center gap-2">
-                {QUICK_LINKS.map((link) => (
+                {QUICK_LINKS.map(link => (
                     <Link
-                        key={link.to}
-                        to={link.to}
                         className="rounded-full border border-white/10 px-3.5 py-1.5 text-xs font-semibold text-white/60 transition-colors hover:border-brand-500/40 hover:text-white"
-                    >
+                        key={link.to}
+                        to={link.to}>
                         {link.label}
                     </Link>
                 ))}

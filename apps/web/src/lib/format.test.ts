@@ -1,6 +1,13 @@
 import { describe, expect, test } from 'bun:test'
 
-import { formatDateTime, formatDuration, formatPercent, formatRank, timeAgo, winRate } from './format.ts'
+import {
+    formatDateTime,
+    formatDuration,
+    formatPercent,
+    formatRank,
+    timeAgo,
+    winRate,
+} from './format.ts'
 
 describe('formatPercent', () => {
     test('reads a ratio as a whole percentage by default', () => {
@@ -28,7 +35,8 @@ describe('winRate', () => {
 
 describe('timeAgo', () => {
     const now = new Date('2026-11-19T12:00:00Z')
-    const ago = (seconds: number) => timeAgo(new Date(now.getTime() - seconds * 1000), now)
+    const ago = (seconds: number) =>
+        timeAgo(new Date(now.getTime() - seconds * 1000), now)
 
     test('reads "just now" for the first minute', () => {
         expect(ago(0)).toBe('just now')
@@ -70,7 +78,13 @@ describe('formatDateTime', () => {
     test('formats a date and time in US English', () => {
         const value = new Date(2026, 10, 19, 14, 5)
         expect(formatDateTime(value)).toBe(
-            value.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+            value.toLocaleDateString('en-US', {
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                month: 'short',
+                year: 'numeric',
+            })
         )
     })
 

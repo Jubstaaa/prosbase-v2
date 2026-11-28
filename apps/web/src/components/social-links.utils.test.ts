@@ -9,8 +9,12 @@ describe('toSocialUrl', () => {
     })
 
     test('adds the scheme to a web address without one', () => {
-        expect(toSocialUrl('www.youtube.com/@HusumLOL')).toBe('https://www.youtube.com/@HusumLOL')
-        expect(toSocialUrl('linkedin.com/in/bruno-pereira')).toBe('https://linkedin.com/in/bruno-pereira')
+        expect(toSocialUrl('www.youtube.com/@HusumLOL')).toBe(
+            'https://www.youtube.com/@HusumLOL'
+        )
+        expect(toSocialUrl('linkedin.com/in/bruno-pereira')).toBe(
+            'https://linkedin.com/in/bruno-pereira'
+        )
     })
 
     test('treats a bare handle as something to copy', () => {

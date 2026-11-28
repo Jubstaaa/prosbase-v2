@@ -1,14 +1,15 @@
-import { useLocation } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
+import { useLocation } from 'react-router'
+
 import { api } from '@/lib/api'
 
 export default function RouteMeta() {
     const { pathname } = useLocation()
     const { data } = useQuery({
-        queryKey: ['meta', pathname],
-        queryFn: () => api.getMeta(pathname),
-        staleTime: 5 * 60 * 1000,
         gcTime: 30 * 60 * 1000,
+        queryFn: () => api.getMeta(pathname),
+        queryKey: ['meta', pathname],
+        staleTime: 5 * 60 * 1000,
     })
 
     if (!data) return null
@@ -16,18 +17,18 @@ export default function RouteMeta() {
     return (
         <>
             <title>{data.title}</title>
-            <meta name="description" content={data.description} />
-            <link rel="canonical" href={data.canonical} />
-            {data.noindex && <meta name="robots" content="noindex" />}
-            <meta property="og:title" content={data.title} />
-            <meta property="og:description" content={data.description} />
-            <meta property="og:image" content={data.ogImage} />
-            <meta property="og:type" content={data.ogType} />
-            <meta property="og:url" content={data.canonical} />
-            <meta name="twitter:card" content="summary_large_image" />
-            <meta name="twitter:title" content={data.title} />
-            <meta name="twitter:description" content={data.description} />
-            <meta name="twitter:image" content={data.ogImage} />
+            <meta content={data.description} name="description" />
+            <link href={data.canonical} rel="canonical" />
+            {data.noindex && <meta content="noindex" name="robots" />}
+            <meta content={data.title} property="og:title" />
+            <meta content={data.description} property="og:description" />
+            <meta content={data.ogImage} property="og:image" />
+            <meta content={data.ogType} property="og:type" />
+            <meta content={data.canonical} property="og:url" />
+            <meta content="summary_large_image" name="twitter:card" />
+            <meta content={data.title} name="twitter:title" />
+            <meta content={data.description} name="twitter:description" />
+            <meta content={data.ogImage} name="twitter:image" />
         </>
     )
 }

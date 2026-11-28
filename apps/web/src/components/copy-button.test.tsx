@@ -1,55 +1,65 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { CopyButton } from './copy-button.tsx'
 
 const realClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard')
 
 afterEach(() => {
-    if (realClipboard) Object.defineProperty(navigator, 'clipboard', realClipboard)
+    if (realClipboard)
+        Object.defineProperty(navigator, 'clipboard', realClipboard)
     cleanup()
 })
 
 describe('CopyButton', () => {
     test('is one tab stop: the copy button is the tooltip trigger, not wrapped in a second button', () => {
         render(
-            <CopyButton value="Faker#KR1" tooltip="Copy Riot ID">
+            <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
-            </CopyButton>,
+            </CopyButton>
         )
 
         const buttons = screen.getAllByRole('button')
         expect(buttons).toHaveLength(1)
         expect(buttons[0]?.tagName).toBe('BUTTON')
         expect(buttons[0]?.getAttribute('aria-label')).toBe('Copy Riot ID')
-        expect(document.querySelectorAll('[tabindex="0"], button').length).toBe(1)
+        expect(document.querySelectorAll('[tabindex="0"], button').length).toBe(
+            1
+        )
     })
 
     test('focusing it from the keyboard shows what it copies', async () => {
         render(
-            <CopyButton value="Faker#KR1" tooltip="Copy Riot ID">
+            <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
-            </CopyButton>,
+            </CopyButton>
         )
 
         fireEvent.keyDown(document.body, { key: 'Tab' })
         act(() => screen.getByRole('button', { name: 'Copy Riot ID' }).focus())
 
-        expect((await screen.findByRole('tooltip')).textContent).toContain('Copy Riot ID')
+        expect((await screen.findByRole('tooltip')).textContent).toContain(
+            'Copy Riot ID'
+        )
     })
 
     test('pressing it copies the value and confirms', async () => {
         const writeText = mock((_text: string) => Promise.resolve())
-        Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
+        Object.defineProperty(navigator, 'clipboard', {
+            configurable: true,
+            value: { writeText },
+        })
         render(
-            <CopyButton value="Faker#KR1" tooltip="Copy Riot ID">
+            <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
-            </CopyButton>,
+            </CopyButton>
         )
 
         fireEvent.click(screen.getByRole('button', { name: 'Copy Riot ID' }))
 
-        expect((await screen.findByRole('tooltip')).textContent).toContain('Copied')
+        expect((await screen.findByRole('tooltip')).textContent).toContain(
+            'Copied'
+        )
         expect(writeText).toHaveBeenCalledWith('Faker#KR1')
     })
 })

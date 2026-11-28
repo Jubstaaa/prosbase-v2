@@ -35,7 +35,7 @@ Format: `type(scope): summary in the imperative`. Types in use: `feat`, `fix`, `
 
 ## Editor
 
-Formatting is Prettier (4 spaces, no semicolons, single quotes, 140 columns; `.prettierrc.json`) and `.editorconfig`. Linting is ESLint with the flat config in `eslint.config.mjs`: typescript-eslint's type-aware `recommendedTypeChecked` preset on every file, with `no-explicit-any` as an error, and `--max-warnings 0`, so a warning fails the build just like an error. An `eslint-disable` needs a `-- reason` and is only for a wrong third-party type. VS Code users get the recommended extensions offered from `.vscode/extensions.json`.
+Formatting is Prettier and linting is ESLint, both from the shared `@jubstaa/config` presets (`prettier.config.ts` at the root, an `eslint.config.ts` per workspace: `react` for the web and desktop apps, `node` for the API and worker, `library` for the packages) plus `.editorconfig`. The ESLint presets are type-aware and strict, sort object keys and imports, and forbid comments, and the lint runs with `--max-warnings 0`, so a warning fails the build just like an error. An `eslint-disable` needs a `-- reason` and is only for a wrong third-party type. VS Code users get the recommended extensions offered from `.vscode/extensions.json`.
 
 ## Dependencies
 
@@ -82,7 +82,7 @@ The API and the web deploy one after the other, open tabs keep running the previ
 
 Only the desktop app is versioned. A release takes a pull request and a tag:
 
-1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits. Its `before:bump` hook (`apps/desktop/scripts/bump-version.mjs`) writes it to `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, release-it writes `apps/desktop/package.json`, and the `after:bump` hook refreshes the root `bun.lock`. It then updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
+1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits. Its `before:bump` hook (`apps/desktop/scripts/bump-version.ts`) writes it to `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, release-it writes `apps/desktop/package.json`, and the `after:bump` hook refreshes the root `bun.lock`. It then updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
 2. Open a PR with that commit and squash-merge it once CI passes.
 3. Tag the merge commit on `main` and push the tag: `git tag desktop-vX.Y.Z <sha> && git push origin desktop-vX.Y.Z`.
 4. `.github/workflows/desktop-release.yml` runs the checks, verifies that the tag is on `main` and matches `tauri.conf.json`, builds the NSIS and MSI installers on Windows, signs them for the updater, uploads them privately to the `prosbase-desktop-updates` bucket and creates a **draft** GitHub release.

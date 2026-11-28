@@ -1,58 +1,59 @@
-// What the desktop app posts to /api/overlay/state and the OBS overlay page reads back.
-// overlay-schema.ts validates it with a zod schema that type-check holds to these types.
-
-export interface OverlayPollOption {
-    index: number
-    label: string
-    // A pro without a roster name reaches the desktop as null through /api/live/active.
-    players: Array<string | null>
-    playerSlugs?: string[]
-    region?: string
-    gameName?: string
-    tagLine?: string
-    votes: number
+export interface OverlayActiveGame {
+    gameId: number
+    gameLength: number
+    gameStartTime?: number | undefined
+    platformId: string
+    proPlayers: OverlayProPlayer[]
+    region?: string | undefined
 }
 
 export interface OverlayPoll {
-    status: 'idle' | 'active' | 'ended'
+    duration?: number | undefined
     options: OverlayPollOption[]
-    winner?: number
-    timeLeft?: number
+    startedAt?: number | undefined
+    status: 'active' | 'ended' | 'idle'
+    timeLeft?: number | undefined
     totalVotes: number
-    startedAt?: number
-    duration?: number
+    winner?: number | undefined
+}
+
+export interface OverlayPollOption {
+    gameName?: string | undefined
+    index: number
+    label: string
+
+    players: (null | string)[]
+    playerSlugs?: string[] | undefined
+    region?: string | undefined
+    tagLine?: string | undefined
+    votes: number
 }
 
 export interface OverlayProPlayer {
-    rosterName: string | null
-    slug: string
-    role?: string | null
-    photo: string | null
-    nationalities: string[]
     championId: number
-    teamId?: number
     gameName: string
+    leaguePoints: null | number
+    nationalities: string[]
+    photo: null | string
+    rank: null | string
+    role?: null | string | undefined
+    rosterName: null | string
+    slug: string
     tagLine: string
-    rank: string | null
-    leaguePoints: number | null
-}
-
-export interface OverlayActiveGame {
-    gameId: number
-    platformId: string
-    gameLength: number
-    gameStartTime?: number
-    region?: string
-    proPlayers: OverlayProPlayer[]
+    teamId?: number | undefined
 }
 
 export interface OverlaySpectateTarget {
-    region: string
     gameName: string
+    region: string
     tagLine: string
 }
 
 export type OverlayState =
+    | (OverlaySpectateTarget & { mode: 'spectating' })
+    | {
+          activeGames?: OverlayActiveGame[] | undefined
+          mode: 'poll'
+          poll: OverlayPoll
+      }
     | { mode: 'idle' }
-    | { mode: 'poll'; poll: OverlayPoll; activeGames?: OverlayActiveGame[] }
-    | ({ mode: 'spectating' } & OverlaySpectateTarget)

@@ -1,52 +1,38 @@
+import type {
+    EsportsEventTeam,
+    EsportsPlayerLine,
+    EsportsSide,
+} from '@prosbase/shared'
+
 import { Link } from 'react-router'
+
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { cn } from '@/lib/cn.ts'
+import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { formatNumber } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 
 import { percent } from './esports.utils.ts'
-import type { EsportsEventTeam, EsportsSide, EsportsPlayerLine } from '@prosbase/shared'
-
-interface EsportsSideTableProps {
-    hasStats: boolean
-    isLive: boolean
-    side: 'blue' | 'red'
-    team: EsportsEventTeam | undefined
-    data: EsportsSide
-}
 
 interface EsportsPlayerNameProps {
     player: EsportsPlayerLine
 }
 
-function PlayerName({ player }: EsportsPlayerNameProps) {
-    const content = (
-        <>
-            {player.photo && (
-                <img
-                    referrerPolicy="no-referrer"
-                    src={getPlayerImage(player.photo)}
-                    alt=""
-                    className="h-6 w-6 shrink-0 rounded-full object-cover object-top"
-                />
-            )}
-            <span className="truncate">{player.name}</span>
-        </>
-    )
-    return player.prosbaseSlug ? (
-        <Link
-            to={`/player/${player.prosbaseSlug}`}
-            className="flex min-w-0 items-center gap-2 font-bold transition-colors hover:text-brand-500"
-        >
-            {content}
-        </Link>
-    ) : (
-        <span className="flex min-w-0 items-center gap-2 font-bold">{content}</span>
-    )
+interface EsportsSideTableProps {
+    data: EsportsSide
+    hasStats: boolean
+    isLive: boolean
+    side: 'blue' | 'red'
+    team: EsportsEventTeam | undefined
 }
 
-export function EsportsSideTable({ hasStats, isLive, side, team, data }: EsportsSideTableProps) {
+export function EsportsSideTable({
+    data,
+    hasStats,
+    isLive,
+    side,
+    team,
+}: EsportsSideTableProps) {
     const isBlue = side === 'blue'
 
     return (
@@ -54,20 +40,33 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
             <div
                 className={cn(
                     'flex items-center gap-3 border-b px-4 py-3 lg:px-5',
-                    isBlue ? 'border-pb-blue/10 bg-pb-blue/5' : 'border-pb-red/10 bg-pb-red/5',
-                )}
-            >
+                    isBlue
+                        ? 'border-pb-blue/10 bg-pb-blue/5'
+                        : 'border-pb-red/10 bg-pb-red/5'
+                )}>
                 <span
                     className={cn(
                         'rounded-lg px-2.5 py-1 text-3xs font-black uppercase tracking-[0.2em]',
-                        isBlue ? 'bg-pb-blue' : 'bg-pb-red',
-                    )}
-                >
+                        isBlue ? 'bg-pb-blue' : 'bg-pb-red'
+                    )}>
                     {isBlue ? 'Blue' : 'Red'}
                 </span>
-                {team?.image && <img referrerPolicy="no-referrer" src={team.image} alt="" className="h-6 w-6 object-contain" />}
-                <span className="truncate text-sm font-bold">{team?.name ?? team?.code}</span>
-                {hasStats && <span className="ml-auto text-xl font-black tabular-nums">{data.kills}</span>}
+                {team?.image && (
+                    <img
+                        alt=""
+                        className="h-6 w-6 object-contain"
+                        referrerPolicy="no-referrer"
+                        src={team.image}
+                    />
+                )}
+                <span className="truncate text-sm font-bold">
+                    {team?.name ?? team?.code}
+                </span>
+                {hasStats && (
+                    <span className="ml-auto text-xl font-black tabular-nums">
+                        {data.kills}
+                    </span>
+                )}
             </div>
 
             {hasStats && (
@@ -81,22 +80,26 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
             )}
 
             <div className="divide-y divide-white/5">
-                {data.players.map((player) => {
-                    const health = player.maxHp > 0 ? Math.min(100, (player.hp / player.maxHp) * 100) : 0
+                {data.players.map(player => {
+                    const health =
+                        player.maxHp > 0
+                            ? Math.min(100, (player.hp / player.maxHp) * 100)
+                            : 0
                     const kp = percent(player.killParticipation)
                     const damage = percent(player.damageShare)
                     return (
                         <div
-                            key={player.participantId}
                             className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 lg:grid-cols-[minmax(0,1fr)_5rem_3.5rem_3.5rem_11rem] lg:px-5"
-                        >
+                            key={player.participantId}>
                             <div className="flex min-w-0 items-center gap-3">
                                 <div className="relative shrink-0">
                                     {player.champion ? (
                                         <img
-                                            src={getChampionIcon(`${player.champion}.png`)}
                                             alt={player.champion}
                                             className="h-10 w-10 rounded-xl"
+                                            src={getChampionIcon(
+                                                `${player.champion}.png`
+                                            )}
                                         />
                                     ) : (
                                         <span className="block h-10 w-10 rounded-xl bg-pb-graylight" />
@@ -109,7 +112,10 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                 </div>
                                 <div className="flex min-w-0 flex-col gap-1">
                                     <div className="flex min-w-0 items-center gap-1.5 text-sm">
-                                        <RoleIcon role={player.role} className="h-3.5 w-3.5 shrink-0 opacity-60" />
+                                        <RoleIcon
+                                            className="h-3.5 w-3.5 shrink-0 opacity-60"
+                                            role={player.role}
+                                        />
                                         <PlayerName player={player} />
                                     </div>
                                     {isLive && hasStats && player.maxHp > 0 ? (
@@ -117,7 +123,9 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                             <div
                                                 className={cn(
                                                     'h-full transition-[width] duration-700',
-                                                    isBlue ? 'bg-pb-blue' : 'bg-pb-red',
+                                                    isBlue
+                                                        ? 'bg-pb-blue'
+                                                        : 'bg-pb-red'
                                                 )}
                                                 style={{ width: `${health}%` }}
                                             />
@@ -137,7 +145,9 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                     <span className="text-right text-sm font-black tabular-nums lg:text-center">
                                         {player.kills}
                                         <span className="text-white/50">/</span>
-                                        <span className="text-red-400">{player.deaths}</span>
+                                        <span className="text-red-400">
+                                            {player.deaths}
+                                        </span>
                                         <span className="text-white/50">/</span>
                                         {player.assists}
                                     </span>
@@ -148,11 +158,19 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                                         {formatNumber(player.gold)}
                                     </span>
                                     <div className="col-span-2 flex items-center gap-1 lg:col-span-1">
-                                        {player.items.slice(0, 7).map((item, index) => (
-                                            <img key={`${item}-${index}`} src={itemIcon(item)} alt="" className="h-6 w-6 rounded-md" />
-                                        ))}
+                                        {player.items
+                                            .slice(0, 7)
+                                            .map((item, index) => (
+                                                <img
+                                                    alt=""
+                                                    className="h-6 w-6 rounded-md"
+                                                    key={`${item}-${index}`}
+                                                    src={itemIcon(item)}
+                                                />
+                                            ))}
                                         <span className="ml-auto text-2xs font-semibold tabular-nums text-white/50 lg:hidden">
-                                            {player.cs} CS · {formatNumber(player.gold)}
+                                            {player.cs} CS ·{' '}
+                                            {formatNumber(player.gold)}
                                         </span>
                                     </div>
                                 </>
@@ -162,5 +180,32 @@ export function EsportsSideTable({ hasStats, isLive, side, team, data }: Esports
                 })}
             </div>
         </div>
+    )
+}
+
+function PlayerName({ player }: EsportsPlayerNameProps) {
+    const content = (
+        <>
+            {player.photo && (
+                <img
+                    alt=""
+                    className="h-6 w-6 shrink-0 rounded-full object-cover object-top"
+                    referrerPolicy="no-referrer"
+                    src={getPlayerImage(player.photo)}
+                />
+            )}
+            <span className="truncate">{player.name}</span>
+        </>
+    )
+    return player.prosbaseSlug ? (
+        <Link
+            className="flex min-w-0 items-center gap-2 font-bold transition-colors hover:text-brand-500"
+            to={`/player/${player.prosbaseSlug}`}>
+            {content}
+        </Link>
+    ) : (
+        <span className="flex min-w-0 items-center gap-2 font-bold">
+            {content}
+        </span>
     )
 }

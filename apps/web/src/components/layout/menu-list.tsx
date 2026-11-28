@@ -1,85 +1,101 @@
 import { Disclosure } from '@heroui/react'
 import { useLocation } from 'react-router'
+
 import { cn } from '@/lib/cn.ts'
+
 import { Icon } from '../icons.tsx'
 import { MenuItem } from './menu-item.tsx'
 
+interface MenuGroup {
+    children: MenuLink[]
+    icon: string
+    text: string
+}
+
 interface MenuLink {
+    badge?: string
+    icon: string
     text: string
     to: string
-    icon: string
-    badge?: string
 }
 
-interface MenuGroup {
-    text: string
-    icon: string
-    children: MenuLink[]
-}
-
-const MENUS: Array<MenuLink | MenuGroup> = [
-    { text: 'Home', to: '/', icon: 'world' },
-    { text: 'Leaderboards', to: '/leaderboards', icon: 'leaderboard' },
-    { text: 'Streams', to: '/streams', icon: 'streams', badge: 'Live' },
-    { text: 'Esports', to: '/esports', icon: 'leagues', badge: 'EsportsLive' },
-    { text: 'Probuilds', to: '/probuilds', icon: 'probuilds' },
-    { text: 'Champions', to: '/champions', icon: 'champions' },
-    { text: 'Pentakills', to: '/pentakills', icon: 'baron' },
+const MENUS: (MenuGroup | MenuLink)[] = [
+    { icon: 'world', text: 'Home', to: '/' },
+    { icon: 'leaderboard', text: 'Leaderboards', to: '/leaderboards' },
+    { badge: 'Live', icon: 'streams', text: 'Streams', to: '/streams' },
+    { badge: 'EsportsLive', icon: 'leagues', text: 'Esports', to: '/esports' },
+    { icon: 'probuilds', text: 'Probuilds', to: '/probuilds' },
+    { icon: 'champions', text: 'Champions', to: '/champions' },
+    { icon: 'baron', text: 'Pentakills', to: '/pentakills' },
     {
-        text: 'Pros & Teams',
-        icon: 'pros',
         children: [
-            { text: 'Pros', to: '/pros', icon: 'pros' },
-            { text: 'Teams', to: '/teams', icon: 'teams' },
-            { text: 'Leagues', to: '/leagues', icon: 'leagues' },
+            { icon: 'pros', text: 'Pros', to: '/pros' },
+            { icon: 'teams', text: 'Teams', to: '/teams' },
+            { icon: 'leagues', text: 'Leagues', to: '/leagues' },
         ],
+        icon: 'pros',
+        text: 'Pros & Teams',
     },
-    { text: 'Ghost Players', to: '/ghosts', icon: 'ghosts' },
-    { text: 'Live Game', to: '/live', icon: 'streams', badge: 'Live' },
+    { icon: 'ghosts', text: 'Ghost Players', to: '/ghosts' },
+    { badge: 'Live', icon: 'streams', text: 'Live Game', to: '/live' },
 ]
 
-function MenuGroupItem({ group, onNavigate }: { group: MenuGroup; onNavigate?: () => void }) {
-    const { pathname } = useLocation()
-    const isActive = group.children.some((child) => pathname.startsWith(child.to))
-
-    return (
-        <Disclosure defaultExpanded={isActive}>
-            {/* No Disclosure.Heading: it would put an <h3> in the menu ahead of every page's <h1>. */}
-            <Disclosure.Trigger
-                className={cn(
-                    'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
-                    isActive ? 'text-white' : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white',
-                )}
-            >
-                <Icon type={group.icon} className="w-5 h-5 flex-shrink-0" />
-                <span className="flex-1 text-left">{group.text}</span>
-                <Disclosure.Indicator className="w-4 h-4" />
-            </Disclosure.Trigger>
-            <Disclosure.Content>
-                <Disclosure.Body className="flex flex-col gap-1 pl-4">
-                    {group.children.map((child) => (
-                        <MenuItem key={child.to} {...child} onNavigate={onNavigate} />
-                    ))}
-                </Disclosure.Body>
-            </Disclosure.Content>
-        </Disclosure>
-    )
-}
-
 interface MenuListProps {
-    onNavigate?: () => void
+    onNavigate?: (() => void) | undefined
 }
 
 export function MenuList({ onNavigate }: MenuListProps) {
     return (
         <>
-            {MENUS.map((menu) =>
+            {MENUS.map(menu =>
                 'children' in menu ? (
-                    <MenuGroupItem key={menu.text} group={menu} onNavigate={onNavigate} />
+                    <MenuGroupItem
+                        group={menu}
+                        key={menu.text}
+                        onNavigate={onNavigate}
+                    />
                 ) : (
                     <MenuItem key={menu.to} {...menu} onNavigate={onNavigate} />
-                ),
+                )
             )}
         </>
+    )
+}
+
+function MenuGroupItem({
+    group,
+    onNavigate,
+}: {
+    group: MenuGroup
+    onNavigate?: (() => void) | undefined
+}) {
+    const { pathname } = useLocation()
+    const isActive = group.children.some(child => pathname.startsWith(child.to))
+
+    return (
+        <Disclosure defaultExpanded={isActive}>
+            <Disclosure.Trigger
+                className={cn(
+                    'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
+                    isActive
+                        ? 'text-white'
+                        : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white'
+                )}>
+                <Icon className="w-5 h-5 flex-shrink-0" type={group.icon} />
+                <span className="flex-1 text-left">{group.text}</span>
+                <Disclosure.Indicator className="w-4 h-4" />
+            </Disclosure.Trigger>
+            <Disclosure.Content>
+                <Disclosure.Body className="flex flex-col gap-1 pl-4">
+                    {group.children.map(child => (
+                        <MenuItem
+                            key={child.to}
+                            {...child}
+                            onNavigate={onNavigate}
+                        />
+                    ))}
+                </Disclosure.Body>
+            </Disclosure.Content>
+        </Disclosure>
     )
 }

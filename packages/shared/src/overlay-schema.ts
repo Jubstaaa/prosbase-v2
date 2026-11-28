@@ -1,66 +1,68 @@
 import { z } from 'zod'
+
 import type { OverlayState } from './overlay.ts'
 
-// Unknown keys are stripped, not rejected: the desktop forwards /api/live/active games
-// as-is, and their spectator encryption key has no business on the public overlay.
 const pollOptionSchema = z.object({
+    gameName: z.string().optional(),
     index: z.number().int(),
     label: z.string(),
     players: z.array(z.string().nullable()),
     playerSlugs: z.array(z.string()).optional(),
     region: z.string().optional(),
-    gameName: z.string().optional(),
     tagLine: z.string().optional(),
     votes: z.number().int().nonnegative(),
 })
 
 const pollSchema = z.object({
-    status: z.enum(['idle', 'active', 'ended']),
+    duration: z.number().optional(),
     options: z.array(pollOptionSchema),
-    winner: z.number().int().optional(),
+    startedAt: z.number().optional(),
+    status: z.enum(['idle', 'active', 'ended']),
     timeLeft: z.number().optional(),
     totalVotes: z.number().int().nonnegative(),
-    startedAt: z.number().optional(),
-    duration: z.number().optional(),
+    winner: z.number().int().optional(),
 })
 
-// A shape rather than a schema so the desktop can build a strict object from it and the API a
-// stripping one, from the same fields.
 export const overlayProPlayerShape = {
+    championId: z.number().int(),
+    gameName: z.string(),
+    leaguePoints: z.number().nullable(),
+    nationalities: z.array(z.string()),
+    photo: z.string().nullable(),
+    rank: z.string().nullable(),
+    role: z.string().nullable().optional(),
     rosterName: z.string().nullable(),
     slug: z.string(),
-    role: z.string().nullable().optional(),
-    photo: z.string().nullable(),
-    nationalities: z.array(z.string()),
-    championId: z.number().int(),
-    teamId: z.number().int().optional(),
-    gameName: z.string(),
     tagLine: z.string(),
-    rank: z.string().nullable(),
-    leaguePoints: z.number().nullable(),
+    teamId: z.number().int().optional(),
 }
 
 const activeGameSchema = z.object({
     gameId: z.number(),
-    platformId: z.string(),
     gameLength: z.number(),
     gameStartTime: z.number().optional(),
-    region: z.string().optional(),
+    platformId: z.string(),
     proPlayers: z.array(z.object(overlayProPlayerShape)),
+    region: z.string().optional(),
 })
 
 export const overlayStateSchema = z.discriminatedUnion('mode', [
     z.object({ mode: z.literal('idle') }),
-    z.object({ mode: z.literal('poll'), poll: pollSchema, activeGames: z.array(activeGameSchema).optional() }),
     z.object({
+        activeGames: z.array(activeGameSchema).optional(),
+        mode: z.literal('poll'),
+        poll: pollSchema,
+    }),
+    z.object({
+        gameName: z.string().min(1),
         mode: z.literal('spectating'),
         region: z.string().min(1),
-        gameName: z.string().min(1),
         tagLine: z.string().min(1),
     }),
 ])
 
-// Fails type-check if the schema and the shared type drift apart in either direction.
+export type SchemaMatchesType = Assert<
+    [Parsed, OverlayState] extends [OverlayState, Parsed] ? true : false
+>
+type Assert<T extends true> = T
 type Parsed = z.infer<typeof overlayStateSchema>
-const _schemaMatchesType: [Parsed, OverlayState] extends [OverlayState, Parsed] ? true : never = true
-void _schemaMatchesType

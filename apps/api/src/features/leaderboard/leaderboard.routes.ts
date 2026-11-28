@@ -1,13 +1,21 @@
+import type { LeaderboardResponse } from '@prosbase/shared'
+
+import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 import { Hono } from 'hono'
 import { z } from 'zod'
+
+import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
+import {
+    flag,
+    idList,
+    optionalText,
+    paginationQuery,
+    textList,
+} from '../../lib/query-params.ts'
 import { cache, queryKey } from '../../middleware/cache.ts'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'
 import { queryParams } from '../../middleware/validate.ts'
 import { getLeaderboard } from './leaderboard.service.ts'
-import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
-import { flag, idList, optionalText, paginationQuery, textList } from '../../lib/query-params.ts'
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
-import type { LeaderboardResponse } from '@prosbase/shared'
 
 const LEADERBOARD_PARAMS = [
     'page',
@@ -24,52 +32,60 @@ const LEADERBOARD_PARAMS = [
 ] as const
 
 const leaderboardQuery = paginationQuery().extend({
-    search: optionalText,
-    region: textList,
-    role: textList,
+    country: textList,
     hasTeam: z
         .string()
         .pipe(z.enum(['true', 'false']))
-        .transform((value) => value === 'true')
+        .transform(value => value === 'true')
         .optional()
         .catch(undefined),
     league: idList,
-    country: textList,
+    region: textList,
+    role: textList,
+    search: optionalText,
     team: idList,
-    women: flag,
     version: optionalText,
+    women: flag,
 })
 
-// The limit sits behind the cache: a miss runs the full ranking query, a hit costs nothing.
 export const leaderboardRoutes = new Hono().get(
     '/',
-    cache({ ttl: 120, key: queryKey(SHARED_REDIS_KEYS.leaderboardCachePrefix, LEADERBOARD_PARAMS) }),
+    cache({
+        key: queryKey(
+            SHARED_REDIS_KEYS.leaderboardCachePrefix,
+            LEADERBOARD_PARAMS
+        ),
+        ttl: 120,
+    }),
     ipRateLimit('leaderboard', 60, 60_000),
     queryParams(leaderboardQuery),
-    async (c) => {
+    async c => {
         const query = c.req.valid('query')
-        const { page, limit } = query
+        const { limit, page } = query
 
-        const { data, total, version, lastUpdated } = await getLeaderboard({
-            search: query.search,
-            regionCodes: query.region,
-            roles: query.role,
+        const { data, lastUpdated, total, version } = await getLeaderboard({
+            countryCodes: query.country,
             hasTeam: query.hasTeam,
             leagueIds: query.league,
-            countryCodes: query.country,
-            teamIds: query.team,
-            women: query.women,
-            version: query.version,
             limit,
-            offset: pageOffset({ page, limit }),
+            offset: pageOffset({ limit, page }),
+            regionCodes: query.region,
+            roles: query.role,
+            search: query.search,
+            teamIds: query.team,
+            version: query.version,
+            women: query.women,
         })
 
         const res = paginatedResponse(data, total, page, limit, {
-            updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
             count: total,
             countLabel: 'pro accounts',
+            updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
         })
-        const body: LeaderboardResponse = { ...res, meta: { ...res.meta, version } }
+        const body: LeaderboardResponse = {
+            ...res,
+            meta: { ...res.meta, version },
+        }
         return c.json(body)
-    },
+    }
 )

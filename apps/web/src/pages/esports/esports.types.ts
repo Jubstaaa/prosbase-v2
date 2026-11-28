@@ -1,3 +1,3 @@
-export type EsportsTab = 'live' | 'upcoming' | 'results'
-
 export type EsportsChartMode = 'gold' | 'win'
+
+export type EsportsTab = 'live' | 'results' | 'upcoming'

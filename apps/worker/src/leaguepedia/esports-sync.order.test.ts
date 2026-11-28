@@ -1,6 +1,21 @@
-import { afterEach, beforeEach, describe, expect, jest, spyOn, test } from 'bun:test'
-import { runEsportsSync, startEsportsSyncLoop, SYNC_STEPS, type EsportsSyncStep, type SyncHealthStore } from './esports-sync.ts'
+import {
+    afterEach,
+    beforeEach,
+    describe,
+    expect,
+    jest,
+    spyOn,
+    test,
+} from 'bun:test'
+
 import { createLogger } from '../runtime/logger.ts'
+import {
+    type EsportsSyncStep,
+    runEsportsSync,
+    startEsportsSyncLoop,
+    SYNC_STEPS,
+    type SyncHealthStore,
+} from './esports-sync.ts'
 
 const log = createLogger('esports-sync')
 
@@ -9,16 +24,19 @@ async function settle() {
 }
 
 const SHIPPED_NAMES = ['leagues', 'teams', 'team-leagues', 'players']
-const SHIPPED_DEPENDENCIES: Record<string, string[]> = { 'team-leagues': ['leagues', 'teams'], players: ['teams'] }
+const SHIPPED_DEPENDENCIES: Record<string, string[]> = {
+    'players': ['teams'],
+    'team-leagues': ['leagues', 'teams'],
+}
 
-// Steps named and wired like the shipped ones that record when they start and finish; each
-// finishes only when the test says so, so the test can see whether the next one waited.
 function controlledSteps() {
     const events: string[] = []
-    const gates = new Map(SHIPPED_NAMES.map((name) => [name, Promise.withResolvers<void>()]))
-    const steps: EsportsSyncStep[] = SHIPPED_NAMES.map((name) => ({
-        name,
+    const gates = new Map(
+        SHIPPED_NAMES.map(name => [name, Promise.withResolvers<undefined>()])
+    )
+    const steps: EsportsSyncStep[] = SHIPPED_NAMES.map(name => ({
         dependsOn: SHIPPED_DEPENDENCIES[name],
+        name,
         run: async () => {
             events.push(`${name}:start`)
             await gates.get(name)!.promise
@@ -26,22 +44,26 @@ function controlledSteps() {
         },
     }))
     const finish = async (name: string) => {
-        gates.get(name)!.resolve()
+        gates.get(name)!.resolve(undefined)
         await settle()
     }
-    return { events, steps, finish }
+    return { events, finish, steps }
 }
 
-function memoryHealth(initial: Record<string, number> = {}, initialFirstSeen: Record<string, number> = {}) {
+function memoryHealth(
+    initial: Record<string, number> = {},
+    initialFirstSeen: Record<string, number> = {}
+) {
     const recorded: Record<string, number> = { ...initial }
     const seen: Record<string, number> = { ...initialFirstSeen }
     const store: SyncHealthStore = {
-        lastSuccess: () => Promise.resolve({ ...recorded }),
-        recordSuccess: (step, at) => Promise.resolve(void (recorded[step] = at)),
         firstSeen: (names, at) => {
             for (const name of names) seen[name] ??= at
             return Promise.resolve({ ...seen })
         },
+        lastSuccess: () => Promise.resolve({ ...recorded }),
+        recordSuccess: (step, at) =>
+            Promise.resolve(void (recorded[step] = at)),
     }
     return { recorded, seen, store }
 }
@@ -58,19 +80,22 @@ afterEach(() => {
 })
 
 describe('SYNC_STEPS', () => {
-    // Team-leagues and players resolve wiki team names to stored teams; run before them, every
-    // player was saved without a team.
     test('runs leagues, teams, team-leagues, players, each after what it reads', () => {
-        expect(SYNC_STEPS.map((step) => step.name)).toEqual(SHIPPED_NAMES)
-        expect(Object.fromEntries(SYNC_STEPS.filter((step) => step.dependsOn).map((step) => [step.name, step.dependsOn]))).toEqual(
-            SHIPPED_DEPENDENCIES,
-        )
+        expect(SYNC_STEPS.map(step => step.name)).toEqual(SHIPPED_NAMES)
+        expect(
+            Object.fromEntries(
+                SYNC_STEPS.filter(step => step.dependsOn).map(step => [
+                    step.name,
+                    step.dependsOn,
+                ])
+            )
+        ).toEqual(SHIPPED_DEPENDENCIES)
     })
 })
 
 describe('runEsportsSync', () => {
     test('starts each step only after the previous one has finished', async () => {
-        const { events, steps, finish } = controlledSteps()
+        const { events, finish, steps } = controlledSteps()
 
         const run = runEsportsSync({ steps })
         await settle()
@@ -94,13 +119,19 @@ describe('runEsportsSync', () => {
         ])
     })
 
-    // A half-written teams table would make the players upsert reset every player's team to null.
     test('skips the steps that depend on a failed one and runs the rest', async () => {
         const ran: string[] = []
-        const step = (name: string, dependsOn?: string[], fails = false): EsportsSyncStep => ({
-            name,
+        const step = (
+            name: string,
+            dependsOn?: string[],
+            fails = false
+        ): EsportsSyncStep => ({
             dependsOn,
-            run: () => (fails ? Promise.reject(new Error('wiki answered 503')) : Promise.resolve(void ran.push(name))),
+            name,
+            run: () =>
+                fails
+                    ? Promise.reject(new Error('wiki answered 503'))
+                    : Promise.resolve(void ran.push(name)),
         })
         const steps = [
             step('leagues'),
@@ -109,11 +140,15 @@ describe('runEsportsSync', () => {
             step('players', ['teams']),
         ]
 
-        const failure = await runEsportsSync({ steps }).catch((error: unknown) => error)
+        const failure = await runEsportsSync({ steps }).catch(
+            (error: unknown) => error
+        )
 
         expect(ran).toEqual(['leagues'])
         expect(failure).toBeInstanceOf(AggregateError)
-        expect((failure as AggregateError).message).toBe('Esports sync steps failed: teams; skipped: team-leagues, players')
+        expect((failure as AggregateError).message).toBe(
+            'Esports sync steps failed: teams; skipped: team-leagues, players'
+        )
         const [cause] = (failure as AggregateError).errors as Error[]
         expect(cause!.message).toBe('teams sync failed')
         expect((cause!.cause as Error).message).toBe('wiki answered 503')
@@ -125,19 +160,29 @@ describe('runEsportsSync', () => {
         const ran: string[] = []
         const steps: EsportsSyncStep[] = [
             { name: 'a', run: () => Promise.reject(new Error('down')) },
-            { name: 'b', dependsOn: ['a'], run: () => Promise.resolve(void ran.push('b')) },
-            { name: 'c', dependsOn: ['b'], run: () => Promise.resolve(void ran.push('c')) },
+            {
+                dependsOn: ['a'],
+                name: 'b',
+                run: () => Promise.resolve(void ran.push('b')),
+            },
+            {
+                dependsOn: ['b'],
+                name: 'c',
+                run: () => Promise.resolve(void ran.push('c')),
+            },
         ]
 
-        await expect(runEsportsSync({ steps })).rejects.toThrow('Esports sync steps failed: a; skipped: b, c')
+        await expect(runEsportsSync({ steps })).rejects.toThrow(
+            'Esports sync steps failed: a; skipped: b, c'
+        )
         expect(ran).toEqual([])
     })
 
     test('stops between steps once aborted, letting the current one finish', async () => {
-        const { events, steps, finish } = controlledSteps()
+        const { events, finish, steps } = controlledSteps()
         const controller = new AbortController()
 
-        const run = runEsportsSync({ steps, signal: controller.signal })
+        const run = runEsportsSync({ signal: controller.signal, steps })
         await settle()
         controller.abort()
         await finish('leagues')
@@ -153,52 +198,67 @@ describe('runEsportsSync', () => {
             { name: 'teams', run: () => Promise.reject(new Error('down')) },
         ]
 
-        await runEsportsSync({ steps, health: store, now: () => 1_000 }).catch(() => {})
+        await runEsportsSync({ health: store, now: () => 1_000, steps }).catch(
+            () => {}
+        )
 
         expect(recorded).toEqual({ leagues: 1_000 })
     })
 
-    // A Leaguepedia outage that outlasts a daily run shows up in the logs instead of only as
-    // ageing data on the site.
     test('warns about a step whose last success is more than two days old', async () => {
         const day = 24 * 60 * 60 * 1000
         const now = 10 * day
-        const { store } = memoryHealth({ leagues: now - day, teams: now - 3 * day })
+        const { store } = memoryHealth({
+            leagues: now - day,
+            teams: now - 3 * day,
+        })
         const steps: EsportsSyncStep[] = [
             { name: 'leagues', run: () => Promise.resolve() },
             { name: 'teams', run: () => Promise.resolve() },
         ]
 
-        await runEsportsSync({ steps, health: store, now: () => now })
+        await runEsportsSync({ health: store, now: () => now, steps })
 
         expect(warnLog).toHaveBeenCalledTimes(1)
         expect(warnLog.mock.calls[0]![0]).toMatchObject({ step: 'teams' })
         expect(warnLog.mock.calls[0]![1]).toBe('teams last succeeded 72 h ago')
     })
 
-    // A step already broken when this was first deployed never records a success, so its age
-    // is measured from the first run that tried it.
     test('warns about a step that has never succeeded once it was first tried over two days ago', async () => {
         const day = 24 * 60 * 60 * 1000
         const now = 10 * day
-        const { store } = memoryHealth({ leagues: now - day }, { leagues: now - 5 * day, teams: now - 3 * day })
+        const { store } = memoryHealth(
+            { leagues: now - day },
+            { leagues: now - 5 * day, teams: now - 3 * day }
+        )
         const steps: EsportsSyncStep[] = [
             { name: 'leagues', run: () => Promise.resolve() },
-            { name: 'teams', run: () => Promise.reject(new Error('wiki down')) },
+            {
+                name: 'teams',
+                run: () => Promise.reject(new Error('wiki down')),
+            },
         ]
 
-        await runEsportsSync({ steps, health: store, now: () => now }).catch(() => {})
+        await runEsportsSync({ health: store, now: () => now, steps }).catch(
+            () => {}
+        )
 
-        const stale = warnLog.mock.calls.filter(([fields]) => (fields as { step?: string }).step === 'teams')
+        const stale = warnLog.mock.calls.filter(
+            ([fields]) => (fields as { step?: string }).step === 'teams'
+        )
         expect(stale).toHaveLength(1)
-        expect(stale[0]![1]).toBe('teams has not succeeded since it was first run 72 h ago')
+        expect(stale[0]![1]).toBe(
+            'teams has not succeeded since it was first run 72 h ago'
+        )
     })
 
     test('the first run on an empty store marks every step as seen and warns about none', async () => {
-        const { store, seen } = memoryHealth()
-        const steps: EsportsSyncStep[] = [{ name: 'leagues', run: () => Promise.resolve() }]
+        const { seen, store } = memoryHealth()
+        const steps: EsportsSyncStep[] = [
+            { name: 'leagues', run: () => Promise.resolve() },
+        ]
 
-        await runEsportsSync({ steps, health: store, now: () => 1000 })
+        await runEsportsSync({ health: store, now: () => 1000, steps })
 
         expect(seen).toEqual({ leagues: 1000 })
         expect(warnLog).not.toHaveBeenCalled()
@@ -206,13 +266,21 @@ describe('runEsportsSync', () => {
 
     test('a health store that fails is logged and does not fail the sync', async () => {
         const store: SyncHealthStore = {
+            firstSeen: () => Promise.reject(new Error('redis down')),
             lastSuccess: () => Promise.reject(new Error('redis down')),
             recordSuccess: () => Promise.reject(new Error('redis down')),
-            firstSeen: () => Promise.reject(new Error('redis down')),
         }
         let ran = false
 
-        await runEsportsSync({ steps: [{ name: 'leagues', run: () => Promise.resolve(void (ran = true)) }], health: store })
+        await runEsportsSync({
+            health: store,
+            steps: [
+                {
+                    name: 'leagues',
+                    run: () => Promise.resolve(void (ran = true)),
+                },
+            ],
+        })
 
         expect(ran).toBe(true)
         expect(warnLog).toHaveBeenCalledTimes(2)
@@ -224,7 +292,7 @@ describe('startEsportsSyncLoop', () => {
     afterEach(() => jest.useRealTimers())
 
     test('the startup run holds team-leagues and players back while teams take minutes', async () => {
-        const { events, steps, finish } = controlledSteps()
+        const { events, finish, steps } = controlledSteps()
         const loop = startEsportsSyncLoop({ steps })
 
         jest.advanceTimersByTime(60_000)
@@ -239,12 +307,16 @@ describe('startEsportsSyncLoop', () => {
         await finish('players')
         await loop.stop()
 
-        expect(events.slice(4)).toEqual(['team-leagues:start', 'team-leagues:end', 'players:start', 'players:end'])
+        expect(events.slice(4)).toEqual([
+            'team-leagues:start',
+            'team-leagues:end',
+            'players:start',
+            'players:end',
+        ])
     })
 
-    // The worker gets 30 s to stop; the whole sequence takes minutes.
     test('stop waits for the current step only', async () => {
-        const { events, steps, finish } = controlledSteps()
+        const { events, finish, steps } = controlledSteps()
         const loop = startEsportsSyncLoop({ steps })
         jest.advanceTimersByTime(60_000)
         await settle()

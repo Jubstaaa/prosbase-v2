@@ -1,18 +1,20 @@
-import { Worker } from 'bullmq'
+import type { Database } from '@prosbase/db'
 import type { ConnectionOptions } from 'bullmq'
+
 import {
     db as defaultDb,
     rankArchivedRegion as defaultRankArchivedRegion,
-    splits,
     splitRegionWindows,
-    summoners,
+    splits,
     summonerArchives,
+    summoners,
 } from '@prosbase/db'
-import type { Database } from '@prosbase/db'
+import { Worker } from 'bullmq'
 import { eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
-import { createLogger } from '../runtime/logger.ts'
+
 import { QUEUE_NAMES } from '../queues.ts'
+import { createLogger } from '../runtime/logger.ts'
 
 const log = createLogger('season-archive')
 
@@ -20,12 +22,28 @@ const INSERT_CHUNK = 500
 
 export interface SeasonArchiveDeps {
     db: Database
-    rankArchivedRegion: (splitId: number, region: string, executor: Pick<Database, 'execute'>) => Promise<void>
+    rankArchivedRegion: (
+        splitId: number,
+        region: string,
+        executor: Pick<Database, 'execute'>
+    ) => Promise<void>
 }
 
-const defaultDeps: SeasonArchiveDeps = { db: defaultDb, rankArchivedRegion: defaultRankArchivedRegion }
+const defaultDeps: SeasonArchiveDeps = {
+    db: defaultDb,
+    rankArchivedRegion: defaultRankArchivedRegion,
+}
 
-export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}) {
+export function createSeasonArchiveWorker(connection: ConnectionOptions) {
+    return new Worker(QUEUE_NAMES.seasonArchive, () => processSeasonArchive(), {
+        concurrency: 1,
+        connection,
+    })
+}
+
+export async function processSeasonArchive(
+    deps: Partial<SeasonArchiveDeps> = {}
+) {
     const { db, rankArchivedRegion } = { ...defaultDeps, ...deps }
     log.debug('Starting archive cycle')
     const currentSplit = await db.query.splits.findFirst({
@@ -41,8 +59,9 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
     }
 
     const now = new Date()
-    const dueWindows = (currentSplit.regionWindows ?? []).filter(
-        (window) => !window.isArchived && window.endAt && new Date(window.endAt) <= now,
+    const dueWindows = currentSplit.regionWindows.filter(
+        window =>
+            !window.isArchived && window.endAt && new Date(window.endAt) <= now
     )
 
     if (dueWindows.length === 0) {
@@ -51,11 +70,14 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
     }
 
     for (const window of dueWindows) {
-        // One transaction per window: a crash between the archive and the peak reset
-        // would otherwise leave the split archived twice over or the peaks unreset.
-        const archived = await db.transaction(async (tx) => {
+        const archived = await db.transaction(async tx => {
             const regionSummoners = await tx
-                .select({ id: summoners.id, rank: summoners.rank, peakedRank: summoners.peakedRank, peakedLp: summoners.peakedLp })
+                .select({
+                    id: summoners.id,
+                    peakedLp: summoners.peakedLp,
+                    peakedRank: summoners.peakedRank,
+                    rank: summoners.rank,
+                })
                 .from(summoners)
                 .where(eq(summoners.region, window.regionCode))
 
@@ -63,14 +85,14 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
                 await tx
                     .insert(summonerArchives)
                     .values(
-                        group.map((summoner) => ({
-                            summonerId: summoner.id,
-                            splitId: currentSplit.id,
-                            rank: summoner.peakedRank ?? summoner.rank,
-                            peakedLp: summoner.peakedLp ?? 0,
-                            region: window.regionCode,
+                        group.map(summoner => ({
                             createdAt: now,
-                        })),
+                            peakedLp: summoner.peakedLp ?? 0,
+                            rank: summoner.peakedRank ?? summoner.rank,
+                            region: window.regionCode,
+                            splitId: currentSplit.id,
+                            summonerId: summoner.id,
+                        }))
                     )
                     .onConflictDoNothing()
             }
@@ -78,18 +100,20 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
             if (regionSummoners.length > 0) {
                 await rankArchivedRegion(currentSplit.id, window.regionCode, tx)
 
-                // The archived split owns those peaks now; the next split starts from today's rank.
                 await tx
                     .update(summoners)
-                    .set({ peakedRank: sql`${summoners.rank}`, peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)` })
+                    .set({
+                        peakedLp: sql`COALESCE(${summoners.leaguePoints}, 0)`,
+                        peakedRank: sql`${summoners.rank}`,
+                    })
                     .where(eq(summoners.region, window.regionCode))
             }
 
             await tx
                 .update(splitRegionWindows)
                 .set({
-                    isArchived: true,
                     archivedAt: now,
+                    isArchived: true,
                     updatedAt: now,
                 })
                 .where(eq(splitRegionWindows.id, window.id))
@@ -99,11 +123,7 @@ export async function processSeasonArchive(deps: Partial<SeasonArchiveDeps> = {}
 
         log.info(
             { archived, region: window.regionCode, splitId: currentSplit.id },
-            `Archived ${archived} summoners for ${window.regionCode} in split ${currentSplit.id}`,
+            `Archived ${archived} summoners for ${window.regionCode} in split ${currentSplit.id}`
         )
     }
-}
-
-export function createSeasonArchiveWorker(connection: ConnectionOptions) {
-    return new Worker(QUEUE_NAMES.seasonArchive, () => processSeasonArchive(), { connection, concurrency: 1 })
 }

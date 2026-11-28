@@ -1,53 +1,84 @@
 import { describe, expect, spyOn, test } from 'bun:test'
+
 import { createLogger } from '../../logger.ts'
-import { resolveMeta, type MetaLoaders } from './meta.service.ts'
+import { type MetaLoaders, resolveMeta } from './meta.service.ts'
 
 const SITE = 'https://prosbase.com'
-const REMIX_PHOTO = 'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/1a/FNC_Remix.png'
+const REMIX_PHOTO =
+    'https://static.wikia.nocookie.net/lolesports_gamepedia_en/images/1/1a/FNC_Remix.png'
 
 const loaders: MetaLoaders = {
-    player: (slug) =>
+    champion: slug =>
+        Promise.resolve(
+            slug.toLowerCase() === 'ahri'
+                ? { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' }
+                : null
+        ),
+    esportsMatch: matchId =>
+        Promise.resolve(
+            matchId === '113475871523985211'
+                ? {
+                      blockName: 'Quarterfinals',
+                      league: 'Worlds',
+                      startTime: '2025-10-31T07:00:00Z',
+                      teams: ['T1', "Anyone's Legend"],
+                  }
+                : null
+        ),
+    league: slug =>
+        Promise.resolve(slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
+    patchExists: patch =>
+        Promise.resolve(patch === '16.15' || patch === '16.14'),
+    player: slug =>
         Promise.resolve(
             slug.toLowerCase() === 'remix'
                 ? {
-                      slug: 'remix',
-                      rosterName: 'Remix',
-                      realName: 'R',
-                      teamName: 'Fnatic',
-                      role: 'MID',
-                      photo: REMIX_PHOTO,
                       hasSummoners: true,
+                      photo: REMIX_PHOTO,
+                      realName: 'R',
+                      role: 'MID',
+                      rosterName: 'Remix',
+                      slug: 'remix',
+                      teamName: 'Fnatic',
                   }
                 : slug === 'nopenta'
-                  ? { slug: 'nopenta', rosterName: 'NoPenta', realName: null, teamName: null, role: null, photo: null, hasSummoners: true }
+                  ? {
+                        hasSummoners: true,
+                        photo: null,
+                        realName: null,
+                        role: null,
+                        rosterName: 'NoPenta',
+                        slug: 'nopenta',
+                        teamName: null,
+                    }
                   : slug === 'pentaonly'
                     ? {
-                          slug: 'pentaonly',
-                          rosterName: 'PentaOnly',
-                          realName: null,
-                          teamName: null,
-                          role: null,
-                          photo: null,
                           hasSummoners: false,
+                          photo: null,
+                          realName: null,
+                          role: null,
+                          rosterName: 'PentaOnly',
+                          slug: 'pentaonly',
+                          teamName: null,
                       }
-                    : null,
+                    : null
         ),
-    team: (slug) => Promise.resolve(slug === 't1' ? { name: 'T1', shortName: 'T1', regionCode: 'KR', roster: ['Faker'] } : null),
-    league: (slug) => Promise.resolve(slug === 'lck' ? { name: 'LCK', teams: ['T1'] } : null),
-    champion: (slug) => Promise.resolve(slug.toLowerCase() === 'ahri' ? { id: 'Ahri', name: 'Ahri', title: 'the Nine-Tailed Fox' } : null),
-    esportsMatch: (matchId) =>
+    playerHasPentakills: slug =>
+        Promise.resolve(slug === 'remix' || slug === 'pentaonly'),
+    team: slug =>
         Promise.resolve(
-            matchId === '113475871523985211'
-                ? { teams: ['T1', "Anyone's Legend"], league: 'Worlds', blockName: 'Quarterfinals', startTime: '2025-10-31T07:00:00Z' }
-                : null,
+            slug === 't1'
+                ? {
+                      name: 'T1',
+                      regionCode: 'KR',
+                      roster: ['Faker'],
+                      shortName: 'T1',
+                  }
+                : null
         ),
-    playerHasPentakills: (slug) => Promise.resolve(slug === 'remix' || slug === 'pentaonly'),
-    patchExists: (patch) => Promise.resolve(patch === '16.15' || patch === '16.14'),
 }
 
 describe('resolveMeta', () => {
-    // Regression: the fallback was silent, so a database outage showed up only as generic
-    // titles in search results.
     test('a failing loader falls back to the unavailable meta and says why', async () => {
         const logged = spyOn(createLogger('meta'), 'error')
         const outage = new Error('connection refused')
@@ -58,7 +89,10 @@ describe('resolveMeta', () => {
         })
 
         expect(meta.status).toBe(503)
-        expect(logged).toHaveBeenCalledWith({ err: outage, path: '/teams/t1' }, expect.stringContaining('/teams/t1'))
+        expect(logged).toHaveBeenCalledWith(
+            { err: outage, path: '/teams/t1' },
+            expect.stringContaining('/teams/t1')
+        )
         logged.mockRestore()
     })
 
@@ -82,7 +116,9 @@ describe('resolveMeta', () => {
         const meta = await resolveMeta(SITE, '/', loaders)
         expect(meta.h1).toBeTruthy()
         expect(meta.intro).toBeTruthy()
-        expect(meta.jsonLd?.some((node) => node['@type'] === 'WebSite')).toBe(true)
+        expect(meta.jsonLd?.some(node => node['@type'] === 'WebSite')).toBe(
+            true
+        )
     })
 
     test('player detail', async () => {
@@ -94,9 +130,16 @@ describe('resolveMeta', () => {
     })
 
     test('player pages carry the photo so the hero image can be preloaded', async () => {
-        expect((await resolveMeta(SITE, '/player/remix', loaders)).playerPhoto).toBe(REMIX_PHOTO)
-        expect((await resolveMeta(SITE, '/player/remix/stats', loaders)).playerPhoto).toBe(REMIX_PHOTO)
-        expect((await resolveMeta(SITE, '/player/nopenta', loaders)).playerPhoto).toBeUndefined()
+        expect(
+            (await resolveMeta(SITE, '/player/remix', loaders)).playerPhoto
+        ).toBe(REMIX_PHOTO)
+        expect(
+            (await resolveMeta(SITE, '/player/remix/stats', loaders))
+                .playerPhoto
+        ).toBe(REMIX_PHOTO)
+        expect(
+            (await resolveMeta(SITE, '/player/nopenta', loaders)).playerPhoto
+        ).toBeUndefined()
     })
 
     test('unresolved player slug -> 404 noindex', async () => {
@@ -199,28 +242,46 @@ describe('resolveMeta', () => {
 
     test('player probuilds tab', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/probuilds', loaders)
-        expect(meta.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
+        expect(meta.title).toBe(
+            'Remix Probuilds — Items, Runes & Skill Order | Prosbase'
+        )
         expect(meta.noindex).toBeUndefined()
     })
 
     test('player tab breadcrumb points at the player page', async () => {
         const meta = await resolveMeta(SITE, '/player/remix/stats', loaders)
-        const crumb = meta.jsonLd?.find((node) => node['@type'] === 'BreadcrumbList')
-        expect(JSON.stringify(crumb)).toContain('https://prosbase.com/player/remix')
+        const crumb = meta.jsonLd?.find(
+            node => node['@type'] === 'BreadcrumbList'
+        )
+        expect(JSON.stringify(crumb)).toContain(
+            'https://prosbase.com/player/remix'
+        )
     })
 
     test('player pentakills tab indexable when player has pentakills', async () => {
-        const meta = await resolveMeta(SITE, '/player/remix/pentakills', loaders)
+        const meta = await resolveMeta(
+            SITE,
+            '/player/remix/pentakills',
+            loaders
+        )
         expect(meta.noindex).toBeUndefined()
     })
 
     test('pentakills tab noindex when player has none', async () => {
-        const meta = await resolveMeta(SITE, '/player/nopenta/pentakills', loaders)
+        const meta = await resolveMeta(
+            SITE,
+            '/player/nopenta/pentakills',
+            loaders
+        )
         expect(meta.noindex).toBe(true)
     })
 
     test('pentakills tab noindex when player has pentakills but no summoners', async () => {
-        const meta = await resolveMeta(SITE, '/player/pentaonly/pentakills', loaders)
+        const meta = await resolveMeta(
+            SITE,
+            '/player/pentaonly/pentakills',
+            loaders
+        )
         expect(meta.noindex).toBe(true)
     })
 
@@ -294,13 +355,27 @@ describe('resolveMeta', () => {
     })
 
     test('esports match carries the matchup and a SportsEvent', async () => {
-        const meta = await resolveMeta(SITE, '/esports/match/113475871523985211', loaders)
-        expect(meta.title).toBe("T1 vs Anyone's Legend — Worlds Quarterfinals | Prosbase")
-        expect(meta.jsonLd?.[0]).toMatchObject({ '@type': 'SportsEvent', startDate: '2025-10-31T07:00:00Z' })
+        const meta = await resolveMeta(
+            SITE,
+            '/esports/match/113475871523985211',
+            loaders
+        )
+        expect(meta.title).toBe(
+            "T1 vs Anyone's Legend — Worlds Quarterfinals | Prosbase"
+        )
+        expect(meta.jsonLd?.[0]).toMatchObject({
+            '@type': 'SportsEvent',
+            'startDate': '2025-10-31T07:00:00Z',
+        })
     })
 
     test('unknown or malformed esports match is a 404', async () => {
-        expect((await resolveMeta(SITE, '/esports/match/999999999', loaders)).status).toBe(404)
-        expect((await resolveMeta(SITE, '/esports/match/abc', loaders)).status).toBe(404)
+        expect(
+            (await resolveMeta(SITE, '/esports/match/999999999', loaders))
+                .status
+        ).toBe(404)
+        expect(
+            (await resolveMeta(SITE, '/esports/match/abc', loaders)).status
+        ).toBe(404)
     })
 })

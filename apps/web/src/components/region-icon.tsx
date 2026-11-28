@@ -1,37 +1,42 @@
 const REGION_CODES = new Set([
-    'LAS',
-    'GL',
-    'PH',
-    'EUNE',
-    'TH',
-    'RU',
-    'LAN',
     'ALL',
-    'KR',
-    'GLOBAL',
-    'SG',
-    'NA',
-    'ME',
-    'EUN',
-    'EUW',
-    'OCE',
-    'SN',
-    'TW',
-    'JP',
     'BR',
+    'EUN',
+    'EUNE',
+    'EUW',
+    'GL',
+    'GLOBAL',
+    'JP',
+    'KR',
+    'LAN',
+    'LAS',
+    'ME',
+    'NA',
+    'OCE',
+    'PH',
+    'RU',
+    'SG',
+    'SN',
+    'TH',
     'TR',
+    'TW',
     'VN',
 ])
 
 interface RegionIconProps {
-    region?: string | null
-    className?: string
-    /** Pass '' when the region code is already written next to the icon. */
     alt?: string
+    className?: string
+    region?: null | string
 }
 
-export function RegionIcon({ region, className, alt }: RegionIconProps) {
+export function RegionIcon({ alt, className, region }: RegionIconProps) {
     const code = (region ?? '').toUpperCase()
     if (!REGION_CODES.has(code)) return null
-    return <img src={`/regions/${code}.svg`} alt={alt ?? code} className={className} />
+    return (
+        <img
+            alt={alt ?? code}
+            className={className}
+            src={`/regions/${code}.svg`}
+        />
+    )
 }

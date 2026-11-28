@@ -1,3 +1,7 @@
+import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared'
+
+import { Skeleton } from '@heroui/react'
+
 import { EmptyState } from '@/components/empty-state.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
@@ -6,8 +10,6 @@ import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'
 import { EsportsObjectives } from './esports-objectives.tsx'
 import { EsportsSideTable } from './esports-side-table.tsx'
-import { Skeleton } from '@heroui/react'
-import type { EsportsGame, EsportsEventTeam } from '@prosbase/shared'
 
 interface EsportsScoreboardProps {
     game: EsportsGame
@@ -15,9 +17,9 @@ interface EsportsScoreboardProps {
 }
 
 const WAITING_MESSAGES = {
-    unstarted: 'Lineups and live stats appear once this game starts',
-    inProgress: 'Waiting for the first live frames from the broadcast',
     completed: 'No stats were recorded for this game',
+    inProgress: 'Waiting for the first live frames from the broadcast',
+    unstarted: 'Lineups and live stats appear once this game starts',
 }
 
 export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
@@ -25,13 +27,22 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
     const { data: version } = useDdragonVersion()
 
     const snapshot = game.snapshot
-    if (!snapshot) return <EmptyState message={WAITING_MESSAGES[game.state]} icon="clock" />
-    if (!version) return <Skeleton animationType="pulse" className="h-96 rounded-2xl bg-pb-graymid" />
+    if (!snapshot)
+        return (
+            <EmptyState icon="clock" message={WAITING_MESSAGES[game.state]} />
+        )
+    if (!version)
+        return (
+            <Skeleton
+                animationType="pulse"
+                className="h-96 rounded-2xl bg-pb-graymid"
+            />
+        )
 
     const isLive = game.state === 'inProgress'
     const showStats = snapshot.hasStats && !hideScores
-    const blueTeam = teams.find((team) => team.id === game.blueTeamId)
-    const redTeam = teams.find((team) => team.id === game.redTeamId)
+    const blueTeam = teams.find(team => team.id === game.blueTeamId)
+    const redTeam = teams.find(team => team.id === game.redTeamId)
     const isBlueLeft = game.blueTeamId !== teams[1]?.id
     const blueCode = blueTeam?.code ?? 'Blue'
     const redCode = redTeam?.code ?? 'Red'
@@ -40,12 +51,12 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
         <div className="flex flex-col gap-4">
             {showStats ? (
                 <EsportsObjectives
-                    isBlueLeft={isBlueLeft}
-                    blueWinProbability={snapshot.blueWinProbability ?? null}
-                    blueCode={blueCode}
-                    redCode={redCode}
                     blue={snapshot.blue}
+                    blueCode={blueCode}
+                    blueWinProbability={snapshot.blueWinProbability ?? null}
+                    isBlueLeft={isBlueLeft}
                     red={snapshot.red}
+                    redCode={redCode}
                 />
             ) : (
                 <p className="rounded-2xl border border-white/5 bg-pb-graymid px-5 py-4 text-sm text-white/50">
@@ -56,20 +67,44 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
             )}
 
             <div className="flex flex-col gap-4">
-                <EsportsSideTable hasStats={showStats} isLive={isLive} side="blue" team={blueTeam} data={snapshot.blue} />
-                <EsportsSideTable hasStats={showStats} isLive={isLive} side="red" team={redTeam} data={snapshot.red} />
+                <EsportsSideTable
+                    data={snapshot.blue}
+                    hasStats={showStats}
+                    isLive={isLive}
+                    side="blue"
+                    team={blueTeam}
+                />
+                <EsportsSideTable
+                    data={snapshot.red}
+                    hasStats={showStats}
+                    isLive={isLive}
+                    side="red"
+                    team={redTeam}
+                />
             </div>
 
-            {showStats && <EsportsEventLog blueCode={blueCode} redCode={redCode} events={game.events ?? []} />}
+            {showStats && (
+                <EsportsEventLog
+                    blueCode={blueCode}
+                    events={game.events ?? []}
+                    redCode={redCode}
+                />
+            )}
 
             {game.state === 'completed' && showStats && (
-                <EsportsGoldChart isBlueLeft={isBlueLeft} blueCode={blueCode} redCode={redCode} gameId={game.id} />
+                <EsportsGoldChart
+                    blueCode={blueCode}
+                    gameId={game.id}
+                    isBlueLeft={isBlueLeft}
+                    redCode={redCode}
+                />
             )}
 
             {snapshot.patch && (
                 <p className="text-right text-2xs text-white/50">
                     Patch {snapshot.patch.split('.').slice(0, 2).join('.')}
-                    {isLive && ' · Stats run about a minute behind the broadcast'}
+                    {isLive &&
+                        ' · Stats run about a minute behind the broadcast'}
                 </p>
             )}
         </div>

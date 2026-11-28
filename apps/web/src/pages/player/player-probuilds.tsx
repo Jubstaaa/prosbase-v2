@@ -7,11 +7,11 @@ interface PlayerProbuildsProps {
 export function PlayerProbuilds({ playerSlug }: PlayerProbuildsProps) {
     return (
         <ProbuildsFeed
-            key={playerSlug}
             baseFilters={{ playerSlug }}
             emptyMessage="No probuilds found for this player"
-            showChampionFilter
             filterVariant="card"
+            key={playerSlug}
+            showChampionFilter
         />
     )
 }

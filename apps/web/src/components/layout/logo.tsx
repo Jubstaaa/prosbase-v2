@@ -5,25 +5,20 @@ interface LogoProps {
     onNavigate?: () => void
 }
 
-// Inline rather than <img src="/logo.svg">: the image was the LCP element on most pages, and it
-// could only start downloading once the bundle had rendered it. Gradient ids are per instance
-// because the sidebar copy is display:none on phones, and a gradient defined inside a hidden
-// <svg> does not paint for the copy that refers to it.
 export function Logo({ onNavigate }: LogoProps) {
     const id = useId()
 
     return (
-        <Link to="/" onClick={onNavigate} className="flex items-center group">
+        <Link className="flex items-center group" onClick={onNavigate} to="/">
             <svg
-                role="img"
                 aria-label="Prosbase"
-                width={164}
-                height={50}
-                viewBox="0 0 164 50"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
                 className="h-9 w-auto group-hover:scale-105 transition-transform duration-500 drop-shadow-[0_0_10px_rgba(173,92,255,0.3)]"
-            >
+                fill="none"
+                height={50}
+                role="img"
+                viewBox="0 0 164 50"
+                width={164}
+                xmlns="http://www.w3.org/2000/svg">
                 <path
                     d="M56.678 23.7299H53.3806V4.00232H69.2245C72.1618 4.00232 75.1248 5.71685 75.1248 9.16694V11.46C75.1248 14.9101 72.1618 16.6246 69.2245 16.6246H56.678V23.7351V23.7299ZM71.8275 11.4547V9.16168C71.8275 7.55759 70.5157 6.73715 69.2245 6.73715H56.678V13.874H69.2245C70.5106 13.874 71.8275 13.0588 71.8275 11.4495V11.4547Z"
                     fill="#FAFAFA"
@@ -52,31 +47,67 @@ export function Logo({ onNavigate }: LogoProps) {
                     d="M22.8194 30.3934V47.9541C22.4696 48.3118 22.269 48.5169 21.9191 48.8745H14.4962C14.1464 48.5169 13.9457 48.3118 13.5959 47.9541V22.8095C14.3367 22.4939 14.3933 22.4729 15.134 22.1573L22.557 29.7465L22.8194 30.3986V30.3934Z"
                     fill="#231F20"
                 />
-                <path d="M8.1739 16.2775V48.1855L1.71802 41.5851V9.67181L8.1739 16.2722V16.2775Z" fill="white" />
-                <path d="M41.1581 35.5317V48.7325H28.2463V42.1321H34.7022V35.5317L28.2463 28.9313H34.7022L41.1581 35.5317Z" fill="white" />
-                <path d="M13.5959 47.9541L22.8194 30.3934L22.557 29.7412L15.134 22.1573L13.5959 22.8095V47.9541Z" fill={`url(#${id}-1)`} />
+                <path
+                    d="M8.1739 16.2775V48.1855L1.71802 41.5851V9.67181L8.1739 16.2722V16.2775Z"
+                    fill="white"
+                />
+                <path
+                    d="M41.1581 35.5317V48.7325H28.2463V42.1321H34.7022V35.5317L28.2463 28.9313H34.7022L41.1581 35.5317Z"
+                    fill="white"
+                />
+                <path
+                    d="M13.5959 47.9541L22.8194 30.3934L22.557 29.7412L15.134 22.1573L13.5959 22.8095V47.9541Z"
+                    fill={`url(#${id}-1)`}
+                />
                 <path
                     d="M14.4962 48.8745H21.9191L22.8194 47.9541L16.5898 42.2531L13.5959 47.9541L14.4962 48.8745Z"
                     fill={`url(#${id}-2)`}
                 />
-                <path d="M16.5898 42.2531L22.8194 30.3934V47.9541L16.5898 42.2531Z" fill={`url(#${id}-3)`} />
+                <path
+                    d="M16.5898 42.2531L22.8194 30.3934V47.9541L16.5898 42.2531Z"
+                    fill={`url(#${id}-3)`}
+                />
                 <defs>
-                    <linearGradient id={`${id}-0`} x1="53.3652" y1="39.8338" x2="163.033" y2="39.8338" gradientUnits="userSpaceOnUse">
+                    <linearGradient
+                        gradientUnits="userSpaceOnUse"
+                        id={`${id}-0`}
+                        x1="53.3652"
+                        x2="163.033"
+                        y1="39.8338"
+                        y2="39.8338">
                         <stop offset="0.16" stopColor="#AE6FFF" />
                         <stop offset="0.65" stopColor="#C16CFB" />
                         <stop offset="1" stopColor="#9B94FF" />
                     </linearGradient>
-                    <linearGradient id={`${id}-1`} x1="7.45386" y1="41.8849" x2="25.3868" y2="23.727" gradientUnits="userSpaceOnUse">
+                    <linearGradient
+                        gradientUnits="userSpaceOnUse"
+                        id={`${id}-1`}
+                        x1="7.45386"
+                        x2="25.3868"
+                        y1="41.8849"
+                        y2="23.727">
                         <stop offset="0.35" stopColor="#AE8DFF" />
                         <stop offset="0.63" stopColor="#C16CFB" />
                         <stop offset="0.75" stopColor="#9B76FF" />
                     </linearGradient>
-                    <linearGradient id={`${id}-2`} x1="18.2102" y1="42.2583" x2="18.2102" y2="48.8745" gradientUnits="userSpaceOnUse">
+                    <linearGradient
+                        gradientUnits="userSpaceOnUse"
+                        id={`${id}-2`}
+                        x1="18.2102"
+                        x2="18.2102"
+                        y1="42.2583"
+                        y2="48.8745">
                         <stop offset="0.16" stopColor="#AEA9FF" />
                         <stop offset="0.65" stopColor="#C16CFB" />
                         <stop offset="1" stopColor="#9B94FF" />
                     </linearGradient>
-                    <linearGradient id={`${id}-3`} x1="18.7812" y1="30.5512" x2="21.0369" y2="44.0305" gradientUnits="userSpaceOnUse">
+                    <linearGradient
+                        gradientUnits="userSpaceOnUse"
+                        id={`${id}-3`}
+                        x1="18.7812"
+                        x2="21.0369"
+                        y1="30.5512"
+                        y2="44.0305">
                         <stop stopColor="#836CFB" />
                         <stop offset="0.62" stopColor="#AE6FFF" />
                         <stop offset="1" stopColor="#9B94FF" />

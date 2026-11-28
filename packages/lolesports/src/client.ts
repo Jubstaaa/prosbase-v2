@@ -1,17 +1,38 @@
 import { z } from 'zod'
 
-// The key is the public one lolesports.com ships in its own frontend, not a secret. It is
-// overridable only so a rotation by Riot does not need a deploy.
 const DEFAULT_API_KEY = '0TvQnueqKa5mxJntVWt0w4LpLfEkrV1Ta8rQBb9Z'
 const PERSISTED_URL = 'https://esports-api.lolesports.com/persisted/gw'
 const LIVESTATS_URL = 'https://feed.lolesports.com/livestats/v1'
 const TIMEOUT_MS = 8000
 
-// `disabled` is its own outcome because some leagues switch live stats off per game: the
-// feed answers 404 "Stats are disabled" while the match itself is perfectly valid.
-export type FeedResult<T> = { status: 'ok'; data: T } | { status: 'empty' } | { status: 'disabled' } | { status: 'error'; reason: string }
+export type FeedResult<T> =
+    | { data: T; status: 'ok' }
+    | { reason: string; status: 'error' }
+    | { status: 'disabled' }
+    | { status: 'empty' }
 
 type Params = Record<string, string | undefined>
+
+export function livestats<T>(
+    path: string,
+    payload: z.ZodType<T>,
+    params: Params = {}
+): Promise<FeedResult<T>> {
+    return request(buildUrl(LIVESTATS_URL, path, params), {}, payload)
+}
+
+export function persisted<T>(
+    path: string,
+    payload: z.ZodType<T>,
+    params: Params = {}
+): Promise<FeedResult<T>> {
+    const apiKey = process.env.LOLESPORTS_API_KEY || DEFAULT_API_KEY
+    return request(
+        buildUrl(PERSISTED_URL, path, { hl: 'en-US', ...params }),
+        { 'x-api-key': apiKey },
+        payload
+    )
+}
 
 function buildUrl(base: string, path: string, params: Params) {
     const url = new URL(`${base}/${path}`)
@@ -21,7 +42,11 @@ function buildUrl(base: string, path: string, params: Params) {
     return url.toString()
 }
 
-async function request<T>(url: string, headers: Record<string, string>, payload: z.ZodType<T>): Promise<FeedResult<T>> {
+async function request<T>(
+    url: string,
+    headers: Record<string, string>,
+    payload: z.ZodType<T>
+): Promise<FeedResult<T>> {
     try {
         const res = await fetch(url, {
             headers: { Accept: 'application/json', ...headers },
@@ -30,23 +55,28 @@ async function request<T>(url: string, headers: Record<string, string>, payload:
         if (res.status === 204) return { status: 'empty' }
 
         const text = await res.text()
-        if (res.status === 404) return text.includes('Stats are disabled') ? { status: 'disabled' } : { status: 'empty' }
-        if (!res.ok) return { status: 'error', reason: `HTTP ${res.status}: ${text.slice(0, 300)}` }
+        if (res.status === 404)
+            return text.includes('Stats are disabled')
+                ? { status: 'disabled' }
+                : { status: 'empty' }
+        if (!res.ok)
+            return {
+                reason: `HTTP ${res.status}: ${text.slice(0, 300)}`,
+                status: 'error',
+            }
         if (!text.trim()) return { status: 'empty' }
 
         const data = payload.safeParse(JSON.parse(text))
-        if (!data.success) return { status: 'error', reason: `Unexpected payload: ${z.prettifyError(data.error).slice(0, 300)}` }
-        return { status: 'ok', data: data.data }
+        if (!data.success)
+            return {
+                reason: `Unexpected payload: ${z.prettifyError(data.error).slice(0, 300)}`,
+                status: 'error',
+            }
+        return { data: data.data, status: 'ok' }
     } catch (err) {
-        return { status: 'error', reason: err instanceof Error ? err.message : String(err) }
+        return {
+            reason: err instanceof Error ? err.message : String(err),
+            status: 'error',
+        }
     }
-}
-
-export function persisted<T>(path: string, payload: z.ZodType<T>, params: Params = {}) {
-    const apiKey = process.env.LOLESPORTS_API_KEY || DEFAULT_API_KEY
-    return request(buildUrl(PERSISTED_URL, path, { hl: 'en-US', ...params }), { 'x-api-key': apiKey }, payload)
-}
-
-export function livestats<T>(path: string, payload: z.ZodType<T>, params: Params = {}) {
-    return request(buildUrl(LIVESTATS_URL, path, params), {}, payload)
 }

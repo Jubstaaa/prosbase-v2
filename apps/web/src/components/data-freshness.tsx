@@ -1,8 +1,13 @@
 import type { DataFreshness as Freshness } from '@prosbase/shared'
+
 import { timeAgo } from '@/lib/format.ts'
 
+export type LooseFreshness = {
+    [K in keyof Freshness]: Freshness[K] | undefined
+}
+
 interface DataFreshnessProps {
-    freshness?: Freshness | null
+    freshness?: LooseFreshness | null | undefined
 }
 
 export function DataFreshness({ freshness }: DataFreshnessProps) {

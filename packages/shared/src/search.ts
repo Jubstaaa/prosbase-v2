@@ -1,56 +1,59 @@
-export interface SearchPlayerResult {
-    id: number
-    slug: string
-    rosterName: string | null
-    realName: string | null
-    role: string | null
-    photo: string | null
-    isRetired: boolean
-    team: { name: string; slug: string; logo: string | null } | null
-    nationalities: { code: string }[]
-}
-
-export interface SearchTeamResult {
-    id: number
-    slug: string
+export interface SearchChampionResult {
+    id: string
     name: string
-    shortName: string | null
-    logo: string | null
-    regionCode: string | null
+    title: null | string
 }
 
 export interface SearchLeagueResult {
     id: number
+    name: string
+    regionCode: null | string
+    shortName: null | string
     slug: string
-    name: string
-    shortName: string | null
-    regionCode: string | null
 }
 
-export interface SearchChampionResult {
-    id: string
-    name: string
-    title: string | null
-}
-
-export interface SearchSummonerResult {
-    id: string
-    gameName: string
-    tagLine: string
-    region: string
-    rank: string | null
-    leaguePoints: number | null
-    profileIcon: number | null
-    // Set when the account was found by a Riot ID it no longer uses, so the UI can show
-    // why a result whose name does not match the query is in the list.
-    previousName: string | null
-    player: { slug: string; rosterName: string | null; photo: string | null } | null
+export interface SearchPlayerResult {
+    id: number
+    isRetired: boolean
+    nationalities: { code: string }[]
+    photo: null | string
+    realName: null | string
+    role: null | string
+    rosterName: null | string
+    slug: string
+    team: null | { logo: null | string; name: string; slug: string }
 }
 
 export interface SearchResults {
-    players: SearchPlayerResult[]
-    teams: SearchTeamResult[]
-    leagues: SearchLeagueResult[]
     champions: SearchChampionResult[]
+    leagues: SearchLeagueResult[]
+    players: SearchPlayerResult[]
     summoners: SearchSummonerResult[]
+    teams: SearchTeamResult[]
+}
+
+export interface SearchSummonerResult {
+    gameName: string
+    id: string
+    leaguePoints: null | number
+    player: null | {
+        photo: null | string
+        rosterName: null | string
+        slug: string
+    }
+
+    previousName: null | string
+    profileIcon: null | number
+    rank: null | string
+    region: string
+    tagLine: string
+}
+
+export interface SearchTeamResult {
+    id: number
+    logo: null | string
+    name: string
+    regionCode: null | string
+    shortName: null | string
+    slug: string
 }

@@ -2,7 +2,15 @@
     "minTokens": 60,
     "threshold": 0.1,
     "format": ["typescript", "tsx", "javascript", "rust", "css"],
-    "ignore": ["**/node_modules/**", "**/dist/**", "**/gen/**", "**/target/**", "**/*.test.ts", "**/*.test.tsx", "**/fixtures/**"],
+    "ignore": [
+        "**/node_modules/**",
+        "**/dist/**",
+        "**/gen/**",
+        "**/target/**",
+        "**/*.test.ts",
+        "**/*.test.tsx",
+        "**/fixtures/**"
+    ],
     "gitignore": true,
     "reporters": ["console"]
 }

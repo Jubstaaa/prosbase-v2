@@ -1,16 +1,21 @@
-import { useNavigate } from 'react-router'
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
-import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
-import { getTeamLogo } from '@/lib/images.ts'
-import { playerOptions } from '@/lib/player-options.ts'
-import { AsyncSelect, type AsyncSelectOption } from '@/components/async-select.tsx'
+import { useNavigate } from 'react-router'
+
+import {
+    AsyncSelect,
+    type AsyncSelectOption,
+} from '@/components/async-select.tsx'
 import { Flag } from '@/components/flag.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 import { exclusiveSelection } from '@/components/toggle-selection.ts'
+import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
+import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
+import { getTeamLogo } from '@/lib/images.ts'
+import { playerOptions } from '@/lib/player-options.ts'
+
 import type { LeaderboardFilterState } from './use-leaderboard-filters.ts'
 
 const TEAM_FILTERS = ['true', 'false'] as const
@@ -20,65 +25,46 @@ const regionButtonClass =
 const segmentClass =
     'h-10 min-w-0 rounded-none bg-pb-graydark px-4 text-sm font-semibold whitespace-nowrap text-white/65 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-700 data-[selected=true]:text-white'
 
-function asList(value: string | string[] | null) {
-    if (Array.isArray(value)) return value
-    return value ? [value] : []
-}
-
-function countryOption(country: { code: string; name: string }): AsyncSelectOption {
-    return { value: country.code, label: country.name, imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png` }
-}
-
-async function loadCountries({ search, page, limit }: { search: string; page: number; limit: number }) {
-    const result: CountryList = await api.countries({ search, page, limit })
-    return { ...result, data: result.data.map(countryOption) }
-}
-
-async function loadLeagues({ search, page, limit }: { search: string; page: number; limit: number }) {
-    const result = await api.leagues({ search, page, limit })
-    return {
-        ...result,
-        data: result.data.map((league) => ({ value: String(league.id), label: league.shortName || league.name, subtitle: league.name })),
-    }
-}
-
-async function loadTeams({ search, page, limit }: { search: string; page: number; limit: number }) {
-    const result: TeamListPage = await api.teams({ search, page, limit })
-    return {
-        ...result,
-        data: result.data.map((team) => ({
-            value: String(team.id),
-            label: team.name,
-            subtitle: team.leagues?.[0]?.name ?? null,
-            imageUrl: getTeamLogo(team.logo),
-        })),
-    }
-}
-
-export function LeaderboardFilters({ state }: { state: LeaderboardFilterState }) {
+export function LeaderboardFilters({
+    state,
+}: {
+    state: LeaderboardFilterState
+}) {
     const navigate = useNavigate()
 
     return (
         <div className="flex w-full flex-wrap items-start gap-3">
-            {/* Scrolls horizontally on phones instead of hiding region filtering there. */}
             <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
-                <ToggleButton isSelected={state.regions.length === 0} onChange={state.clearRegions} className={regionButtonClass}>
-                    <Icon type="leagues" className="h-5 w-5" />
+                <ToggleButton
+                    className={regionButtonClass}
+                    isSelected={state.regions.length === 0}
+                    onChange={state.clearRegions}>
+                    <Icon className="h-5 w-5" type="leagues" />
                     ALL
                 </ToggleButton>
                 <ToggleButtonGroup
                     aria-label="Regions"
-                    selectionMode="multiple"
-                    selectedKeys={state.regions}
-                    onSelectionChange={(keys) => {
-                        const changed = SUMMONER_REGIONS.find((region) => keys.has(region.code) !== state.regions.includes(region.code))
+                    className="contents"
+                    onSelectionChange={keys => {
+                        const changed = SUMMONER_REGIONS.find(
+                            region =>
+                                keys.has(region.code) !==
+                                state.regions.includes(region.code)
+                        )
                         if (changed) state.toggleRegion(changed.code)
                     }}
-                    className="contents"
-                >
-                    {SUMMONER_REGIONS.map((region) => (
-                        <ToggleButton key={region.code} id={region.code} className={regionButtonClass}>
-                            <RegionIcon region={region.code} alt="" className="h-5 w-5" />
+                    selectedKeys={state.regions}
+                    selectionMode="multiple">
+                    {SUMMONER_REGIONS.map(region => (
+                        <ToggleButton
+                            className={regionButtonClass}
+                            id={region.code}
+                            key={region.code}>
+                            <RegionIcon
+                                alt=""
+                                className="h-5 w-5"
+                                region={region.code}
+                            />
                             {region.code}
                         </ToggleButton>
                     ))}
@@ -88,102 +74,201 @@ export function LeaderboardFilters({ state }: { state: LeaderboardFilterState })
             <div className="flex w-full flex-wrap items-center gap-2.5">
                 <ToggleButtonGroup
                     aria-label="Roles"
-                    selectionMode="multiple"
-                    selectedKeys={state.roles}
-                    onSelectionChange={(keys) => {
-                        const changed = ROLES.find((role) => keys.has(role) !== state.roles.includes(role))
+                    className="flex overflow-hidden rounded-xl border border-white/5"
+                    onSelectionChange={keys => {
+                        const changed = ROLES.find(
+                            role =>
+                                keys.has(role) !== state.roles.includes(role)
+                        )
                         if (changed) state.toggleRole(changed)
                     }}
-                    className="flex overflow-hidden rounded-xl border border-white/5"
-                >
-                    {ROLES.map((role) => (
+                    selectedKeys={state.roles}
+                    selectionMode="multiple">
+                    {ROLES.map(role => (
                         <ToggleButton
-                            key={role}
-                            id={role}
                             aria-label={role}
-                            isIconOnly
                             className="flex h-10 w-10 min-w-0 items-center justify-center rounded-none bg-pb-graydark opacity-60 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-500 data-[selected=true]:opacity-100"
-                        >
-                            <RoleIcon role={role} className="h-4 w-4" />
+                            id={role}
+                            isIconOnly
+                            key={role}>
+                            <RoleIcon className="h-4 w-4" role={role} />
                         </ToggleButton>
                     ))}
                 </ToggleButtonGroup>
 
                 <ToggleButtonGroup
                     aria-label="Team"
-                    selectionMode="multiple"
-                    selectedKeys={state.hasTeam ? [state.hasTeam] : []}
-                    onSelectionChange={(keys) => state.setHasTeam(exclusiveSelection(keys, TEAM_FILTERS, state.hasTeam))}
                     className="flex overflow-hidden rounded-xl border border-white/5"
-                >
-                    <ToggleButton id="true" className={segmentClass}>
+                    onSelectionChange={keys => {
+                        state.setHasTeam(
+                            exclusiveSelection(
+                                keys,
+                                TEAM_FILTERS,
+                                state.hasTeam
+                            )
+                        )
+                    }}
+                    selectedKeys={state.hasTeam ? [state.hasTeam] : []}
+                    selectionMode="multiple">
+                    <ToggleButton className={segmentClass} id="true">
                         Team
                     </ToggleButton>
-                    <ToggleButton id="false" className={segmentClass}>
+                    <ToggleButton className={segmentClass} id="false">
                         No Team
                     </ToggleButton>
                 </ToggleButtonGroup>
 
-                <WomenLeagueToggle active={state.women} onClick={state.toggleWomen} />
+                <WomenLeagueToggle
+                    active={state.women}
+                    onClick={state.toggleWomen}
+                />
 
                 <AsyncSelect
                     {...playerOptions}
-                    placeholder="Select player"
-                    value={null}
-                    onChange={(value) => {
-                        if (value && !Array.isArray(value)) void navigate(`/player/${value}`)
-                    }}
-                    startIcon={<Icon type="pros" className="w-[18px] h-[18px]" />}
                     className="flex-1 min-w-0 basis-full sm:basis-0"
+                    onChange={value => {
+                        if (value && !Array.isArray(value))
+                            void navigate(`/player/${value}`)
+                    }}
+                    placeholder="Select player"
+                    startIcon={
+                        <Icon className="w-[18px] h-[18px]" type="pros" />
+                    }
+                    value={null}
                 />
             </div>
 
             <AsyncSelect
-                queryKey={['options', 'leaderboard-countries']}
-                placeholder="Select country"
-                value={state.countries}
-                onChange={(value) => state.setCountries(asList(value))}
-                multiple
-                startIcon={<Icon type="world" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={loadCountries}
+                multiple
+                onChange={value => {
+                    state.setCountries(asList(value))
+                }}
+                placeholder="Select country"
+                queryKey={['options', 'leaderboard-countries']}
                 renderOption={(option, selected) => (
                     <>
-                        <Flag code={option.value} className="!w-6 !h-4 rounded object-cover" />
+                        <Flag
+                            className="!w-6 !h-4 rounded object-cover"
+                            code={option.value}
+                        />
                         <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-semibold">{option.label}</div>
-                            <div className="truncate text-xs text-white/50">{option.value}</div>
+                            <div className="truncate text-sm font-semibold">
+                                {option.label}
+                            </div>
+                            <div className="truncate text-xs text-white/50">
+                                {option.value}
+                            </div>
                         </div>
                         {selected && (
-                            <span className="text-brand-400" aria-hidden="true">
+                            <span aria-hidden="true" className="text-brand-400">
                                 ✓
                             </span>
                         )}
                     </>
                 )}
+                startIcon={<Icon className="w-[18px] h-[18px]" type="world" />}
+                value={state.countries}
             />
 
             <AsyncSelect
-                queryKey={['options', 'leaderboard-leagues']}
-                placeholder="Select league"
-                value={state.leagues}
-                onChange={(value) => state.setLeagues(asList(value))}
-                multiple
-                startIcon={<Icon type="leagues" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={loadLeagues}
+                multiple
+                onChange={value => {
+                    state.setLeagues(asList(value))
+                }}
+                placeholder="Select league"
+                queryKey={['options', 'leaderboard-leagues']}
+                startIcon={
+                    <Icon className="w-[18px] h-[18px]" type="leagues" />
+                }
+                value={state.leagues}
             />
 
             <AsyncSelect
-                queryKey={['options', 'leaderboard-teams']}
-                placeholder="Select team"
-                value={state.teams}
-                onChange={(value) => state.setTeams(asList(value))}
-                multiple
-                startIcon={<Icon type="teams" className="w-[18px] h-[18px]" />}
                 className="w-full lg:flex-[1_1_32%]"
                 loadOptions={loadTeams}
+                multiple
+                onChange={value => {
+                    state.setTeams(asList(value))
+                }}
+                placeholder="Select team"
+                queryKey={['options', 'leaderboard-teams']}
+                startIcon={<Icon className="w-[18px] h-[18px]" type="teams" />}
+                value={state.teams}
             />
         </div>
     )
+}
+
+function asList(value: null | string | string[]) {
+    if (Array.isArray(value)) return value
+    return value ? [value] : []
+}
+
+function countryOption(country: {
+    code: string
+    name: string
+}): AsyncSelectOption {
+    return {
+        imageUrl: `https://flagcdn.com/w40/${country.code.toLowerCase()}.png`,
+        label: country.name,
+        value: country.code,
+    }
+}
+
+async function loadCountries({
+    limit,
+    page,
+    search,
+}: {
+    limit: number
+    page: number
+    search: string
+}) {
+    const result: CountryList = await api.countries({ limit, page, search })
+    return { ...result, data: result.data.map(countryOption) }
+}
+
+async function loadLeagues({
+    limit,
+    page,
+    search,
+}: {
+    limit: number
+    page: number
+    search: string
+}) {
+    const result = await api.leagues({ limit, page, search })
+    return {
+        ...result,
+        data: result.data.map(league => ({
+            label: league.shortName || league.name,
+            subtitle: league.name,
+            value: String(league.id),
+        })),
+    }
+}
+
+async function loadTeams({
+    limit,
+    page,
+    search,
+}: {
+    limit: number
+    page: number
+    search: string
+}) {
+    const result: TeamListPage = await api.teams({ limit, page, search })
+    return {
+        ...result,
+        data: result.data.map(team => ({
+            imageUrl: getTeamLogo(team.logo),
+            label: team.name,
+            subtitle: team.leagues[0]?.name ?? null,
+            value: String(team.id),
+        })),
+    }
 }

@@ -1,357 +1,357 @@
 {
-  "esportsGameId": "116952475624364078",
-  "esportsMatchId": "116952475624364075",
-  "gameMetadata": {
-    "patchVersion": "16.20.826.3891",
-    "blueTeamMetadata": {
-      "esportsTeamId": "116079385545526730",
-      "participantMetadata": [
-        {
-          "participantId": 1,
-          "esportsPlayerId": "115254321997857124",
-          "summonerName": "SGW Nern",
-          "championId": "Jayce",
-          "role": "top"
+    "esportsGameId": "116952475624364078",
+    "esportsMatchId": "116952475624364075",
+    "gameMetadata": {
+        "patchVersion": "16.20.826.3891",
+        "blueTeamMetadata": {
+            "esportsTeamId": "116079385545526730",
+            "participantMetadata": [
+                {
+                    "participantId": 1,
+                    "esportsPlayerId": "115254321997857124",
+                    "summonerName": "SGW Nern",
+                    "championId": "Jayce",
+                    "role": "top"
+                },
+                {
+                    "participantId": 2,
+                    "esportsPlayerId": "116527353561537172",
+                    "summonerName": "SGW j1n5",
+                    "championId": "Vi",
+                    "role": "jungle"
+                },
+                {
+                    "participantId": 3,
+                    "esportsPlayerId": "114533943837335059",
+                    "summonerName": "SGW AisyL",
+                    "championId": "Ahri",
+                    "role": "mid"
+                },
+                {
+                    "participantId": 4,
+                    "esportsPlayerId": "107255597014392378",
+                    "summonerName": "SGW Aomine",
+                    "championId": "Corki",
+                    "role": "bottom"
+                },
+                {
+                    "participantId": 5,
+                    "esportsPlayerId": "107255595746074159",
+                    "summonerName": "SGW Elio",
+                    "championId": "Rell",
+                    "role": "support"
+                }
+            ]
         },
-        {
-          "participantId": 2,
-          "esportsPlayerId": "116527353561537172",
-          "summonerName": "SGW j1n5",
-          "championId": "Vi",
-          "role": "jungle"
-        },
-        {
-          "participantId": 3,
-          "esportsPlayerId": "114533943837335059",
-          "summonerName": "SGW AisyL",
-          "championId": "Ahri",
-          "role": "mid"
-        },
-        {
-          "participantId": 4,
-          "esportsPlayerId": "107255597014392378",
-          "summonerName": "SGW Aomine",
-          "championId": "Corki",
-          "role": "bottom"
-        },
-        {
-          "participantId": 5,
-          "esportsPlayerId": "107255595746074159",
-          "summonerName": "SGW Elio",
-          "championId": "Rell",
-          "role": "support"
+        "redTeamMetadata": {
+            "esportsTeamId": "114262082429873654",
+            "participantMetadata": [
+                {
+                    "participantId": 6,
+                    "esportsPlayerId": "113662600266438786",
+                    "summonerName": "MVKA Steller",
+                    "championId": "Sion",
+                    "role": "top"
+                },
+                {
+                    "participantId": 7,
+                    "esportsPlayerId": "116079453028208083",
+                    "summonerName": "MVKA Umi",
+                    "championId": "Zaahen",
+                    "role": "jungle"
+                },
+                {
+                    "participantId": 8,
+                    "esportsPlayerId": "115254322161332512",
+                    "summonerName": "MVKA Seany",
+                    "championId": "Lissandra",
+                    "role": "mid"
+                },
+                {
+                    "participantId": 9,
+                    "esportsPlayerId": "116079452790250986",
+                    "summonerName": "MVKA Nuna",
+                    "championId": "Kaisa",
+                    "role": "bottom"
+                },
+                {
+                    "participantId": 10,
+                    "esportsPlayerId": "113843576349315832",
+                    "summonerName": "MVKA Callian",
+                    "championId": "Nautilus",
+                    "role": "support"
+                }
+            ]
         }
-      ]
     },
-    "redTeamMetadata": {
-      "esportsTeamId": "114262082429873654",
-      "participantMetadata": [
+    "frames": [
         {
-          "participantId": 6,
-          "esportsPlayerId": "113662600266438786",
-          "summonerName": "MVKA Steller",
-          "championId": "Sion",
-          "role": "top"
+            "rfc460Timestamp": "2026-10-11T12:15:21.049Z",
+            "gameState": "in_game",
+            "blueTeam": {
+                "totalGold": 0,
+                "inhibitors": 0,
+                "towers": 0,
+                "barons": 0,
+                "totalKills": 0,
+                "dragons": [],
+                "participants": [
+                    {
+                        "participantId": 1,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 2,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 3,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 4,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 5,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    }
+                ]
+            },
+            "redTeam": {
+                "totalGold": 0,
+                "inhibitors": 0,
+                "towers": 0,
+                "barons": 0,
+                "totalKills": 0,
+                "dragons": [],
+                "participants": [
+                    {
+                        "participantId": 6,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 7,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 8,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 9,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 10,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    }
+                ]
+            }
         },
         {
-          "participantId": 7,
-          "esportsPlayerId": "116079453028208083",
-          "summonerName": "MVKA Umi",
-          "championId": "Zaahen",
-          "role": "jungle"
-        },
-        {
-          "participantId": 8,
-          "esportsPlayerId": "115254322161332512",
-          "summonerName": "MVKA Seany",
-          "championId": "Lissandra",
-          "role": "mid"
-        },
-        {
-          "participantId": 9,
-          "esportsPlayerId": "116079452790250986",
-          "summonerName": "MVKA Nuna",
-          "championId": "Kaisa",
-          "role": "bottom"
-        },
-        {
-          "participantId": 10,
-          "esportsPlayerId": "113843576349315832",
-          "summonerName": "MVKA Callian",
-          "championId": "Nautilus",
-          "role": "support"
+            "rfc460Timestamp": "2026-10-11T12:15:21.049Z",
+            "gameState": "in_game",
+            "blueTeam": {
+                "totalGold": 0,
+                "inhibitors": 0,
+                "towers": 0,
+                "barons": 0,
+                "totalKills": 0,
+                "dragons": [],
+                "participants": [
+                    {
+                        "participantId": 1,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 2,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 3,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 4,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 5,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    }
+                ]
+            },
+            "redTeam": {
+                "totalGold": 0,
+                "inhibitors": 0,
+                "towers": 0,
+                "barons": 0,
+                "totalKills": 0,
+                "dragons": [],
+                "participants": [
+                    {
+                        "participantId": 6,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 7,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 8,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 9,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    },
+                    {
+                        "participantId": 10,
+                        "totalGold": 0,
+                        "level": 1,
+                        "kills": 0,
+                        "deaths": 0,
+                        "assists": 0,
+                        "creepScore": 0,
+                        "currentHealth": 0,
+                        "maxHealth": 0
+                    }
+                ]
+            }
         }
-      ]
-    }
-  },
-  "frames": [
-    {
-      "rfc460Timestamp": "2026-10-11T12:15:21.049Z",
-      "gameState": "in_game",
-      "blueTeam": {
-        "totalGold": 0,
-        "inhibitors": 0,
-        "towers": 0,
-        "barons": 0,
-        "totalKills": 0,
-        "dragons": [],
-        "participants": [
-          {
-            "participantId": 1,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 2,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 3,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 4,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 5,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          }
-        ]
-      },
-      "redTeam": {
-        "totalGold": 0,
-        "inhibitors": 0,
-        "towers": 0,
-        "barons": 0,
-        "totalKills": 0,
-        "dragons": [],
-        "participants": [
-          {
-            "participantId": 6,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 7,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 8,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 9,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 10,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          }
-        ]
-      }
-    },
-    {
-      "rfc460Timestamp": "2026-10-11T12:15:21.049Z",
-      "gameState": "in_game",
-      "blueTeam": {
-        "totalGold": 0,
-        "inhibitors": 0,
-        "towers": 0,
-        "barons": 0,
-        "totalKills": 0,
-        "dragons": [],
-        "participants": [
-          {
-            "participantId": 1,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 2,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 3,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 4,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 5,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          }
-        ]
-      },
-      "redTeam": {
-        "totalGold": 0,
-        "inhibitors": 0,
-        "towers": 0,
-        "barons": 0,
-        "totalKills": 0,
-        "dragons": [],
-        "participants": [
-          {
-            "participantId": 6,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 7,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 8,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 9,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          },
-          {
-            "participantId": 10,
-            "totalGold": 0,
-            "level": 1,
-            "kills": 0,
-            "deaths": 0,
-            "assists": 0,
-            "creepScore": 0,
-            "currentHealth": 0,
-            "maxHealth": 0
-          }
-        ]
-      }
-    }
-  ]
+    ]
 }

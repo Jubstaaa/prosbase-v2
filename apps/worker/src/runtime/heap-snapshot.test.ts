@@ -2,13 +2,14 @@ import { afterEach, describe, expect, test } from 'bun:test'
 import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+
 import { writeHeapSnapshot } from './heap-snapshot.ts'
 
 describe('writeHeapSnapshot', () => {
     let dir: string | undefined
 
     afterEach(async () => {
-        if (dir) await rm(dir, { recursive: true, force: true })
+        if (dir) await rm(dir, { force: true, recursive: true })
     })
 
     test('writes a V8 heap snapshot that DevTools can load into the given directory', async () => {
@@ -18,7 +19,10 @@ describe('writeHeapSnapshot', () => {
 
         expect(await readdir(dir)).toEqual([path.slice(dir.length + 1)])
         expect(path).toMatch(/worker-\d+\.heapsnapshot$/)
-        const snapshot = JSON.parse(await readFile(path, 'utf8')) as { snapshot: { meta: { node_fields: string[] } }; nodes: number[] }
+        const snapshot = JSON.parse(await readFile(path, 'utf8')) as {
+            nodes: number[]
+            snapshot: { meta: { node_fields: string[] } }
+        }
         expect(snapshot.snapshot.meta.node_fields).toContain('type')
         expect(snapshot.nodes.length).toBeGreaterThan(0)
     })

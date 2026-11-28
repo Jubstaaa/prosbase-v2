@@ -1,23 +1,13 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+
+import type { CacheStore } from './cache.ts'
+
 import { createLogger } from '../logger.ts'
 import { cacheRedis, redis } from '../test/setup.ts'
 import { createCache, invalidatePlayerCaches, queryKey } from './cache.ts'
-import type { CacheStore } from './cache.ts'
 
 const log = createLogger('cache')
-
-function memoryStore() {
-    const entries = new Map<string, { value: string; ttlSeconds: number }>()
-    const store: CacheStore = {
-        get: (key) => Promise.resolve(entries.get(key)?.value ?? null),
-        set: (key, value, _mode, ttlSeconds) => {
-            entries.set(key, { value, ttlSeconds })
-            return Promise.resolve()
-        },
-    }
-    return { entries, store }
-}
 
 function failingStore(): CacheStore {
     return {
@@ -26,25 +16,50 @@ function failingStore(): CacheStore {
     }
 }
 
+function memoryStore() {
+    const entries = new Map<string, { ttlSeconds: number; value: string }>()
+    const store: CacheStore = {
+        get: key => Promise.resolve(entries.get(key)?.value ?? null),
+        set: (key, value, _mode, ttlSeconds) => {
+            entries.set(key, { ttlSeconds, value })
+            return Promise.resolve()
+        },
+    }
+    return { entries, store }
+}
+
 describe('cache middleware', () => {
     test('a miss runs the handler, stores the body and sets the edge TTL', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items', edgeTtl: 600 }), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/items',
+            cache({ edgeTtl: 600, key: () => 'items', ttl: 60 }),
+            c => c.json({ calls: ++calls })
+        )
 
         const res = await app.request('/items')
 
         expect(await res.json()).toEqual({ calls: 1 })
-        expect(res.headers.get('Cache-Control')).toBe('public, max-age=600, s-maxage=600, stale-while-revalidate=60')
-        expect(entries.get('items')).toEqual({ value: '{"calls":1}', ttlSeconds: 60 })
+        expect(res.headers.get('Cache-Control')).toBe(
+            'public, max-age=600, s-maxage=600, stale-while-revalidate=60'
+        )
+        expect(entries.get('items')).toEqual({
+            ttlSeconds: 60,
+            value: '{"calls":1}',
+        })
     })
 
     test('a hit is served from the store without running the handler', async () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/items',
+            cache({ key: () => 'items', ttl: 60 }),
+            c => c.json({ calls: ++calls })
+        )
 
         await app.request('/items')
         const res = await app.request('/items')
@@ -61,11 +76,16 @@ describe('cache middleware', () => {
         let calls = 0
         const app = new Hono().get(
             '/items',
-            cache({ ttl: 60, key: () => 'items', edgeTtl: 600, shouldCache: (body) => body !== '[]' }),
-            (c) => {
+            cache({
+                edgeTtl: 600,
+                key: () => 'items',
+                shouldCache: body => body !== '[]',
+                ttl: 60,
+            }),
+            c => {
                 calls++
                 return c.json([])
-            },
+            }
         )
 
         const first = await app.request('/items')
@@ -82,11 +102,16 @@ describe('cache middleware', () => {
         const cache = createCache(store)
         const app = new Hono<{ Variables: { degraded: boolean } }>().get(
             '/items',
-            cache({ ttl: 60, key: () => 'items', edgeTtl: 600, shouldCache: (_body, c) => !c.get('degraded') }),
-            (c) => {
+            cache({
+                edgeTtl: 600,
+                key: () => 'items',
+                shouldCache: (_body, c) => !c.get('degraded'),
+                ttl: 60,
+            }),
+            c => {
                 c.set('degraded', true)
                 return c.json({ ok: true })
-            },
+            }
         )
 
         const res = await app.request('/items')
@@ -98,7 +123,11 @@ describe('cache middleware', () => {
     test('non-200 responses are not stored', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ error: 'Not found' }, 404))
+        const app = new Hono().get(
+            '/items',
+            cache({ key: () => 'items', ttl: 60 }),
+            c => c.json({ error: 'Not found' }, 404)
+        )
 
         const res = await app.request('/items')
 
@@ -110,7 +139,11 @@ describe('cache middleware', () => {
     test('a store outage degrades to uncached responses and is logged once, not per request', async () => {
         const logged = spyOn(log, 'error')
         const cache = createCache(failingStore())
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ ok: true }))
+        const app = new Hono().get(
+            '/items',
+            cache({ key: () => 'items', ttl: 60 }),
+            c => c.json({ ok: true })
+        )
 
         const res = await app.request('/items')
         await app.request('/items')
@@ -118,7 +151,9 @@ describe('cache middleware', () => {
         expect(res.status).toBe(200)
         expect(await res.json()).toEqual({ ok: true })
         expect(logged).toHaveBeenCalledTimes(1)
-        expect(String(logged.mock.calls[0]?.[1])).toContain('Read failed for items')
+        expect(String(logged.mock.calls[0]?.[1])).toContain(
+            'Read failed for items'
+        )
         logged.mockRestore()
     })
 
@@ -127,11 +162,21 @@ describe('cache middleware', () => {
         const recovered = spyOn(log, 'info')
         let down = true
         const store: CacheStore = {
-            get: () => (down ? Promise.reject(new Error('redis down')) : Promise.resolve(null)),
-            set: () => (down ? Promise.reject(new Error('redis down')) : Promise.resolve()),
+            get: () =>
+                down
+                    ? Promise.reject(new Error('redis down'))
+                    : Promise.resolve(null),
+            set: () =>
+                down
+                    ? Promise.reject(new Error('redis down'))
+                    : Promise.resolve(),
         }
         const cache = createCache(store)
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), (c) => c.json({ ok: true }))
+        const app = new Hono().get(
+            '/items',
+            cache({ key: () => 'items', ttl: 60 }),
+            c => c.json({ ok: true })
+        )
 
         await app.request('/items')
         down = false
@@ -145,13 +190,15 @@ describe('cache middleware', () => {
         recovered.mockRestore()
     })
 
-    // Regression: an admin-only response went out as `public`, so the edge could serve it
-    // to an anonymous caller for the whole TTL.
     test('an edge TTL of 0 caches at the origin but never marks the response public', async () => {
         const { entries, store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/private', cache({ ttl: 30, key: () => 'private', edgeTtl: 0 }), (c) => c.json({ calls: ++calls }))
+        const app = new Hono().get(
+            '/private',
+            cache({ edgeTtl: 0, key: () => 'private', ttl: 30 }),
+            c => c.json({ calls: ++calls })
+        )
 
         const miss = await app.request('/private')
         const hit = await app.request('/private')
@@ -166,23 +213,35 @@ describe('cache middleware', () => {
         const { store } = memoryStore()
         const cache = createCache(store)
         let calls = 0
-        const app = new Hono().get('/items', cache({ ttl: 60, key: () => 'items' }), async (c) => {
-            calls++
-            await Bun.sleep(10)
-            return c.json({ ok: true })
-        })
+        const app = new Hono().get(
+            '/items',
+            cache({ key: () => 'items', ttl: 60 }),
+            async c => {
+                calls++
+                await Bun.sleep(10)
+                return c.json({ ok: true })
+            }
+        )
 
-        const responses = await Promise.all([app.request('/items'), app.request('/items'), app.request('/items')])
+        const responses = await Promise.all([
+            app.request('/items'),
+            app.request('/items'),
+            app.request('/items'),
+        ])
 
         expect(calls).toBe(1)
-        expect(await Promise.all(responses.map((res) => res.json()))).toEqual([{ ok: true }, { ok: true }, { ok: true }])
+        expect(await Promise.all(responses.map(res => res.json()))).toEqual([
+            { ok: true },
+            { ok: true },
+            { ok: true },
+        ])
     })
 })
 
 describe('queryKey', () => {
     const keyOf = async (url: string, allowed?: string[]) => {
         let key = ''
-        const app = new Hono().get('*', (c) => {
+        const app = new Hono().get('*', c => {
             key = queryKey('list', allowed)(c)
             return c.body(null)
         })
@@ -191,20 +250,28 @@ describe('queryKey', () => {
     }
 
     test('ignores the host and the order of params', async () => {
-        expect(await keyOf('http://a.test/api/list?b=2&a=1', ['a', 'b'])).toBe(await keyOf('http://b.test/api/list?a=1&b=2', ['a', 'b']))
+        expect(await keyOf('http://a.test/api/list?b=2&a=1', ['a', 'b'])).toBe(
+            await keyOf('http://b.test/api/list?a=1&b=2', ['a', 'b'])
+        )
     })
 
     test('drops params that are not whitelisted', async () => {
-        expect(await keyOf('/api/list?page=2&x=1', ['page'])).toBe('list:/api/list:page=2')
+        expect(await keyOf('/api/list?page=2&x=1', ['page'])).toBe(
+            'list:/api/list:page=2'
+        )
         expect(await keyOf('/api/list?x=1')).toBe('list:/api/list:')
     })
 
     test('keeps explicit values distinct from absent ones', async () => {
-        expect(await keyOf('/api/list?region=all', ['region'])).not.toBe(await keyOf('/api/list', ['region']))
+        expect(await keyOf('/api/list?region=all', ['region'])).not.toBe(
+            await keyOf('/api/list', ['region'])
+        )
     })
 
     test('separates paths under one prefix', async () => {
-        expect(await keyOf('/api/players/faker')).not.toBe(await keyOf('/api/players/faker/stats'))
+        expect(await keyOf('/api/players/faker')).not.toBe(
+            await keyOf('/api/players/faker/stats')
+        )
     })
 })
 
@@ -228,8 +295,10 @@ describe('invalidatePlayerCaches', () => {
 
         await invalidatePlayerCaches()
 
-        // The snapshot itself stays so a scroll session pinned to it can finish.
-        expect([...cacheRedis.entries.keys()].sort()).toEqual(['lbsnap:abc:1', 'probuilds:patches'])
+        expect([...cacheRedis.entries.keys()].sort()).toEqual([
+            'lbsnap:abc:1',
+            'probuilds:patches',
+        ])
         expect([...redis.entries.keys()]).toEqual(['overlay:state'])
     })
 
@@ -257,7 +326,8 @@ describe('invalidatePlayerCaches', () => {
             'playersonline',
             'old-players:x',
         ]
-        for (const key of [...dropped, ...kept]) cacheRedis.entries.set(key, '{}')
+        for (const key of [...dropped, ...kept])
+            cacheRedis.entries.set(key, '{}')
 
         await invalidatePlayerCaches()
 
@@ -280,13 +350,13 @@ describe('invalidatePlayerCaches', () => {
 
         await invalidatePlayerCaches()
 
-        expect([...cacheRedis.entries.keys()]).toEqual(['players:/api/players/faker:'])
+        expect([...cacheRedis.entries.keys()]).toEqual([
+            'players:/api/players/faker:',
+        ])
         expect(logged).toHaveBeenCalledTimes(1)
         logged.mockRestore()
     })
 
-    // Regression: with the cache Redis down this rejected after the write had committed,
-    // so the dashboard showed a failure and the admin created the same player twice.
     test('a cache outage is logged and does not reject', async () => {
         const logged = spyOn(log, 'error')
         cacheRedis.scanStream = () => {
@@ -303,7 +373,7 @@ describe('invalidatePlayerCaches', () => {
 describe('queryKey with repeated params', () => {
     test('uses only the first value, so repeating a param cannot mint new keys', async () => {
         const keys: string[] = []
-        const app = new Hono().get('/list', (c) => {
+        const app = new Hono().get('/list', c => {
             keys.push(queryKey('list', ['page'])(c))
             return c.text('ok')
         })

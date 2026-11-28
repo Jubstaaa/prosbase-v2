@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test'
-import { RANK_TIERS, RANKS, isRole, tiersAtOrAbove } from './constants.ts'
+
+import { isRole, RANK_TIERS, RANKS, tiersAtOrAbove } from './constants.ts'
 
 describe('RANK_TIERS', () => {
     test('lists the tiers of RANKS from lowest to highest', () => {
@@ -21,7 +22,12 @@ describe('RANK_TIERS', () => {
 
 describe('tiersAtOrAbove', () => {
     test('returns the tier and every tier above it, in any case', () => {
-        expect(tiersAtOrAbove('diamond')).toEqual(['DIAMOND', 'MASTER', 'GRANDMASTER', 'CHALLENGER'])
+        expect(tiersAtOrAbove('diamond')).toEqual([
+            'DIAMOND',
+            'MASTER',
+            'GRANDMASTER',
+            'CHALLENGER',
+        ])
         expect(tiersAtOrAbove('CHALLENGER')).toEqual(['CHALLENGER'])
         expect(tiersAtOrAbove('Iron')).toEqual(RANK_TIERS)
     })
@@ -34,7 +40,9 @@ describe('tiersAtOrAbove', () => {
 
 describe('isRole', () => {
     test('accepts the five lanes and nothing else', () => {
-        expect(['top', 'jungle', 'mid', 'bot', 'support'].every(isRole)).toBe(true)
+        expect(['top', 'jungle', 'mid', 'bot', 'support'].every(isRole)).toBe(
+            true
+        )
         expect(isRole('adc')).toBe(false)
         expect(isRole('TOP')).toBe(false)
     })

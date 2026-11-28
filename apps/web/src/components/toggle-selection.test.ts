@@ -6,7 +6,9 @@ const ROLES = ['top', 'mid', 'bot'] as const
 
 describe('exclusiveSelection', () => {
     test('picks the option just pressed, dropping the one before it', () => {
-        expect(exclusiveSelection(new Set(['top', 'mid']), ROLES, 'top')).toBe('mid')
+        expect(exclusiveSelection(new Set(['mid', 'top']), ROLES, 'top')).toBe(
+            'mid'
+        )
         expect(exclusiveSelection(new Set(['bot']), ROLES, null)).toBe('bot')
     })
 

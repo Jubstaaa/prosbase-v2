@@ -1,57 +1,93 @@
-import { afterEach, describe, expect, test } from 'bun:test'
 import { cleanup, render, screen, within } from '@testing-library/react'
+import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter } from 'react-router'
 
 import type { DdragonChampion } from '@/lib/ddragon.ts'
+
+import type {
+    ScoreboardPlayer,
+    ScoreboardTeam,
+} from './match-scoreboard.types.ts'
+
 import { MatchScoreboard } from './match-scoreboard.tsx'
-import type { ScoreboardPlayer, ScoreboardTeam } from './match-scoreboard.types.ts'
 
 afterEach(cleanup)
 
-const AHRI = { key: '103', id: 'Ahri', name: 'Ahri', image: { full: 'Ahri.png' } } as DdragonChampion
+const AHRI = {
+    id: 'Ahri',
+    image: { full: 'Ahri.png' },
+    key: '103',
+    name: 'Ahri',
+} as DdragonChampion
 const CHAMPIONS = new Map([[103, AHRI]])
 
-function scoreboardPlayer(overrides: Partial<ScoreboardPlayer>): ScoreboardPlayer {
-    return { championId: 103, spell1Id: 4, spell2Id: 14, gameName: 'Someone', ...overrides }
+function scoreboardPlayer(
+    overrides: Partial<ScoreboardPlayer>
+): ScoreboardPlayer {
+    return {
+        championId: 103,
+        gameName: 'Someone',
+        spell1Id: 4,
+        spell2Id: 14,
+        ...overrides,
+    }
 }
 
 const LIVE_TEAMS: ScoreboardTeam[] = [
     {
-        teamId: 100,
         players: [
             scoreboardPlayer({
                 gameName: 'Hide on bush',
-                tagLine: 'KR1',
+                pro: { name: 'Faker', role: 'MIDDLE', slug: 'faker' },
+                rank: {
+                    division: 'I',
+                    losses: 40,
+                    lp: 1520,
+                    tier: 'CHALLENGER',
+                    wins: 60,
+                },
                 role: 'MIDDLE',
-                pro: { name: 'Faker', slug: 'faker', role: 'MIDDLE' },
-                rank: { tier: 'CHALLENGER', division: 'I', lp: 1520, wins: 60, losses: 40 },
+                tagLine: 'KR1',
             }),
         ],
+        teamId: 100,
     },
     {
-        teamId: 200,
         players: [
-            scoreboardPlayer({ gameName: 'Chovy', tagLine: 'KR2', rank: { tier: 'GRANDMASTER', lp: 700, wins: 40, losses: 60 } }),
+            scoreboardPlayer({
+                gameName: 'Chovy',
+                rank: { losses: 60, lp: 700, tier: 'GRANDMASTER', wins: 40 },
+                tagLine: 'KR2',
+            }),
             scoreboardPlayer({ gameName: '', isGhost: true }),
         ],
+        teamId: 200,
     },
 ]
-
-function renderScoreboard(teams: ScoreboardTeam[], mode: 'live' | 'completed') {
-    return render(
-        <MemoryRouter>
-            <MatchScoreboard teams={teams} mode={mode} champions={CHAMPIONS} runes={[]} header={<h2>Header</h2>} />
-        </MemoryRouter>,
-    )
-}
 
 function desktopTable(teamLabel: string) {
     const card = screen
         .getAllByText(teamLabel)
-        .map((label) => label.closest('.rounded-\\[32px\\]'))
-        .find((element): element is HTMLElement => element instanceof HTMLElement)
+        .map(label => label.closest('.rounded-\\[32px\\]'))
+        .find(
+            (element): element is HTMLElement => element instanceof HTMLElement
+        )
     if (!card) throw new Error(`No card for ${teamLabel}`)
     return within(card).getByRole('table')
+}
+
+function renderScoreboard(teams: ScoreboardTeam[], mode: 'completed' | 'live') {
+    return render(
+        <MemoryRouter>
+            <MatchScoreboard
+                champions={CHAMPIONS}
+                header={<h2>Header</h2>}
+                mode={mode}
+                runes={[]}
+                teams={teams}
+            />
+        </MemoryRouter>
+    )
 }
 
 describe('MatchScoreboard', () => {
@@ -75,30 +111,36 @@ describe('MatchScoreboard', () => {
     test('a finished game shows KDA ratio, CS per minute, damage, vision and the result of each team', () => {
         const teams: ScoreboardTeam[] = [
             {
-                teamId: 100,
-                win: true,
                 durationSeconds: 1800,
                 players: [
                     scoreboardPlayer({
-                        gameName: 'Hide on bush',
-                        pro: { name: 'Faker', slug: 'faker', role: 'MIDDLE' },
                         champLevel: 18,
-                        kda: { kills: 6, deaths: 2, assists: 6 },
                         cs: 270,
                         damage: 30_000,
-                        visionScore: 40,
-                        wardsPlaced: 12,
-                        wardsKilled: 3,
+                        gameName: 'Hide on bush',
                         items: [3089, 3020, 3135, 3157],
+                        kda: { assists: 6, deaths: 2, kills: 6 },
+                        pro: { name: 'Faker', role: 'MIDDLE', slug: 'faker' },
                         roleBoundItem: 9001,
+                        visionScore: 40,
                         wardItem: 3364,
+                        wardsKilled: 3,
+                        wardsPlaced: 12,
                     }),
                 ],
+                teamId: 100,
+                win: true,
             },
             {
+                players: [
+                    scoreboardPlayer({
+                        damage: 15_000,
+                        gameName: 'Chovy',
+                        kda: { assists: 2, deaths: 0, kills: 3 },
+                    }),
+                ],
                 teamId: 200,
                 win: false,
-                players: [scoreboardPlayer({ gameName: 'Chovy', kda: { kills: 3, deaths: 0, assists: 2 }, damage: 15_000 })],
             },
         ]
 
@@ -111,7 +153,9 @@ describe('MatchScoreboard', () => {
         expect(within(blue).getByText('9.0/m')).toBeDefined()
         expect(within(blue).getByText('12/3')).toBeDefined()
         expect(within(blue).getByTitle('Role Bound')).toBeDefined()
-        expect(within(desktopTable('Red Team')).getByText('Perfect')).toBeDefined()
+        expect(
+            within(desktopTable('Red Team')).getByText('Perfect')
+        ).toBeDefined()
         expect(screen.getByText('+1')).toBeDefined()
         expect(screen.getAllByText('270 CS').length).toBeGreaterThan(0)
     })

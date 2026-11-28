@@ -26,7 +26,10 @@ describe('playSound', () => {
         await Promise.resolve()
         await Promise.resolve()
 
-        expect(warn).toHaveBeenCalledWith('[Esports] Could not play sound https://cdn.example/kill.mp3:', failure)
+        expect(warn).toHaveBeenCalledWith(
+            '[Esports] Could not play sound https://cdn.example/kill.mp3:',
+            failure
+        )
         warn.mockRestore()
     })
 })

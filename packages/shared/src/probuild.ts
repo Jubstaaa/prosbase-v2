@@ -1,108 +1,106 @@
-export interface ProbuildQuery {
-    championId?: string
-    playerSlug?: string
-    rank?: string
-    role?: string
-    region?: string
-    patch?: string
-    cursor?: string
-    limit?: number
+export interface ProbuildDetail {
+    gameDurationMinutes: null | number
+    gameDurationSeconds: null | number
+    gameVersion: null | string
+    matchId: string
+    teams: ProbuildDetailTeam[]
+}
+
+export interface ProbuildDetailPlayer extends ProbuildParticipant {
+    gameName: null | string
+    id: number
+    playerSlug: null | string
+    primaryPerk2: null | number
+    primaryPerk3: null | number
+    primaryPerk4: null | number
+    runeDefense: null | number
+    runeFlex: null | number
+    runeOffense: null | number
+    subPerk1: null | number
+    subPerk2: null | number
+    tagLine: null | string
+    timeline: null | ProbuildTimeline
+    totalDamageDealtToChampions: null | number
+    visionScore: null | number
+}
+
+export interface ProbuildDetailTeam {
+    objectives?: ProbuildTeamObjectives | undefined
+    players: ProbuildDetailPlayer[]
+    teamId: number
+    win?: boolean | null | undefined
+}
+
+export interface ProbuildListRow<TDate = string> extends ProbuildParticipant {
+    gameDurationMinutes: null | number
+    gameDurationSeconds: null | number
+    gameStartTime: null | TDate
+    gameVersion: null | string
+    matchId: string
+    matchInfoId: number
+    matchListId: number
+    playerSlug: string
+    region: string
+    win: boolean | null
 }
 
 export interface ProbuildParticipant {
-    championId: number | null
-    champLevel: number | null
-    teamId: number | null
-    teamPosition: string | null
-    kills: number | null
-    deaths: number | null
-    assists: number | null
-    totalMinionsKilled: number | null
-    totalAllyJungleMinionsKilled: number | null
-    totalEnemyJungleMinionsKilled: number | null
-    goldEarned: number | null
-    item0: number | null
-    item1: number | null
-    item2: number | null
-    item3: number | null
-    item4: number | null
-    item5: number | null
-    item6: number | null
-    roleBoundItem: number | null
-    summoner1Id: number | null
-    summoner2Id: number | null
-    primaryStyle: number | null
-    primaryPerk1: number | null
-    subStyle: number | null
-    rosterName: string | null
-    playerPhoto: string | null
+    assists: null | number
+    championId: null | number
+    champLevel: null | number
+    deaths: null | number
+    goldEarned: null | number
+    item0: null | number
+    item1: null | number
+    item2: null | number
+    item3: null | number
+    item4: null | number
+    item5: null | number
+    item6: null | number
+    kills: null | number
+    playerPhoto: null | string
+    primaryPerk1: null | number
+    primaryStyle: null | number
+    roleBoundItem: null | number
+    rosterName: null | string
+    subStyle: null | number
+    summoner1Id: null | number
+    summoner2Id: null | number
+    teamId: null | number
+    teamPosition: null | string
+    totalAllyJungleMinionsKilled: null | number
+    totalEnemyJungleMinionsKilled: null | number
+    totalMinionsKilled: null | number
 }
 
-// TDate is how timestamps are represented: Date inside the API, an ISO string once the
-// response has been through JSON, which is the default every client sees.
-export interface ProbuildListRow<TDate = string> extends ProbuildParticipant {
-    matchId: string
-    matchListId: number
-    matchInfoId: number
-    gameDurationMinutes: number | null
-    gameDurationSeconds: number | null
-    gameStartTime: TDate | null
-    gameVersion: string | null
-    playerSlug: string
-    region: string
+export interface ProbuildQuery {
+    championId?: string
+    cursor?: string
+    limit?: number
+    patch?: string
+    playerSlug?: string
+    rank?: string
+    region?: string
+    role?: string
+}
+
+export interface ProbuildTeamObjectives {
+    ban1: null | number
+    ban2: null | number
+    ban3: null | number
+    ban4: null | number
+    ban5: null | number
+    baronKills: null | number
+    dragonKills: null | number
+    inhibitorKills: null | number
+    riftHeraldKills: null | number
+    teamId: null | number
+    towerKills: null | number
+    voidMonsterKills: null | number
     win: boolean | null
 }
 
 export interface ProbuildTimeline {
     itemPurchases: { itemId: number; timestamp: number }[]
     skillLevelUps: { skillSlot: number; timestamp: number }[]
-}
-
-export interface ProbuildDetailPlayer extends ProbuildParticipant {
-    id: number
-    totalDamageDealtToChampions: number | null
-    visionScore: number | null
-    primaryPerk2: number | null
-    primaryPerk3: number | null
-    primaryPerk4: number | null
-    subPerk1: number | null
-    subPerk2: number | null
-    runeOffense: number | null
-    runeFlex: number | null
-    runeDefense: number | null
-    gameName: string | null
-    tagLine: string | null
-    playerSlug: string | null
-    timeline: ProbuildTimeline | null
-}
-
-export interface ProbuildTeamObjectives {
-    teamId: number | null
-    win: boolean | null
-    baronKills: number | null
-    towerKills: number | null
-    dragonKills: number | null
-    inhibitorKills: number | null
-    riftHeraldKills: number | null
-    voidMonsterKills: number | null
-    ban1: number | null
-    ban2: number | null
-    ban3: number | null
-    ban4: number | null
-    ban5: number | null
-}
-
-export interface ProbuildDetailTeam {
-    teamId: number
-    win?: boolean | null
-    objectives?: ProbuildTeamObjectives
-    players: ProbuildDetailPlayer[]
-}
-
-export interface ProbuildDetail {
-    matchId: string
-    gameDurationMinutes: number | null
-    gameDurationSeconds: number | null
-    gameVersion: string | null
-    teams: ProbuildDetailTeam[]
 }

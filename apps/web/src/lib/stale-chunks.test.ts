@@ -1,12 +1,12 @@
 import { describe, expect, mock, test } from 'bun:test'
-import { STALE_CHUNK_RELOAD_COOLDOWN_MS, reloadOnStaleChunks } from './stale-chunks.ts'
 
-function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
-    const values = new Map<string, string>()
-    return {
-        getItem: (key) => values.get(key) ?? null,
-        setItem: (key, value) => void values.set(key, value),
-    }
+import {
+    reloadOnStaleChunks,
+    STALE_CHUNK_RELOAD_COOLDOWN_MS,
+} from './stale-chunks.ts'
+
+function failChunkLoad(target: EventTarget) {
+    target.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
 }
 
 function fakeWindow(storage: Pick<Storage, 'getItem' | 'setItem'>) {
@@ -14,17 +14,24 @@ function fakeWindow(storage: Pick<Storage, 'getItem' | 'setItem'>) {
     const reload = mock(() => {})
     return {
         reload,
-        win: Object.assign(target, { location: { reload }, sessionStorage: storage }),
+        win: Object.assign(target, {
+            location: { reload },
+            sessionStorage: storage,
+        }),
     }
 }
 
-function failChunkLoad(target: EventTarget) {
-    target.dispatchEvent(new Event('vite:preloadError', { cancelable: true }))
+function memoryStorage(): Pick<Storage, 'getItem' | 'setItem'> {
+    const values = new Map<string, string>()
+    return {
+        getItem: key => values.get(key) ?? null,
+        setItem: (key, value) => void values.set(key, value),
+    }
 }
 
 describe('reloadOnStaleChunks', () => {
     test('reloads the page when a route chunk from an older deploy fails to load', () => {
-        const { win, reload } = fakeWindow(memoryStorage())
+        const { reload, win } = fakeWindow(memoryStorage())
         reloadOnStaleChunks(win, () => 1_000_000)
 
         failChunkLoad(win)
@@ -74,7 +81,7 @@ describe('reloadOnStaleChunks', () => {
                 throw new DOMException('blocked', 'SecurityError')
             },
         }
-        const { win, reload } = fakeWindow(blocked)
+        const { reload, win } = fakeWindow(blocked)
         reloadOnStaleChunks(win, () => 1_000_000)
 
         failChunkLoad(win)

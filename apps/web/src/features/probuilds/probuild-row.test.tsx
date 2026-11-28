@@ -1,67 +1,113 @@
+import type {
+    ProbuildDetail,
+    ProbuildDetailPlayer,
+    ProbuildListRow,
+} from '@prosbase/shared'
+
+import {
+    cleanup,
+    fireEvent,
+    screen,
+    waitFor,
+    within,
+} from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import type { ProbuildDetail, ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/shared'
 
 import type { DdragonRuneTree } from '@/lib/ddragon.ts'
-import { failRequestsExcept, mockApi, renderRoute, unavailable } from '@/test/render.tsx'
+
+import {
+    failRequestsExcept,
+    mockApi,
+    renderRoute,
+    unavailable,
+} from '@/test/render.tsx'
+
 import { ProbuildRow } from './probuild-row.tsx'
 
 const BUILD = {
-    matchId: 'KR_7000000001',
-    matchListId: 1,
-    matchInfoId: 11,
-    playerSlug: 'faker',
-    rosterName: 'Faker',
-    region: 'KR',
-    win: true,
-    championId: 103,
-    kills: 5,
-    deaths: 1,
     assists: 7,
-    gameStartTime: '2026-11-20T10:00:00Z',
+    championId: 103,
+    deaths: 1,
     gameDurationMinutes: 30,
     gameDurationSeconds: 0,
+    gameStartTime: '2026-11-20T10:00:00Z',
+    kills: 5,
+    matchId: 'KR_7000000001',
+    matchInfoId: 11,
+    matchListId: 1,
+    playerSlug: 'faker',
+    region: 'KR',
+    rosterName: 'Faker',
+    win: true,
 } as unknown as ProbuildListRow
 
 const RUNES: DdragonRuneTree[] = [
     {
+        icon: 'domination.png',
         id: 8100,
         key: 'Domination',
         name: 'Domination',
-        icon: 'domination.png',
         slots: [
             {
                 runes: [
-                    { id: 8112, key: 'Electrocute', name: 'Electrocute', icon: 'electrocute.png' },
-                    { id: 8128, key: 'DarkHarvest', name: 'Dark Harvest', icon: 'dark-harvest.png' },
+                    {
+                        icon: 'electrocute.png',
+                        id: 8112,
+                        key: 'Electrocute',
+                        name: 'Electrocute',
+                    },
+                    {
+                        icon: 'dark-harvest.png',
+                        id: 8128,
+                        key: 'DarkHarvest',
+                        name: 'Dark Harvest',
+                    },
                 ],
             },
-            { runes: [{ id: 8139, key: 'TasteOfBlood', name: 'Taste of Blood', icon: 'taste.png' }] },
+            {
+                runes: [
+                    {
+                        icon: 'taste.png',
+                        id: 8139,
+                        key: 'TasteOfBlood',
+                        name: 'Taste of Blood',
+                    },
+                ],
+            },
         ],
     },
     {
+        icon: 'sorcery.png',
         id: 8200,
         key: 'Sorcery',
         name: 'Sorcery',
-        icon: 'sorcery.png',
-        slots: [{ runes: [] }, { runes: [{ id: 8226, key: 'ManaflowBand', name: 'Manaflow Band', icon: 'manaflow.png' }] }],
+        slots: [
+            { runes: [] },
+            {
+                runes: [
+                    {
+                        icon: 'manaflow.png',
+                        id: 8226,
+                        key: 'ManaflowBand',
+                        name: 'Manaflow Band',
+                    },
+                ],
+            },
+        ],
     },
 ]
 
-function player(overrides: Partial<ProbuildDetailPlayer>): ProbuildDetailPlayer {
+function player(
+    overrides: Partial<ProbuildDetailPlayer>
+): ProbuildDetailPlayer {
     return {
-        id: 0,
+        assists: 0,
         championId: 103,
         champLevel: 18,
-        teamId: 100,
-        teamPosition: 'MIDDLE',
-        kills: 0,
         deaths: 0,
-        assists: 0,
-        totalMinionsKilled: 0,
-        totalAllyJungleMinionsKilled: 0,
-        totalEnemyJungleMinionsKilled: 0,
+        gameName: null,
         goldEarned: 0,
+        id: 0,
         item0: null,
         item1: null,
         item2: null,
@@ -69,54 +115,56 @@ function player(overrides: Partial<ProbuildDetailPlayer>): ProbuildDetailPlayer 
         item4: null,
         item5: null,
         item6: null,
-        roleBoundItem: null,
-        summoner1Id: 4,
-        summoner2Id: 14,
-        primaryStyle: null,
-        primaryPerk1: null,
-        subStyle: null,
-        rosterName: null,
+        kills: 0,
         playerPhoto: null,
-        totalDamageDealtToChampions: 0,
-        visionScore: 0,
+        playerSlug: null,
+        primaryPerk1: null,
         primaryPerk2: null,
         primaryPerk3: null,
         primaryPerk4: null,
+        primaryStyle: null,
+        roleBoundItem: null,
+        rosterName: null,
+        runeDefense: null,
+        runeFlex: null,
+        runeOffense: null,
         subPerk1: null,
         subPerk2: null,
-        runeOffense: null,
-        runeFlex: null,
-        runeDefense: null,
-        gameName: null,
+        subStyle: null,
+        summoner1Id: 4,
+        summoner2Id: 14,
         tagLine: null,
-        playerSlug: null,
+        teamId: 100,
+        teamPosition: 'MIDDLE',
         timeline: null,
+        totalAllyJungleMinionsKilled: 0,
+        totalDamageDealtToChampions: 0,
+        totalEnemyJungleMinionsKilled: 0,
+        totalMinionsKilled: 0,
+        visionScore: 0,
         ...overrides,
     }
 }
 
 const OWNER = player({
-    id: 11,
-    rosterName: 'Faker',
-    playerSlug: 'faker',
-    gameName: 'Hide on bush',
-    tagLine: 'KR1',
-    kills: 5,
-    deaths: 1,
     assists: 7,
-    totalMinionsKilled: 250,
-    totalDamageDealtToChampions: 32_000,
-    visionScore: 41,
+    deaths: 1,
+    gameName: 'Hide on bush',
+    id: 11,
     item0: 3089,
     item1: 3020,
     item2: 0,
-    roleBoundItem: 9001,
-    primaryStyle: 8100,
+    kills: 5,
+    playerSlug: 'faker',
     primaryPerk1: 8112,
     primaryPerk2: 8139,
-    subStyle: 8200,
-    subPerk1: 8226,
+    primaryStyle: 8100,
+    roleBoundItem: 9001,
+    rosterName: 'Faker',
     runeOffense: 5008,
+    subPerk1: 8226,
+    subStyle: 8200,
+    tagLine: 'KR1',
     timeline: {
         itemPurchases: [
             { itemId: 1056, timestamp: 10_000 },
@@ -129,41 +177,59 @@ const OWNER = player({
             { skillSlot: 1, timestamp: 100_000 },
         ],
     },
+    totalDamageDealtToChampions: 32_000,
+    totalMinionsKilled: 250,
+    visionScore: 41,
 })
 
 const DETAIL: ProbuildDetail = {
-    matchId: BUILD.matchId,
     gameDurationMinutes: 30,
     gameDurationSeconds: 0,
     gameVersion: '15.1',
+    matchId: BUILD.matchId,
     teams: [
         {
-            teamId: 100,
-            win: true,
             objectives: {
-                teamId: 100,
-                win: true,
-                baronKills: 1,
-                towerKills: 9,
-                dragonKills: 3,
-                inhibitorKills: 1,
-                riftHeraldKills: 1,
-                voidMonsterKills: 0,
                 ban1: 157,
                 ban2: null,
                 ban3: 0,
                 ban4: null,
                 ban5: null,
+                baronKills: 1,
+                dragonKills: 3,
+                inhibitorKills: 1,
+                riftHeraldKills: 1,
+                teamId: 100,
+                towerKills: 9,
+                voidMonsterKills: 0,
+                win: true,
             },
             players: [OWNER],
+            teamId: 100,
+            win: true,
         },
         {
+            players: [
+                player({
+                    assists: 3,
+                    deaths: 5,
+                    gameName: 'Chovy',
+                    id: 21,
+                    kills: 2,
+                    tagLine: 'KR2',
+                    teamId: 200,
+                }),
+                player({
+                    assists: 1,
+                    deaths: 4,
+                    gameName: null,
+                    id: 22,
+                    kills: 0,
+                    teamId: 200,
+                }),
+            ],
             teamId: 200,
             win: false,
-            players: [
-                player({ id: 21, teamId: 200, gameName: 'Chovy', tagLine: 'KR2', kills: 2, deaths: 5, assists: 3 }),
-                player({ id: 22, teamId: 200, gameName: null, kills: 0, deaths: 4, assists: 1 }),
-            ],
         },
     ],
 }
@@ -176,16 +242,21 @@ afterEach(() => {
 })
 
 function expand() {
-    fireEvent.click(screen.getAllByRole('button')[0] as HTMLElement)
+    fireEvent.click(screen.getAllByRole('button')[0]!)
 }
 
 describe('ProbuildRow', () => {
     test('shows the listing: player, result, KDA and the creep score of every lane', () => {
         restoreFetch = failRequestsExcept()
-        const build = { ...BUILD, totalMinionsKilled: 200, totalAllyJungleMinionsKilled: 10, totalEnemyJungleMinionsKilled: 4 }
+        const build = {
+            ...BUILD,
+            totalAllyJungleMinionsKilled: 10,
+            totalEnemyJungleMinionsKilled: 4,
+            totalMinionsKilled: 200,
+        }
         renderRoute(<ProbuildRow build={build} runes={RUNES} />)
 
-        const row = screen.getAllByRole('button')[0] as HTMLElement
+        const row = screen.getAllByRole('button')[0]!
         expect(row.textContent).toContain('Faker')
         expect(row.textContent).toContain('Victory')
         expect(row.textContent).toContain('214')
@@ -194,17 +265,21 @@ describe('ProbuildRow', () => {
 
     test('the row button says whether the match detail it controls is open', async () => {
         restoreFetch = failRequestsExcept()
-        const { queryClient } = renderRoute(<ProbuildRow build={BUILD} runes={[]} />)
+        const { queryClient } = renderRoute(
+            <ProbuildRow build={BUILD} runes={[]} />
+        )
 
-        const row = screen.getAllByRole('button')[0] as HTMLElement
+        const row = screen.getAllByRole('button')[0]!
         expect(row.getAttribute('aria-expanded')).toBe('false')
 
         expand()
 
         expect(row.getAttribute('aria-expanded')).toBe('true')
-        const controlled = document.getElementById(row.getAttribute('aria-controls') ?? '')
+        const controlled = document.getElementById(
+            row.getAttribute('aria-controls') ?? ''
+        )
         expect(controlled).not.toBeNull()
-        // Let the request the toggle started land while the test still owns the screen.
+
         await waitFor(() => expect(queryClient.isFetching()).toBe(0))
     })
 
@@ -214,34 +289,53 @@ describe('ProbuildRow', () => {
 
         expand()
 
-        expect((await screen.findByRole('alert')).textContent).toContain('Failed to load')
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            'Failed to load'
+        )
     })
 
     test("opens on the owner's build: runes, skill order, starters, complete build and build path", async () => {
-        const api = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() })
+        const api = mockApi({
+            '/champion.json': unavailable(),
+            [`/probuilds/${BUILD.matchId}`]: DETAIL,
+        })
         restoreFetch = api.restore
         renderRoute(<ProbuildRow build={BUILD} runes={RUNES} />)
 
         expand()
 
         await screen.findByText('Complete Build')
-        expect(api.requests.some((request) => request.path.endsWith(`/probuilds/${BUILD.matchId}`))).toBe(true)
+        expect(
+            api.requests.some(request =>
+                request.path.endsWith(`/probuilds/${BUILD.matchId}`)
+            )
+        ).toBe(true)
         expect(screen.getByText('Domination')).toBeDefined()
         expect(screen.getByText('Sorcery')).toBeDefined()
-        expect(screen.getByAltText('Electrocute').className).not.toContain('grayscale')
-        expect(screen.getByAltText('Dark Harvest').className).toContain('grayscale')
-        expect(screen.getByAltText('Manaflow Band').className).not.toContain('grayscale')
+        expect(screen.getByAltText('Electrocute').className).not.toContain(
+            'grayscale'
+        )
+        expect(screen.getByAltText('Dark Harvest').className).toContain(
+            'grayscale'
+        )
+        expect(screen.getByAltText('Manaflow Band').className).not.toContain(
+            'grayscale'
+        )
         expect(screen.getByText('Spells')).toBeDefined()
         expect(screen.getByText('Starters')).toBeDefined()
         expect(screen.getByText('Build Path')).toBeDefined()
         expect(screen.getByText('15:00')).toBeDefined()
         expect(screen.getByText('20:00')).toBeDefined()
         expect(screen.getAllByTitle('Role Bound').length).toBeGreaterThan(0)
-        for (const label of ['Q', 'W', 'E', 'R']) expect(screen.getByText(label)).toBeDefined()
+        for (const label of ['Q', 'W', 'E', 'R'])
+            expect(screen.getByText(label)).toBeDefined()
     })
 
     test('the summary tab shows both teams with pros linked, other players named and unknown ones hidden', async () => {
-        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() }).restore
+        restoreFetch = mockApi({
+            '/champion.json': unavailable(),
+            [`/probuilds/${BUILD.matchId}`]: DETAIL,
+        }).restore
         renderRoute(<ProbuildRow build={BUILD} runes={RUNES} />)
 
         expand()
@@ -253,22 +347,33 @@ describe('ProbuildRow', () => {
         expect(proLinks[0]?.getAttribute('href')).toBe('/player/faker')
         expect(screen.getAllByText('Chovy#KR2').length).toBeGreaterThan(0)
         expect(screen.getAllByText('???').length).toBeGreaterThan(0)
-        const register = screen.getAllByRole('link', { name: 'Register on Prosbase' })
-        expect(register[0]?.getAttribute('href')).toBe('/create-profile?ghost_name=Chovy')
+        const register = screen.getAllByRole('link', {
+            name: 'Register on Prosbase',
+        })
+        expect(register[0]?.getAttribute('href')).toBe(
+            '/create-profile?ghost_name=Chovy'
+        )
 
         fireEvent.click(screen.getByRole('button', { name: 'Build' }))
         expect(screen.getByText('Complete Build')).toBeDefined()
     })
 
     test('without the owner in the match it goes straight to the scoreboard', async () => {
-        restoreFetch = mockApi({ [`/probuilds/${BUILD.matchId}`]: DETAIL, '/champion.json': unavailable() }).restore
-        renderRoute(<ProbuildRow build={{ ...BUILD, matchInfoId: 999 }} runes={RUNES} />)
+        restoreFetch = mockApi({
+            '/champion.json': unavailable(),
+            [`/probuilds/${BUILD.matchId}`]: DETAIL,
+        }).restore
+        renderRoute(
+            <ProbuildRow build={{ ...BUILD, matchInfoId: 999 }} runes={RUNES} />
+        )
 
         expand()
 
-        expect((await screen.findAllByText('Blue Team')).length).toBeGreaterThan(0)
+        expect(
+            (await screen.findAllByText('Blue Team')).length
+        ).toBeGreaterThan(0)
         expect(screen.queryByRole('button', { name: 'Build' })).toBeNull()
-        const table = screen.getAllByRole('table')[0] as HTMLElement
+        const table = screen.getAllByRole('table')[0]!
         expect(within(table).getByText('Summoner')).toBeDefined()
     })
 })

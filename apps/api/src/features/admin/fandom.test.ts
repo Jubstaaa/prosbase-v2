@@ -1,11 +1,12 @@
 import { describe, expect, test } from 'bun:test'
+
 import { playerSourceCell } from './fandom.ts'
 
 describe('playerSourceCell', () => {
     test('a Leaguepedia player links to their wiki page by page id', () => {
         expect(playerSourceCell('fandom', 158918)).toEqual({
-            text: 'https://lol.fandom.com/index.php?curid=158918',
             hyperlink: 'https://lol.fandom.com/index.php?curid=158918',
+            text: 'https://lol.fandom.com/index.php?curid=158918',
         })
     })
 

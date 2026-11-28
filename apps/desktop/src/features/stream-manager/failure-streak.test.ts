@@ -4,7 +4,10 @@ import { createFailureStreak } from './failure-streak.ts'
 
 function setup() {
     const logs: string[] = []
-    const streak = createFailureStreak((message) => logs.push(message), 'Overlay update failed')
+    const streak = createFailureStreak(
+        message => logs.push(message),
+        'Overlay update failed'
+    )
     return { logs, streak }
 }
 
@@ -14,7 +17,9 @@ describe('createFailureStreak', () => {
 
         streak.failed('Overlay state update failed: 502')
 
-        expect(logs).toEqual(['Overlay update failed: Overlay state update failed: 502'])
+        expect(logs).toEqual([
+            'Overlay update failed: Overlay state update failed: 502',
+        ])
     })
 
     test('logs a repeated failure only once', () => {
@@ -33,7 +38,10 @@ describe('createFailureStreak', () => {
         streak.failed('timeout')
         streak.failed('401 Unauthorized')
 
-        expect(logs).toEqual(['Overlay update failed: timeout', 'Overlay update failed: 401 Unauthorized'])
+        expect(logs).toEqual([
+            'Overlay update failed: timeout',
+            'Overlay update failed: 401 Unauthorized',
+        ])
     })
 
     test('logs the same failure again once a success ended the streak', () => {

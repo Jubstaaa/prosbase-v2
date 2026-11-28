@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, mock, test } from 'bun:test'
 
 import { WomenLeagueToggle } from './women-league-toggle.tsx'
 
@@ -20,7 +20,9 @@ describe('WomenLeagueToggle', () => {
         fireEvent.keyDown(document.body, { key: 'Tab' })
         act(() => screen.getByRole('button', { name: 'Women' }).focus())
 
-        expect((await screen.findByRole('tooltip')).textContent).toContain("women's and marginalized-gender leagues")
+        expect((await screen.findByRole('tooltip')).textContent).toContain(
+            "women's and marginalized-gender leagues"
+        )
     })
 
     test('pressing it asks the page to flip the filter', () => {

@@ -1,43 +1,56 @@
 import { memo } from 'react'
+
+import { cn } from '@/lib/cn.ts'
 import { dd } from '@/lib/ddragon.ts'
 import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface ChampionIconProps {
-    championId: number | null
-    size?: 'sm' | 'md' | 'lg'
+    championId: null | number
     className?: string
+    size?: 'lg' | 'md' | 'sm'
 }
 
 const SIZE_MAP = {
-    sm: 'w-6 h-6',
-    md: 'w-8 h-8',
     lg: 'w-12 h-12',
+    md: 'w-8 h-8',
+    sm: 'w-6 h-6',
 }
 
 const SIZE_PX = {
-    sm: 24,
-    md: 32,
     lg: 48,
+    md: 32,
+    sm: 24,
 }
 
-export const ChampionIcon = memo(function ChampionIcon({ championId, size = 'md', className }: ChampionIconProps) {
+export const ChampionIcon = memo(function ChampionIcon({
+    championId,
+    className,
+    size = 'md',
+}: ChampionIconProps) {
     const { data: champions } = useChampionsByKey()
 
     const champ = championId ? champions?.get(championId) : undefined
     if (!champ) {
-        return <div className={cn('bg-pb-graylight rounded-lg', SIZE_MAP[size], className)} />
+        return (
+            <div
+                className={cn(
+                    'bg-pb-graylight rounded-lg',
+                    SIZE_MAP[size],
+                    className
+                )}
+            />
+        )
     }
 
     return (
         <img
-            referrerPolicy="no-referrer"
-            src={dd.images.champion(champ.image.full)}
             alt={champ.name}
-            width={SIZE_PX[size]}
+            className={cn('rounded-lg object-cover', SIZE_MAP[size], className)}
             height={SIZE_PX[size]}
             loading="lazy"
-            className={cn('rounded-lg object-cover', SIZE_MAP[size], className)}
+            referrerPolicy="no-referrer"
+            src={dd.images.champion(champ.image.full)}
+            width={SIZE_PX[size]}
         />
     )
 })

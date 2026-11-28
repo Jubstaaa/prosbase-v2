@@ -1,19 +1,40 @@
-import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import type { LeaderboardQuery } from '@prosbase/shared'
+
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
+
 import { api } from '@/lib/api.ts'
 
-type LeaderboardPageParam = { page: number; version?: string }
+interface LeaderboardPageParam {
+    page: number
+    version?: string | undefined
+}
 
 const FIRST_PAGE: LeaderboardPageParam = { page: 1 }
 
 export const leaderboardQueries = {
-    // Later pages carry the snapshot version of the first, so paging never mixes two rankings.
     list: (filters: LeaderboardQuery) =>
+        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
-            queryKey: ['leaderboard', 'list', filters],
-            queryFn: ({ pageParam }) => api.leaderboard({ ...filters, page: pageParam.page, version: pageParam.version, limit: 50 }),
+            queryFn: ({ pageParam }) =>
+                api.leaderboard({
+                    ...filters,
+                    limit: 50,
+                    page: pageParam.page,
+                    ...(pageParam.version === undefined
+                        ? {}
+                        : { version: pageParam.version }),
+                }),
             initialPageParam: FIRST_PAGE,
-            getNextPageParam: ({ meta }) => (meta.hasNextPage ? { page: meta.page + 1, version: meta.version } : undefined),
+            getNextPageParam: ({ meta }) =>
+                meta.hasNextPage
+                    ? { page: meta.page + 1, version: meta.version }
+                    : undefined,
+            queryKey: ['leaderboard', 'list', filters],
         }),
-    top: (limit: number) => queryOptions({ queryKey: ['leaderboard', 'top', limit], queryFn: () => api.leaderboard({ page: 1, limit }) }),
+    /* eslint-enable perfectionist/sort-objects */
+    top: (limit: number) =>
+        queryOptions({
+            queryFn: () => api.leaderboard({ limit, page: 1 }),
+            queryKey: ['leaderboard', 'top', limit],
+        }),
 }

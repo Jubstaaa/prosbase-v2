@@ -1,8 +1,10 @@
+export type AsyncSelectLoadResult = AsyncSelectOption[] | AsyncSelectPage
+
 export interface AsyncSelectOption {
-    value: string
+    imageUrl?: null | string
     label: string
-    subtitle?: string | null
-    imageUrl?: string | null
+    subtitle?: null | string
+    value: string
 }
 
 export interface AsyncSelectPage {
@@ -10,24 +12,33 @@ export interface AsyncSelectPage {
     meta?: { hasNextPage?: boolean; page?: number }
 }
 
-export type AsyncSelectLoadResult = AsyncSelectPage | AsyncSelectOption[]
-
-// A loader may return a bare array when it has nothing to page through.
-export function toAsyncSelectPage(result: AsyncSelectLoadResult, page: number): AsyncSelectPage {
-    if (Array.isArray(result)) return { data: result, meta: { hasNextPage: false, page } }
-    return result
+export function nextAsyncSelectPage(
+    lastPage: AsyncSelectPage
+): number | undefined {
+    return lastPage.meta?.hasNextPage
+        ? (lastPage.meta.page ?? 1) + 1
+        : undefined
 }
 
-export function nextAsyncSelectPage(lastPage: AsyncSelectPage): number | undefined {
-    return lastPage.meta?.hasNextPage ? (lastPage.meta.page ?? 1) + 1 : undefined
+export function resolveOption(
+    optionMap: ReadonlyMap<string, AsyncSelectOption>,
+    value: string
+): AsyncSelectOption {
+    return optionMap.get(value) ?? { label: value, value }
 }
 
-export function selectedValuesOf(value: string | string[] | null | undefined): string[] {
+export function selectedValuesOf(
+    value: null | string | string[] | undefined
+): string[] {
     if (Array.isArray(value)) return value
     return value ? [value] : []
 }
 
-// A selected value whose option is not loaded yet still shows something: its raw value.
-export function resolveOption(optionMap: ReadonlyMap<string, AsyncSelectOption>, value: string): AsyncSelectOption {
-    return optionMap.get(value) ?? { value, label: value }
+export function toAsyncSelectPage(
+    result: AsyncSelectLoadResult,
+    page: number
+): AsyncSelectPage {
+    if (Array.isArray(result))
+        return { data: result, meta: { hasNextPage: false, page } }
+    return result
 }

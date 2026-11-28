@@ -1,7 +1,7 @@
 import type { PlayerPeak } from '@prosbase/shared'
 
 interface PlayerPeakContextProps {
-    peak?: PlayerPeak | null
+    peak?: null | PlayerPeak | undefined
 }
 
 export function PlayerPeakContext({ peak }: PlayerPeakContextProps) {
@@ -14,7 +14,9 @@ export function PlayerPeakContext({ peak }: PlayerPeakContextProps) {
                     #{peak.regionPosition} {peak.region}
                 </span>
             )}
-            {peak.regionPosition ? peak.split : [peak.region, peak.split ?? 'Current split'].join(' · ')}
+            {peak.regionPosition
+                ? peak.split
+                : [peak.region, peak.split ?? 'Current split'].join(' · ')}
         </span>
     )
 }

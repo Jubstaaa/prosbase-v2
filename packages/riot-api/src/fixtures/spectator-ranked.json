@@ -15,7 +15,13 @@
             "riotId": "Hide on bush#KR1",
             "bot": false,
             "gameCustomizationObjects": [],
-            "perks": { "perkIds": [8112, 8143, 8138, 8135, 8226, 8237, 5008, 5008, 5001], "perkStyle": 8100, "perkSubStyle": 8200 }
+            "perks": {
+                "perkIds": [
+                    8112, 8143, 8138, 8135, 8226, 8237, 5008, 5008, 5001
+                ],
+                "perkStyle": 8100,
+                "perkSubStyle": 8200
+            }
         },
         {
             "puuid": "puuid-red-1",
@@ -27,7 +33,13 @@
             "riotId": "Chovy#KR2",
             "bot": false,
             "gameCustomizationObjects": [],
-            "perks": { "perkIds": [8010, 9111, 9104, 8299, 8444, 8451, 5005, 5008, 5001], "perkStyle": 8000, "perkSubStyle": 8400 }
+            "perks": {
+                "perkIds": [
+                    8010, 9111, 9104, 8299, 8444, 8451, 5005, 5008, 5001
+                ],
+                "perkStyle": 8000,
+                "perkSubStyle": 8400
+            }
         }
     ],
     "observers": { "encryptionKey": "fixture-encryption-key-ranked" },

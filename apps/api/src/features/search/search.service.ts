@@ -6,34 +6,121 @@ import type {
     SearchSummonerResult,
     SearchTeamResult,
 } from '@prosbase/shared'
-import { db, leagues, loadNationalities, players, summoners, summonerNameChangeLogs, teams } from '@prosbase/db'
+
+import {
+    db,
+    leagues,
+    loadNationalities,
+    players,
+    summonerNameChangeLogs,
+    summoners,
+    teams,
+} from '@prosbase/db'
 import { and, eq, isNull, or, sql } from 'drizzle-orm'
+
 import { filterChampions, getChampionList } from '../../lib/champions.ts'
+import {
+    matches,
+    playerMatches,
+    playerRelevance,
+    relevance,
+    summonerMatches,
+} from '../../lib/fuzzy-search.ts'
 import { prefixPattern } from '../../lib/like-pattern.ts'
 import { parseRiotId } from '../../lib/search-filters.ts'
-import { matches, playerMatches, playerRelevance, relevance, summonerMatches } from '../../lib/fuzzy-search.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('search')
 
 export const MIN_QUERY_LENGTH = 2
 const RESULT_LIMIT = 8
+export async function search(rawQuery: string): Promise<SearchResults> {
+    const query = rawQuery.trim()
+    if (query.length < MIN_QUERY_LENGTH) {
+        return {
+            champions: [],
+            leagues: [],
+            players: [],
+            summoners: [],
+            teams: [],
+        }
+    }
+
+    const [
+        playerResults,
+        teamResults,
+        leagueResults,
+        championResults,
+        summonerResults,
+    ] = await Promise.all([
+        searchPlayers(query),
+        searchTeams(query),
+        searchLeagues(query),
+
+        searchChampions(query).catch(
+            (error: unknown): SearchChampionResult[] => {
+                log.warn(
+                    { err: error },
+                    'Champion list unavailable, searching without champions'
+                )
+                return []
+            }
+        ),
+        searchSummoners(query),
+    ])
+
+    return {
+        champions: championResults,
+        leagues: leagueResults,
+        players: playerResults,
+        summoners: summonerResults,
+        teams: teamResults,
+    }
+}
+
+async function searchChampions(query: string): Promise<SearchChampionResult[]> {
+    return filterChampions(await getChampionList(), query, RESULT_LIMIT)
+}
+
+async function searchLeagues(query: string): Promise<SearchLeagueResult[]> {
+    return db
+        .select({
+            id: leagues.id,
+            name: leagues.name,
+            regionCode: leagues.regionCode,
+            shortName: leagues.shortName,
+            slug: leagues.slug,
+        })
+        .from(leagues)
+        .where(
+            or(matches(leagues.name, query), matches(leagues.shortName, query))
+        )
+        .orderBy(
+            sql`(lower(coalesce(${leagues.shortName}, '')) = lower(${query})) desc`,
+            ...relevance(leagues.name, query)
+        )
+        .limit(RESULT_LIMIT)
+}
+
 async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
     const rows = await db
         .select({
             id: players.id,
-            slug: players.slug,
-            rosterName: players.rosterName,
+            isRetired: players.isRetired,
+            photo: players.photo,
             realName: players.realName,
             role: players.role,
-            photo: players.photo,
-            isRetired: players.isRetired,
+            rosterName: players.rosterName,
+            slug: players.slug,
+            teamLogo: teams.logo,
             teamName: teams.name,
             teamSlug: teams.slug,
-            teamLogo: teams.logo,
         })
         .from(players)
-        .leftJoin(teams, and(eq(players.teamId, teams.id), eq(teams.isDisbanded, false)))
+        .leftJoin(
+            teams,
+            and(eq(players.teamId, teams.id), eq(teams.isDisbanded, false))
+        )
         .where(and(isNull(players.deathdate), playerMatches(query)))
         .orderBy(...playerRelevance(query))
         .limit(RESULT_LIMIT)
@@ -42,50 +129,17 @@ async function searchPlayers(query: string): Promise<SearchPlayerResult[]> {
 
     const nationalityMap = await loadNationalities(
         db,
-        rows.map((row) => row.id),
+        rows.map(row => row.id)
     )
 
-    return rows.map(({ teamName, teamSlug, teamLogo, ...player }) => ({
+    return rows.map(({ teamLogo, teamName, teamSlug, ...player }) => ({
         ...player,
-        team: teamName && teamSlug ? { name: teamName, slug: teamSlug, logo: teamLogo } : null,
         nationalities: nationalityMap.get(player.id) ?? [],
+        team:
+            teamName && teamSlug
+                ? { logo: teamLogo, name: teamName, slug: teamSlug }
+                : null,
     }))
-}
-
-async function searchTeams(query: string): Promise<SearchTeamResult[]> {
-    return db
-        .select({
-            id: teams.id,
-            slug: teams.slug,
-            name: teams.name,
-            shortName: teams.shortName,
-            logo: teams.logo,
-            regionCode: teams.regionCode,
-        })
-        .from(teams)
-        .where(and(eq(teams.isDisbanded, false), or(matches(teams.name, query), matches(teams.shortName, query))))
-        .orderBy(
-            // Short names are typed as exact abbreviations (T1, G2), so an exact
-            // short-name hit should win outright.
-            sql`(lower(coalesce(${teams.shortName}, '')) = lower(${query})) desc`,
-            ...relevance(teams.name, query),
-        )
-        .limit(RESULT_LIMIT)
-}
-
-async function searchLeagues(query: string): Promise<SearchLeagueResult[]> {
-    return db
-        .select({
-            id: leagues.id,
-            slug: leagues.slug,
-            name: leagues.name,
-            shortName: leagues.shortName,
-            regionCode: leagues.regionCode,
-        })
-        .from(leagues)
-        .where(or(matches(leagues.name, query), matches(leagues.shortName, query)))
-        .orderBy(sql`(lower(coalesce(${leagues.shortName}, '')) = lower(${query})) desc`, ...relevance(leagues.name, query))
-        .limit(RESULT_LIMIT)
 }
 
 async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
@@ -95,60 +149,86 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
     const nameCondition = summonerMatches(name, tagLine)
 
     const columns = {
-        id: summoners.id,
         gameName: summoners.gameName,
-        tagLine: summoners.tagLine,
-        region: summoners.region,
-        rank: summoners.rank,
+        id: summoners.id,
         leaguePoints: summoners.leaguePoints,
-        profileIcon: summoners.profileIcon,
-        playerSlug: players.slug,
-        playerRosterName: players.rosterName,
         playerPhoto: players.photo,
+        playerRosterName: players.rosterName,
+        playerSlug: players.slug,
+        profileIcon: summoners.profileIcon,
+        rank: summoners.rank,
+        region: summoners.region,
+        tagLine: summoners.tagLine,
     }
 
-    // Two passes: current Riot IDs, then IDs the account used to have. Roster name history
-    // is not stored anywhere, but summoner renames are logged, so an abandoned Riot ID
-    // still leads to the right account.
     const [current, renamed] = await Promise.all([
         db
             .select(columns)
             .from(summoners)
-            .leftJoin(players, and(eq(summoners.playerId, players.id), isNull(players.deathdate)))
+            .leftJoin(
+                players,
+                and(
+                    eq(summoners.playerId, players.id),
+                    isNull(players.deathdate)
+                )
+            )
             .where(nameCondition)
             .orderBy(
                 sql`(lower(${summoners.gameName}) = lower(${name})) desc`,
                 sql`(${summoners.gameName} ILIKE ${prefixPattern(name)}) desc`,
                 sql`(${summoners.playerId} is not null) desc`,
-                sql`similarity(${summoners.gameName}, ${name}) desc`,
+                sql`similarity(${summoners.gameName}, ${name}) desc`
             )
             .limit(RESULT_LIMIT),
         db
-            .selectDistinctOn([summoners.id], { ...columns, previousName: summonerNameChangeLogs.oldGameName })
+            .selectDistinctOn([summoners.id], {
+                ...columns,
+                previousName: summonerNameChangeLogs.oldGameName,
+            })
             .from(summonerNameChangeLogs)
-            .innerJoin(summoners, eq(summonerNameChangeLogs.summonerId, summoners.id))
-            .leftJoin(players, and(eq(summoners.playerId, players.id), isNull(players.deathdate)))
-            .where(sql`${summonerNameChangeLogs.oldGameName} ILIKE ${prefixPattern(name)}`)
-            .orderBy(summoners.id, sql`${summonerNameChangeLogs.createdAt} desc`)
+            .innerJoin(
+                summoners,
+                eq(summonerNameChangeLogs.summonerId, summoners.id)
+            )
+            .leftJoin(
+                players,
+                and(
+                    eq(summoners.playerId, players.id),
+                    isNull(players.deathdate)
+                )
+            )
+            .where(
+                sql`${summonerNameChangeLogs.oldGameName} ILIKE ${prefixPattern(name)}`
+            )
+            .orderBy(
+                summoners.id,
+                sql`${summonerNameChangeLogs.createdAt} desc`
+            )
             .limit(RESULT_LIMIT),
     ])
 
-    const toResult = (row: (typeof current)[number] & { previousName?: string }): SearchSummonerResult => ({
-        id: row.id,
+    const toResult = (
+        row: (typeof current)[number] & { previousName?: string }
+    ): SearchSummonerResult => ({
         gameName: row.gameName,
-        tagLine: row.tagLine,
-        region: row.region,
-        rank: row.rank,
+        id: row.id,
         leaguePoints: row.leaguePoints,
-        profileIcon: row.profileIcon,
+        player: row.playerSlug
+            ? {
+                  photo: row.playerPhoto,
+                  rosterName: row.playerRosterName,
+                  slug: row.playerSlug,
+              }
+            : null,
         previousName: row.previousName ?? null,
-        player: row.playerSlug ? { slug: row.playerSlug, rosterName: row.playerRosterName, photo: row.playerPhoto } : null,
+        profileIcon: row.profileIcon,
+        rank: row.rank,
+        region: row.region,
+        tagLine: row.tagLine,
     })
 
-    // Three tiers, because a former-name hit means someone deliberately typed a name that
-    // is no longer in use — it must outrank fuzzy noise on current names. Merging current
-    // hits first regardless let 8 loose trigram matches bury the rename hit entirely.
-    const startsWithQuery = (row: { gameName: string }) => row.gameName.toLowerCase().startsWith(name.toLowerCase())
+    const startsWithQuery = (row: { gameName: string }) =>
+        row.gameName.toLowerCase().startsWith(name.toLowerCase())
 
     const merged = new Map<string, SearchSummonerResult>()
     for (const row of current) {
@@ -164,35 +244,26 @@ async function searchSummoners(query: string): Promise<SearchSummonerResult[]> {
     return [...merged.values()].slice(0, RESULT_LIMIT)
 }
 
-// Champions live in ddragon, not the database, so they are filtered in memory
-// from the shared 24h champion cache.
-async function searchChampions(query: string): Promise<SearchChampionResult[]> {
-    return filterChampions(await getChampionList(), query, RESULT_LIMIT)
-}
-
-export async function search(rawQuery: string): Promise<SearchResults> {
-    const query = rawQuery.trim()
-    if (query.length < MIN_QUERY_LENGTH) {
-        return { players: [], teams: [], leagues: [], champions: [], summoners: [] }
-    }
-
-    const [playerResults, teamResults, leagueResults, championResults, summonerResults] = await Promise.all([
-        searchPlayers(query),
-        searchTeams(query),
-        searchLeagues(query),
-        // ddragon is a third party; a fetch failure must not take the whole search down.
-        searchChampions(query).catch((error: unknown): SearchChampionResult[] => {
-            log.warn({ err: error }, 'Champion list unavailable, searching without champions')
-            return []
-        }),
-        searchSummoners(query),
-    ])
-
-    return {
-        players: playerResults,
-        teams: teamResults,
-        leagues: leagueResults,
-        champions: championResults,
-        summoners: summonerResults,
-    }
+async function searchTeams(query: string): Promise<SearchTeamResult[]> {
+    return db
+        .select({
+            id: teams.id,
+            logo: teams.logo,
+            name: teams.name,
+            regionCode: teams.regionCode,
+            shortName: teams.shortName,
+            slug: teams.slug,
+        })
+        .from(teams)
+        .where(
+            and(
+                eq(teams.isDisbanded, false),
+                or(matches(teams.name, query), matches(teams.shortName, query))
+            )
+        )
+        .orderBy(
+            sql`(lower(coalesce(${teams.shortName}, '')) = lower(${query})) desc`,
+            ...relevance(teams.name, query)
+        )
+        .limit(RESULT_LIMIT)
 }

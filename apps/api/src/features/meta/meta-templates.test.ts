@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+
 import {
     canonicalUrl,
     championMeta,
@@ -17,15 +18,21 @@ const SITE = 'https://prosbase.com'
 
 describe('helpers', () => {
     test('ogImageUrl builds absolute url', () => {
-        expect(ogImageUrl(SITE, 'player')).toBe('https://prosbase.com/og/player.png')
+        expect(ogImageUrl(SITE, 'player')).toBe(
+            'https://prosbase.com/og/player.png'
+        )
     })
 
     test('canonicalUrl joins site and path', () => {
-        expect(canonicalUrl(SITE, '/probuilds')).toBe('https://prosbase.com/probuilds')
+        expect(canonicalUrl(SITE, '/probuilds')).toBe(
+            'https://prosbase.com/probuilds'
+        )
     })
 
     test('canonicalUrl normalizes trailing site slash', () => {
-        expect(canonicalUrl('https://prosbase.com/', '/pros')).toBe('https://prosbase.com/pros')
+        expect(canonicalUrl('https://prosbase.com/', '/pros')).toBe(
+            'https://prosbase.com/pros'
+        )
     })
 })
 
@@ -83,10 +90,10 @@ describe('status templates', () => {
 describe('entity templates', () => {
     test('playerMeta uses roster name and team', () => {
         const meta = playerMeta(SITE, '/player/remix', {
-            rosterName: 'Remix',
             realName: 'Someone',
-            teamName: 'Fnatic',
             role: 'MID',
+            rosterName: 'Remix',
+            teamName: 'Fnatic',
         })
         expect(meta.title).toBe('Remix — Pro Builds & Stats | Prosbase')
         expect(meta.description).toContain('Fnatic')
@@ -97,17 +104,20 @@ describe('entity templates', () => {
 
     test('playerMeta without team omits team phrase', () => {
         const meta = playerMeta(SITE, '/player/x', {
-            rosterName: 'X',
             realName: null,
-            teamName: null,
             role: null,
+            rosterName: 'X',
+            teamName: null,
         })
         expect(meta.title).toBe('X — Pro Builds & Stats | Prosbase')
         expect(meta.description).not.toContain('undefined')
     })
 
     test('teamMeta', () => {
-        const meta = teamMeta(SITE, '/teams/t1', { name: 'T1', shortName: 'T1' })
+        const meta = teamMeta(SITE, '/teams/t1', {
+            name: 'T1',
+            shortName: 'T1',
+        })
         expect(meta.title).toBe('T1 — Roster & Pro Builds | Prosbase')
         expect(meta.ogImage).toBe('https://prosbase.com/og/team.png')
         expect(meta.intro).not.toContain('undefined')
@@ -116,9 +126,9 @@ describe('entity templates', () => {
     test('teamMeta lists the roster in the crawlable intro', () => {
         const meta = teamMeta(SITE, '/teams/t1', {
             name: 'T1',
-            shortName: 'T1',
             regionCode: 'KR',
             roster: ['Faker', 'Keria'],
+            shortName: 'T1',
         })
         expect(meta.intro).toContain('Faker, Keria')
         expect(meta.intro).toContain('(KR)')
@@ -132,25 +142,36 @@ describe('entity templates', () => {
     })
 
     test('championMeta', () => {
-        const meta = championMeta(SITE, '/champions/Ahri', { name: 'Ahri', title: 'the Nine-Tailed Fox' })
-        expect(meta.title).toBe('Ahri Pro Builds — Items, Runes & Skill Order | Prosbase')
+        const meta = championMeta(SITE, '/champions/Ahri', {
+            name: 'Ahri',
+            title: 'the Nine-Tailed Fox',
+        })
+        expect(meta.title).toBe(
+            'Ahri Pro Builds — Items, Runes & Skill Order | Prosbase'
+        )
         expect(meta.ogImage).toBe('https://prosbase.com/og/champion.png')
     })
 })
 
 describe('playerTabMeta', () => {
-    const P = { name: 'Remix', hasSummoners: true, hasPentakills: true }
+    const P = { hasPentakills: true, hasSummoners: true, name: 'Remix' }
 
     test('probuilds indexable with summoners', () => {
         const m = playerTabMeta(SITE, '/player/remix/probuilds', 'probuilds', P)
-        expect(m.title).toBe('Remix Probuilds — Items, Runes & Skill Order | Prosbase')
+        expect(m.title).toBe(
+            'Remix Probuilds — Items, Runes & Skill Order | Prosbase'
+        )
         expect(m.canonical).toBe('https://prosbase.com/player/remix/probuilds')
         expect(m.ogImage).toBe('https://prosbase.com/og/player.png')
         expect(m.noindex).toBeUndefined()
     })
 
     test('probuilds noindex without summoners', () => {
-        const m = playerTabMeta(SITE, '/player/x/probuilds', 'probuilds', { name: 'X', hasSummoners: false, hasPentakills: false })
+        const m = playerTabMeta(SITE, '/player/x/probuilds', 'probuilds', {
+            hasPentakills: false,
+            hasSummoners: false,
+            name: 'X',
+        })
         expect(m.noindex).toBe(true)
     })
 
@@ -161,13 +182,23 @@ describe('playerTabMeta', () => {
     })
 
     test('pentakills indexable with pentakills', () => {
-        const m = playerTabMeta(SITE, '/player/remix/pentakills', 'pentakills', P)
+        const m = playerTabMeta(
+            SITE,
+            '/player/remix/pentakills',
+            'pentakills',
+            P
+        )
         expect(m.title).toBe('Remix Pentakills | Prosbase')
         expect(m.noindex).toBeUndefined()
     })
 
     test('pentakills noindex when none', () => {
-        const m = playerTabMeta(SITE, '/player/remix/pentakills', 'pentakills', { name: 'Remix', hasSummoners: true, hasPentakills: false })
+        const m = playerTabMeta(
+            SITE,
+            '/player/remix/pentakills',
+            'pentakills',
+            { hasPentakills: false, hasSummoners: true, name: 'Remix' }
+        )
         expect(m.noindex).toBe(true)
     })
 

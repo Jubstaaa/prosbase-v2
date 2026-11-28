@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, test } from 'bun:test'
-import { fetchDdragonChampions, fetchDdragonJson, fetchLatestDdragonVersion, isChampionVariant } from './ddragon.ts'
+
+import {
+    fetchDdragonChampions,
+    fetchDdragonJson,
+    fetchLatestDdragonVersion,
+    isChampionVariant,
+} from './ddragon.ts'
 
 const realFetch = globalThis.fetch
 
@@ -19,15 +25,23 @@ afterEach(() => {
 
 describe('fetchDdragonJson', () => {
     test('throws a clear error on an error response instead of parsing the error page', async () => {
-        respondWith(() => new Response('<html>Forbidden</html>', { status: 403 }))
+        respondWith(
+            () => new Response('<html>Forbidden</html>', { status: 403 })
+        )
 
-        await expect(fetchDdragonJson('https://ddragon.test/x.json')).rejects.toThrow('Data Dragon request failed with status 403')
+        await expect(
+            fetchDdragonJson('https://ddragon.test/x.json')
+        ).rejects.toThrow('Data Dragon request failed with status 403')
     })
 
     test('returns the parsed body', async () => {
         respondWith(() => Response.json({ ok: true }))
 
-        expect(await fetchDdragonJson<{ ok: boolean }>('https://ddragon.test/x.json')).toEqual({ ok: true })
+        expect(
+            await fetchDdragonJson<{ ok: boolean }>(
+                'https://ddragon.test/x.json'
+            )
+        ).toEqual({ ok: true })
     })
 })
 
@@ -36,7 +50,9 @@ describe('fetchLatestDdragonVersion', () => {
         const calls = respondWith(() => Response.json(['16.1.1', '15.24.1']))
 
         expect(await fetchLatestDdragonVersion()).toBe('16.1.1')
-        expect(calls).toEqual(['https://ddragon.leagueoflegends.com/api/versions.json'])
+        expect(calls).toEqual([
+            'https://ddragon.leagueoflegends.com/api/versions.json',
+        ])
     })
 
     test('throws on an error response', async () => {
@@ -48,16 +64,26 @@ describe('fetchLatestDdragonVersion', () => {
     test('throws on an empty version list', async () => {
         respondWith(() => Response.json([]))
 
-        await expect(fetchLatestDdragonVersion()).rejects.toThrow('empty version list')
+        await expect(fetchLatestDdragonVersion()).rejects.toThrow(
+            'empty version list'
+        )
     })
 })
 
 describe('fetchDdragonChampions', () => {
     test('loads the given version and drops cosmetic variants', async () => {
-        const calls = respondWith(() => Response.json({ data: { Ahri: { id: 'Ahri' }, Jade_Ahri: { id: 'Jade_Ahri' } } }))
+        const calls = respondWith(() =>
+            Response.json({
+                data: { Ahri: { id: 'Ahri' }, Jade_Ahri: { id: 'Jade_Ahri' } },
+            })
+        )
 
-        expect(await fetchDdragonChampions('16.1.1')).toEqual({ Ahri: { id: 'Ahri' } })
-        expect(calls).toEqual(['https://ddragon.leagueoflegends.com/cdn/16.1.1/data/en_US/champion.json'])
+        expect(await fetchDdragonChampions('16.1.1')).toEqual({
+            Ahri: { id: 'Ahri' },
+        })
+        expect(calls).toEqual([
+            'https://ddragon.leagueoflegends.com/cdn/16.1.1/data/en_US/champion.json',
+        ])
     })
 
     test('throws on an error response instead of returning an empty list', async () => {
@@ -74,7 +100,15 @@ describe('isChampionVariant', () => {
     })
 
     test('leaves real champion ids alone', () => {
-        for (const id of ['Ahri', 'DrMundo', 'LeeSin', 'MonkeyKing', 'KogMaw', 'AurelionSol', 'Nunu']) {
+        for (const id of [
+            'Ahri',
+            'DrMundo',
+            'LeeSin',
+            'MonkeyKing',
+            'KogMaw',
+            'AurelionSol',
+            'Nunu',
+        ]) {
             expect(isChampionVariant(id)).toBe(false)
         }
     })

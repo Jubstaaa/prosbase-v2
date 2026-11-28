@@ -15,7 +15,11 @@
             "riotId": "Hide on bush#KR1",
             "bot": false,
             "gameCustomizationObjects": [],
-            "perks": { "perkIds": [8112], "perkStyle": 8100, "perkSubStyle": 8200 }
+            "perks": {
+                "perkIds": [8112],
+                "perkStyle": 8100,
+                "perkSubStyle": 8200
+            }
         },
         {
             "puuid": null,
