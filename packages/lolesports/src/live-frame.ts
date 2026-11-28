@@ -177,7 +177,7 @@ export async function loadGameRecord(
         },
         { concurrency: TIMELINE_CONCURRENCY }
     )
-    if (frames.some(frame => frame === null)) return null
+    if (frames.includes(null)) return null
 
     const blueEnd = sideTotals(end.blueTeam)
     const redEnd = sideTotals(end.redTeam)

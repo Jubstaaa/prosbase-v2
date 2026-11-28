@@ -222,7 +222,7 @@ async function fetchLiveViewers(
         if (!response.ok) {
             const body = await response.text().catch(() => '')
             log.warn(
-                { body: body.substring(0, 200), status: response.status },
+                { body: body.slice(0, 200), status: response.status },
                 `Twitch API error ${response.status}`
             )
             return null

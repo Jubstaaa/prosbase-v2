@@ -3,5 +3,5 @@ export function prefixPattern(term: string) {
 }
 
 function escapeLike(term: string) {
-    return term.replace(/[\\%_]/g, '\\$&')
+    return term.replaceAll(/[\\%_]/g, '\\$&')
 }

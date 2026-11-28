@@ -161,7 +161,7 @@ async function bumpStreak(store: StreakStore, key: string): Promise<number> {
     ]
     if (error) throw error
     if (typeof streak !== 'number')
-        throw new Error(`INCR ${key} answered ${String(streak)}`)
+        throw new TypeError(`INCR ${key} answered ${String(streak)}`)
     return streak
 }
 

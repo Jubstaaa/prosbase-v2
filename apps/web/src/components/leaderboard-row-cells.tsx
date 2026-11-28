@@ -70,7 +70,7 @@ export function LeaderboardRatingColumn({
 }) {
     if (!summoner) return null
     const rankLabel = summoner.rank
-        ? summoner.rank.substring(0, 2).toUpperCase()
+        ? summoner.rank.slice(0, 2).toUpperCase()
         : 'UN'
 
     return (

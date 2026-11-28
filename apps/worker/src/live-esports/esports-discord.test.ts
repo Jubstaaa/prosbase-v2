@@ -54,7 +54,7 @@ function memoryRedis() {
 
 function webhookBody(init: RequestInit): WebhookBody {
     if (typeof init.body !== 'string')
-        throw new Error('expected a JSON string body')
+        throw new TypeError('expected a JSON string body')
     return JSON.parse(init.body) as WebhookBody
 }
 

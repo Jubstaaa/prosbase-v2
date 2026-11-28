@@ -120,7 +120,7 @@ async function resolveImageUrls(
                     resolved++
                     const title = page.title
                         .replace(/^File:/i, '')
-                        .replace(/_/g, ' ')
+                        .replaceAll('_', ' ')
                     result.set(title, url)
                     result.set(page.title.replace(/^File:/i, ''), url)
                 }

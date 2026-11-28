@@ -35,7 +35,7 @@ describe('peakScore', () => {
     })
 })
 
-const squish = (text: string) => text.replace(/\s+/g, ' ').trim()
+const squish = (text: string) => text.replaceAll(/\s+/g, ' ').trim()
 
 describe('scores generated from RANKS', () => {
     test('peakScore renders the same SQL it always has', () => {

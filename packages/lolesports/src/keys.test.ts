@@ -89,9 +89,9 @@ describe('stored esports values', () => {
         )!
 
         expect(snapshot.blue.players.length).toBeGreaterThan(0)
-        expect(
-            gameSnapshotSchema.parse(JSON.parse(JSON.stringify(snapshot)))
-        ).toEqual(snapshot)
+        const stored = JSON.stringify(snapshot)
+
+        expect(gameSnapshotSchema.parse(JSON.parse(stored))).toEqual(snapshot)
     })
 
     test('a gold timeline', () => {

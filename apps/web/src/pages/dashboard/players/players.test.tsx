@@ -93,7 +93,8 @@ function row(name: string) {
     const element = screen
         .getByText(name)
         .closest('div.flex.items-center.gap-4')
-    if (!(element instanceof HTMLElement)) throw new Error(`No row for ${name}`)
+    if (!(element instanceof HTMLElement))
+        throw new TypeError(`No row for ${name}`)
     return element
 }
 

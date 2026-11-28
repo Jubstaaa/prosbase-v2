@@ -159,5 +159,5 @@ export function getCountryCode(country: null | string): null | string {
 
 export function getRegionCode(lpRegion: null | string): null | string {
     if (!lpRegion) return null
-    return REGION_MAP[lpRegion] || lpRegion.substring(0, 3).toUpperCase()
+    return REGION_MAP[lpRegion] || lpRegion.slice(0, 3).toUpperCase()
 }

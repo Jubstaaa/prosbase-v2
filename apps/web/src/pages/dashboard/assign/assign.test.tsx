@@ -52,7 +52,8 @@ const SUMMONERS = [
 function row(name: string) {
     const label = screen.getByText(name)
     const element = label.closest('div.grid')
-    if (!(element instanceof HTMLElement)) throw new Error(`No row for ${name}`)
+    if (!(element instanceof HTMLElement))
+        throw new TypeError(`No row for ${name}`)
     return element
 }
 

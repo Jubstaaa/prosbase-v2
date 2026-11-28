@@ -141,7 +141,7 @@ export function parseCargoRows<T>(
 }
 
 function logResponse(label: string, path: string, res: Response, body: string) {
-    const preview = body.slice(0, 500).replace(/\s+/g, ' ').trim()
+    const preview = body.slice(0, 500).replaceAll(/\s+/g, ' ').trim()
     log.warn(
         {
             contentType: res.headers.get('content-type') || 'unknown',

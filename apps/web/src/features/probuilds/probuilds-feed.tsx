@@ -50,14 +50,14 @@ const REGION_OPTIONS = [
 ]
 
 const RANK_OPTIONS = [{ label: 'Any rank', value: '' }, ...RANKS]
-const RANK_VALUES: readonly string[] = RANKS.map(rank => rank.value)
+const RANK_VALUES: ReadonlySet<string> = new Set(RANKS.map(rank => rank.value))
 const PATCH_PATTERN = /^\d{1,2}\.\d{1,2}$/
 
 const ADDRESS_FILTERS: Record<ProbuildFilterKey, (value: string) => boolean> = {
     championId: value => /^\d+$/.test(value),
     patch: value => PATCH_PATTERN.test(value),
     playerSlug: value => value.trim() !== '',
-    rank: value => RANK_VALUES.includes(value),
+    rank: value => RANK_VALUES.has(value),
     region: value => (REGION_CODES as readonly string[]).includes(value),
     role: value => (ROLES as readonly string[]).includes(value),
 }
@@ -106,7 +106,7 @@ export function ProbuildsFeed({
 
     const champions = useMemo(
         () =>
-            [...Object.values(champData ?? {})].sort((a, b) =>
+            Object.values(champData ?? {}).sort((a, b) =>
                 a.name.localeCompare(b.name)
             ),
         [champData]

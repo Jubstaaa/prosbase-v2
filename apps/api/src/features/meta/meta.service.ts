@@ -34,13 +34,13 @@ import {
 
 const log = createLogger('meta')
 
-const PLAYER_TABS: PlayerTab[] = [
-    'stats',
+const PLAYER_TABS = new Set<PlayerTab>([
+    'live',
+    'pentakills',
     'probuilds',
     'records',
-    'pentakills',
-    'live',
-]
+    'stats',
+])
 
 export interface MetaLoaders {
     champion(
@@ -156,7 +156,7 @@ export async function resolveMeta(
                     playerMeta(siteUrl, canonicalPath, p),
                     p.photo
                 )
-            if (!PLAYER_TABS.includes(tab as PlayerTab))
+            if (!PLAYER_TABS.has(tab as PlayerTab))
                 return notFoundMeta(siteUrl, path)
 
             const name = p.rosterName || p.realName || 'Player'

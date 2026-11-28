@@ -61,7 +61,7 @@ export interface MetaResponse {
 export function canonicalPath(pathname: string): string {
     return (
         pathname
-            .replace(/[\\/]+/g, '/')
+            .replaceAll(/[\\/]+/g, '/')
             .replace(/^\/lol(?=\/|$)/, '')
             .replace(/\/$/, '') || '/'
     )
@@ -161,7 +161,7 @@ export function metaResponse(meta: RouteMeta | undefined): MetaResponse {
 }
 
 function escapeJsonLd(value: string): string {
-    return value.replace(
+    return value.replaceAll(
         /[<\u2028\u2029]/g,
         char => JSON_LD_ESCAPES[char] ?? char
     )
