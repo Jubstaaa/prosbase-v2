@@ -3,7 +3,7 @@ import type { DataFreshness, PopularChampion } from '@prosbase/shared'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
 
-import { getLatestPatch } from '../../lib/patches.ts'
+import { getLatestPatch } from '../../domain/patches.ts'
 import { getLatestMatchEnd } from '../probuilds/probuilds.service.ts'
 
 const WINDOW_DAYS = 3

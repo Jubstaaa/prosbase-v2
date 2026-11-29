@@ -1,12 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
-import { playerMatches, playerRelevance } from './fuzzy-search.ts'
+import { playerMatches, playerRelevance } from './trigram.ts'
 
 const render = (fragment: Parameters<PgDialect['sqlToQuery']>[0]) =>
     new PgDialect().sqlToQuery(fragment)
 
-describe('fuzzy matching', () => {
+describe('trigram matching', () => {
     test('filters with the trigram operator, not the similarity() function', () => {
         const { params, sql } = render(playerMatches('fkaer'))
 

@@ -3,7 +3,7 @@ import {
     fetchLatestDdragonVersion,
 } from '@prosbase/shared'
 
-import { ttlLoader } from './ttl-loader.ts'
+import { ttlLoader } from '../lib/ttl-loader.ts'
 
 export interface ChampionEntry {
     id: string
