@@ -67,53 +67,59 @@ export function Logo({ onNavigate }: LogoProps) {
                     d="M16.5898 42.2531L22.8194 30.3934V47.9541L16.5898 42.2531Z"
                     fill={`url(#${id}-3)`}
                 />
-                <defs>
-                    <linearGradient
-                        gradientUnits="userSpaceOnUse"
-                        id={`${id}-0`}
-                        x1="53.3652"
-                        x2="163.033"
-                        y1="39.8338"
-                        y2="39.8338">
-                        <stop offset="0.16" stopColor="#AE6FFF" />
-                        <stop offset="0.65" stopColor="#C16CFB" />
-                        <stop offset="1" stopColor="#9B94FF" />
-                    </linearGradient>
-                    <linearGradient
-                        gradientUnits="userSpaceOnUse"
-                        id={`${id}-1`}
-                        x1="7.45386"
-                        x2="25.3868"
-                        y1="41.8849"
-                        y2="23.727">
-                        <stop offset="0.35" stopColor="#AE8DFF" />
-                        <stop offset="0.63" stopColor="#C16CFB" />
-                        <stop offset="0.75" stopColor="#9B76FF" />
-                    </linearGradient>
-                    <linearGradient
-                        gradientUnits="userSpaceOnUse"
-                        id={`${id}-2`}
-                        x1="18.2102"
-                        x2="18.2102"
-                        y1="42.2583"
-                        y2="48.8745">
-                        <stop offset="0.16" stopColor="#AEA9FF" />
-                        <stop offset="0.65" stopColor="#C16CFB" />
-                        <stop offset="1" stopColor="#9B94FF" />
-                    </linearGradient>
-                    <linearGradient
-                        gradientUnits="userSpaceOnUse"
-                        id={`${id}-3`}
-                        x1="18.7812"
-                        x2="21.0369"
-                        y1="30.5512"
-                        y2="44.0305">
-                        <stop stopColor="#836CFB" />
-                        <stop offset="0.62" stopColor="#AE6FFF" />
-                        <stop offset="1" stopColor="#9B94FF" />
-                    </linearGradient>
-                </defs>
+                <LogoGradients id={id} />
             </svg>
         </Link>
+    )
+}
+
+function LogoGradients({ id }: { id: string }) {
+    return (
+        <defs>
+            <linearGradient
+                gradientUnits="userSpaceOnUse"
+                id={`${id}-0`}
+                x1="53.3652"
+                x2="163.033"
+                y1="39.8338"
+                y2="39.8338">
+                <stop offset="0.16" stopColor="#AE6FFF" />
+                <stop offset="0.65" stopColor="#C16CFB" />
+                <stop offset="1" stopColor="#9B94FF" />
+            </linearGradient>
+            <linearGradient
+                gradientUnits="userSpaceOnUse"
+                id={`${id}-1`}
+                x1="7.45386"
+                x2="25.3868"
+                y1="41.8849"
+                y2="23.727">
+                <stop offset="0.35" stopColor="#AE8DFF" />
+                <stop offset="0.63" stopColor="#C16CFB" />
+                <stop offset="0.75" stopColor="#9B76FF" />
+            </linearGradient>
+            <linearGradient
+                gradientUnits="userSpaceOnUse"
+                id={`${id}-2`}
+                x1="18.2102"
+                x2="18.2102"
+                y1="42.2583"
+                y2="48.8745">
+                <stop offset="0.16" stopColor="#AEA9FF" />
+                <stop offset="0.65" stopColor="#C16CFB" />
+                <stop offset="1" stopColor="#9B94FF" />
+            </linearGradient>
+            <linearGradient
+                gradientUnits="userSpaceOnUse"
+                id={`${id}-3`}
+                x1="18.7812"
+                x2="21.0369"
+                y1="30.5512"
+                y2="44.0305">
+                <stop stopColor="#836CFB" />
+                <stop offset="0.62" stopColor="#AE6FFF" />
+                <stop offset="1" stopColor="#9B94FF" />
+            </linearGradient>
+        </defs>
     )
 }

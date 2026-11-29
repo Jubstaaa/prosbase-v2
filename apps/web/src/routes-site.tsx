@@ -15,6 +15,20 @@ import { prefetch } from './routes-prefetch.ts'
 
 export function siteRoutes(queryClient: QueryClient): RouteObject[] {
     return [
+        ...browseRoutes(queryClient),
+        ...catalogRoutes(queryClient),
+        ...liveRoutes(queryClient),
+        { element: <LegacyLolPrefixRedirect />, path: 'lol/*' },
+        {
+            element: <LegacyPlayerSlugRedirect />,
+            path: ':slug',
+        },
+        { element: <NotFoundPage />, path: '*' },
+    ]
+}
+
+function browseRoutes(queryClient: QueryClient): RouteObject[] {
+    return [
         { element: <HomePage />, index: true },
         {
             lazy: () =>
@@ -85,6 +99,11 @@ export function siteRoutes(queryClient: QueryClient): RouteObject[] {
             ),
             path: 'teams/:slug',
         },
+    ]
+}
+
+function catalogRoutes(queryClient: QueryClient): RouteObject[] {
+    return [
         {
             lazy: () =>
                 import('./pages/champions/champions.tsx').then(m => ({
@@ -118,6 +137,11 @@ export function siteRoutes(queryClient: QueryClient): RouteObject[] {
             ),
             path: 'leagues/:slug',
         },
+    ]
+}
+
+function liveRoutes(queryClient: QueryClient): RouteObject[] {
+    return [
         {
             lazy: () =>
                 import('./pages/streams/streams.tsx').then(m => ({
@@ -200,11 +224,5 @@ export function siteRoutes(queryClient: QueryClient): RouteObject[] {
                 })),
             path: 'cookies',
         },
-        { element: <LegacyLolPrefixRedirect />, path: 'lol/*' },
-        {
-            element: <LegacyPlayerSlugRedirect />,
-            path: ':slug',
-        },
-        { element: <NotFoundPage />, path: '*' },
     ]
 }
