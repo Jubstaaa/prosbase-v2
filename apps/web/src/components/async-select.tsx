@@ -78,9 +78,7 @@ export function AsyncSelect({
 
     const selectedValues = useMemo(() => selectedValuesOf(value), [value])
 
-    /* eslint-disable perfectionist/sort-objects */
     const query = useInfiniteQuery({
-        enabled: isOpen,
         queryFn: async ({ pageParam }) =>
             toAsyncSelectPage(
                 await loadOptions({
@@ -92,10 +90,10 @@ export function AsyncSelect({
             ),
         initialPageParam: 1,
         getNextPageParam: nextAsyncSelectPage,
+        enabled: isOpen,
         queryKey: [...queryKey, debouncedSearch, limit],
         staleTime: 60_000,
     })
-    /* eslint-enable perfectionist/sort-objects */
 
     const options = useMemo(
         () => query.data?.pages.flatMap(page => page.data) ?? [],
@@ -177,7 +175,7 @@ export function AsyncSelect({
                     onInputChange={setSearch}>
                     <SearchField
                         aria-label={ariaLabel ?? placeholder}
-                        // eslint-disable-next-line jsx-a11y/no-autofocus
+                        // eslint-disable-next-line jsx-a11y/no-autofocus -- the popover search field must take focus when the list opens
                         autoFocus
                         className="border-b border-white/5 p-2.5">
                         <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none">

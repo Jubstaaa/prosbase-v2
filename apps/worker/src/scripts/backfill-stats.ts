@@ -6,6 +6,8 @@ import { runStatsSync } from '../leaguepedia/stats-sync.ts'
 const EARLIEST_YEAR = 2013
 const SLICE_MONTHS = 3
 
+type Range = Awaited<ReturnType<typeof currentRange>>
+
 export function buildSlices(
     fromYear: number,
     until: Date
@@ -47,38 +49,27 @@ async function currentRange() {
     return row
 }
 
+function describeError(err: unknown) {
+    return err instanceof Error ? err.stack || err.message : err
+}
+
+function describeRange(range: Range) {
+    return `${range?.count ?? 0} rows, ${range?.min ?? '-'} .. ${range?.max ?? '-'}`
+}
+
 async function main() {
     const before = await currentRange()
-    console.log(
-        `[backfill] before: ${before?.count ?? 0} rows, ${before?.min ?? '-'} .. ${before?.max ?? '-'}`
-    )
+    console.log(`[backfill] before: ${describeRange(before)}`)
 
     const stopAt = before?.min ? new Date(before.min) : new Date()
     const slices = buildSlices(EARLIEST_YEAR, stopAt)
     console.log(
         `[backfill] ${slices.length} slices from ${EARLIEST_YEAR} up to ${stopAt.toISOString().slice(0, 10)}`
     )
-
-    let index = 0
-    for (const slice of slices) {
-        index++
-        console.log(
-            `[backfill] (${index}/${slices.length}) ${slice.since} -> ${slice.until}`
-        )
-        try {
-            await runStatsSync(slice.since, slice.until)
-        } catch (err) {
-            console.error(
-                `[backfill] slice failed: ${slice.since} -> ${slice.until}`
-            )
-            console.error(err instanceof Error ? err.stack || err.message : err)
-        }
-    }
+    await runSlices(slices)
 
     const after = await currentRange()
-    console.log(
-        `[backfill] after: ${after?.count ?? 0} rows, ${after?.min ?? '-'} .. ${after?.max ?? '-'}`
-    )
+    console.log(`[backfill] after: ${describeRange(after)}`)
     console.log(
         `[backfill] added ${(after?.count ?? 0) - (before?.count ?? 0)} rows`
     )
@@ -89,9 +80,25 @@ function pad(value: number): string {
     return String(value).padStart(2, '0')
 }
 
+async function runSlices(slices: { since: string; until: string }[]) {
+    for (const [i, slice] of slices.entries()) {
+        console.log(
+            `[backfill] (${i + 1}/${slices.length}) ${slice.since} -> ${slice.until}`
+        )
+        try {
+            await runStatsSync(slice.since, slice.until)
+        } catch (err) {
+            console.error(
+                `[backfill] slice failed: ${slice.since} -> ${slice.until}`
+            )
+            console.error(describeError(err))
+        }
+    }
+}
+
 if (import.meta.main) {
     main().catch((err: unknown) => {
-        console.error(err instanceof Error ? err.stack || err.message : err)
+        console.error(describeError(err))
         process.exit(1)
     })
 }

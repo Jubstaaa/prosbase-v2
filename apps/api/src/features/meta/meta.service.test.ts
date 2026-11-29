@@ -379,3 +379,45 @@ describe('resolveMeta', () => {
         ).toBe(404)
     })
 })
+
+describe('resolveMeta route table', () => {
+    const cases: [string, 301 | 404 | undefined, string | undefined][] = [
+        ['/player/remix', undefined, undefined],
+        ['/player/remix/stats', undefined, undefined],
+        ['/player/remix/unknown-tab', 404, undefined],
+        ['/player/remix/stats/extra', 404, undefined],
+        ['/player/ReMix', 301, '/player/remix'],
+        ['/probuilds/patch/16.15', undefined, undefined],
+        ['/probuilds/patch/1.1', 404, undefined],
+        ['/probuilds/patch', 404, undefined],
+        ['/probuilds/other/16.15', 404, undefined],
+        ['/esports/match/113475871523985211', undefined, undefined],
+        ['/esports/match', 404, undefined],
+        ['/esports/other/113475871523985211', 404, undefined],
+        ['/esports/live', 404, undefined],
+        ['/pros/mid', undefined, undefined],
+        ['/pros/nobody', 404, undefined],
+        ['/pros/mid/extra', 404, undefined],
+        ['/leaderboards/euw', undefined, undefined],
+        ['/leaderboards/mars', 404, undefined],
+        ['/leaderboards/euw/extra', 404, undefined],
+        ['/teams/t1', undefined, undefined],
+        ['/teams/t1/extra', 404, undefined],
+        ['/leagues/lck', undefined, undefined],
+        ['/leagues/lck/extra', 404, undefined],
+        ['/champions/Ahri', undefined, undefined],
+        ['/champions/ahri', 301, '/champions/Ahri'],
+        ['/champions/Ahri/extra', 404, undefined],
+        ['/constructor/anything', 404, undefined],
+        ['/unknown/anything', 404, undefined],
+        ['/a/b/c/d', 404, undefined],
+        ['/remix', 301, '/player/remix'],
+    ]
+
+    test.each(cases)('%s', async (path, status, redirect) => {
+        const meta = await resolveMeta(SITE, path, loaders)
+
+        expect(meta.status).toBe(status)
+        expect(meta.redirect).toBe(redirect)
+    })
+})
