@@ -161,12 +161,16 @@ function useDisconnectOnUnmount(
     botRef: RefObject<null | TwitchStreamBot>,
     stopTimers: () => void
 ) {
+    const disconnectBot = useCallback(() => {
+        botRef.current?.disconnect()
+    }, [botRef])
+
     useEffect(() => {
         return () => {
             stopTimers()
-            botRef.current?.disconnect()
+            disconnectBot()
         }
-    }, [botRef, stopTimers])
+    }, [disconnectBot, stopTimers])
 }
 
 function useSpectatorExitNotice(
