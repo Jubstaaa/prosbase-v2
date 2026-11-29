@@ -8,7 +8,7 @@ import {
     dashboardInputClass,
     dashboardLabelClass,
     DashboardModal,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 
 interface CreateSeasonModalProps {
     createSeason: ReturnType<typeof useSeasonMutations>['createSeason']

@@ -6,8 +6,11 @@ import type {
     SourceFilter,
 } from '@/pages/dashboard/players/players.types.ts'
 
-import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
+import {
+    OptionSelect,
+    type SelectOption,
+} from '@/components/filters/option-select.tsx'
+import { SearchInput } from '@/components/filters/search-input.tsx'
 
 const SOURCE_OPTIONS: SelectOption<SourceFilter>[] = [
     { label: 'Manual', value: 'manual' },

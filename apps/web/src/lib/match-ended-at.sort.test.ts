@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { sortByMostRecentlyEnded } from './match-ended-at.ts'
+import { sortByMostRecentlyEnded } from './lol/match-ended-at.ts'
 
 const build = (
     id: string,

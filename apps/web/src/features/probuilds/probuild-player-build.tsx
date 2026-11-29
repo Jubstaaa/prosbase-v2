@@ -10,8 +10,8 @@ import {
     itemIcon,
     spellIcon,
     summonerSpellIcon,
-} from '@/lib/ddragon.ts'
-import { useChampionDetail, useChampionsByKey } from '@/lib/use-ddragon.ts'
+} from '@/lib/lol/ddragon.ts'
+import { useChampionDetail, useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { ownedItems } from './owned-items.ts'
 import { RuneTree } from './probuild-rune-tree.tsx'

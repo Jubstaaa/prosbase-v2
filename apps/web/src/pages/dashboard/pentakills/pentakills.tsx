@@ -5,20 +5,20 @@ import { useDebounce } from 'use-debounce'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 
+import { SearchInput } from '@/components/filters/search-input.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
+import { VirtualList } from '@/components/ui/virtual-list.tsx'
 import {
     DashboardError,
     dashboardHelperClass,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { getErrorMessage } from '@/lib/api-core.ts'
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDateTime } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import { useChampionsByKey } from '@/lib/use-ddragon.ts'
+import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'

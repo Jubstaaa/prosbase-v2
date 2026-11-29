@@ -1,12 +1,12 @@
 import { Link } from 'react-router'
 
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
+import { getPlayerImage } from '@/lib/images.ts'
 import {
     type DdragonChampion,
     getChampionIcon,
     summonerSpellIcon,
-} from '@/lib/ddragon.ts'
-import { getPlayerImage } from '@/lib/images.ts'
+} from '@/lib/lol/ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 

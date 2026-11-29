@@ -5,16 +5,16 @@ import { useNavigate } from 'react-router'
 import {
     AsyncSelect,
     type AsyncSelectOption,
-} from '@/components/async-select.tsx'
-import { Flag } from '@/components/flag.tsx'
+} from '@/components/filters/async-select.tsx'
+import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
+import { WomenLeagueToggle } from '@/components/filters/women-league-toggle.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
-import { RegionIcon } from '@/components/region-icon.tsx'
-import { exclusiveSelection } from '@/components/toggle-selection.ts'
-import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
+import { RegionIcon } from '@/components/lol/region-icon.tsx'
+import { Flag } from '@/components/ui/flag.tsx'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
-import { playerOptions } from '@/lib/player-options.ts'
+import { playerOptions } from '@/lib/lol/player-options.ts'
 
 import type { LeaderboardFilterState } from './use-leaderboard-filters.ts'
 

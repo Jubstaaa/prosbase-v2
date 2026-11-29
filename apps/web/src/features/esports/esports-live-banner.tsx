@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { LivePulse } from '@/components/live-pulse.tsx'
+import { LivePulse } from '@/components/ui/live-pulse.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 

@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
+import { PentakillVideoGrid } from '@/features/pentakills/pentakill-video-grid.tsx'
 import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
 
 import { HomeSection } from './home-section.tsx'

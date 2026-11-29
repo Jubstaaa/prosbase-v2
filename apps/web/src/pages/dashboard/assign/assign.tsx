@@ -4,14 +4,14 @@ import { useDebounce } from 'use-debounce'
 
 import type { Summoner } from '@/pages/dashboard/assign/assign-summoner-row.tsx'
 
+import { PageContent } from '@/components/ui/page-content.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
+} from '@/features/dashboard/dashboard-ui.tsx'
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog.ts'
 import { adminApi } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { AddSummonerModal } from '@/pages/dashboard/assign/assign-add-summoner-modal.tsx'

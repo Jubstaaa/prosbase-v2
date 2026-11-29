@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter } from 'react-router'
 
-import type { DdragonChampion } from '@/lib/ddragon.ts'
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
 import type {
     ScoreboardPlayer,

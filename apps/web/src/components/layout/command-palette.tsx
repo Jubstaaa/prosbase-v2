@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon } from '@/components/icons/icon.tsx'
-import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
+import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 
 import {
     buildCommandPaletteSections,

@@ -12,7 +12,7 @@ GlobalRegistrator.register({
 })
 
 beforeEach(async () => {
-    const { resetLatestVersion } = await import('@/lib/ddragon.ts')
+    const { resetLatestVersion } = await import('@/lib/lol/ddragon.ts')
     resetLatestVersion('15.1.1')
 })
 

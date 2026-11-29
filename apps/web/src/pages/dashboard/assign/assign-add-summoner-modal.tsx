@@ -1,18 +1,18 @@
 import { Button } from '@heroui/react'
 import { useCallback, useState } from 'react'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import {
     DashboardError,
     dashboardInputClass,
     dashboardInsetCardClass,
     dashboardLabelClass,
     DashboardModal,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi, type AdminApiResult } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
-import { useDdragonVersion } from '@/lib/use-ddragon.ts'
+import { getProfileIconUrl } from '@/lib/lol/ddragon.ts'
+import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
 import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 

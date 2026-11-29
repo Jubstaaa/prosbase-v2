@@ -10,7 +10,7 @@ import {
     dashboardInputClass,
     dashboardInsetCardClass,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 
 import { SeasonSplitRow } from './season-split-row.tsx'
 

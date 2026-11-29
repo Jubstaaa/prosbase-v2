@@ -2,14 +2,14 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { Loading } from '@/components/loading.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
-import { useColumns } from '@/components/use-columns.ts'
-import { VirtualGrid } from '@/components/virtual-grid.tsx'
-import { classIcon, getChampionIcon } from '@/lib/ddragon.ts'
-import { useChampions } from '@/lib/use-ddragon.ts'
+import { SearchInput } from '@/components/filters/search-input.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { Loading } from '@/components/ui/loading.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
+import { VirtualGrid } from '@/components/ui/virtual-grid.tsx'
+import { useColumns } from '@/hooks/use-columns.ts'
+import { classIcon, getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useChampions } from '@/lib/lol/use-ddragon.ts'
 
 const GRID_COLUMNS = { default: 3, lg: 8, md: 6, sm: 4, xl: 10 }
 

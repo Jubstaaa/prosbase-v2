@@ -2,7 +2,7 @@ import {
     type DdragonChampion,
     type DdragonRuneTree,
     getPerkIcon,
-} from '@/lib/ddragon.ts'
+} from '@/lib/lol/ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 

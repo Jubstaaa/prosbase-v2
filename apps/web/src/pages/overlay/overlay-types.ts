@@ -1,6 +1,6 @@
 import type { OverlayProPlayer } from '@prosbase/shared'
 
-import type { DdragonChampion } from '@/lib/ddragon.ts'
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
 export type Champions = Record<string, DdragonChampion>
 

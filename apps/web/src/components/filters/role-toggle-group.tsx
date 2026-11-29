@@ -1,8 +1,8 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { type Role, ROLES } from '@prosbase/shared'
 
+import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
-import { exclusiveSelection } from '@/components/toggle-selection.ts'
 
 interface RoleToggleGroupProps {
     onChange: (role: null | Role) => void

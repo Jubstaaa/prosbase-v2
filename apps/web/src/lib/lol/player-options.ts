@@ -1,7 +1,7 @@
-import type { AsyncSelectOption } from '@/components/async-select.utils.ts'
+import type { AsyncSelectOption } from '@/components/filters/async-select.utils.ts'
 
-import { api } from './api.ts'
-import { getPlayerImage } from './images.ts'
+import { api } from '../api.ts'
+import { getPlayerImage } from '../images.ts'
 
 export const playerOptions = {
     loadOptions: async ({

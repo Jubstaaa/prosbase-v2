@@ -2,18 +2,18 @@ import type { ProbuildListRow } from '@prosbase/shared'
 
 import { memo, useId, useState } from 'react'
 
-import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
+import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
 import { cn } from '@/lib/cn.ts'
+import { formatDuration, timeAgo } from '@/lib/format.ts'
+import { getPlayerImage } from '@/lib/images.ts'
 import {
     type DdragonRuneTree,
     getPerkIcon,
     itemIcon,
     summonerSpellIcon,
-} from '@/lib/ddragon.ts'
-import { formatDuration, timeAgo } from '@/lib/format.ts'
-import { getPlayerImage } from '@/lib/images.ts'
-import { matchEndedAt } from '@/lib/match-ended-at.ts'
+} from '@/lib/lol/ddragon.ts'
+import { matchEndedAt } from '@/lib/lol/match-ended-at.ts'
 
 import { ownedItems } from './owned-items.ts'
 import { MatchDetail } from './probuild-match-detail.tsx'
