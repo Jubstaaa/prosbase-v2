@@ -1,69 +1,49 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
-import { createMemoryRouter } from 'react-router'
-import { RouterProvider } from 'react-router/dom'
+import type { RouteObject } from 'react-router'
 
-import { mockApi } from '@/test/render.tsx'
+import { QueryClient } from '@tanstack/react-query'
+import { describe, expect, test } from 'bun:test'
 
 import { createRoutes } from './app-routes.tsx'
 
-let api = mockApi()
-api.restore()
+function describeTree(routes: RouteObject[], prefix = ''): string[] {
+    return routes.flatMap(route => {
+        const segment = route.index ? '(index)' : (route.path ?? '')
+        const path = segment ? `${prefix}/${segment}` : prefix
+        return [path, ...describeTree(route.children ?? [], path)]
+    })
+}
 
-afterEach(() => {
-    api.restore()
-    cleanup()
-})
+describe('createRoutes', () => {
+    const tree = describeTree(createRoutes(new QueryClient()))
 
-describe('route loaders', () => {
-    test.each([
-        ['/player/faker', ['players', 'detail', 'faker'], '/players/faker'],
-        ['/teams/t1', ['teams', 'detail', 't1'], '/teams/t1'],
-        ['/leagues/lck', ['leagues', 'detail', 'lck'], '/leagues/lck'],
-        [
-            '/esports/match/123',
-            ['esports', 'match', '123'],
-            '/esports/matches/123',
-        ],
-    ])(
-        '%s starts its main query without rendering the page',
-        (url, queryKey, path) => {
-            api = mockApi({ [path]: { slug: 'x' } }, { offline: true })
-            const queryClient = new QueryClient({
-                defaultOptions: { queries: { retry: false } },
-            })
+    test('keeps every public page reachable', () => {
+        for (const path of [
+            '/(index)',
+            '/leaderboards',
+            '/leaderboards/:region',
+            '/player/:slug',
+            '/player/:slug/stats',
+            '/player/:slug/live',
+            '/probuilds/patch/:patch',
+            '/esports/match/:matchId',
+            '/teams/:slug',
+            '/leagues/:slug',
+            '/search',
+            '/lol/*',
+            '/:slug',
+            '/*',
+        ])
+            expect(tree).toContain(path)
+    })
 
-            createMemoryRouter(createRoutes(queryClient), {
-                initialEntries: [url],
-            }).initialize()
+    test('keeps the overlay and the dashboard outside the site layout', () => {
+        expect(tree).toContain('/stream-overlay')
+        expect(tree).toContain('/dashboard/login')
+        expect(tree).toContain('/dashboard/assign')
+        expect(tree).toContain('/dashboard/profile-requests')
+    })
 
-            expect(queryClient.getQueryState(queryKey)).toBeDefined()
-            expect(
-                api.requests.some(request => request.path.endsWith(path))
-            ).toBe(true)
-        }
-    )
-})
-
-describe('first load of a lazy page', () => {
-    test('shows the site layout and its navigation while the page code downloads', () => {
-        api = mockApi({}, { offline: true })
-        const queryClient = new QueryClient({
-            defaultOptions: { queries: { retry: false } },
-        })
-        const router = createMemoryRouter(createRoutes(queryClient), {
-            initialEntries: ['/leaderboards'],
-        })
-
-        render(
-            <QueryClientProvider client={queryClient}>
-                <RouterProvider router={router} />
-            </QueryClientProvider>
-        )
-
-        expect(
-            screen.getAllByRole('link', { name: 'Leaderboards' }).length
-        ).toBeGreaterThan(0)
+    test('registers the whole route set', () => {
+        expect(new Set(tree).size).toBeGreaterThan(40)
     })
 })

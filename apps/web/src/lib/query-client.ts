@@ -1,6 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 
-import { ApiError } from './api.ts'
+import { ApiError } from './api-core.ts'
 
 export const ADMIN_SESSION_QUERY_KEY = ['admin-auth-me']
 

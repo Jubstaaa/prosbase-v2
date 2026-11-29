@@ -13,7 +13,7 @@ import {
     DashboardSection,
 } from '@/components/dashboard-ui.tsx'
 import { PageContent } from '@/components/page-content.tsx'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { PlayerEditorModal } from '@/pages/dashboard/players/players-editor-modal.tsx'
 import { PlayerMergeModal } from '@/pages/dashboard/players/players-merge-modal.tsx'

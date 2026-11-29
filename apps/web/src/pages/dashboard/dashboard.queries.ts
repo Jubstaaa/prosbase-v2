@@ -4,7 +4,7 @@ import {
     queryOptions,
 } from '@tanstack/react-query'
 
-import { adminApi, type ProfileRequestStatus } from '@/lib/api.ts'
+import { adminApi, type ProfileRequestStatus } from '@/lib/admin-api.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 
 interface AdminListParams {
