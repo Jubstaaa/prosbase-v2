@@ -1,5 +1,3 @@
-import { Link } from 'react-router'
-
 export function PrivacyHowWeUseSections() {
     return (
         <>
