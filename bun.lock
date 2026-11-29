@@ -175,6 +175,7 @@
     "packages/shared": {
       "name": "@prosbase/shared",
       "dependencies": {
+        "@lolmath/ddragon": "^2.0.4",
         "pino": "10.4.0",
         "zod": "^4.6.7",
       },
