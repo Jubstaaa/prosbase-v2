@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import type { DdragonChampion, DdragonRuneTree } from '@/lib/ddragon.ts'
+import type { DdragonChampion, DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 export interface MatchScoreboardProps {
     champions: Map<number, DdragonChampion> | undefined

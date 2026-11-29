@@ -8,7 +8,7 @@ import {
 
 import { ApiError } from '@/lib/api-core.ts'
 import { api, type ApiResult } from '@/lib/api.ts'
-import { ddragonQueries } from '@/lib/ddragon.ts'
+import { ddragonQueries } from '@/lib/lol/ddragon.ts'
 
 export const STATE_POLL_MS = 2000
 export const GAME_POLL_MS = 15000

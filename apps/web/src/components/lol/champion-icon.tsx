@@ -1,8 +1,8 @@
 import { memo } from 'react'
 
 import { cn } from '@/lib/cn.ts'
-import { dd } from '@/lib/ddragon.ts'
-import { useChampionsByKey } from '@/lib/use-ddragon.ts'
+import { dd } from '@/lib/lol/ddragon.ts'
+import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 interface ChampionIconProps {
     championId: null | number

@@ -2,11 +2,11 @@ import { Button, Input } from '@heroui/react'
 
 import type { PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
 
+import { OptionSelect } from '@/components/filters/option-select.tsx'
 import {
     dashboardInputClass,
     dashboardLabelClass,
-} from '@/components/dashboard-ui.tsx'
-import { OptionSelect } from '@/components/option-select.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 
 const SOCIAL_PLATFORMS = [
     'TWITCH',

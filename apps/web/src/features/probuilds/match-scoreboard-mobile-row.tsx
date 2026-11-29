@@ -1,6 +1,8 @@
 import { Link } from 'react-router'
 
 import { cn } from '@/lib/cn.ts'
+import { winRate } from '@/lib/format.ts'
+import { getPlayerImage, getRankImage } from '@/lib/images.ts'
 import {
     type DdragonChampion,
     type DdragonRuneTree,
@@ -8,9 +10,7 @@ import {
     getPerkIcon,
     itemIcon,
     summonerSpellIcon,
-} from '@/lib/ddragon.ts'
-import { winRate } from '@/lib/format.ts'
-import { getPlayerImage, getRankImage } from '@/lib/images.ts'
+} from '@/lib/lol/ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 

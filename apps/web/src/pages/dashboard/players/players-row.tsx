@@ -2,7 +2,7 @@ import { ExternalLink, GitMerge, Pencil, Trash2, Venus } from 'lucide-react'
 
 import type { ManualPlayer } from '@/pages/dashboard/players/players.types.ts'
 
-import { dashboardInsetCardClass } from '@/components/dashboard-ui.tsx'
+import { dashboardInsetCardClass } from '@/features/dashboard/dashboard-ui.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 
 interface PlayerRowProps {

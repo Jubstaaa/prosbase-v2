@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
 
 import { adminQueries, forgetAdminData } from './dashboard.queries.ts'
 

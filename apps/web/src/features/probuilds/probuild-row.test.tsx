@@ -13,7 +13,7 @@ import {
 } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 
-import type { DdragonRuneTree } from '@/lib/ddragon.ts'
+import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import {
     failRequestsExcept,

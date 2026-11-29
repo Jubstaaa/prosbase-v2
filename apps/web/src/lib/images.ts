@@ -1,6 +1,6 @@
 import { createDdragon } from '@lolmath/ddragon'
 
-import { isRankTier } from './rank-tiers.ts'
+import { isRankTier } from './lol/rank-tiers.ts'
 
 export const CDN_URL = 'https://prosbasev2.fra1.cdn.digitaloceanspaces.com'
 

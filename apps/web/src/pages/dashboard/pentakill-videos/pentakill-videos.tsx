@@ -3,19 +3,19 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 
+import { SearchInput } from '@/components/filters/search-input.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
+import { VirtualList } from '@/components/ui/virtual-list.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,
     dashboardHelperClass,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
-import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
-import { VirtualList } from '@/components/virtual-list.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
-import { useChampions } from '@/lib/use-ddragon.ts'
+import { useChampions } from '@/lib/lol/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'

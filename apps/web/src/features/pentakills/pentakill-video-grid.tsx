@@ -6,10 +6,10 @@ import { Link } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import { useChampionsByKey } from '@/lib/use-ddragon.ts'
-import { extractYoutubeId } from '@/lib/youtube.ts'
+import { extractYoutubeId } from '@/lib/links/youtube.ts'
+import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 type PentakillVideo = ApiResult<'pentakillVideos'>['data'][number]
 

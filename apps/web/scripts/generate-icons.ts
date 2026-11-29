@@ -8,7 +8,7 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import sharp from 'sharp'
 
-import { RANK_TIERS } from '../src/lib/rank-tiers.ts'
+import { RANK_TIERS } from '../src/lib/lol/rank-tiers.ts'
 
 const PUBLIC_DIR = resolve(import.meta.dir, '..', 'public')
 const RANKS_DIR = resolve(PUBLIC_DIR, 'ranks')
@@ -19,6 +19,7 @@ const RUNE_IDS_PATH = resolve(
     '..',
     'src',
     'lib',
+    'lol',
     'rune-icon-ids.json'
 )
 const CHAMPION_IDS_PATH = resolve(
@@ -26,6 +27,7 @@ const CHAMPION_IDS_PATH = resolve(
     '..',
     'src',
     'lib',
+    'lol',
     'champion-icon-ids.json'
 )
 

@@ -2,14 +2,14 @@ import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared'
 
 import { Skeleton } from '@heroui/react'
 
-import { EmptyState } from '@/components/empty-state.tsx'
+import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { useDdragonVersion } from '@/lib/use-ddragon.ts'
+import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
 
+import { EsportsObjectives } from '../../features/esports/esports-objectives.tsx'
+import { EsportsSideTable } from '../../features/esports/esports-side-table.tsx'
 import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'
-import { EsportsObjectives } from './esports-objectives.tsx'
-import { EsportsSideTable } from './esports-side-table.tsx'
 
 interface EsportsScoreboardProps {
     game: EsportsGame

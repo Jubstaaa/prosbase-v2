@@ -2,7 +2,7 @@ import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { formatRank } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'

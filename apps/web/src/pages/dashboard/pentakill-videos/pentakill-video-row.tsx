@@ -3,9 +3,9 @@ import { Link } from 'react-router'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 
-import { type DdragonChampion, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import { extractYoutubeId } from '@/lib/youtube.ts'
+import { extractYoutubeId } from '@/lib/links/youtube.ts'
+import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
 
 export type PentakillVideo =
     AdminApiResult<'getPentakillVideos'>['data'][number]

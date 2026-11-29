@@ -4,7 +4,7 @@ import {
     runeIcon,
     statShardColor,
     statShardIcon,
-} from '@/lib/ddragon.ts'
+} from '@/lib/lol/ddragon.ts'
 
 const RUNE_TREE_COLORS: Record<number, string> = {
     8000: '#C8AA6E',

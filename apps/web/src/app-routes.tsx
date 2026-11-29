@@ -3,7 +3,7 @@ import type { RouteObject } from 'react-router'
 
 import { Layout } from './components/layout/layout.tsx'
 import { RouteError } from './components/layout/route-error.tsx'
-import { Loading } from './components/loading.tsx'
+import { Loading } from './components/ui/loading.tsx'
 import { dashboardRoutes } from './routes-dashboard.tsx'
 import { siteRoutes } from './routes-site.tsx'
 

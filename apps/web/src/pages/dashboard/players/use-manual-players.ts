@@ -1,14 +1,14 @@
 import { useQuery } from '@tanstack/react-query'
 import { type ChangeEvent, useCallback, useRef, useState } from 'react'
 
-import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import type { AsyncSelectOption } from '@/components/filters/async-select.tsx'
 import type {
     AccountsFilter,
     ManualPlayer,
     SourceFilter,
 } from '@/pages/dashboard/players/players.types.ts'
 
-import { useConfirmDialog } from '@/components/use-confirm-dialog.ts'
+import { useConfirmDialog } from '@/hooks/use-confirm-dialog.ts'
 import { adminApi } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'

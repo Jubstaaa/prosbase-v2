@@ -2,20 +2,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { Loading } from '@/components/loading.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { Loading } from '@/components/ui/loading.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { isNotFound } from '@/lib/api-core.ts'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
+import { matchRefetchInterval } from '../../features/esports/esports.utils.ts'
 import { EsportsAnnouncementBanner } from './esports-announcement.tsx'
 import { EsportsGameTabs } from './esports-game-tabs.tsx'
 import { EsportsMatchHeader } from './esports-match-header.tsx'
 import { EsportsMediaLinks } from './esports-media-links.tsx'
 import { EsportsScoreboard } from './esports-scoreboard.tsx'
-import { matchRefetchInterval } from './esports.utils.ts'
 import { useLiveAnnouncement } from './use-live-announcement.ts'
 
 export function EsportsMatchPage() {

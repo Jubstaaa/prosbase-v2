@@ -2,11 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { ChampionIcon } from '@/components/champion-icon.tsx'
+import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { timeAgo } from '@/lib/format.ts'
-import { matchEndedAt, sortByMostRecentlyEnded } from '@/lib/match-ended-at.ts'
+import {
+    matchEndedAt,
+    sortByMostRecentlyEnded,
+} from '@/lib/lol/match-ended-at.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'

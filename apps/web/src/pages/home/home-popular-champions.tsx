@@ -2,10 +2,10 @@ import { queryOptions, useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
-import { ChampionIcon } from '@/components/champion-icon.tsx'
-import { DataFreshness } from '@/components/data-freshness.tsx'
+import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
+import { DataFreshness } from '@/components/ui/data-freshness.tsx'
 import { api } from '@/lib/api.ts'
-import { useChampionsByKey } from '@/lib/use-ddragon.ts'
+import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'
