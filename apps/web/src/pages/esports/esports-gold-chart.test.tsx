@@ -55,8 +55,8 @@ describe('EsportsGoldChart', () => {
             { name: 'Gold lead over time, GEN above the line and T1 below' },
             { timeout: 5000 }
         )
-        expect(chart.textContent).toContain('GEN +3.0k')
-        expect(chart.textContent).toContain('T1 +3.0k')
+        expect(chart.textContent).toContain('GEN +3K')
+        expect(chart.textContent).toContain('T1 +3K')
         for (const tick of ['0m', '10m', '20m'])
             expect(screen.getByText(tick)).toBeDefined()
     })
