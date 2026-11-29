@@ -26,11 +26,17 @@ export const ghostsRoutes = new Hono().get(
             search,
         })
         return c.json(
-            paginatedResponse(data, total, page, limit, {
-                count: total,
-                countLabel: 'accounts',
-                scope: region ? region.toUpperCase() : null,
-                updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+            paginatedResponse({
+                data,
+                freshness: {
+                    count: total,
+                    countLabel: 'accounts',
+                    scope: region ? region.toUpperCase() : null,
+                    updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+                },
+                limit,
+                page,
+                total,
             })
         )
     }

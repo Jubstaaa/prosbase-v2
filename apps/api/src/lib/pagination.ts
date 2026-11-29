@@ -9,6 +9,14 @@ interface PageRequest {
     page: number
 }
 
+interface PaginatedOptions<T> {
+    data: T[]
+    freshness?: DataFreshness
+    limit: number
+    page: number
+    total: number
+}
+
 export function cursorResponse<T>(
     rows: T[],
     limit: number,
@@ -50,13 +58,13 @@ export function pageOffset({ limit, page }: PageRequest) {
     return (page - 1) * limit
 }
 
-export function paginatedResponse<T>(
-    data: T[],
-    total: number,
-    page: number,
-    limit: number,
-    freshness?: DataFreshness
-): PaginatedResponse<T> {
+export function paginatedResponse<T>({
+    data,
+    freshness,
+    limit,
+    page,
+    total,
+}: PaginatedOptions<T>): PaginatedResponse<T> {
     const totalPages = Math.ceil(total / limit)
     return {
         data,

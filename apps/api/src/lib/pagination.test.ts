@@ -24,19 +24,34 @@ describe('cursor', () => {
 
 describe('response shapes', () => {
     test('a numbered page carries its position and both neighbours', () => {
-        expect(JSON.stringify(paginatedResponse(['a', 'b'], 5, 2, 2))).toBe(
+        expect(
+            JSON.stringify(
+                paginatedResponse({
+                    data: ['a', 'b'],
+                    limit: 2,
+                    page: 2,
+                    total: 5,
+                })
+            )
+        ).toBe(
             '{"data":["a","b"],"meta":{"hasNextPage":true,"hasPrevPage":true,"limit":2,"page":2,"total":5,"totalPages":3}}'
         )
     })
 
     test('freshness rides in the page meta only when given', () => {
         const freshness = { scope: 'EUW', updatedAt: null }
-        expect(paginatedResponse([], 0, 1, 50, freshness).meta.freshness).toBe(
-            freshness
-        )
-        expect(paginatedResponse([], 0, 1, 50).meta).not.toHaveProperty(
-            'freshness'
-        )
+        expect(
+            paginatedResponse({
+                data: [],
+                freshness,
+                limit: 50,
+                page: 1,
+                total: 0,
+            }).meta.freshness
+        ).toBe(freshness)
+        expect(
+            paginatedResponse({ data: [], limit: 50, page: 1, total: 0 }).meta
+        ).not.toHaveProperty('freshness')
     })
 
     test('a cursor page points at its last row, and nowhere once the extra row is gone', () => {

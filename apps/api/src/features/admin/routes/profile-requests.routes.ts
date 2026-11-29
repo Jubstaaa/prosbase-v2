@@ -35,7 +35,7 @@ export const profileRequestsRoutes = new Hono()
                 status,
             })
 
-            return c.json(paginatedResponse(rows, total, page, limit))
+            return c.json(paginatedResponse({ data: rows, limit, page, total }))
         }
     )
     .patch(

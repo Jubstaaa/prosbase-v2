@@ -63,7 +63,7 @@ export const summonersRoutes = new Hono()
             offset: pageOffset(query),
         })
 
-        return c.json(paginatedResponse(data, total, page, limit))
+        return c.json(paginatedResponse({ data, limit, page, total }))
     })
     .patch(
         '/summoners/:puuid',

@@ -33,7 +33,10 @@ export const pentakillsRoutes = new Hono()
             })
         )
 
-        return c.json({ ...paginatedResponse(rows, total, page, limit), patch })
+        return c.json({
+            ...paginatedResponse({ data: rows, limit, page, total }),
+            patch,
+        })
     })
     .get(
         '/pentakill-videos',
@@ -53,7 +56,7 @@ export const pentakillsRoutes = new Hono()
                 })
             )
 
-            return c.json(paginatedResponse(rows, total, page, limit))
+            return c.json(paginatedResponse({ data: rows, limit, page, total }))
         }
     )
     .post(
