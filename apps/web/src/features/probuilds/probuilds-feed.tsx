@@ -6,16 +6,16 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { DataFreshness } from '@/components/data-freshness.tsx'
-import { EmptyState } from '@/components/empty-state.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { LoadMore } from '@/components/load-more.tsx'
-import { VirtualList } from '@/components/virtual-list.tsx'
+import { DataFreshness } from '@/components/ui/data-freshness.tsx'
+import { EmptyState } from '@/components/ui/empty-state.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { LoadMore } from '@/components/ui/load-more.tsx'
+import { VirtualList } from '@/components/ui/virtual-list.tsx'
 import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
-import { sortByMostRecentlyEnded } from '@/lib/match-ended-at.ts'
+import { sortByMostRecentlyEnded } from '@/lib/lol/match-ended-at.ts'
+import { useChampions, useRunes } from '@/lib/lol/use-ddragon.ts'
 import { useSearchParamsUpdate } from '@/lib/url-state.ts'
-import { useChampions, useRunes } from '@/lib/use-ddragon.ts'
 
 import {
     applyFilterChoice,

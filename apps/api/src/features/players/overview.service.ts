@@ -9,7 +9,7 @@ import type {
 import { db, peakScore, splits, summoners } from '@prosbase/db'
 import { and, desc, eq } from 'drizzle-orm'
 
-import { playerSlugIs } from '../../lib/player-slug.ts'
+import { playerSlugIs } from '../../domain/player-slug.ts'
 import { loadPeakHistory, type PeakRow, toPeak } from './peaks.ts'
 import { findPlacement, getPlacementRows } from './placements.ts'
 import { playerNotFound, visiblePlayerCondition } from './visibility.ts'

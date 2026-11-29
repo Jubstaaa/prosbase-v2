@@ -2,7 +2,7 @@ import type { EsportsEvent } from '@prosbase/shared/esports'
 
 import { Link } from 'react-router'
 
-import { LivePulse } from '@/components/live-pulse.tsx'
+import { LivePulse } from '@/components/ui/live-pulse.tsx'
 import { kickoffDay, kickoffTime } from '@/features/esports/esports.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { cn } from '@/lib/cn.ts'

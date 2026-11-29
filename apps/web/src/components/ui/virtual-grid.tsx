@@ -4,7 +4,7 @@ import type { GridComponents } from 'react-virtuoso'
 import { useMemo, useState } from 'react'
 import { VirtuosoGrid } from 'react-virtuoso'
 
-import { useColumns } from '@/components/use-columns.ts'
+import { useColumns } from '@/hooks/use-columns.ts'
 
 import { getScrollParent } from './virtual-scroll.utils.ts'
 

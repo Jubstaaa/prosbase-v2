@@ -1,14 +1,14 @@
 import type { ProbuildQuery } from '@prosbase/shared/player'
 
-import type { useChampions } from '@/lib/use-ddragon.ts'
+import type { useChampions } from '@/lib/lol/use-ddragon.ts'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { OptionSelect } from '@/components/filters/option-select.tsx'
+import { RegionToggleGroup } from '@/components/filters/region-toggle-group.tsx'
+import { RoleToggleGroup } from '@/components/filters/role-toggle-group.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { OptionSelect } from '@/components/option-select.tsx'
-import { RegionToggleGroup } from '@/components/region-toggle-group.tsx'
-import { RoleToggleGroup } from '@/components/role-toggle-group.tsx'
-import { dd } from '@/lib/ddragon.ts'
-import { playerOptions } from '@/lib/player-options.ts'
+import { dd } from '@/lib/lol/ddragon.ts'
+import { playerOptions } from '@/lib/lol/player-options.ts'
 
 import {
     type ProbuildFilterKey,

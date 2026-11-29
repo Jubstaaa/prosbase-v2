@@ -9,7 +9,7 @@ import {
     decodeCursor,
     encodeCursor,
 } from '../../lib/pagination.ts'
-import { playerFilter } from '../../lib/search-filters.ts'
+import { playerFilter } from '../../lib/sql/search-filters.ts'
 import { visiblePlayerCondition } from './visibility.ts'
 
 interface PlayerListInput {

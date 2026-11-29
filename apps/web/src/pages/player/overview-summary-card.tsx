@@ -8,8 +8,8 @@ import type {
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'
 
-import { getProfileIconUrl } from '@/lib/ddragon.ts'
-import { useDdragonVersion } from '@/lib/use-ddragon.ts'
+import { getProfileIconUrl } from '@/lib/lol/ddragon.ts'
+import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
 
 import {
     deriveOverviewSummary,

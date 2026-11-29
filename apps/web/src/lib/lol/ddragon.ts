@@ -7,8 +7,8 @@ import {
 } from '@prosbase/shared'
 import { queryOptions } from '@tanstack/react-query'
 
+import { CDN_URL } from '../images.ts'
 import selfHostedChampionIds from './champion-icon-ids.json'
-import { CDN_URL } from './images.ts'
 import selfHostedRuneIds from './rune-icon-ids.json'
 
 export const dd = createDdragon({ language: 'en_US' })

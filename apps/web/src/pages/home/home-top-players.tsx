@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 
-import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
+import { LeaderboardRow } from '@/features/leaderboard/leaderboard-row-cells.tsx'
 import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
 
 import { HomeSection } from './home-section.tsx'

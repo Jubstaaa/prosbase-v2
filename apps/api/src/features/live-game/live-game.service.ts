@@ -8,8 +8,8 @@ import {
 } from '@prosbase/riot-api'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 
+import { playerSlugIs } from '../../domain/player-slug.ts'
 import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
-import { playerSlugIs } from '../../lib/player-slug.ts'
 
 type LookupContext = Record<string, string>
 

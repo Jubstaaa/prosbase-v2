@@ -2,8 +2,8 @@ import type { Context } from 'hono'
 
 import { Hono } from 'hono'
 
+import { riotIdQuerySchema } from '../../domain/riot-schemas.ts'
 import { failsAs, NotFoundError, UpstreamError } from '../../lib/errors.ts'
-import { riotIdQuerySchema } from '../../lib/riot-schemas.ts'
 import { adminAuth } from '../../middleware/auth.ts'
 import { cache } from '../../middleware/cache.ts'
 import { ipRateLimit } from '../../middleware/rate-limit.ts'

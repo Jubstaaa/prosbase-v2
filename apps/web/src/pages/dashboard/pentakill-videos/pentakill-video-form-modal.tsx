@@ -3,14 +3,14 @@ import { useState } from 'react'
 
 import type { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import {
     DashboardError,
     dashboardInputClass,
     dashboardLabelClass,
     DashboardModal,
-} from '@/components/dashboard-ui.tsx'
-import { type DdragonChampion, getChampionIcon } from '@/lib/ddragon.ts'
+} from '@/features/dashboard/dashboard-ui.tsx'
+import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
 
 import { loadAdminPlayerOptions } from '../admin-player-options.ts'
 

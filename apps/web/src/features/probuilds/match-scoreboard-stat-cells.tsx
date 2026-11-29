@@ -1,4 +1,4 @@
-import { itemIcon } from '@/lib/ddragon.ts'
+import { itemIcon } from '@/lib/lol/ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 

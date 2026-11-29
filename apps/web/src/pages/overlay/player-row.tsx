@@ -1,5 +1,5 @@
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { CDN_URL, getPlayerImage } from '@/lib/images.ts'
+import { getChampionIcon } from '@/lib/lol/ddragon.ts'
 
 import type { Champions, PlayerCard } from './overlay-types.ts'
 

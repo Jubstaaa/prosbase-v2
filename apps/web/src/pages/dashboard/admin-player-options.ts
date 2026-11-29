@@ -1,4 +1,4 @@
-import type { AsyncSelectPage } from '@/components/async-select.utils.ts'
+import type { AsyncSelectPage } from '@/components/filters/async-select.utils.ts'
 
 import { adminApi } from '@/lib/admin-api.ts'
 import { getPlayerImage } from '@/lib/images.ts'

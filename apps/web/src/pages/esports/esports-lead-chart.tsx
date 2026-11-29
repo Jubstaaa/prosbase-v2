@@ -14,7 +14,7 @@ import {
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
-import type { EsportsChartMode } from './esports.types.ts'
+import type { EsportsChartMode } from '../../features/esports/esports.types.ts'
 
 interface EsportsLeadChartProps {
     bottomCode: string

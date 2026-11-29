@@ -2,7 +2,7 @@ import type { RouteMeta } from '@prosbase/shared/api'
 
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
-import { findChampionBySlug } from '../../lib/champions.ts'
+import { findChampionBySlug } from '../../domain/champions.ts'
 import { createLogger } from '../../logger.ts'
 import {
     ESPORTS_ID_PATTERN,

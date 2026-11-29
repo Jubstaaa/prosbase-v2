@@ -10,7 +10,12 @@ import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 
 type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]
-import { CopyButton } from '@/components/copy-button.tsx'
+import {
+    OptionSelect,
+    type SelectOption,
+} from '@/components/filters/option-select.tsx'
+import { CopyButton } from '@/components/ui/copy-button.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
 import {
     DashboardError,
     dashboardHelperClass,
@@ -18,9 +23,7 @@ import {
     dashboardLabelClass,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
-import { PageContent } from '@/components/page-content.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDateTime, roleLabel } from '@/lib/format.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'

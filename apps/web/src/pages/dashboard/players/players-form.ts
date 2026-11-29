@@ -1,4 +1,4 @@
-import type { AsyncSelectOption } from '@/components/async-select.tsx'
+import type { AsyncSelectOption } from '@/components/filters/async-select.tsx'
 import type { ManualPlayer } from '@/pages/dashboard/players/players.types.ts'
 
 import { getTeamLogo } from '@/lib/images.ts'

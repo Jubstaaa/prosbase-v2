@@ -4,7 +4,7 @@ import { Link } from 'react-aria-components'
 
 import { cn } from '@/lib/cn.ts'
 
-import { CopyButton } from './copy-button.tsx'
+import { CopyButton } from '../../components/ui/copy-button.tsx'
 import { toSocialUrl } from './social-links.utils.ts'
 
 type PlatformIcon = (props: React.SVGProps<SVGSVGElement>) => React.ReactNode

@@ -6,13 +6,13 @@ import type {
     SourceFilter,
 } from '@/pages/dashboard/players/players.types.ts'
 
+import { PageContent } from '@/components/ui/page-content.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi } from '@/lib/admin-api.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { PlayerEditorModal } from '@/pages/dashboard/players/players-editor-modal.tsx'

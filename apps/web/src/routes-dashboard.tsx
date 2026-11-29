@@ -1,7 +1,7 @@
 import { Navigate, type RouteObject } from 'react-router'
 
 import { RouteError } from './components/layout/route-error.tsx'
-import { Loading } from './components/loading.tsx'
+import { Loading } from './components/ui/loading.tsx'
 
 export const dashboardRoutes: RouteObject[] = [
     {

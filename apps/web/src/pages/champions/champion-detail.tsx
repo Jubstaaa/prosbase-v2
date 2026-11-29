@@ -1,16 +1,16 @@
 import { Navigate, useLocation, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
-import { Loading } from '@/components/loading.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { Loading } from '@/components/ui/loading.tsx'
+import { getChampionSplash } from '@/lib/images.ts'
 import {
     classIcon,
     type DdragonChampion,
     getChampionIcon,
     passiveIcon,
     spellIcon,
-} from '@/lib/ddragon.ts'
-import { getChampionSplash } from '@/lib/images.ts'
-import { useChampionDetail, useChampions } from '@/lib/use-ddragon.ts'
+} from '@/lib/lol/ddragon.ts'
+import { useChampionDetail, useChampions } from '@/lib/lol/use-ddragon.ts'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 

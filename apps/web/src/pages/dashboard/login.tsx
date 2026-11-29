@@ -9,7 +9,7 @@ import {
     dashboardInputClass,
     dashboardLabelClass,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'

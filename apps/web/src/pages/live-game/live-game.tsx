@@ -11,7 +11,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 

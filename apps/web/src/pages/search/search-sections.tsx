@@ -10,8 +10,8 @@ import { Link } from 'react-router'
 
 import { Icon } from '@/components/icons.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
 
 import { summonerHref, summonerSubtitle } from './search-results.ts'
 

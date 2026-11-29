@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { AlertDialog, Button, Modal } from '@heroui/react'
 
-import type { ConfirmRequest } from '@/components/use-confirm-dialog.ts'
+import type { ConfirmRequest } from '@/hooks/use-confirm-dialog.ts'
 
 import { cn } from '@/lib/cn.ts'
 

@@ -7,9 +7,9 @@ import type {
     SearchTeamResult,
 } from '@prosbase/shared/api'
 
-import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { roleLabel } from '@/lib/format.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
 
 export type CommandPaletteGroup =
     'champions' | 'leagues' | 'players' | 'summoners' | 'teams'

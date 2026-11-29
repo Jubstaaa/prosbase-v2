@@ -7,7 +7,7 @@ import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutatio
 import {
     dashboardInputClass,
     dashboardInsetCardClass,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 
 type SeasonMutations = ReturnType<typeof useSeasonMutations>
 interface SeasonSplitRowProps {

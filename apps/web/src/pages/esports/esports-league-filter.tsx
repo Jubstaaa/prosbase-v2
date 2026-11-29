@@ -2,7 +2,7 @@ import type { EsportsLeagueRef } from '@prosbase/shared/esports'
 
 import { cn } from '@/lib/cn.ts'
 
-import { ALL_LEAGUES, FOLLOWING } from './esports.utils.ts'
+import { ALL_LEAGUES, FOLLOWING } from '../../features/esports/esports.utils.ts'
 
 interface EsportsLeagueFilterProps {
     followingCount: number

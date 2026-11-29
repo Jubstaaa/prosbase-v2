@@ -5,7 +5,7 @@ import { LRUCache } from 'lru-cache'
 import {
     byRankThenLeaguePoints,
     summonerRankScore,
-} from '../../lib/rank-score.ts'
+} from '../../domain/rank-score.ts'
 
 const PLACEMENT_TTL_MS = 60_000
 

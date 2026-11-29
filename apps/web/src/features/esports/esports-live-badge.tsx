@@ -1,4 +1,4 @@
-import { LivePulse } from '@/components/live-pulse.tsx'
+import { LivePulse } from '@/components/ui/live-pulse.tsx'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 
 export function EsportsLiveBadge() {

@@ -18,16 +18,16 @@ import {
 } from '@prosbase/db'
 import { and, eq, isNull, or, sql } from 'drizzle-orm'
 
-import { filterChampions, getChampionList } from '../../lib/champions.ts'
+import { filterChampions, getChampionList } from '../../domain/champions.ts'
+import { prefixPattern } from '../../lib/sql/like-pattern.ts'
+import { parseRiotId } from '../../lib/sql/search-filters.ts'
 import {
     matches,
     playerMatches,
     playerRelevance,
     relevance,
     summonerMatches,
-} from '../../lib/fuzzy-search.ts'
-import { prefixPattern } from '../../lib/like-pattern.ts'
-import { parseRiotId } from '../../lib/search-filters.ts'
+} from '../../lib/sql/trigram.ts'
 import { createLogger } from '../../logger.ts'
 
 const log = createLogger('search')
