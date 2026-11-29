@@ -16,16 +16,18 @@ COPY apps/desktop/package.json ./apps/desktop/
 COPY apps/worker/package.json ./apps/worker/
 RUN bun install --frozen-lockfile
 COPY . .
-RUN cd apps/web && bun run build
-RUN cd apps/web && bun build server/index.ts --target bun --outfile server.js
+WORKDIR /app/apps/web
+RUN bun run build
+RUN bun build server/index.ts --target bun --outfile server.js
 
 FROM oven/bun:1.4.4-slim
 WORKDIR /app
 COPY --from=build /app/apps/web/dist ./dist
 COPY --from=build /app/apps/web/server.js ./server.js
-# Port 80 as the unprivileged user: compose sets ip_unprivileged_port_start=0 for this container.
 ENV PORT=80
 ENV API_ORIGIN=http://api:3001
 USER bun
 EXPOSE 80
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
+    CMD ["bun", "-e", "const r = await fetch(`http://127.0.0.1:${process.env.PORT}/robots.txt`); process.exit(r.ok ? 0 : 1)"]
 CMD ["bun", "server.js"]

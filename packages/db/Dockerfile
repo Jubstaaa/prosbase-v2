@@ -10,8 +10,6 @@ COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/shared/package.json ./packages/shared/
-# No --production: drizzle-kit, which runs the push, is a devDependency of this package.
-# The filter keeps every other workspace's dependencies and the root tooling out.
 RUN bun install --frozen-lockfile --filter @prosbase/db
 
 FROM oven/bun:1.4.4
@@ -21,6 +19,4 @@ COPY packages/db ./packages/db
 COPY packages/shared ./packages/shared
 WORKDIR /app/packages/db
 USER bun
-# Extensions first: the schema's trigram GIN indexes need gin_trgm_ops to exist
-# before push tries to create them, and push cannot install extensions itself.
 CMD ["sh", "-c", "bun run scripts/ensure-extensions.ts && sh scripts/push.sh"]
