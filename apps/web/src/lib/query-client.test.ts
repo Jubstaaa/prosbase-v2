@@ -11,9 +11,10 @@ async function settle() {
 function watchAdminSession(client: ReturnType<typeof createQueryClient>) {
     let checks = 0
 
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    const fetchSession = () =>
+        Promise.resolve({ authenticated: ++checks === 1 })
     const observer = new QueryObserver(client, {
-        queryFn: () => Promise.resolve({ authenticated: ++checks === 1 }),
+        queryFn: fetchSession,
         queryKey: ADMIN_SESSION_QUERY_KEY,
         retry: false,
     })

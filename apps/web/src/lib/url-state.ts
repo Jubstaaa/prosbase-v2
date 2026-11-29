@@ -37,17 +37,16 @@ export function useUrlParam(key: string): [null | string, SetParam] {
 }
 
 export function useUrlSearchText(key: string, delayMs: number) {
-    const [searchParams, setSearchParams] = useSearchParams()
+    const [searchParams] = useSearchParams()
+    const update = useSearchParamsUpdate()
     const committed = searchParams.get(key) ?? ''
     const [text, setTextState] = useState(committed)
 
     const commit = useDebouncedCallback((value: string) => {
-        setSearchParams(
-            current => {
-                const next = new URLSearchParams(current)
+        update(
+            next => {
                 if (value) next.set(key, value)
                 else next.delete(key)
-                return next
             },
             { replace: true }
         )

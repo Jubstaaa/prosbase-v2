@@ -3,6 +3,7 @@ import type Redis from 'ioredis'
 
 import { SHARED_REDIS_KEYS } from '@prosbase/shared'
 
+import { createOutageLogger } from '../lib/outage-logger.ts'
 import { createLogger } from '../logger.ts'
 import { cacheRedis } from '../redis.ts'
 
@@ -30,21 +31,17 @@ interface CacheOptions {
 export function createCache(store: CacheStore) {
     const inFlight = new Map<string, Promise<null | string>>()
 
-    let storeFailing = false
+    const outage = createOutageLogger(log)
 
     function storeFailed(operation: string, key: string, error: unknown) {
-        if (storeFailing) return
-        storeFailing = true
-        log.error(
+        outage.failed(
             { err: error, key, operation },
             `${operation} failed for ${key}, serving uncached until the store recovers`
         )
     }
 
     function storeWorked() {
-        if (!storeFailing) return
-        storeFailing = false
-        log.info('Store reachable again')
+        outage.worked('Store reachable again')
     }
 
     async function readCache(key: string): Promise<null | string> {
