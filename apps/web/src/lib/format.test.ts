@@ -3,11 +3,35 @@ import { describe, expect, test } from 'bun:test'
 import {
     formatDateTime,
     formatDuration,
+    formatNumber,
     formatPercent,
     formatRank,
+    roleLabel,
     timeAgo,
     winRate,
 } from './format.ts'
+
+describe('formatNumber', () => {
+    test('keeps numbers under a thousand as they are', () => {
+        expect(formatNumber(0)).toBe('0')
+        expect(formatNumber(999)).toBe('999')
+    })
+
+    test('compacts thousands and millions with one decimal at most', () => {
+        expect(formatNumber(1000)).toBe('1K')
+        expect(formatNumber(1500)).toBe('1.5K')
+        expect(formatNumber(12_345)).toBe('12.3K')
+        expect(formatNumber(2_500_000)).toBe('2.5M')
+    })
+})
+
+describe('roleLabel', () => {
+    test('names the Riot roles and passes unknown ones through', () => {
+        expect(roleLabel('utility')).toBe('Support')
+        expect(roleLabel('BOTTOM')).toBe('ADC')
+        expect(roleLabel('constructor')).toBe('constructor')
+    })
+})
 
 describe('formatPercent', () => {
     test('reads a ratio as a whole percentage by default', () => {
