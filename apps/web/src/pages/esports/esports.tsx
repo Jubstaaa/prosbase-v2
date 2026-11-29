@@ -46,28 +46,7 @@ export function EsportsPage() {
     const activeTab: EsportsTab =
         tab ?? (schedule?.live.length ? 'live' : 'upcoming')
 
-    const filtered = useMemo(() => {
-        const inLeague = <
-            T extends {
-                league: { slug: string }
-                teams: EsportsEvent['teams']
-            },
-        >(
-            events: T[]
-        ) => {
-            if (league === ALL_LEAGUES) return events
-            if (league === FOLLOWING)
-                return events.filter(event =>
-                    involvesTeam(event.teams, followedTeams)
-                )
-            return events.filter(event => event.league.slug === league)
-        }
-        return {
-            live: inLeague(schedule?.live ?? []),
-            results: inLeague(schedule?.recent ?? []),
-            upcoming: inLeague(schedule?.upcoming ?? []),
-        }
-    }, [schedule, league, followedTeams])
+    const filtered = useFilteredEvents(schedule, league, followedTeams)
 
     const dayGroups = useMemo(
         () => groupByDay(filtered[activeTab]),
@@ -114,28 +93,15 @@ export function EsportsPage() {
             )}
 
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-                <div className="flex w-full rounded-xl bg-pb-graymid p-1 lg:w-fit">
-                    {ESPORTS_TABS.map(option => (
-                        <button
-                            aria-pressed={activeTab === option.id}
-                            className={cn(
-                                'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors lg:flex-none',
-                                activeTab === option.id
-                                    ? 'bg-pb-graylight text-white'
-                                    : 'text-white/50 hover:text-white'
-                            )}
-                            key={option.id}
-                            onClick={() => {
-                                handleTabChange(option.id)
-                            }}
-                            type="button">
-                            {option.label}
-                            <span className="text-xs tabular-nums text-white/50">
-                                {filtered[option.id].length}
-                            </span>
-                        </button>
-                    ))}
-                </div>
+                <TabSwitch
+                    activeTab={activeTab}
+                    counts={{
+                        live: filtered.live.length,
+                        results: filtered.results.length,
+                        upcoming: filtered.upcoming.length,
+                    }}
+                    onChange={handleTabChange}
+                />
                 <EsportsPreferences />
             </div>
 
@@ -163,4 +129,68 @@ export function EsportsPage() {
             )}
         </PageContent>
     )
+}
+
+function TabSwitch({
+    activeTab,
+    counts,
+    onChange,
+}: {
+    activeTab: EsportsTab
+    counts: Record<EsportsTab, number>
+    onChange: (tab: EsportsTab) => void
+}) {
+    return (
+        <div className="flex w-full rounded-xl bg-pb-graymid p-1 lg:w-fit">
+            {ESPORTS_TABS.map(option => (
+                <button
+                    aria-pressed={activeTab === option.id}
+                    className={cn(
+                        'flex h-10 flex-1 items-center justify-center gap-2 rounded-lg px-4 text-sm font-semibold transition-colors lg:flex-none',
+                        activeTab === option.id
+                            ? 'bg-pb-graylight text-white'
+                            : 'text-white/50 hover:text-white'
+                    )}
+                    key={option.id}
+                    onClick={() => {
+                        onChange(option.id)
+                    }}
+                    type="button">
+                    {option.label}
+                    <span className="text-xs tabular-nums text-white/50">
+                        {counts[option.id]}
+                    </span>
+                </button>
+            ))}
+        </div>
+    )
+}
+
+function useFilteredEvents(
+    schedule: ReturnType<typeof useEsportsSchedule>['data'],
+    league: string,
+    followedTeams: string[]
+) {
+    return useMemo(() => {
+        const inLeague = <
+            T extends {
+                league: { slug: string }
+                teams: EsportsEvent['teams']
+            },
+        >(
+            events: T[]
+        ) => {
+            if (league === ALL_LEAGUES) return events
+            if (league === FOLLOWING)
+                return events.filter(event =>
+                    involvesTeam(event.teams, followedTeams)
+                )
+            return events.filter(event => event.league.slug === league)
+        }
+        return {
+            live: inLeague(schedule?.live ?? []),
+            results: inLeague(schedule?.recent ?? []),
+            upcoming: inLeague(schedule?.upcoming ?? []),
+        }
+    }, [schedule, league, followedTeams])
 }

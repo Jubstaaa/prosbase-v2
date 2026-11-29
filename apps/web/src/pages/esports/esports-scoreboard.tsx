@@ -49,22 +49,14 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
 
     return (
         <div className="flex flex-col gap-4">
-            {showStats ? (
-                <EsportsObjectives
-                    blue={snapshot.blue}
-                    blueCode={blueCode}
-                    blueWinProbability={snapshot.blueWinProbability ?? null}
-                    isBlueLeft={isBlueLeft}
-                    red={snapshot.red}
-                    redCode={redCode}
-                />
-            ) : (
-                <p className="rounded-2xl border border-white/5 bg-pb-graymid px-5 py-4 text-sm text-white/50">
-                    {hideScores
-                        ? 'Scores are hidden, so only the lineups are shown.'
-                        : 'Live stats are switched off for this game, so only the lineups are shown.'}
-                </p>
-            )}
+            <ObjectivesOrNotice
+                blueCode={blueCode}
+                hideScores={hideScores}
+                isBlueLeft={isBlueLeft}
+                redCode={redCode}
+                showStats={showStats}
+                snapshot={snapshot}
+            />
 
             <div className="flex flex-col gap-4">
                 <EsportsSideTable
@@ -101,12 +93,50 @@ export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
             )}
 
             {snapshot.patch && (
-                <p className="text-right text-2xs text-white/50">
-                    Patch {snapshot.patch.split('.').slice(0, 2).join('.')}
-                    {isLive &&
-                        ' · Stats run about a minute behind the broadcast'}
-                </p>
+                <PatchNote isLive={isLive} patch={snapshot.patch} />
             )}
         </div>
+    )
+}
+
+function ObjectivesOrNotice({
+    blueCode,
+    hideScores,
+    isBlueLeft,
+    redCode,
+    showStats,
+    snapshot,
+}: {
+    blueCode: string
+    hideScores: boolean
+    isBlueLeft: boolean
+    redCode: string
+    showStats: boolean
+    snapshot: NonNullable<EsportsGame['snapshot']>
+}) {
+    return showStats ? (
+        <EsportsObjectives
+            blue={snapshot.blue}
+            blueCode={blueCode}
+            blueWinProbability={snapshot.blueWinProbability ?? null}
+            isBlueLeft={isBlueLeft}
+            red={snapshot.red}
+            redCode={redCode}
+        />
+    ) : (
+        <p className="rounded-2xl border border-white/5 bg-pb-graymid px-5 py-4 text-sm text-white/50">
+            {hideScores
+                ? 'Scores are hidden, so only the lineups are shown.'
+                : 'Live stats are switched off for this game, so only the lineups are shown.'}
+        </p>
+    )
+}
+
+function PatchNote({ isLive, patch }: { isLive: boolean; patch: string }) {
+    return (
+        <p className="text-right text-2xs text-white/50">
+            Patch {patch.split('.').slice(0, 2).join('.')}
+            {isLive && ' · Stats run about a minute behind the broadcast'}
+        </p>
     )
 }

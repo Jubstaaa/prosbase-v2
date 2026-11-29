@@ -32,19 +32,7 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
 
     return (
         <div className="relative overflow-hidden rounded-[32px] border border-white/5 bg-pb-graymid p-5 lg:p-8">
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50">
-                {match.league.image && (
-                    <img
-                        alt=""
-                        className="h-4 w-4 object-contain"
-                        referrerPolicy="no-referrer"
-                        src={match.league.image}
-                    />
-                )}
-                <span className="text-white/70">{match.league.name}</span>
-                {match.blockName && <span>{match.blockName}</span>}
-                <span>Bo{match.bestOf}</span>
-            </div>
+            <MatchLeagueLine match={match} />
 
             <div className="mt-6 grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 lg:gap-8">
                 <HeaderTeam
@@ -52,33 +40,12 @@ export function EsportsMatchHeader({ match }: EsportsMatchHeaderProps) {
                     isLoser={showOutcome && home?.outcome === 'loss'}
                     team={home}
                 />
-                <div className="flex flex-col items-center gap-2">
-                    {match.state === 'unstarted' || hideScores ? (
-                        <span className="text-lg font-black text-white/70 lg:text-2xl">
-                            VS
-                        </span>
-                    ) : (
-                        <span className="text-3xl font-black tabular-nums lg:text-5xl">
-                            {home?.gameWins ?? 0}
-                            <span className="px-2 text-white/50">:</span>
-                            {away?.gameWins ?? 0}
-                        </span>
-                    )}
-                    {match.state === 'inProgress' ? (
-                        <span className="flex items-center gap-1.5 text-2xs font-black uppercase tracking-wider text-red-400">
-                            <LivePulse className="h-3 w-3" />
-                            Live
-                        </span>
-                    ) : (
-                        <span className="text-center text-2xs font-semibold text-white/50">
-                            {isDone
-                                ? 'Final'
-                                : match.startTime
-                                  ? countdown(match.startTime)
-                                  : 'Scheduled'}
-                        </span>
-                    )}
-                </div>
+                <MatchScore
+                    away={away}
+                    hideScores={hideScores}
+                    home={home}
+                    match={match}
+                />
                 <HeaderTeam
                     align="right"
                     isLoser={showOutcome && away?.outcome === 'loss'}
@@ -152,6 +119,68 @@ function HeaderTeam({ align, isLoser, team }: EsportsHeaderTeamProps) {
                     teamKey={teamKey(team)}
                     teamName={team.name}
                 />
+            )}
+        </div>
+    )
+}
+
+function MatchLeagueLine({ match }: { match: EsportsMatch }) {
+    return (
+        <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-2xs font-bold uppercase tracking-[0.2em] text-white/50">
+            {match.league.image && (
+                <img
+                    alt=""
+                    className="h-4 w-4 object-contain"
+                    referrerPolicy="no-referrer"
+                    src={match.league.image}
+                />
+            )}
+            <span className="text-white/70">{match.league.name}</span>
+            {match.blockName && <span>{match.blockName}</span>}
+            <span>Bo{match.bestOf}</span>
+        </div>
+    )
+}
+
+function MatchScore({
+    away,
+    hideScores,
+    home,
+    match,
+}: {
+    away: EsportsEventTeam | undefined
+    hideScores: boolean
+    home: EsportsEventTeam | undefined
+    match: EsportsMatch
+}) {
+    const isDone = match.state === 'completed'
+
+    return (
+        <div className="flex flex-col items-center gap-2">
+            {match.state === 'unstarted' || hideScores ? (
+                <span className="text-lg font-black text-white/70 lg:text-2xl">
+                    VS
+                </span>
+            ) : (
+                <span className="text-3xl font-black tabular-nums lg:text-5xl">
+                    {home?.gameWins ?? 0}
+                    <span className="px-2 text-white/50">:</span>
+                    {away?.gameWins ?? 0}
+                </span>
+            )}
+            {match.state === 'inProgress' ? (
+                <span className="flex items-center gap-1.5 text-2xs font-black uppercase tracking-wider text-red-400">
+                    <LivePulse className="h-3 w-3" />
+                    Live
+                </span>
+            ) : (
+                <span className="text-center text-2xs font-semibold text-white/50">
+                    {isDone
+                        ? 'Final'
+                        : match.startTime
+                          ? countdown(match.startTime)
+                          : 'Scheduled'}
+                </span>
             )}
         </div>
     )
