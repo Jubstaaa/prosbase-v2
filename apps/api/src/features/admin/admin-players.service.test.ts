@@ -14,12 +14,14 @@ import {
     whereParams,
 } from '../../test/setup.ts'
 import {
-    createManualPlayer,
-    deleteManualPlayer,
     exportPlayers,
     listManualPlayers,
-    mergeManualPlayer,
     searchPlayers,
+} from './admin-players-list.service.ts'
+import { mergeManualPlayer } from './admin-players-merge.service.ts'
+import {
+    createManualPlayer,
+    deleteManualPlayer,
     setWomenLeague,
     updateManualPlayer,
 } from './admin-players.service.ts'
