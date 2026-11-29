@@ -23,6 +23,13 @@ interface LiveGameSearch {
     tag_line: string
 }
 
+interface RegionOption {
+    imageUrl: string
+    label: string
+    subtitle: string
+    value: string
+}
+
 export function LiveGamePage() {
     const queryClient = useQueryClient()
     const [searchParams, setSearchParams] = useSearchParams()
@@ -53,6 +60,21 @@ export function LiveGamePage() {
             query={liveGameQuery(region, gameName, tagLine)}
             regionLabel={region}
         />
+    )
+}
+
+function GameNameField() {
+    return (
+        <TextField className="flex flex-col gap-2" isRequired name="game_name">
+            <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
+                Game Name
+            </Label>
+            <Input
+                className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
+                placeholder="Faker"
+            />
+            <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
+        </TextField>
     )
 }
 
@@ -107,19 +129,7 @@ function LiveGameForm({
                 onSubmit={event => void onSubmit(event)}
                 validationBehavior="native">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
-                    <TextField
-                        className="flex flex-col gap-2"
-                        isRequired
-                        name="game_name">
-                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
-                            Game Name
-                        </Label>
-                        <Input
-                            className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
-                            placeholder="Faker"
-                        />
-                        <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
-                    </TextField>
+                    <GameNameField />
 
                     <TextField
                         className="flex flex-col gap-2"
@@ -140,47 +150,11 @@ function LiveGameForm({
                         <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
                     </TextField>
 
-                    <div className="flex flex-col gap-2">
-                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
-                            Region
-                        </Label>
-                        <AsyncSelect
-                            loadOptions={({ search }) => {
-                                const q = search.trim().toLowerCase()
-                                return regionOptions.filter(
-                                    option =>
-                                        !q ||
-                                        option.label
-                                            .toLowerCase()
-                                            .includes(q) ||
-                                        option.subtitle
-                                            .toLowerCase()
-                                            .includes(q)
-                                )
-                            }}
-                            onChange={value => {
-                                setRegion(
-                                    Array.isArray(value)
-                                        ? (value[0] ?? null)
-                                        : value
-                                )
-                            }}
-                            placeholder="Select region"
-                            queryKey={['options', 'live-game-regions']}
-                            startIcon={
-                                <Icon
-                                    className="w-[18px] h-[18px]"
-                                    type="region"
-                                />
-                            }
-                            value={region}
-                        />
-                        <input
-                            name="region"
-                            type="hidden"
-                            value={region ?? ''}
-                        />
-                    </div>
+                    <RegionField
+                        region={region}
+                        regionOptions={regionOptions}
+                        setRegion={setRegion}
+                    />
                 </div>
                 {submitError ? (
                     <div
@@ -209,6 +183,43 @@ function LiveGameHeading() {
             <p className="text-pb-white/50 font-bold uppercase tracking-widest text-xs">
                 Check if a summoner is currently in game
             </p>
+        </div>
+    )
+}
+
+function RegionField({
+    region,
+    regionOptions,
+    setRegion,
+}: {
+    region: null | string
+    regionOptions: RegionOption[]
+    setRegion: (region: null | string) => void
+}) {
+    return (
+        <div className="flex flex-col gap-2">
+            <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
+                Region
+            </Label>
+            <AsyncSelect
+                loadOptions={({ search }) => {
+                    const q = search.trim().toLowerCase()
+                    return regionOptions.filter(
+                        option =>
+                            !q ||
+                            option.label.toLowerCase().includes(q) ||
+                            option.subtitle.toLowerCase().includes(q)
+                    )
+                }}
+                onChange={value => {
+                    setRegion(Array.isArray(value) ? (value[0] ?? null) : value)
+                }}
+                placeholder="Select region"
+                queryKey={['options', 'live-game-regions']}
+                startIcon={<Icon className="w-[18px] h-[18px]" type="region" />}
+                value={region}
+            />
+            <input name="region" type="hidden" value={region ?? ''} />
         </div>
     )
 }
