@@ -218,7 +218,7 @@ function CommandPaletteSearch({
         <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
             <SearchField
                 aria-label="Search Prosbase"
-                // eslint-disable-next-line jsx-a11y/no-autofocus
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the palette is a modal dialog; focus must move to its search field when it opens
                 autoFocus
                 className="border-b border-white/5 px-4"
                 onKeyDown={event => {

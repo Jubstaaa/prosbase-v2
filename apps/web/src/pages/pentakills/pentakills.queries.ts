@@ -9,7 +9,6 @@ export const pentakillQueries = {
             queryKey: ['pentakill-videos', 'latest', limit],
         }),
     list: (playerSlug: null | string) =>
-        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
             queryFn: ({ pageParam }) =>
                 api.pentakillVideos({
@@ -22,5 +21,4 @@ export const pentakillQueries = {
                 meta.hasNextPage ? meta.page + 1 : undefined,
             queryKey: ['pentakill-videos', 'list', playerSlug],
         }),
-    /* eslint-enable perfectionist/sort-objects */
 }

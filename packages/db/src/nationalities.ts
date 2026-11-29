@@ -15,15 +15,13 @@ export async function loadNationalities(
     const ids = [...new Set(playerIds)]
     if (ids.length === 0) return new Map()
 
-    /* eslint-disable perfectionist/sort-objects */
     const rows = await db
         .select({
-            playerId: playerNationalities.playerId,
             code: playerNationalities.countryCode,
+            playerId: playerNationalities.playerId,
         })
         .from(playerNationalities)
         .where(inArray(playerNationalities.playerId, ids))
-    /* eslint-enable perfectionist/sort-objects */
 
     return new Map(
         Array.from(

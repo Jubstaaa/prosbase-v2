@@ -5,4 +5,34 @@ import { defineConfig } from 'eslint/config'
 export default defineConfig([
     ...react({ refresh: 'vite', tsconfigRootDir: import.meta.dirname }),
     pluginQuery.configs['flat/recommended'],
+    {
+        rules: {
+            'perfectionist/sort-objects': [
+                'error',
+                {
+                    customGroups: [
+                        {
+                            elementNamePattern: '^queryFn$',
+                            groupName: 'query-fn',
+                        },
+                        {
+                            elementNamePattern: '^initialPageParam$',
+                            groupName: 'initial-page-param',
+                        },
+                        {
+                            elementNamePattern: '^getNextPageParam$',
+                            groupName: 'next-page-param',
+                        },
+                    ],
+                    groups: [
+                        'query-fn',
+                        'initial-page-param',
+                        'next-page-param',
+                        'unknown',
+                    ],
+                    type: 'natural',
+                },
+            ],
+        },
+    },
 ])
