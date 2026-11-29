@@ -88,6 +88,29 @@ function windowOf(frames: RawWindowFrame[]): RawWindow {
 
 const DRAGONS = ['infernal', 'ocean', 'cloud', 'mountain', 'hextech']
 
+type SimTeam = ReturnType<typeof simTeam>
+
+function advanceTeam(
+    random: () => number,
+    own: SimTeam,
+    foe: SimTeam,
+    frameNumber: number
+) {
+    while (random() < 0.35) {
+        const killer = own.players[Math.floor(random() * 5)]
+        const victim = foe.players[Math.floor(random() * 5)]
+        if (killer && victim) {
+            killer.kills++
+            victim.deaths++
+        }
+    }
+    for (const p of own.players) p.dead = random() < 0.2
+    if (random() < 0.08) own.towers++
+    if (random() < 0.03) own.inhibitors++
+    if (random() < 0.04) own.dragons.push(DRAGONS[frameNumber % 5] ?? 'ocean')
+    if (random() < 0.02) own.barons++
+}
+
 function digest(result: ReturnType<typeof replay>) {
     const types: Record<string, number> = {}
     for (const event of result.events)
@@ -128,24 +151,8 @@ function simulate(seed: number, frameCount: number, stepSeconds: number) {
     const red = simTeam()
     const frames: RawWindowFrame[] = []
     for (let n = 1; n <= frameCount; n++) {
-        for (const [own, foe] of [
-            [blue, red],
-            [red, blue],
-        ] as const) {
-            while (random() < 0.35) {
-                const killer = own.players[Math.floor(random() * 5)]
-                const victim = foe.players[Math.floor(random() * 5)]
-                if (killer && victim) {
-                    killer.kills++
-                    victim.deaths++
-                }
-            }
-            for (const p of own.players) p.dead = random() < 0.2
-            if (random() < 0.08) own.towers++
-            if (random() < 0.03) own.inhibitors++
-            if (random() < 0.04) own.dragons.push(DRAGONS[n % 5] ?? 'ocean')
-            if (random() < 0.02) own.barons++
-        }
+        advanceTeam(random, blue, red, n)
+        advanceTeam(random, red, blue, n)
         if (n === frameCount - 2) {
             for (const p of red.players) p.dead = true
             for (const p of blue.players) p.dead = true

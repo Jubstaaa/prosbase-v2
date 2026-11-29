@@ -5,7 +5,12 @@ import type {
 
 import { z } from 'zod'
 
-import type { RawWindow, RawWindowFrame, RawWindowTeam } from './raw-schemas.ts'
+import type {
+    RawWindow,
+    RawWindowFrame,
+    RawWindowParticipant,
+    RawWindowTeam,
+} from './raw-schemas.ts'
 
 import { stripTeamCode } from './live-frame.ts'
 
@@ -149,34 +154,11 @@ function collectKillsAndDeaths(
                 champion: entry?.champion ?? '',
                 name: entry?.name ?? `Player ${id}`,
             }
-            let track = cursor.players[id]
-            if (!track) {
-                track = {
-                    deaths: p.deaths ?? 0,
-                    kills: p.kills ?? 0,
-                    lastKillMs: null,
-                    streak: 0,
-                }
-                cursor.players[id] = track
-            }
-            const killDelta = (p.kills ?? 0) - track.kills
-            const deathDelta = (p.deaths ?? 0) - track.deaths
-
-            if (killDelta > 0) {
-                tally.killers[side].push(player)
-                tally.newKills += killDelta
-                const multikill = updateStreak(track, killDelta, gameMs)
-                if (multikill)
-                    tally.multikills.push({
-                        killers: [player],
-                        multikill,
-                        side,
-                        type: 'multikill',
-                    })
-            }
-            if (deathDelta > 0) tally.victims[side].push(player)
-            track.kills = p.kills ?? 0
-            track.deaths = p.deaths ?? 0
+            tallyParticipant(tally, p, trackFor(cursor, p), {
+                gameMs,
+                player,
+                side,
+            })
         }
     }
     return tally
@@ -276,6 +258,37 @@ function readRoster(window: RawWindow, teamCodes: Map<string, string>) {
     return roster
 }
 
+function tallyParticipant(
+    tally: KillTally,
+    p: RawWindowParticipant,
+    track: PlayerTrack,
+    context: {
+        gameMs: number
+        player: { champion: string; name: string }
+        side: Side
+    }
+) {
+    const { gameMs, player, side } = context
+    const killDelta = (p.kills ?? 0) - track.kills
+    const deathDelta = (p.deaths ?? 0) - track.deaths
+
+    if (killDelta > 0) {
+        tally.killers[side].push(player)
+        tally.newKills += killDelta
+        const multikill = updateStreak(track, killDelta, gameMs)
+        if (multikill)
+            tally.multikills.push({
+                killers: [player],
+                multikill,
+                side,
+                type: 'multikill',
+            })
+    }
+    if (deathDelta > 0) tally.victims[side].push(player)
+    track.kills = p.kills ?? 0
+    track.deaths = p.deaths ?? 0
+}
+
 function teamTrack(team: RawWindowTeam | undefined): TeamTrack {
     return {
         barons: team?.barons ?? 0,
@@ -284,6 +297,21 @@ function teamTrack(team: RawWindowTeam | undefined): TeamTrack {
         isAced: false,
         towers: team?.towers ?? 0,
     }
+}
+
+function trackFor(cursor: GameEventCursor, p: RawWindowParticipant) {
+    const id = p.participantId ?? 0
+    let track = cursor.players[id]
+    if (!track) {
+        track = {
+            deaths: p.deaths ?? 0,
+            kills: p.kills ?? 0,
+            lastKillMs: null,
+            streak: 0,
+        }
+        cursor.players[id] = track
+    }
+    return track
 }
 
 function updateStreak(track: PlayerTrack, killDelta: number, gameMs: number) {

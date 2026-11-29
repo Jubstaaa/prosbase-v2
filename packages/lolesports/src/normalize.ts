@@ -15,6 +15,7 @@ import type {
 import type {
     RawEventDetailsResponse,
     RawEventTeam,
+    RawGame,
     RawLeague,
     RawMedia,
     RawScheduleEvent,
@@ -101,56 +102,23 @@ export function normalizeMatch(
     const match = event?.match
     if (!event?.id || !match) return null
 
-    const games: EsportsGame[] = (match.games ?? [])
-        .flatMap(game =>
-            game.id
-                ? [
-                      {
-                          blueTeamId:
-                              game.teams?.find(team => team.side === 'blue')
-                                  ?.id ?? null,
-                          id: game.id,
-                          number: game.number ?? 0,
-                          redTeamId:
-                              game.teams?.find(team => team.side === 'red')
-                                  ?.id ?? null,
-                          snapshot: null,
-                          state: toMatchState(game.state),
-                          vods: normalizeMedia(game.vods, 'vod'),
-                      },
-                  ]
-                : []
-        )
+    const games = (match.games ?? [])
+        .flatMap(game => (game.id ? [normalizeGame(game, game.id)] : []))
         .sort((a, b) => a.number - b.number)
 
-    const teams = (match.teams ?? []).map(raw => {
-        const fromSchedule = scheduled?.teams.find(
-            team => team.code === raw.code
-        )
-        return {
-            ...normalizeEventTeam(raw),
-            outcome: fromSchedule?.outcome ?? null,
-            record: fromSchedule?.record ?? null,
-        }
-    })
+    const teams = (match.teams ?? []).map(raw =>
+        normalizeMatchTeam(raw, scheduled)
+    )
     const bestOf = match.strategy?.count ?? scheduled?.bestOf ?? 1
 
     return {
         bestOf,
-        blockName: event.blockName ?? scheduled?.blockName ?? null,
         games,
         league: normalizeLeague(event.league),
         matchId: event.id,
-        startTime: scheduled?.startTime ?? null,
-        state:
-            scheduled?.state === 'completed' ||
-            scheduled?.state === 'inProgress'
-                ? scheduled.state
-                : inferMatchState(games, teams, bestOf),
-        streams: scheduled?.streams.length
-            ? scheduled.streams
-            : normalizeMedia(event.streams, 'live'),
+        state: resolveMatchState(scheduled, games, teams, bestOf),
         teams,
+        ...scheduleFields(scheduled, event),
         tournamentId: event.tournament?.id ?? null,
         updatedAt: now.toISOString(),
     }
@@ -310,12 +278,33 @@ function normalizeEventTeam(raw: RawEventTeam): EsportsEventTeam {
     }
 }
 
+function normalizeGame(game: RawGame, id: string): EsportsGame {
+    return {
+        blueTeamId: game.teams?.find(team => team.side === 'blue')?.id ?? null,
+        id,
+        number: game.number ?? 0,
+        redTeamId: game.teams?.find(team => team.side === 'red')?.id ?? null,
+        snapshot: null,
+        state: toMatchState(game.state),
+        vods: normalizeMedia(game.vods, 'vod'),
+    }
+}
+
 function normalizeLeague(raw: RawLeague | undefined): EsportsLeagueRef {
     const slug = raw?.slug ?? ''
     return {
         image: toHttps(raw?.image),
         name: trackedLeague(slug)?.name ?? raw?.name ?? slug,
         slug,
+    }
+}
+
+function normalizeMatchTeam(raw: RawEventTeam, scheduled: EsportsEvent | null) {
+    const fromSchedule = scheduled?.teams.find(team => team.code === raw.code)
+    return {
+        ...normalizeEventTeam(raw),
+        outcome: fromSchedule?.outcome ?? null,
+        record: fromSchedule?.record ?? null,
     }
 }
 
@@ -327,6 +316,30 @@ function normalizeTeamRef(raw: RawEventTeam): EsportsTeamRef {
         image: toHttps(raw.image),
         name: raw.name || code,
         prosbaseSlug: null,
+    }
+}
+
+function resolveMatchState(
+    scheduled: EsportsEvent | null,
+    games: EsportsGame[],
+    teams: EsportsEventTeam[],
+    bestOf: number
+) {
+    return scheduled?.state === 'completed' || scheduled?.state === 'inProgress'
+        ? scheduled.state
+        : inferMatchState(games, teams, bestOf)
+}
+
+function scheduleFields(
+    scheduled: EsportsEvent | null,
+    event: NonNullable<NonNullable<RawEventDetailsResponse['data']>['event']>
+) {
+    return {
+        blockName: event.blockName ?? scheduled?.blockName ?? null,
+        startTime: scheduled?.startTime ?? null,
+        streams: scheduled?.streams.length
+            ? scheduled.streams
+            : normalizeMedia(event.streams, 'live'),
     }
 }
 
