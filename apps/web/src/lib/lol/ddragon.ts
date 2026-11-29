@@ -7,7 +7,6 @@ import {
 } from '@prosbase/shared'
 import { queryOptions } from '@tanstack/react-query'
 
-import { CDN_URL } from '../images.ts'
 import selfHostedChampionIds from './champion-icon-ids.json'
 import selfHostedRuneIds from './rune-icon-ids.json'
 
@@ -155,7 +154,7 @@ const SUMMONER_SPELL_MAP: Record<number, string> = {
 }
 
 export function classIcon(className: string): string {
-    return `${CDN_URL}/classes/${className.toLowerCase()}.webp`
+    return `/classes/${className.toLowerCase()}.webp`
 }
 
 export function itemIcon(itemId: number): string {
