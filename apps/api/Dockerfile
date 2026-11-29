@@ -14,10 +14,9 @@ COPY packages/shared/package.json ./packages/shared/
 FROM manifests AS build
 RUN bun install --frozen-lockfile
 COPY . .
-RUN cd apps/api && bun build src/index.ts --outdir dist --target bun
+WORKDIR /app/apps/api
+RUN bun build src/index.ts --outdir dist --target bun
 
-# The bundle still loads native and dynamically required modules (sharp's binaries) from
-# node_modules at runtime, so the runtime gets the API's production dependencies only.
 FROM manifests AS deps
 RUN bun install --frozen-lockfile --production --filter @prosbase/api
 
@@ -26,7 +25,8 @@ WORKDIR /app/apps/api
 COPY --from=deps /app/node_modules/.bun /app/node_modules/.bun
 COPY --from=deps /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
-# The oven/bun images ship an unprivileged "bun" user (uid 1000).
 USER bun
 EXPOSE 3001
+HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
+    CMD ["bun", "-e", "const r = await fetch(`http://127.0.0.1:${process.env.PORT ?? 3001}/api/health`); process.exit(r.ok ? 0 : 1)"]
 CMD ["bun", "--smol", "run", "dist/index.js"]

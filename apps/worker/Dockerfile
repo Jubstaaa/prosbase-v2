@@ -10,12 +10,8 @@ COPY packages/lolesports/package.json ./packages/lolesports/
 COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/shared/package.json ./packages/shared/
-# The filter limits the install to the worker and the workspace packages it imports;
-# --production leaves out every devDependency, the root's lint and release tooling included.
 RUN bun install --frozen-lockfile --production --filter @prosbase/worker
 
-# Runs from TypeScript source, so the workspace packages ship as source next to their
-# node_modules links into the store.
 FROM oven/bun:1.4.4
 WORKDIR /app
 COPY --from=deps /app ./
