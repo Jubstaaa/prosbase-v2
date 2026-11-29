@@ -120,13 +120,6 @@ function nationalitiesOf(
     return player?.nationalities?.map(n => n.code) ?? []
 }
 
-function nationalitiesOf(
-    player:
-        null | undefined | { nationalities?: undefined | { code: string }[] }
-) {
-    return player?.nationalities?.map(n => n.code) ?? []
-}
-
 function summonerFields(p: LiveGame['participants'][number]) {
     return {
         gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
@@ -134,39 +127,6 @@ function summonerFields(p: LiveGame['participants'][number]) {
         rank: p.summoner?.rank || 'UNRANKED',
         tagLine: p.summoner?.tagLine || '',
     }
-}
-
-function TeamColumn({
-    champions,
-    players,
-    side,
-}: {
-    champions: Champions
-    players: (PlayerCard & { isKnown: boolean })[]
-    side: keyof typeof TEAM_SIDES
-}) {
-    const { bar, border, color, label } = TEAM_SIDES[side]
-    const known = players.filter(p => p.isKnown)
-    return (
-        <div
-            className={`flex flex-col w-[374px] gap-1.5 bg-[#121212] relative p-3 ${border} overflow-hidden`}>
-            {known.length > 0 ? (
-                known.map((p, i) => (
-                    <PlayerRow champions={champions} key={i} player={p} />
-                ))
-            ) : (
-                <div className="h-full flex items-center justify-center text-center">
-                    <div className="w-[164px] text-sm">
-                        There aren't any known players on the <br />
-                        <span className={`${color} font-bold`}>
-                            {label} Team.
-                        </span>
-                    </div>
-                </div>
-            )}
-            <div className={`w-full h-1 ${bar} absolute top-full left-0`} />
-        </div>
-    )
 }
 
 function TeamColumn({
@@ -210,19 +170,5 @@ function toOverlayPlayer(p: LiveGame['participants'][number]) {
         nationalities: nationalitiesOf(p.player),
         photo: p.player?.photo || null,
         rosterName: p.player?.rosterName || p.summoner?.gameName || 'Unknown',
-    }
-}
-
-function toOverlayPlayer(p: LiveGame['participants'][number]) {
-    return {
-        championId: p.championId,
-        gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
-        isKnown: !!p.player,
-        leaguePoints: p.summoner?.leaguePoints ?? 0,
-        nationalities: nationalitiesOf(p.player),
-        photo: p.player?.photo || null,
-        rank: p.summoner?.rank || 'UNRANKED',
-        rosterName: p.player?.rosterName || p.summoner?.gameName || 'Unknown',
-        tagLine: p.summoner?.tagLine || '',
     }
 }
