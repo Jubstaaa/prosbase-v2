@@ -48,7 +48,7 @@
         "ws": "^8.20.1"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.10.0",
+        "@jubstaa/config": "^3.11.0",
         "@tanstack/eslint-plugin-query": "5.107.1",
         "@types/bun": "^1.4.4",
         "@typescript/native": "npm:typescript@^7.0.2",
