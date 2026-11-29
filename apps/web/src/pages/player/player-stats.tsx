@@ -46,32 +46,10 @@ export function PlayerStatsTab() {
         ...playerQueries.stats(slug ?? ''),
         enabled: !!slug,
     })
-    const { data: champData } = useChampions()
-
-    const champIcon = useMemo(() => {
-        const map = new Map<string, string>()
-        for (const champ of Object.values(champData ?? {})) {
-            if (champ.name && champ.image.full)
-                map.set(
-                    champ.name.toLowerCase(),
-                    getChampionIcon(champ.image.full)
-                )
-        }
-        return map
-    }, [champData])
+    const champIcon = useChampionIconMap()
 
     if (isLoading) {
-        return (
-            <div className="flex flex-col gap-4">
-                {Array.from({ length: 2 }).map((_, idx) => (
-                    <Skeleton
-                        animationType="pulse"
-                        className="h-64 rounded-2xl bg-pb-graymid border border-white/5"
-                        key={idx}
-                    />
-                ))}
-            </div>
-        )
+        return <StatsSkeleton />
     }
 
     if (isLoadingError)
@@ -161,6 +139,7 @@ export function PlayerStatsTab() {
         </div>
     )
 }
+
 function averageCells(s: StatLine) {
     return {
         a: dec(s.assists),
@@ -188,7 +167,6 @@ function averageCells(s: StatLine) {
 function dec(n: number | undefined, digits = 1) {
     return (n ?? 0).toFixed(digits)
 }
-
 function pct(n: number | undefined) {
     return formatPercent(n ?? 0, 1)
 }
@@ -226,6 +204,20 @@ function StatRow({
                     key={col.key}>
                     {cells[col.key]}
                 </div>
+            ))}
+        </div>
+    )
+}
+
+function StatsSkeleton() {
+    return (
+        <div className="flex flex-col gap-4">
+            {Array.from({ length: 2 }).map((_, idx) => (
+                <Skeleton
+                    animationType="pulse"
+                    className="h-64 rounded-2xl bg-pb-graymid border border-white/5"
+                    key={idx}
+                />
             ))}
         </div>
     )
@@ -346,4 +338,20 @@ function totalCells(s: StatLine) {
         w: String(s.wins),
         wr: pct(s.winRate),
     }
+}
+
+function useChampionIconMap() {
+    const { data: champData } = useChampions()
+
+    return useMemo(() => {
+        const map = new Map<string, string>()
+        for (const champ of Object.values(champData ?? {})) {
+            if (champ.name && champ.image.full)
+                map.set(
+                    champ.name.toLowerCase(),
+                    getChampionIcon(champ.image.full)
+                )
+        }
+        return map
+    }, [champData])
 }

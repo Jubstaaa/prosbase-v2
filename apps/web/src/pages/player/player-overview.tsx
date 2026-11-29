@@ -1,3 +1,5 @@
+import type { PlayerOverview, PlayerProfile } from '@prosbase/shared/player'
+
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
@@ -20,39 +22,15 @@ export function PlayerOverviewTab() {
         refetch: refetchOverview,
     } = useQuery({ ...playerQueries.overview(slug ?? ''), enabled: !!slug })
 
-    const sortedAccounts = useMemo(
-        () =>
-            [...(player?.summoners ?? [])].sort(
-                (a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
-            ),
-        [player?.summoners]
-    )
-    const hasAccounts = sortedAccounts.length > 0
+    const {
+        hasAccounts,
+        selectedAccount,
+        selectedSummoner,
+        setSelectedAccountId,
+        sortedAccounts,
+    } = useAccountSelection(player, overview)
     const streamSource = getStreamSource(player)
     const hasStreamCard = !!streamSource
-    const defaultAccountId =
-        overview?.summary.selectedAccountId ?? sortedAccounts[0]?.id ?? null
-    const [selectedAccountId, setSelectedAccountId] = useState<null | string>(
-        defaultAccountId
-    )
-
-    const [appliedDefaultAccountId, setAppliedDefaultAccountId] =
-        useState(defaultAccountId)
-    if (appliedDefaultAccountId !== defaultAccountId) {
-        setAppliedDefaultAccountId(defaultAccountId)
-        setSelectedAccountId(defaultAccountId)
-    }
-
-    const selectedSummoner =
-        sortedAccounts.find(account => account.id === selectedAccountId) ??
-        sortedAccounts[0] ??
-        null
-    const selectedAccount =
-        overview?.accounts.find(account => account.id === selectedAccountId) ??
-        overview?.accounts.find(
-            account => account.id === selectedSummoner?.id
-        ) ??
-        overview?.accounts[0]
 
     if (!player) return null
 
@@ -93,4 +71,49 @@ export function PlayerOverviewTab() {
             )}
         </div>
     )
+}
+
+function useAccountSelection(
+    player: PlayerProfile | undefined,
+    overview: PlayerOverview | undefined
+) {
+    const sortedAccounts = useMemo(
+        () =>
+            [...(player?.summoners ?? [])].sort(
+                (a, b) => (b.leaguePoints ?? 0) - (a.leaguePoints ?? 0)
+            ),
+        [player?.summoners]
+    )
+    const hasAccounts = sortedAccounts.length > 0
+    const defaultAccountId =
+        overview?.summary.selectedAccountId ?? sortedAccounts[0]?.id ?? null
+    const [selectedAccountId, setSelectedAccountId] = useState<null | string>(
+        defaultAccountId
+    )
+
+    const [appliedDefaultAccountId, setAppliedDefaultAccountId] =
+        useState(defaultAccountId)
+    if (appliedDefaultAccountId !== defaultAccountId) {
+        setAppliedDefaultAccountId(defaultAccountId)
+        setSelectedAccountId(defaultAccountId)
+    }
+
+    const selectedSummoner =
+        sortedAccounts.find(account => account.id === selectedAccountId) ??
+        sortedAccounts[0] ??
+        null
+    const selectedAccount =
+        overview?.accounts.find(account => account.id === selectedAccountId) ??
+        overview?.accounts.find(
+            account => account.id === selectedSummoner?.id
+        ) ??
+        overview?.accounts[0]
+
+    return {
+        hasAccounts,
+        selectedAccount,
+        selectedSummoner,
+        setSelectedAccountId,
+        sortedAccounts,
+    }
 }

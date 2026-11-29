@@ -48,45 +48,75 @@ export function deriveOverviewSummary(
     selectedAccount: PlayerOverviewAccount | undefined,
     player: PlayerProfile
 ): OverviewSummary {
-    const summary = overview?.summary
-    const accountPeaks = selectedAccount
-        ? overview?.peakSummaryByAccount[selectedAccount.id]
-        : null
-    const placements = selectedAccount
-        ? overview?.placementsByAccount[selectedAccount.id]
-        : null
+    return selectedAccount
+        ? accountSummary(overview, selectedAccount, player)
+        : playerSummary(overview, player)
+}
+
+function accountRecord(account: PlayerOverviewAccount) {
+    return {
+        currentLp: account.leaguePoints ?? 0,
+        currentRank: account.rank ?? null,
+        losses: account.losses ?? 0,
+        wins: account.wins ?? 0,
+    }
+}
+
+function accountSummary(
+    overview: PlayerOverview | undefined,
+    account: PlayerOverviewAccount,
+    player: PlayerProfile
+): OverviewSummary {
+    const accountPeaks = overview?.peakSummaryByAccount[account.id]
+    const placements = overview?.placementsByAccount[account.id]
 
     return {
-        allTimePeak: selectedAccount
-            ? accountPeaks?.allTimePeak
-            : summary?.allTimePeak,
+        allTimePeak: accountPeaks?.allTimePeak,
         countryLabel:
-            selectedAccount?.countryCode ??
-            player.nationalities[0]?.code ??
-            '-',
-        currentLp: selectedAccount
-            ? (selectedAccount.leaguePoints ?? 0)
-            : (summary?.currentRank.leaguePoints ?? 0),
-        currentRank: selectedAccount
-            ? (selectedAccount.rank ?? null)
-            : (summary?.currentRank.rank ?? null),
-        losses: selectedAccount ? (selectedAccount.losses ?? 0) : 0,
-        opggHref: selectedAccount
-            ? `https://www.op.gg/summoners/${selectedAccount.region}/${selectedAccount.gameName}-${selectedAccount.tagLine}`
-            : undefined,
+            account.countryCode ?? player.nationalities[0]?.code ?? '-',
+        ...accountRecord(account),
+        opggHref: `https://www.op.gg/summoners/${account.region}/${account.gameName}-${account.tagLine}`,
         placements,
-        regionLabel: placements?.region.label ?? selectedAccount?.region ?? '-',
-        roleLabel: selectedAccount?.role
-            ? selectedAccount.role.toLowerCase()
-            : (player.role ?? '-').toLowerCase(),
-        seasonPeak: selectedAccount
-            ? accountPeaks?.seasonPeak
-            : summary?.seasonPeak,
-        updatedAt: selectedAccount?.updatedAt ?? summary?.lastUpdated,
-        wins: selectedAccount ? (selectedAccount.wins ?? 0) : 0,
+        regionLabel: placements?.region.label ?? account.region,
+        roleLabel: roleLabelOf(account.role, player),
+        seasonPeak: accountPeaks?.seasonPeak,
+        updatedAt: account.updatedAt ?? overview?.summary.lastUpdated,
+        wins: account.wins ?? 0,
     }
+}
+
+function countryLabelOf(accountCode: null | string, player: PlayerProfile) {
+    return accountCode ?? player.nationalities[0]?.code ?? '-'
 }
 
 function isRoleLabel(value: string) {
     return ROLE_LABELS.has(value.toLowerCase())
+}
+
+function playerSummary(
+    overview: PlayerOverview | undefined,
+    player: PlayerProfile
+): OverviewSummary {
+    const summary = overview?.summary
+
+    return {
+        allTimePeak: summary?.allTimePeak,
+        countryLabel: countryLabelOf(null, player),
+        currentLp: summary?.currentRank.leaguePoints ?? 0,
+        currentRank: summary?.currentRank.rank ?? null,
+        losses: 0,
+        opggHref: undefined,
+        placements: null,
+        regionLabel: '-',
+        roleLabel: roleLabelOf(null, player),
+        seasonPeak: summary?.seasonPeak,
+        updatedAt: summary?.lastUpdated,
+        wins: 0,
+    }
+}
+
+function roleLabelOf(accountRole: null | string, player: PlayerProfile) {
+    return accountRole
+        ? accountRole.toLowerCase()
+        : (player.role ?? '-').toLowerCase()
 }
