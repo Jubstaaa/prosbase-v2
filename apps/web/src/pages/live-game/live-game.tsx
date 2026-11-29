@@ -6,7 +6,7 @@ import {
     Label,
     TextField,
 } from '@heroui/react'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'

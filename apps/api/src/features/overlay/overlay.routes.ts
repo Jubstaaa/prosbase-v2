@@ -1,4 +1,4 @@
-import type { OverlayState } from '@prosbase/shared'
+import type { OverlayState } from '@prosbase/shared/esports'
 import type { Context, Next } from 'hono'
 
 import { readValidJson } from '@prosbase/lolesports'

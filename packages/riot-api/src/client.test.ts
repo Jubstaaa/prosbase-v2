@@ -1,4 +1,4 @@
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { describe, expect, test } from 'bun:test'
 import { Constants } from 'twisted'
 

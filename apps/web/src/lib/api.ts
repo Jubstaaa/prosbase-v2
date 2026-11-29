@@ -3,7 +3,7 @@ import type {
     PlayerListFilters,
     ProbuildQuery,
     StreamQuery,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 import type { InferRequestType, InferResponseType } from 'hono/client'
 
 import {

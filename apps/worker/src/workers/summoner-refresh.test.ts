@@ -1,5 +1,5 @@
 import type { Database } from '@prosbase/db'
-import type { RiotLeagueEntry } from '@prosbase/shared'
+import type { RiotLeagueEntry } from '@prosbase/shared/api'
 
 import { summonerNameChangeLogs, summoners } from '@prosbase/db'
 import { describe, expect, test } from 'bun:test'

@@ -1,4 +1,4 @@
-import type { PageMeta } from './api.ts'
+import type { PageMeta } from '../api/api.ts'
 
 export interface LeaderboardLeague {
     name: string

@@ -1,4 +1,4 @@
-import type { RouteMeta } from '@prosbase/shared'
+import type { RouteMeta } from '@prosbase/shared/api'
 import type { Context, MiddlewareHandler } from 'hono'
 
 import { Hono } from 'hono'

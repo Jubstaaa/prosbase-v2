@@ -1,4 +1,4 @@
-import type { OverlayPoll, OverlayPollOption } from '@prosbase/shared'
+import type { OverlayPoll, OverlayPollOption } from '@prosbase/shared/esports'
 
 import { StaticAuthProvider } from '@twurple/auth'
 import { ChatClient } from '@twurple/chat'

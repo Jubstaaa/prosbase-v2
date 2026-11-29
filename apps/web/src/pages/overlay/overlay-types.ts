@@ -1,4 +1,4 @@
-import type { OverlayProPlayer } from '@prosbase/shared'
+import type { OverlayProPlayer } from '@prosbase/shared/esports'
 
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 

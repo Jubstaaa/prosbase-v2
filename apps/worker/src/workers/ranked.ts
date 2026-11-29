@@ -1,4 +1,4 @@
-import type { RiotLeagueEntry } from '@prosbase/shared'
+import type { RiotLeagueEntry } from '@prosbase/shared/api'
 
 export function findSoloQueue<T extends Pick<RiotLeagueEntry, 'queueType'>>(
     entries: T[]

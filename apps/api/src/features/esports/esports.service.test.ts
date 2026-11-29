@@ -1,4 +1,4 @@
-import type { EsportsSchedule } from '@prosbase/shared'
+import type { EsportsSchedule } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import {

@@ -7,7 +7,7 @@ import {
     players,
     playerSocialLinks,
 } from '@prosbase/db'
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { Worker } from 'bullmq'
 import { eq, inArray } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'

@@ -5,7 +5,7 @@ import {
     playerSocialLinks,
     summoners,
 } from '@prosbase/db'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import { and, eq, inArray, like, sql } from 'drizzle-orm'
 
 import type { ManualPlayerInput } from './admin-schemas.ts'

@@ -1,4 +1,4 @@
-import type { PlayerProfile } from '@prosbase/shared'
+import type { PlayerProfile } from '@prosbase/shared/player'
 
 import {
     db,

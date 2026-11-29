@@ -1,4 +1,4 @@
-import type { SearchResults } from '@prosbase/shared'
+import type { SearchResults } from '@prosbase/shared/api'
 
 import { describe, expect, test } from 'bun:test'
 

@@ -1,4 +1,4 @@
-import type { EsportsStandings } from '@prosbase/shared'
+import type { EsportsStandings } from '@prosbase/shared/esports'
 
 import {
     act,

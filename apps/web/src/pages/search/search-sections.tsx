@@ -4,7 +4,7 @@ import type {
     SearchPlayerResult,
     SearchSummonerResult,
     SearchTeamResult,
-} from '@prosbase/shared'
+} from '@prosbase/shared/api'
 
 import { Link } from 'react-router'
 

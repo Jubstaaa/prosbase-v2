@@ -1,4 +1,4 @@
-import type { EsportsGameEvent } from '@prosbase/shared'
+import type { EsportsGameEvent } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import { describe, expect, test } from 'bun:test'

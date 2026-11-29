@@ -6,7 +6,7 @@ import type {
     RecordedFrame,
     WinSide,
 } from '@prosbase/lolesports'
-import type { EsportsEvent } from '@prosbase/shared'
+import type { EsportsEvent } from '@prosbase/shared/esports'
 import type { SQL } from 'drizzle-orm'
 
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'

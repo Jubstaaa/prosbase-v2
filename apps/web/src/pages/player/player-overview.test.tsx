@@ -2,7 +2,7 @@ import type {
     PlayerOverview,
     PlayerOverviewAccount,
     PlayerProfile,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'

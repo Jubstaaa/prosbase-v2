@@ -1,4 +1,4 @@
-import type { EsportsTeamRef } from '@prosbase/shared'
+import type { EsportsTeamRef } from '@prosbase/shared/esports'
 
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
 import { cn } from '@/lib/cn.ts'

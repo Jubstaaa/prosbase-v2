@@ -1,4 +1,4 @@
-import type { JsonLdNode, RouteMeta } from '@prosbase/shared'
+import type { JsonLdNode, RouteMeta } from '@prosbase/shared/api'
 
 import { getChampionSplash, getPlayerHeroImage } from '../src/lib/images.ts'
 

@@ -1,5 +1,5 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useNavigate } from 'react-router'
 
 import {

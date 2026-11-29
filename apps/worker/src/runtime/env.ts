@@ -1,6 +1,6 @@
 import { DEFAULT_REDIS_URL } from '@prosbase/db/redis'
-import { normalizeSiteUrl } from '@prosbase/shared'
 import { DEFAULT_LOG_LEVEL, LOG_LEVELS } from '@prosbase/shared/logger'
+import { normalizeSiteUrl } from '@prosbase/shared/site-url'
 import { z } from 'zod'
 
 const workerEnvSchema = z.object({

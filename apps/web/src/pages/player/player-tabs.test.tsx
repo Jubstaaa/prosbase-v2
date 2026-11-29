@@ -1,4 +1,4 @@
-import type { PlayerProfile } from '@prosbase/shared'
+import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { act, cleanup, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'

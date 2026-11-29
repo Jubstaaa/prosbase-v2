@@ -4,7 +4,7 @@ import type {
     RiotMatchResponse,
     RiotMatchTeam,
     RiotMatchTimeline,
-} from '@prosbase/shared'
+} from '@prosbase/shared/api'
 import type { SQL } from 'drizzle-orm'
 
 import { matchInfo, matchList, summoners, teamMatchInfo } from '@prosbase/db'

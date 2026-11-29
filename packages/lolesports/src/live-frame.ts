@@ -5,7 +5,7 @@ import {
     type EsportsPlayerLine,
     type EsportsSide,
     FEED_SETTLED_MS,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 import { mapAsync } from 'es-toolkit'
 
 import type { FeedResult } from './client.ts'

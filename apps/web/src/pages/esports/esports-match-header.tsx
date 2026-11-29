@@ -1,4 +1,4 @@
-import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared'
+import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared/esports'
 
 import { Link } from 'react-router'
 

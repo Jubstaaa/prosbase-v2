@@ -1,4 +1,4 @@
-import type { JsonLdNode } from '@prosbase/shared'
+import type { JsonLdNode } from '@prosbase/shared/api'
 
 export const BRAND = 'Prosbase'
 

@@ -1,6 +1,6 @@
-import type { LeaderboardResponse } from '@prosbase/shared'
+import type { LeaderboardResponse } from '@prosbase/shared/player'
 
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { Hono } from 'hono'
 import { z } from 'zod'
 

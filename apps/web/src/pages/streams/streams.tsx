@@ -1,4 +1,4 @@
-import type { LiveStream } from '@prosbase/shared'
+import type { LiveStream } from '@prosbase/shared/player'
 
 import { Skeleton } from '@heroui/react'
 import { useInfiniteQuery } from '@tanstack/react-query'

@@ -1,8 +1,9 @@
 import type { Database } from '@prosbase/db'
-import type { RiotChallengerLeague } from '@prosbase/shared'
+import type { RiotChallengerLeague } from '@prosbase/shared/api'
 import type { SQL } from 'drizzle-orm'
 
-import { SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import {
     afterEach,
     beforeEach,

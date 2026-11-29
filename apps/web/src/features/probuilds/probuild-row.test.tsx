@@ -2,7 +2,7 @@ import type {
     ProbuildDetail,
     ProbuildDetailPlayer,
     ProbuildListRow,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import {
     cleanup,

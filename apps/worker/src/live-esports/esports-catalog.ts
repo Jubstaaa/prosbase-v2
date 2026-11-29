@@ -1,5 +1,5 @@
 import type { JsonStore } from '@prosbase/lolesports'
-import type { EsportsLeagueTournaments } from '@prosbase/shared'
+import type { EsportsLeagueTournaments } from '@prosbase/shared/esports'
 
 import {
     fetchTournaments as defaultFetchTournaments,

@@ -10,7 +10,7 @@ import type {
     EsportsGameEvent,
     EsportsGameSnapshot,
     EsportsSide,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import {

@@ -7,7 +7,7 @@ import type {
     RawScheduleResponse,
     RawWindow,
 } from '@prosbase/lolesports'
-import type { EsportsEvent, EsportsSchedule } from '@prosbase/shared'
+import type { EsportsEvent, EsportsSchedule } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
 import {

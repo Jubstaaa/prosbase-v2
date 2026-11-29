@@ -7,7 +7,7 @@ import {
     summoners,
     teams,
 } from '@prosbase/db'
-import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { desc, eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 

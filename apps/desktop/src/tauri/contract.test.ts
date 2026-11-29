@@ -1,4 +1,4 @@
-import type { OverlayActiveGame, OverlayState } from '@prosbase/shared'
+import type { OverlayActiveGame, OverlayState } from '@prosbase/shared/esports'
 
 import { describe, expect, expectTypeOf, mock, test } from 'bun:test'
 

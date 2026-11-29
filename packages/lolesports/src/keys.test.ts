@@ -1,4 +1,4 @@
-import type { EsportsGameSnapshot } from '@prosbase/shared'
+import type { EsportsGameSnapshot } from '@prosbase/shared/esports'
 
 import { describe, expect, test } from 'bun:test'
 import { z } from 'zod'

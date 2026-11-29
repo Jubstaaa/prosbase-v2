@@ -1,4 +1,4 @@
-import type { LeaderboardLeague, LeaderboardRow } from '@prosbase/shared'
+import type { LeaderboardLeague, LeaderboardRow } from '@prosbase/shared/player'
 
 import {
     db,

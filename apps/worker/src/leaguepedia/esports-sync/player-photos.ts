@@ -1,4 +1,4 @@
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import { z } from 'zod'
 
 import { cargoValue, type CargoValue } from '../cargo.ts'

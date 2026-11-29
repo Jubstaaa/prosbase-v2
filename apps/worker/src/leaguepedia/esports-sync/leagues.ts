@@ -1,5 +1,5 @@
 import { leagues } from '@prosbase/db'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import { z } from 'zod'
 
 import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'

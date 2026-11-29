@@ -1,4 +1,5 @@
-import type { LiveStream, PaginatedResponse } from '@prosbase/shared'
+import type { PaginatedResponse } from '@prosbase/shared/api'
+import type { LiveStream } from '@prosbase/shared/player'
 
 import { Hono } from 'hono'
 

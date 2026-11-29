@@ -1,4 +1,4 @@
-import { normalizeSiteUrl } from '@prosbase/shared'
+import { normalizeSiteUrl } from '@prosbase/shared/site-url'
 import { writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 

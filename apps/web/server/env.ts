@@ -1,4 +1,4 @@
-import { normalizeSiteUrl } from '@prosbase/shared'
+import { normalizeSiteUrl } from '@prosbase/shared/site-url'
 import { z } from 'zod'
 
 const webServerEnvSchema = z.object({

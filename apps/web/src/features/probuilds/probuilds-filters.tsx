@@ -1,4 +1,4 @@
-import type { ProbuildQuery } from '@prosbase/shared'
+import type { ProbuildQuery } from '@prosbase/shared/player'
 
 import type { useChampions } from '@/lib/lol/use-ddragon.ts'
 

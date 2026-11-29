@@ -1,7 +1,7 @@
 import type { Context, Next } from 'hono'
 import type Redis from 'ioredis'
 
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 
 import { createOutageLogger } from '../lib/outage-logger.ts'
 import { createLogger } from '../logger.ts'

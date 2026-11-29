@@ -1,7 +1,7 @@
-import type { ProbuildQuery } from '@prosbase/shared'
+import type { ProbuildQuery } from '@prosbase/shared/player'
 
 import { Spinner } from '@heroui/react'
-import { ROLES } from '@prosbase/shared'
+import { ROLES } from '@prosbase/shared/constants'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { useCallback, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'

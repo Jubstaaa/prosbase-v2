@@ -1,6 +1,6 @@
-import type { EsportsEvent } from '@prosbase/shared'
+import type { EsportsEvent } from '@prosbase/shared/esports'
 
-import { postDiscordWebhook } from '@prosbase/shared'
+import { postDiscordWebhook } from '@prosbase/shared/discord'
 
 import { env } from '../runtime/env.ts'
 import { createLogger } from '../runtime/logger.ts'
