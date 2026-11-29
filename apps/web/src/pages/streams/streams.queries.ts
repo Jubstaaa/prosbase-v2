@@ -4,7 +4,6 @@ import { api } from '@/lib/api.ts'
 
 export const streamQueries = {
     list: (search: string) =>
-        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
             queryFn: ({ pageParam }) =>
                 api.streams({
@@ -17,7 +16,6 @@ export const streamQueries = {
                 meta.hasNextPage ? meta.page + 1 : undefined,
             queryKey: ['streams', 'list', search],
         }),
-    /* eslint-enable perfectionist/sort-objects */
     live: (limit: number) =>
         queryOptions({
             queryFn: () => api.streams({ limit, page: 1 }),

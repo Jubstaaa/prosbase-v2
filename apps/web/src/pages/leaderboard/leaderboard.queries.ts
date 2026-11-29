@@ -13,7 +13,6 @@ const FIRST_PAGE: LeaderboardPageParam = { page: 1 }
 
 export const leaderboardQueries = {
     list: (filters: LeaderboardQuery) =>
-        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
             queryFn: ({ pageParam }) =>
                 api.leaderboard({
@@ -31,7 +30,6 @@ export const leaderboardQueries = {
                     : undefined,
             queryKey: ['leaderboard', 'list', filters],
         }),
-    /* eslint-enable perfectionist/sort-objects */
     top: (limit: number) =>
         queryOptions({
             queryFn: () => api.leaderboard({ limit, page: 1 }),
