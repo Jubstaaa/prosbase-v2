@@ -30,6 +30,8 @@ const ROLE_LABELS = {
     top: 'Top Lane',
 } as const satisfies Record<Role, string>
 
+type ProPlayer = Awaited<ReturnType<typeof api.players>>['data'][number]
+
 export function ProsPage() {
     const { role: roleParam } = useParams()
     const navigate = useNavigate()
@@ -39,10 +41,7 @@ export function ProsPage() {
     const [women, setWomen] = useUrlParam('women')
     const womenOnly = women === 'true'
 
-    const filters: PlayerListFilters = {}
-    if (role) filters.role = role
-    if (search.committed) filters.search = search.committed
-    if (womenOnly) filters.women = true
+    const filters = buildFilters(role, search.committed, womenOnly)
 
     const {
         data,
@@ -90,26 +89,14 @@ export function ProsPage() {
         </>
     )
 
+    const heading = pageHeading(role, roleName)
+
     return (
         <PageContent
             filters={filterContent}
-            subtitle={
-                role
-                    ? `Professional League of Legends players who play ${roleName?.toLowerCase()}`
-                    : 'Professional League of Legends players'
-            }
-            title={role ? `Professional ${roleName} Players` : 'Pros'}>
-            {isLoading && players.length === 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {Array.from({ length: 9 }).map((_, i) => (
-                        <Skeleton
-                            animationType="pulse"
-                            className="h-[88px] bg-pb-graymid rounded-xl"
-                            key={i}
-                        />
-                    ))}
-                </div>
-            )}
+            subtitle={heading.subtitle}
+            title={heading.title}>
+            {isLoading && players.length === 0 && <ProsSkeleton />}
 
             {players.length > 0 && (
                 <VirtualGrid
@@ -117,52 +104,7 @@ export function ProsPage() {
                     estimateRowSize={100}
                     gap={12}
                     items={players}
-                    renderItem={player => (
-                        <Link
-                            className="flex bg-pb-graymid rounded-xl overflow-hidden border border-white/5 hover:border-white/10 transition-colors h-[88px]"
-                            to={`/player/${player.slug}`}>
-                            <img
-                                alt={player.rosterName ?? ''}
-                                className="object-cover object-top bg-[#151515] w-[88px] h-[88px] flex-shrink-0"
-                                referrerPolicy="no-referrer"
-                                src={getPlayerImage(player.photo)}
-                            />
-                            <div className="flex-1 min-w-0 flex flex-col">
-                                <div className="flex px-3 py-2.5 items-center gap-2 border-b border-white/5 min-w-0">
-                                    <span className="text-sm font-bold truncate flex-1 min-w-0">
-                                        {player.rosterName}
-                                    </span>
-                                    <RoleIcon
-                                        className="h-5 w-5 flex-shrink-0 fill-brand-500"
-                                        role={player.role}
-                                    />
-                                </div>
-                                <div className="flex px-3 py-2 items-center gap-1.5 min-w-0 flex-1">
-                                    {player.team ? (
-                                        <>
-                                            {player.team.logo && (
-                                                <img
-                                                    alt={player.team.name}
-                                                    className="w-4 h-4 object-contain flex-shrink-0"
-                                                    referrerPolicy="no-referrer"
-                                                    src={getTeamLogo(
-                                                        player.team.logo
-                                                    )}
-                                                />
-                                            )}
-                                            <span className="text-xs text-white/60 truncate min-w-0">
-                                                {player.team.name}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <span className="text-xs text-white/50">
-                                            Free Agent
-                                        </span>
-                                    )}
-                                </div>
-                            </div>
-                        </Link>
-                    )}
+                    renderItem={player => <PlayerCard player={player} />}
                 />
             )}
 
@@ -180,6 +122,74 @@ export function ProsPage() {
     )
 }
 
+function buildFilters(role: null | string, search: string, womenOnly: boolean) {
+    const filters: PlayerListFilters = {}
+    if (role) filters.role = role
+    if (search) filters.search = search
+    if (womenOnly) filters.women = true
+    return filters
+}
+
+function pageHeading(role: null | string, roleName: null | string) {
+    if (!role) {
+        return {
+            subtitle: 'Professional League of Legends players',
+            title: 'Pros',
+        }
+    }
+    return {
+        subtitle: `Professional League of Legends players who play ${roleName?.toLowerCase()}`,
+        title: `Professional ${roleName} Players`,
+    }
+}
+
+function PlayerCard({ player }: { player: ProPlayer }) {
+    return (
+        <Link
+            className="flex bg-pb-graymid rounded-xl overflow-hidden border border-white/5 hover:border-white/10 transition-colors h-[88px]"
+            to={`/player/${player.slug}`}>
+            <img
+                alt={player.rosterName ?? ''}
+                className="object-cover object-top bg-[#151515] w-[88px] h-[88px] flex-shrink-0"
+                referrerPolicy="no-referrer"
+                src={getPlayerImage(player.photo)}
+            />
+            <div className="flex-1 min-w-0 flex flex-col">
+                <div className="flex px-3 py-2.5 items-center gap-2 border-b border-white/5 min-w-0">
+                    <span className="text-sm font-bold truncate flex-1 min-w-0">
+                        {player.rosterName}
+                    </span>
+                    <RoleIcon
+                        className="h-5 w-5 flex-shrink-0 fill-brand-500"
+                        role={player.role}
+                    />
+                </div>
+                <div className="flex px-3 py-2 items-center gap-1.5 min-w-0 flex-1">
+                    {player.team ? (
+                        <>
+                            {player.team.logo && (
+                                <img
+                                    alt={player.team.name}
+                                    className="w-4 h-4 object-contain flex-shrink-0"
+                                    referrerPolicy="no-referrer"
+                                    src={getTeamLogo(player.team.logo)}
+                                />
+                            )}
+                            <span className="text-xs text-white/60 truncate min-w-0">
+                                {player.team.name}
+                            </span>
+                        </>
+                    ) : (
+                        <span className="text-xs text-white/50">
+                            Free Agent
+                        </span>
+                    )}
+                </div>
+            </div>
+        </Link>
+    )
+}
+
 function prosQuery(filters: PlayerListFilters) {
     return infiniteQueryOptions({
         queryFn: ({ pageParam }) =>
@@ -192,4 +202,18 @@ function prosQuery(filters: PlayerListFilters) {
         getNextPageParam: lastPage => lastPage.meta.nextCursor ?? undefined,
         queryKey: ['players', 'list', filters],
     })
+}
+
+function ProsSkeleton() {
+    return (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {Array.from({ length: 9 }).map((_, i) => (
+                <Skeleton
+                    animationType="pulse"
+                    className="h-[88px] bg-pb-graymid rounded-xl"
+                    key={i}
+                />
+            ))}
+        </div>
+    )
 }

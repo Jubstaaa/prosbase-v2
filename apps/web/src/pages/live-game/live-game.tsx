@@ -70,16 +70,7 @@ function LiveGameForm({
     const onSubmit = async (e: React.SyntheticEvent<HTMLFormElement>) => {
         e.preventDefault()
         setSubmitError('')
-        const form = new FormData(e.currentTarget)
-        const field = (name: keyof LiveGameSearch) => {
-            const value = form.get(name)
-            return typeof value === 'string' ? value : ''
-        }
-        const data: LiveGameSearch = {
-            game_name: field('game_name'),
-            region: field('region'),
-            tag_line: field('tag_line'),
-        }
+        const data = searchFromForm(new FormData(e.currentTarget))
         if (data.game_name && data.tag_line && data.region) {
             setIsSubmitting(true)
             try {
@@ -109,14 +100,7 @@ function LiveGameForm({
 
     return (
         <div className="flex flex-col items-center justify-center min-h-[60vh] w-full max-w-2xl mx-auto gap-8 text-foreground px-4">
-            <div className="text-center flex flex-col gap-2">
-                <h1 className="text-4xl font-black italic text-white uppercase tracking-tighter leading-tight">
-                    Live Game <span className="text-brand-500">Check</span>
-                </h1>
-                <p className="text-pb-white/50 font-bold uppercase tracking-widest text-xs">
-                    Check if a summoner is currently in game
-                </p>
-            </div>
+            <LiveGameHeading />
 
             <Form
                 className="w-full flex flex-col gap-6"
@@ -214,4 +198,29 @@ function LiveGameForm({
             </Form>
         </div>
     )
+}
+
+function LiveGameHeading() {
+    return (
+        <div className="text-center flex flex-col gap-2">
+            <h1 className="text-4xl font-black italic text-white uppercase tracking-tighter leading-tight">
+                Live Game <span className="text-brand-500">Check</span>
+            </h1>
+            <p className="text-pb-white/50 font-bold uppercase tracking-widest text-xs">
+                Check if a summoner is currently in game
+            </p>
+        </div>
+    )
+}
+
+function searchFromForm(form: FormData): LiveGameSearch {
+    const field = (name: keyof LiveGameSearch) => {
+        const value = form.get(name)
+        return typeof value === 'string' ? value : ''
+    }
+    return {
+        game_name: field('game_name'),
+        region: field('region'),
+        tag_line: field('tag_line'),
+    }
 }
