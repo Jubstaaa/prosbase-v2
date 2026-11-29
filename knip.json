@@ -10,12 +10,6 @@
             // A system binary (`bun run security:fs`), like k6; CI installs it with trivy-action.
             "ignoreBinaries": ["trivy"]
         },
-        "apps/api": {
-            "ignoreDependencies": [
-                "@img/sharp-linux-x64",
-                "@img/sharp-libvips-linux-x64"
-            ]
-        },
         "apps/web": {
             "entry": ["server/index.ts", "server/**/*.test.ts", "scripts/*.ts"]
         },
