@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
-import { clearChampionCache } from '../../lib/champions.ts'
+import { clearChampionCache } from '../../domain/champions.ts'
 import {
     database,
     queriedTable,
