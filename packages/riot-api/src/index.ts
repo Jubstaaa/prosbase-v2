@@ -4,13 +4,13 @@ import type {
     RiotLeagueEntry,
     RiotMatchTimeline,
     RiotSummonerResponse,
-} from '@prosbase/shared'
+} from '@prosbase/shared/api'
 
 import {
     RANKED_SOLO_QUEUE_ID,
     type RegionCode,
     SUMMONER_REGIONS,
-} from '@prosbase/shared'
+} from '@prosbase/shared/constants'
 import { withTimeout } from 'es-toolkit'
 import { Constants } from 'twisted'
 

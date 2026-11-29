@@ -1,4 +1,4 @@
-import type { SearchResults } from '@prosbase/shared'
+import type { SearchResults } from '@prosbase/shared/api'
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, jest, test } from 'bun:test'

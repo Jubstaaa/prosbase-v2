@@ -4,7 +4,7 @@ import type {
     PlayerListFilters,
     ProbuildQuery,
     StreamQuery,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 import type {
     ClientResponse,
     InferRequestType,

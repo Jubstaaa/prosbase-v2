@@ -6,7 +6,7 @@ import type {
     EsportsMatch,
     EsportsSchedule,
     EsportsStandings,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import {
     db,

@@ -1,4 +1,4 @@
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import {
     afterAll,
     beforeAll,

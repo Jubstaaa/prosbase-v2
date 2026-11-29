@@ -1,7 +1,7 @@
 import type sharpFactory from 'sharp'
 
 import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import { extname } from 'node:path'
 
 import { env } from '../../env.ts'

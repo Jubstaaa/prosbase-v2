@@ -6,8 +6,16 @@
     "types": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",
+        "./api": "./src/api/index.ts",
+        "./constants": "./src/constants.ts",
+        "./discord": "./src/discord.ts",
+        "./esports": "./src/esports/index.ts",
         "./logger": "./src/logger.ts",
-        "./overlay-schema": "./src/overlay-schema.ts"
+        "./overlay-schema": "./src/esports/overlay-schema.ts",
+        "./player": "./src/player/index.ts",
+        "./redis-keys": "./src/redis-keys.ts",
+        "./site-url": "./src/site-url.ts",
+        "./slug": "./src/slug.ts"
     },
     "scripts": {
         "type-check": "tsc --noEmit",

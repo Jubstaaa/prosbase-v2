@@ -5,7 +5,7 @@ import type {
     SearchResults,
     SearchSummonerResult,
     SearchTeamResult,
-} from '@prosbase/shared'
+} from '@prosbase/shared/api'
 
 import {
     db,

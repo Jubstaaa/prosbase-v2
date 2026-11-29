@@ -3,7 +3,7 @@ import type {
     OverlayPoll,
     OverlayPollOption,
     OverlayProPlayer,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'

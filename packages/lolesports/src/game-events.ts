@@ -1,4 +1,7 @@
-import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/shared'
+import type {
+    EsportsEventPlayer,
+    EsportsGameEvent,
+} from '@prosbase/shared/esports'
 
 import { z } from 'zod'
 

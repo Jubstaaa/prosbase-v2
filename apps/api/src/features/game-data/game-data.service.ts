@@ -11,7 +11,7 @@ import {
     teams,
     teamSocialLinks,
 } from '@prosbase/db'
-import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared'
+import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import {
     and,
     asc,

@@ -1,4 +1,4 @@
-import type { PlayerPeak } from '@prosbase/shared'
+import type { PlayerPeak } from '@prosbase/shared/player'
 
 interface PlayerPeakContextProps {
     peak?: null | PlayerPeak | undefined

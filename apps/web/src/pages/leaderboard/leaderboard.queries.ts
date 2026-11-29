@@ -1,4 +1,4 @@
-import type { LeaderboardQuery } from '@prosbase/shared'
+import type { LeaderboardQuery } from '@prosbase/shared/player'
 
 import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 

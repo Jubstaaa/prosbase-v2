@@ -1,5 +1,7 @@
+import type { PlayerListFilters } from '@prosbase/shared/player'
+
 import { Skeleton } from '@heroui/react'
-import { isRole, type PlayerListFilters } from '@prosbase/shared'
+import { isRole } from '@prosbase/shared/constants'
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'

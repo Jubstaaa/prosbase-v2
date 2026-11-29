@@ -1,7 +1,9 @@
 {
     "$schema": "https://unpkg.com/knip@6/schema.json",
     // A type composing an exported one may stay exported without an importer of its own.
-    "ignoreIssues": { "packages/shared/src/overlay-schema.ts": ["types"] },
+    "ignoreIssues": {
+        "packages/shared/src/esports/overlay-schema.ts": ["types"]
+    },
     "ignoreExportsUsedInFile": { "interface": true, "type": true },
     "workspaces": {
         ".": {

@@ -1,4 +1,5 @@
-import type { CursorResponse, PlayerListRow } from '@prosbase/shared'
+import type { CursorResponse } from '@prosbase/shared/api'
+import type { PlayerListRow } from '@prosbase/shared/player'
 
 import { db, loadNationalities, players, teams } from '@prosbase/db'
 import { and, desc, eq, inArray, lt, or, sql } from 'drizzle-orm'

@@ -1,5 +1,5 @@
 import type { JsonStore, LiveGameRef } from '@prosbase/lolesports'
-import type { EsportsSchedule } from '@prosbase/shared'
+import type { EsportsSchedule } from '@prosbase/shared/esports'
 
 import {
     buildSchedule,

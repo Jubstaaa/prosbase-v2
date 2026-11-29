@@ -9,7 +9,7 @@ import {
     type EsportsGameEvent,
     type EsportsMatch,
     FEED_SETTLED_MS,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { formatPercent } from '@/lib/format.ts'
 

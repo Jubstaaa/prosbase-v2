@@ -2,7 +2,7 @@ import type {
     EsportsBracketMatch,
     EsportsStandingRow,
     EsportsStandings as Standings,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { Link } from 'react-router'
 

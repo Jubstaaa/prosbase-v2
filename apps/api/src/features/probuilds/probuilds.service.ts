@@ -1,9 +1,9 @@
+import type { CursorResponse } from '@prosbase/shared/api'
 import type {
-    CursorResponse,
     ProbuildDetail,
     ProbuildListRow,
     ProbuildTimeline,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import {
     db,
@@ -14,7 +14,7 @@ import {
     teamMatchInfo,
 } from '@prosbase/db'
 import { getTimelineCollection } from '@prosbase/match-db'
-import { tiersAtOrAbove } from '@prosbase/shared'
+import { tiersAtOrAbove } from '@prosbase/shared/constants'
 import {
     and,
     desc,

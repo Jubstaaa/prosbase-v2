@@ -1,7 +1,7 @@
 import type { Database } from '@prosbase/db'
 
 import { playerNationalities, players, playerSocialLinks } from '@prosbase/db'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 

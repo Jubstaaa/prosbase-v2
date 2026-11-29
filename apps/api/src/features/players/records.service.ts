@@ -1,4 +1,4 @@
-import type { PlayerPeak } from '@prosbase/shared'
+import type { PlayerPeak } from '@prosbase/shared/player'
 
 import { db } from '@prosbase/db'
 import { and } from 'drizzle-orm'

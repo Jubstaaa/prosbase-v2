@@ -1,4 +1,4 @@
-import type { EsportsGoldPoint } from '@prosbase/shared'
+import type { EsportsGoldPoint } from '@prosbase/shared/esports'
 
 import { useId, useMemo } from 'react'
 import {

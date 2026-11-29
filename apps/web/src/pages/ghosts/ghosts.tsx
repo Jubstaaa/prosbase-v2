@@ -1,5 +1,5 @@
 import { Skeleton } from '@heroui/react'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router'

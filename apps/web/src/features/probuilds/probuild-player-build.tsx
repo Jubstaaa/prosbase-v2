@@ -1,4 +1,7 @@
-import type { ProbuildDetailPlayer, ProbuildListRow } from '@prosbase/shared'
+import type {
+    ProbuildDetailPlayer,
+    ProbuildListRow,
+} from '@prosbase/shared/player'
 
 import { useMemo } from 'react'
 

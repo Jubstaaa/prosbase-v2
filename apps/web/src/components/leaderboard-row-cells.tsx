@@ -3,7 +3,7 @@ import type {
     LeaderboardPlayer,
     LeaderboardRow as LeaderboardRowData,
     LeaderboardTeam,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import { Link } from 'react-router'
 

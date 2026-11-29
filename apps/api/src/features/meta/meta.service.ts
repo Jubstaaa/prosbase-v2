@@ -1,6 +1,6 @@
-import type { RouteMeta } from '@prosbase/shared'
+import type { RouteMeta } from '@prosbase/shared/api'
 
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 import { findChampionBySlug } from '../../lib/champions.ts'
 import { createLogger } from '../../logger.ts'

@@ -7,7 +7,7 @@ import {
     summoners,
     teams,
 } from '@prosbase/db'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 import {
     and,
     asc,

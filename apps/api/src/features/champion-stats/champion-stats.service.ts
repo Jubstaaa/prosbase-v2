@@ -1,4 +1,5 @@
-import type { DataFreshness, PopularChampion } from '@prosbase/shared'
+import type { DataFreshness } from '@prosbase/shared/api'
+import type { PopularChampion } from '@prosbase/shared/player'
 
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'

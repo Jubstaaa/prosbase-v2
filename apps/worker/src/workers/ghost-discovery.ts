@@ -1,5 +1,5 @@
 import type { Database } from '@prosbase/db'
-import type { RiotLeagueEntry } from '@prosbase/shared'
+import type { RiotLeagueEntry } from '@prosbase/shared/api'
 import type { Redis } from 'ioredis'
 
 import {
@@ -11,7 +11,7 @@ import {
     summoners,
 } from '@prosbase/db'
 import { getLeagueEntriesByPuuid as defaultGetLeagueEntries } from '@prosbase/riot-api'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { Worker } from 'bullmq'
 import { and, eq, gt, inArray, isNotNull, isNull, ne, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'

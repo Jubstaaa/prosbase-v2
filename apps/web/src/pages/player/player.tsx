@@ -1,4 +1,4 @@
-import type { PlayerProfile } from '@prosbase/shared'
+import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { useQuery } from '@tanstack/react-query'
 import { Clipboard } from 'lucide-react'

@@ -1,4 +1,4 @@
-import type { EsportsMedia } from '@prosbase/shared'
+import type { EsportsMedia } from '@prosbase/shared/esports'
 
 import { Languages } from 'lucide-react'
 import { useMemo } from 'react'

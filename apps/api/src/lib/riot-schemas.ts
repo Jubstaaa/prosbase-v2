@@ -1,6 +1,6 @@
-import type { RegionCode } from '@prosbase/shared'
+import type { RegionCode } from '@prosbase/shared/constants'
 
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { z } from 'zod'
 
 const REGION_CODES = new Map<string, RegionCode>(

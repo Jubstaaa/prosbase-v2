@@ -1,6 +1,6 @@
 import type { Database } from '@prosbase/db'
 import type { GameRecord, JsonStore, WinSample } from '@prosbase/lolesports'
-import type { EsportsEvent } from '@prosbase/shared'
+import type { EsportsEvent } from '@prosbase/shared/esports'
 
 import {
     db as defaultDb,

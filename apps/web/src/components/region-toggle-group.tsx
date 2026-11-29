@@ -1,5 +1,5 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 import { Icon } from '@/components/icons.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'

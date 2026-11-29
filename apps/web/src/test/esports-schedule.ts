@@ -2,7 +2,7 @@ import type {
     EsportsEvent,
     EsportsEventTeam,
     EsportsSchedule,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 export function esportsEvent(
     matchId: string,

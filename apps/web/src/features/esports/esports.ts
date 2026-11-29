@@ -1,4 +1,4 @@
-import type { EsportsTeamRef } from '@prosbase/shared'
+import type { EsportsTeamRef } from '@prosbase/shared/esports'
 
 export function countdown(iso: string, now = Date.now()) {
     const minutes = Math.floor((new Date(iso).getTime() - now) / 60_000)

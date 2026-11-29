@@ -1,4 +1,4 @@
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 export function loadRegionOptions({ search }: { search: string }) {
     const normalized = search.trim().toLowerCase()

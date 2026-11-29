@@ -1,4 +1,4 @@
-import type { PlayerListFilters } from '@prosbase/shared'
+import type { PlayerListFilters } from '@prosbase/shared/player'
 
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 

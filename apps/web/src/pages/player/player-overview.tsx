@@ -4,10 +4,10 @@ import type {
     PlayerPeak,
     PlayerProfile,
     PlayerSummoner,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
 import { useMemo, useState } from 'react'

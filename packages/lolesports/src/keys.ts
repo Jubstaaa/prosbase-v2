@@ -6,7 +6,7 @@ import type {
     EsportsLeagueRef,
     EsportsLeagueTournaments,
     EsportsSchedule,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { sharedLogger } from '@prosbase/shared/logger'
 import { z } from 'zod'

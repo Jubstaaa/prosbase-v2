@@ -1,4 +1,7 @@
-import type { OverlaySpectateTarget, OverlayState } from '@prosbase/shared'
+import type {
+    OverlaySpectateTarget,
+    OverlayState,
+} from '@prosbase/shared/esports'
 
 import {
     queryOptions,

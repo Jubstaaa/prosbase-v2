@@ -1,5 +1,5 @@
 import type { FeedResult, RawTournamentsResponse } from '@prosbase/lolesports'
-import type { EsportsLeagueTournaments } from '@prosbase/shared'
+import type { EsportsLeagueTournaments } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS, TRACKED_LEAGUES } from '@prosbase/lolesports'
 import {
