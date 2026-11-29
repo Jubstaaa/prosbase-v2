@@ -1,5 +1,12 @@
 import { useQuery } from '@tanstack/react-query'
-import { type ChangeEvent, useCallback, useRef, useState } from 'react'
+import {
+    type ChangeEvent,
+    type Dispatch,
+    type SetStateAction,
+    useCallback,
+    useRef,
+    useState,
+} from 'react'
 
 import type { AsyncSelectOption } from '@/components/filters/async-select.tsx'
 import type {
@@ -27,6 +34,10 @@ interface ManualPlayersQuery {
     source: SourceFilter
 }
 
+type Mutations = ReturnType<typeof usePlayerMutations>
+
+type SetActionError = Dispatch<SetStateAction<string>>
+type SetEditingPlayer = Dispatch<SetStateAction<ManualPlayer | null>>
 export function useManualPlayers({
     accounts,
     page,
@@ -55,18 +66,19 @@ export function useManualPlayers({
 export function usePlayerActions() {
     const mutations = usePlayerMutations()
     const [isEditorOpen, setIsEditorOpen] = useState(false)
-    const [isMergeOpen, setIsMergeOpen] = useState(false)
     const [editingPlayer, setEditingPlayer] = useState<ManualPlayer | null>(
         null
     )
     const [form, setForm] = useState<PlayerFormState>(createEmptyFormState)
-    const [isUploading, setIsUploading] = useState(false)
     const [actionError, setActionError] = useState('')
-    const [mergeTargetId, setMergeTargetId] = useState<null | string>(null)
-    const [mergeTargetOption, setMergeTargetOption] =
-        useState<AsyncSelectOption | null>(null)
-    const fileInputRef = useRef<HTMLInputElement | null>(null)
-    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
+
+    const merge = usePlayerMerge({
+        editingPlayer,
+        mutations,
+        setActionError,
+        setEditingPlayer,
+    })
+    const rowActions = usePlayerRowActions(mutations, setActionError)
 
     const resetForm = useCallback(() => {
         setEditingPlayer(null)
@@ -89,22 +101,6 @@ export function usePlayerActions() {
         setIsEditorOpen(true)
     }, [])
 
-    const openMergeModal = useCallback((player: ManualPlayer) => {
-        setEditingPlayer(player)
-        setMergeTargetId(null)
-        setMergeTargetOption(null)
-        setActionError('')
-        setIsMergeOpen(true)
-    }, [])
-
-    const closeMergeModal = useCallback(() => {
-        setIsMergeOpen(false)
-        setEditingPlayer(null)
-        setMergeTargetId(null)
-        setMergeTargetOption(null)
-        setActionError('')
-    }, [])
-
     const setField = useCallback(
         <K extends keyof PlayerFormState>(
             key: K,
@@ -115,41 +111,148 @@ export function usePlayerActions() {
         []
     )
 
+    const upload = usePlayerUpload(setField, setActionError)
+
     const savePlayer = useCallback(async () => {
         if (!form.rosterName.trim()) return
 
         setActionError('')
 
         try {
-            const payload = {
-                birthdate: form.birthdate || null,
-                nationalities: form.nationalities
-                    .split(',')
-                    .map(value => value.trim().toUpperCase())
-                    .filter(Boolean),
-                photo: form.photo.trim() || null,
-                puuids: form.puuids,
-                realName: form.realName.trim() || null,
-                role: form.role.trim() || null,
-                rosterName: form.rosterName.trim(),
-                socialLinks: form.socialLinks
-                    .map(entry => ({
-                        link: entry.link.trim(),
-                        platform: entry.platform.trim().toUpperCase(),
-                    }))
-                    .filter(entry => entry.platform && entry.link),
-                teamId: form.teamId ? Number(form.teamId) : null,
-            }
-
             await mutations.save.mutateAsync({
                 id: editingPlayer?.id ?? null,
-                payload,
+                payload: toPlayerPayload(form),
             })
             resetForm()
         } catch (error) {
             setActionError(getErrorMessage(error, 'Failed to save player'))
         }
     }, [editingPlayer, form, mutations.save, resetForm])
+
+    return {
+        actionError,
+        closeMergeModal: merge.closeMergeModal,
+        confirmDialogProps: rowActions.confirmDialogProps,
+        deletePlayer: rowActions.deletePlayer,
+        editingPlayer,
+        fileInputRef: upload.fileInputRef,
+        form,
+        handleFileChange: upload.handleFileChange,
+        handleUploadClick: upload.handleUploadClick,
+        isEditorOpen,
+        isMergeOpen: merge.isMergeOpen,
+        isSubmitting: mutations.save.isPending || mutations.merge.isPending,
+        isUploading: upload.isUploading,
+        mergePlayer: merge.mergePlayer,
+        mergeTargetId: merge.mergeTargetId,
+        mergeTargetOption: merge.mergeTargetOption,
+        openCreateModal,
+        openEditModal,
+        openMergeModal: merge.openMergeModal,
+        resetForm,
+        savePlayer,
+        setField,
+        setMergeTargetId: merge.setMergeTargetId,
+        setMergeTargetOption: merge.setMergeTargetOption,
+        toggleWomenLeague: rowActions.toggleWomenLeague,
+    }
+}
+
+function toPlayerPayload(form: PlayerFormState) {
+    return {
+        birthdate: form.birthdate || null,
+        nationalities: form.nationalities
+            .split(',')
+            .map(value => value.trim().toUpperCase())
+            .filter(Boolean),
+        photo: form.photo.trim() || null,
+        puuids: form.puuids,
+        realName: form.realName.trim() || null,
+        role: form.role.trim() || null,
+        rosterName: form.rosterName.trim(),
+        socialLinks: form.socialLinks
+            .map(entry => ({
+                link: entry.link.trim(),
+                platform: entry.platform.trim().toUpperCase(),
+            }))
+            .filter(entry => entry.platform && entry.link),
+        teamId: form.teamId ? Number(form.teamId) : null,
+    }
+}
+
+function usePlayerMerge({
+    editingPlayer,
+    mutations,
+    setActionError,
+    setEditingPlayer,
+}: {
+    editingPlayer: ManualPlayer | null
+    mutations: Mutations
+    setActionError: SetActionError
+    setEditingPlayer: SetEditingPlayer
+}) {
+    const [isMergeOpen, setIsMergeOpen] = useState(false)
+    const [mergeTargetId, setMergeTargetId] = useState<null | string>(null)
+    const [mergeTargetOption, setMergeTargetOption] =
+        useState<AsyncSelectOption | null>(null)
+
+    const openMergeModal = useCallback(
+        (player: ManualPlayer) => {
+            setEditingPlayer(player)
+            setMergeTargetId(null)
+            setMergeTargetOption(null)
+            setActionError('')
+            setIsMergeOpen(true)
+        },
+        [setActionError, setEditingPlayer]
+    )
+
+    const closeMergeModal = useCallback(() => {
+        setIsMergeOpen(false)
+        setEditingPlayer(null)
+        setMergeTargetId(null)
+        setMergeTargetOption(null)
+        setActionError('')
+    }, [setActionError, setEditingPlayer])
+
+    const mergePlayer = useCallback(async () => {
+        if (!editingPlayer || !mergeTargetId) return
+
+        setActionError('')
+        try {
+            await mutations.merge.mutateAsync({
+                id: editingPlayer.id,
+                targetPlayerId: Number(mergeTargetId),
+            })
+            closeMergeModal()
+        } catch (error) {
+            setActionError(getErrorMessage(error, 'Failed to merge player'))
+        }
+    }, [
+        closeMergeModal,
+        editingPlayer,
+        mergeTargetId,
+        mutations.merge,
+        setActionError,
+    ])
+
+    return {
+        closeMergeModal,
+        isMergeOpen,
+        mergePlayer,
+        mergeTargetId,
+        mergeTargetOption,
+        openMergeModal,
+        setMergeTargetId,
+        setMergeTargetOption,
+    }
+}
+
+function usePlayerRowActions(
+    mutations: Mutations,
+    setActionError: SetActionError
+) {
+    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
 
     const deletePlayer = useCallback(
         async (player: ManualPlayer) => {
@@ -168,7 +271,7 @@ export function usePlayerActions() {
                 )
             }
         },
-        [confirm, mutations.remove]
+        [confirm, mutations.remove, setActionError]
     )
 
     const toggleWomenLeague = useCallback(
@@ -185,23 +288,21 @@ export function usePlayerActions() {
                 )
             }
         },
-        [mutations.setWomenLeague]
+        [mutations.setWomenLeague, setActionError]
     )
 
-    const mergePlayer = useCallback(async () => {
-        if (!editingPlayer || !mergeTargetId) return
+    return { confirmDialogProps, deletePlayer, toggleWomenLeague }
+}
 
-        setActionError('')
-        try {
-            await mutations.merge.mutateAsync({
-                id: editingPlayer.id,
-                targetPlayerId: Number(mergeTargetId),
-            })
-            closeMergeModal()
-        } catch (error) {
-            setActionError(getErrorMessage(error, 'Failed to merge player'))
-        }
-    }, [closeMergeModal, editingPlayer, mergeTargetId, mutations.merge])
+function usePlayerUpload(
+    setField: <K extends keyof PlayerFormState>(
+        key: K,
+        value: PlayerFormState[K]
+    ) => void,
+    setActionError: SetActionError
+) {
+    const [isUploading, setIsUploading] = useState(false)
+    const fileInputRef = useRef<HTMLInputElement | null>(null)
 
     const handleUploadClick = useCallback(() => {
         fileInputRef.current?.click()
@@ -224,34 +325,8 @@ export function usePlayerActions() {
                 setIsUploading(false)
             }
         },
-        [setField]
+        [setActionError, setField]
     )
 
-    return {
-        actionError,
-        closeMergeModal,
-        confirmDialogProps,
-        deletePlayer,
-        editingPlayer,
-        fileInputRef,
-        form,
-        handleFileChange,
-        handleUploadClick,
-        isEditorOpen,
-        isMergeOpen,
-        isSubmitting: mutations.save.isPending || mutations.merge.isPending,
-        isUploading,
-        mergePlayer,
-        mergeTargetId,
-        mergeTargetOption,
-        openCreateModal,
-        openEditModal,
-        openMergeModal,
-        resetForm,
-        savePlayer,
-        setField,
-        setMergeTargetId,
-        setMergeTargetOption,
-        toggleWomenLeague,
-    }
+    return { fileInputRef, handleFileChange, handleUploadClick, isUploading }
 }
