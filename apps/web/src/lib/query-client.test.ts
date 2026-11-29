@@ -1,7 +1,7 @@
 import { QueryObserver } from '@tanstack/react-query'
 import { describe, expect, test } from 'bun:test'
 
-import { ApiError } from './api.ts'
+import { ApiError } from './api-core.ts'
 import { ADMIN_SESSION_QUERY_KEY, createQueryClient } from './query-client.ts'
 
 async function settle() {
@@ -11,9 +11,10 @@ async function settle() {
 function watchAdminSession(client: ReturnType<typeof createQueryClient>) {
     let checks = 0
 
-    // eslint-disable-next-line @tanstack/query/exhaustive-deps
+    const fetchSession = () =>
+        Promise.resolve({ authenticated: ++checks === 1 })
     const observer = new QueryObserver(client, {
-        queryFn: () => Promise.resolve({ authenticated: ++checks === 1 }),
+        queryFn: fetchSession,
         queryKey: ADMIN_SESSION_QUERY_KEY,
         retry: false,
     })

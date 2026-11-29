@@ -3,14 +3,14 @@
     "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vite",
-        "generate:robots": "bun run ./scripts/generate-robots.ts",
-        "generate:icons": "bun run ./scripts/generate-icons.ts",
         "build": "bun run generate:robots && vite build",
+        "dev": "vite",
+        "generate:icons": "bun run ./scripts/generate-icons.ts",
+        "generate:robots": "bun run ./scripts/generate-robots.ts",
+        "lint": "eslint --max-warnings 0 .",
         "preview": "vite preview",
-        "type-check": "tsc --noEmit",
         "test": "bun test --preload ./src/test/dom.ts --preload ./src/test/svgr.ts ./src && bun test ./server ./scripts",
-        "lint": "eslint --max-warnings 0 ."
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@heroui/react": "^3.2.7",

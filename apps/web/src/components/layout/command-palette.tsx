@@ -13,40 +13,15 @@ import { useNavigate } from 'react-router'
 
 import { Icon } from '@/components/icons/icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
-import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
-import { roleLabel } from '@/lib/format.ts'
-import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 
-type CommandPaletteGroup =
-    'champions' | 'leagues' | 'players' | 'summoners' | 'teams'
-
-interface CommandPaletteItem {
-    fallbackIcon: 'champions' | 'ghosts' | 'leagues' | 'pros' | 'teams'
-    group: CommandPaletteGroup
-    hint: null | string
-    id: string
-    image: null | string
-    label: string
-    to: string
-}
+import {
+    buildCommandPaletteSections,
+    type CommandPaletteItem,
+} from './command-palette.sections.ts'
 
 interface CommandPaletteProps {
     isOpen: boolean
     onClose: () => void
-}
-
-interface CommandPaletteSection {
-    group: CommandPaletteGroup
-    items: CommandPaletteItem[]
-    title: string
-}
-
-const GROUP_TITLES: Record<CommandPaletteSection['group'], string> = {
-    champions: 'Champions',
-    leagues: 'Leagues',
-    players: 'Players',
-    summoners: 'Riot IDs',
-    teams: 'Teams',
 }
 
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
@@ -115,91 +90,10 @@ function CommandPaletteSearch({
         term: debouncedQuery,
     } = useSearch(query)
 
-    const sections = useMemo<CommandPaletteSection[]>(() => {
-        if (!results) return []
-
-        const built: CommandPaletteSection[] = [
-            {
-                group: 'players',
-                items: results.players.map(player => ({
-                    fallbackIcon: 'pros' as const,
-                    group: 'players' as const,
-                    hint:
-                        player.team?.name ??
-                        (player.role ? roleLabel(player.role) : null),
-                    id: `player-${player.id}`,
-                    image: getPlayerImage(player.photo),
-                    label: player.rosterName || player.realName || 'Unknown',
-                    to: `/player/${player.slug}`,
-                })),
-                title: GROUP_TITLES.players,
-            },
-            {
-                group: 'teams',
-                items: results.teams.map(team => ({
-                    fallbackIcon: 'teams' as const,
-                    group: 'teams' as const,
-                    hint: team.shortName,
-                    id: `team-${team.id}`,
-                    image: team.logo ? getTeamLogo(team.logo) : null,
-                    label: team.name,
-                    to: `/teams/${team.slug}`,
-                })),
-                title: GROUP_TITLES.teams,
-            },
-            {
-                group: 'leagues',
-                items: results.leagues.map(league => ({
-                    fallbackIcon: 'leagues' as const,
-                    group: 'leagues' as const,
-                    hint: league.shortName,
-                    id: `league-${league.id}`,
-                    image: null,
-                    label: league.name,
-                    to: `/leagues/${league.slug}`,
-                })),
-                title: GROUP_TITLES.leagues,
-            },
-            {
-                group: 'summoners',
-                items: results.summoners.map(summoner => ({
-                    fallbackIcon: 'ghosts' as const,
-                    group: 'summoners' as const,
-                    hint: summoner.previousName
-                        ? `formerly ${summoner.previousName} · ${summoner.region}`
-                        : (summoner.player?.rosterName ??
-                          [summoner.rank, summoner.region]
-                              .filter(Boolean)
-                              .join(' · ')),
-                    id: `summoner-${summoner.id}`,
-                    image: summoner.profileIcon
-                        ? getProfileIconUrl(summoner.profileIcon)
-                        : null,
-                    label: `${summoner.gameName}#${summoner.tagLine}`,
-
-                    to: summoner.player
-                        ? `/player/${summoner.player.slug}`
-                        : `/create-profile?ghost_name=${encodeURIComponent(`${summoner.gameName}#${summoner.tagLine}`)}`,
-                })),
-                title: GROUP_TITLES.summoners,
-            },
-            {
-                group: 'champions',
-                items: results.champions.map(champion => ({
-                    fallbackIcon: 'champions' as const,
-                    group: 'champions' as const,
-                    hint: champion.title,
-                    id: `champion-${champion.id}`,
-                    image: getChampionIcon(`${champion.id}.png`),
-                    label: champion.name,
-                    to: `/champions/${champion.id}`,
-                })),
-                title: GROUP_TITLES.champions,
-            },
-        ]
-
-        return built.filter(section => section.items.length > 0)
-    }, [results])
+    const sections = useMemo(
+        () => (results ? buildCommandPaletteSections(results) : []),
+        [results]
+    )
 
     const itemsById = useMemo(
         () =>
@@ -217,7 +111,7 @@ function CommandPaletteSearch({
         <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
             <SearchField
                 aria-label="Search Prosbase"
-                // eslint-disable-next-line jsx-a11y/no-autofocus
+                // eslint-disable-next-line jsx-a11y/no-autofocus -- the palette is a modal dialog; focus must move to its search field when it opens
                 autoFocus
                 className="border-b border-white/5 px-4"
                 onKeyDown={event => {

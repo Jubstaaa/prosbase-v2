@@ -15,11 +15,16 @@ import type {
     RawDetailsParticipant,
     RawTeamMetadata,
     RawWindow,
+    RawWindowParticipant,
     RawWindowTeam,
 } from './raw-schemas.ts'
 import type { WinSide } from './win-model.ts'
 
 import { fetchDetails, fetchWindow } from './endpoints.ts'
+
+type RawParticipantMetadata = NonNullable<
+    RawTeamMetadata['participantMetadata']
+>[number]
 
 const LIVE_LAG_SECONDS = 90
 const TIMELINE_CONCURRENCY = 6
@@ -282,6 +287,28 @@ export function stripTeamCode(
     return space > 0 ? name.slice(space + 1).trim() : name
 }
 
+function buildPlayerLine(
+    m: RawParticipantMetadata,
+    live: RawWindowParticipant | undefined,
+    detail: RawDetailsParticipant | undefined,
+    teamCode: string | undefined
+): EsportsPlayerLine {
+    const id = m.participantId ?? 0
+    const summonerName = m.summonerName ?? `Player ${id}`
+    return {
+        ...liveStats(live, detail),
+        ...detailOnlyStats(detail),
+        champion: m.championId ?? '',
+        esportsPlayerId: m.esportsPlayerId ?? null,
+        name: stripTeamCode(summonerName, teamCode),
+        participantId: id,
+        photo: null,
+        prosbaseSlug: null,
+        role: m.role ?? '',
+        summonerName,
+    }
+}
+
 function buildSide(
     meta: RawTeamMetadata | undefined,
     frameTeam: RawWindowTeam | undefined,
@@ -293,36 +320,15 @@ function buildSide(
         (frameTeam?.participants ?? []).map(p => [p.participantId ?? 0, p])
     )
 
-    const players: EsportsPlayerLine[] = (meta?.participantMetadata ?? []).map(
-        m => {
-            const id = m.participantId ?? 0
-            const live = liveById.get(id)
-            const detail = details.get(id)
-            const summonerName = m.summonerName ?? `Player ${id}`
-            return {
-                assists: live?.assists ?? detail?.assists ?? 0,
-                champion: m.championId ?? '',
-                cs: live?.creepScore ?? detail?.creepScore ?? 0,
-                damageShare: detail?.championDamageShare ?? null,
-                deaths: live?.deaths ?? detail?.deaths ?? 0,
-                esportsPlayerId: m.esportsPlayerId ?? null,
-                gold: live?.totalGold ?? detail?.totalGoldEarned ?? 0,
-                hp: live?.currentHealth ?? 0,
-                items: (detail?.items ?? []).filter(item => item > 0),
-                killParticipation: detail?.killParticipation ?? null,
-                kills: live?.kills ?? detail?.kills ?? 0,
-                level: live?.level ?? detail?.level ?? 1,
-                maxHp: live?.maxHealth ?? 0,
-                name: stripTeamCode(summonerName, teamCodes.get(teamId)),
-                participantId: id,
-                photo: null,
-                prosbaseSlug: null,
-                role: m.role ?? '',
-                summonerName,
-                wardsPlaced: detail?.wardsPlaced ?? null,
-            }
-        }
-    )
+    const players = (meta?.participantMetadata ?? []).map(m => {
+        const id = m.participantId ?? 0
+        return buildPlayerLine(
+            m,
+            liveById.get(id),
+            details.get(id),
+            teamCodes.get(teamId)
+        )
+    })
     players.sort(
         (a, b) =>
             roleRank(a.role) - roleRank(b.role) ||
@@ -341,6 +347,15 @@ function buildSide(
     }
 }
 
+function detailOnlyStats(detail: RawDetailsParticipant | undefined) {
+    return {
+        damageShare: detail?.championDamageShare ?? null,
+        items: (detail?.items ?? []).filter(item => item > 0),
+        killParticipation: detail?.killParticipation ?? null,
+        wardsPlaced: detail?.wardsPlaced ?? null,
+    }
+}
+
 function goldAt(window: null | RawWindow) {
     const frame = window?.frames?.at(-1)
     if (!frame?.rfc460Timestamp) return null
@@ -349,6 +364,22 @@ function goldAt(window: null | RawWindow) {
         blue: frame.blueTeam?.totalGold ?? 0,
         red: frame.redTeam?.totalGold ?? 0,
         state: frame.gameState,
+    }
+}
+
+function liveStats(
+    live: RawWindowParticipant | undefined,
+    detail: RawDetailsParticipant | undefined
+) {
+    return {
+        assists: live?.assists ?? detail?.assists ?? 0,
+        cs: live?.creepScore ?? detail?.creepScore ?? 0,
+        deaths: live?.deaths ?? detail?.deaths ?? 0,
+        gold: live?.totalGold ?? detail?.totalGoldEarned ?? 0,
+        hp: live?.currentHealth ?? 0,
+        kills: live?.kills ?? detail?.kills ?? 0,
+        level: live?.level ?? detail?.level ?? 1,
+        maxHp: live?.maxHealth ?? 0,
     }
 }
 

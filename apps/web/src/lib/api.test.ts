@@ -2,13 +2,9 @@ import type { PlayerListFilters } from '@prosbase/shared'
 
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 
-import {
-    adminApi,
-    api,
-    ApiError,
-    getErrorMessage,
-    toQueryString,
-} from './api.ts'
+import { adminApi } from './admin-api.ts'
+import { ApiError, getErrorMessage, toQueryString } from './api-core.ts'
+import { api } from './api.ts'
 
 const realFetch = globalThis.fetch
 

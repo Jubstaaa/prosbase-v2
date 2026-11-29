@@ -4,10 +4,8 @@ import { except } from 'hono/combine'
 import { cors } from 'hono/cors'
 
 import { env } from './env.ts'
-import {
-    adminRoutes,
-    PLAYER_IMAGE_PATH,
-} from './features/admin/admin.routes.ts'
+import { adminRoutes } from './features/admin/admin.routes.ts'
+import { PLAYER_IMAGE_PATH } from './features/admin/routes/uploads.routes.ts'
 import { championStatsRoutes } from './features/champion-stats/champion-stats.routes.ts'
 import { esportsRoutes } from './features/esports/esports.routes.ts'
 import { gameDataRoutes } from './features/game-data/game-data.routes.ts'

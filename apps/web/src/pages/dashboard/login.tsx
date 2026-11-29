@@ -10,7 +10,8 @@ import {
     dashboardLabelClass,
     DashboardSection,
 } from '@/components/dashboard-ui.tsx'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 
 import { adminQueries } from './dashboard.queries.ts'
@@ -95,7 +96,7 @@ export function DashboardLoginPage() {
                         </label>
                         <Input
                             autoComplete="current-password"
-                            // eslint-disable-next-line jsx-a11y/no-autofocus
+                            // eslint-disable-next-line jsx-a11y/no-autofocus -- the login page has a single field the user needs to type in
                             autoFocus
                             className={dashboardInputClass}
                             id="password"

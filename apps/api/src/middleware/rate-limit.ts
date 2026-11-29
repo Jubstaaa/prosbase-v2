@@ -9,6 +9,7 @@ import {
     type Store,
 } from 'hono-rate-limiter'
 
+import { createOutageLogger } from '../lib/outage-logger.ts'
 import { createLogger } from '../logger.ts'
 import { rateLimitRedis } from '../redis.ts'
 
@@ -30,21 +31,17 @@ interface LimitOptions {
 }
 
 export function createRateLimits(storeFor: StoreFactory) {
-    let storeFailing = false
+    const outage = createOutageLogger(log)
 
     function storeFailed(operation: string, name: string, error: unknown) {
-        if (storeFailing) return
-        storeFailing = true
-        log.error(
+        outage.failed(
             { err: error, limiter: name, operation },
             `${operation} failed for ${name}; until the store recovers, fail-open limits are lifted and fail-closed ones refuse every request`
         )
     }
 
     function storeWorked() {
-        if (!storeFailing) return
-        storeFailing = false
-        log.info('Store reachable again')
+        outage.worked('Store reachable again')
     }
 
     function guarded(

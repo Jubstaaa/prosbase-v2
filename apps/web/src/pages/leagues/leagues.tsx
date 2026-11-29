@@ -18,7 +18,6 @@ export function LeaguesPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
 
-    /* eslint-disable perfectionist/sort-objects */
     const {
         data,
         fetchNextPage,
@@ -42,7 +41,6 @@ export function LeaguesPage() {
         },
         queryKey: ['leagues', 'list', debouncedSearch],
     })
-    /* eslint-enable perfectionist/sort-objects */
 
     const leagues = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],

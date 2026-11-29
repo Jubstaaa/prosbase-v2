@@ -22,7 +22,6 @@ export function TeamsPage() {
     const [league, setLeague] = useState<null | string>(null)
     const [debouncedSearch] = useDebounce(search, 700)
 
-    /* eslint-disable perfectionist/sort-objects */
     const {
         data,
         fetchNextPage,
@@ -45,7 +44,6 @@ export function TeamsPage() {
             meta.hasNextPage ? meta.page + 1 : undefined,
         queryKey: ['teams', 'list', { league, search: debouncedSearch }],
     })
-    /* eslint-enable perfectionist/sort-objects */
 
     const teams = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],

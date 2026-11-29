@@ -11,7 +11,7 @@ import {
     DashboardSection,
 } from '@/components/dashboard-ui.tsx'
 import { PageContent } from '@/components/page-content.tsx'
-import { getErrorMessage } from '@/lib/api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
