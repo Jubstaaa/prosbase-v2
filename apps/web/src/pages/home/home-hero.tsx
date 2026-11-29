@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 
 interface HomeHeroProps {
     onOpenSearch: () => void

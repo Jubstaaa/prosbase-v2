@@ -9,7 +9,7 @@ import { type ReactNode, useEffect, useMemo, useState } from 'react'
 import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types.ts'
 import type { ApiResult } from '@/lib/api.ts'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/format.ts'
 import { useChampionsByKey, useRunes } from '@/lib/lol/use-ddragon.ts'

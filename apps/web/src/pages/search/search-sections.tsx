@@ -8,8 +8,8 @@ import type {
 
 import { Link } from 'react-router'
 
-import { Icon } from '@/components/icons.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
 

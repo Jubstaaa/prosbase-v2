@@ -6,7 +6,7 @@ import type {
 import { Flame, Skull, Swords } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration } from '@/lib/format.ts'
 import { getChampionIcon } from '@/lib/lol/ddragon.ts'

@@ -7,7 +7,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
 import { SearchInput } from '@/components/filters/search-input.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Flag } from '@/components/ui/flag.tsx'

@@ -7,8 +7,8 @@ import type {
 
 import { Link } from 'react-router'
 
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { Flag } from '@/components/ui/flag.tsx'
 import { cn } from '@/lib/cn.ts'
 import { winRate } from '@/lib/format.ts'

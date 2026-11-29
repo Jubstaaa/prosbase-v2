@@ -1,6 +1,7 @@
 import { Button } from '@heroui/react'
 
-import { Icon } from '../icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
+
 import { Logo } from './logo.tsx'
 
 interface NavbarProps {

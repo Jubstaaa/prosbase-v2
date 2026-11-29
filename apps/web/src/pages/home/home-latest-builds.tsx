@@ -2,8 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { timeAgo } from '@/lib/format.ts'
 import {

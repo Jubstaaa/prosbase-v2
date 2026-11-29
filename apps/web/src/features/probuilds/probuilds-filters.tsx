@@ -6,7 +6,7 @@ import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { OptionSelect } from '@/components/filters/option-select.tsx'
 import { RegionToggleGroup } from '@/components/filters/region-toggle-group.tsx'
 import { RoleToggleGroup } from '@/components/filters/role-toggle-group.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { dd } from '@/lib/lol/ddragon.ts'
 import { playerOptions } from '@/lib/lol/player-options.ts'
 

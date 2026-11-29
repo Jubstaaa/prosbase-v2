@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 
 interface HomeSectionProps {
     children: React.ReactNode
-    icon: string
+    icon: IconType
     title: string
     viewAllLabel?: string
     viewAllTo: string

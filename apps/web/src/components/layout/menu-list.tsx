@@ -1,20 +1,20 @@
 import { Disclosure } from '@heroui/react'
 import { useLocation } from 'react-router'
 
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 
-import { Icon } from '../icons.tsx'
 import { MenuItem } from './menu-item.tsx'
 
 interface MenuGroup {
     children: MenuLink[]
-    icon: string
+    icon: IconType
     text: string
 }
 
 interface MenuLink {
     badge?: string
-    icon: string
+    icon: IconType
     text: string
     to: string
 }

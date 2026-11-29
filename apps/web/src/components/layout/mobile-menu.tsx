@@ -2,7 +2,8 @@ import type { UseOverlayStateReturn } from '@heroui/react'
 
 import { Drawer } from '@heroui/react'
 
-import { Icon } from '../icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
+
 import { Logo } from './logo.tsx'
 import { MenuList } from './menu-list.tsx'
 

@@ -2,7 +2,7 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadMore } from '@/components/ui/load-more.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'

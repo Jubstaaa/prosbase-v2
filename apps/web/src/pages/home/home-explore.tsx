@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 
-const EXPLORE_LINKS = [
+const EXPLORE_LINKS: { icon: IconType; label: string; to: string }[] = [
     { icon: 'pros', label: 'Pro Players', to: '/pros' },
     { icon: 'teams', label: 'Teams', to: '/teams' },
     { icon: 'leagues', label: 'Leagues', to: '/leagues' },

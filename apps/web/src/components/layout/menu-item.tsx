@@ -1,14 +1,14 @@
 import { NavLink } from 'react-router'
 
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { EsportsLiveBadge } from '@/features/esports/esports-live-badge.tsx'
 import { cn } from '@/lib/cn.ts'
 
-import { Icon } from '../icons.tsx'
 import { LivePulse } from '../ui/live-pulse.tsx'
 
 interface MenuItemProps {
     badge?: string
-    icon: string
+    icon: IconType
     onNavigate?: (() => void) | undefined
     text: string
     to: string

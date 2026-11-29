@@ -5,8 +5,8 @@ import { Clipboard } from 'lucide-react'
 import { useState } from 'react'
 import { Link, NavLink, Outlet, useParams } from 'react-router'
 
-import { Icon } from '@/components/icons.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { CopyButton } from '@/components/ui/copy-button.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Flag } from '@/components/ui/flag.tsx'
@@ -25,7 +25,7 @@ import { usePlayerQuery } from '@/pages/player/use-player.ts'
 type PlayerTab =
     'live-game' | 'overview' | 'pentakills' | 'probuilds' | 'records' | 'stats'
 
-const TABS: { icon?: string; id: PlayerTab; label: string }[] = [
+const TABS: { icon?: IconType; id: PlayerTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'stats', label: 'Stats' },
     { id: 'records', label: 'Records' },

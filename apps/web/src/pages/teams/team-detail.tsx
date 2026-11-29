@@ -4,7 +4,7 @@ import { Link, useParams } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { EsportsLiveBanner } from '@/features/esports/esports-live-banner.tsx'

@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import {
     type DdragonChampion,

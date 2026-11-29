@@ -2,7 +2,7 @@ import type { ProbuildListRow } from '@prosbase/shared/player'
 
 import { memo, useId, useState } from 'react'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration, timeAgo } from '@/lib/format.ts'

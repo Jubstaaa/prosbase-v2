@@ -6,7 +6,7 @@ import type {
 
 import { Link } from 'react-router'
 
-import { RoleIcon } from '@/components/role-icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'

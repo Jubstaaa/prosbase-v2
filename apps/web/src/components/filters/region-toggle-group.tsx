@@ -2,7 +2,7 @@ import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
 
 const REGION_CODES = SUMMONER_REGIONS.map(region => region.code)

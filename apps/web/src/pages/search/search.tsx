@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { SearchInput } from '@/components/filters/search-input.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'

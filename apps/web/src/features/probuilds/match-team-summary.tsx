@@ -1,4 +1,4 @@
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration, formatNumber } from '@/lib/format.ts'
 import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
@@ -11,7 +11,7 @@ interface MatchSummaryProps {
 }
 
 const OBJECTIVES: {
-    icon: string
+    icon: IconType
     key: keyof NonNullable<ScoreboardTeam['objectives']>
 }[] = [
     { icon: 'tower', key: 'towerKills' },

@@ -12,7 +12,7 @@ import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 
 import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'

@@ -6,7 +6,7 @@ import { useDebounce } from 'use-debounce'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { SearchInput } from '@/components/filters/search-input.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadMore } from '@/components/ui/load-more.tsx'

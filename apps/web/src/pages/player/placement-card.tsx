@@ -1,6 +1,6 @@
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { Flag } from '@/components/ui/flag.tsx'
 
 import { classifyPlacementLabel } from './overview-summary.ts'
@@ -11,7 +11,7 @@ export function PlacementCard({
     regionCode,
     value,
 }: {
-    icon?: string | undefined
+    icon?: IconType | undefined
     label: string
     regionCode?: string | undefined
     value?: null | number | undefined
@@ -36,7 +36,7 @@ function PlacementIcon({
     label,
     regionCode,
 }: {
-    icon: string | undefined
+    icon: IconType | undefined
     label: string
     regionCode: string | undefined
 }) {

@@ -5,7 +5,7 @@ import type {
 
 import { useMemo } from 'react'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import {
     type DdragonRuneTree,
