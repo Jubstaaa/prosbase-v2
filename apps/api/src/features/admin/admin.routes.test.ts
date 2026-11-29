@@ -25,11 +25,11 @@ import {
     statementOf,
     whereParams,
 } from '../../test/setup.ts'
+import { adminRoutes } from './admin.routes.ts'
 import {
-    adminRoutes,
     failedLoginLimit,
     SHARED_FAILED_LOGINS,
-} from './admin.routes.ts'
+} from './routes/login.routes.ts'
 
 const adminLog = createLogger('admin')
 const rateLimitLog = createLogger('rate-limit')
@@ -67,6 +67,54 @@ afterEach(() => {
     warnLog.mockRestore()
     errorLog.mockRestore()
     rateLimitErrorLog.mockRestore()
+})
+
+describe('admin route table', () => {
+    test('serves exactly these method and path pairs', () => {
+        const served = [
+            ...new Set(
+                adminRoutes.routes
+                    .filter(route => route.method !== 'ALL')
+                    .map(route => `${route.method} ${route.path}`)
+            ),
+        ].sort()
+
+        expect(served).toEqual([
+            'DELETE /manual-players/:id',
+            'DELETE /pentakill-videos/:id',
+            'DELETE /summoners/:puuid',
+            'GET /export/players',
+            'GET /export/summoners',
+            'GET /manual-players',
+            'GET /me',
+            'GET /pentakill-videos',
+            'GET /pentakills',
+            'GET /players',
+            'GET /profile-requests',
+            'GET /seasons',
+            'GET /summoners',
+            'PATCH /manual-players/:id',
+            'PATCH /pentakill-videos/:id',
+            'PATCH /players/:id/women-league',
+            'PATCH /profile-requests/:id',
+            'PATCH /seasons/:id',
+            'PATCH /split-region-windows/:id',
+            'PATCH /splits/:id',
+            'PATCH /summoners/:puuid',
+            'POST /login',
+            'POST /logout',
+            'POST /manual-players',
+            'POST /manual-players/:id/merge',
+            'POST /pentakill-videos',
+            'POST /player-images',
+            'POST /seasons',
+            'POST /split-region-windows',
+            'POST /splits',
+            'POST /splits/:id/current',
+            'POST /summoners',
+            'POST /summoners/fetch',
+        ])
+    })
 })
 
 describe('admin auth', () => {

@@ -42,7 +42,7 @@ export const gameDataRoutes = new Hono()
                 offset: pageOffset({ limit, page }),
                 search,
             })
-            return c.json(paginatedResponse(data, total, page, limit))
+            return c.json(paginatedResponse({ data, limit, page, total }))
         }
     )
     .get(
@@ -56,7 +56,7 @@ export const gameDataRoutes = new Hono()
                 offset: pageOffset({ limit, page }),
                 search,
             })
-            return c.json(paginatedResponse(data, total, page, limit))
+            return c.json(paginatedResponse({ data, limit, page, total }))
         }
     )
     .get(
@@ -71,7 +71,7 @@ export const gameDataRoutes = new Hono()
                 offset: pageOffset({ limit, page }),
                 search,
             })
-            return c.json(paginatedResponse(data, total, page, limit))
+            return c.json(paginatedResponse({ data, limit, page, total }))
         }
     )
     .get(

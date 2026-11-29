@@ -40,9 +40,9 @@ export function overlayChampionsQuery(authorized: boolean) {
 export function overlayGameQuery(target: null | OverlaySpectateTarget) {
     return queryOptions({
         ...unattended,
+        queryFn: target === null ? skipToken : () => fetchLiveGame(target),
         enabled: target !== null,
         gcTime: 0,
-        queryFn: target === null ? skipToken : () => fetchLiveGame(target),
         queryKey: ['overlay-game', target],
         refetchInterval: GAME_POLL_MS,
         structuralSharing: (previous: unknown, next: unknown) =>
@@ -55,8 +55,8 @@ export function overlayGameQuery(target: null | OverlaySpectateTarget) {
 export function overlayKeyQuery(key: string) {
     return queryOptions({
         ...unattended,
-        enabled: key !== '',
         queryFn: () => api.overlayKeyValid(key),
+        enabled: key !== '',
         queryKey: ['overlay-key', key],
         refetchInterval: retryUntilLoaded,
         staleTime: Infinity,
@@ -66,8 +66,8 @@ export function overlayKeyQuery(key: string) {
 export function overlayStateQuery(key: string, authorized: boolean) {
     return queryOptions({
         ...unattended,
-        enabled: authorized,
         queryFn: () => api.overlayState(key),
+        enabled: authorized,
         queryKey: ['overlay-state', key],
         refetchInterval: query =>
             query.state.status === 'error' ? RETRY_MS : STATE_POLL_MS,

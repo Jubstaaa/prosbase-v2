@@ -96,7 +96,7 @@ export function DashboardLoginPage() {
                         </label>
                         <Input
                             autoComplete="current-password"
-                            // eslint-disable-next-line jsx-a11y/no-autofocus
+                            // eslint-disable-next-line jsx-a11y/no-autofocus -- the login page has a single field the user needs to type in
                             autoFocus
                             className={dashboardInputClass}
                             id="password"

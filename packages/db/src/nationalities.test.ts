@@ -7,7 +7,7 @@ delete process.env.DATABASE_URL
 const { loadNationalities } = await import('./index.ts')
 const schema = await import('./schema/index.ts')
 
-function answeringDb(rows: [number, string][]) {
+function answeringDb(rows: [string, number][]) {
     const statements: { params: unknown[]; sql: string }[] = []
     const db = drizzle(
         (sql, params) => {
@@ -22,9 +22,9 @@ function answeringDb(rows: [number, string][]) {
 describe('loadNationalities', () => {
     test('groups the country codes by player', async () => {
         const { db } = answeringDb([
-            [1, 'kr'],
-            [2, 'tr'],
-            [1, 'us'],
+            ['kr', 1],
+            ['tr', 2],
+            ['us', 1],
         ])
 
         const byPlayer = await loadNationalities(db, [1, 2, 3])

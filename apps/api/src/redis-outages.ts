@@ -1,3 +1,4 @@
+import { createOutageLogger } from './lib/outage-logger.ts'
 import { createLogger } from './logger.ts'
 
 const log = createLogger('redis')
@@ -8,18 +9,16 @@ interface ConnectionEvents {
 }
 
 export function logOutages(name: string, client: ConnectionEvents) {
-    let down = false
+    const outage = createOutageLogger(log)
     client.on('error', error => {
-        if (down) return
-        down = true
-        log.error(
+        outage.failed(
             { connection: name, err: error },
             `Redis connection ${name} lost: ${error.message}`
         )
     })
     client.on('ready', () => {
-        if (!down) return
-        down = false
-        log.info({ connection: name }, `Redis connection ${name} restored`)
+        outage.worked(`Redis connection ${name} restored`, {
+            connection: name,
+        })
     })
 }
