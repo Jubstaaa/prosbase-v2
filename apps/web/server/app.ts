@@ -19,7 +19,8 @@ const META_CACHE_LIMIT = 5000
 const META_FRESH_MS = 60_000
 const API_TIMEOUT_MS = 30_000
 
-const SELF_HOSTED_ICONS = /^\/(?:ranks|runes|regions|champions)\//
+const SELF_HOSTED_ICONS =
+    /^\/(?:ranks|runes|regions|champions|classes|system)\//
 
 export interface AppOptions {
     apiOrigin: string
