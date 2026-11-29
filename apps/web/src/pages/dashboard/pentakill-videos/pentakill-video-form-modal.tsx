@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react'
-import { useState } from 'react'
+import { type Dispatch, type SetStateAction, useState } from 'react'
 
 import type { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
@@ -78,87 +78,14 @@ export function PentakillVideoFormModal({
             size="md"
             title={form.id ? 'Edit Entry' : 'Add Entry'}>
             <div className="space-y-3">
-                <div className="space-y-2">
-                    <span className={dashboardLabelClass}>Player</span>
-                    <AsyncSelect
-                        aria-label="Player"
-                        loadOptions={loadAdminPlayerOptions}
-                        onChange={(value, option) => {
-                            const nextValue =
-                                typeof value === 'string' ? value : null
-                            const nextOption =
-                                option && !Array.isArray(option) ? option : null
-                            setForm(prev =>
-                                nextValue
-                                    ? {
-                                          ...prev,
-                                          playerId: Number(nextValue),
-                                          playerLabel:
-                                              nextOption?.label ??
-                                              prev.playerLabel,
-                                      }
-                                    : {
-                                          ...prev,
-                                          playerId: null,
-                                          playerLabel: '',
-                                      }
-                            )
-                        }}
-                        placeholder="Search player..."
-                        queryKey={[
-                            'admin',
-                            'options',
-                            'pentakill-video-players',
-                        ]}
-                        renderValue={() =>
-                            form.playerLabel || 'Selected player'
-                        }
-                        value={form.playerId ? String(form.playerId) : null}
-                    />
-                </div>
+                <PlayerField form={form} setForm={setForm} />
 
-                <div className="space-y-2">
-                    <span className={dashboardLabelClass}>Champion</span>
-                    <AsyncSelect
-                        aria-label="Champion"
-                        loadOptions={({ search }) => ({
-                            data: champions
-                                .filter(
-                                    champion =>
-                                        !search.trim() ||
-                                        champion.name
-                                            .toLowerCase()
-                                            .includes(
-                                                search.trim().toLowerCase()
-                                            )
-                                )
-                                .map(champion => ({
-                                    imageUrl: getChampionIcon(
-                                        champion.image.full
-                                    ),
-                                    label: champion.name,
-                                    value: champion.key,
-                                })),
-                        })}
-                        onChange={value => {
-                            setForm(prev => ({
-                                ...prev,
-                                championId:
-                                    typeof value === 'string' ? value : '',
-                            }))
-                        }}
-                        placeholder="Select champion"
-                        queryKey={[
-                            'admin',
-                            'options',
-                            'pentakill-video-champions',
-                        ]}
-                        renderValue={() =>
-                            selectedChampion?.name ?? 'Selected champion'
-                        }
-                        value={form.championId || null}
-                    />
-                </div>
+                <ChampionField
+                    champions={champions}
+                    selectedChampion={selectedChampion}
+                    setForm={setForm}
+                    value={form.championId}
+                />
 
                 <div className="space-y-2">
                     <label
@@ -181,5 +108,94 @@ export function PentakillVideoFormModal({
                 <DashboardError message={save.error?.message} />
             </div>
         </DashboardModal>
+    )
+}
+
+function ChampionField({
+    champions,
+    selectedChampion,
+    setForm,
+    value,
+}: {
+    champions: DdragonChampion[]
+    selectedChampion: DdragonChampion | null
+    setForm: Dispatch<SetStateAction<PentakillVideoForm>>
+    value: string
+}) {
+    return (
+        <div className="space-y-2">
+            <span className={dashboardLabelClass}>Champion</span>
+            <AsyncSelect
+                aria-label="Champion"
+                loadOptions={({ search }) => ({
+                    data: champions
+                        .filter(
+                            champion =>
+                                !search.trim() ||
+                                champion.name
+                                    .toLowerCase()
+                                    .includes(search.trim().toLowerCase())
+                        )
+                        .map(champion => ({
+                            imageUrl: getChampionIcon(champion.image.full),
+                            label: champion.name,
+                            value: champion.key,
+                        })),
+                })}
+                onChange={value => {
+                    setForm(prev => ({
+                        ...prev,
+                        championId: typeof value === 'string' ? value : '',
+                    }))
+                }}
+                placeholder="Select champion"
+                queryKey={['admin', 'options', 'pentakill-video-champions']}
+                renderValue={() =>
+                    selectedChampion?.name ?? 'Selected champion'
+                }
+                value={value || null}
+            />
+        </div>
+    )
+}
+
+function PlayerField({
+    form,
+    setForm,
+}: {
+    form: PentakillVideoForm
+    setForm: Dispatch<SetStateAction<PentakillVideoForm>>
+}) {
+    return (
+        <div className="space-y-2">
+            <span className={dashboardLabelClass}>Player</span>
+            <AsyncSelect
+                aria-label="Player"
+                loadOptions={loadAdminPlayerOptions}
+                onChange={(value, option) => {
+                    const nextValue = typeof value === 'string' ? value : null
+                    const nextOption =
+                        option && !Array.isArray(option) ? option : null
+                    setForm(prev =>
+                        nextValue
+                            ? {
+                                  ...prev,
+                                  playerId: Number(nextValue),
+                                  playerLabel:
+                                      nextOption?.label ?? prev.playerLabel,
+                              }
+                            : {
+                                  ...prev,
+                                  playerId: null,
+                                  playerLabel: '',
+                              }
+                    )
+                }}
+                placeholder="Search player..."
+                queryKey={['admin', 'options', 'pentakill-video-players']}
+                renderValue={() => form.playerLabel || 'Selected player'}
+                value={form.playerId ? String(form.playerId) : null}
+            />
+        </div>
     )
 }
