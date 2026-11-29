@@ -8,11 +8,11 @@
         }
     },
     "scripts": {
-        "dev": "bun --watch src/index.ts",
         "build": "bun build src/index.ts --outdir dist --target bun",
-        "type-check": "tsc --noEmit",
+        "dev": "bun --watch src/index.ts",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test",
-        "lint": "eslint --max-warnings 0 ."
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@aws-sdk/client-s3": "^3.1171.0",

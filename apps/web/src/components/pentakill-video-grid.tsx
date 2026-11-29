@@ -166,7 +166,7 @@ function getYoutubeVideo(url: string) {
 
     const params = new URL(url).searchParams
     const start = (params.get('t') || params.get('start'))?.replaceAll(
-        /[^0-9]/g,
+        /\D/g,
         ''
     )
 

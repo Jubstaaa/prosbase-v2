@@ -1,18 +1,12 @@
 import { describe, expect, test } from 'bun:test'
 
-import {
-    canonicalUrl,
-    championMeta,
-    leagueMeta,
-    notFoundMeta,
-    ogImageUrl,
-    playerMeta,
-    playerTabMeta,
-    redirectMeta,
-    staticMeta,
-    teamMeta,
-    unavailableMeta,
-} from './meta-templates.ts'
+import { championMeta } from './champion.ts'
+import { canonicalUrl, ogImageUrl } from './common.ts'
+import { leagueMeta } from './league.ts'
+import { playerMeta, playerTabMeta } from './player.ts'
+import { staticMeta } from './static-routes.ts'
+import { notFoundMeta, redirectMeta, unavailableMeta } from './status-pages.ts'
+import { teamMeta } from './team.ts'
 
 const SITE = 'https://prosbase.com'
 
