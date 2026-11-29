@@ -96,13 +96,13 @@ export async function pollLiveGames(
     ].map(ref => ({ ...ref, recordingFailures: failures.get(ref.gameId) ?? 0 }))
     const stillFollowed = await Promise.all(
         following.map(game =>
-            followGame(
-                store,
+            followGame({
+                deps,
                 game,
-                liveIds.has(game.gameId),
-                windows.get(game.gameId),
-                deps
-            )
+                isLive: liveIds.has(game.gameId),
+                store,
+                window: windows.get(game.gameId),
+            })
         )
     )
     await writeJson(
@@ -113,13 +113,19 @@ export async function pollLiveGames(
     )
 }
 
-async function followGame(
-    store: JsonStore,
-    game: FollowedGame,
-    isLive: boolean,
-    window: RawWindow | undefined,
+async function followGame({
+    deps,
+    game,
+    isLive,
+    store,
+    window,
+}: {
     deps: LiveGamesDeps
-) {
+    game: FollowedGame
+    isLive: boolean
+    store: JsonStore
+    window: RawWindow | undefined
+}) {
     const givenUp = { ...game, recordingFailures: MAX_RECORDING_FAILURES }
     if (game.recordingFailures >= MAX_RECORDING_FAILURES)
         return isLive ? givenUp : null
