@@ -1,18 +1,18 @@
 {
     "name": "@prosbase/desktop",
-    "private": true,
     "version": "0.1.20",
+    "private": true,
     "type": "module",
     "scripts": {
-        "dev": "vite",
         "build": "vite build",
-        "type-check": "tsc --noEmit",
-        "tauri": "tauri",
-        "tauri:dev": "tauri dev",
-        "tauri:build": "tauri build",
+        "dev": "vite",
         "lint": "eslint --max-warnings 0 .",
+        "release": "release-it",
+        "tauri": "tauri",
+        "tauri:build": "tauri build",
+        "tauri:dev": "tauri dev",
         "test": "bun test",
-        "release": "release-it"
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@prosbase/shared": "workspace:*",
