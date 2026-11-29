@@ -3,7 +3,7 @@ import type { SQL } from 'drizzle-orm'
 import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
-import { argumentOf, database, type RecordedQuery } from '../test/setup.ts'
+import { argumentOf, database, type RecordedQuery } from '../../test/setup.ts'
 import {
     findSummonerPuuids,
     leagueFilter,

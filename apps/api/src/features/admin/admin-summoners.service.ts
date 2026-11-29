@@ -22,12 +22,12 @@ import {
     NotFoundError,
     UpstreamError,
 } from '../../lib/errors.ts'
-import { prefixPattern } from '../../lib/like-pattern.ts'
+import { prefixPattern } from '../../lib/sql/like-pattern.ts'
 import {
     parseRiotId,
     playerFilter,
     summonerFilter,
-} from '../../lib/search-filters.ts'
+} from '../../lib/sql/search-filters.ts'
 import { createLogger } from '../../logger.ts'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 

@@ -13,8 +13,8 @@ import {
 } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
+import { clearChampionCache } from '../../domain/champions.ts'
 import { app } from '../../index.ts'
-import { clearChampionCache } from '../../lib/champions.ts'
 import {
     answerByTable,
     argumentOf,

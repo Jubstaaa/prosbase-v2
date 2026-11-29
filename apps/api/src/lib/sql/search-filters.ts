@@ -7,7 +7,7 @@ import {
     relevanceScore,
     requireCondition,
     summonerMatches,
-} from './fuzzy-search.ts'
+} from './trigram.ts'
 
 export function parseRiotId(query: string) {
     const hashIndex = query.indexOf('#')
