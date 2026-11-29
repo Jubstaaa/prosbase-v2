@@ -1,4 +1,4 @@
-import type { PageMeta } from '@prosbase/shared'
+import type { PageMeta } from '@prosbase/shared/api'
 
 export function pageTotals(
     meta: Pick<PageMeta, 'total' | 'totalPages'> | undefined

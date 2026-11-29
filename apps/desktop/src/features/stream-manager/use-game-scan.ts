@@ -1,4 +1,4 @@
-import { DEFAULT_SITE_URL } from '@prosbase/shared'
+import { DEFAULT_SITE_URL } from '@prosbase/shared/site-url'
 import { type RefObject, useCallback, useLayoutEffect, useRef } from 'react'
 
 import type {

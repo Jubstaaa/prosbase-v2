@@ -1,4 +1,7 @@
-import type { EsportsEventPlayer, EsportsGameEvent } from '@prosbase/shared'
+import type {
+    EsportsEventPlayer,
+    EsportsGameEvent,
+} from '@prosbase/shared/esports'
 
 import { Flame, Skull, Swords } from 'lucide-react'
 import { useEffect, useRef } from 'react'

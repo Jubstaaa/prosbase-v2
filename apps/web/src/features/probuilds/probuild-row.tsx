@@ -1,4 +1,4 @@
-import type { ProbuildListRow } from '@prosbase/shared'
+import type { ProbuildListRow } from '@prosbase/shared/player'
 
 import { memo, useId, useState } from 'react'
 

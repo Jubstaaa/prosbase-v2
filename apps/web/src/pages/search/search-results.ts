@@ -1,4 +1,4 @@
-import type { SearchSummonerResult } from '@prosbase/shared'
+import type { SearchSummonerResult } from '@prosbase/shared/api'
 
 import { formatRank } from '@/lib/format.ts'
 

@@ -1,4 +1,4 @@
-import type { EsportsGame } from '@prosbase/shared'
+import type { EsportsGame } from '@prosbase/shared/esports'
 
 import { LivePulse } from '@/components/ui/live-pulse.tsx'
 import { cn } from '@/lib/cn.ts'

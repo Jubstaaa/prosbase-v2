@@ -1,4 +1,4 @@
-import type { EsportsSide } from '@prosbase/shared'
+import type { EsportsSide } from '@prosbase/shared/esports'
 
 import { Icon } from '@/components/icons.tsx'
 import { cn } from '@/lib/cn.ts'

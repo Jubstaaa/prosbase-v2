@@ -2,7 +2,7 @@ import type {
     EsportsEvent,
     EsportsEventTeam,
     EsportsSchedule,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { act, cleanup, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'

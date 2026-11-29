@@ -1,4 +1,7 @@
-import type { LeaderboardResponse, LeaderboardRow } from '@prosbase/shared'
+import type {
+    LeaderboardResponse,
+    LeaderboardRow,
+} from '@prosbase/shared/player'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'

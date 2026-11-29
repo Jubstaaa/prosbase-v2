@@ -1,4 +1,4 @@
-import { type PlatformId, SUMMONER_REGIONS } from '@prosbase/shared'
+import { type PlatformId, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { Constants, LolApi, RiotApi } from 'twisted'
 
 const { Regions, regionToRegionGroup, regionToRegionGroupForAccountAPI } =

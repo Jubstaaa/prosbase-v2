@@ -3,7 +3,7 @@ import type {
     PlayerOverviewAccount,
     PlayerProfile,
     PlayerSummoner,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'

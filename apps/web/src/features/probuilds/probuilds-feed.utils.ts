@@ -1,6 +1,6 @@
-import type { ProbuildQuery } from '@prosbase/shared'
+import type { ProbuildQuery } from '@prosbase/shared/player'
 
-import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared'
+import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 export type ProbuildFilterKey = Exclude<keyof ProbuildQuery, 'cursor' | 'limit'>
 

@@ -1,4 +1,4 @@
-import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared'
+import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared/esports'
 
 import { Skeleton } from '@heroui/react'
 

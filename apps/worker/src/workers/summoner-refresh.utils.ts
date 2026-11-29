@@ -1,5 +1,5 @@
 import type { summoners } from '@prosbase/db'
-import type { RiotLeagueEntry } from '@prosbase/shared'
+import type { RiotLeagueEntry } from '@prosbase/shared/api'
 
 import { uniqBy } from 'es-toolkit'
 

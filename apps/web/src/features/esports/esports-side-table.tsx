@@ -2,7 +2,7 @@ import type {
     EsportsEventTeam,
     EsportsPlayerLine,
     EsportsSide,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { Link } from 'react-router'
 

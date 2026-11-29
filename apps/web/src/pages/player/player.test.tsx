@@ -1,4 +1,5 @@
-import type { EsportsSchedule, PlayerProfile } from '@prosbase/shared'
+import type { EsportsSchedule } from '@prosbase/shared/esports'
+import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

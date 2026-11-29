@@ -1,5 +1,6 @@
 import type { Database } from '@prosbase/db'
-import type { RegionCode, RiotChallengerLeague } from '@prosbase/shared'
+import type { RiotChallengerLeague } from '@prosbase/shared/api'
+import type { RegionCode } from '@prosbase/shared/constants'
 import type { ConnectionOptions } from 'bullmq'
 import type { Redis } from 'ioredis'
 
@@ -11,7 +12,8 @@ import {
     summoners,
 } from '@prosbase/db'
 import * as riot from '@prosbase/riot-api'
-import { RANKS, SHARED_REDIS_KEYS, SUMMONER_REGIONS } from '@prosbase/shared'
+import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared/constants'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { Worker } from 'bullmq'
 import { inArray, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'

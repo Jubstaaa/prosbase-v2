@@ -6,7 +6,7 @@ import type {
     EsportsMedia,
     EsportsPlayerLine,
     EsportsSide,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import {
     act,

@@ -1,4 +1,4 @@
-import type { JsonLdNode, RouteMeta } from '@prosbase/shared'
+import type { JsonLdNode, RouteMeta } from '@prosbase/shared/api'
 
 import { BRAND, breadcrumbNode, canonicalUrl, ogImageUrl } from './common.ts'
 

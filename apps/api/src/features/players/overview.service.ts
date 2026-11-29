@@ -4,7 +4,7 @@ import type {
     PlayerOverview,
     PlayerOverviewAccount,
     PlayerOverviewSummary,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
 import { db, peakScore, splits, summoners } from '@prosbase/db'
 import { and, desc, eq } from 'drizzle-orm'

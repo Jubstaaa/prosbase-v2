@@ -10,7 +10,7 @@ import type {
     EsportsSchedule,
     EsportsStandings,
     EsportsTeamRef,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import type {
     RawEventDetailsResponse,

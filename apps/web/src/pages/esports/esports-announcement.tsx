@@ -1,4 +1,4 @@
-import type { EsportsGameEvent } from '@prosbase/shared'
+import type { EsportsGameEvent } from '@prosbase/shared/esports'
 
 import { cn } from '@/lib/cn.ts'
 

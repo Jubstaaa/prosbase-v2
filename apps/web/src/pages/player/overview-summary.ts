@@ -4,9 +4,9 @@ import type {
     PlayerOverviewAccount,
     PlayerPeak,
     PlayerProfile,
-} from '@prosbase/shared'
+} from '@prosbase/shared/player'
 
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 const ROLE_LABELS = new Set(['adc', 'bot', 'jungle', 'mid', 'support', 'top'])
 

@@ -1,4 +1,4 @@
-import type { RouteMeta } from '@prosbase/shared'
+import type { RouteMeta } from '@prosbase/shared/api'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 

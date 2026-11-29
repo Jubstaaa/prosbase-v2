@@ -1,4 +1,4 @@
-import type { SearchResults } from '@prosbase/shared'
+import type { SearchResults } from '@prosbase/shared/api'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'

@@ -1,6 +1,6 @@
-import type { LiveStream } from '@prosbase/shared'
+import type { LiveStream } from '@prosbase/shared/player'
 
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { z } from 'zod'
 
 import { createLogger } from '../../logger.ts'

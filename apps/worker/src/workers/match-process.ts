@@ -1,9 +1,6 @@
 import type { Database } from '@prosbase/db'
-import type {
-    Region,
-    RiotMatchParticipant,
-    RiotMatchTeam,
-} from '@prosbase/shared'
+import type { RiotMatchParticipant, RiotMatchTeam } from '@prosbase/shared/api'
+import type { Region } from '@prosbase/shared/constants'
 import type { ConnectionOptions, Job } from 'bullmq'
 
 import {
@@ -19,7 +16,7 @@ import {
     getMatchTimeline,
     RiotResponseError,
 } from '@prosbase/riot-api'
-import { SUMMONER_REGIONS } from '@prosbase/shared'
+import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { UnrecoverableError, Worker } from 'bullmq'
 import { eq, inArray, sql } from 'drizzle-orm'
 import { z } from 'zod'

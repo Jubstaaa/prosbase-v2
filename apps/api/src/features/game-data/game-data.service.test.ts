@@ -1,4 +1,4 @@
-import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared'
+import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { NotFoundError } from '../../lib/errors.ts'

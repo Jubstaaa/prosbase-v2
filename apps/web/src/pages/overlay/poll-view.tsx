@@ -2,7 +2,7 @@ import type {
     OverlayActiveGame,
     OverlayPoll,
     OverlayPollOption,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import { CDN_URL } from '@/lib/images.ts'
 

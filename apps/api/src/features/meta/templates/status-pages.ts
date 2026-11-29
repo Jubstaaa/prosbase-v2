@@ -1,4 +1,4 @@
-import type { RouteMeta } from '@prosbase/shared'
+import type { RouteMeta } from '@prosbase/shared/api'
 
 import { BRAND, canonicalUrl, ogImageUrl } from './common.ts'
 

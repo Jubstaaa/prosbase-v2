@@ -1,4 +1,4 @@
-import type { SearchSummonerResult } from '@prosbase/shared'
+import type { SearchSummonerResult } from '@prosbase/shared/api'
 
 import { describe, expect, test } from 'bun:test'
 

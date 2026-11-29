@@ -1,7 +1,7 @@
 import type { Database } from '@prosbase/db'
 
 import { players } from '@prosbase/db'
-import { slugify } from '@prosbase/shared'
+import { slugify } from '@prosbase/shared/slug'
 
 import type { CargoValue } from '../cargo.ts'
 

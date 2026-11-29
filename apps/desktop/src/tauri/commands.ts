@@ -1,4 +1,4 @@
-import type { OverlayPoll, OverlayState } from '@prosbase/shared'
+import type { OverlayPoll, OverlayState } from '@prosbase/shared/esports'
 
 import { overlayProPlayerShape } from '@prosbase/shared/overlay-schema'
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'

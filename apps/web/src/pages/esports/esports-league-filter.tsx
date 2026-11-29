@@ -1,4 +1,4 @@
-import type { EsportsLeagueRef } from '@prosbase/shared'
+import type { EsportsLeagueRef } from '@prosbase/shared/esports'
 
 import { cn } from '@/lib/cn.ts'
 

@@ -2,7 +2,7 @@ import type {
     CursorResponse,
     DataFreshness,
     PaginatedResponse,
-} from '@prosbase/shared'
+} from '@prosbase/shared/api'
 
 interface PageRequest {
     limit: number

@@ -2,7 +2,7 @@ import type {
     OverlayActiveGame,
     OverlayPoll,
     OverlayState,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 import type { QueryClient } from '@tanstack/react-query'
 
 import { act, cleanup, screen, waitFor } from '@testing-library/react'

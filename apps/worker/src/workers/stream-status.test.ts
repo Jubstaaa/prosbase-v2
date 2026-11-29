@@ -1,8 +1,8 @@
 import type { Database } from '@prosbase/db'
-import type { LiveStream } from '@prosbase/shared'
+import type { LiveStream } from '@prosbase/shared/player'
 
 import { playerNationalities, players, playerSocialLinks } from '@prosbase/db'
-import { SHARED_REDIS_KEYS } from '@prosbase/shared'
+import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 
 import type { StreamStatusDeps } from './stream-status.ts'

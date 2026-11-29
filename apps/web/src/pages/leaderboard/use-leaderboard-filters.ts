@@ -1,8 +1,6 @@
-import {
-    isRole,
-    type LeaderboardQuery,
-    SUMMONER_REGIONS,
-} from '@prosbase/shared'
+import type { LeaderboardQuery } from '@prosbase/shared/player'
+
+import { isRole, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useCallback } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router'
 

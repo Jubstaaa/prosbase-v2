@@ -1,4 +1,4 @@
-import type { EsportsGame, EsportsGameEvent } from '@prosbase/shared'
+import type { EsportsGame, EsportsGameEvent } from '@prosbase/shared/esports'
 
 import { useEffect, useRef, useState } from 'react'
 

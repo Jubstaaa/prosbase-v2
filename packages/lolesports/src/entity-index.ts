@@ -4,7 +4,7 @@ import type {
     EsportsSide,
     EsportsStandings,
     EsportsTeamRef,
-} from '@prosbase/shared'
+} from '@prosbase/shared/esports'
 
 import leven from 'leven'
 
