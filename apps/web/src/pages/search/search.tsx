@@ -17,6 +17,16 @@ import {
     TeamsSection,
 } from './search-sections.tsx'
 
+type SearchResultsData = ReturnType<typeof useSearch>['data']
+
+interface SearchResultsProps {
+    isError: boolean
+    isFetching: boolean
+    isSearchable: boolean
+    results: SearchResultsData
+    term: string
+}
+
 export function SearchPage() {
     const [searchParams] = useSearchParams()
     const [search, setSearch] = useState(() => searchParams.get('q') ?? '')
@@ -33,18 +43,6 @@ export function SearchPage() {
     useEffect(() => {
         inputRef.current?.focus()
     }, [])
-
-    const players = results?.players ?? []
-    const teams = results?.teams ?? []
-    const leagues = results?.leagues ?? []
-    const champions = results?.champions ?? []
-    const summoners = results?.summoners ?? []
-    const hasResults =
-        players.length > 0 ||
-        teams.length > 0 ||
-        leagues.length > 0 ||
-        champions.length > 0 ||
-        summoners.length > 0
 
     const filterContent = (
         <SearchInput
@@ -73,37 +71,71 @@ export function SearchPage() {
             filters={filterContent}
             subtitle="Find pro players, teams, leagues, champions or a Riot ID"
             title="Search">
-            {!isSearchable && (
-                <EmptyState
-                    icon="search"
-                    message={`Type at least ${MIN_SEARCH_LENGTH} characters to search`}
-                />
-            )}
+            <SearchResults
+                isError={isError}
+                isFetching={isFetching}
+                isSearchable={isSearchable}
+                results={results}
+                term={debouncedSearch}
+            />
+        </PageContent>
+    )
+}
 
-            {isSearchable && isError && !isFetching && <ErrorMessage />}
+function resultGroups(results: SearchResultsData) {
+    return {
+        champions: results?.champions ?? [],
+        leagues: results?.leagues ?? [],
+        players: results?.players ?? [],
+        summoners: results?.summoners ?? [],
+        teams: results?.teams ?? [],
+    }
+}
 
-            {isSearchable && isFetching && !hasResults && (
+function SearchResults({
+    isError,
+    isFetching,
+    isSearchable,
+    results,
+    term,
+}: SearchResultsProps) {
+    const { champions, leagues, players, summoners, teams } =
+        resultGroups(results)
+    const hasResults = [champions, leagues, players, summoners, teams].some(
+        group => group.length > 0
+    )
+
+    if (!isSearchable) {
+        return (
+            <EmptyState
+                icon="search"
+                message={`Type at least ${MIN_SEARCH_LENGTH} characters to search`}
+            />
+        )
+    }
+
+    return (
+        <>
+            {isError && !isFetching && <ErrorMessage />}
+
+            {isFetching && !hasResults && (
                 <div className="flex justify-center py-12">
                     <Spinner className="text-brand-500" color="current" />
                 </div>
             )}
 
-            {isSearchable && <TeamsSection teams={teams} />}
+            <TeamsSection teams={teams} />
+            <PlayersSection players={players} />
+            <SummonersSection summoners={summoners} />
+            <LeaguesSection leagues={leagues} />
+            <ChampionsSection champions={champions} />
 
-            {isSearchable && <PlayersSection players={players} />}
-
-            {isSearchable && <SummonersSection summoners={summoners} />}
-
-            {isSearchable && <LeaguesSection leagues={leagues} />}
-
-            {isSearchable && <ChampionsSection champions={champions} />}
-
-            {isSearchable && !isFetching && !isError && !hasResults && (
+            {!isFetching && !isError && !hasResults && (
                 <EmptyState
                     icon="search"
-                    message={`No results found for "${debouncedSearch}"`}
+                    message={`No results found for "${term}"`}
                 />
             )}
-        </PageContent>
+        </>
     )
 }

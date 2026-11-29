@@ -3,6 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
+
 import { SearchInput } from '@/components/filters/search-input.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualList } from '@/components/ui/virtual-list.tsx'
@@ -43,6 +45,103 @@ export function DashboardPentakillVideosPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 350)
     const [editing, setEditing] = useState<null | PentakillVideoForm>(null)
+    const {
+        championOptions,
+        isLoading,
+        loadError,
+        page,
+        refetch,
+        rows,
+        setPage,
+        total,
+        totalPages,
+    } = useVideoListing(debouncedSearch)
+
+    const { remove: deleteMutation, save: saveMutation } =
+        usePentakillVideoMutations()
+    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
+
+    const handleDelete = async (row: PentakillVideo) => {
+        const ok = await confirm({
+            message: `Delete ${row.playerRosterName ?? row.playerSlug}'s pentakill video?`,
+            title: 'Delete pentakill video',
+        })
+        if (ok) deleteMutation.mutate(row.id)
+    }
+
+    return (
+        <PageContent
+            subtitle="Manage manual YouTube highlight entries for player detail pages"
+            title="Pentakill Videos">
+            <DashboardSection>
+                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                    <VideoToolbar
+                        onAdd={() => {
+                            setEditing(NEW_ENTRY)
+                        }}
+                        onSearchChange={setSearch}
+                        search={search}
+                    />
+                    <span className={dashboardHelperClass}>
+                        {total} pentakill videos
+                    </span>
+                </div>
+
+                <DashboardError message={deleteMutation.error?.message} />
+                <DashboardError
+                    message={loadError}
+                    onRetry={() => void refetch()}
+                />
+
+                <DashboardListState
+                    emptyMessage={
+                        loadError ? null : 'No pentakill videos found'
+                    }
+                    isEmpty={rows.length === 0}
+                    isLoading={isLoading}>
+                    <VideoTable
+                        championOptions={championOptions}
+                        isDeleting={deleteMutation.isPending}
+                        onDelete={video => void handleDelete(video)}
+                        onEdit={video => {
+                            setEditing(formFromVideo(video))
+                        }}
+                        page={page}
+                        rows={rows}
+                        setPage={setPage}
+                        totalPages={totalPages}
+                    />
+                </DashboardListState>
+            </DashboardSection>
+
+            {editing && (
+                <PentakillVideoFormModal
+                    champions={championOptions}
+                    initial={editing}
+                    key={editing.id ?? 'new'}
+                    onClose={() => {
+                        setEditing(null)
+                    }}
+                    save={saveMutation}
+                />
+            )}
+
+            <DashboardConfirmDialog {...confirmDialogProps} />
+        </PageContent>
+    )
+}
+
+function formFromVideo(video: PentakillVideo): PentakillVideoForm {
+    return {
+        championId: String(video.championId),
+        id: video.id,
+        playerId: video.playerId,
+        playerLabel: video.playerRosterName ?? '',
+        url: video.url,
+    }
+}
+
+function useVideoListing(debouncedSearch: string) {
     const [page, setPage] = useFilteredPage(debouncedSearch)
 
     const { data: championData } = useChampions()
@@ -68,130 +167,112 @@ export function DashboardPentakillVideosPage() {
         : null
     const { total, totalPages } = pageTotals(data?.meta)
 
-    const { remove: deleteMutation, save: saveMutation } =
-        usePentakillVideoMutations()
-    const { confirm, dialogProps: confirmDialogProps } = useConfirmDialog()
-
-    const handleDelete = async (row: PentakillVideo) => {
-        const ok = await confirm({
-            message: `Delete ${row.playerRosterName ?? row.playerSlug}'s pentakill video?`,
-            title: 'Delete pentakill video',
-        })
-        if (ok) deleteMutation.mutate(row.id)
+    return {
+        championOptions,
+        isLoading,
+        loadError,
+        page,
+        refetch,
+        rows,
+        setPage,
+        total,
+        totalPages,
     }
+}
 
+function VideoTable({
+    championOptions,
+    isDeleting,
+    onDelete,
+    onEdit,
+    page,
+    rows,
+    setPage,
+    totalPages,
+}: {
+    championOptions: DdragonChampion[]
+    isDeleting: boolean
+    onDelete: (video: PentakillVideo) => void
+    onEdit: (video: PentakillVideo) => void
+    page: number
+    rows: PentakillVideo[]
+    setPage: (page: number) => void
+    totalPages: number
+}) {
     return (
-        <PageContent
-            subtitle="Manage manual YouTube highlight entries for player detail pages"
-            title="Pentakill Videos">
-            <DashboardSection>
-                <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-                    <div className="flex flex-col gap-3 md:flex-row md:items-center">
-                        <SearchInput
-                            className="md:w-[320px] md:flex-none"
-                            label="Search videos by player"
-                            onChange={setSearch}
-                            placeholder="Search by player..."
-                            value={search}
+        <>
+            <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
+                <VideoTableHeader />
+                <VirtualList
+                    className="min-h-[240px]"
+                    estimateSize={64}
+                    items={rows}
+                    renderItem={(row, index) => (
+                        <PentakillVideoRow
+                            champion={championOptions.find(
+                                item => Number(item.key) === row.championId
+                            )}
+                            index={index}
+                            isDeleting={isDeleting}
+                            key={row.id}
+                            onDelete={onDelete}
+                            onEdit={onEdit}
+                            row={row}
                         />
-                        <Button
-                            className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                            onPress={() => {
-                                setEditing(NEW_ENTRY)
-                            }}>
-                            Add Entry
-                        </Button>
-                    </div>
-                    <span className={dashboardHelperClass}>
-                        {total} pentakill videos
-                    </span>
-                </div>
-
-                <DashboardError message={deleteMutation.error?.message} />
-                <DashboardError
-                    message={loadError}
-                    onRetry={() => void refetch()}
+                    )}
                 />
+            </div>
+            <Pagination
+                onChange={setPage}
+                page={page}
+                totalPages={totalPages}
+            />
+        </>
+    )
+}
 
-                <DashboardListState
-                    emptyMessage={
-                        loadError ? null : 'No pentakill videos found'
-                    }
-                    isEmpty={rows.length === 0}
-                    isLoading={isLoading}>
-                    <>
-                        <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
-                            <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Player
-                                </div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Champion
-                                </div>
-                                <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Video
-                                </div>
-                                <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Actions
-                                </div>
-                            </div>
-                            <VirtualList
-                                className="min-h-[240px]"
-                                estimateSize={64}
-                                items={rows}
-                                renderItem={(row, index) => (
-                                    <PentakillVideoRow
-                                        champion={championOptions.find(
-                                            item =>
-                                                Number(item.key) ===
-                                                row.championId
-                                        )}
-                                        index={index}
-                                        isDeleting={deleteMutation.isPending}
-                                        key={row.id}
-                                        onDelete={video =>
-                                            void handleDelete(video)
-                                        }
-                                        onEdit={video => {
-                                            setEditing({
-                                                championId: String(
-                                                    video.championId
-                                                ),
-                                                id: video.id,
-                                                playerId: video.playerId,
-                                                playerLabel:
-                                                    video.playerRosterName ??
-                                                    '',
-                                                url: video.url,
-                                            })
-                                        }}
-                                        row={row}
-                                    />
-                                )}
-                            />
-                        </div>
-                        <Pagination
-                            onChange={setPage}
-                            page={page}
-                            totalPages={totalPages}
-                        />
-                    </>
-                </DashboardListState>
-            </DashboardSection>
+function VideoTableHeader() {
+    return (
+        <div className="hidden lg:flex items-center bg-pb-grayhover/60">
+            <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Player
+            </div>
+            <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Champion
+            </div>
+            <div className="w-[200px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Video
+            </div>
+            <div className="w-[160px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Actions
+            </div>
+        </div>
+    )
+}
 
-            {editing && (
-                <PentakillVideoFormModal
-                    champions={championOptions}
-                    initial={editing}
-                    key={editing.id ?? 'new'}
-                    onClose={() => {
-                        setEditing(null)
-                    }}
-                    save={saveMutation}
-                />
-            )}
-
-            <DashboardConfirmDialog {...confirmDialogProps} />
-        </PageContent>
+function VideoToolbar({
+    onAdd,
+    onSearchChange,
+    search,
+}: {
+    onAdd: () => void
+    onSearchChange: (search: string) => void
+    search: string
+}) {
+    return (
+        <div className="flex flex-col gap-3 md:flex-row md:items-center">
+            <SearchInput
+                className="md:w-[320px] md:flex-none"
+                label="Search videos by player"
+                onChange={onSearchChange}
+                placeholder="Search by player..."
+                value={search}
+            />
+            <Button
+                className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
+                onPress={onAdd}>
+                Add Entry
+            </Button>
+        </div>
     )
 }

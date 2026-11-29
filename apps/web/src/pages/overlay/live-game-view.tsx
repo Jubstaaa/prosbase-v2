@@ -36,22 +36,13 @@ export function LiveGameView({
 }) {
     const { blueTeam, redTeam } = useMemo(() => {
         if (!game.participants) return { blueTeam: [], redTeam: [] }
-        const map = (p: LiveGame['participants'][number]) => ({
-            championId: p.championId,
-            gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
-            isKnown: !!p.player,
-            leaguePoints: p.summoner?.leaguePoints ?? 0,
-
-            nationalities: nationalitiesOf(p.player),
-            photo: p.player?.photo || null,
-            rank: p.summoner?.rank || 'UNRANKED',
-            rosterName:
-                p.player?.rosterName || p.summoner?.gameName || 'Unknown',
-            tagLine: p.summoner?.tagLine || '',
-        })
         return {
-            blueTeam: game.participants.filter(p => p.teamId === 100).map(map),
-            redTeam: game.participants.filter(p => p.teamId === 200).map(map),
+            blueTeam: game.participants
+                .filter(p => p.teamId === 100)
+                .map(toOverlayPlayer),
+            redTeam: game.participants
+                .filter(p => p.teamId === 200)
+                .map(toOverlayPlayer),
         }
     }, [game])
 
@@ -129,6 +120,15 @@ function nationalitiesOf(
     return player?.nationalities?.map(n => n.code) ?? []
 }
 
+function summonerFields(p: LiveGame['participants'][number]) {
+    return {
+        gameName: p.summoner?.gameName || p.riotId?.split('#')[0] || '',
+        leaguePoints: p.summoner?.leaguePoints ?? 0,
+        rank: p.summoner?.rank || 'UNRANKED',
+        tagLine: p.summoner?.tagLine || '',
+    }
+}
+
 function TeamColumn({
     champions,
     players,
@@ -160,4 +160,15 @@ function TeamColumn({
             <div className={`w-full h-1 ${bar} absolute top-full left-0`} />
         </div>
     )
+}
+
+function toOverlayPlayer(p: LiveGame['participants'][number]) {
+    return {
+        ...summonerFields(p),
+        championId: p.championId,
+        isKnown: !!p.player,
+        nationalities: nationalitiesOf(p.player),
+        photo: p.player?.photo || null,
+        rosterName: p.player?.rosterName || p.summoner?.gameName || 'Unknown',
+    }
 }

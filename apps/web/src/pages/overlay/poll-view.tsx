@@ -88,19 +88,10 @@ export function PollView({
                                 )}
                             </span>
                         </div>
-                        <div className="flex gap-3 flex-wrap justify-center">
-                            {poll.options.map(opt => (
-                                <div
-                                    className="flex flex-col items-center gap-2 text-[13px] font-semibold tracking-tight"
-                                    key={opt.index}>
-                                    Match {opt.index}
-                                    <div
-                                        className={`flex items-center justify-center px-[18px] h-8 rounded-lg text-sm font-medium ${maxVoteItem?.index === opt.index ? 'bg-[#8236E1]' : 'bg-[#282828]'}`}>
-                                        {opt.votes}
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
+                        <VoteCounts
+                            maxVoteIndex={maxVoteItem?.index}
+                            poll={poll}
+                        />
                     </div>
                 </div>
 
@@ -181,6 +172,30 @@ function MatchCard({
                           </div>
                       ))}
             </AutoScrollList>
+        </div>
+    )
+}
+
+function VoteCounts({
+    maxVoteIndex,
+    poll,
+}: {
+    maxVoteIndex: number | undefined
+    poll: OverlayPoll
+}) {
+    return (
+        <div className="flex gap-3 flex-wrap justify-center">
+            {poll.options.map(opt => (
+                <div
+                    className="flex flex-col items-center gap-2 text-[13px] font-semibold tracking-tight"
+                    key={opt.index}>
+                    Match {opt.index}
+                    <div
+                        className={`flex items-center justify-center px-[18px] h-8 rounded-lg text-sm font-medium ${maxVoteIndex === opt.index ? 'bg-[#8236E1]' : 'bg-[#282828]'}`}>
+                        {opt.votes}
+                    </div>
+                </div>
+            ))}
         </div>
     )
 }

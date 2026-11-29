@@ -17,6 +17,8 @@ import { getTeamLogo } from '@/lib/images.ts'
 
 const GRID_COLUMNS = { default: 2, lg: 5, md: 4, sm: 3, xl: 6 }
 
+type TeamItem = TeamListPage['data'][number]
+
 export function TeamsPage() {
     const [search, setSearch] = useState('')
     const [league, setLeague] = useState<null | string>(null)
@@ -96,20 +98,7 @@ export function TeamsPage() {
             filters={filterContent}
             subtitle="Professional esports organizations"
             title="Teams">
-            {isLoading && teams.length === 0 && (
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
-                    {Array.from({ length: 12 }).map((_, i) => (
-                        <Skeleton
-                            animationType="pulse"
-                            className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4"
-                            key={i}>
-                            <div className="w-14 h-14 rounded-xl bg-white/5" />
-                            <div className="h-4 w-20 rounded bg-white/5" />
-                            <div className="h-3 w-16 rounded bg-white/5 mt-auto" />
-                        </Skeleton>
-                    ))}
-                </div>
-            )}
+            {isLoading && teams.length === 0 && <TeamsSkeleton />}
 
             {teams.length > 0 && (
                 <VirtualGrid
@@ -117,41 +106,7 @@ export function TeamsPage() {
                     estimateRowSize={176}
                     gap={12}
                     items={teams}
-                    renderItem={team => (
-                        <Link
-                            className="group flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4 hover:border-brand-500/30 hover:-translate-y-0.5 transition-all h-full"
-                            to={`/teams/${team.slug}`}>
-                            <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
-                                {team.logo ? (
-                                    <img
-                                        alt={team.name}
-                                        className="w-14 h-14 object-contain group-hover:scale-110 transition-transform"
-                                        referrerPolicy="no-referrer"
-                                        src={getTeamLogo(team.logo)}
-                                    />
-                                ) : (
-                                    <div className="w-14 h-14 rounded-xl bg-white/5 flex items-center justify-center">
-                                        <Icon
-                                            className="w-7 h-7 text-white/15"
-                                            type="teams"
-                                        />
-                                    </div>
-                                )}
-                            </div>
-                            <span className="text-[13px] font-bold text-center truncate w-full leading-tight">
-                                {team.name}
-                            </span>
-                            <div className="flex items-center gap-1 w-full justify-center min-w-0 mt-auto">
-                                <Icon
-                                    className="w-3 h-3 text-white/30 flex-shrink-0"
-                                    type="leagues"
-                                />
-                                <span className="text-3xs font-medium text-white/50 truncate">
-                                    {team.leagues[0]?.name ?? 'No League'}
-                                </span>
-                            </div>
-                        </Link>
-                    )}
+                    renderItem={team => <TeamTile team={team} />}
                 />
             )}
 
@@ -166,5 +121,57 @@ export function TeamsPage() {
                 onClick={() => void fetchNextPage()}
             />
         </PageContent>
+    )
+}
+
+function TeamsSkeleton() {
+    return (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+            {Array.from({ length: 12 }).map((_, i) => (
+                <Skeleton
+                    animationType="pulse"
+                    className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4"
+                    key={i}>
+                    <div className="w-14 h-14 rounded-xl bg-white/5" />
+                    <div className="h-4 w-20 rounded bg-white/5" />
+                    <div className="h-3 w-16 rounded bg-white/5 mt-auto" />
+                </Skeleton>
+            ))}
+        </div>
+    )
+}
+
+function TeamTile({ team }: { team: TeamItem }) {
+    return (
+        <Link
+            className="group flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4 hover:border-brand-500/30 hover:-translate-y-0.5 transition-all h-full"
+            to={`/teams/${team.slug}`}>
+            <div className="w-14 h-14 flex items-center justify-center flex-shrink-0">
+                {team.logo ? (
+                    <img
+                        alt={team.name}
+                        className="w-14 h-14 object-contain group-hover:scale-110 transition-transform"
+                        referrerPolicy="no-referrer"
+                        src={getTeamLogo(team.logo)}
+                    />
+                ) : (
+                    <div className="w-14 h-14 rounded-xl bg-white/5 flex items-center justify-center">
+                        <Icon className="w-7 h-7 text-white/15" type="teams" />
+                    </div>
+                )}
+            </div>
+            <span className="text-[13px] font-bold text-center truncate w-full leading-tight">
+                {team.name}
+            </span>
+            <div className="flex items-center gap-1 w-full justify-center min-w-0 mt-auto">
+                <Icon
+                    className="w-3 h-3 text-white/30 flex-shrink-0"
+                    type="leagues"
+                />
+                <span className="text-3xs font-medium text-white/50 truncate">
+                    {team.leagues[0]?.name ?? 'No League'}
+                </span>
+            </div>
+        </Link>
     )
 }

@@ -14,6 +14,8 @@ import { VirtualList } from '@/components/ui/virtual-list.tsx'
 import { api } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 
+type LeagueItem = Awaited<ReturnType<typeof api.leagues>>['data'][number]
+
 export function LeaguesPage() {
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 700)
@@ -77,57 +79,7 @@ export function LeaguesPage() {
                 <VirtualList
                     estimateSize={84}
                     items={leagues}
-                    renderItem={league => (
-                        <div className="pb-2.5">
-                            <Link
-                                className="flex p-4 items-center gap-4 rounded-2xl bg-pb-graymid border border-white/5 hover:border-white/10 transition-colors min-w-0"
-                                to={`/leagues/${league.slug}`}>
-                                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 bg-white/5 rounded-xl">
-                                    <Icon
-                                        className="w-6 h-6 text-white/40"
-                                        type="leagues"
-                                    />
-                                </div>
-
-                                <h2 className="text-sm font-bold truncate flex-1 min-w-0">
-                                    {league.name}
-                                </h2>
-
-                                <div className="flex items-center gap-4 flex-shrink-0">
-                                    <div className="flex flex-col items-center leading-tight">
-                                        <span className="text-sm font-bold tabular-nums">
-                                            {league.teams.length}
-                                        </span>
-                                        <span className="text-3xs text-white/50">
-                                            Teams
-                                        </span>
-                                    </div>
-                                    <div className="hidden lg:flex items-center gap-1">
-                                        {league.teams
-                                            .slice(0, 6)
-                                            .map(
-                                                team =>
-                                                    team.logo && (
-                                                        <img
-                                                            alt={team.name}
-                                                            className="w-5 h-5 object-contain flex-shrink-0"
-                                                            key={team.id}
-                                                            referrerPolicy="no-referrer"
-                                                            src={getTeamLogo(
-                                                                team.logo
-                                                            )}
-                                                        />
-                                                    )
-                                            )}
-                                    </div>
-                                    <Icon
-                                        className="w-3.5 h-3.5 text-white/20"
-                                        type="arrow-right"
-                                    />
-                                </div>
-                            </Link>
-                        </div>
-                    )}
+                    renderItem={league => <LeagueRow league={league} />}
                 />
             )}
 
@@ -142,5 +94,52 @@ export function LeaguesPage() {
                 onClick={() => void fetchNextPage()}
             />
         </PageContent>
+    )
+}
+
+function LeagueRow({ league }: { league: LeagueItem }) {
+    return (
+        <div className="pb-2.5">
+            <Link
+                className="flex p-4 items-center gap-4 rounded-2xl bg-pb-graymid border border-white/5 hover:border-white/10 transition-colors min-w-0"
+                to={`/leagues/${league.slug}`}>
+                <div className="w-11 h-11 flex items-center justify-center flex-shrink-0 bg-white/5 rounded-xl">
+                    <Icon className="w-6 h-6 text-white/40" type="leagues" />
+                </div>
+
+                <h2 className="text-sm font-bold truncate flex-1 min-w-0">
+                    {league.name}
+                </h2>
+
+                <div className="flex items-center gap-4 flex-shrink-0">
+                    <div className="flex flex-col items-center leading-tight">
+                        <span className="text-sm font-bold tabular-nums">
+                            {league.teams.length}
+                        </span>
+                        <span className="text-3xs text-white/50">Teams</span>
+                    </div>
+                    <div className="hidden lg:flex items-center gap-1">
+                        {league.teams
+                            .slice(0, 6)
+                            .map(
+                                team =>
+                                    team.logo && (
+                                        <img
+                                            alt={team.name}
+                                            className="w-5 h-5 object-contain flex-shrink-0"
+                                            key={team.id}
+                                            referrerPolicy="no-referrer"
+                                            src={getTeamLogo(team.logo)}
+                                        />
+                                    )
+                            )}
+                    </div>
+                    <Icon
+                        className="w-3.5 h-3.5 text-white/20"
+                        type="arrow-right"
+                    />
+                </div>
+            </Link>
+        </div>
     )
 }

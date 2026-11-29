@@ -28,6 +28,8 @@ export interface AppOptions {
     siteUrl: string
 }
 
+type FetchApi = (request: Request) => Promise<Response>
+
 class UncachedMeta extends Error {
     constructor(readonly meta: RouteMeta) {
         super(`meta status ${meta.status}`)
@@ -44,29 +46,8 @@ export function createApp({
         ? new URL(siteUrl).host.toLowerCase()
         : 'prosbase.com'
 
-    const metaCache = new LRUCache<string, RouteMeta>({
-        fetchMethod: async (path, _stale, { signal }) => {
-            const res = await fetchApi(
-                new Request(
-                    `${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`,
-                    {
-                        signal: AbortSignal.any([
-                            signal,
-                            AbortSignal.timeout(META_TIMEOUT_MS),
-                        ]),
-                    }
-                )
-            )
-            if (!res.ok) throw new Error(`status ${res.status}`)
-            const meta = (await res.json()) as RouteMeta
-            if (meta.status && meta.status !== 200) throw new UncachedMeta(meta)
-            return meta
-        },
-        max: META_CACHE_LIMIT,
-        noDeleteOnFetchRejection: true,
-        noDeleteOnStaleGet: true,
-        ttl: META_FRESH_MS,
-    })
+    const metaCache = createMetaCache(apiOrigin, fetchApi)
+    const proxyToApi = createApiProxy(apiOrigin, fetchApi)
 
     function render(m: RouteMeta): string {
         return injectShell(injectHead(indexHtml, m), m)
@@ -79,20 +60,6 @@ export function createApp({
             if (error instanceof UncachedMeta) return error.meta
             console.error(`[web] meta lookup failed for ${path}:`, error)
             return metaCache.get(path, { allowStale: true })
-        }
-    }
-
-    function unavailableMeta(path: string): RouteMeta {
-        return {
-            canonical: `${siteUrl}${path}`,
-            description:
-                'Prosbase data is temporarily unavailable. Please try again shortly.',
-            h1: 'Temporarily Unavailable',
-            intro: 'Live data is temporarily unavailable. Please try again in a few moments.',
-            noindex: true,
-            ogImage: `${siteUrl}/og/default.png`,
-            ogType: 'website',
-            title: 'Prosbase — Temporarily Unavailable',
         }
     }
 
@@ -132,31 +99,6 @@ export function createApp({
         return c.redirect(`${canonicalPath(url.pathname)}${url.search}`, 301)
     })
 
-    const proxyToApi = async (c: Context, pathname: string) => {
-        const url = new URL(c.req.url)
-
-        const timeout = new AbortController()
-        const timer = setTimeout(() => {
-            timeout.abort()
-        }, API_TIMEOUT_MS)
-
-        try {
-            return await proxy(`${apiOrigin}${pathname}${url.search}`, {
-                customFetch: fetchApi,
-                raw: c.req.raw,
-                signal: AbortSignal.any([c.req.raw.signal, timeout.signal]),
-            })
-        } catch (error) {
-            console.error(
-                `[web] API proxy failed for ${c.req.method} ${url.pathname}:`,
-                error
-            )
-            return c.json({ error: 'Upstream unavailable' }, 502)
-        } finally {
-            clearTimeout(timer)
-        }
-    }
-
     app.all('/api/*', c => proxyToApi(c, new URL(c.req.url).pathname))
 
     app.get('/sitemap.xml', c => proxyToApi(c, '/api/sitemap.xml'))
@@ -164,27 +106,7 @@ export function createApp({
         proxyToApi(c, `/api/sitemaps/${c.req.param('file')}`)
     )
 
-    // eslint-disable-next-line @typescript-eslint/no-deprecated -- @hono/bun is the replacement and is not a dependency yet
-    const staticFiles = serveStatic({
-        onFound: (_path, c) => {
-            if (c.req.path.startsWith('/assets/')) {
-                c.header('Cache-Control', 'public, max-age=31536000, immutable')
-            } else if (SELF_HOSTED_ICONS.test(c.req.path)) {
-                c.header(
-                    'Cache-Control',
-                    'public, max-age=604800, stale-while-revalidate=86400'
-                )
-            }
-        },
-        root: './dist',
-    })
-
-    const filesOnly: MiddlewareHandler = (c, next) => {
-        if (/\.[a-z0-9]+$/i.test(new URL(c.req.url).pathname))
-            return staticFiles(c, next)
-        return next()
-    }
-    app.use('*', filesOnly)
+    app.use('*', createFilesOnly())
 
     app.all('/assets/*', c => c.notFound())
 
@@ -212,8 +134,98 @@ export function createApp({
 
         for (const [name, value] of Object.entries(headers))
             c.header(name, value)
-        return c.html(render(meta ?? unavailableMeta(path)), status)
+        return c.html(render(meta ?? unavailableMeta(siteUrl, path)), status)
     })
 
     return app
+}
+
+function createApiProxy(apiOrigin: string, fetchApi: FetchApi) {
+    return async (c: Context, pathname: string) => {
+        const url = new URL(c.req.url)
+
+        const timeout = new AbortController()
+        const timer = setTimeout(() => {
+            timeout.abort()
+        }, API_TIMEOUT_MS)
+
+        try {
+            return await proxy(`${apiOrigin}${pathname}${url.search}`, {
+                customFetch: fetchApi,
+                raw: c.req.raw,
+                signal: AbortSignal.any([c.req.raw.signal, timeout.signal]),
+            })
+        } catch (error) {
+            console.error(
+                `[web] API proxy failed for ${c.req.method} ${url.pathname}:`,
+                error
+            )
+            return c.json({ error: 'Upstream unavailable' }, 502)
+        } finally {
+            clearTimeout(timer)
+        }
+    }
+}
+
+function createFilesOnly(): MiddlewareHandler {
+    // eslint-disable-next-line @typescript-eslint/no-deprecated -- @hono/bun is the replacement and is not a dependency yet
+    const staticFiles = serveStatic({
+        onFound: (_path, c) => {
+            if (c.req.path.startsWith('/assets/')) {
+                c.header('Cache-Control', 'public, max-age=31536000, immutable')
+            } else if (SELF_HOSTED_ICONS.test(c.req.path)) {
+                c.header(
+                    'Cache-Control',
+                    'public, max-age=604800, stale-while-revalidate=86400'
+                )
+            }
+        },
+        root: './dist',
+    })
+
+    return (c, next) => {
+        if (/\.[a-z0-9]+$/i.test(new URL(c.req.url).pathname))
+            return staticFiles(c, next)
+        return next()
+    }
+}
+
+function createMetaCache(apiOrigin: string, fetchApi: FetchApi) {
+    return new LRUCache<string, RouteMeta>({
+        fetchMethod: async (path, _stale, { signal }) => {
+            const res = await fetchApi(
+                new Request(
+                    `${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`,
+                    {
+                        signal: AbortSignal.any([
+                            signal,
+                            AbortSignal.timeout(META_TIMEOUT_MS),
+                        ]),
+                    }
+                )
+            )
+            if (!res.ok) throw new Error(`status ${res.status}`)
+            const meta = (await res.json()) as RouteMeta
+            if (meta.status && meta.status !== 200) throw new UncachedMeta(meta)
+            return meta
+        },
+        max: META_CACHE_LIMIT,
+        noDeleteOnFetchRejection: true,
+        noDeleteOnStaleGet: true,
+        ttl: META_FRESH_MS,
+    })
+}
+
+function unavailableMeta(siteUrl: string, path: string): RouteMeta {
+    return {
+        canonical: `${siteUrl}${path}`,
+        description:
+            'Prosbase data is temporarily unavailable. Please try again shortly.',
+        h1: 'Temporarily Unavailable',
+        intro: 'Live data is temporarily unavailable. Please try again in a few moments.',
+        noindex: true,
+        ogImage: `${siteUrl}/og/default.png`,
+        ogType: 'website',
+        title: 'Prosbase — Temporarily Unavailable',
+    }
 }

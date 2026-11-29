@@ -58,6 +58,8 @@ interface ParticipantContext {
     patch: null | string
 }
 
+type PerkStyle = RiotMatchParticipant['perks']['styles'][number]
+
 interface SavedMatch {
     participantIds?: Map<null | string, number> | undefined
     patch: null | string
@@ -273,6 +275,11 @@ async function saveTimeline({
         .where(eq(matchList.id, matchListId))
 }
 
+const perkAt = (style: PerkStyle | undefined, index: number) =>
+    style?.selections[index]?.perk ?? null
+
+const styleId = (style: PerkStyle | undefined) => style?.style ?? null
+
 function toParticipantRow(
     p: RiotMatchParticipant,
     summonerId: null | string,
@@ -309,20 +316,20 @@ function toParticipantRow(
         matchListId: context.matchListId,
         patch: context.patch,
         pentaKills: p.pentaKills,
-        primaryPerk1: primaryStyle?.selections[0]?.perk ?? null,
-        primaryPerk2: primaryStyle?.selections[1]?.perk ?? null,
-        primaryPerk3: primaryStyle?.selections[2]?.perk ?? null,
-        primaryPerk4: primaryStyle?.selections[3]?.perk ?? null,
-        primaryStyle: primaryStyle?.style ?? null,
+        primaryPerk1: perkAt(primaryStyle, 0),
+        primaryPerk2: perkAt(primaryStyle, 1),
+        primaryPerk3: perkAt(primaryStyle, 2),
+        primaryPerk4: perkAt(primaryStyle, 3),
+        primaryStyle: styleId(primaryStyle),
         puuid: p.puuid,
         quadraKills: p.quadraKills,
         roleBoundItem: p.roleBoundItem ?? null,
         runeDefense: p.perks.statPerks.defense,
         runeFlex: p.perks.statPerks.flex,
         runeOffense: p.perks.statPerks.offense,
-        subPerk1: subStyle?.selections[0]?.perk ?? null,
-        subPerk2: subStyle?.selections[1]?.perk ?? null,
-        subStyle: subStyle?.style ?? null,
+        subPerk1: perkAt(subStyle, 0),
+        subPerk2: perkAt(subStyle, 1),
+        subStyle: styleId(subStyle),
         summoner1Casts: p.summoner1Casts,
         summoner1Id: p.summoner1Id,
         summoner2Casts: p.summoner2Casts,

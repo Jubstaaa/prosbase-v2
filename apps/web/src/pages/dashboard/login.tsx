@@ -17,30 +17,7 @@ import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { adminQueries } from './dashboard.queries.ts'
 
 export function DashboardLoginPage() {
-    useEffect(() => {
-        const previousRobots = document.querySelector('meta[name="robots"]')
-        const previousContent = previousRobots?.getAttribute('content')
-
-        let robotsMeta = previousRobots
-        if (!robotsMeta) {
-            robotsMeta = document.createElement('meta')
-            robotsMeta.setAttribute('name', 'robots')
-            document.head.appendChild(robotsMeta)
-        }
-
-        robotsMeta.setAttribute('content', 'noindex, nofollow, noarchive')
-
-        return () => {
-            if (previousContent) {
-                robotsMeta.setAttribute('content', previousContent)
-                return
-            }
-
-            if (!previousRobots) {
-                robotsMeta.remove()
-            }
-        }
-    }, [])
+    useNoindexRobots()
 
     const navigate = useNavigate()
     const queryClient = useQueryClient()
@@ -109,29 +86,7 @@ export function DashboardLoginPage() {
                         />
                     </div>
 
-                    {showCode && (
-                        <div>
-                            <label
-                                className={dashboardLabelClass}
-                                htmlFor="code">
-                                Authenticator code
-                            </label>
-                            <Input
-                                autoComplete="one-time-code"
-                                className={dashboardInputClass}
-                                id="code"
-                                inputMode="numeric"
-                                maxLength={6}
-                                onChange={e => {
-                                    setCode(
-                                        e.target.value.replaceAll(/\D/g, '')
-                                    )
-                                }}
-                                placeholder="6-digit code"
-                                value={code}
-                            />
-                        </div>
-                    )}
+                    {showCode && <CodeField code={code} setCode={setCode} />}
 
                     {error && (
                         <p className="text-red-500 text-sm" role="alert">
@@ -153,4 +108,59 @@ export function DashboardLoginPage() {
             </DashboardSection>
         </main>
     )
+}
+
+function CodeField({
+    code,
+    setCode,
+}: {
+    code: string
+    setCode: (code: string) => void
+}) {
+    return (
+        <div>
+            <label className={dashboardLabelClass} htmlFor="code">
+                Authenticator code
+            </label>
+            <Input
+                autoComplete="one-time-code"
+                className={dashboardInputClass}
+                id="code"
+                inputMode="numeric"
+                maxLength={6}
+                onChange={e => {
+                    setCode(e.target.value.replaceAll(/\D/g, ''))
+                }}
+                placeholder="6-digit code"
+                value={code}
+            />
+        </div>
+    )
+}
+
+function useNoindexRobots() {
+    useEffect(() => {
+        const previousRobots = document.querySelector('meta[name="robots"]')
+        const previousContent = previousRobots?.getAttribute('content')
+
+        let robotsMeta = previousRobots
+        if (!robotsMeta) {
+            robotsMeta = document.createElement('meta')
+            robotsMeta.setAttribute('name', 'robots')
+            document.head.appendChild(robotsMeta)
+        }
+
+        robotsMeta.setAttribute('content', 'noindex, nofollow, noarchive')
+
+        return () => {
+            if (previousContent) {
+                robotsMeta.setAttribute('content', previousContent)
+                return
+            }
+
+            if (!previousRobots) {
+                robotsMeta.remove()
+            }
+        }
+    }, [])
 }

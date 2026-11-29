@@ -55,20 +55,7 @@ export function EsportsLeadChart({
 }: EsportsLeadChartProps) {
     const gradientId = useId()
 
-    const chart = useMemo(() => {
-        const highest = Math.max(0, ...values.map(value => value.value))
-        const lowest = Math.min(0, ...values.map(value => value.value))
-        const lastMinute = values.at(-1)?.minute ?? 1
-        return {
-            lastMinute,
-            splitOffset:
-                highest === lowest ? 0.5 : highest / (highest - lowest),
-            ticks: Array.from(
-                { length: Math.floor(lastMinute / 10) + 1 },
-                (_, i) => i * 10
-            ),
-        }
-    }, [values])
+    const chart = useMemo(() => chartGeometry(values), [values])
 
     return (
         <div className="flex flex-col gap-2">
@@ -144,34 +131,57 @@ export function EsportsLeadChart({
                         />
                     </AreaChart>
                 </ResponsiveContainer>
-                <span
-                    className={cn(
-                        'pointer-events-none absolute left-2 top-1 text-2xs font-bold',
-                        isBlueTop ? 'text-blue-300' : 'text-red-300'
-                    )}>
-                    {topLabel}
-                </span>
-                <span
-                    className={cn(
-                        'pointer-events-none absolute bottom-1 left-2 text-2xs font-bold',
-                        isBlueTop ? 'text-red-300' : 'text-blue-300'
-                    )}>
-                    {bottomLabel}
-                </span>
+                <CornerLabels
+                    bottomLabel={bottomLabel}
+                    isBlueTop={isBlueTop}
+                    topLabel={topLabel}
+                />
             </div>
-            <div className="relative h-4 text-2xs font-semibold text-white/50">
-                {chart.ticks.map(minute => (
-                    <span
-                        className="absolute -translate-x-1/2 first:translate-x-0"
-                        key={minute}
-                        style={{
-                            left: `${(minute / chart.lastMinute) * 100}%`,
-                        }}>
-                        {minute}m
-                    </span>
-                ))}
-            </div>
+            <TimeTicks lastMinute={chart.lastMinute} ticks={chart.ticks} />
         </div>
+    )
+}
+
+function chartGeometry(values: EsportsLeadValue[]) {
+    const highest = Math.max(0, ...values.map(value => value.value))
+    const lowest = Math.min(0, ...values.map(value => value.value))
+    const lastMinute = values.at(-1)?.minute ?? 1
+    return {
+        lastMinute,
+        splitOffset: highest === lowest ? 0.5 : highest / (highest - lowest),
+        ticks: Array.from(
+            { length: Math.floor(lastMinute / 10) + 1 },
+            (_, i) => i * 10
+        ),
+    }
+}
+
+function CornerLabels({
+    bottomLabel,
+    isBlueTop,
+    topLabel,
+}: {
+    bottomLabel: string
+    isBlueTop: boolean
+    topLabel: string
+}) {
+    return (
+        <>
+            <span
+                className={cn(
+                    'pointer-events-none absolute left-2 top-1 text-2xs font-bold',
+                    isBlueTop ? 'text-blue-300' : 'text-red-300'
+                )}>
+                {topLabel}
+            </span>
+            <span
+                className={cn(
+                    'pointer-events-none absolute bottom-1 left-2 text-2xs font-bold',
+                    isBlueTop ? 'text-red-300' : 'text-blue-300'
+                )}>
+                {bottomLabel}
+            </span>
+        </>
     )
 }
 
@@ -270,6 +280,29 @@ function LeadTooltip({
                     </div>
                 ))}
             </div>
+        </div>
+    )
+}
+
+function TimeTicks({
+    lastMinute,
+    ticks,
+}: {
+    lastMinute: number
+    ticks: number[]
+}) {
+    return (
+        <div className="relative h-4 text-2xs font-semibold text-white/50">
+            {ticks.map(minute => (
+                <span
+                    className="absolute -translate-x-1/2 first:translate-x-0"
+                    key={minute}
+                    style={{
+                        left: `${(minute / lastMinute) * 100}%`,
+                    }}>
+                    {minute}m
+                </span>
+            ))}
         </div>
     )
 }

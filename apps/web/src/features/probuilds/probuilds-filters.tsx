@@ -65,35 +65,11 @@ export function ProbuildsFilters({
                 )}
 
                 {showChampionFilter && (
-                    <AsyncSelect
-                        className="w-full lg:flex-[1_1_32%]"
-                        loadOptions={({ search }) => {
-                            const q = search.trim().toLowerCase()
-                            return champions
-                                .filter(
-                                    champion =>
-                                        !q ||
-                                        champion.name.toLowerCase().includes(q)
-                                )
-                                .map(champion => ({
-                                    imageUrl: dd.images.champion(
-                                        champion.image.full
-                                    ),
-                                    label: champion.name,
-                                    value: champion.key,
-                                }))
-                        }}
+                    <ChampionFilter
+                        champions={champions}
                         onChange={value => {
                             handleFilterChange('championId', value)
                         }}
-                        placeholder="All Champions"
-                        queryKey={['options', 'champions']}
-                        startIcon={
-                            <Icon
-                                className="w-[18px] h-[18px]"
-                                type="champions"
-                            />
-                        }
                         value={filters.championId ?? null}
                     />
                 )}
@@ -155,5 +131,41 @@ export function ProbuildsFilters({
                 />
             </div>
         </div>
+    )
+}
+
+function ChampionFilter({
+    champions,
+    onChange,
+    value,
+}: {
+    champions: Champion[]
+    onChange: (value: null | string | string[]) => void
+    value: null | string
+}) {
+    return (
+        <AsyncSelect
+            className="w-full lg:flex-[1_1_32%]"
+            loadOptions={({ search }) => {
+                const q = search.trim().toLowerCase()
+                return champions
+                    .filter(
+                        champion =>
+                            !q || champion.name.toLowerCase().includes(q)
+                    )
+                    .map(champion => ({
+                        imageUrl: dd.images.champion(champion.image.full),
+                        label: champion.name,
+                        value: champion.key,
+                    }))
+            }}
+            onChange={value => {
+                onChange(value)
+            }}
+            placeholder="All Champions"
+            queryKey={['options', 'champions']}
+            startIcon={<Icon className="w-[18px] h-[18px]" type="champions" />}
+            value={value}
+        />
     )
 }

@@ -74,30 +74,12 @@ export function DashboardPlayersPage() {
                     onRetry={() => void refetch()}
                 />
 
-                <DashboardListState
-                    emptyMessage={
-                        loadError ? null : 'No players match these filters'
-                    }
-                    isEmpty={players.length === 0}
-                    isLoading={isLoading}>
-                    <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
-                        {players.map((player, index) => (
-                            <PlayerRow
-                                index={index}
-                                key={player.id}
-                                onDelete={player =>
-                                    void actions.deletePlayer(player)
-                                }
-                                onEdit={actions.openEditModal}
-                                onMerge={actions.openMergeModal}
-                                onToggleWomenLeague={player =>
-                                    void actions.toggleWomenLeague(player)
-                                }
-                                player={player}
-                            />
-                        ))}
-                    </div>
-                </DashboardListState>
+                <PlayersList
+                    actions={actions}
+                    isLoading={isLoading}
+                    loadError={loadError}
+                    players={players}
+                />
 
                 <Pagination
                     onChange={setPage}
@@ -135,5 +117,40 @@ export function DashboardPlayersPage() {
 
             <DashboardConfirmDialog {...actions.confirmDialogProps} />
         </PageContent>
+    )
+}
+
+function PlayersList({
+    actions,
+    isLoading,
+    loadError,
+    players,
+}: {
+    actions: ReturnType<typeof usePlayerActions>
+    isLoading: boolean
+    loadError: null | string
+    players: ReturnType<typeof useManualPlayers>['players']
+}) {
+    return (
+        <DashboardListState
+            emptyMessage={loadError ? null : 'No players match these filters'}
+            isEmpty={players.length === 0}
+            isLoading={isLoading}>
+            <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
+                {players.map((player, index) => (
+                    <PlayerRow
+                        index={index}
+                        key={player.id}
+                        onDelete={player => void actions.deletePlayer(player)}
+                        onEdit={actions.openEditModal}
+                        onMerge={actions.openMergeModal}
+                        onToggleWomenLeague={player =>
+                            void actions.toggleWomenLeague(player)
+                        }
+                        player={player}
+                    />
+                ))}
+            </div>
+        </DashboardListState>
     )
 }

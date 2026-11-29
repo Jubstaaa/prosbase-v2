@@ -20,6 +20,8 @@ import { teamQueries } from './team.queries.ts'
 const ROLE_ORDER = ['TOP', 'JUNGLE', 'MIDDLE', 'BOTTOM', 'UTILITY']
 const CORE_ROLE_SET = new Set(ROLE_ORDER)
 
+type Team = NonNullable<ApiResult<'team'>>
+
 type TeamPlayer = ApiResult<'team'>['players'][number]
 
 export function TeamDetailPage() {
@@ -39,102 +41,13 @@ export function TeamDetailPage() {
     const staffPlayers = sortedPlayers.filter(
         player => !CORE_ROLE_SET.has(normalizeRole(player.role))
     )
-    const [badgeEmblaRef] = useEmblaCarousel({
-        align: 'start',
-        containScroll: 'trimSnaps',
-        dragFree: true,
-    })
-    const [cardEmblaRef] = useEmblaCarousel({
-        align: 'start',
-        containScroll: 'trimSnaps',
-        dragFree: true,
-    })
-
     if (isLoading) return <Loading />
     if (isNotFound(error)) return <NotFoundPage />
     if (!team) return <ErrorMessage onRetry={() => void refetch()} />
 
     return (
         <div className="flex flex-col gap-8">
-            <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
-                <div className="flex min-w-0 flex-col sm:flex-row gap-8">
-                    {team.logo ? (
-                        <img
-                            alt={`${team.name} Logo`}
-                            className="z-10 h-auto w-32 object-contain"
-                            referrerPolicy="no-referrer"
-                            src={getTeamLogo(team.logo)}
-                        />
-                    ) : (
-                        <div className="w-32 h-32 bg-pb-graylight rounded-2xl" />
-                    )}
-
-                    <div className="flex min-w-0 flex-col justify-between gap-4 items-start">
-                        <div className="flex flex-col items-start gap-2 w-full">
-                            <div className="flex items-center justify-center gap-2 text-2xl font-bold">
-                                {team.name}
-                            </div>
-                            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold min-w-0 w-full">
-                                <div className="flex items-center gap-1 shrink-0">
-                                    <span className="opacity-80">
-                                        {team.shortName}
-                                    </span>
-                                </div>
-                                {team.leagues.length > 0 && (
-                                    <>
-                                        <span className="opacity-40 shrink-0">
-                                            &mdash;
-                                        </span>
-                                        <span className="font-normal shrink-0">
-                                            Playing in{' '}
-                                        </span>
-                                        <div
-                                            className="w-full min-w-0 overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
-                                            ref={badgeEmblaRef}>
-                                            <div className="flex gap-2 select-none">
-                                                {team.leagues.map(league => (
-                                                    <Link
-                                                        className="max-w-[220px] shrink-0 truncate rounded-full border border-white/8 bg-pb-graylight px-3 py-1 text-sm font-semibold text-white/75 transition-colors hover:border-white/15 hover:text-white"
-                                                        key={league.id}
-                                                        to={`/leagues/${league.slug}`}>
-                                                        {league.name}
-                                                    </Link>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
-                        </div>
-                        <SocialLinks links={team.socialLinks} />
-                    </div>
-                </div>
-                {team.leagues.length > 0 && (
-                    <div className="hidden sm:flex min-w-0 justify-start lg:justify-end">
-                        <div
-                            className="w-full max-w-[24rem] overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
-                            ref={cardEmblaRef}>
-                            <div className="flex gap-4 select-none">
-                                {team.leagues.map(league => (
-                                    <Link
-                                        className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-3 rounded-2xl bg-pb-graylight p-4 xl:h-32 xl:w-32"
-                                        key={league.id}
-                                        title={league.name}
-                                        to={`/leagues/${league.slug}`}>
-                                        <Icon
-                                            className="w-10 h-10 text-white/40"
-                                            type="leagues"
-                                        />
-                                        <span className="max-w-full truncate text-center text-2xs font-bold leading-tight text-white/70">
-                                            {league.shortName || league.name}
-                                        </span>
-                                    </Link>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-                )}
-            </div>
+            <TeamHeader team={team} />
 
             <EsportsLiveBanner teamSlug={team.slug} />
             <TeamEsports teamName={team.name} teamSlug={team.slug} />
@@ -162,6 +75,101 @@ function sortByRole(players: TeamPlayer[]) {
         const bIdx = ROLE_ORDER.indexOf(normalizeRole(b.role))
         return (aIdx === -1 ? 99 : aIdx) - (bIdx === -1 ? 99 : bIdx)
     })
+}
+
+function TeamHeader({ team }: { team: Team }) {
+    const [badgeEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        containScroll: 'trimSnaps',
+        dragFree: true,
+    })
+    const [cardEmblaRef] = useEmblaCarousel({
+        align: 'start',
+        containScroll: 'trimSnaps',
+        dragFree: true,
+    })
+
+    return (
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_24rem] gap-6 items-center text-white w-full sm:bg-pb-graymid bg-none rounded-large overflow-hidden p-8">
+            <div className="flex min-w-0 flex-col sm:flex-row gap-8">
+                {team.logo ? (
+                    <img
+                        alt={`${team.name} Logo`}
+                        className="z-10 h-auto w-32 object-contain"
+                        referrerPolicy="no-referrer"
+                        src={getTeamLogo(team.logo)}
+                    />
+                ) : (
+                    <div className="w-32 h-32 bg-pb-graylight rounded-2xl" />
+                )}
+
+                <div className="flex min-w-0 flex-col justify-between gap-4 items-start">
+                    <div className="flex flex-col items-start gap-2 w-full">
+                        <div className="flex items-center justify-center gap-2 text-2xl font-bold">
+                            {team.name}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold min-w-0 w-full">
+                            <div className="flex items-center gap-1 shrink-0">
+                                <span className="opacity-80">
+                                    {team.shortName}
+                                </span>
+                            </div>
+                            {team.leagues.length > 0 && (
+                                <>
+                                    <span className="opacity-40 shrink-0">
+                                        &mdash;
+                                    </span>
+                                    <span className="font-normal shrink-0">
+                                        Playing in{' '}
+                                    </span>
+                                    <div
+                                        className="w-full min-w-0 overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
+                                        ref={badgeEmblaRef}>
+                                        <div className="flex gap-2 select-none">
+                                            {team.leagues.map(league => (
+                                                <Link
+                                                    className="max-w-[220px] shrink-0 truncate rounded-full border border-white/8 bg-pb-graylight px-3 py-1 text-sm font-semibold text-white/75 transition-colors hover:border-white/15 hover:text-white"
+                                                    key={league.id}
+                                                    to={`/leagues/${league.slug}`}>
+                                                    {league.name}
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    </div>
+                                </>
+                            )}
+                        </div>
+                    </div>
+                    <SocialLinks links={team.socialLinks} />
+                </div>
+            </div>
+            {team.leagues.length > 0 && (
+                <div className="hidden sm:flex min-w-0 justify-start lg:justify-end">
+                    <div
+                        className="w-full max-w-[24rem] overflow-hidden cursor-grab touch-pan-x active:cursor-grabbing"
+                        ref={cardEmblaRef}>
+                        <div className="flex gap-4 select-none">
+                            {team.leagues.map(league => (
+                                <Link
+                                    className="flex h-28 w-28 shrink-0 flex-col items-center justify-center gap-3 rounded-2xl bg-pb-graylight p-4 xl:h-32 xl:w-32"
+                                    key={league.id}
+                                    title={league.name}
+                                    to={`/leagues/${league.slug}`}>
+                                    <Icon
+                                        className="w-10 h-10 text-white/40"
+                                        type="leagues"
+                                    />
+                                    <span className="max-w-full truncate text-center text-2xs font-bold leading-tight text-white/70">
+                                        {league.shortName || league.name}
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
+                    </div>
+                </div>
+            )}
+        </div>
+    )
 }
 
 function TeamRosterSection({

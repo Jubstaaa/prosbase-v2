@@ -119,173 +119,225 @@ export function PlayerBuild({
                 )}
 
                 {skillLevelUps.length > 0 && (
-                    <div className="flex gap-2 w-full">
-                        <div className="flex flex-col gap-1 flex-shrink-0">
-                            {(champDetail?.spells ?? SKILL_LABELS).map(
-                                (s, i) => (
-                                    <div
-                                        className="h-[46px] flex flex-col items-center justify-center gap-0.5"
-                                        key={typeof s === 'string' ? i : s.id}>
-                                        {typeof s !== 'string' ? (
-                                            <img
-                                                alt={s.name}
-                                                className="w-8 h-8 object-cover border border-[#333] rounded"
-                                                referrerPolicy="no-referrer"
-                                                src={spellIcon(s.image.full)}
-                                            />
-                                        ) : (
-                                            <div className="w-8 h-8 bg-pb-grayhover rounded" />
-                                        )}
-                                        <span className="text-3xs font-bold text-white/60 leading-none">
-                                            {SKILL_LABELS[i]}
-                                        </span>
-                                    </div>
-                                )
-                            )}
+                    <SkillOrder
+                        champDetail={champDetail}
+                        skillLevelUps={skillLevelUps}
+                    />
+                )}
+            </div>
+
+            <ItemsPanel
+                completeItems={completeItems}
+                itemGroups={itemGroups}
+                p={p}
+                roleBoundItem={roleBoundItem}
+                starterGroup={starterGroup}
+            />
+        </div>
+    )
+}
+
+function BuildPath({
+    itemGroups,
+}: {
+    itemGroups: ReturnType<typeof groupItemsByTimestamp>
+}) {
+    return (
+        <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
+            <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
+                Build Path
+            </div>
+            <div className="flex px-4 py-3 gap-1 flex-wrap items-center">
+                {itemGroups.slice(1).map((group, i) => (
+                    <div className="flex items-center gap-1" key={i}>
+                        <div className="flex p-1 pb-2 flex-col items-center justify-center gap-2 rounded bg-pb-graylight text-xs font-bold leading-none">
+                            <div className="flex gap-1">
+                                {group.map((item, j) => (
+                                    <img
+                                        alt=""
+                                        className="w-10 h-10 object-cover border border-[#333] rounded"
+                                        key={j}
+                                        referrerPolicy="no-referrer"
+                                        src={itemIcon(item.itemId)}
+                                    />
+                                ))}
+                            </div>
+                            <span className="opacity-80 tabular-nums">
+                                {group[0].minutes}:{group[0].seconds}
+                            </span>
                         </div>
-                        <div className="flex overflow-auto gap-1 w-full">
-                            {skillLevelUps.map((item, index) => (
-                                <div
-                                    className="flex flex-col gap-1 w-full"
-                                    key={index}>
-                                    {Array.from({ length: 4 }, (_, i) => (
-                                        <div
-                                            className={cn(
-                                                'min-w-5 w-auto h-[46px] flex items-center justify-center font-bold text-xs rounded-sm',
-                                                item.skillSlot === i + 1
-                                                    ? 'bg-pb-grayhover opacity-100'
-                                                    : 'bg-pb-grayhover opacity-30'
-                                            )}
-                                            key={i}>
-                                            {item.skillSlot === i + 1 &&
-                                                index + 1}
-                                        </div>
-                                    ))}
-                                </div>
+                        {i < itemGroups.length - 2 && (
+                            <Icon
+                                className="w-[18px] h-[18px] text-white/30"
+                                type="chevron-double-right"
+                            />
+                        )}
+                    </div>
+                ))}
+            </div>
+        </div>
+    )
+}
+
+function CompleteBuild({
+    completeItems,
+    roleBoundItem,
+}: {
+    completeItems: number[]
+    roleBoundItem: number
+}) {
+    return (
+        <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
+            <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
+                Complete Build
+            </div>
+            <div className="flex flex-wrap px-4 py-3 gap-1 items-center">
+                {completeItems.map((id, i) => (
+                    <div className="flex items-center gap-1" key={i}>
+                        <img
+                            alt=""
+                            className="w-10 h-10 object-cover border border-[#333] rounded"
+                            referrerPolicy="no-referrer"
+                            src={itemIcon(id)}
+                        />
+                        {(i < completeItems.length - 1 ||
+                            roleBoundItem > 0) && (
+                            <Icon
+                                className="w-4 h-4 text-white/30"
+                                type="chevron-double-right"
+                            />
+                        )}
+                    </div>
+                ))}
+                {roleBoundItem > 0 && (
+                    <img
+                        alt=""
+                        className="w-9 h-9 object-cover border border-[#333] rounded opacity-70"
+                        referrerPolicy="no-referrer"
+                        src={itemIcon(roleBoundItem)}
+                        title="Role Bound"
+                    />
+                )}
+            </div>
+        </div>
+    )
+}
+
+function ItemsPanel({
+    completeItems,
+    itemGroups,
+    p,
+    roleBoundItem,
+    starterGroup,
+}: {
+    completeItems: number[]
+    itemGroups: ReturnType<typeof groupItemsByTimestamp>
+    p: ProbuildDetailPlayer
+    roleBoundItem: number
+    starterGroup: ReturnType<typeof groupItemsByTimestamp>[number] | undefined
+}) {
+    return (
+        <div className="flex flex-col items-start gap-4 p-4 rounded-2xl bg-[#181818]">
+            <div className="w-full flex flex-wrap items-start gap-4">
+                <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden">
+                    <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
+                        Spells
+                    </div>
+                    <div className="flex px-4 py-3 gap-1">
+                        <img
+                            alt=""
+                            className="w-10 h-10 object-cover border border-[#333] rounded"
+                            referrerPolicy="no-referrer"
+                            src={summonerSpellIcon(p.summoner1Id ?? 0)}
+                        />
+                        <img
+                            alt=""
+                            className="w-10 h-10 object-cover border border-[#333] rounded"
+                            referrerPolicy="no-referrer"
+                            src={summonerSpellIcon(p.summoner2Id ?? 0)}
+                        />
+                    </div>
+                </div>
+
+                {starterGroup && (
+                    <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden">
+                        <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
+                            Starters
+                        </div>
+                        <div className="flex px-4 py-3 gap-1">
+                            {starterGroup.map((item, i) => (
+                                <img
+                                    alt=""
+                                    className="w-10 h-10 object-cover border border-[#333] rounded"
+                                    key={i}
+                                    referrerPolicy="no-referrer"
+                                    src={itemIcon(item.itemId)}
+                                />
                             ))}
                         </div>
                     </div>
                 )}
             </div>
 
-            <div className="flex flex-col items-start gap-4 p-4 rounded-2xl bg-[#181818]">
-                <div className="w-full flex flex-wrap items-start gap-4">
-                    <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden">
-                        <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
-                            Spells
-                        </div>
-                        <div className="flex px-4 py-3 gap-1">
+            {completeItems.length > 0 && (
+                <CompleteBuild
+                    completeItems={completeItems}
+                    roleBoundItem={roleBoundItem}
+                />
+            )}
+
+            {itemGroups.length > 1 && <BuildPath itemGroups={itemGroups} />}
+        </div>
+    )
+}
+
+function SkillOrder({
+    champDetail,
+    skillLevelUps,
+}: {
+    champDetail: ReturnType<typeof useChampionDetail>['data']
+    skillLevelUps: { skillSlot: number; timestamp: number }[]
+}) {
+    return (
+        <div className="flex gap-2 w-full">
+            <div className="flex flex-col gap-1 flex-shrink-0">
+                {(champDetail?.spells ?? SKILL_LABELS).map((s, i) => (
+                    <div
+                        className="h-[46px] flex flex-col items-center justify-center gap-0.5"
+                        key={typeof s === 'string' ? i : s.id}>
+                        {typeof s !== 'string' ? (
                             <img
-                                alt=""
-                                className="w-10 h-10 object-cover border border-[#333] rounded"
+                                alt={s.name}
+                                className="w-8 h-8 object-cover border border-[#333] rounded"
                                 referrerPolicy="no-referrer"
-                                src={summonerSpellIcon(p.summoner1Id ?? 0)}
+                                src={spellIcon(s.image.full)}
                             />
-                            <img
-                                alt=""
-                                className="w-10 h-10 object-cover border border-[#333] rounded"
-                                referrerPolicy="no-referrer"
-                                src={summonerSpellIcon(p.summoner2Id ?? 0)}
-                            />
-                        </div>
+                        ) : (
+                            <div className="w-8 h-8 bg-pb-grayhover rounded" />
+                        )}
+                        <span className="text-3xs font-bold text-white/60 leading-none">
+                            {SKILL_LABELS[i]}
+                        </span>
                     </div>
-
-                    {starterGroup && (
-                        <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden">
-                            <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
-                                Starters
+                ))}
+            </div>
+            <div className="flex overflow-auto gap-1 w-full">
+                {skillLevelUps.map((item, index) => (
+                    <div className="flex flex-col gap-1 w-full" key={index}>
+                        {Array.from({ length: 4 }, (_, i) => (
+                            <div
+                                className={cn(
+                                    'min-w-5 w-auto h-[46px] flex items-center justify-center font-bold text-xs rounded-sm',
+                                    item.skillSlot === i + 1
+                                        ? 'bg-pb-grayhover opacity-100'
+                                        : 'bg-pb-grayhover opacity-30'
+                                )}
+                                key={i}>
+                                {item.skillSlot === i + 1 && index + 1}
                             </div>
-                            <div className="flex px-4 py-3 gap-1">
-                                {starterGroup.map((item, i) => (
-                                    <img
-                                        alt=""
-                                        className="w-10 h-10 object-cover border border-[#333] rounded"
-                                        key={i}
-                                        referrerPolicy="no-referrer"
-                                        src={itemIcon(item.itemId)}
-                                    />
-                                ))}
-                            </div>
-                        </div>
-                    )}
-                </div>
-
-                {completeItems.length > 0 && (
-                    <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
-                        <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
-                            Complete Build
-                        </div>
-                        <div className="flex flex-wrap px-4 py-3 gap-1 items-center">
-                            {completeItems.map((id, i) => (
-                                <div
-                                    className="flex items-center gap-1"
-                                    key={i}>
-                                    <img
-                                        alt=""
-                                        className="w-10 h-10 object-cover border border-[#333] rounded"
-                                        referrerPolicy="no-referrer"
-                                        src={itemIcon(id)}
-                                    />
-                                    {(i < completeItems.length - 1 ||
-                                        roleBoundItem > 0) && (
-                                        <Icon
-                                            className="w-4 h-4 text-white/30"
-                                            type="chevron-double-right"
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                            {roleBoundItem > 0 && (
-                                <img
-                                    alt=""
-                                    className="w-9 h-9 object-cover border border-[#333] rounded opacity-70"
-                                    referrerPolicy="no-referrer"
-                                    src={itemIcon(roleBoundItem)}
-                                    title="Role Bound"
-                                />
-                            )}
-                        </div>
+                        ))}
                     </div>
-                )}
-
-                {itemGroups.length > 1 && (
-                    <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
-                        <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
-                            Build Path
-                        </div>
-                        <div className="flex px-4 py-3 gap-1 flex-wrap items-center">
-                            {itemGroups.slice(1).map((group, i) => (
-                                <div
-                                    className="flex items-center gap-1"
-                                    key={i}>
-                                    <div className="flex p-1 pb-2 flex-col items-center justify-center gap-2 rounded bg-pb-graylight text-xs font-bold leading-none">
-                                        <div className="flex gap-1">
-                                            {group.map((item, j) => (
-                                                <img
-                                                    alt=""
-                                                    className="w-10 h-10 object-cover border border-[#333] rounded"
-                                                    key={j}
-                                                    referrerPolicy="no-referrer"
-                                                    src={itemIcon(item.itemId)}
-                                                />
-                                            ))}
-                                        </div>
-                                        <span className="opacity-80 tabular-nums">
-                                            {group[0].minutes}:
-                                            {group[0].seconds}
-                                        </span>
-                                    </div>
-                                    {i < itemGroups.length - 2 && (
-                                        <Icon
-                                            className="w-[18px] h-[18px] text-white/30"
-                                            type="chevron-double-right"
-                                        />
-                                    )}
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                )}
+                ))}
             </div>
         </div>
     )

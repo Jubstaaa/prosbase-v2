@@ -34,25 +34,7 @@ export function AboutPage() {
             </p>
 
             <div className="flex flex-col gap-10 text-sm leading-relaxed text-white/70">
-                <Section title="Where the data comes from">
-                    <div className="flex flex-col gap-3">
-                        {SOURCES.map(source => (
-                            <div
-                                className="rounded-xl border border-white/5 bg-pb-graymid p-4"
-                                key={source.name}>
-                                <p className="text-[13px] font-bold text-white">
-                                    {source.name}
-                                </p>
-                                <p className="mt-1 text-[13px]">
-                                    {source.provides}
-                                </p>
-                                <p className="mt-2 text-xs text-white/50">
-                                    {source.refresh}
-                                </p>
-                            </div>
-                        ))}
-                    </div>
-                </Section>
+                <SourcesSection />
 
                 <Section title="How accounts are matched to players">
                     <p>
@@ -74,39 +56,7 @@ export function AboutPage() {
                     </p>
                 </Section>
 
-                <Section title="What the numbers mean">
-                    <ul className="ml-2 list-disc space-y-1.5">
-                        <li>
-                            <span className="font-medium text-white">
-                                LP and rank
-                            </span>{' '}
-                            come from the player&apos;s tracked solo queue
-                            accounts, not from stage play.
-                        </li>
-                        <li>
-                            <span className="font-medium text-white">
-                                Pro builds
-                            </span>{' '}
-                            are the items, runes and skill orders from their
-                            most recent solo queue games.
-                        </li>
-                        <li>
-                            <span className="font-medium text-white">
-                                Champion stats
-                            </span>{' '}
-                            on a player profile come from official tournament
-                            scoreboards, which is a different dataset from solo
-                            queue.
-                        </li>
-                        <li>
-                            <span className="font-medium text-white">
-                                Most played champions
-                            </span>{' '}
-                            on the home page counts pro solo queue games over
-                            the last 3 days.
-                        </li>
-                    </ul>
-                </Section>
+                <NumbersSection />
 
                 <Section title="Historical records">
                     <p>
@@ -147,6 +97,39 @@ export function AboutPage() {
     )
 }
 
+function NumbersSection() {
+    return (
+        <Section title="What the numbers mean">
+            <ul className="ml-2 list-disc space-y-1.5">
+                <li>
+                    <span className="font-medium text-white">LP and rank</span>{' '}
+                    come from the player&apos;s tracked solo queue accounts, not
+                    from stage play.
+                </li>
+                <li>
+                    <span className="font-medium text-white">Pro builds</span>{' '}
+                    are the items, runes and skill orders from their most recent
+                    solo queue games.
+                </li>
+                <li>
+                    <span className="font-medium text-white">
+                        Champion stats
+                    </span>{' '}
+                    on a player profile come from official tournament
+                    scoreboards, which is a different dataset from solo queue.
+                </li>
+                <li>
+                    <span className="font-medium text-white">
+                        Most played champions
+                    </span>{' '}
+                    on the home page counts pro solo queue games over the last 3
+                    days.
+                </li>
+            </ul>
+        </Section>
+    )
+}
+
 function Section({
     children,
     title,
@@ -159,5 +142,27 @@ function Section({
             <h2 className="text-xl font-semibold text-white">{title}</h2>
             {children}
         </section>
+    )
+}
+
+function SourcesSection() {
+    return (
+        <Section title="Where the data comes from">
+            <div className="flex flex-col gap-3">
+                {SOURCES.map(source => (
+                    <div
+                        className="rounded-xl border border-white/5 bg-pb-graymid p-4"
+                        key={source.name}>
+                        <p className="text-[13px] font-bold text-white">
+                            {source.name}
+                        </p>
+                        <p className="mt-1 text-[13px]">{source.provides}</p>
+                        <p className="mt-2 text-xs text-white/50">
+                            {source.refresh}
+                        </p>
+                    </div>
+                ))}
+            </div>
+        </Section>
     )
 }

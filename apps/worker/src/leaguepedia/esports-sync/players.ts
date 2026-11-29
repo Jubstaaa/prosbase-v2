@@ -273,29 +273,18 @@ function addPlayer(
     const teamKey = normalizeWikiKey(p.Team)
     const teamId = teamKey ? (teamIdLookup.get(teamKey) ?? null) : null
     if (teamKey && !teamId) countUp(records.unresolvedTeams, teamKey)
-    const legacyDisplayName = normalizeWikiKey(p.ID)
-    const wikiPageName = normalizeWikiKey(p._pageName)
-    const overviewName = normalizeWikiKey(p.OverviewPage)
-    const playerFieldName = normalizeWikiKey(p.Player)
+    const names = playerNames(p)
 
     records.players.set(wikiId, {
-        birthdate: p.Birthdate && p.Birthdate !== '' ? p.Birthdate : null,
-        deathdate: p.Deathdate && p.Deathdate !== '' ? p.Deathdate : null,
+        birthdate: p.Birthdate || null,
+        deathdate: p.Deathdate || null,
         id: wikiId,
         isRetired: !!p.IsRetired,
         photo: resolvePlayerPhoto(p, photoMap, handleCounts),
         realName: p.Name ? decodeHtmlEntities(p.Name) : null,
         role: p.Role?.toUpperCase() || null,
-        rosterName: legacyDisplayName || playerFieldName || overviewName,
-        slug:
-            slugById.get(wikiId) ||
-            slugify(
-                legacyDisplayName ||
-                    playerFieldName ||
-                    overviewName ||
-                    wikiPageName ||
-                    wikiId
-            ),
+        rosterName: names.rosterName,
+        slug: slugById.get(wikiId) || slugify(names.slugSource || wikiId),
         source: 'fandom',
         teamId,
     })
@@ -357,6 +346,17 @@ function logUnmappedCountries(unmapped: Map<string, number>) {
         { unmappedCountries: unmapped.size },
         `${unmapped.size} nationality names did not map to a country code: ${top.map(([name, n]) => `${name} (${n})`).join(', ')}`
     )
+}
+
+function playerNames(p: PlayerRow) {
+    const rosterName =
+        normalizeWikiKey(p.ID) ||
+        normalizeWikiKey(p.Player) ||
+        normalizeWikiKey(p.OverviewPage)
+    return {
+        rosterName,
+        slugSource: rosterName || normalizeWikiKey(p._pageName),
+    }
 }
 
 async function saveRecords(db: Database, records: PlayerRecords) {

@@ -1,3 +1,5 @@
+import type { EsportsGoldPoint } from '@prosbase/shared/esports'
+
 import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState } from 'react'
@@ -27,6 +29,13 @@ const CHART_MODES: { id: EsportsChartMode; label: string }[] = [
     { id: 'win', label: 'Win chance' },
 ]
 
+interface PlotOptions {
+    blueCode: string
+    isBlueLeft: boolean
+    redCode: string
+    showWin: boolean
+}
+
 export function EsportsGoldChart({
     blueCode,
     gameId,
@@ -50,44 +59,13 @@ export function EsportsGoldChart({
     )
     const showWin = mode === 'win' && hasWinChance
 
-    const plot = useMemo(() => {
-        if (!points) return null
-        const sign = isBlueLeft ? 1 : -1
-        const [topCode, bottomCode] = isBlueLeft
-            ? [blueCode, redCode]
-            : [redCode, blueCode]
-        if (showWin) {
-            return {
-                bottomCode,
-                bottomLabel: `${bottomCode} 100%`,
-                maxAbs: 50,
-                topCode,
-                topLabel: `${topCode} 100%`,
-                values: points.map(point => ({
-                    minute: point.minute,
-                    point,
-                    value:
-                        sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100,
-                })),
-            }
-        }
-        const maxLead = Math.max(
-            1000,
-            ...points.map(point => Math.abs(point.blue - point.red))
-        )
-        return {
-            bottomCode,
-            bottomLabel: `${bottomCode} +${formatNumber(maxLead)}`,
-            maxAbs: maxLead,
-            topCode,
-            topLabel: `${topCode} +${formatNumber(maxLead)}`,
-            values: points.map(point => ({
-                minute: point.minute,
-                point,
-                value: sign * (point.blue - point.red),
-            })),
-        }
-    }, [points, showWin, isBlueLeft, blueCode, redCode])
+    const plot = useMemo(
+        () =>
+            points
+                ? buildPlot(points, { blueCode, isBlueLeft, redCode, showWin })
+                : null,
+        [points, showWin, isBlueLeft, blueCode, redCode]
+    )
 
     if (isLoading)
         return (
@@ -113,27 +91,7 @@ export function EsportsGoldChart({
                 <h3 className="text-xs font-black uppercase tracking-[0.15em] text-white/50">
                     {showWin ? 'Win probability · estimate' : 'Gold lead'}
                 </h3>
-                {hasWinChance && (
-                    <div className="flex rounded-lg bg-pb-graydark p-0.5">
-                        {CHART_MODES.map(option => (
-                            <button
-                                aria-pressed={mode === option.id}
-                                className={cn(
-                                    'rounded-md px-2.5 py-1 text-2xs font-bold transition-colors',
-                                    mode === option.id
-                                        ? 'bg-pb-graylight text-white'
-                                        : 'text-white/50 hover:text-white'
-                                )}
-                                key={option.id}
-                                onClick={() => {
-                                    setMode(option.id)
-                                }}
-                                type="button">
-                                {option.label}
-                            </button>
-                        ))}
-                    </div>
-                )}
+                {hasWinChance && <ModeToggle mode={mode} onChange={setMode} />}
             </div>
             <Suspense
                 fallback={
@@ -153,6 +111,76 @@ export function EsportsGoldChart({
                     values={plot.values}
                 />
             </Suspense>
+        </div>
+    )
+}
+
+function buildPlot(
+    points: EsportsGoldPoint[],
+    { blueCode, isBlueLeft, redCode, showWin }: PlotOptions
+) {
+    const sign = isBlueLeft ? 1 : -1
+    const [topCode, bottomCode] = isBlueLeft
+        ? [blueCode, redCode]
+        : [redCode, blueCode]
+    if (showWin) {
+        return {
+            bottomCode,
+            bottomLabel: `${bottomCode} 100%`,
+            maxAbs: 50,
+            topCode,
+            topLabel: `${topCode} 100%`,
+            values: points.map(point => ({
+                minute: point.minute,
+                point,
+                value: sign * ((point.blueWinProbability ?? 0.5) - 0.5) * 100,
+            })),
+        }
+    }
+    const maxLead = Math.max(
+        1000,
+        ...points.map(point => Math.abs(point.blue - point.red))
+    )
+    return {
+        bottomCode,
+        bottomLabel: `${bottomCode} +${formatNumber(maxLead)}`,
+        maxAbs: maxLead,
+        topCode,
+        topLabel: `${topCode} +${formatNumber(maxLead)}`,
+        values: points.map(point => ({
+            minute: point.minute,
+            point,
+            value: sign * (point.blue - point.red),
+        })),
+    }
+}
+
+function ModeToggle({
+    mode,
+    onChange,
+}: {
+    mode: EsportsChartMode
+    onChange: (mode: EsportsChartMode) => void
+}) {
+    return (
+        <div className="flex rounded-lg bg-pb-graydark p-0.5">
+            {CHART_MODES.map(option => (
+                <button
+                    aria-pressed={mode === option.id}
+                    className={cn(
+                        'rounded-md px-2.5 py-1 text-2xs font-bold transition-colors',
+                        mode === option.id
+                            ? 'bg-pb-graylight text-white'
+                            : 'text-white/50 hover:text-white'
+                    )}
+                    key={option.id}
+                    onClick={() => {
+                        onChange(option.id)
+                    }}
+                    type="button">
+                    {option.label}
+                </button>
+            ))}
         </div>
     )
 }

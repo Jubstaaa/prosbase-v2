@@ -86,10 +86,7 @@ export function buildSnapshot(
     if (!meta?.blueTeamMetadata || !meta.redTeamMetadata) return null
 
     const frame = hasStats ? window.frames?.at(-1) : undefined
-    const detailMap = new Map<number, RawDetailsParticipant>()
-    for (const participant of details?.frames?.at(-1)?.participants ?? []) {
-        detailMap.set(participant.participantId ?? 0, participant)
-    }
+    const detailMap = indexDetails(details)
 
     return {
         blue: buildSide(
@@ -144,21 +141,12 @@ export async function loadGameRecord(
         fetchLatestWindow(gameId, now),
     ])
     if (first.status !== 'ok' || last.status !== 'ok') return null
-    const start = first.data.frames?.[0]?.rfc460Timestamp
-    const end = last.data.frames?.at(-1)
-    const meta = last.data.gameMetadata
-    if (
-        !start ||
-        !end?.rfc460Timestamp ||
-        !meta?.blueTeamMetadata?.esportsTeamId ||
-        !meta.redTeamMetadata?.esportsTeamId
-    )
-        return null
-    if (!isSettledFrame(end.gameState, end.rfc460Timestamp, now)) return null
+    const bounds = recordBounds(first.data, last.data, now)
+    if (!bounds) return null
+    const { blueTeamId, end, endAt, meta, redTeamId, start } = bounds
 
     const startMs = new Date(start).getTime()
-    const durationMin =
-        (new Date(end.rfc460Timestamp).getTime() - startMs) / 60_000
+    const durationMin = (new Date(endAt).getTime() - startMs) / 60_000
     const minutes = Array.from(
         { length: Math.max(0, Math.floor(durationMin)) },
         (_, i) => i + 1
@@ -187,12 +175,12 @@ export async function loadGameRecord(
     const blueEnd = sideTotals(end.blueTeam)
     const redEnd = sideTotals(end.redTeam)
     return {
-        blueTeamId: meta.blueTeamMetadata.esportsTeamId,
+        blueTeamId,
         blueWon: inferBlueWon(blueEnd, redEnd),
         durationMin: Math.round(durationMin * 10) / 10,
         frames: frames as RecordedFrame[],
         patch: meta.patchVersion ?? null,
-        redTeamId: meta.redTeamMetadata.esportsTeamId,
+        redTeamId,
         startedAt: start,
     }
 }
@@ -336,14 +324,9 @@ function buildSide(
     )
 
     return {
-        barons: frameTeam?.barons ?? 0,
-        dragons: frameTeam?.dragons ?? [],
-        gold: frameTeam?.totalGold ?? 0,
-        inhibitors: frameTeam?.inhibitors ?? 0,
-        kills: frameTeam?.totalKills ?? 0,
+        ...sideTotals(frameTeam),
         players,
         teamId,
-        towers: frameTeam?.towers ?? 0,
     }
 }
 
@@ -367,19 +350,47 @@ function goldAt(window: null | RawWindow) {
     }
 }
 
+function indexDetails(details: null | RawDetails) {
+    const detailMap = new Map<number, RawDetailsParticipant>()
+    for (const participant of details?.frames?.at(-1)?.participants ?? []) {
+        detailMap.set(participant.participantId ?? 0, participant)
+    }
+    return detailMap
+}
+
+function recordBounds(first: RawWindow, last: RawWindow, now: number) {
+    const start = first.frames?.[0]?.rfc460Timestamp
+    const end = last.frames?.at(-1)
+    const meta = last.gameMetadata
+    const endAt = end?.rfc460Timestamp
+    const blueTeamId = meta?.blueTeamMetadata?.esportsTeamId
+    const redTeamId = meta?.redTeamMetadata?.esportsTeamId
+    if (!start || !end || !endAt || !blueTeamId || !redTeamId) return null
+    if (!isSettledFrame(end.gameState, endAt, now)) return null
+    return { blueTeamId, end, endAt, meta, redTeamId, start }
+}
+
+const pickStat = (
+    live: number | undefined,
+    detail: number | undefined,
+    fallback: number
+) => live ?? detail ?? fallback
+
 function liveStats(
     live: RawWindowParticipant | undefined,
     detail: RawDetailsParticipant | undefined
 ) {
+    const l: Partial<RawWindowParticipant> = live ?? {}
+    const d: Partial<RawDetailsParticipant> = detail ?? {}
     return {
-        assists: live?.assists ?? detail?.assists ?? 0,
-        cs: live?.creepScore ?? detail?.creepScore ?? 0,
-        deaths: live?.deaths ?? detail?.deaths ?? 0,
-        gold: live?.totalGold ?? detail?.totalGoldEarned ?? 0,
-        hp: live?.currentHealth ?? 0,
-        kills: live?.kills ?? detail?.kills ?? 0,
-        level: live?.level ?? detail?.level ?? 1,
-        maxHp: live?.maxHealth ?? 0,
+        assists: pickStat(l.assists, d.assists, 0),
+        cs: pickStat(l.creepScore, d.creepScore, 0),
+        deaths: pickStat(l.deaths, d.deaths, 0),
+        gold: pickStat(l.totalGold, d.totalGoldEarned, 0),
+        hp: pickStat(l.currentHealth, undefined, 0),
+        kills: pickStat(l.kills, d.kills, 0),
+        level: pickStat(l.level, d.level, 1),
+        maxHp: pickStat(l.maxHealth, undefined, 0),
     }
 }
 

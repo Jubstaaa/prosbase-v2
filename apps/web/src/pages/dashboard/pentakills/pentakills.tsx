@@ -24,6 +24,10 @@ import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
 import { useFilteredPage } from '@/pages/dashboard/use-filtered-page.ts'
 
+type ChampionInfo = ReturnType<
+    NonNullable<ReturnType<typeof useChampionsByKey>['data']>['get']
+>
+
 type PentakillRow = AdminApiResult<'getPentakills'>['data'][number]
 
 export function DashboardPentakillsPage() {
@@ -78,23 +82,7 @@ export function DashboardPentakillsPage() {
                     isLoading={isLoading}>
                     <>
                         <div className="overflow-hidden rounded-2xl border border-white/5 bg-pb-graydark">
-                            <div className="hidden lg:flex items-center bg-pb-grayhover/60">
-                                <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Player
-                                </div>
-                                <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Champion
-                                </div>
-                                <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    KDA
-                                </div>
-                                <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Penta
-                                </div>
-                                <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
-                                    Date
-                                </div>
-                            </div>
+                            <PentakillTableHeader />
                             <VirtualList
                                 className="min-h-[240px]"
                                 estimateSize={56}
@@ -106,100 +94,12 @@ export function DashboardPentakillsPage() {
                                             : champions?.get(row.championId)
 
                                     return (
-                                        <div
-                                            className={`flex items-center min-h-[56px] border-b border-white/5 px-4 last:border-0 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}
-                                            key={`${row.summonerId}-${row.createdAt}-${idx}`}>
-                                            <div className="flex-1 min-w-0 py-2">
-                                                {row.playerSlug ? (
-                                                    <Link
-                                                        className="group flex min-w-0 items-center gap-2.5"
-                                                        to={`/player/${row.playerSlug}`}>
-                                                        <img
-                                                            alt={
-                                                                row.playerRosterName ??
-                                                                row.summonerGameName
-                                                            }
-                                                            className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
-                                                            referrerPolicy="no-referrer"
-                                                            src={getPlayerImage(
-                                                                row.playerPhoto
-                                                            )}
-                                                        />
-                                                        <div className="min-w-0">
-                                                            <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">
-                                                                {row.playerRosterName ??
-                                                                    row.summonerGameName}
-                                                            </div>
-                                                            <div className="truncate text-xs text-white/50">
-                                                                {
-                                                                    row.summonerGameName
-                                                                }
-                                                                <span className="text-white/40">
-                                                                    #
-                                                                    {
-                                                                        row.summonerTagLine
-                                                                    }
-                                                                </span>
-                                                            </div>
-                                                        </div>
-                                                    </Link>
-                                                ) : (
-                                                    <>
-                                                        <div className="truncate text-sm font-bold">
-                                                            {
-                                                                row.summonerGameName
-                                                            }
-                                                            <span className="text-white/40">
-                                                                #
-                                                                {
-                                                                    row.summonerTagLine
-                                                                }
-                                                            </span>
-                                                        </div>
-                                                        <div className="truncate text-xs text-white/50">
-                                                            No player assigned
-                                                        </div>
-                                                    </>
-                                                )}
-                                            </div>
-
-                                            <div className="w-[180px] shrink-0 py-2">
-                                                {champion ? (
-                                                    <div className="flex items-center gap-2.5">
-                                                        <img
-                                                            alt={champion.name}
-                                                            className="h-8 w-8 rounded-lg object-cover"
-                                                            referrerPolicy="no-referrer"
-                                                            src={getChampionIcon(
-                                                                champion.image
-                                                                    .full
-                                                            )}
-                                                        />
-                                                        <div className="truncate text-sm font-bold">
-                                                            {champion.name}
-                                                        </div>
-                                                    </div>
-                                                ) : (
-                                                    <div className="text-xs text-white/50">
-                                                        #{row.championId}
-                                                    </div>
-                                                )}
-                                            </div>
-                                            <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">
-                                                {row.kills}/{row.deaths}/
-                                                {row.assists}
-                                            </div>
-                                            <div className="w-[100px] shrink-0">
-                                                <span className="inline-flex rounded bg-yellow-500/20 px-2 py-1 text-xs font-bold text-yellow-400">
-                                                    {row.pentaKills}x
-                                                </span>
-                                            </div>
-                                            <div className="w-[190px] shrink-0 text-xs text-white/50">
-                                                {formatDateTime(
-                                                    row.createdAt ?? 0
-                                                )}
-                                            </div>
-                                        </div>
+                                        <PentakillTableRow
+                                            champion={champion}
+                                            idx={idx}
+                                            key={`${row.summonerId}-${row.createdAt}-${idx}`}
+                                            row={row}
+                                        />
                                     )
                                 }}
                             />
@@ -214,5 +114,111 @@ export function DashboardPentakillsPage() {
                 </DashboardListState>
             </DashboardSection>
         </PageContent>
+    )
+}
+
+function PentakillTableHeader() {
+    return (
+        <div className="hidden lg:flex items-center bg-pb-grayhover/60">
+            <div className="flex-1 min-w-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Player
+            </div>
+            <div className="w-[180px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Champion
+            </div>
+            <div className="w-[120px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                KDA
+            </div>
+            <div className="w-[100px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Penta
+            </div>
+            <div className="w-[190px] shrink-0 h-10 px-4 flex items-center text-2xs uppercase font-extrabold text-white/60">
+                Date
+            </div>
+        </div>
+    )
+}
+
+function PentakillTableRow({
+    champion,
+    idx,
+    row,
+}: {
+    champion: ChampionInfo | undefined
+    idx: number
+    row: PentakillRow
+}) {
+    return (
+        <div
+            className={`flex items-center min-h-[56px] border-b border-white/5 px-4 last:border-0 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}>
+            <div className="flex-1 min-w-0 py-2">
+                {row.playerSlug ? (
+                    <Link
+                        className="group flex min-w-0 items-center gap-2.5"
+                        to={`/player/${row.playerSlug}`}>
+                        <img
+                            alt={row.playerRosterName ?? row.summonerGameName}
+                            className="h-8 w-8 flex-shrink-0 rounded-lg bg-[#151515] object-cover"
+                            referrerPolicy="no-referrer"
+                            src={getPlayerImage(row.playerPhoto)}
+                        />
+                        <div className="min-w-0">
+                            <div className="truncate text-sm font-bold text-white group-hover:text-brand-500">
+                                {row.playerRosterName ?? row.summonerGameName}
+                            </div>
+                            <div className="truncate text-xs text-white/50">
+                                {row.summonerGameName}
+                                <span className="text-white/40">
+                                    #{row.summonerTagLine}
+                                </span>
+                            </div>
+                        </div>
+                    </Link>
+                ) : (
+                    <>
+                        <div className="truncate text-sm font-bold">
+                            {row.summonerGameName}
+                            <span className="text-white/40">
+                                #{row.summonerTagLine}
+                            </span>
+                        </div>
+                        <div className="truncate text-xs text-white/50">
+                            No player assigned
+                        </div>
+                    </>
+                )}
+            </div>
+
+            <div className="w-[180px] shrink-0 py-2">
+                {champion ? (
+                    <div className="flex items-center gap-2.5">
+                        <img
+                            alt={champion.name}
+                            className="h-8 w-8 rounded-lg object-cover"
+                            referrerPolicy="no-referrer"
+                            src={getChampionIcon(champion.image.full)}
+                        />
+                        <div className="truncate text-sm font-bold">
+                            {champion.name}
+                        </div>
+                    </div>
+                ) : (
+                    <div className="text-xs text-white/50">
+                        #{row.championId}
+                    </div>
+                )}
+            </div>
+            <div className="w-[120px] shrink-0 text-sm font-bold tabular-nums">
+                {row.kills}/{row.deaths}/{row.assists}
+            </div>
+            <div className="w-[100px] shrink-0">
+                <span className="inline-flex rounded bg-yellow-500/20 px-2 py-1 text-xs font-bold text-yellow-400">
+                    {row.pentaKills}x
+                </span>
+            </div>
+            <div className="w-[190px] shrink-0 text-xs text-white/50">
+                {formatDateTime(row.createdAt ?? 0)}
+            </div>
+        </div>
     )
 }
