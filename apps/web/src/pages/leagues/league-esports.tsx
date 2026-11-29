@@ -1,3 +1,6 @@
+import type { EsportsEvent } from '@prosbase/shared/esports'
+import type { ComponentProps } from 'react'
+
 import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -77,68 +80,95 @@ export function LeagueEsports({ leagueSlug }: LeagueEsportsProps) {
             </div>
 
             {(matches.next.length > 0 || matches.recent.length > 0) && (
-                <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-                    {[
-                        { events: matches.next, title: 'Live & upcoming' },
-                        { events: matches.recent, title: 'Recent results' },
-                    ].map(
-                        block =>
-                            block.events.length > 0 && (
-                                <div
-                                    className="flex flex-col gap-2"
-                                    key={block.title}>
-                                    <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">
-                                        {block.title}
-                                    </h3>
-                                    <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
-                                        {block.events.map(event => (
-                                            <EsportsMatchRow
-                                                event={event}
-                                                key={event.matchId}
-                                                showDate
-                                                showLeague={false}
-                                            />
-                                        ))}
-                                    </div>
-                                </div>
-                            )
-                    )}
-                </div>
+                <MatchBlocks matches={matches} />
             )}
 
             {tournaments.length > 0 && (
-                <div className="flex flex-col gap-4">
-                    <div className="flex flex-wrap gap-2">
-                        {tournaments.map(tournament => (
-                            <button
-                                aria-pressed={
-                                    activeTournamentId === tournament.id
-                                }
-                                className={cn(
-                                    'h-9 rounded-full border px-3.5 text-xs font-bold transition-colors',
-                                    activeTournamentId === tournament.id
-                                        ? 'border-brand-500/40 bg-brand-500/15 text-white'
-                                        : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white'
-                                )}
-                                key={tournament.id}
-                                onClick={() => {
-                                    setTournamentId(tournament.id)
-                                }}
-                                type="button">
-                                {tournament.label}
-                            </button>
-                        ))}
-                    </div>
-                    {standings ? (
-                        <EsportsStandings standings={standings} />
-                    ) : (
-                        <Skeleton
-                            animationType="pulse"
-                            className="h-40 rounded-2xl bg-pb-graymid"
-                        />
-                    )}
-                </div>
+                <StandingsSection
+                    activeTournamentId={activeTournamentId}
+                    setTournamentId={setTournamentId}
+                    standings={standings}
+                    tournaments={tournaments}
+                />
             )}
         </section>
+    )
+}
+
+function MatchBlocks({
+    matches,
+}: {
+    matches: { next: EsportsEvent[]; recent: EsportsEvent[] }
+}) {
+    return (
+        <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            {[
+                { events: matches.next, title: 'Live & upcoming' },
+                { events: matches.recent, title: 'Recent results' },
+            ].map(
+                block =>
+                    block.events.length > 0 && (
+                        <div className="flex flex-col gap-2" key={block.title}>
+                            <h3 className="px-2 text-xs font-black uppercase tracking-[0.15em] text-white/50">
+                                {block.title}
+                            </h3>
+                            <div className="divide-y divide-white/5 overflow-hidden rounded-2xl border border-white/5 bg-pb-graymid">
+                                {block.events.map(event => (
+                                    <EsportsMatchRow
+                                        event={event}
+                                        key={event.matchId}
+                                        showDate
+                                        showLeague={false}
+                                    />
+                                ))}
+                            </div>
+                        </div>
+                    )
+            )}
+        </div>
+    )
+}
+
+function StandingsSection({
+    activeTournamentId,
+    setTournamentId,
+    standings,
+    tournaments,
+}: {
+    activeTournamentId: null | string
+    setTournamentId: (id: string) => void
+    standings: ComponentProps<typeof EsportsStandings>['standings'] | undefined
+    tournaments: { id: string; label: string }[]
+}) {
+    return (
+        <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap gap-2">
+                {tournaments.map(tournament => (
+                    <button
+                        aria-pressed={activeTournamentId === tournament.id}
+                        className={cn(
+                            'h-9 rounded-full border px-3.5 text-xs font-bold transition-colors',
+                            activeTournamentId === tournament.id
+                                ? 'border-brand-500/40 bg-brand-500/15 text-white'
+                                : 'border-white/8 bg-pb-graylight text-white/50 hover:text-white'
+                        )}
+                        key={tournament.id}
+                        onClick={() => {
+                            setTournamentId(tournament.id)
+                        }}
+                        type="button">
+                        {tournament.label}
+                    </button>
+                ))}
+            </div>
+            {standings ? (
+                <EsportsStandings standings={standings} />
+            ) : (
+                <Skeleton
+                    animationType="pulse"
+                    className="h-40 rounded-2xl bg-pb-graymid"
+                />
+            )}
+        </div>
     )
 }

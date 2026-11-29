@@ -30,113 +30,11 @@ export function LeaderboardFilters({
 }: {
     state: LeaderboardFilterState
 }) {
-    const navigate = useNavigate()
-
     return (
         <div className="flex w-full flex-wrap items-start gap-3">
-            <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
-                <ToggleButton
-                    className={regionButtonClass}
-                    isSelected={state.regions.length === 0}
-                    onChange={state.clearRegions}>
-                    <Icon className="h-5 w-5" type="leagues" />
-                    ALL
-                </ToggleButton>
-                <ToggleButtonGroup
-                    aria-label="Regions"
-                    className="contents"
-                    onSelectionChange={keys => {
-                        const changed = SUMMONER_REGIONS.find(
-                            region =>
-                                keys.has(region.code) !==
-                                state.regions.includes(region.code)
-                        )
-                        if (changed) state.toggleRegion(changed.code)
-                    }}
-                    selectedKeys={state.regions}
-                    selectionMode="multiple">
-                    {SUMMONER_REGIONS.map(region => (
-                        <ToggleButton
-                            className={regionButtonClass}
-                            id={region.code}
-                            key={region.code}>
-                            <RegionIcon
-                                alt=""
-                                className="h-5 w-5"
-                                region={region.code}
-                            />
-                            {region.code}
-                        </ToggleButton>
-                    ))}
-                </ToggleButtonGroup>
-            </div>
+            <RegionBar state={state} />
 
-            <div className="flex w-full flex-wrap items-center gap-2.5">
-                <ToggleButtonGroup
-                    aria-label="Roles"
-                    className="flex overflow-hidden rounded-xl border border-white/5"
-                    onSelectionChange={keys => {
-                        const changed = ROLES.find(
-                            role =>
-                                keys.has(role) !== state.roles.includes(role)
-                        )
-                        if (changed) state.toggleRole(changed)
-                    }}
-                    selectedKeys={state.roles}
-                    selectionMode="multiple">
-                    {ROLES.map(role => (
-                        <ToggleButton
-                            aria-label={role}
-                            className="flex h-10 w-10 min-w-0 items-center justify-center rounded-none bg-pb-graydark opacity-60 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-500 data-[selected=true]:opacity-100"
-                            id={role}
-                            isIconOnly
-                            key={role}>
-                            <RoleIcon className="h-4 w-4" role={role} />
-                        </ToggleButton>
-                    ))}
-                </ToggleButtonGroup>
-
-                <ToggleButtonGroup
-                    aria-label="Team"
-                    className="flex overflow-hidden rounded-xl border border-white/5"
-                    onSelectionChange={keys => {
-                        state.setHasTeam(
-                            exclusiveSelection(
-                                keys,
-                                TEAM_FILTERS,
-                                state.hasTeam
-                            )
-                        )
-                    }}
-                    selectedKeys={state.hasTeam ? [state.hasTeam] : []}
-                    selectionMode="multiple">
-                    <ToggleButton className={segmentClass} id="true">
-                        Team
-                    </ToggleButton>
-                    <ToggleButton className={segmentClass} id="false">
-                        No Team
-                    </ToggleButton>
-                </ToggleButtonGroup>
-
-                <WomenLeagueToggle
-                    active={state.women}
-                    onClick={state.toggleWomen}
-                />
-
-                <AsyncSelect
-                    {...playerOptions}
-                    className="flex-1 min-w-0 basis-full sm:basis-0"
-                    onChange={value => {
-                        if (value && !Array.isArray(value))
-                            void navigate(`/player/${value}`)
-                    }}
-                    placeholder="Select player"
-                    startIcon={
-                        <Icon className="w-[18px] h-[18px]" type="pros" />
-                    }
-                    value={null}
-                />
-            </div>
+            <PlayerRoleTeamBar state={state} />
 
             <AsyncSelect
                 className="w-full lg:flex-[1_1_32%]"
@@ -271,4 +169,111 @@ async function loadTeams({
             value: String(team.id),
         })),
     }
+}
+
+function PlayerRoleTeamBar({ state }: { state: LeaderboardFilterState }) {
+    const navigate = useNavigate()
+
+    return (
+        <div className="flex w-full flex-wrap items-center gap-2.5">
+            <ToggleButtonGroup
+                aria-label="Roles"
+                className="flex overflow-hidden rounded-xl border border-white/5"
+                onSelectionChange={keys => {
+                    const changed = ROLES.find(
+                        role => keys.has(role) !== state.roles.includes(role)
+                    )
+                    if (changed) state.toggleRole(changed)
+                }}
+                selectedKeys={state.roles}
+                selectionMode="multiple">
+                {ROLES.map(role => (
+                    <ToggleButton
+                        aria-label={role}
+                        className="flex h-10 w-10 min-w-0 items-center justify-center rounded-none bg-pb-graydark opacity-60 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-500 data-[selected=true]:opacity-100"
+                        id={role}
+                        isIconOnly
+                        key={role}>
+                        <RoleIcon className="h-4 w-4" role={role} />
+                    </ToggleButton>
+                ))}
+            </ToggleButtonGroup>
+
+            <ToggleButtonGroup
+                aria-label="Team"
+                className="flex overflow-hidden rounded-xl border border-white/5"
+                onSelectionChange={keys => {
+                    state.setHasTeam(
+                        exclusiveSelection(keys, TEAM_FILTERS, state.hasTeam)
+                    )
+                }}
+                selectedKeys={state.hasTeam ? [state.hasTeam] : []}
+                selectionMode="multiple">
+                <ToggleButton className={segmentClass} id="true">
+                    Team
+                </ToggleButton>
+                <ToggleButton className={segmentClass} id="false">
+                    No Team
+                </ToggleButton>
+            </ToggleButtonGroup>
+
+            <WomenLeagueToggle
+                active={state.women}
+                onClick={state.toggleWomen}
+            />
+
+            <AsyncSelect
+                {...playerOptions}
+                className="flex-1 min-w-0 basis-full sm:basis-0"
+                onChange={value => {
+                    if (value && !Array.isArray(value))
+                        void navigate(`/player/${value}`)
+                }}
+                placeholder="Select player"
+                startIcon={<Icon className="w-[18px] h-[18px]" type="pros" />}
+                value={null}
+            />
+        </div>
+    )
+}
+
+function RegionBar({ state }: { state: LeaderboardFilterState }) {
+    return (
+        <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
+            <ToggleButton
+                className={regionButtonClass}
+                isSelected={state.regions.length === 0}
+                onChange={state.clearRegions}>
+                <Icon className="h-5 w-5" type="leagues" />
+                ALL
+            </ToggleButton>
+            <ToggleButtonGroup
+                aria-label="Regions"
+                className="contents"
+                onSelectionChange={keys => {
+                    const changed = SUMMONER_REGIONS.find(
+                        region =>
+                            keys.has(region.code) !==
+                            state.regions.includes(region.code)
+                    )
+                    if (changed) state.toggleRegion(changed.code)
+                }}
+                selectedKeys={state.regions}
+                selectionMode="multiple">
+                {SUMMONER_REGIONS.map(region => (
+                    <ToggleButton
+                        className={regionButtonClass}
+                        id={region.code}
+                        key={region.code}>
+                        <RegionIcon
+                            alt=""
+                            className="h-5 w-5"
+                            region={region.code}
+                        />
+                        {region.code}
+                    </ToggleButton>
+                ))}
+            </ToggleButtonGroup>
+        </div>
+    )
 }

@@ -25,23 +25,8 @@ export function useLeaderboardFilters() {
         null
     const isUnknownRegion = landingRegion !== null && landingRegionName === null
 
-    const regions = landingRegion
-        ? [landingRegion]
-        : searchParams.getAll('region').filter(isRegionCode)
-    const roles = searchParams.getAll('role').filter(isRole)
-    const countries = searchParams
-        .getAll('country')
-        .filter(code => COUNTRY_CODE.test(code))
-    const leagues = searchParams
-        .getAll('league')
-        .filter(id => NUMERIC_ID.test(id))
-    const teams = searchParams.getAll('team').filter(id => NUMERIC_ID.test(id))
-    const hasTeamParam = searchParams.get('hasTeam')
-    const hasTeam: HasTeamFilter =
-        hasTeamParam === 'true' || hasTeamParam === 'false'
-            ? hasTeamParam
-            : null
-    const women = searchParams.get('women') === 'true'
+    const { countries, hasTeam, leagues, regions, roles, teams, women } =
+        parseFilters(searchParams, landingRegion)
 
     const update = useSearchParamsUpdate()
 
@@ -78,14 +63,15 @@ export function useLeaderboardFilters() {
         setList('region', [])
     }
 
-    const filters: LeaderboardQuery = {}
-    if (regions.length > 0) filters.region = regions
-    if (roles.length > 0) filters.role = roles
-    if (countries.length > 0) filters.country = countries
-    if (leagues.length > 0) filters.league = leagues
-    if (teams.length > 0) filters.team = teams
-    if (hasTeam) filters.hasTeam = hasTeam
-    if (women) filters.women = true
+    const filters = buildQuery({
+        countries,
+        hasTeam,
+        leagues,
+        regions,
+        roles,
+        teams,
+        women,
+    })
 
     return {
         clearRegions,
@@ -128,8 +114,54 @@ export function useLeaderboardFilters() {
     }
 }
 
+function buildQuery({
+    countries,
+    hasTeam,
+    leagues,
+    regions,
+    roles,
+    teams,
+    women,
+}: ReturnType<typeof parseFilters>) {
+    const filters: LeaderboardQuery = {}
+    if (regions.length > 0) filters.region = regions
+    if (roles.length > 0) filters.role = roles
+    if (countries.length > 0) filters.country = countries
+    if (leagues.length > 0) filters.league = leagues
+    if (teams.length > 0) filters.team = teams
+    if (hasTeam) filters.hasTeam = hasTeam
+    if (women) filters.women = true
+
+    return filters
+}
+
 function isRegionCode(code: string) {
     return SUMMONER_REGIONS.some(region => region.code === code)
+}
+
+function parseFilters(
+    searchParams: URLSearchParams,
+    landingRegion: null | string
+) {
+    const regions = landingRegion
+        ? [landingRegion]
+        : searchParams.getAll('region').filter(isRegionCode)
+    const roles = searchParams.getAll('role').filter(isRole)
+    const countries = searchParams
+        .getAll('country')
+        .filter(code => COUNTRY_CODE.test(code))
+    const leagues = searchParams
+        .getAll('league')
+        .filter(id => NUMERIC_ID.test(id))
+    const teams = searchParams.getAll('team').filter(id => NUMERIC_ID.test(id))
+    const hasTeamParam = searchParams.get('hasTeam')
+    const hasTeam: HasTeamFilter =
+        hasTeamParam === 'true' || hasTeamParam === 'false'
+            ? hasTeamParam
+            : null
+    const women = searchParams.get('women') === 'true'
+
+    return { countries, hasTeam, leagues, regions, roles, teams, women }
 }
 
 function toggle(values: string[], value: string) {
