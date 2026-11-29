@@ -11,12 +11,11 @@ import {
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Icon } from '@/components/icons/icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
 import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
 import { roleLabel } from '@/lib/format.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
-
-import { Icon } from '../icons.tsx'
 
 type CommandPaletteGroup =
     'champions' | 'leagues' | 'players' | 'summoners' | 'teams'

@@ -8,10 +8,10 @@ import type { LayoutOutletContext } from '@/components/layout/layout.types.ts'
 import { ChampionIcon } from '@/components/champion-icon.tsx'
 import { DataFreshness } from '@/components/data-freshness.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { api } from '@/lib/api.ts'
 import { timeAgo } from '@/lib/format.ts'
@@ -31,6 +31,13 @@ const LIVE_STREAMS = 6
 const LATEST_BUILDS = 5
 const PENTAKILLS = 4
 const POPULAR_CHAMPIONS = 8
+
+const QUICK_LINKS: { icon: IconType; label: string; to: string }[] = [
+    { icon: 'pros', label: 'Pro Players', to: '/pros' },
+    { icon: 'teams', label: 'Teams', to: '/teams' },
+    { icon: 'leagues', label: 'Leagues', to: '/leagues' },
+    { icon: 'champions', label: 'Champions', to: '/champions' },
+]
 
 export function HomePage() {
     const { openSearch } = useOutletContext<LayoutOutletContext>()
@@ -273,16 +280,7 @@ export function HomePage() {
                     champion.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                    {[
-                        { icon: 'pros', label: 'Pro Players', to: '/pros' },
-                        { icon: 'teams', label: 'Teams', to: '/teams' },
-                        { icon: 'leagues', label: 'Leagues', to: '/leagues' },
-                        {
-                            icon: 'champions',
-                            label: 'Champions',
-                            to: '/champions',
-                        },
-                    ].map(link => (
+                    {QUICK_LINKS.map(link => (
                         <Link
                             className="flex items-center gap-2 rounded-xl border border-white/10 bg-pb-graydark px-3.5 py-2 text-xs font-semibold text-white/70 transition-colors hover:border-brand-500/40 hover:text-white"
                             key={link.to}

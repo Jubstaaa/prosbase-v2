@@ -8,8 +8,8 @@ import type {
 import { Link } from 'react-router'
 
 import { Flag } from '@/components/flag.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { winRate } from '@/lib/format.ts'
 import { getPlayerImage, getRankImage, getTeamLogo } from '@/lib/images.ts'

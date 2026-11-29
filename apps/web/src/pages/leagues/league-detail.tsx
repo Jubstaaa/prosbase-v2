@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import {
     LeaderboardPlayerColumn,
     LeaderboardRatingColumn,

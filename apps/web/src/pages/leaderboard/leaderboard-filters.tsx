@@ -7,9 +7,9 @@ import {
     type AsyncSelectOption,
 } from '@/components/async-select.tsx'
 import { Flag } from '@/components/flag.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { exclusiveSelection } from '@/components/toggle-selection.ts'
 import { WomenLeagueToggle } from '@/components/women-league-toggle.tsx'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'

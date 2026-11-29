@@ -1,4 +1,5 @@
-import { Icon } from '../icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
+
 import { Logo } from './logo.tsx'
 import { MenuList } from './menu-list.tsx'
 

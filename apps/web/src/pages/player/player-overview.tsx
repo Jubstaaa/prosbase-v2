@@ -15,9 +15,9 @@ import { useParams } from 'react-router'
 
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { formatRank, timeAgo, winRate } from '@/lib/format.ts'
@@ -325,7 +325,7 @@ function PlacementCard({
     showIcon = true,
     value,
 }: {
-    icon?: string | undefined
+    icon?: IconType | undefined
     label: string
     regionCode?: string | undefined
     showIcon?: boolean | undefined

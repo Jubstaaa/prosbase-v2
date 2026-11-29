@@ -8,10 +8,10 @@ import { Link, NavLink, Outlet, useParams } from 'react-router'
 import { CopyButton } from '@/components/copy-button.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Flag } from '@/components/flag.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
+import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { LivePulse } from '@/components/live-pulse.tsx'
 import { Loading } from '@/components/loading.tsx'
-import { RoleIcon } from '@/components/role-icon.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { EsportsLiveBanner } from '@/features/esports/esports-live-banner.tsx'
 import { isNotFound } from '@/lib/api.ts'
@@ -25,7 +25,7 @@ import { usePlayerQuery } from '@/pages/player/use-player.ts'
 type PlayerTab =
     'live-game' | 'overview' | 'pentakills' | 'probuilds' | 'records' | 'stats'
 
-const TABS: { icon?: string; id: PlayerTab; label: string }[] = [
+const TABS: { icon?: IconType; id: PlayerTab; label: string }[] = [
     { id: 'overview', label: 'Overview' },
     { id: 'stats', label: 'Stats' },
     { id: 'records', label: 'Records' },

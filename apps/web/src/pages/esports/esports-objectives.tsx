@@ -1,6 +1,6 @@
 import type { EsportsSide } from '@prosbase/shared'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
@@ -52,7 +52,12 @@ export function EsportsObjectives({
     const [left, right] = isBlueLeft ? [blueSide, redSide] : [redSide, blueSide]
     const totalGold = Math.max(1, blue.gold + red.gold)
     const lead = left.data.gold - right.data.gold
-    const stats = [
+    const stats: {
+        icon: IconType
+        label: string
+        left: number
+        right: number
+    }[] = [
         {
             icon: 'score',
             label: 'Kills',

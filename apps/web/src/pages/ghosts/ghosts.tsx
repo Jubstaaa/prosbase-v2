@@ -6,7 +6,7 @@ import { Link } from 'react-router'
 
 import { EmptyState } from '@/components/empty-state.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { OptionSelect } from '@/components/option-select.tsx'
 import { PageContent } from '@/components/page-content.tsx'

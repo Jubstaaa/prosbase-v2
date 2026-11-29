@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 
 import { AsyncSelect } from '@/components/async-select.tsx'
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { LoadMore } from '@/components/load-more.tsx'
 import { PageContent } from '@/components/page-content.tsx'
 import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'

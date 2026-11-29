@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 
 import type { DdragonChampion, DdragonRuneTree } from '@/lib/ddragon.ts'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 
 import type {

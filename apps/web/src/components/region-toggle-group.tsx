@@ -1,7 +1,7 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { RegionIcon } from '@/components/region-icon.tsx'
 import { exclusiveSelection } from '@/components/toggle-selection.ts'
 

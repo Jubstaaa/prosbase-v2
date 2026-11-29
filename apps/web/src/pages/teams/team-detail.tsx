@@ -3,7 +3,7 @@ import useEmblaCarousel from 'embla-carousel-react'
 import { Link, useParams } from 'react-router'
 
 import { ErrorMessage } from '@/components/error-message.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'

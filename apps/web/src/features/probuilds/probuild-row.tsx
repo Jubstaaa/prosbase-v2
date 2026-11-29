@@ -3,7 +3,7 @@ import type { ProbuildListRow } from '@prosbase/shared'
 import { memo, useId, useState } from 'react'
 
 import { ChampionIcon } from '@/components/champion-icon.tsx'
-import { Icon } from '@/components/icons.tsx'
+import { Icon } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import {
     type DdragonRuneTree,

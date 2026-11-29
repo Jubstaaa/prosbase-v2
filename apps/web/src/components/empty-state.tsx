@@ -1,9 +1,9 @@
 import { EmptyState as HeroEmptyState } from '@heroui/react'
 
-import { Icon } from '@/components/icons.tsx'
+import { Icon, type IconType } from '@/components/icons/icon.tsx'
 
 interface EmptyStateProps {
-    icon?: string
+    icon?: IconType
     message?: string
 }
 
