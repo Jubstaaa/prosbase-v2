@@ -5,7 +5,7 @@ type BuiltInModules = NonNullable<
 >
 
 const config: IConfiguration = {
-    extends: '@jubstaa/config/dist/dependency-cruiser.js',
+    extends: '@jubstaa/config/dependency-cruiser',
     forbidden: [
         {
             name: 'no-orphans',
