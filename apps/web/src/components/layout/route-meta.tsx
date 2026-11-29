@@ -6,8 +6,8 @@ import { api } from '@/lib/api'
 export default function RouteMeta() {
     const { pathname } = useLocation()
     const { data } = useQuery({
-        gcTime: 30 * 60 * 1000,
         queryFn: () => api.getMeta(pathname),
+        gcTime: 30 * 60 * 1000,
         queryKey: ['meta', pathname],
         staleTime: 5 * 60 * 1000,
     })

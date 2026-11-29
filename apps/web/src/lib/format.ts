@@ -1,6 +1,10 @@
+const compactNumber = new Intl.NumberFormat('en-US', {
+    maximumFractionDigits: 1,
+    notation: 'compact',
+})
+
 export function formatNumber(n: number): string {
-    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
-    return n.toString()
+    return compactNumber.format(n)
 }
 
 const percentFormats = new Map<number, Intl.NumberFormat>()
@@ -62,7 +66,7 @@ export function formatDuration(seconds: number): string {
     return `${m}:${s.toString().padStart(2, '0')}`
 }
 
-const RANK_TIERS: Record<string, string> = {
+const RANK_TIER_LABELS = {
     BRONZE: 'Bronze',
     CHALLENGER: 'Challenger',
     DIAMOND: 'Diamond',
@@ -73,6 +77,13 @@ const RANK_TIERS: Record<string, string> = {
     MASTER: 'Master',
     PLATINUM: 'Platinum',
     SILVER: 'Silver',
+} as const
+
+function labelOf<T extends object>(
+    labels: T,
+    key: string
+): T[keyof T] | undefined {
+    return Object.hasOwn(labels, key) ? labels[key as keyof T] : undefined
 }
 
 const APEX_TIERS = new Set(['CHALLENGER', 'GRANDMASTER', 'MASTER'])
@@ -80,20 +91,20 @@ const APEX_TIERS = new Set(['CHALLENGER', 'GRANDMASTER', 'MASTER'])
 export function formatRank(rank: null | string): string {
     if (!rank) return 'Unranked'
     const [rawTier = '', division] = rank.split(' ')
-    const tier = RANK_TIERS[rawTier.toUpperCase()] ?? rawTier
+    const tier = labelOf(RANK_TIER_LABELS, rawTier.toUpperCase()) ?? rawTier
     return division && !APEX_TIERS.has(rawTier.toUpperCase())
         ? `${tier} ${division}`
         : tier
 }
 
-const ROLE_LABELS: Record<string, string> = {
+const ROLE_LABELS = {
     BOTTOM: 'ADC',
     JUNGLE: 'Jungle',
     MIDDLE: 'Mid',
     TOP: 'Top',
     UTILITY: 'Support',
-}
+} as const
 
 export function roleLabel(role: string): string {
-    return ROLE_LABELS[role.toUpperCase()] ?? role
+    return labelOf(ROLE_LABELS, role.toUpperCase()) ?? role
 }

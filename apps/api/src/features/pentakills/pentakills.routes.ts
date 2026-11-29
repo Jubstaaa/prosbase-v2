@@ -23,7 +23,7 @@ export const pentakillsRoutes = new Hono()
                 offset: pageOffset({ limit, page }),
                 search,
             })
-            return c.json(paginatedResponse(data, total, page, limit))
+            return c.json(paginatedResponse({ data, limit, page, total }))
         }
     )
     .get(
@@ -37,6 +37,6 @@ export const pentakillsRoutes = new Hono()
                 offset: pageOffset({ limit, page }),
                 playerSlug: player,
             })
-            return c.json(paginatedResponse(data, total, page, limit))
+            return c.json(paginatedResponse({ data, limit, page, total }))
         }
     )

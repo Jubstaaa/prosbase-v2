@@ -1,6 +1,6 @@
 import type { AsyncSelectPage } from '@/components/filters/async-select.utils.ts'
 
-import { adminApi } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 
 const MIN_SEARCH_LENGTH = 2

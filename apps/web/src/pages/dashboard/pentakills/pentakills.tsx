@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 
+import type { AdminApiResult } from '@/lib/admin-api.ts'
+
 import { SearchInput } from '@/components/filters/search-input.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualList } from '@/components/ui/virtual-list.tsx'
@@ -12,7 +14,7 @@ import {
     DashboardListState,
     DashboardSection,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { type AdminApiResult, getErrorMessage } from '@/lib/api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { formatDateTime } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { getChampionIcon } from '@/lib/lol/ddragon.ts'

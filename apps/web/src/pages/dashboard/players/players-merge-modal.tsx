@@ -9,7 +9,7 @@ import {
     dashboardLabelClass,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { adminApi } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 
 interface PlayerMergeModalProps {

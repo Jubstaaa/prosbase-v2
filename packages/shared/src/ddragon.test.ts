@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import {
+    fetchDdragonChampionDetail,
     fetchDdragonChampions,
-    fetchDdragonJson,
+    fetchDdragonRunes,
     fetchLatestDdragonVersion,
     isChampionVariant,
 } from './ddragon.ts'
@@ -23,25 +24,37 @@ afterEach(() => {
     globalThis.fetch = realFetch
 })
 
-describe('fetchDdragonJson', () => {
+describe('fetchDdragonRunes', () => {
+    test('loads the runes of the given version', async () => {
+        const calls = respondWith(() => Response.json([{ id: 8000 }]))
+
+        expect(await fetchDdragonRunes('16.1.1')).toEqual([{ id: 8000 }])
+        expect(calls).toEqual([
+            'https://ddragon.leagueoflegends.com/cdn/16.1.1/data/en_US/runesReforged.json',
+        ])
+    })
+
     test('throws a clear error on an error response instead of parsing the error page', async () => {
         respondWith(
             () => new Response('<html>Forbidden</html>', { status: 403 })
         )
 
-        await expect(
-            fetchDdragonJson('https://ddragon.test/x.json')
-        ).rejects.toThrow('Data Dragon request failed with status 403')
+        await expect(fetchDdragonRunes('16.1.1')).rejects.toThrow(
+            'Data Dragon request failed with status 403'
+        )
     })
+})
 
-    test('returns the parsed body', async () => {
-        respondWith(() => Response.json({ ok: true }))
+describe('fetchDdragonChampionDetail', () => {
+    test('loads one champion file of the given version', async () => {
+        const calls = respondWith(() => Response.json({ data: {} }))
 
-        expect(
-            await fetchDdragonJson<{ ok: boolean }>(
-                'https://ddragon.test/x.json'
-            )
-        ).toEqual({ ok: true })
+        expect(await fetchDdragonChampionDetail('16.1.1', 'Ahri')).toEqual({
+            data: {},
+        })
+        expect(calls).toEqual([
+            'https://ddragon.leagueoflegends.com/cdn/16.1.1/data/en_US/champion/Ahri.json',
+        ])
     })
 })
 

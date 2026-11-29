@@ -4,7 +4,7 @@ import {
     useQueryClient,
 } from '@tanstack/react-query'
 
-import { adminApi } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
 import { playerOptions } from '@/lib/lol/player-options.ts'
 
 import { adminKeys } from './dashboard.queries.ts'

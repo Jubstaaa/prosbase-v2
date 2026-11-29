@@ -1,6 +1,7 @@
+import { createDdragon } from '@lolmath/ddragon'
 import {
     fetchDdragonChampions,
-    fetchDdragonJson,
+    fetchDdragonRunes,
     fetchLatestDdragonVersion,
 } from '@prosbase/shared'
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -32,7 +33,6 @@ const CHAMPION_IDS_PATH = resolve(
 
 const RANK_SOURCE =
     'https://raw.communitydragon.org/latest/plugins/rcp-fe-lol-shared-components/global/default/images'
-const DDRAGON_IMAGES = 'https://ddragon.leagueoflegends.com/cdn/img'
 
 const RANK_SIZE = 176
 const RUNE_SIZE = 112
@@ -64,7 +64,7 @@ async function generateChampions() {
     resetDir(CHAMPIONS_DIR)
     for (const id of ids) {
         const source = await download(
-            `https://ddragon.leagueoflegends.com/cdn/${version}/img/champion/${id}.png`
+            createDdragon({ version }).images.champion(`${id}.png`)
         )
         await writeWebp(
             source,
@@ -92,9 +92,7 @@ async function generateRanks() {
 
 async function generateRunes() {
     const version = await fetchLatestDdragonVersion()
-    const trees = await fetchDdragonJson<RuneTree[]>(
-        `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/runesReforged.json`
-    )
+    const trees = await fetchDdragonRunes<RuneTree[]>(version)
     const runes = trees.flatMap(tree => [
         tree,
         ...tree.slots.flatMap(slot => slot.runes),
@@ -103,7 +101,7 @@ async function generateRunes() {
     resetDir(RUNES_DIR)
     for (const rune of runes) {
         await writeWebp(
-            await download(`${DDRAGON_IMAGES}/${rune.icon}`),
+            await download(createDdragon().images.rune(rune.icon)),
             RUNE_SIZE,
             resolve(RUNES_DIR, `${rune.id}.webp`)
         )

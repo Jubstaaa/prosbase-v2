@@ -24,6 +24,9 @@ const IMAGE_LOOKUP_BATCH = 50
 
 const PROGRESS_EVERY_BATCHES = 10
 
+type SyncDb = EsportsSyncDeps['db']
+type TeamRow = z.infer<typeof teamRow>
+
 const teamRow = z.object({
     _pageID: cargoValue,
     _pageName: cargoValue,
@@ -45,7 +48,6 @@ const teamRow = z.object({
     Website: cargoValue,
     Youtube: cargoValue,
 })
-type TeamRow = z.infer<typeof teamRow>
 
 const imageInfoResponse = z.object({
     query: z
@@ -181,6 +183,27 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
     const teamImageUrls = await resolveImageUrls(teamImageFilenames, wikiFetch)
     const teamSlugMap = assignTeamSlugs(teamRows, await loadTeamSlugs(db))
 
+    const { socialLinks, teamValues } = buildTeamRecords(
+        teamRows,
+        teamImageUrls,
+        teamSlugMap
+    )
+    const savedTeams = await saveTeams(db, [...teamValues.values()])
+    const synced = savedTeams.length
+    await saveSocialLinks(
+        db,
+        [...socialLinks.values()],
+        new Set(savedTeams.map(team => team.id))
+    )
+
+    log.info({ synced }, `${synced} teams synced`)
+}
+
+function buildTeamRecords(
+    teamRows: TeamRow[],
+    teamImageUrls: Map<string, string>,
+    teamSlugMap: Map<number, string>
+) {
     const teamValues = new Map<number, typeof teams.$inferInsert>()
     const socialLinks = new Map<string, typeof teamSocialLinks.$inferInsert>()
     for (const t of teamRows) {
@@ -222,8 +245,32 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
             teamId: wikiId,
         })
     }
+    return { socialLinks, teamValues }
+}
 
-    const savedTeams = await insertChunked({
+async function saveSocialLinks(
+    db: SyncDb,
+    rows: (typeof teamSocialLinks.$inferInsert)[],
+    savedTeamIds: Set<number>
+) {
+    await insertChunked({
+        identify: ({ platform, teamId }) => ({ platform, teamId }),
+        insert: batch =>
+            db
+                .insert(teamSocialLinks)
+                .values(batch)
+                .onConflictDoUpdate({
+                    set: fromExcluded({ link: teamSocialLinks.link }),
+                    target: [teamSocialLinks.teamId, teamSocialLinks.platform],
+                }),
+        log,
+        rows: rows.filter(link => savedTeamIds.has(link.teamId)),
+        what: 'Team social links',
+    })
+}
+
+async function saveTeams(db: SyncDb, rows: (typeof teams.$inferInsert)[]) {
+    return insertChunked({
         identify: row => ({ teamId: row.id }),
         insert: batch =>
             db
@@ -246,28 +293,7 @@ export async function runTeamSync(deps: Partial<EsportsSyncDeps> = {}) {
                     target: teams.id,
                 }),
         log,
-        rows: [...teamValues.values()],
+        rows,
         what: 'Teams',
     })
-    const synced = savedTeams.length
-
-    const savedTeamIds = new Set(savedTeams.map(team => team.id))
-    await insertChunked({
-        identify: ({ platform, teamId }) => ({ platform, teamId }),
-        insert: batch =>
-            db
-                .insert(teamSocialLinks)
-                .values(batch)
-                .onConflictDoUpdate({
-                    set: fromExcluded({ link: teamSocialLinks.link }),
-                    target: [teamSocialLinks.teamId, teamSocialLinks.platform],
-                }),
-        log,
-        rows: [...socialLinks.values()].filter(link =>
-            savedTeamIds.has(link.teamId)
-        ),
-        what: 'Team social links',
-    })
-
-    log.info({ synced }, `${synced} teams synced`)
 }

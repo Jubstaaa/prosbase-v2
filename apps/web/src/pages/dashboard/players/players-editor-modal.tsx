@@ -17,7 +17,8 @@ import {
     dashboardLabelClass,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { adminApi, api } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
+import { api } from '@/lib/api.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'
 

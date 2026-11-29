@@ -6,7 +6,7 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { isNotFound } from '@/lib/api.ts'
+import { isNotFound } from '@/lib/api-core.ts'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 

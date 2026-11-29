@@ -9,7 +9,8 @@ import type {
 } from '@/pages/dashboard/players/players.types.ts'
 
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog.ts'
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import {

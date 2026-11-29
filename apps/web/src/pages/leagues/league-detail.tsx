@@ -10,7 +10,7 @@ import {
     LeaderboardTeamColumn,
     LeaderboardWRColumn,
 } from '@/features/leaderboard/leaderboard-row-cells.tsx'
-import { isNotFound } from '@/lib/api.ts'
+import { isNotFound } from '@/lib/api-core.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 

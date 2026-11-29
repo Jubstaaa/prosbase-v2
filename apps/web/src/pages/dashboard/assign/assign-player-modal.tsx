@@ -7,7 +7,7 @@ import {
     DashboardError,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { getErrorMessage } from '@/lib/api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 
 import type { Summoner } from './assign-summoner-row.tsx'
 

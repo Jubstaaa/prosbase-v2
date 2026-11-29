@@ -14,7 +14,7 @@ import {
     DashboardSection,
 } from '@/features/dashboard/dashboard-ui.tsx'
 import { useConfirmDialog } from '@/hooks/use-confirm-dialog.ts'
-import { getErrorMessage } from '@/lib/api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { useChampions } from '@/lib/lol/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
