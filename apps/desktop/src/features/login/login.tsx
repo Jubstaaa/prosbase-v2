@@ -66,7 +66,7 @@ export function Login({ notices = [], onLogin }: LoginProps) {
                             Admin Password
                         </label>
                         <input
-                            // eslint-disable-next-line jsx-a11y/no-autofocus
+                            // eslint-disable-next-line jsx-a11y/no-autofocus -- the login screen has a single field the user needs to type in
                             autoFocus
                             className="mt-1.5 w-full bg-pb-graylight/50 border border-white/[0.06] rounded-xl px-3.5 py-3 text-sm text-white placeholder:text-white/20 focus:outline-none focus:border-brand-500/50 transition-colors"
                             id="admin-password"
