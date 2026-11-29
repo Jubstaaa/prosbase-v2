@@ -72,6 +72,19 @@ const STATIC_ROUTES: [path: string, changefreq: string, priority: string][] = [
     ]),
 ]
 
+const urlEntry = (
+    siteUrl: string,
+    path: string,
+    lastmod: string,
+    changefreq: string,
+    priority: string
+) => `  <url>
+    <loc>${Bun.escapeHTML(`${siteUrl}${path}`)}</loc>
+    <lastmod>${lastmod}</lastmod>
+    <changefreq>${changefreq}</changefreq>
+    <priority>${priority}</priority>
+  </url>`
+
 export function renderSitemaps(
     siteUrl: string,
     data: SitemapData,
@@ -84,12 +97,7 @@ export function renderSitemaps(
         lastmod: string,
         changefreq: string,
         priority: string
-    ) => `  <url>
-    <loc>${Bun.escapeHTML(`${siteUrl}${path}`)}</loc>
-    <lastmod>${lastmod}</lastmod>
-    <changefreq>${changefreq}</changefreq>
-    <priority>${priority}</priority>
-  </url>`
+    ) => urlEntry(siteUrl, path, lastmod, changefreq, priority)
 
     const files = new Map<string, string[]>()
     const add = (name: string, entries: string[]) => {
@@ -121,26 +129,8 @@ export function renderSitemaps(
     )
     addChunked(
         'players',
-        data.players.flatMap(
-            ({ hasPentakills, hasStats, hasSummoners, lastmod, slug }) => {
-                const date = iso(lastmod)
-                const base = `/player/${slug}`
-                return [
-                    url(base, date, 'daily', '0.7'),
-                    ...(hasStats
-                        ? [url(`${base}/stats`, date, 'daily', '0.6')]
-                        : []),
-                    ...(hasSummoners
-                        ? [
-                              url(`${base}/probuilds`, date, 'daily', '0.6'),
-                              url(`${base}/records`, date, 'weekly', '0.5'),
-                          ]
-                        : []),
-                    ...(hasSummoners && hasPentakills
-                        ? [url(`${base}/pentakills`, date, 'weekly', '0.5')]
-                        : []),
-                ]
-            }
+        data.players.flatMap(player =>
+            playerEntries(url, iso(player.lastmod), player)
         )
     )
     addChunked(
@@ -157,21 +147,9 @@ export function renderSitemaps(
     )
 
     const documents = new Map<string, string>()
-    const index = [...files.keys()]
-        .map(
-            name => `  <sitemap>
-    <loc>${Bun.escapeHTML(`${siteUrl}/${name}`)}</loc>
-    <lastmod>${nowIso}</lastmod>
-  </sitemap>`
-        )
-        .join('\n')
     documents.set(
         'sitemap.xml',
-        `<?xml version="1.0" encoding="UTF-8"?>
-<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${index}
-</sitemapindex>
-`
+        renderIndex(siteUrl, [...files.keys()], nowIso)
     )
     for (const [name, entries] of files) {
         documents.set(
@@ -184,6 +162,48 @@ ${entries.join('\n')}
         )
     }
     return documents
+}
+
+function playerEntries(
+    url: (
+        path: string,
+        lastmod: string,
+        changefreq: string,
+        priority: string
+    ) => string,
+    date: string,
+    { hasPentakills, hasStats, hasSummoners, slug }: PlayerRow
+) {
+    const base = `/player/${slug}`
+    return [
+        url(base, date, 'daily', '0.7'),
+        ...(hasStats ? [url(`${base}/stats`, date, 'daily', '0.6')] : []),
+        ...(hasSummoners
+            ? [
+                  url(`${base}/probuilds`, date, 'daily', '0.6'),
+                  url(`${base}/records`, date, 'weekly', '0.5'),
+              ]
+            : []),
+        ...(hasSummoners && hasPentakills
+            ? [url(`${base}/pentakills`, date, 'weekly', '0.5')]
+            : []),
+    ]
+}
+
+function renderIndex(siteUrl: string, names: string[], nowIso: string) {
+    const index = names
+        .map(
+            name => `  <sitemap>
+    <loc>${Bun.escapeHTML(`${siteUrl}/${name}`)}</loc>
+    <lastmod>${nowIso}</lastmod>
+  </sitemap>`
+        )
+        .join('\n')
+    return `<?xml version="1.0" encoding="UTF-8"?>
+<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${index}
+</sitemapindex>
+`
 }
 
 const rowDate = ({
