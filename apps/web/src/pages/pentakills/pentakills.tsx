@@ -1,13 +1,13 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { LoadMore } from '@/components/load-more.tsx'
-import { PageContent } from '@/components/page-content.tsx'
-import { PentakillVideoGrid } from '@/components/pentakill-video-grid.tsx'
-import { playerOptions } from '@/lib/player-options.ts'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { LoadMore } from '@/components/ui/load-more.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
+import { PentakillVideoGrid } from '@/features/pentakills/pentakill-video-grid.tsx'
+import { playerOptions } from '@/lib/lol/player-options.ts'
 
 import { pentakillQueries } from './pentakills.queries.ts'
 

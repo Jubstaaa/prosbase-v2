@@ -7,11 +7,14 @@ import { Link, useSearchParams } from 'react-router'
 import type { ProfileRequestInput } from '@/lib/api.ts'
 
 import {
+    OptionSelect,
+    type SelectOption,
+} from '@/components/filters/option-select.tsx'
+import {
     dashboardHelperClass,
     dashboardInputClass,
     dashboardLabelClass,
-} from '@/components/dashboard-ui.tsx'
-import { OptionSelect, type SelectOption } from '@/components/option-select.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { api } from '@/lib/api.ts'
 import { roleLabel } from '@/lib/format.ts'
 

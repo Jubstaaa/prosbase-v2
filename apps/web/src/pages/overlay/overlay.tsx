@@ -9,10 +9,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useEffect, useMemo, useRef, useState } from 'react'
 
 import type { ApiResult } from '@/lib/api.ts'
-import type { DdragonChampion } from '@/lib/ddragon.ts'
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { CDN_URL, getPlayerImage } from '@/lib/images.ts'
+import { getChampionIcon } from '@/lib/lol/ddragon.ts'
 
 import {
     getSpectateTarget,

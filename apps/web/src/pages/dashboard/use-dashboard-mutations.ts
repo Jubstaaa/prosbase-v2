@@ -5,7 +5,7 @@ import {
 } from '@tanstack/react-query'
 
 import { adminApi } from '@/lib/api.ts'
-import { playerOptions } from '@/lib/player-options.ts'
+import { playerOptions } from '@/lib/lol/player-options.ts'
 
 import { adminKeys } from './dashboard.queries.ts'
 

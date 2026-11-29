@@ -12,7 +12,7 @@ import type { ApiResult } from '@/lib/api.ts'
 import { Icon } from '@/components/icons.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/format.ts'
-import { useChampionsByKey, useRunes } from '@/lib/use-ddragon.ts'
+import { useChampionsByKey, useRunes } from '@/lib/lol/use-ddragon.ts'
 
 type LiveGame = ApiResult<'playerLiveGame'>
 

@@ -8,9 +8,9 @@ import { Link } from 'react-router'
 
 import { RoleIcon } from '@/components/role-icon.tsx'
 import { cn } from '@/lib/cn.ts'
-import { getChampionIcon, itemIcon } from '@/lib/ddragon.ts'
 import { formatNumber } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
+import { getChampionIcon, itemIcon } from '@/lib/lol/ddragon.ts'
 
 import { percent } from './esports.utils.ts'
 

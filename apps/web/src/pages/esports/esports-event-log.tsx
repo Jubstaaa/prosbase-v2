@@ -5,11 +5,11 @@ import { useEffect, useRef } from 'react'
 
 import { Icon } from '@/components/icons.tsx'
 import { cn } from '@/lib/cn.ts'
-import { getChampionIcon } from '@/lib/ddragon.ts'
 import { formatDuration } from '@/lib/format.ts'
+import { getChampionIcon } from '@/lib/lol/ddragon.ts'
 
-import { DragonIcon } from './esports-dragon-icon.tsx'
-import { eventHeadline } from './esports.utils.ts'
+import { DragonIcon } from '../../features/esports/esports-dragon-icon.tsx'
+import { eventHeadline } from '../../features/esports/esports.utils.ts'
 
 interface EsportsEventIconProps {
     event: EsportsGameEvent

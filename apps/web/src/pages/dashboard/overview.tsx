@@ -1,10 +1,10 @@
 import { Link } from 'react-router'
 
+import { PageContent } from '@/components/ui/page-content.tsx'
 import {
     dashboardCardClass,
     dashboardHelperClass,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 
 const cards = [
     {

@@ -3,12 +3,12 @@ import { Button } from '@heroui/react'
 import {
     AsyncSelect,
     type AsyncSelectOption,
-} from '@/components/async-select.tsx'
+} from '@/components/filters/async-select.tsx'
 import {
     DashboardError,
     dashboardLabelClass,
     DashboardModal,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi } from '@/lib/api.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 

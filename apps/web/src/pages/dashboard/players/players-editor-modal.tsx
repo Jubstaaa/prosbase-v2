@@ -8,7 +8,7 @@ import type {
     SetPlayerField,
 } from '@/pages/dashboard/players/players-form.ts'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import {
     DashboardError,
     dashboardHelperClass,
@@ -16,7 +16,7 @@ import {
     dashboardInsetCardClass,
     dashboardLabelClass,
     DashboardModal,
-} from '@/components/dashboard-ui.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi, api } from '@/lib/api.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'

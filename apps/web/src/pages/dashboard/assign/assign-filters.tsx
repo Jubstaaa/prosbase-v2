@@ -1,8 +1,8 @@
 import { Button } from '@heroui/react'
 import { Check, Download, Plus } from 'lucide-react'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { SearchInput } from '@/components/filters/search-input.tsx'
 import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
 
 interface AssignFiltersProps {

@@ -2,12 +2,12 @@ import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { lazy, Suspense, useMemo, useState } from 'react'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
-import type { EsportsChartMode } from './esports.types.ts'
+import type { EsportsChartMode } from '../../features/esports/esports.types.ts'
 
 interface EsportsGoldChartProps {
     blueCode: string

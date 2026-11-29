@@ -21,10 +21,10 @@ import {
     resolveOption,
     selectedValuesOf,
     toAsyncSelectPage,
-} from '@/components/async-select.utils.ts'
+} from '@/components/filters/async-select.utils.ts'
 import { cn } from '@/lib/cn.ts'
 
-export type { AsyncSelectOption } from '@/components/async-select.utils.ts'
+export type { AsyncSelectOption } from '@/components/filters/async-select.utils.ts'
 
 interface AsyncSelectProps {
     'aria-label'?: string

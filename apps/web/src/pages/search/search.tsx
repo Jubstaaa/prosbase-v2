@@ -2,16 +2,16 @@ import { Spinner } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 
-import { EmptyState } from '@/components/empty-state.tsx'
-import { ErrorMessage } from '@/components/error-message.tsx'
+import { SearchInput } from '@/components/filters/search-input.tsx'
 import { Icon } from '@/components/icons.tsx'
-import { PageContent } from '@/components/page-content.tsx'
 import { RoleIcon } from '@/components/role-icon.tsx'
-import { SearchInput } from '@/components/search-input.tsx'
-import { MIN_SEARCH_LENGTH, useSearch } from '@/features/search/use-search.ts'
-import { getChampionIcon, getProfileIconUrl } from '@/lib/ddragon.ts'
+import { EmptyState } from '@/components/ui/empty-state.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { PageContent } from '@/components/ui/page-content.tsx'
+import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 import { formatRank } from '@/lib/format.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
+import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
 
 export function SearchPage() {
     const [searchParams] = useSearchParams()

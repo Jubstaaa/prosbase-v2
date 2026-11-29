@@ -12,7 +12,7 @@ import {
     LegacyPlayerSlugRedirect,
 } from './components/layout/legacy-redirects.tsx'
 import { RouteError } from './components/layout/route-error.tsx'
-import { Loading } from './components/loading.tsx'
+import { Loading } from './components/ui/loading.tsx'
 import { esportsQueries } from './features/esports/esports.queries.ts'
 import { HomePage } from './pages/home/home.tsx'
 import { leagueQueries } from './pages/leagues/league.queries.ts'

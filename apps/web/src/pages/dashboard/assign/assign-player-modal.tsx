@@ -2,8 +2,11 @@ import { useState } from 'react'
 
 import type { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
-import { AsyncSelect } from '@/components/async-select.tsx'
-import { DashboardError, DashboardModal } from '@/components/dashboard-ui.tsx'
+import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import {
+    DashboardError,
+    DashboardModal,
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { getErrorMessage } from '@/lib/api.ts'
 
 import type { Summoner } from './assign-summoner-row.tsx'

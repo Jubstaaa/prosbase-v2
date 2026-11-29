@@ -1,15 +1,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
+import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { Loading } from '@/components/ui/loading.tsx'
 import {
     LeaderboardPlayerColumn,
     LeaderboardRatingColumn,
     LeaderboardTeamColumn,
     LeaderboardWRColumn,
-} from '@/components/leaderboard-row-cells.tsx'
-import { Loading } from '@/components/loading.tsx'
+} from '@/features/leaderboard/leaderboard-row-cells.tsx'
 import { isNotFound } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'

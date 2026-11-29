@@ -3,14 +3,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
+import { PageContent } from '@/components/ui/page-content.tsx'
 import {
     DashboardError,
     dashboardInsetCardClass,
     dashboardLabelClass,
     DashboardListState,
     DashboardSection,
-} from '@/components/dashboard-ui.tsx'
-import { PageContent } from '@/components/page-content.tsx'
+} from '@/features/dashboard/dashboard-ui.tsx'
 import { getErrorMessage } from '@/lib/api.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
