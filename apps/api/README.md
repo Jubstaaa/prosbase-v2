@@ -42,7 +42,7 @@ Services and routes report an expected failure by throwing one of the classes in
 `bun test` (from this folder, or `bun run test` at the root). `src/test/setup.ts` replaces Redis with an in-memory fake and the database with a recorder: a test decides what each query answers.
 
 - **Service tests** assert what the service asks for (`whereParams`: the values a query filters on; `whereIncludes`: whether it applies a shared condition such as `visiblePlayerCondition()`) and what it makes of the rows it gets back. They never assert SQL text.
-- **SQL builders** (`lib/search-filters.ts`, `lib/fuzzy-search.ts`, `lib/player-slug.ts`, `features/players/visibility.ts`) are tested on the SQL they produce.
+- **SQL builders** (`lib/sql/search-filters.ts`, `lib/sql/trigram.ts`, `domain/player-slug.ts`, `features/players/visibility.ts`) are tested on the SQL they produce.
 - **Error responses.** `src/error-responses.test.ts` pins the exact error responses clients receive.
 
 ## Scripts

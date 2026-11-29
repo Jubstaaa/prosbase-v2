@@ -5,7 +5,7 @@ import {
     gameNameSchema,
     regionSchema,
     tagLineSchema,
-} from '../../lib/riot-schemas.ts'
+} from '../../domain/riot-schemas.ts'
 
 const id = z.number().int()
 const requiredText = z.string().trim().min(1)

@@ -23,8 +23,8 @@ import {
 import type { ManualPlayerInput } from './admin-schemas.ts'
 
 import { NotFoundError } from '../../lib/errors.ts'
-import { playerRelevance } from '../../lib/fuzzy-search.ts'
-import { parseRiotId, playerFilter } from '../../lib/search-filters.ts'
+import { parseRiotId, playerFilter } from '../../lib/sql/search-filters.ts'
+import { playerRelevance } from '../../lib/sql/trigram.ts'
 import { invalidatePlayerCaches } from '../../middleware/cache.ts'
 import { withPuuid } from './admin-summoners.service.ts'
 import { playerSourceCell } from './fandom.ts'
