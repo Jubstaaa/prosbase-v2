@@ -8,10 +8,10 @@ import {
 } from '@prosbase/db'
 import { and, eq, inArray, sql } from 'drizzle-orm'
 
-import type { Transaction } from './admin-players.service.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { invalidatePlayerCaches } from '@/middleware/cache.ts'
 
-import { NotFoundError } from '../../lib/errors.ts'
-import { invalidatePlayerCaches } from '../../middleware/cache.ts'
+import type { Transaction } from './admin-players.service.ts'
 
 export async function mergeManualPlayer(
     manualPlayerId: number,

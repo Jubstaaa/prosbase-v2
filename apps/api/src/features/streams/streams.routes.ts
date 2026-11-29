@@ -3,10 +3,11 @@ import type { LiveStream } from '@prosbase/shared/player'
 
 import { Hono } from 'hono'
 
-import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
-import { optionalText, paginationQuery } from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { optionalText, paginationQuery } from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { getStreams } from './streams.service.ts'
 
 const STREAM_PARAMS = ['page', 'limit', 'search'] as const

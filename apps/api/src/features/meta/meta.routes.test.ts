@@ -2,8 +2,8 @@ import type { RouteMeta } from '@prosbase/shared/api'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { app } from '../../index.ts'
-import { cacheRedis, database } from '../../test/setup.ts'
+import { app } from '@/index.ts'
+import { cacheRedis, database } from '@/test/setup.ts'
 
 const metaKeys = () =>
     [...cacheRedis.entries.keys()].filter(key => key.startsWith('meta:'))

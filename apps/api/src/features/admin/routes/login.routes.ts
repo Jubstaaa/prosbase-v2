@@ -1,14 +1,14 @@
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
-import { env } from '../../../env.ts'
-import { TOKEN_TTL_SECONDS } from '../../../lib/admin-token.ts'
+import { env } from '@/env.ts'
+import { TOKEN_TTL_SECONDS } from '@/lib/admin-token.ts'
 import {
     TooManyRequestsError,
     UnauthorizedError,
     UnavailableError,
-} from '../../../lib/errors.ts'
-import { createLogger } from '../../../logger.ts'
+} from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
 import {
     acceptsAdminCode,
     ADMIN_COOKIE,
@@ -19,12 +19,10 @@ import {
     isAdminPassword,
     revokeAdminToken,
     verifyAdminToken,
-} from '../../../middleware/auth.ts'
-import {
-    ipRateLimit,
-    sharedFailureLimit,
-} from '../../../middleware/rate-limit.ts'
-import { jsonBody } from '../../../middleware/validate.ts'
+} from '@/middleware/auth.ts'
+import { ipRateLimit, sharedFailureLimit } from '@/middleware/rate-limit.ts'
+import { jsonBody } from '@/middleware/validate.ts'
+
 import { loginSchema } from '../admin-schemas.ts'
 
 const log = createLogger('admin')

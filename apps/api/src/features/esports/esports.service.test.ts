@@ -12,14 +12,15 @@ import {
     test,
 } from 'bun:test'
 
-import { UpstreamError } from '../../lib/errors.ts'
+import { UpstreamError } from '@/lib/errors.ts'
 import {
     answerByTable,
     database,
     queriedTable,
     type RecordedQuery,
     redis,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     clearEsportsCaches,
     findEsportsMatch,

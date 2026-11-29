@@ -5,9 +5,10 @@ import { slugify } from '@prosbase/shared/slug'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 
-import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
-import { createLogger } from '../../runtime/logger.ts'
-import { streamPlatform } from '../../stream-links.ts'
+import { fromExcluded, insertChunked } from '@/runtime/insert-chunked.ts'
+import { createLogger } from '@/runtime/logger.ts'
+import { streamPlatform } from '@/stream-links.ts'
+
 import { cargoText, cargoValue } from '../cargo.ts'
 import { getCountryCode } from './codes.ts'
 import {

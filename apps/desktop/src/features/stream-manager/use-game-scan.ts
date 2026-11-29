@@ -5,12 +5,14 @@ import type {
     ActiveGame,
     DesktopOverlayState,
     Settings,
-} from '../../tauri/commands.ts'
+} from '@/tauri/commands.ts'
+
+import { commands, errorMessage, isAuthError } from '@/tauri/commands.ts'
+
 import type { GameMonitor } from './game-monitor.ts'
 import type { PollOption, TwitchStreamBot } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
-import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
 import { toPollOptions } from './poll-options.ts'
 
 interface GameScanOptions extends RunRefs {

@@ -3,9 +3,10 @@ import { and, inArray, isNull } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 
+import { createLogger } from '@/runtime/logger.ts'
+
 import type { EsportsSyncDeps } from './sync-deps.ts'
 
-import { createLogger } from '../../runtime/logger.ts'
 import { cargoText, cargoValue } from '../cargo.ts'
 
 const log = createLogger('esports-sync-players')

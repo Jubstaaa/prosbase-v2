@@ -27,9 +27,9 @@ import {
 import {
     byRankThenLeaguePoints,
     summonerRankScore,
-} from '../../domain/rank-score.ts'
-import { NotFoundError } from '../../lib/errors.ts'
-import { leagueFilter, teamFilter } from '../../lib/sql/search-filters.ts'
+} from '@/domain/rank-score.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { leagueFilter, teamFilter } from '@/lib/sql/search-filters.ts'
 
 interface ListFilters {
     limit: number

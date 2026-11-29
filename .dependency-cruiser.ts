@@ -104,7 +104,9 @@ const config: IConfiguration = {
         },
     ],
     options: {
-        tsConfig: { fileName: 'apps/web/tsconfig.json' },
+        tsConfig: {
+            fileName: process.env.DEPCRUISE_TS_CONFIG ?? 'tsconfig.json',
+        },
         builtInModules: {
             add: [
                 'bun',

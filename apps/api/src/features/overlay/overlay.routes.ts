@@ -6,12 +6,12 @@ import { overlayStateSchema } from '@prosbase/shared/overlay-schema'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { env } from '../../env.ts'
-import { UnauthorizedError, UnavailableError } from '../../lib/errors.ts'
-import { adminAuth, matchesSecret } from '../../middleware/auth.ts'
-import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { jsonBody, queryParams } from '../../middleware/validate.ts'
-import { redis } from '../../redis.ts'
+import { env } from '@/env.ts'
+import { UnauthorizedError, UnavailableError } from '@/lib/errors.ts'
+import { adminAuth, matchesSecret } from '@/middleware/auth.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
+import { jsonBody, queryParams } from '@/middleware/validate.ts'
+import { redis } from '@/redis.ts'
 
 const STATE_KEY = 'overlay:state'
 const STATE_TTL = 7200

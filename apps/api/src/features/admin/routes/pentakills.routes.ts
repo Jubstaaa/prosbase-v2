@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 
-import { failsAs } from '../../../lib/errors.ts'
-import { pageOffset, paginatedResponse } from '../../../lib/pagination.ts'
-import { optionalText, paginationQuery } from '../../../lib/query-params.ts'
-import { adminAuth } from '../../../middleware/auth.ts'
-import { jsonBody, queryParams } from '../../../middleware/validate.ts'
+import { failsAs } from '@/lib/errors.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { optionalText, paginationQuery } from '@/lib/query-params.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { jsonBody, queryParams } from '@/middleware/validate.ts'
+
 import {
     createPentakillVideo,
     deletePentakillVideo,

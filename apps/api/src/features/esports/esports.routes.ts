@@ -3,9 +3,10 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { NotFoundError, UnavailableError } from '../../lib/errors.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { pathParams } from '../../middleware/validate.ts'
+import { NotFoundError, UnavailableError } from '@/lib/errors.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { pathParams } from '@/middleware/validate.ts'
+
 import {
     ESPORTS_ID_PATTERN,
     findEsportsMatch,

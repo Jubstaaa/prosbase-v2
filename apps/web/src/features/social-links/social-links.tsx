@@ -2,9 +2,9 @@ import { Tooltip } from '@heroui/react'
 import { Radio } from 'lucide-react'
 import { Link } from 'react-aria-components'
 
+import { CopyButton } from '@/components/ui/copy-button.tsx'
 import { cn } from '@/lib/cn.ts'
 
-import { CopyButton } from '../../components/ui/copy-button.tsx'
 import { toSocialUrl } from './social-links.utils.ts'
 
 type PlatformIcon = (props: React.SVGProps<SVGSVGElement>) => React.ReactNode

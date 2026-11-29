@@ -4,9 +4,9 @@ import { PutObjectCommand, S3Client } from '@aws-sdk/client-s3'
 import { slugify } from '@prosbase/shared/slug'
 import { extname } from 'node:path'
 
-import { env } from '../../env.ts'
-import { InternalError, UnavailableError } from '../../lib/errors.ts'
-import { createLogger } from '../../logger.ts'
+import { env } from '@/env.ts'
+import { InternalError, UnavailableError } from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
 
 const log = createLogger('uploads')
 

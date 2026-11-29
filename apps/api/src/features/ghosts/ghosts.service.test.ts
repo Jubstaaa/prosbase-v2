@@ -8,7 +8,8 @@ import {
     database,
     type RecordedQuery,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { getGhostPlayers } from './ghosts.service.ts'
 
 const isList = (query: RecordedQuery) => query.path.includes('offset')

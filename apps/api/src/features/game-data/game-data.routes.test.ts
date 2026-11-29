@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { app } from '../../index.ts'
-import { answerByTable, cacheRedis, database } from '../../test/setup.ts'
+import { app } from '@/index.ts'
+import { answerByTable, cacheRedis, database } from '@/test/setup.ts'
 
 beforeEach(() => {
     cacheRedis.entries.clear()

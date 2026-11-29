@@ -10,7 +10,8 @@ import {
 } from '@prosbase/db'
 import { and, eq, sql } from 'drizzle-orm'
 
-import { playerSlugIs } from '../../domain/player-slug.ts'
+import { playerSlugIs } from '@/domain/player-slug.ts'
+
 import { findStreamByPlayerSlug } from '../streams/streams.service.ts'
 import { playerNotFound, visiblePlayerCondition } from './visibility.ts'
 

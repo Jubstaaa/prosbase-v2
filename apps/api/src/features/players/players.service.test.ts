@@ -9,14 +9,15 @@ import {
     test,
 } from 'bun:test'
 
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByTable,
     database,
     queriedTable,
     redis,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'
 import {

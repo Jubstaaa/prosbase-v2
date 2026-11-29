@@ -3,7 +3,8 @@ import type { PlayerPeak } from '@prosbase/shared/player'
 import { db } from '@prosbase/db'
 import { and } from 'drizzle-orm'
 
-import { playerSlugIs } from '../../domain/player-slug.ts'
+import { playerSlugIs } from '@/domain/player-slug.ts'
+
 import { loadPeakHistory, toPeak } from './peaks.ts'
 import { playerNotFound, visiblePlayerCondition } from './visibility.ts'
 

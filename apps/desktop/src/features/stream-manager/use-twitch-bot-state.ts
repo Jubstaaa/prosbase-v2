@@ -1,6 +1,7 @@
 import { type RefObject, useCallback, useState } from 'react'
 
-import type { ActiveGame } from '../../tauri/commands.ts'
+import type { ActiveGame } from '@/tauri/commands.ts'
+
 import type { BotEvent, PollState } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 

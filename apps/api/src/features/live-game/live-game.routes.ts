@@ -2,12 +2,13 @@ import type { Context } from 'hono'
 
 import { Hono } from 'hono'
 
-import { riotIdQuerySchema } from '../../domain/riot-schemas.ts'
-import { failsAs, NotFoundError, UpstreamError } from '../../lib/errors.ts'
-import { adminAuth } from '../../middleware/auth.ts'
-import { cache } from '../../middleware/cache.ts'
-import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { riotIdQuerySchema } from '@/domain/riot-schemas.ts'
+import { failsAs, NotFoundError, UpstreamError } from '@/lib/errors.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { cache } from '@/middleware/cache.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { getActiveProGames } from './active-games.service.ts'
 import {
     checkLiveGame,

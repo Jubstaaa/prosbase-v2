@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
 
-import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { formBody } from '../../middleware/validate.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
+import { formBody } from '@/middleware/validate.ts'
+
 import { profileRequestSchema } from './profile-request-schema.ts'
 import { createProfileRequest } from './profile-requests.service.ts'
 

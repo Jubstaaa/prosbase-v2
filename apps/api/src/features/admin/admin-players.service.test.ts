@@ -1,8 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import type { ManualPlayerInput } from './admin-schemas.ts'
-
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -12,7 +10,10 @@ import {
     type RecordedQuery,
     statementOf,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
+import type { ManualPlayerInput } from './admin-schemas.ts'
+
 import {
     exportPlayers,
     listManualPlayers,

@@ -1,5 +1,10 @@
 {
     "extends": "../../tsconfig.json",
-    "compilerOptions": { "types": ["bun", "vite/client"] },
+    "compilerOptions": {
+        "paths": {
+            "@/*": ["./src/*"]
+        },
+        "types": ["bun", "vite/client"]
+    },
     "include": ["src", "scripts", "vite.config.ts", "eslint.config.ts"]
 }

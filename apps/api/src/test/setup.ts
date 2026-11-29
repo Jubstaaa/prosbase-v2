@@ -270,7 +270,7 @@ await mock.module('../redis.ts', () => ({
     rateLimitRedis: redis,
     redis,
 }))
-await mock.module('../../../../packages/db/src/connection.ts', () => ({
+await mock.module('@prosbase/db/connection', () => ({
     db,
     getDb: () => db,
 }))

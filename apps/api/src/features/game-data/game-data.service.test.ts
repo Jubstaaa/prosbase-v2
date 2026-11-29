@@ -1,14 +1,15 @@
 import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByTable,
     database,
     queriedTable,
     type RecordedQuery,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     findLeagueBySlug,
     getCountries,

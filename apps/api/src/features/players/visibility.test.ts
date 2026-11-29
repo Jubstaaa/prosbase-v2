@@ -1,11 +1,8 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
-import {
-    database,
-    type RecordedQuery,
-    whereIncludes,
-} from '../../test/setup.ts'
+import { database, type RecordedQuery, whereIncludes } from '@/test/setup.ts'
+
 import { checkPlayerLiveGameBySlug } from '../live-game/live-game.service.ts'
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'

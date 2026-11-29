@@ -3,9 +3,10 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { cache } from '../../middleware/cache.ts'
-import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { cache } from '@/middleware/cache.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { MIN_QUERY_LENGTH, search } from './search.service.ts'
 
 const EMPTY = {

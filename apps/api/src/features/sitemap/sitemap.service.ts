@@ -11,11 +11,12 @@ import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { desc, eq, sql } from 'drizzle-orm'
 import { chunk } from 'es-toolkit'
 
-import { getChampionList } from '../../domain/champions.ts'
-import { getPatchesWithLastPlayed } from '../../domain/patches.ts'
-import { env } from '../../env.ts'
-import { ttlLoader } from '../../lib/ttl-loader.ts'
-import { createLogger } from '../../logger.ts'
+import { getChampionList } from '@/domain/champions.ts'
+import { getPatchesWithLastPlayed } from '@/domain/patches.ts'
+import { env } from '@/env.ts'
+import { ttlLoader } from '@/lib/ttl-loader.ts'
+import { createLogger } from '@/logger.ts'
+
 import { visiblePlayerCondition } from '../players/visibility.ts'
 
 const log = createLogger('sitemap')

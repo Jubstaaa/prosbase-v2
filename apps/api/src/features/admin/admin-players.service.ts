@@ -8,10 +8,10 @@ import {
 import { slugify } from '@prosbase/shared/slug'
 import { and, eq, inArray, like, sql } from 'drizzle-orm'
 
-import type { ManualPlayerInput } from './admin-schemas.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { invalidatePlayerCaches } from '@/middleware/cache.ts'
 
-import { NotFoundError } from '../../lib/errors.ts'
-import { invalidatePlayerCaches } from '../../middleware/cache.ts'
+import type { ManualPlayerInput } from './admin-schemas.ts'
 
 export type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
 

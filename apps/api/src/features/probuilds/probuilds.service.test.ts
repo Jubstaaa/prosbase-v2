@@ -1,8 +1,8 @@
 import * as matchDb from '@prosbase/match-db'
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { NotFoundError } from '../../lib/errors.ts'
-import { createLogger } from '../../logger.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
 import {
     answerByTable,
     cacheRedis,
@@ -10,7 +10,8 @@ import {
     type LogSpy,
     redis,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     getLatestMatchEnd,
     getPatchesByLastPlayed,

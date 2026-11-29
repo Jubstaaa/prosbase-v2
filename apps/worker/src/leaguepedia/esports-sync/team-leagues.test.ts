@@ -4,10 +4,11 @@ import { leagues, teamLeagues, teams } from '@prosbase/db'
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { z } from 'zod'
 
+import { createLogger } from '@/runtime/logger.ts'
+
 import type { CargoQuery } from '../cargo.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 
-import { createLogger } from '../../runtime/logger.ts'
 import { runTeamLeagueSync } from './team-leagues.ts'
 
 type Row = Record<string, unknown>

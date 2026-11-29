@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
 
-import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
-import { optionalText, paginationQuery } from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams, slugParam } from '../../middleware/validate.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { optionalText, paginationQuery } from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { queryParams, slugParam } from '@/middleware/validate.ts'
+
 import {
     getCountries,
     getLeagueBySlug,

@@ -2,25 +2,25 @@ import type { EsportsEvent } from '@prosbase/shared/esports'
 
 import { useCallback, useMemo, useState } from 'react'
 
+import type { EsportsTab } from '@/features/esports/esports.types.ts'
+
 import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
+import { EsportsLiveCard } from '@/features/esports/esports-live-card.tsx'
 import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
 import { involvesTeam } from '@/features/esports/esports.ts'
+import {
+    ALL_LEAGUES,
+    FOLLOWING,
+    groupByDay,
+} from '@/features/esports/esports.utils.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
 import { cn } from '@/lib/cn.ts'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 
-import type { EsportsTab } from '../../features/esports/esports.types.ts'
-
-import { EsportsLiveCard } from '../../features/esports/esports-live-card.tsx'
-import {
-    ALL_LEAGUES,
-    FOLLOWING,
-    groupByDay,
-} from '../../features/esports/esports.utils.ts'
 import { EsportsLeagueFilter } from './esports-league-filter.tsx'
 
 const ESPORTS_TABS: { id: EsportsTab; label: string }[] = [

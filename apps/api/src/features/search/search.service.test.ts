@@ -1,12 +1,13 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
-import { clearChampionCache } from '../../domain/champions.ts'
+import { clearChampionCache } from '@/domain/champions.ts'
 import {
     database,
     queriedTable,
     type RecordedQuery,
     whereIncludes,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { visiblePlayerCondition } from '../players/visibility.ts'
 import { search } from './search.service.ts'
 

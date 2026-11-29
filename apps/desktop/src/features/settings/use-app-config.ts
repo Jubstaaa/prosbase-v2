@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 
-import type { Settings } from '../../tauri/commands.ts'
+import type { Settings } from '@/tauri/commands.ts'
 
-import { commands, errorMessage, isCommandError } from '../../tauri/commands.ts'
+import { commands, errorMessage, isCommandError } from '@/tauri/commands.ts'
 
 export function useAppConfig(addLog: (msg: string) => void) {
     const [settings, setSettings] = useState<null | Settings>(null)

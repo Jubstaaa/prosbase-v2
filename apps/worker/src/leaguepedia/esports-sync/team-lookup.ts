@@ -3,9 +3,10 @@ import type { Logger } from '@prosbase/shared/logger'
 import { teams } from '@prosbase/db'
 import { z } from 'zod'
 
+import { createLogger } from '@/runtime/logger.ts'
+
 import type { EsportsSyncDeps } from './sync-deps.ts'
 
-import { createLogger } from '../../runtime/logger.ts'
 import { cargoValue } from '../cargo.ts'
 import { normalizeWikiKey } from './wiki-text.ts'
 

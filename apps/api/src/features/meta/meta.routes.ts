@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { env } from '../../env.ts'
-import { cache } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { env } from '@/env.ts'
+import { cache } from '@/middleware/cache.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { resolveMeta } from './meta.service.ts'
 import { notFoundMeta } from './templates/status-pages.ts'
 

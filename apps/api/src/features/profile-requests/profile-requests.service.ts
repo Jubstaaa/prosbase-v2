@@ -4,9 +4,9 @@ import { db, profileRequests } from '@prosbase/db'
 import { postDiscordWebhook } from '@prosbase/shared/discord'
 import { desc, eq, sql } from 'drizzle-orm'
 
-import { env } from '../../env.ts'
-import { NotFoundError } from '../../lib/errors.ts'
-import { createLogger } from '../../logger.ts'
+import { env } from '@/env.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
 
 const log = createLogger('profile-requests')
 

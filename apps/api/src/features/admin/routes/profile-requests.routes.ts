@@ -2,14 +2,15 @@ import { PROFILE_REQUEST_STATUSES } from '@prosbase/db'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { pageOffset, paginatedResponse } from '../../../lib/pagination.ts'
-import { paginationQuery } from '../../../lib/query-params.ts'
-import { adminAuth } from '../../../middleware/auth.ts'
-import { jsonBody, queryParams } from '../../../middleware/validate.ts'
 import {
     listProfileRequests,
     updateProfileRequestStatus,
-} from '../../profile-requests/profile-requests.service.ts'
+} from '@/features/profile-requests/profile-requests.service.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { paginationQuery } from '@/lib/query-params.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { jsonBody, queryParams } from '@/middleware/validate.ts'
+
 import { profileRequestStatusSchema } from '../admin-schemas.ts'
 import { idParam } from './params.ts'
 

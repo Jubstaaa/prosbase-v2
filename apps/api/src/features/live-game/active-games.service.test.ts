@@ -8,8 +8,9 @@ import {
     test,
 } from 'bun:test'
 
-import { createLogger } from '../../logger.ts'
-import { database, type LogSpy, requestUrl } from '../../test/setup.ts'
+import { createLogger } from '@/logger.ts'
+import { database, type LogSpy, requestUrl } from '@/test/setup.ts'
+
 import { getActiveProGames } from './active-games.service.ts'
 
 let warnLog: LogSpy

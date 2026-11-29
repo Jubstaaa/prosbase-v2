@@ -16,11 +16,12 @@ import type {
     DesktopOverlayState,
     LiveGame,
     Settings,
-} from '../../tauri/commands.ts'
+} from '@/tauri/commands.ts'
+
+import { rejectCommand } from '@/test/reject-command.ts'
+
 import type { AutoUpdater } from '../updater/updater.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
-
-import { rejectCommand } from '../../test/reject-command.ts'
 
 GlobalRegistrator.register()
 afterAll(() => GlobalRegistrator.unregister())

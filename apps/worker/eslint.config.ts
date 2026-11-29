@@ -7,4 +7,20 @@ export default defineConfig([
         files: ['src/scripts/**/*.ts'],
         rules: { 'no-console': 'off' },
     },
+    {
+        rules: {
+            'no-restricted-imports': [
+                'error',
+                {
+                    patterns: [
+                        {
+                            group: ['../../**'],
+                            message:
+                                'Import through the @/ alias instead of climbing two or more folders.',
+                        },
+                    ],
+                },
+            ],
+        },
+    },
 ])

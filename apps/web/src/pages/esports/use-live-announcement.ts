@@ -3,11 +3,7 @@ import type { EsportsGame, EsportsGameEvent } from '@prosbase/shared/esports'
 import { useEffect, useRef, useState } from 'react'
 
 import { playSound } from '@/features/esports/esports.ts'
-
-import {
-    eventSound,
-    eventWeight,
-} from '../../features/esports/esports.utils.ts'
+import { eventSound, eventWeight } from '@/features/esports/esports.utils.ts'
 
 const ESPORTS_SOUNDS_URL =
     'https://prosbasev2.fra1.digitaloceanspaces.com/system/sounds/esports'

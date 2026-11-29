@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { env } from '../../env.ts'
-import { NotFoundError } from '../../lib/errors.ts'
-import { createLogger } from '../../logger.ts'
+import { env } from '@/env.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -10,7 +10,8 @@ import {
     type RecordedQuery,
     requestUrl,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     createProfileRequest,
     listProfileRequests,

@@ -3,8 +3,9 @@ import type { Context } from 'hono'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { cache } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { cache } from '@/middleware/cache.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { getPopularChampions } from './champion-stats.service.ts'
 
 const DEFAULT_LIMIT = 8

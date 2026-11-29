@@ -8,9 +8,10 @@ import {
     test,
 } from 'bun:test'
 
+import { rejectCommand } from '@/test/reject-command.ts'
+
 import type { GameWatch, MonitorCommands } from './game-monitor.ts'
 
-import { rejectCommand } from '../../test/reject-command.ts'
 import {
     GAME_STATUS_INTERVAL_MS,
     GameMonitor,

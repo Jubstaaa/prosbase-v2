@@ -1,18 +1,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { pageOffset, paginatedResponse } from '../../../lib/pagination.ts'
-import {
-    flag,
-    optionalText,
-    paginationQuery,
-} from '../../../lib/query-params.ts'
-import { adminAuth } from '../../../middleware/auth.ts'
-import {
-    jsonBody,
-    pathParams,
-    queryParams,
-} from '../../../middleware/validate.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { flag, optionalText, paginationQuery } from '@/lib/query-params.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { jsonBody, pathParams, queryParams } from '@/middleware/validate.ts'
+
 import {
     summonerAssignSchema,
     summonerCreateSchema,

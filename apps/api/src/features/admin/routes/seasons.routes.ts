@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 
-import { adminAuth } from '../../../middleware/auth.ts'
-import { jsonBody } from '../../../middleware/validate.ts'
-import { getSeasons } from '../../game-data/game-data.service.ts'
+import { getSeasons } from '@/features/game-data/game-data.service.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { jsonBody } from '@/middleware/validate.ts'
+
 import {
     regionWindowSchema,
     regionWindowUpdateSchema,

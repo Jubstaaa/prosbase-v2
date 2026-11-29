@@ -4,17 +4,18 @@ import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
 import {
     flag,
     idList,
     optionalText,
     paginationQuery,
     textList,
-} from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { ipRateLimit } from '../../middleware/rate-limit.ts'
-import { queryParams } from '../../middleware/validate.ts'
+} from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { getLeaderboard } from './leaderboard.service.ts'
 
 const LEADERBOARD_PARAMS = [

@@ -7,8 +7,9 @@ import {
 } from '@prosbase/db'
 import { and, asc, desc, eq, exists, inArray, not, sql } from 'drizzle-orm'
 
-import { parseRiotId, playerFilter } from '../../lib/sql/search-filters.ts'
-import { playerRelevance } from '../../lib/sql/trigram.ts'
+import { parseRiotId, playerFilter } from '@/lib/sql/search-filters.ts'
+import { playerRelevance } from '@/lib/sql/trigram.ts'
+
 import { withPuuid } from './admin-summoners.service.ts'
 import { playerSourceCell } from './fandom.ts'
 
