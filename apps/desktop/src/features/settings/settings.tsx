@@ -1,8 +1,8 @@
 import { useCallback, useState } from 'react'
 
-import type { Settings as SettingsValues } from '../../tauri/commands.ts'
+import type { Settings as SettingsValues } from '@/tauri/commands.ts'
 
-import { errorMessage } from '../../tauri/commands.ts'
+import { errorMessage } from '@/tauri/commands.ts'
 
 interface SettingsProps {
     onSave: (settings: SettingsValues) => Promise<void>

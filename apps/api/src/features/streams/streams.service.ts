@@ -3,8 +3,8 @@ import type { LiveStream } from '@prosbase/shared/player'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { z } from 'zod'
 
-import { createLogger } from '../../logger.ts'
-import { redis } from '../../redis.ts'
+import { createLogger } from '@/logger.ts'
+import { redis } from '@/redis.ts'
 
 const log = createLogger('streams')
 

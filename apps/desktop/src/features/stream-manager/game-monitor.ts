@@ -1,6 +1,7 @@
-import type { commands } from '../../tauri/commands.ts'
+import type { commands } from '@/tauri/commands.ts'
 
-import { errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { errorMessage, isAuthError } from '@/tauri/commands.ts'
+
 import { createFailureStreak } from './failure-streak.ts'
 
 export interface GameWatch {

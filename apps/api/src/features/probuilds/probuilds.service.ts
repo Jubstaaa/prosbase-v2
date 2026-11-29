@@ -28,16 +28,12 @@ import {
     type SQL,
 } from 'drizzle-orm'
 
-import { getPatchesWithLastPlayed } from '../../domain/patches.ts'
-import { playerSlugIs } from '../../domain/player-slug.ts'
-import { NotFoundError } from '../../lib/errors.ts'
-import {
-    cursorResponse,
-    decodeCursor,
-    encodeCursor,
-} from '../../lib/pagination.ts'
-import { createLogger } from '../../logger.ts'
-import { cacheRedis } from '../../redis.ts'
+import { getPatchesWithLastPlayed } from '@/domain/patches.ts'
+import { playerSlugIs } from '@/domain/player-slug.ts'
+import { NotFoundError } from '@/lib/errors.ts'
+import { cursorResponse, decodeCursor, encodeCursor } from '@/lib/pagination.ts'
+import { createLogger } from '@/logger.ts'
+import { cacheRedis } from '@/redis.ts'
 
 const log = createLogger('probuilds')
 

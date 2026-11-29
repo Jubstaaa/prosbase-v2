@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
 
-import { pageOffset, paginatedResponse } from '../../lib/pagination.ts'
-import { optionalText, paginationQuery } from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
+import { optionalText, paginationQuery } from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import { getPentakills, getPentakillVideos } from './pentakills.service.ts'
 
 const PENTAKILL_PARAMS = ['page', 'limit', 'search'] as const

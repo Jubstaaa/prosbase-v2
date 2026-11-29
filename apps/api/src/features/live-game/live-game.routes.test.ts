@@ -8,16 +8,16 @@ import {
     test,
 } from 'bun:test'
 
-import { app } from '../../index.ts'
-import { createLogger } from '../../logger.ts'
-import { createAdminToken } from '../../middleware/auth.ts'
+import { app } from '@/index.ts'
+import { createLogger } from '@/logger.ts'
+import { createAdminToken } from '@/middleware/auth.ts'
 import {
     answerByTable,
     cacheRedis,
     database,
     type LogSpy,
     requestUrl,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
 
 const log = createLogger('api-error')
 let errorLog: LogSpy

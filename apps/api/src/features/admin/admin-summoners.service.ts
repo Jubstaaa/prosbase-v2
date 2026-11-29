@@ -14,22 +14,22 @@ import {
 } from '@prosbase/riot-api'
 import { and, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 
-import type { SummonerCreateInput } from './admin-schemas.ts'
-
 import {
     ConflictError,
     DomainError,
     NotFoundError,
     UpstreamError,
-} from '../../lib/errors.ts'
-import { prefixPattern } from '../../lib/sql/like-pattern.ts'
+} from '@/lib/errors.ts'
+import { prefixPattern } from '@/lib/sql/like-pattern.ts'
 import {
     parseRiotId,
     playerFilter,
     summonerFilter,
-} from '../../lib/sql/search-filters.ts'
-import { createLogger } from '../../logger.ts'
-import { invalidatePlayerCaches } from '../../middleware/cache.ts'
+} from '@/lib/sql/search-filters.ts'
+import { createLogger } from '@/logger.ts'
+import { invalidatePlayerCaches } from '@/middleware/cache.ts'
+
+import type { SummonerCreateInput } from './admin-schemas.ts'
 
 const log = createLogger('admin')
 

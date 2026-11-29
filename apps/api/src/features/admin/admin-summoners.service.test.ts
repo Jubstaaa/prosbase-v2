@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
-import { ConflictError, NotFoundError } from '../../lib/errors.ts'
+import { ConflictError, NotFoundError } from '@/lib/errors.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -9,7 +9,8 @@ import {
     requestUrl,
     statementOf,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     assignSummoner,
     createSummoner,

@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
 
-import { app } from '../../index.ts'
-import { createAdminToken } from '../../middleware/auth.ts'
-import { redis } from '../../test/setup.ts'
+import { app } from '@/index.ts'
+import { createAdminToken } from '@/middleware/auth.ts'
+import { redis } from '@/test/setup.ts'
 
 async function postState(body: unknown) {
     return app.request('/api/overlay/state', {

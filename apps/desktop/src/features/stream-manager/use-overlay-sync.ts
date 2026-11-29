@@ -1,8 +1,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
 
-import type { DesktopOverlayState } from '../../tauri/commands.ts'
+import type { DesktopOverlayState } from '@/tauri/commands.ts'
 
-import { commands, errorMessage, isAuthError } from '../../tauri/commands.ts'
+import { commands, errorMessage, isAuthError } from '@/tauri/commands.ts'
+
 import { createFailureStreak } from './failure-streak.ts'
 
 export type SyncOverlay = (state: DesktopOverlayState) => void

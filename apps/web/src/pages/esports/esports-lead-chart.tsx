@@ -11,10 +11,10 @@ import {
     YAxis,
 } from 'recharts'
 
+import type { EsportsChartMode } from '@/features/esports/esports.types.ts'
+
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
-
-import type { EsportsChartMode } from '../../features/esports/esports.types.ts'
 
 interface EsportsLeadChartProps {
     bottomCode: string

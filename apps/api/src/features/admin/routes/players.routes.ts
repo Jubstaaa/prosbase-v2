@@ -1,18 +1,15 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { pageOffset, paginatedResponse } from '../../../lib/pagination.ts'
+import { pageOffset, paginatedResponse } from '@/lib/pagination.ts'
 import {
     lenientInt,
     optionalText,
     paginationQuery,
-} from '../../../lib/query-params.ts'
-import { adminAuth } from '../../../middleware/auth.ts'
-import {
-    jsonBody,
-    pathParams,
-    queryParams,
-} from '../../../middleware/validate.ts'
+} from '@/lib/query-params.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+import { jsonBody, pathParams, queryParams } from '@/middleware/validate.ts'
+
 import {
     exportPlayers,
     listManualPlayers,

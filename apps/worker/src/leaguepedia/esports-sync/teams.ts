@@ -5,8 +5,9 @@ import { slugify } from '@prosbase/shared/slug'
 import { chunk } from 'es-toolkit'
 import { z } from 'zod'
 
-import { fromExcluded, insertChunked } from '../../runtime/insert-chunked.ts'
-import { createLogger } from '../../runtime/logger.ts'
+import { fromExcluded, insertChunked } from '@/runtime/insert-chunked.ts'
+import { createLogger } from '@/runtime/logger.ts'
+
 import { cargoText, cargoValue } from '../cargo.ts'
 import { getRegionCode } from './codes.ts'
 import { assignStableSlugs } from './stable-slugs.ts'

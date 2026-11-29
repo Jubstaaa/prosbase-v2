@@ -1,6 +1,8 @@
 import { db, seasons, splitRegionWindows, splits } from '@prosbase/db'
 import { eq, ne } from 'drizzle-orm'
 
+import { NotFoundError } from '@/lib/errors.ts'
+
 import type {
     RegionWindowInput,
     RegionWindowUpdateInput,
@@ -8,8 +10,6 @@ import type {
     SplitCreateInput,
     SplitUpdateInput,
 } from './admin-schemas.ts'
-
-import { NotFoundError } from '../../lib/errors.ts'
 
 export async function createSeason(input: SeasonInput) {
     const [created] = await db.insert(seasons).values(input).returning()

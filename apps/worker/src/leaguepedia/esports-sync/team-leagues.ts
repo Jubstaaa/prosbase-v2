@@ -3,8 +3,9 @@ import type { Database } from '@prosbase/db'
 import { leagues, teamLeagues } from '@prosbase/db'
 import { z } from 'zod'
 
-import { insertChunked } from '../../runtime/insert-chunked.ts'
-import { createLogger } from '../../runtime/logger.ts'
+import { insertChunked } from '@/runtime/insert-chunked.ts'
+import { createLogger } from '@/runtime/logger.ts'
+
 import { cargoText } from '../cargo.ts'
 import { defaultSyncDeps, type EsportsSyncDeps } from './sync-deps.ts'
 import { loadTeamIdLookup, logUnresolvedTeams } from './team-lookup.ts'

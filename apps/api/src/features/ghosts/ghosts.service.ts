@@ -10,8 +10,8 @@ import {
     sql,
 } from 'drizzle-orm'
 
-import { prefixPattern } from '../../lib/sql/like-pattern.ts'
-import { summonerFilter } from '../../lib/sql/search-filters.ts'
+import { prefixPattern } from '@/lib/sql/like-pattern.ts'
+import { summonerFilter } from '@/lib/sql/search-filters.ts'
 
 interface GhostListInput {
     limit: number

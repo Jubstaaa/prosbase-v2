@@ -1,6 +1,7 @@
 import { describe, expect, spyOn, test } from 'bun:test'
 
-import { createLogger } from '../../logger.ts'
+import { createLogger } from '@/logger.ts'
+
 import { type MetaLoaders, resolveMeta } from './meta.service.ts'
 
 const SITE = 'https://prosbase.com'

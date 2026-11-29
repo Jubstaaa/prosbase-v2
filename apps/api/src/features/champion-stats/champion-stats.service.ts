@@ -4,7 +4,8 @@ import type { PopularChampion } from '@prosbase/shared/player'
 import { db, matchInfo } from '@prosbase/db'
 import { and, desc, isNotNull, sql } from 'drizzle-orm'
 
-import { getLatestPatch } from '../../domain/patches.ts'
+import { getLatestPatch } from '@/domain/patches.ts'
+
 import { getLatestMatchEnd } from '../probuilds/probuilds.service.ts'
 
 const WINDOW_DAYS = 3

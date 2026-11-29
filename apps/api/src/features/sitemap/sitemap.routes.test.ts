@@ -13,8 +13,8 @@ import {
 } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
 
-import { clearChampionCache } from '../../domain/champions.ts'
-import { app } from '../../index.ts'
+import { clearChampionCache } from '@/domain/champions.ts'
+import { app } from '@/index.ts'
 import {
     answerByTable,
     argumentOf,
@@ -23,7 +23,8 @@ import {
     type RecordedQuery,
     requestUrl,
     whereIncludes,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearSitemapCache, resetSitemapState } from './sitemap.service.ts'
 

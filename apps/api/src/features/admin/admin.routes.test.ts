@@ -10,11 +10,11 @@ import {
 import { decode } from 'hono/jwt'
 import { Secret, TOTP } from 'otpauth'
 
-import { env } from '../../env.ts'
-import { app } from '../../index.ts'
-import { TOKEN_TTL_SECONDS } from '../../lib/admin-token.ts'
-import { createLogger } from '../../logger.ts'
-import { createAdminToken } from '../../middleware/auth.ts'
+import { env } from '@/env.ts'
+import { app } from '@/index.ts'
+import { TOKEN_TTL_SECONDS } from '@/lib/admin-token.ts'
+import { createLogger } from '@/logger.ts'
+import { createAdminToken } from '@/middleware/auth.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -24,7 +24,8 @@ import {
     redis,
     statementOf,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { adminRoutes } from './admin.routes.ts'
 import {
     failedLoginLimit,

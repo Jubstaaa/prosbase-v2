@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'bun:test'
 
-import { NotFoundError } from '../../lib/errors.ts'
+import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByStatement,
     argumentOf,
@@ -10,7 +10,8 @@ import {
     redis,
     statementOf,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import {
     createPentakillVideo,
     deletePentakillVideo,

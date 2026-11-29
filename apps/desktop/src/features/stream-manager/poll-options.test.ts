@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import type { ActiveGame } from '../../tauri/commands.ts'
+import type { ActiveGame } from '@/tauri/commands.ts'
 
 import { toPollOptions } from './poll-options.ts'
 

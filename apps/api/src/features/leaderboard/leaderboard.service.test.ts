@@ -11,7 +11,8 @@ import {
     redis,
     whereIncludes,
     whereParams,
-} from '../../test/setup.ts'
+} from '@/test/setup.ts'
+
 import { getLeaderboard } from './leaderboard.service.ts'
 
 const NO_FILTERS = {

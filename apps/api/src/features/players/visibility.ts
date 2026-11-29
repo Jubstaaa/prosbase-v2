@@ -1,8 +1,8 @@
 import { db, players } from '@prosbase/db'
 import { and, isNull } from 'drizzle-orm'
 
-import { playerSlugIs } from '../../domain/player-slug.ts'
-import { NotFoundError } from '../../lib/errors.ts'
+import { playerSlugIs } from '@/domain/player-slug.ts'
+import { NotFoundError } from '@/lib/errors.ts'
 
 export async function findVisiblePlayerId(
     slug: string

@@ -1,8 +1,9 @@
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
-import { ValidationError } from '../../../lib/errors.ts'
-import { adminAuth } from '../../../middleware/auth.ts'
+import { ValidationError } from '@/lib/errors.ts'
+import { adminAuth } from '@/middleware/auth.ts'
+
 import {
     requireImageStorage,
     uploadPlayerImage,

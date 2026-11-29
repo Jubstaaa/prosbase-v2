@@ -1,4 +1,4 @@
-import { errorMessage } from '../../tauri/commands.ts'
+import { errorMessage } from '@/tauri/commands.ts'
 
 export function createFailureStreak(
     log: (message: string) => void,

@@ -1,9 +1,10 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { flag, lenientInt, optionalText } from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams, slugParam } from '../../middleware/validate.ts'
+import { flag, lenientInt, optionalText } from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { queryParams, slugParam } from '@/middleware/validate.ts'
+
 import { getPlayers } from './list.service.ts'
 import { getPlayerOverviewBySlug } from './overview.service.ts'
 import { getPlayerPentakillsBySlug } from './pentakills.service.ts'

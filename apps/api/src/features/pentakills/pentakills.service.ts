@@ -7,9 +7,9 @@ import {
 } from '@prosbase/db'
 import { and, desc, eq, gte, inArray, isNull } from 'drizzle-orm'
 
-import { playerSlugIs } from '../../domain/player-slug.ts'
-import { paginateRows } from '../../lib/pagination.ts'
-import { findSummonerPuuids } from '../../lib/sql/search-filters.ts'
+import { playerSlugIs } from '@/domain/player-slug.ts'
+import { paginateRows } from '@/lib/pagination.ts'
+import { findSummonerPuuids } from '@/lib/sql/search-filters.ts'
 
 export const pentakillColumns = {
     assists: matchInfo.assists,

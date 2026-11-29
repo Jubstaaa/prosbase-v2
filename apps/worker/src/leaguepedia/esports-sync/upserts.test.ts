@@ -11,10 +11,11 @@ import {
 import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { z } from 'zod'
 
+import { createLogger } from '@/runtime/logger.ts'
+
 import type { CargoQuery } from '../cargo.ts'
 import type { EsportsSyncDeps } from './sync-deps.ts'
 
-import { createLogger } from '../../runtime/logger.ts'
 import { runLeagueSync } from './leagues.ts'
 import { playerRecords, playerRow, runPlayerSync } from './players.ts'
 import { runTeamSync } from './teams.ts'

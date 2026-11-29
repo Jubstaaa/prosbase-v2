@@ -1,10 +1,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { getLatestPatch } from '../../domain/patches.ts'
-import { lenientInt, optionalText } from '../../lib/query-params.ts'
-import { cache, queryKey } from '../../middleware/cache.ts'
-import { queryParams } from '../../middleware/validate.ts'
+import { getLatestPatch } from '@/domain/patches.ts'
+import { lenientInt, optionalText } from '@/lib/query-params.ts'
+import { cache, queryKey } from '@/middleware/cache.ts'
+import { queryParams } from '@/middleware/validate.ts'
+
 import {
     getPatchesByLastPlayed,
     getProbuildDetail,

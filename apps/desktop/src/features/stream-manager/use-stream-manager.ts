@@ -1,15 +1,13 @@
 import { type RefObject, useCallback, useEffect, useRef, useState } from 'react'
 
-import type { ActiveGame, Settings } from '../../tauri/commands.ts'
+import type { ActiveGame, Settings } from '@/tauri/commands.ts'
+
+import { commands, errorMessage, onSpectatorExited } from '@/tauri/commands.ts'
+
 import type { AutoUpdater } from '../updater/updater.ts'
 import type { BotEvent, PollOption, PollState } from './twitch-bot.ts'
 import type { SyncOverlay } from './use-overlay-sync.ts'
 
-import {
-    commands,
-    errorMessage,
-    onSpectatorExited,
-} from '../../tauri/commands.ts'
 import { GameMonitor } from './game-monitor.ts'
 import { TwitchStreamBot } from './twitch-bot.ts'
 import { useGameScan } from './use-game-scan.ts'

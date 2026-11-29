@@ -11,11 +11,12 @@ import {
 } from 'bun:test'
 import sharp from 'sharp'
 
-import { env } from '../../env.ts'
-import { app } from '../../index.ts'
-import { InternalError } from '../../lib/errors.ts'
-import { createLogger } from '../../logger.ts'
-import { createAdminToken } from '../../middleware/auth.ts'
+import { env } from '@/env.ts'
+import { app } from '@/index.ts'
+import { InternalError } from '@/lib/errors.ts'
+import { createLogger } from '@/logger.ts'
+import { createAdminToken } from '@/middleware/auth.ts'
+
 import {
     requireImageStorage,
     uploadPlayerImage,

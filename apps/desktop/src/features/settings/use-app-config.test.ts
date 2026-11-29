@@ -1,9 +1,9 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
 import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 
-import type { Settings } from '../../tauri/commands.ts'
+import type { Settings } from '@/tauri/commands.ts'
 
-import { rejectCommand } from '../../test/reject-command.ts'
+import { rejectCommand } from '@/test/reject-command.ts'
 
 GlobalRegistrator.register()
 afterAll(() => GlobalRegistrator.unregister())

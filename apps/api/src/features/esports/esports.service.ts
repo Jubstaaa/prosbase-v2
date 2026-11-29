@@ -43,10 +43,10 @@ import {
 import { asc, desc, eq, isNull } from 'drizzle-orm'
 import { z } from 'zod'
 
-import { NotFoundError, UpstreamError } from '../../lib/errors.ts'
-import { ttlLoader } from '../../lib/ttl-loader.ts'
-import { createLogger } from '../../logger.ts'
-import { redis } from '../../redis.ts'
+import { NotFoundError, UpstreamError } from '@/lib/errors.ts'
+import { ttlLoader } from '@/lib/ttl-loader.ts'
+import { createLogger } from '@/logger.ts'
+import { redis } from '@/redis.ts'
 
 const log = createLogger('esports')
 

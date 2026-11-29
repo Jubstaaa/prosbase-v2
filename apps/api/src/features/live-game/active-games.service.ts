@@ -2,7 +2,7 @@ import { db, loadNationalities, players, summoners } from '@prosbase/db'
 import { getActiveRankedGame, RiotResponseError } from '@prosbase/riot-api'
 import { and, desc, inArray, isNotNull, sql } from 'drizzle-orm'
 
-import { createLogger } from '../../logger.ts'
+import { createLogger } from '@/logger.ts'
 
 const log = createLogger('live')
 

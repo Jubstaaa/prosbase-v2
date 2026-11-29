@@ -26,9 +26,9 @@ import { createHash } from 'node:crypto'
 import {
     byRankThenLeaguePoints,
     summonerRankScore,
-} from '../../domain/rank-score.ts'
-import { playerFilter } from '../../lib/sql/search-filters.ts'
-import { cacheRedis } from '../../redis.ts'
+} from '@/domain/rank-score.ts'
+import { playerFilter } from '@/lib/sql/search-filters.ts'
+import { cacheRedis } from '@/redis.ts'
 
 export interface LeaderboardFilters {
     countryCodes: string[]
