@@ -6,7 +6,8 @@ import {
     skipToken,
 } from '@tanstack/react-query'
 
-import { api, ApiError, type ApiResult } from '@/lib/api.ts'
+import { ApiError } from '@/lib/api-core.ts'
+import { api, type ApiResult } from '@/lib/api.ts'
 import { ddragonQueries } from '@/lib/ddragon.ts'
 
 export const STATE_POLL_MS = 2000

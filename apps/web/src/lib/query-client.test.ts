@@ -1,7 +1,7 @@
 import { QueryObserver } from '@tanstack/react-query'
 import { describe, expect, test } from 'bun:test'
 
-import { ApiError } from './api.ts'
+import { ApiError } from './api-core.ts'
 import { ADMIN_SESSION_QUERY_KEY, createQueryClient } from './query-client.ts'
 
 async function settle() {

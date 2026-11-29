@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react'
 
-import type { AdminApiResult } from '@/lib/api.ts'
+import type { AdminApiResult } from '@/lib/admin-api.ts'
 
 import { getPlayerImage } from '@/lib/images.ts'
 import { RatingCell } from '@/pages/dashboard/assign/rating-cell.tsx'

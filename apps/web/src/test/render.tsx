@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 
-import { API_URL } from '@/lib/api.ts'
+import { API_URL } from '@/lib/api-core.ts'
 
 const noop = () => {}
 

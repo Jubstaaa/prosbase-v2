@@ -2,13 +2,15 @@ import { useQuery } from '@tanstack/react-query'
 import useEmblaCarousel from 'embla-carousel-react'
 import { Link, useParams } from 'react-router'
 
+import type { ApiResult } from '@/lib/api.ts'
+
 import { ErrorMessage } from '@/components/error-message.tsx'
 import { Icon } from '@/components/icons.tsx'
 import { LeaderboardRow } from '@/components/leaderboard-row-cells.tsx'
 import { Loading } from '@/components/loading.tsx'
 import { SocialLinks } from '@/components/social-links.tsx'
 import { EsportsLiveBanner } from '@/features/esports/esports-live-banner.tsx'
-import { type ApiResult, isNotFound } from '@/lib/api.ts'
+import { isNotFound } from '@/lib/api-core.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
