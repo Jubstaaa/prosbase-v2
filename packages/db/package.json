@@ -2,18 +2,18 @@
     "name": "@prosbase/db",
     "private": true,
     "type": "module",
-    "main": "./src/index.ts",
-    "types": "./src/index.ts",
     "exports": {
         ".": "./src/index.ts",
         "./redis": "./src/redis.ts"
     },
+    "main": "./src/index.ts",
+    "types": "./src/index.ts",
     "scripts": {
-        "type-check": "tsc --noEmit",
-        "test": "bun test",
         "db:push": "drizzle-kit push",
         "db:studio": "drizzle-kit studio",
-        "lint": "eslint --max-warnings 0 ."
+        "lint": "eslint --max-warnings 0 .",
+        "test": "bun test",
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@prosbase/shared": "workspace:*",

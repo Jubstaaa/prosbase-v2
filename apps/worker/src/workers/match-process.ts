@@ -194,13 +194,19 @@ async function saveMatchInfo(
     }
 }
 
-async function saveTimeline(
-    matchListId: number,
-    matchId: string,
-    region: Region,
-    { db, getMatchTimeline, getTimelineCollection }: MatchProcessDeps,
+async function saveTimeline({
+    deps: { db, getMatchTimeline, getTimelineCollection },
+    matchId,
+    matchListId,
+    region,
+    saved,
+}: {
+    deps: MatchProcessDeps
+    matchId: string
+    matchListId: number
+    region: Region
     saved: SavedMatch | undefined
-) {
+}) {
     const timeline = await getMatchTimeline(matchId, region)
 
     const patch = (saved ? saved.patch : await loadPatch(matchListId, db)) ?? ''
@@ -425,7 +431,7 @@ export async function processMatch(
     }
 
     try {
-        await saveTimeline(matchListId, matchId, region, deps, saved)
+        await saveTimeline({ deps, matchId, matchListId, region, saved })
     } catch (error) {
         log.warn(
             { err: error, matchId },

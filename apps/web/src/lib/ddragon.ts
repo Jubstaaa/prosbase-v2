@@ -1,7 +1,8 @@
 import { createDdragon } from '@lolmath/ddragon'
 import {
+    fetchDdragonChampionDetail,
     fetchDdragonChampions,
-    fetchDdragonJson,
+    fetchDdragonRunes,
     fetchLatestDdragonVersion,
 } from '@prosbase/shared'
 import { queryOptions } from '@tanstack/react-query'
@@ -62,8 +63,7 @@ export async function fetchChampions(): Promise<
 }
 
 export async function fetchRunes(): Promise<DdragonRuneTree[]> {
-    await getLatestVersion()
-    return fetchDdragonJson<DdragonRuneTree[]>(dd.data.runes())
+    return fetchDdragonRunes<DdragonRuneTree[]>(await getLatestVersion())
 }
 
 export function getLatestVersion(): Promise<string> {
@@ -99,7 +99,9 @@ export function getProfileIconUrl(
     iconId: number,
     version = currentVersion
 ): string {
-    return `https://ddragon.leagueoflegends.com/cdn/${version}/img/profileicon/${iconId}.png`
+    return createDdragon({ language: 'en_US', version }).images.profileicon(
+        `${iconId}.png`
+    )
 }
 
 const SELF_HOSTED_RUNES = new Set<number>(selfHostedRuneIds)
@@ -210,13 +212,9 @@ export function statShardIcon(shardId: number): string {
 async function fetchChampionDetail(
     championId: string
 ): Promise<DdragonChampionDetail | null> {
-    const version = await getLatestVersion()
-
-    const data = await fetchDdragonJson<{
+    const data = await fetchDdragonChampionDetail<{
         data: Record<string, DdragonChampionDetail>
-    }>(
-        `https://ddragon.leagueoflegends.com/cdn/${version}/data/en_US/champion/${championId}.json`
-    )
+    }>(await getLatestVersion(), championId)
 
     return Object.values(data.data)[0] ?? null
 }
