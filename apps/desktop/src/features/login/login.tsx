@@ -35,24 +35,8 @@ export function Login({ notices = [], onLogin }: LoginProps) {
     return (
         <div className="min-h-screen flex items-center justify-center bg-main p-6">
             <div className="w-full max-w-sm">
-                <div className="text-center mb-8">
-                    <span className="text-2xl font-black text-white tracking-wider">
-                        PROS<span className="text-brand-500">BASE</span>
-                    </span>
-                    <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.3em] mt-2">
-                        Stream Manager
-                    </p>
-                </div>
-
-                {notices.length > 0 && (
-                    <ul
-                        className="mb-4 space-y-1 text-xs font-bold text-white/70 bg-white/5 border border-white/10 rounded-lg px-3 py-2"
-                        role="alert">
-                        {notices.map((notice, i) => (
-                            <li key={i}>{notice}</li>
-                        ))}
-                    </ul>
-                )}
+                <LoginHeader />
+                <LoginNotices notices={notices} />
 
                 <form
                     className="bg-pb-graymid rounded-2xl border border-white/[0.04] p-6 shadow-xl space-y-4"
@@ -123,5 +107,31 @@ export function Login({ notices = [], onLogin }: LoginProps) {
                 </form>
             </div>
         </div>
+    )
+}
+
+function LoginHeader() {
+    return (
+        <div className="text-center mb-8">
+            <span className="text-2xl font-black text-white tracking-wider">
+                PROS<span className="text-brand-500">BASE</span>
+            </span>
+            <p className="text-[10px] font-black text-white/20 uppercase tracking-[0.3em] mt-2">
+                Stream Manager
+            </p>
+        </div>
+    )
+}
+
+function LoginNotices({ notices }: { notices: string[] }) {
+    if (notices.length === 0) return null
+    return (
+        <ul
+            className="mb-4 space-y-1 text-xs font-bold text-white/70 bg-white/5 border border-white/10 rounded-lg px-3 py-2"
+            role="alert">
+            {notices.map((notice, i) => (
+                <li key={i}>{notice}</li>
+            ))}
+        </ul>
     )
 }

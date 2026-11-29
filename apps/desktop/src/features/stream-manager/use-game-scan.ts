@@ -22,6 +22,15 @@ interface GameScanOptions extends RunRefs {
     syncOverlay: SyncOverlay
 }
 
+interface LaunchableGame {
+    encryptionKey: string
+    gameId: number
+    participants: LiveGame['participants']
+    platformId: string
+}
+
+type LiveGame = NonNullable<Awaited<ReturnType<typeof commands.fetchLiveGame>>>
+
 interface RunRefs {
     activeGamesRef: RefObject<ActiveGame[]>
     botRef: RefObject<null | TwitchStreamBot>
@@ -30,6 +39,10 @@ interface RunRefs {
 }
 
 type ScanForGames = (settings: Settings, bot: TwitchStreamBot) => Promise<void>
+
+type SpectateDeps = Omit<GameScanOptions, 'activeGamesRef'> & {
+    rescan: (settings: Settings, bot: TwitchStreamBot) => Promise<void> | void
+}
 
 export function useGameScan({
     activeGamesRef,
@@ -46,129 +59,20 @@ export function useGameScan({
     const scanForGamesRef = useRef<null | ScanForGames>(null)
 
     const spectateGame = useCallback(
-        async (
-            option: PollOption,
-            settings: Settings,
-            bot: TwitchStreamBot
-        ) => {
-            const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
-            if (lastSpectatedRef.current === gameKey) return
-            lastSpectatedRef.current = gameKey
-
-            setStatus('Fetching game data...')
-            addLog(`Fetching live game: ${option.label}`)
-
-            try {
-                const game = await commands.fetchLiveGame(option)
-                if (botRef.current !== bot) return
-
-                if (
-                    !game?.gameId ||
-                    !game.observers?.encryptionKey ||
-                    !game.platformId
-                ) {
-                    addLog('Game not found or ended')
-                    setStatus('Game not found')
-                    lastSpectatedRef.current = null
-                    return
-                }
-
-                addLog('Killing existing LoL...')
-
-                try {
-                    await commands.killLeague()
-                } catch (err) {
-                    if (botRef.current !== bot) return
-
-                    addLog(
-                        `Could not close League of Legends: ${errorMessage(err)}`
-                    )
-                    setStatus('Spectate failed')
-                    lastSpectatedRef.current = null
-                    return
-                }
-                if (botRef.current !== bot) return
-
-                addLog(
-                    `Launching spectator: ${game.platformId} game ${game.gameId}`
-                )
-                await commands.launchSpectator(
-                    game.platformId,
-                    game.observers.encryptionKey,
-                    game.gameId
-                )
-                if (botRef.current !== bot) return
-
-                const allProPlayers = (game.participants ?? []).flatMap(p =>
-                    p.player ? [p.player] : []
-                )
-
-                const allNames = allProPlayers.flatMap(p =>
-                    p.rosterName ? [p.rosterName] : []
-                )
-                const allSlugs = allProPlayers.map(p => p.slug)
-
-                setCurrentGame(
-                    allNames.length > 0
-                        ? `${game.platformId} — ${allNames.join(', ')}`
-                        : option.label
-                )
-                setStatus('Spectating')
-                addLog('Spectator launched')
-
-                syncOverlay(spectatingOverlay(option))
-
-                currentGameOptionRef.current = option
-                monitor.start({
-                    game: option,
-                    log: addLog,
-                    onAuthExpired,
-                    onSpectatorDelayOver: () => {
-                        currentGameOptionRef.current = null
-                        lastSpectatedRef.current = null
-
-                        bot.resetPoll()
-                        scanForGamesRef
-                            .current?.(settings, bot)
-                            .catch((err: unknown) => {
-                                addLog(`Scan failed: ${errorMessage(err)}`)
-                            })
-                    },
-                    onStillLive: () => {
-                        syncOverlay(spectatingOverlay(option))
-                    },
-                })
-
-                if (settings.twitch_client_id && settings.twitch_oauth) {
-                    const title = `SoloQ: ${allNames.length > 0 ? allNames.join(', ') : option.label}`
-                    commands
-                        .updateTwitchTitle({
-                            channel: settings.twitch_channel,
-                            clientId: settings.twitch_client_id,
-                            title,
-                        })
-                        .then(() => {
-                            addLog(`Title updated: ${title}`)
-                        })
-                        .catch((err: unknown) => {
-                            addLog(`Title update failed: ${errorMessage(err)}`)
-                        })
-                }
-
-                if (allSlugs.length > 0) {
-                    const links = allSlugs
-                        .map(s => `${DEFAULT_SITE_URL}/player/${s}`)
-                        .join(', ')
-
-                    void bot.say(`Watch The Legends: ${links}`)
-                }
-            } catch (err) {
-                if (botRef.current !== bot) return
-                addLog(`Spectate failed: ${errorMessage(err)}`)
-                setStatus('Spectate failed')
-                lastSpectatedRef.current = null
-            }
-        },
+        (option: PollOption, settings: Settings, bot: TwitchStreamBot) =>
+            spectate(option, settings, bot, {
+                addLog,
+                botRef,
+                currentGameOptionRef,
+                lastSpectatedRef,
+                monitor,
+                onAuthExpired,
+                rescan: (nextSettings, nextBot) =>
+                    scanForGamesRef.current?.(nextSettings, nextBot),
+                setCurrentGame,
+                setStatus,
+                syncOverlay,
+            }),
         [
             botRef,
             lastSpectatedRef,
@@ -234,6 +138,117 @@ export function useGameScan({
     return { scanForGames, spectateGame }
 }
 
+async function fetchLaunchableGame(
+    option: PollOption,
+    bot: TwitchStreamBot,
+    deps: SpectateDeps
+): Promise<LaunchableGame | null> {
+    const { addLog, botRef, lastSpectatedRef, setStatus } = deps
+    const game = await commands.fetchLiveGame(option)
+    if (botRef.current !== bot) return null
+
+    const encryptionKey = game?.observers?.encryptionKey
+    if (!game?.gameId || !encryptionKey || !game.platformId) {
+        addLog('Game not found or ended')
+        setStatus('Game not found')
+        lastSpectatedRef.current = null
+        return null
+    }
+    return {
+        encryptionKey,
+        gameId: game.gameId,
+        participants: game.participants,
+        platformId: game.platformId,
+    }
+}
+
+async function launchSpectator(
+    game: LaunchableGame,
+    bot: TwitchStreamBot,
+    deps: SpectateDeps
+): Promise<boolean> {
+    const { addLog, botRef, lastSpectatedRef, setStatus } = deps
+    addLog('Killing existing LoL...')
+
+    try {
+        await commands.killLeague()
+    } catch (err) {
+        if (botRef.current !== bot) return false
+
+        addLog(`Could not close League of Legends: ${errorMessage(err)}`)
+        setStatus('Spectate failed')
+        lastSpectatedRef.current = null
+        return false
+    }
+    if (botRef.current !== bot) return false
+
+    addLog(`Launching spectator: ${game.platformId} game ${game.gameId}`)
+    await commands.launchSpectator(
+        game.platformId,
+        game.encryptionKey,
+        game.gameId
+    )
+    return botRef.current === bot
+}
+
+async function spectate(
+    option: PollOption,
+    settings: Settings,
+    bot: TwitchStreamBot,
+    deps: SpectateDeps
+) {
+    const { addLog, botRef, lastSpectatedRef, setCurrentGame, setStatus } = deps
+    const gameKey = `${option.region}:${option.gameName}:${option.tagLine}`
+    if (lastSpectatedRef.current === gameKey) return
+    lastSpectatedRef.current = gameKey
+
+    setStatus('Fetching game data...')
+    addLog(`Fetching live game: ${option.label}`)
+
+    try {
+        const game = await fetchLaunchableGame(option, bot, deps)
+        if (!game || !(await launchSpectator(game, bot, deps))) return
+
+        const allProPlayers = (game.participants ?? []).flatMap(p =>
+            p.player ? [p.player] : []
+        )
+        const allNames = allProPlayers.flatMap(p =>
+            p.rosterName ? [p.rosterName] : []
+        )
+        const allSlugs = allProPlayers.map(p => p.slug)
+
+        setCurrentGame(
+            allNames.length > 0
+                ? `${game.platformId} — ${allNames.join(', ')}`
+                : option.label
+        )
+        setStatus('Spectating')
+        addLog('Spectator launched')
+
+        deps.syncOverlay(spectatingOverlay(option))
+        startMonitor(option, settings, bot, deps)
+
+        updateStreamTitle(
+            settings,
+            `SoloQ: ${allNames.length > 0 ? allNames.join(', ') : option.label}`,
+            addLog
+        )
+
+        if (allSlugs.length > 0) {
+            const links = allSlugs
+                .map(slug => `${DEFAULT_SITE_URL}/player/${slug}`)
+                .join(', ')
+
+            void bot.say(`Watch The Legends: ${links}`)
+        }
+    } catch (err) {
+        if (botRef.current !== bot) return
+        addLog(`Spectate failed: ${errorMessage(err)}`)
+        setStatus('Spectate failed')
+        lastSpectatedRef.current = null
+    }
+}
+
 function spectatingOverlay(option: PollOption): DesktopOverlayState {
     return {
         gameName: option.gameName,
@@ -241,4 +256,53 @@ function spectatingOverlay(option: PollOption): DesktopOverlayState {
         region: option.region,
         tagLine: option.tagLine,
     }
+}
+
+function startMonitor(
+    option: PollOption,
+    settings: Settings,
+    bot: TwitchStreamBot,
+    deps: SpectateDeps
+) {
+    const { addLog, currentGameOptionRef, lastSpectatedRef, syncOverlay } = deps
+    currentGameOptionRef.current = option
+    deps.monitor.start({
+        game: option,
+        log: addLog,
+        onAuthExpired: deps.onAuthExpired,
+        onSpectatorDelayOver: () => {
+            currentGameOptionRef.current = null
+            lastSpectatedRef.current = null
+
+            bot.resetPoll()
+            Promise.resolve(deps.rescan(settings, bot)).catch(
+                (err: unknown) => {
+                    addLog(`Scan failed: ${errorMessage(err)}`)
+                }
+            )
+        },
+        onStillLive: () => {
+            syncOverlay(spectatingOverlay(option))
+        },
+    })
+}
+
+function updateStreamTitle(
+    settings: Settings,
+    title: string,
+    addLog: (msg: string) => void
+) {
+    if (!settings.twitch_client_id || !settings.twitch_oauth) return
+    commands
+        .updateTwitchTitle({
+            channel: settings.twitch_channel,
+            clientId: settings.twitch_client_id,
+            title,
+        })
+        .then(() => {
+            addLog(`Title updated: ${title}`)
+        })
+        .catch((err: unknown) => {
+            addLog(`Title update failed: ${errorMessage(err)}`)
+        })
 }
