@@ -4,9 +4,9 @@
     "type": "module",
     "scripts": {
         "dev": "bun --watch src/index.ts",
-        "type-check": "tsc --noEmit",
+        "lint": "eslint --max-warnings 0 .",
         "test": "bun test",
-        "lint": "eslint --max-warnings 0 ."
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@prosbase/db": "workspace:*",

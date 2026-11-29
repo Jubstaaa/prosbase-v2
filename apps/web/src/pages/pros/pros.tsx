@@ -178,7 +178,6 @@ export function ProsPage() {
 }
 
 function prosQuery(filters: PlayerListFilters) {
-    /* eslint-disable perfectionist/sort-objects */
     return infiniteQueryOptions({
         queryFn: ({ pageParam }) =>
             api.players({
@@ -190,5 +189,4 @@ function prosQuery(filters: PlayerListFilters) {
         getNextPageParam: lastPage => lastPage.meta.nextCursor ?? undefined,
         queryKey: ['players', 'list', filters],
     })
-    /* eslint-enable perfectionist/sort-objects */
 }

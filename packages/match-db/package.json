@@ -5,8 +5,8 @@
     "main": "./src/index.ts",
     "types": "./src/index.ts",
     "scripts": {
-        "type-check": "tsc --noEmit",
-        "lint": "eslint --max-warnings 0 ."
+        "lint": "eslint --max-warnings 0 .",
+        "type-check": "tsc --noEmit"
     },
     "dependencies": {
         "@prosbase/shared": "workspace:*",

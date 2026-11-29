@@ -1,48 +1,52 @@
 {
     "name": "prosbase-v2",
-    "license": "MIT",
+    "private": true,
     "repository": {
         "type": "git",
         "url": "git+https://github.com/Jubstaaa/prosbase-v2.git"
     },
-    "private": true,
+    "license": "MIT",
     "type": "module",
     "workspaces": [
         "apps/*",
         "packages/*"
     ],
     "scripts": {
-        "dev": "turbo dev --filter=@prosbase/api --filter=@prosbase/web --filter=@prosbase/worker",
-        "dev:db": "docker compose -f docker-compose.dev.yml up -d --wait",
-        "dev:db:down": "docker compose -f docker-compose.dev.yml down",
-        "dev:all": "bun run dev:db && bun run dev",
-        "dev:desktop": "cd apps/desktop && bun run tauri:dev",
-        "db:setup": "cd packages/db && bun --env-file=../../.env scripts/ensure-extensions.ts && bun --env-file=../../.env run db:push && bun --env-file=../../.env scripts/ensure-extensions.ts",
-        "db:push": "cd packages/db && bun --env-file=../../.env run db:push",
-        "db:studio": "cd packages/db && bun --env-file=../../.env run db:studio",
         "build": "turbo run build",
         "check": "bun run lint && bun run format:check && bun run typecheck && bun run test && bun run build && bun run knip && bun run jscpd && bun run depcruise",
-        "test": "turbo run test",
-        "typecheck": "turbo run type-check",
-        "lint": "turbo run lint //#lint:root --continue",
-        "lint:root": "eslint --max-warnings 0 scripts eslint.config.ts prettier.config.ts",
+        "db:push": "cd packages/db && bun --env-file=../../.env run db:push",
+        "db:setup": "cd packages/db && bun --env-file=../../.env scripts/ensure-extensions.ts && bun --env-file=../../.env run db:push && bun --env-file=../../.env scripts/ensure-extensions.ts",
+        "db:studio": "cd packages/db && bun --env-file=../../.env run db:studio",
+        "depcruise": "depcruise --config .dependency-cruiser.ts --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "dev": "turbo dev --filter=@prosbase/api --filter=@prosbase/web --filter=@prosbase/worker",
+        "dev:all": "bun run dev:db && bun run dev",
+        "dev:db": "docker compose -f docker-compose.dev.yml up -d --wait",
+        "dev:db:down": "docker compose -f docker-compose.dev.yml down",
+        "dev:desktop": "cd apps/desktop && bun run tauri:dev",
         "format": "prettier --write .",
         "format:check": "prettier --check .",
-        "knip": "knip",
         "jscpd": "jscpd .",
-        "depcruise": "depcruise --config .dependency-cruiser.ts --output-type err scripts 'apps/*/src' apps/web/server apps/web/scripts apps/desktop/scripts 'apps/*/vite.config.ts' 'packages/*/src' packages/db/scripts packages/db/drizzle.config.ts",
+        "knip": "knip",
+        "lint": "turbo run lint //#lint:root --continue",
+        "lint:root": "eslint --max-warnings 0 scripts eslint.config.ts prettier.config.ts",
+        "release:desktop": "cd apps/desktop && bun run release",
         "security:fs": "trivy fs --config trivy.yaml .",
-        "release:desktop": "cd apps/desktop && bun run release"
+        "test": "turbo run test",
+        "typecheck": "turbo run type-check"
     },
-    "packageManager": "bun@1.4.4",
-    "engines": {
-        "node": ">=26"
+    "overrides": {
+        "ip-address": "^10.7.6",
+        "mysql2": "^3.24.6",
+        "source-map-js": "^1.2.2",
+        "unbash": "6.0.3",
+        "uuid": "11.1.1",
+        "ws": "^8.20.1"
     },
     "devDependencies": {
-        "@jubstaa/config": "^3.5.1",
+        "@jubstaa/config": "^3.7.0",
         "@tanstack/eslint-plugin-query": "5.107.1",
-        "@typescript/native": "npm:typescript@^7.0.2",
         "@types/bun": "^1.4.4",
+        "@typescript/native": "npm:typescript@^7.0.2",
         "dependency-cruiser": "18.7.2",
         "eslint": "^10.15.0",
         "eslint-plugin-jsx-a11y": "6.10.2",
@@ -54,12 +58,8 @@
         "turbo": "^2.11.13",
         "typescript": "npm:@typescript/typescript6@^6.0.2"
     },
-    "overrides": {
-        "ip-address": "^10.7.6",
-        "mysql2": "^3.24.6",
-        "source-map-js": "^1.2.2",
-        "unbash": "6.0.3",
-        "uuid": "11.1.1",
-        "ws": "^8.20.1"
+    "packageManager": "bun@1.4.4",
+    "engines": {
+        "node": ">=26"
     }
 }
