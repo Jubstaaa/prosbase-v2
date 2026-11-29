@@ -37,6 +37,8 @@ Services and routes report an expected failure by throwing one of the classes in
 | `{ data, meta: PageMeta }`   | numbered pages (`?page=&limit=`), dashboard tables included | `paginatedResponse` |
 | `{ data, meta: CursorMeta }` | feeds (`?cursor=&limit=`)                                   | `cursorResponse`    |
 
+`paginatedResponse` takes one options object: `paginatedResponse({ data, freshness?, limit, page, total })`.
+
 ## Tests
 
 `bun test` (from this folder, or `bun run test` at the root). `src/test/setup.ts` replaces Redis with an in-memory fake and the database with a recorder: a test decides what each query answers.

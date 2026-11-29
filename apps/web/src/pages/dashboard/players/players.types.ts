@@ -1,4 +1,4 @@
-import type { ManualPlayerListPage } from '@/lib/api.ts'
+import type { ManualPlayerListPage } from '@/lib/admin-api.ts'
 
 export type AccountsFilter = '' | 'with' | 'without'
 

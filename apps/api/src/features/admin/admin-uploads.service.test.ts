@@ -20,7 +20,7 @@ import {
     requireImageStorage,
     uploadPlayerImage,
 } from './admin-uploads.service.ts'
-import { PLAYER_IMAGE_PATH } from './admin.routes.ts'
+import { PLAYER_IMAGE_PATH } from './routes/uploads.routes.ts'
 
 const STORAGE = {
     DO_SPACES_BUCKET: 'prosbase-test',
