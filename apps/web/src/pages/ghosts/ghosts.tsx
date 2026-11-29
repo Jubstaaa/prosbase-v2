@@ -40,7 +40,6 @@ export function GhostsPage() {
     if (search.committed) filters.search = search.committed
     if (region) filters.region = region
 
-    /* eslint-disable perfectionist/sort-objects */
     const {
         data,
         fetchNextPage,
@@ -58,7 +57,6 @@ export function GhostsPage() {
             meta.hasNextPage ? meta.page + 1 : undefined,
         queryKey: ['ghosts', 'list', filters],
     })
-    /* eslint-enable perfectionist/sort-objects */
 
     const items = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],

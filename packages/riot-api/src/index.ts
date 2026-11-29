@@ -179,16 +179,12 @@ export async function getMatchIdsByPuuid(
         (Date.now() - 7 * 24 * 60 * 60 * 1000) / 1000
     )
     const { response } = await riotCall(() =>
-        api.MatchV5.list(
-            puuid,
-            toRegionGroup(region),
-            // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment
-            {
-                count,
-                queue: RANKED_SOLO_QUEUE_ID,
-                startTime: sevenDaysAgo,
-            }
-        )
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-class-instance-assignment -- twisted types the query as a field-only DTO class it does not export
+        api.MatchV5.list(puuid, toRegionGroup(region), {
+            count,
+            queue: RANKED_SOLO_QUEUE_ID,
+            startTime: sevenDaysAgo,
+        })
     )
     return response
 }

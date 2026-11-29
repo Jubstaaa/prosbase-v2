@@ -77,10 +77,16 @@ export const leaderboardRoutes = new Hono().get(
             women: query.women,
         })
 
-        const res = paginatedResponse(data, total, page, limit, {
-            count: total,
-            countLabel: 'pro accounts',
-            updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+        const res = paginatedResponse({
+            data,
+            freshness: {
+                count: total,
+                countLabel: 'pro accounts',
+                updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+            },
+            limit,
+            page,
+            total,
         })
         const body: LeaderboardResponse = {
             ...res,

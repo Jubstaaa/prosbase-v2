@@ -1,7 +1,7 @@
 import type { PlayerListFilters } from '@prosbase/shared/player'
 
 import { Skeleton } from '@heroui/react'
-import { isRole } from '@prosbase/shared/constants'
+import { isRole, type Role } from '@prosbase/shared/constants'
 import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -22,13 +22,13 @@ import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
 const GRID_COLUMNS = { default: 1, lg: 3, sm: 2 }
 
-const ROLE_LABELS: Record<string, string> = {
+const ROLE_LABELS = {
     bot: 'Bot Lane',
     jungle: 'Jungle',
     mid: 'Mid Lane',
     support: 'Support',
     top: 'Top Lane',
-}
+} as const satisfies Record<Role, string>
 
 export function ProsPage() {
     const { role: roleParam } = useParams()
@@ -61,6 +61,7 @@ export function ProsPage() {
     )
 
     if (role && !isRole(role)) return <NotFoundPage />
+    const roleName = role && isRole(role) ? ROLE_LABELS[role] : null
     if (isLoadingError) return <ErrorMessage onRetry={() => void refetch()} />
 
     const filterContent = (
@@ -94,10 +95,10 @@ export function ProsPage() {
             filters={filterContent}
             subtitle={
                 role
-                    ? `Professional League of Legends players who play ${ROLE_LABELS[role]?.toLowerCase()}`
+                    ? `Professional League of Legends players who play ${roleName?.toLowerCase()}`
                     : 'Professional League of Legends players'
             }
-            title={role ? `Professional ${ROLE_LABELS[role]} Players` : 'Pros'}>
+            title={role ? `Professional ${roleName} Players` : 'Pros'}>
             {isLoading && players.length === 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                     {Array.from({ length: 9 }).map((_, i) => (
@@ -180,7 +181,6 @@ export function ProsPage() {
 }
 
 function prosQuery(filters: PlayerListFilters) {
-    /* eslint-disable perfectionist/sort-objects */
     return infiniteQueryOptions({
         queryFn: ({ pageParam }) =>
             api.players({
@@ -192,5 +192,4 @@ function prosQuery(filters: PlayerListFilters) {
         getNextPageParam: lastPage => lastPage.meta.nextCursor ?? undefined,
         queryKey: ['players', 'list', filters],
     })
-    /* eslint-enable perfectionist/sort-objects */
 }

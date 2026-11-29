@@ -1,7 +1,7 @@
 import { Button, Disclosure } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
-import type { AdminApiResult } from '@/lib/api.ts'
+import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 import {

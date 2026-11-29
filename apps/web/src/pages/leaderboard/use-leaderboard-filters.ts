@@ -9,7 +9,7 @@ import { useSearchParamsUpdate } from '@/lib/url-state.ts'
 export type HasTeamFilter = 'false' | 'true' | null
 type ListKey = 'country' | 'league' | 'region' | 'role' | 'team'
 
-const COUNTRY_CODE = /^[A-Za-z]{2}$/
+const COUNTRY_CODE = /^[a-z]{2}$/i
 const NUMERIC_ID = /^\d+$/
 
 export type LeaderboardFilterState = ReturnType<typeof useLeaderboardFilters>

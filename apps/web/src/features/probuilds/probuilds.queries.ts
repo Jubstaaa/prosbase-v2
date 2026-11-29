@@ -18,7 +18,6 @@ export const probuildQueries = {
             queryKey: ['probuilds', 'latest', limit],
         }),
     list: (filters: ProbuildQuery) =>
-        /* eslint-disable perfectionist/sort-objects */
         infiniteQueryOptions({
             queryFn: ({ pageParam }) =>
                 api.probuilds({
@@ -30,7 +29,6 @@ export const probuildQueries = {
             getNextPageParam: lastPage => lastPage.meta.nextCursor ?? undefined,
             queryKey: ['probuilds', 'list', filters],
         }),
-    /* eslint-enable perfectionist/sort-objects */
     patches: () =>
         queryOptions({
             queryFn: api.probuildPatches,

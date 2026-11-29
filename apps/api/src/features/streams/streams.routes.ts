@@ -23,12 +23,12 @@ export const streamsRoutes = new Hono().get(
             offset: pageOffset({ limit, page }),
             search,
         })
-        const body: PaginatedResponse<LiveStream> = paginatedResponse(
+        const body: PaginatedResponse<LiveStream> = paginatedResponse({
             data,
-            total,
+            limit,
             page,
-            limit
-        )
+            total,
+        })
         return c.json(body)
     }
 )

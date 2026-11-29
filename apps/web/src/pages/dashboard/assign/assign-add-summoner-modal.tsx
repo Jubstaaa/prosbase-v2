@@ -9,7 +9,8 @@ import {
     dashboardLabelClass,
     DashboardModal,
 } from '@/components/dashboard-ui.tsx'
-import { adminApi, type AdminApiResult, getErrorMessage } from '@/lib/api.ts'
+import { adminApi, type AdminApiResult } from '@/lib/admin-api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { getProfileIconUrl } from '@/lib/ddragon.ts'
 import { useDdragonVersion } from '@/lib/use-ddragon.ts'
 import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'

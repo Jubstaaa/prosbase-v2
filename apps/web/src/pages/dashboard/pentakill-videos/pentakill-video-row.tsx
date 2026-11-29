@@ -1,7 +1,7 @@
 import { Button } from '@heroui/react'
 import { Link } from 'react-router'
 
-import type { AdminApiResult } from '@/lib/api.ts'
+import type { AdminApiResult } from '@/lib/admin-api.ts'
 
 import { type DdragonChampion, getChampionIcon } from '@/lib/ddragon.ts'
 import { getPlayerImage } from '@/lib/images.ts'

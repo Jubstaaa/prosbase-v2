@@ -54,6 +54,15 @@ const other = (side: Side): Side => (side === 'blue' ? 'red' : 'blue')
 const teamOf = (frame: RawWindowFrame, side: Side) =>
     side === 'blue' ? frame.blueTeam : frame.redTeam
 
+type DraftEvent = Omit<EsportsGameEvent, 'gameSeconds' | 'id'>
+
+interface KillTally {
+    killers: Record<Side, EsportsEventPlayer[]>
+    multikills: DraftEvent[]
+    newKills: number
+    victims: Record<Side, EsportsEventPlayer[]>
+}
+
 export function advanceGameEvents(
     previous: GameEventCursor,
     window: RawWindow,
@@ -120,18 +129,18 @@ export function startGameEvents(
     }
 }
 
-function diffFrame(
+function collectKillsAndDeaths(
     cursor: GameEventCursor,
     frame: RawWindowFrame,
     roster: Map<number, RosterEntry>,
     gameMs: number
-) {
-    const events: Omit<EsportsGameEvent, 'gameSeconds' | 'id'>[] = []
-    const killers: Record<Side, EsportsEventPlayer[]> = { blue: [], red: [] }
-    const victims: Record<Side, EsportsEventPlayer[]> = { blue: [], red: [] }
-    const multikills: Omit<EsportsGameEvent, 'gameSeconds' | 'id'>[] = []
-    let newKills = 0
-
+): KillTally {
+    const tally: KillTally = {
+        killers: { blue: [], red: [] },
+        multikills: [],
+        newKills: 0,
+        victims: { blue: [], red: [] },
+    }
     for (const side of SIDES) {
         for (const p of teamOf(frame, side)?.participants ?? []) {
             const id = p.participantId ?? 0
@@ -154,45 +163,31 @@ function diffFrame(
             const deathDelta = (p.deaths ?? 0) - track.deaths
 
             if (killDelta > 0) {
-                killers[side].push(player)
-                newKills += killDelta
-                for (let i = 0; i < killDelta; i++) {
-                    const gap =
-                        track.streak >= 4 ? PENTAKILL_GAP_MS : MULTIKILL_GAP_MS
-                    track.streak =
-                        track.lastKillMs !== null &&
-                        gameMs - track.lastKillMs <= gap
-                            ? track.streak + 1
-                            : 1
-                    track.lastKillMs = gameMs
-                }
-                if (track.streak >= 2 && track.streak <= 5)
-                    multikills.push({
+                tally.killers[side].push(player)
+                tally.newKills += killDelta
+                const multikill = updateStreak(track, killDelta, gameMs)
+                if (multikill)
+                    tally.multikills.push({
                         killers: [player],
-                        multikill: track.streak,
+                        multikill,
                         side,
                         type: 'multikill',
                     })
             }
-            if (deathDelta > 0) victims[side].push(player)
+            if (deathDelta > 0) tally.victims[side].push(player)
             track.kills = p.kills ?? 0
             track.deaths = p.deaths ?? 0
         }
     }
+    return tally
+}
 
-    for (const side of SIDES) {
-        if (killers[side].length === 0) continue
-        events.push({
-            isFirstBlood: cursor.totalKills === 0 || undefined,
-            killers: killers[side],
-            side,
-            type: 'kill',
-            victims: victims[other(side)],
-        })
-    }
-    cursor.totalKills += newKills
-    events.push(...multikills)
-
+function detectAces(
+    cursor: GameEventCursor,
+    frame: RawWindowFrame,
+    gameMs: number
+): DraftEvent[] {
+    const events: DraftEvent[] = []
     for (const side of SIDES) {
         const participants = teamOf(frame, side)?.participants ?? []
         const isAced =
@@ -203,7 +198,14 @@ function diffFrame(
             events.push({ side: other(side), type: 'ace' })
         cursor.teams[side].isAced = isAced
     }
+    return events
+}
 
+function detectObjectives(
+    cursor: GameEventCursor,
+    frame: RawWindowFrame
+): DraftEvent[] {
+    const events: DraftEvent[] = []
     for (const side of SIDES) {
         const team = teamOf(frame, side)
         const track = cursor.teams[side]
@@ -216,6 +218,38 @@ function diffFrame(
         for (let i = track.barons; i < (team?.barons ?? 0); i++)
             events.push({ side, type: 'baron' })
         cursor.teams[side] = { ...teamTrack(team), isAced: track.isAced }
+    }
+    return events
+}
+
+function diffFrame(
+    cursor: GameEventCursor,
+    frame: RawWindowFrame,
+    roster: Map<number, RosterEntry>,
+    gameMs: number
+): DraftEvent[] {
+    const tally = collectKillsAndDeaths(cursor, frame, roster, gameMs)
+    const events = killEvents(cursor, tally)
+    cursor.totalKills += tally.newKills
+    events.push(
+        ...tally.multikills,
+        ...detectAces(cursor, frame, gameMs),
+        ...detectObjectives(cursor, frame)
+    )
+    return events
+}
+
+function killEvents(cursor: GameEventCursor, tally: KillTally): DraftEvent[] {
+    const events: DraftEvent[] = []
+    for (const side of SIDES) {
+        if (tally.killers[side].length === 0) continue
+        events.push({
+            isFirstBlood: cursor.totalKills === 0 || undefined,
+            killers: tally.killers[side],
+            side,
+            type: 'kill',
+            victims: tally.victims[other(side)],
+        })
     }
     return events
 }
@@ -250,4 +284,16 @@ function teamTrack(team: RawWindowTeam | undefined): TeamTrack {
         isAced: false,
         towers: team?.towers ?? 0,
     }
+}
+
+function updateStreak(track: PlayerTrack, killDelta: number, gameMs: number) {
+    for (let i = 0; i < killDelta; i++) {
+        const gap = track.streak >= 4 ? PENTAKILL_GAP_MS : MULTIKILL_GAP_MS
+        track.streak =
+            track.lastKillMs !== null && gameMs - track.lastKillMs <= gap
+                ? track.streak + 1
+                : 1
+        track.lastKillMs = gameMs
+    }
+    return track.streak >= 2 && track.streak <= 5 ? track.streak : undefined
 }

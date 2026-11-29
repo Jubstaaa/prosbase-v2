@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 
-import type { AdminApiResult, ProfileRequestStatus } from '@/lib/api.ts'
+import type { AdminApiResult, ProfileRequestStatus } from '@/lib/admin-api.ts'
 
-import { adminApi, getErrorMessage } from '@/lib/api.ts'
+import { adminApi } from '@/lib/admin-api.ts'
+import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 
 type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]

@@ -255,7 +255,6 @@ function nearlyEqual(a: string, b: string) {
 function normalizeName(value: null | string | undefined) {
     return (value ?? '')
         .normalize('NFKD')
-        .replaceAll(/[̀-ͯ]/g, '')
         .toLowerCase()
         .replaceAll(/[^a-z0-9]/g, '')
 }
