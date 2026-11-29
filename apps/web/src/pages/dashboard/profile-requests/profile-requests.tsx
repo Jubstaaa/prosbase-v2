@@ -115,123 +115,17 @@ export function DashboardProfileRequestsPage() {
                                     updateStatus.variables.id === request.id
 
                                 return (
-                                    <div
-                                        className={`${dashboardInsetCardClass} space-y-4 p-4`}
-                                        key={request.id}>
-                                        <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
-                                            <div className="min-w-0 space-y-1">
-                                                <div className="flex flex-wrap items-center gap-2">
-                                                    <span className="text-base font-bold text-white">
-                                                        {request.rosterName}
-                                                    </span>
-                                                    {request.role && (
-                                                        <span className="text-xs font-semibold text-white/50">
-                                                            {roleLabel(
-                                                                request.role
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                    <span
-                                                        className={cn(
-                                                            'inline-flex rounded px-2 py-0.5 text-2xs font-bold uppercase',
-                                                            STATUS_BADGE_CLASS[
-                                                                request.status
-                                                            ]
-                                                        )}>
-                                                        {request.status}
-                                                    </span>
-                                                </div>
-                                                {request.ghostName && (
-                                                    <div className="flex items-center gap-2 text-sm text-white/60">
-                                                        <span className="truncate">
-                                                            {request.ghostName}
-                                                        </span>
-                                                        <CopyButton
-                                                            className="text-white/40 hover:text-white"
-                                                            tooltip="Copy Riot ID"
-                                                            value={
-                                                                request.ghostName
-                                                            }>
-                                                            <Copy className="h-4 w-4" />
-                                                        </CopyButton>
-                                                    </div>
-                                                )}
-                                                <div className="text-xs text-white/40">
-                                                    {formatDateTime(
-                                                        request.createdAt
-                                                    )}
-                                                </div>
-                                            </div>
-                                            <div className="flex shrink-0 gap-2">
-                                                {request.status !== 'done' && (
-                                                    <Button
-                                                        className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
-                                                        isDisabled={isUpdating}
-                                                        onPress={() => {
-                                                            updateStatus.mutate(
-                                                                {
-                                                                    id: request.id,
-                                                                    status: 'done',
-                                                                }
-                                                            )
-                                                        }}
-                                                        size="sm">
-                                                        Mark done
-                                                    </Button>
-                                                )}
-                                                {request.status !==
-                                                    'rejected' && (
-                                                    <Button
-                                                        className="h-9 rounded-xl px-3 text-sm font-semibold"
-                                                        isDisabled={isUpdating}
-                                                        onPress={() => {
-                                                            updateStatus.mutate(
-                                                                {
-                                                                    id: request.id,
-                                                                    status: 'rejected',
-                                                                }
-                                                            )
-                                                        }}
-                                                        size="sm"
-                                                        variant="danger-soft">
-                                                        Reject
-                                                    </Button>
-                                                )}
-                                                {request.status !==
-                                                    'pending' && (
-                                                    <Button
-                                                        className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
-                                                        isDisabled={isUpdating}
-                                                        onPress={() => {
-                                                            updateStatus.mutate(
-                                                                {
-                                                                    id: request.id,
-                                                                    status: 'pending',
-                                                                }
-                                                            )
-                                                        }}
-                                                        size="sm"
-                                                        variant="ghost">
-                                                        Reopen
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-                                        <div className="grid gap-4 md:grid-cols-3">
-                                            <RequestField
-                                                label="Discord"
-                                                value={request.discord}
-                                            />
-                                            <RequestField
-                                                label="Social Links"
-                                                value={request.socialLinks}
-                                            />
-                                            <RequestField
-                                                label="Note"
-                                                value={request.note}
-                                            />
-                                        </div>
-                                    </div>
+                                    <RequestCard
+                                        isUpdating={isUpdating}
+                                        key={request.id}
+                                        onStatus={(id, next) => {
+                                            updateStatus.mutate({
+                                                id,
+                                                status: next,
+                                            })
+                                        }}
+                                        request={request}
+                                    />
                                 )
                             })}
                         </div>
@@ -245,6 +139,121 @@ export function DashboardProfileRequestsPage() {
                 </DashboardListState>
             </DashboardSection>
         </PageContent>
+    )
+}
+
+function RequestActions({
+    isUpdating,
+    onStatus,
+    request,
+}: {
+    isUpdating: boolean
+    onStatus: (id: number, status: ProfileRequestStatus) => void
+    request: ProfileRequest
+}) {
+    return (
+        <div className="flex shrink-0 gap-2">
+            {request.status !== 'done' && (
+                <Button
+                    className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
+                    isDisabled={isUpdating}
+                    onPress={() => {
+                        onStatus(request.id, 'done')
+                    }}
+                    size="sm">
+                    Mark done
+                </Button>
+            )}
+            {request.status !== 'rejected' && (
+                <Button
+                    className="h-9 rounded-xl px-3 text-sm font-semibold"
+                    isDisabled={isUpdating}
+                    onPress={() => {
+                        onStatus(request.id, 'rejected')
+                    }}
+                    size="sm"
+                    variant="danger-soft">
+                    Reject
+                </Button>
+            )}
+            {request.status !== 'pending' && (
+                <Button
+                    className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
+                    isDisabled={isUpdating}
+                    onPress={() => {
+                        onStatus(request.id, 'pending')
+                    }}
+                    size="sm"
+                    variant="ghost">
+                    Reopen
+                </Button>
+            )}
+        </div>
+    )
+}
+
+function RequestCard({
+    isUpdating,
+    onStatus,
+    request,
+}: {
+    isUpdating: boolean
+    onStatus: (id: number, status: ProfileRequestStatus) => void
+    request: ProfileRequest
+}) {
+    return (
+        <div className={`${dashboardInsetCardClass} space-y-4 p-4`}>
+            <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
+                <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-base font-bold text-white">
+                            {request.rosterName}
+                        </span>
+                        {request.role && (
+                            <span className="text-xs font-semibold text-white/50">
+                                {roleLabel(request.role)}
+                            </span>
+                        )}
+                        <span
+                            className={cn(
+                                'inline-flex rounded px-2 py-0.5 text-2xs font-bold uppercase',
+                                STATUS_BADGE_CLASS[request.status]
+                            )}>
+                            {request.status}
+                        </span>
+                    </div>
+                    {request.ghostName && (
+                        <div className="flex items-center gap-2 text-sm text-white/60">
+                            <span className="truncate">
+                                {request.ghostName}
+                            </span>
+                            <CopyButton
+                                className="text-white/40 hover:text-white"
+                                tooltip="Copy Riot ID"
+                                value={request.ghostName}>
+                                <Copy className="h-4 w-4" />
+                            </CopyButton>
+                        </div>
+                    )}
+                    <div className="text-xs text-white/40">
+                        {formatDateTime(request.createdAt)}
+                    </div>
+                </div>
+                <RequestActions
+                    isUpdating={isUpdating}
+                    onStatus={onStatus}
+                    request={request}
+                />
+            </div>
+            <div className="grid gap-4 md:grid-cols-3">
+                <RequestField label="Discord" value={request.discord} />
+                <RequestField
+                    label="Social Links"
+                    value={request.socialLinks}
+                />
+                <RequestField label="Note" value={request.note} />
+            </div>
+        </div>
     )
 }
 
