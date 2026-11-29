@@ -63,6 +63,84 @@ export function MatchSummary({ champions, teams }: MatchSummaryProps) {
     )
 }
 
+function ChampionStrip({
+    getChampById,
+    isBlue,
+    players,
+}: {
+    getChampById: (key: number) => DdragonChampion | undefined
+    isBlue: boolean
+    players: ScoreboardTeam['players']
+}) {
+    return (
+        <div className="flex items-center gap-0.5 lg:gap-1">
+            {players.map((p, i) => {
+                const champ = getChampById(p.championId)
+                return (
+                    <div
+                        className={cn(
+                            'w-[18px] lg:w-5 h-[18px] lg:h-5 flex items-center justify-center rounded border overflow-hidden',
+                            isBlue ? 'border-pb-blue' : 'border-pb-red'
+                        )}
+                        key={i}>
+                        {champ ? (
+                            <img
+                                alt=""
+                                className="w-full h-full object-cover grayscale"
+                                referrerPolicy="no-referrer"
+                                src={getChampionIcon(champ.image.full)}
+                            />
+                        ) : (
+                            <div className="w-full h-full bg-white/5" />
+                        )}
+                    </div>
+                )
+            })}
+        </div>
+    )
+}
+
+function StatsHeader({
+    color,
+    isBlue,
+    objectives,
+    totals,
+}: {
+    color: string
+    isBlue: boolean
+    objectives: ScoreboardTeam['objectives']
+    totals: { assists: number; deaths: number; kills: number }
+}) {
+    return (
+        <div
+            className={cn(
+                'flex justify-between items-start lg:items-center',
+                isBlue
+                    ? 'flex-row pr-1.5 lg:pr-3'
+                    : 'flex-row-reverse pl-1.5 lg:pl-3'
+            )}>
+            <div
+                className={cn(
+                    'flex flex-wrap items-center gap-1',
+                    isBlue ? 'justify-start' : 'justify-end'
+                )}>
+                {OBJECTIVES.map(({ icon, key }) => (
+                    <div className="flex gap-0.5 items-center" key={key}>
+                        <Icon className={cn('w-4 h-4', color)} type={icon} />
+                        {objectives?.[key] ?? 0}
+                    </div>
+                ))}
+            </div>
+            <div className="flex items-center gap-1">
+                <div className="flex gap-0.5 items-center">
+                    <Icon className={cn('w-4 h-4', color)} type="score" />
+                    {totals.kills}/{totals.deaths}/{totals.assists}
+                </div>
+            </div>
+        </div>
+    )
+}
+
 function TeamSide({
     champions,
     hasStats,
@@ -76,18 +154,7 @@ function TeamSide({
 }) {
     const getChampById = (key: number) => champions?.get(key)
 
-    const totalKills = team.players.reduce(
-        (sum, p) => sum + (p.kda?.kills ?? 0),
-        0
-    )
-    const totalDeaths = team.players.reduce(
-        (sum, p) => sum + (p.kda?.deaths ?? 0),
-        0
-    )
-    const totalAssists = team.players.reduce(
-        (sum, p) => sum + (p.kda?.assists ?? 0),
-        0
-    )
+    const totals = teamTotals(team)
     const teamGold = team.players.reduce(
         (sum, p) => sum + (p.goldEarned ?? 0),
         0
@@ -99,40 +166,12 @@ function TeamSide({
     return (
         <div className="flex flex-col gap-2">
             {hasStats && (
-                <div
-                    className={cn(
-                        'flex justify-between items-start lg:items-center',
-                        isBlue
-                            ? 'flex-row pr-1.5 lg:pr-3'
-                            : 'flex-row-reverse pl-1.5 lg:pl-3'
-                    )}>
-                    <div
-                        className={cn(
-                            'flex flex-wrap items-center gap-1',
-                            isBlue ? 'justify-start' : 'justify-end'
-                        )}>
-                        {OBJECTIVES.map(({ icon, key }) => (
-                            <div
-                                className="flex gap-0.5 items-center"
-                                key={key}>
-                                <Icon
-                                    className={cn('w-4 h-4', color)}
-                                    type={icon}
-                                />
-                                {objectives?.[key] ?? 0}
-                            </div>
-                        ))}
-                    </div>
-                    <div className="flex items-center gap-1">
-                        <div className="flex gap-0.5 items-center">
-                            <Icon
-                                className={cn('w-4 h-4', color)}
-                                type="score"
-                            />
-                            {totalKills}/{totalDeaths}/{totalAssists}
-                        </div>
-                    </div>
-                </div>
+                <StatsHeader
+                    color={color}
+                    isBlue={isBlue}
+                    objectives={objectives}
+                    totals={totals}
+                />
             )}
 
             <div
@@ -145,34 +184,11 @@ function TeamSide({
                         'w-full flex justify-between items-center',
                         isBlue ? 'flex-row' : 'flex-row-reverse'
                     )}>
-                    <div className="flex items-center gap-0.5 lg:gap-1">
-                        {team.players.map((p, i) => {
-                            const champ = getChampById(p.championId)
-                            return (
-                                <div
-                                    className={cn(
-                                        'w-[18px] lg:w-5 h-[18px] lg:h-5 flex items-center justify-center rounded border overflow-hidden',
-                                        isBlue
-                                            ? 'border-pb-blue'
-                                            : 'border-pb-red'
-                                    )}
-                                    key={i}>
-                                    {champ ? (
-                                        <img
-                                            alt=""
-                                            className="w-full h-full object-cover grayscale"
-                                            referrerPolicy="no-referrer"
-                                            src={getChampionIcon(
-                                                champ.image.full
-                                            )}
-                                        />
-                                    ) : (
-                                        <div className="w-full h-full bg-white/5" />
-                                    )}
-                                </div>
-                            )
-                        })}
-                    </div>
+                    <ChampionStrip
+                        getChampById={getChampById}
+                        isBlue={isBlue}
+                        players={team.players}
+                    />
                     <div
                         className={cn(
                             'flex items-center gap-1',
@@ -200,4 +216,14 @@ function TeamSide({
             </div>
         </div>
     )
+}
+
+function teamTotals(team: ScoreboardTeam) {
+    const sum = (pick: (p: ScoreboardTeam['players'][number]) => number) =>
+        team.players.reduce((total, p) => total + pick(p), 0)
+    return {
+        assists: sum(p => p.kda?.assists ?? 0),
+        deaths: sum(p => p.kda?.deaths ?? 0),
+        kills: sum(p => p.kda?.kills ?? 0),
+    }
 }

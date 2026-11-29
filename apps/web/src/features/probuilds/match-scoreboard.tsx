@@ -46,6 +46,90 @@ export function MatchScoreboard({
     )
 }
 
+function ScoreboardHead({ mode }: { mode: 'completed' | 'live' }) {
+    return (
+        <thead className="bg-black/10">
+            <tr className="text-3xs font-black text-white/50 uppercase tracking-[0.3em] italic">
+                <th className="px-8 py-3">Summoner</th>
+                {mode === 'live' && (
+                    <>
+                        <th className="px-6 py-3">Elo</th>
+                        <th className="px-6 py-3">Win Rate</th>
+                    </>
+                )}
+                {mode === 'completed' && (
+                    <>
+                        <th className="px-4 py-3 text-center">
+                            <span className="inline-flex items-center gap-1">
+                                <Icon className="w-3 h-3" type="score" />
+                                KDA
+                            </span>
+                        </th>
+                        <th className="px-4 py-3 text-center">
+                            <span className="inline-flex items-center gap-1">
+                                <Icon className="w-3 h-3" type="minion" />
+                                CS
+                            </span>
+                        </th>
+                        <th className="px-4 py-3 text-center">
+                            <span className="inline-flex items-center gap-1">
+                                <Icon
+                                    className="w-3 h-3"
+                                    type="kill-participation"
+                                />
+                                DMG
+                            </span>
+                        </th>
+                        <th className="px-4 py-3 text-center">
+                            <span className="inline-flex items-center gap-1">
+                                <Icon className="w-3 h-3" type="vision" />
+                                VS
+                            </span>
+                        </th>
+                        <th className="px-4 py-3">Build</th>
+                    </>
+                )}
+                <th className="px-6 py-3">Runes</th>
+            </tr>
+        </thead>
+    )
+}
+
+function TeamBanner({
+    isBlue,
+    win,
+}: {
+    isBlue: boolean
+    win: boolean | null | undefined
+}) {
+    return (
+        <div
+            className={cn(
+                'flex items-center gap-2 px-4 lg:px-8 py-3 border-b',
+                isBlue
+                    ? 'bg-pb-blue/5 border-pb-blue/10'
+                    : 'bg-pb-red/5 border-pb-red/10'
+            )}>
+            <div
+                className={cn(
+                    'px-3 lg:px-4 py-1 rounded-lg text-2xs font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
+                    isBlue ? 'bg-pb-blue' : 'bg-pb-red'
+                )}>
+                {isBlue ? 'Blue Team' : 'Red Team'}
+            </div>
+            {win !== undefined && (
+                <span
+                    className={cn(
+                        'text-3xs font-black uppercase tracking-widest italic',
+                        win ? 'text-pb-green' : 'text-pb-redlight'
+                    )}>
+                    {win ? 'Victory' : 'Lose'}
+                </span>
+            )}
+        </div>
+    )
+}
+
 function TeamCard({
     getChampById,
     maxDamage,
@@ -63,86 +147,11 @@ function TeamCard({
 
     return (
         <div className="bg-pb-graymid rounded-[32px] overflow-hidden border border-white/[0.02] shadow-2xl">
-            <div
-                className={cn(
-                    'flex items-center gap-2 px-4 lg:px-8 py-3 border-b',
-                    isBlue
-                        ? 'bg-pb-blue/5 border-pb-blue/10'
-                        : 'bg-pb-red/5 border-pb-red/10'
-                )}>
-                <div
-                    className={cn(
-                        'px-3 lg:px-4 py-1 rounded-lg text-2xs font-black text-white uppercase tracking-[0.2em] italic shadow-lg',
-                        isBlue ? 'bg-pb-blue' : 'bg-pb-red'
-                    )}>
-                    {isBlue ? 'Blue Team' : 'Red Team'}
-                </div>
-                {team.win !== undefined && (
-                    <span
-                        className={cn(
-                            'text-3xs font-black uppercase tracking-widest italic',
-                            team.win ? 'text-pb-green' : 'text-pb-redlight'
-                        )}>
-                        {team.win ? 'Victory' : 'Lose'}
-                    </span>
-                )}
-            </div>
+            <TeamBanner isBlue={isBlue} win={team.win} />
 
             <div className="hidden lg:block">
                 <table className="w-full text-left">
-                    <thead className="bg-black/10">
-                        <tr className="text-3xs font-black text-white/50 uppercase tracking-[0.3em] italic">
-                            <th className="px-8 py-3">Summoner</th>
-                            {mode === 'live' && (
-                                <>
-                                    <th className="px-6 py-3">Elo</th>
-                                    <th className="px-6 py-3">Win Rate</th>
-                                </>
-                            )}
-                            {mode === 'completed' && (
-                                <>
-                                    <th className="px-4 py-3 text-center">
-                                        <span className="inline-flex items-center gap-1">
-                                            <Icon
-                                                className="w-3 h-3"
-                                                type="score"
-                                            />
-                                            KDA
-                                        </span>
-                                    </th>
-                                    <th className="px-4 py-3 text-center">
-                                        <span className="inline-flex items-center gap-1">
-                                            <Icon
-                                                className="w-3 h-3"
-                                                type="minion"
-                                            />
-                                            CS
-                                        </span>
-                                    </th>
-                                    <th className="px-4 py-3 text-center">
-                                        <span className="inline-flex items-center gap-1">
-                                            <Icon
-                                                className="w-3 h-3"
-                                                type="kill-participation"
-                                            />
-                                            DMG
-                                        </span>
-                                    </th>
-                                    <th className="px-4 py-3 text-center">
-                                        <span className="inline-flex items-center gap-1">
-                                            <Icon
-                                                className="w-3 h-3"
-                                                type="vision"
-                                            />
-                                            VS
-                                        </span>
-                                    </th>
-                                    <th className="px-4 py-3">Build</th>
-                                </>
-                            )}
-                            <th className="px-6 py-3">Runes</th>
-                        </tr>
-                    </thead>
+                    <ScoreboardHead mode={mode} />
                     <tbody>
                         {team.players.map((p, i) => (
                             <PlayerRow
