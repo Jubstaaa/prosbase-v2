@@ -102,8 +102,8 @@ jobs:
                   set -euo pipefail
                   want=$(jq -r '.packageManager | ltrimstr("bun@")' package.json)
                   stale=$(grep -H '^FROM oven/bun:' apps/*/Dockerfile packages/*/Dockerfile \
-                    | grep -Ev "oven/bun:${want//./\\.}(-[a-z]+)?( |$)" || true)
-                  [ -z "$stale" ] || { echo "::error::Dockerfiles not on oven/bun:$want"; echo "$stale"; exit 1; }
+                    | grep -Ev "oven/bun:${want//./\\.}(-[a-z]+)?@sha256:[0-9a-f]{64}( |$)" || true)
+                  [ -z "$stale" ] || { echo "::error::Dockerfiles not on oven/bun:$want pinned by digest"; echo "$stale"; exit 1; }
 
             - name: Turbo cache
               uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

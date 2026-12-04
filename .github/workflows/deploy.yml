@@ -120,12 +120,22 @@ jobs:
               with:
                   context: .
                   file: ${{ matrix.dockerfile }}
-                  push: true
+                  load: true
+                  push: false
                   tags: ${{ steps.meta.outputs.tags }}
                   labels: ${{ steps.meta.outputs.labels }}
                   build-args: ${{ matrix.build-args }}
                   cache-from: type=gha,scope=${{ matrix.image }}
                   cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+
+            - uses: Jubstaaa/deploy-actions/image-scan@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
+              with:
+                  image: ${{ steps.meta.outputs.tags }}
+
+            - name: Push the image
+              env:
+                  TAG: ${{ steps.meta.outputs.tags }}
+              run: docker push "$TAG"
 
     deploy:
         needs: [check, images]
