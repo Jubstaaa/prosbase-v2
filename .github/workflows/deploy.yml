@@ -128,7 +128,7 @@ jobs:
                   cache-from: type=gha,scope=${{ matrix.image }}
                   cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-            - uses: Jubstaaa/deploy-actions/image-scan@6f660290de83a65ba982911239149d2d9cac2bba # v3.1.0
+            - uses: Jubstaaa/deploy-actions/image-scan@d635ffd5b122794733a51119d9b2a4cd92805b3c # v3.1.1
               with:
                   image: ${{ steps.meta.outputs.tags }}
 
