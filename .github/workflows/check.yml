@@ -206,14 +206,11 @@ jobs:
               run: cargo audit
 
     check:
+        if: always()
         needs: [verify, desktop]
-        if: ${{ !cancelled() }}
         runs-on: ubuntu-latest
         timeout-minutes: 2
         steps:
-            - env:
-                  VERIFY_RESULT: ${{ needs.verify.result }}
-                  DESKTOP_RESULT: ${{ needs.desktop.result }}
-              run: |
-                  test "$VERIFY_RESULT" = success
-                  test "$DESKTOP_RESULT" = success -o "$DESKTOP_RESULT" = skipped
+            - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
+              with:
+                  jobs: ${{ toJSON(needs) }}
