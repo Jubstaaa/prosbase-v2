@@ -49,3 +49,4 @@ apps/desktop/src-tauri/gen/schemas
 .playwright-mcp/
 .mcp.json
 .claude
+.lighthouseci

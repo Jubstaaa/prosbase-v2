@@ -7,6 +7,7 @@
         "dev": "vite",
         "generate:icons": "bun run ./scripts/generate-icons.ts",
         "generate:robots": "bun run ./scripts/generate-robots.ts",
+        "lighthouse:production": "lhci autorun --config=lighthouserc.production.json",
         "lint": "eslint --max-warnings 0 .",
         "preview": "vite preview",
         "test": "bun test --preload ./src/test/dom.ts --preload ./src/test/svgr.ts ./src && bun test ./server ./scripts",
@@ -38,6 +39,7 @@
     },
     "devDependencies": {
         "@happy-dom/global-registrator": "^21.0.4",
+        "@lhci/cli": "0.16.1",
         "@prosbase/api": "workspace:*",
         "@svgr/core": "^8.1.0",
         "@svgr/plugin-jsx": "^8.1.0",
