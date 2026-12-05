@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# Restores a dump made by scripts/backup.sh. Two modes:
-#
-#   scripts/restore.sh test <file-or-object-name>
-#       Restores into a throwaway postgres:17 container and prints row counts. Touches nothing
-#       else. Run this after every backup change and once a quarter (README, Deploy, rollback and restore).
-#
-#   CONFIRM_PRODUCTION_RESTORE=prosbase scripts/restore.sh production <file-or-object-name>
-#       DESTRUCTIVE. Stops the app containers, replaces the live Postgres contents with the dump,
-#       and starts the app containers again. Anything written after the dump is lost.
-#
-# <file-or-object-name> is a local path, or a name under BACKUP_BUCKET (downloaded first).
-# Settings come from $ENV_FILE as in backup.sh. Passphrase: BACKUP_ENCRYPTION_KEY.
 set -euo pipefail
 
 COMPOSE_DIR=${COMPOSE_DIR:-/opt/prosbase}
@@ -41,7 +29,6 @@ mode=$1
 source_arg=$2
 case "$mode" in test|production) ;; *) usage ;; esac
 
-# Resolved before the cd below, so a relative path means what the caller typed.
 if [ -f "$source_arg" ]; then
     source_arg=$(cd "$(dirname "$source_arg")" && pwd)/$(basename "$source_arg")
 fi
@@ -51,7 +38,6 @@ load_env
 cd "$COMPOSE_DIR"
 mkdir -p "$LOCAL_DIR"
 
-# A local file is used as is; anything else is an object name under BACKUP_BUCKET.
 if [ -f "$source_arg" ]; then
     dump=$source_arg
 else
@@ -75,12 +61,8 @@ decrypt() {
 
 if [ "$mode" = "test" ]; then
     name="prosbase-restore-test-$$"
-    # -v: the postgres image keeps its data in an anonymous volume about the size of the
-    # database, which a plain rm leaves behind on the droplet's disk.
     trap 'docker rm -fv "$name" >/dev/null 2>&1 || true' EXIT
-    # Capped so the test cannot take the droplet's memory from the production stack.
     docker run -d --name "$name" --memory 768m --cpus 1 -e POSTGRES_PASSWORD=restore-test "$TEST_IMAGE" >/dev/null
-    # The image starts a temporary server before the real one; wait for TCP, which only the real one serves.
     until docker exec "$name" pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 2; done
     docker exec "$name" createdb -U postgres prosbase
     decrypt | docker exec -i "$name" pg_restore -U postgres -d prosbase --no-owner --no-privileges --exit-on-error
@@ -99,7 +81,6 @@ if [ "${CONFIRM_PRODUCTION_RESTORE:-}" != "prosbase" ]; then
     exit 1
 fi
 
-# One transaction: a failed restore rolls back and leaves the previous data in place.
 docker compose stop api worker match-worker esports-worker web
 decrypt | docker compose exec -T postgres pg_restore -U prosbase -d prosbase \
     --clean --if-exists --no-owner --no-privileges --single-transaction
