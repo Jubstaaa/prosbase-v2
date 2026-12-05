@@ -1,8 +1,4 @@
 #!/bin/sh
-# drizzle-kit push (0.31) runs its statements one by one outside a transaction, and when one
-# fails it only logs the error and exits 0. A deploy then carries on against a half-applied
-# schema: on 2026-11-18 a failed unique index left every trigram index dropped and the
-# worker's inserts rejected. Treat anything but its own success line as a failure.
 set -eu
 
 log=$(mktemp)
