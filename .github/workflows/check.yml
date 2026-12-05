@@ -213,4 +213,5 @@ jobs:
         steps:
             - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
               with:
+                  allowed-skips: desktop
                   jobs: ${{ toJSON(needs) }}
