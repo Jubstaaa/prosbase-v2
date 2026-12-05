@@ -34,6 +34,6 @@ File names: hooks are `use-*.ts`, helpers `*.utils.ts`, and React Query definiti
 
 ## Environment
 
-- Build time (Vite): `VITE_API_URL` (default `http://localhost:3001/api`; the images are built with `/api`), `VITE_GA_MEASUREMENT_ID` (Google Analytics, off when empty).
+- Build time (Vite): `VITE_API_URL` (default `http://localhost:3001/api`; the images are built with `/api`), `VITE_GA_MEASUREMENT_ID` (Google Analytics, off when empty). The Google tag (about 200 KB, with a 0.5 s main-thread task) starts on the visitor's first interaction (key, pointer, scroll, touch) or when the page is hidden or left, whichever comes first; route changes before that are queued and sent in order, so a visit with no interaction is still counted when the visitor leaves.
 - `generate:robots`: `SITE_URL` (default `https://prosbase.com`).
 - `server/index.ts`: `API_ORIGIN` (where `/api` is proxied, an http(s) URL, default `http://api:3001`), `SITE_URL`, `PORT` (default 80), validated in `server/env.ts` at startup.
