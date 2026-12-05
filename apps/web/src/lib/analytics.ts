@@ -6,7 +6,7 @@ let cancelStart: (() => void) | undefined
 export function initAnalytics(measurementId: string | undefined) {
     if (!measurementId) return
     pendingPages = []
-    cancelStart = afterLoadWhenIdleOrHidden(() => {
+    cancelStart = onFirstInteractionOrHidden(() => {
         ReactGA.initialize(measurementId, {
             gtagOptions: { send_page_view: false },
         })
@@ -27,8 +27,9 @@ export function trackPageView(page: string) {
     else pendingPages?.push(page)
 }
 
-function afterLoadWhenIdleOrHidden(start: () => void): () => void {
-    let cancelIdle = () => {}
+const FIRST_INTERACTIONS = ['keydown', 'pointerdown', 'scroll', 'touchstart']
+
+function onFirstInteractionOrHidden(start: () => void): () => void {
     let started = false
 
     const startOnce = () => {
@@ -37,35 +38,20 @@ function afterLoadWhenIdleOrHidden(start: () => void): () => void {
         cleanup()
         start()
     }
-    const scheduleIdle = () => {
-        if (typeof window.requestIdleCallback === 'function') {
-            const handle = window.requestIdleCallback(startOnce, {
-                timeout: 5000,
-            })
-            cancelIdle = () => {
-                window.cancelIdleCallback(handle)
-            }
-        } else {
-            const handle = setTimeout(startOnce, 0)
-            cancelIdle = () => {
-                clearTimeout(handle)
-            }
-        }
-    }
     const startIfHidden = () => {
         if (document.visibilityState === 'hidden') startOnce()
     }
     function cleanup() {
-        window.removeEventListener('load', scheduleIdle)
+        for (const event of FIRST_INTERACTIONS)
+            window.removeEventListener(event, startOnce)
         window.removeEventListener('pagehide', startOnce)
         document.removeEventListener('visibilitychange', startIfHidden)
-        cancelIdle()
     }
 
+    for (const event of FIRST_INTERACTIONS)
+        window.addEventListener(event, startOnce, { passive: true })
     window.addEventListener('pagehide', startOnce)
     document.addEventListener('visibilitychange', startIfHidden)
-    if (document.readyState === 'complete') scheduleIdle()
-    else window.addEventListener('load', scheduleIdle, { once: true })
 
     return cleanup
 }

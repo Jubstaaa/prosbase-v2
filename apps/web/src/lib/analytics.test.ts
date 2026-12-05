@@ -38,16 +38,32 @@ function gtagScript() {
 }
 
 async function started() {
+    window.dispatchEvent(new Event('pointerdown'))
     await waitFor(() => expect(ReactGA.isInitialized).toBe(true))
 }
 
 describe('analytics', () => {
-    test('loads gtag only once the page has loaded and gone idle, not during boot', async () => {
+    test('loads gtag only on the first interaction, not during boot or once the page is idle', async () => {
         initAnalytics('G-TEST')
+        window.dispatchEvent(new Event('load'))
+        await new Promise(resolve => setTimeout(resolve, 50))
 
         expect(gtagScript()).toBeNull()
         await started()
         expect(gtagScript()).not.toBeNull()
+    })
+
+    test('starts on any of the first interactions', async () => {
+        for (const event of ['keydown', 'scroll', 'touchstart']) {
+            initAnalytics('G-TEST')
+            window.dispatchEvent(new Event(event))
+
+            expect(ReactGA.isInitialized).toBe(true)
+
+            delete (window as GtagWindow).dataLayer
+            ReactGA.reset()
+            resetAnalytics()
+        }
     })
 
     test('counts the landing page once, though the router reports it before gtag starts', async () => {
