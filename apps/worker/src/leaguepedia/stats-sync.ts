@@ -175,7 +175,47 @@ export function computeSyncSince(
     return toCargoTimestamp(new Date(newestMs - OVERLAP_MS))
 }
 
-export async function runStatsSync(
+export function startStatsSyncLoop() {
+    return startGuardedLoop({
+        intervalMs: 6 * 60 * 60 * 1000,
+        name: 'stats-sync',
+        run: () => runStatsSync(),
+        startupDelayMs: 90_000,
+    })
+}
+
+function logMalformed(malformed: Map<string, string[]>, offset: number) {
+    if (malformed.size === 0) return
+    const counts = Object.fromEntries(
+        [...malformed].map(([field, lines]) => [field, lines.length])
+    )
+    const samples = Object.fromEntries(
+        [...malformed].map(([field, lines]) => [
+            field,
+            lines.slice(0, SAMPLE_LINES),
+        ])
+    )
+    log.warn(
+        { malformed: counts, offset, samples },
+        `Non-numeric stats at offset ${offset}, lines left out or length unknown: ${JSON.stringify(counts)}`
+    )
+}
+
+function parsePlayedAt(value: CargoValue): Date | null {
+    if (!value) return null
+    const iso = String(value).replace(' ', 'T') + 'Z'
+    const date = new Date(iso)
+    return Number.isNaN(date.getTime()) ? null : date
+}
+
+async function resolveSince(db: Database): Promise<null | string> {
+    const [row] = await db
+        .select({ max: sql<null | string>`max(${scoreboardPlayers.playedAt})` })
+        .from(scoreboardPlayers)
+    return computeSyncSince(row?.max)
+}
+
+async function runStatsSync(
     sinceOverride?: string,
     untilOverride?: string,
     overrides: Partial<StatsSyncDeps> = {}
@@ -227,46 +267,6 @@ export async function runStatsSync(
         { total },
         `Done. ${total} rows processed; rows already stored were skipped`
     )
-}
-
-export function startStatsSyncLoop() {
-    return startGuardedLoop({
-        intervalMs: 6 * 60 * 60 * 1000,
-        name: 'stats-sync',
-        run: () => runStatsSync(),
-        startupDelayMs: 90_000,
-    })
-}
-
-function logMalformed(malformed: Map<string, string[]>, offset: number) {
-    if (malformed.size === 0) return
-    const counts = Object.fromEntries(
-        [...malformed].map(([field, lines]) => [field, lines.length])
-    )
-    const samples = Object.fromEntries(
-        [...malformed].map(([field, lines]) => [
-            field,
-            lines.slice(0, SAMPLE_LINES),
-        ])
-    )
-    log.warn(
-        { malformed: counts, offset, samples },
-        `Non-numeric stats at offset ${offset}, lines left out or length unknown: ${JSON.stringify(counts)}`
-    )
-}
-
-function parsePlayedAt(value: CargoValue): Date | null {
-    if (!value) return null
-    const iso = String(value).replace(' ', 'T') + 'Z'
-    const date = new Date(iso)
-    return Number.isNaN(date.getTime()) ? null : date
-}
-
-async function resolveSince(db: Database): Promise<null | string> {
-    const [row] = await db
-        .select({ max: sql<null | string>`max(${scoreboardPlayers.playedAt})` })
-        .from(scoreboardPlayers)
-    return computeSyncSince(row?.max)
 }
 
 function toCargoTimestamp(date: Date): string {

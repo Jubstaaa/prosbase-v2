@@ -196,7 +196,7 @@ Work that is not a BullMQ job runs in guarded interval loops: a tick is skipped 
 | `esports-recorder`                                | esports worker | 10 min                                        | Records finished series into `esports_games` and frames (off with `ESPORTS_RECORD=false`)                                                                                                                                                             |
 | `esports-win-model`                               | esports worker | 24 h                                          | Retrains the live win-probability model and stores it only if it beats the baseline (off with `ESPORTS_RECORD=false`)                                                                                                                                 |
 
-One-off scripts (backfills for esports games, archived peaks and Leaguepedia stats history, and a manual Leaguepedia entity sync) live in the worker package and are run by hand.
+A manual run of the Leaguepedia entity sync lives in the worker package (`src/scripts/run-esports-sync.ts`). One-off data fixes are not kept in the repository once they have run; the git history has them.
 
 ### Caching
 

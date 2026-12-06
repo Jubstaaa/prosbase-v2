@@ -78,21 +78,6 @@ export function buildSchedule(
     }
 }
 
-export function normalizeEvent(raw: RawScheduleEvent): EsportsEvent | null {
-    const matchId = raw.match?.id
-    if (raw.type !== 'match' || !matchId || !raw.startTime) return null
-    return {
-        bestOf: raw.match?.strategy?.count ?? 1,
-        blockName: raw.blockName ?? null,
-        league: normalizeLeague(raw.league),
-        matchId,
-        startTime: raw.startTime,
-        state: toMatchState(raw.state),
-        streams: normalizeMedia(raw.streams, 'live'),
-        teams: (raw.match?.teams ?? []).map(normalizeEventTeam),
-    }
-}
-
 export function normalizeMatch(
     payload: RawEventDetailsResponse,
     scheduled: EsportsEvent | null,
@@ -260,6 +245,21 @@ function mediaUrl(provider: string, parameter: string, kind: 'live' | 'vod') {
     if (provider === 'afreecatv')
         return `https://play.sooplive.co.kr/${parameter}`
     return null
+}
+
+function normalizeEvent(raw: RawScheduleEvent): EsportsEvent | null {
+    const matchId = raw.match?.id
+    if (raw.type !== 'match' || !matchId || !raw.startTime) return null
+    return {
+        bestOf: raw.match?.strategy?.count ?? 1,
+        blockName: raw.blockName ?? null,
+        league: normalizeLeague(raw.league),
+        matchId,
+        startTime: raw.startTime,
+        state: toMatchState(raw.state),
+        streams: normalizeMedia(raw.streams, 'live'),
+        teams: (raw.match?.teams ?? []).map(normalizeEventTeam),
+    }
 }
 
 function normalizeEventTeam(raw: RawEventTeam): EsportsEventTeam {
