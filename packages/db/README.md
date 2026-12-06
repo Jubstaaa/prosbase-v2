@@ -14,7 +14,7 @@ There are no migration files. `drizzle-kit push` diffs `src/schema` against the 
 - Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema. See [Contributing](../../README.md#contributing).
 - `scripts/ensure-extensions.ts` installs `pg_trgm` (the trigram search indexes need it), sets the similarity threshold and sets `summoners_match_info` to analyze after 0.5% of its rows change. Push cannot install extensions. It runs before push, so on an empty database the table does not exist yet: the analyze setting is skipped and applied on the next run (the next deploy; `db:setup` runs it again after push itself).
 - `scripts/push.sh` wraps `drizzle-kit push`, which runs its statements one by one, logs a failing one and still exits 0. The wrapper fails unless drizzle printed its own success line, so a deploy never continues on a half-applied schema.
-- `scripts/dedupe-match-info.ts` is the example of a data fix run by hand before a push that adds a unique index. It changes nothing without `--apply`.
+- A data fix that has to run before a push (for example, removing duplicates before a unique index) is a script run by hand and removed after it has run; the git history keeps the earlier ones.
 
 ## Roles
 

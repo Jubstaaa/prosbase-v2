@@ -23,7 +23,7 @@ bun run type-check
 bun run lint
 ```
 
-One-off scripts live in the package too: backfills for esports games, archived peaks and Leaguepedia stats history, and a manual run of the Leaguepedia entity sync. Read a script's header comment before running it with `bun run <path>`; they write to whatever `DATABASE_URL` points at.
+`src/scripts/run-esports-sync.ts` runs the Leaguepedia entity sync by hand with `bun run <path>`; it writes to whatever `DATABASE_URL` points at. One-off backfills are removed once they have run; the git history has them.
 
 ## Environment
 
