@@ -63,13 +63,39 @@ Required: `ADMIN_PASSWORD`, `JWT_SECRET`, `DATABASE_URL`, `MONGODB_URL`.
 
 Optional: `REDIS_URL` (default `redis://localhost:56379` (the dev Redis)), `CACHE_REDIS_URL` (response cache; falls back to `REDIS_URL`), `PORT` (default 3001), `CORS_ORIGIN` (comma-separated, default `http://localhost:3000`), `SITE_URL`, `LOG_LEVEL`, `NODE_ENV`, `OVERLAY_KEY` (overlay endpoints), `PROFILE_DISCORD_WEBHOOK_URL` (profile request notifications), `DO_SPACES_*` (player image uploads), `ADMIN_TOTP_SECRET` (second factor for admin login), `RIOT_API_KEY` (live-game and admin account lookups, read by `@prosbase/riot-api`), `LOLESPORTS_API_KEY` (read by `@prosbase/lolesports`). An empty value counts as unset, and each optional feature switches itself off without its keys.
 
+## Caching
+
+From the browser inwards:
+
+1. **Cloudflare edge.** The API's cache middleware sets `Cache-Control: public, max-age=N, s-maxage=N, stale-while-revalidate=60` on cacheable responses and reduces `Vary` to `Accept-Encoding` (CORS would otherwise add `Vary: Origin`, which stops Cloudflare from caching). Routes behind auth use an edge TTL of 0, which sends `private, no-store`; every admin response is `no-store`.
+2. **cache-redis.** The same middleware stores the response body under a key built from the path and an allow-list of query parameters, sorted, so unknown parameters cannot mint new keys. TTLs are per route, from 30 s (live game, streams) to an hour (static game data). It is a separate Redis with `allkeys-lru`, so a traffic spike evicts cache entries instead of filling the `noeviction` Redis that queues depend on. Without `CACHE_REDIS_URL` it falls back to `REDIS_URL`.
+3. **Worker-written Redis data.** The esports worker and the stream-status job write finished JSON to the main Redis with TTLs that outlive several missed runs, so a failed poll keeps serving the last good data instead of overwriting it with nothing.
+
+After admin writes the API deletes the player-related cache patterns; the leaderboard job deletes cached leaderboard responses once fresh ranks are stored. Shared key names that one process writes and another reads live in `packages/shared` (`SHARED_REDIS_KEYS`) and `packages/lolesports` (`ESPORTS_KEYS`); production data sits under those exact strings, so they never change without a migration.
+
+## Rate limiting
+
+`hono-rate-limiter` with its Redis store on the main Redis (`ratelimit:<name>:` keys), so limits hold across restarts and instances. The client key is `CF-Connecting-IP` only: production traffic arrives exclusively through the Cloudflare tunnel, and `X-Forwarded-For` is whatever the client sent.
+
+| Limiter                | Limit                                          | On store outage |
+| ---------------------- | ---------------------------------------------- | --------------- |
+| `search`               | 60 / min per address                           | open            |
+| `leaderboard`          | 60 / min per address                           | open            |
+| `live-game`            | 30 / min per address                           | open            |
+| `profile-requests`     | 5 / hour per address                           | open            |
+| `overlay-verify`       | 10 / min per address                           | closed          |
+| `admin-login`          | 5 / 15 min per address                         | closed          |
+| `admin-login-failures` | 100 failed logins / 15 min, shared by everyone | closed          |
+
+"Open" means an outage briefly lifts the limit; "closed" means requests are refused until the store is back, for limiters that are the only thing between a secret and unlimited guessing. The admin second factor (`ADMIN_TOTP_SECRET`) adds its own lock after 10 wrong codes in 15 minutes.
+
 ## Things to know
 
 Errors and logging are described under [Errors](#errors) above.
 
 - **Sitemaps.** `GET /api/sitemap.xml` (the index) and `GET /api/sitemaps/{static,champions,patches,players-N,teams-N,leagues-N}.xml` are built from the database by `features/sitemap` and kept in process memory, not cache-redis, for an hour. After the hour the old copy is served while one rebuild runs, and a failed rebuild keeps the last good copy and logs `Sitemap rebuild failed`; only the first build after a start makes a request wait. Responses carry `Cache-Control: public, max-age=3600, s-maxage=3600`. URLs use `SITE_URL`, and players whose pages answer 404 are left out. The web server proxies `/sitemap.xml` and `/sitemaps/*.xml` here.
 - **Admin auth.** `POST /api/admin/login` checks `ADMIN_PASSWORD` (and the TOTP code when `ADMIN_TOTP_SECRET` is set) and sets a JWT signed with `JWT_SECRET` (`hono/jwt`), valid for 7 days, as the `admin_token` cookie. `adminAuth` accepts the cookie or an `Authorization: Bearer` header. Logout puts the token on a revocation list in Redis.
-- **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [README](../../README.md#rate-limiting).
+- **Rate limits** key on `CF-Connecting-IP` only and keep their counters in Redis; see [Rate limiting](#rate-limiting).
 - **The manual-player body is strict.** `manualPlayerSchema` (the only strict admin body) answers 400 `Unknown fields: …` to a field it does not know instead of dropping it, so a dashboard tab from an older release fails loudly rather than saving half a player. Other validation failures name the field, e.g. `socialLinks.0.link: Invalid URL`.
     - **Accounts.** In the request body a manual player's accounts are `puuids`; responses list each account's puuid as `summoners[].puuid`. Left out, the player keeps the accounts it has; an empty list releases them all.
     - **Limits.** At most 50 `puuids` of 1 to 100 characters, 10 `nationalities` of up to 10 characters (the service keeps only two-letter codes), and 20 `socialLinks` with a `platform` of up to 50 characters.

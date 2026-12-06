@@ -178,14 +178,18 @@ The app reads no environment variables of its own; Tauri sets `TAURI_ENV_DEBUG` 
 
 ### Releases and signing
 
-The release steps (version bump PR, `desktop-v*` tag, draft release, test install, publish,
-automatic update) are in [the README](../../README.md#releasing-the-desktop-app).
+Only the desktop app is versioned. A release takes a pull request and a tag:
 
-- **Updater signature: yes.** Every installer is signed with the Tauri updater key, and installed
-  apps only accept an update whose signature matches the public key in `tauri.conf.json`. Losing
-  the private key means installed apps can never update again.
-- **Windows code signing (Authenticode): no.** Windows SmartScreen therefore warns on the first
-  install ("More info", then "Run anyway"). Each release ships `SHA256SUMS.txt` to verify the download.
+1. On a branch from an up-to-date `main`, run `bun run release:desktop`. release-it picks the next version from the conventional commits; its `before:bump` hook (`apps/desktop/scripts/bump-version.ts`) writes it to `apps/desktop/src-tauri/tauri.conf.json`, `Cargo.toml` and `Cargo.lock`, release-it writes `apps/desktop/package.json`, and the `after:bump` hook refreshes the root `bun.lock`. It then updates `apps/desktop/CHANGELOG.md` and commits `chore: release desktop vX.Y.Z`.
+2. Open a pull request with that commit and squash-merge it once CI passes.
+3. Tag the merge commit on `main` and push the tag: `git tag desktop-vX.Y.Z <sha> && git push origin desktop-vX.Y.Z`.
+4. `.github/workflows/desktop-release.yml` runs the checks, verifies that the tag is on `main` and matches `tauri.conf.json`, builds the NSIS and MSI installers on Windows, signs them for the updater, uploads them privately to the `prosbase-desktop-updates` bucket and creates a **draft** GitHub release.
+5. Install the draft's installer once on a Windows machine and check login, a scan and the overlay.
+6. Publish the draft. `.github/workflows/desktop-publish.yml` makes that version's files public and points `desktop/latest.json` at it, so installed apps offer the update.
+
+If the build is bad, do not publish the draft: delete it and the tag, fix, and release a new version. A version number is never reused, because the workflow refuses to overwrite a version already in the bucket.
+
+**Updater signing key.** The updater refuses an update whose signature does not match the public key compiled into the installed app (`plugins.updater.pubkey` in `tauri.conf.json`). The private key and its password are the repository secrets `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`; keep an offline copy in the password manager. If the private key is lost, installed apps can never update again and every user has to install a build with a new public key by hand. Never rotate the key without first shipping the new public key in a release signed with the old one. `DESKTOP_SPACES_KEY` and `DESKTOP_SPACES_SECRET` upload the artifacts to the bucket. This signature is not Windows code signing: the installers have no Authenticode signature, so SmartScreen warns on first install ("More info", then "Run anyway"). Each release ships `SHA256SUMS.txt` to verify the download.
 
 ## Requirements
 
