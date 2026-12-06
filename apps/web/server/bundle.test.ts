@@ -32,6 +32,7 @@ describe('bundled web server', () => {
         app = createApp({
             apiOrigin: 'http://127.0.0.1:1',
             indexHtml: '<html></html>',
+            logger: { error: () => undefined },
             siteUrl: 'https://prosbase.com',
         })
 

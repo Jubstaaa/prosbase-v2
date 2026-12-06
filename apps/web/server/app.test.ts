@@ -8,7 +8,7 @@ import {
     describe,
     expect,
     jest,
-    spyOn,
+    mock,
     test,
 } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
@@ -34,6 +34,7 @@ function appWith(
     fetchApi: FetchApi = () => Promise.resolve(Response.json(META))
 ) {
     const requests: Request[] = []
+    const logger = { error: mock() }
     const app = createApp({
         apiOrigin: 'http://api.test:3001',
         fetchApi: request => {
@@ -41,13 +42,10 @@ function appWith(
             return fetchApi(request)
         },
         indexHtml: HTML,
+        logger,
         siteUrl: 'https://prosbase.com',
     })
-    return { app, requests }
-}
-
-function silenceErrors() {
-    return spyOn(console, 'error').mockImplementation(() => {})
+    return { app, logger, requests }
 }
 
 describe('security headers', () => {
@@ -207,8 +205,7 @@ describe('API proxy', () => {
     })
 
     test('answers 502 and logs when the API is unreachable', async () => {
-        const errors = silenceErrors()
-        const { app } = appWith(() =>
+        const { app, logger } = appWith(() =>
             Promise.reject(new TypeError('connection refused'))
         )
 
@@ -216,8 +213,7 @@ describe('API proxy', () => {
 
         expect(res.status).toBe(502)
         expect(await res.json()).toEqual({ error: 'Upstream unavailable' })
-        expect(errors).toHaveBeenCalledTimes(1)
-        errors.mockRestore()
+        expect(logger.error).toHaveBeenCalledTimes(1)
     })
 })
 
@@ -234,8 +230,7 @@ describe('pages', () => {
     })
 
     test('answer 503 without caching and log why when meta cannot be loaded', async () => {
-        const errors = silenceErrors()
-        const { app } = appWith(() =>
+        const { app, logger } = appWith(() =>
             Promise.reject(new TypeError('connection refused'))
         )
 
@@ -244,8 +239,7 @@ describe('pages', () => {
         expect(res.status).toBe(503)
         expect(res.headers.get('Cache-Control')).toBe('no-store')
         expect(await res.text()).toContain('Temporarily Unavailable')
-        expect(errors).toHaveBeenCalledTimes(1)
-        errors.mockRestore()
+        expect(logger.error).toHaveBeenCalledTimes(1)
     })
 
     test('collapse trailing slashes with a redirect', async () => {
@@ -339,9 +333,8 @@ describe('meta cache', () => {
     })
 
     test('replays the last good meta for as long as the API stays away', async () => {
-        const errors = silenceErrors()
         let healthy = true
-        const { app, requests } = appWith(() =>
+        const { app, logger, requests } = appWith(() =>
             healthy
                 ? Promise.resolve(Response.json(META))
                 : Promise.reject(new TypeError('connection refused'))
@@ -357,12 +350,10 @@ describe('meta cache', () => {
             expect(await res.text()).toContain('<title>Faker</title>')
             expect(requests).toHaveLength(1 + attempt)
         }
-        expect(errors).toHaveBeenCalledTimes(2)
-        errors.mockRestore()
+        expect(logger.error).toHaveBeenCalledTimes(2)
     })
 
     test('never caches a redirect or a 404, nor lets one replace the last good meta', async () => {
-        const errors = silenceErrors()
         let answer: () => Response = () => Response.json(META)
         const { app, requests } = appWith(() => Promise.try(answer))
 
@@ -379,7 +370,6 @@ describe('meta cache', () => {
         const res = await app.request(PAGE)
         expect(res.status).toBe(200)
         expect(await res.text()).toContain('<title>Faker</title>')
-        errors.mockRestore()
     })
 
     test('holds at most 5000 paths, dropping the least recently used', async () => {
@@ -492,7 +482,6 @@ describe('sitemaps', () => {
     })
 
     test('an unreachable API is a 502, not the app shell', async () => {
-        silenceErrors()
         const { app } = appWith(() => Promise.reject(new Error('down')))
 
         const res = await app.request('http://prosbase.com/sitemap.xml')

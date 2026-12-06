@@ -1,4 +1,5 @@
 import type { RouteMeta } from '@prosbase/shared/api'
+import type { Logger } from '@prosbase/shared/logger'
 import type { Context, MiddlewareHandler } from 'hono'
 
 import { Hono } from 'hono'
@@ -26,6 +27,7 @@ export interface AppOptions {
     apiOrigin: string
     fetchApi?: (request: Request) => Promise<Response>
     indexHtml: string
+    logger: Pick<Logger, 'error'>
     siteUrl: string
 }
 
@@ -41,6 +43,7 @@ export function createApp({
     apiOrigin,
     fetchApi = fetch,
     indexHtml,
+    logger,
     siteUrl,
 }: AppOptions): Hono {
     const canonicalHost = URL.canParse(siteUrl)
@@ -48,7 +51,7 @@ export function createApp({
         : 'prosbase.com'
 
     const metaCache = createMetaCache(apiOrigin, fetchApi)
-    const proxyToApi = createApiProxy(apiOrigin, fetchApi)
+    const proxyToApi = createApiProxy(apiOrigin, fetchApi, logger)
 
     function render(m: RouteMeta): string {
         return injectShell(injectHead(indexHtml, m), m)
@@ -59,7 +62,7 @@ export function createApp({
             return await metaCache.fetch(path)
         } catch (error) {
             if (error instanceof UncachedMeta) return error.meta
-            console.error(`[web] meta lookup failed for ${path}:`, error)
+            logger.error({ err: error, path }, 'meta lookup failed')
             return metaCache.get(path, { allowStale: true })
         }
     }
@@ -141,7 +144,11 @@ export function createApp({
     return app
 }
 
-function createApiProxy(apiOrigin: string, fetchApi: FetchApi) {
+function createApiProxy(
+    apiOrigin: string,
+    fetchApi: FetchApi,
+    logger: Pick<Logger, 'error'>
+) {
     return async (c: Context, pathname: string) => {
         const url = new URL(c.req.url)
 
@@ -157,9 +164,9 @@ function createApiProxy(apiOrigin: string, fetchApi: FetchApi) {
                 signal: AbortSignal.any([c.req.raw.signal, timeout.signal]),
             })
         } catch (error) {
-            console.error(
-                `[web] API proxy failed for ${c.req.method} ${url.pathname}:`,
-                error
+            logger.error(
+                { err: error, method: c.req.method, path: url.pathname },
+                'API proxy failed'
             )
             return c.json({ error: 'Upstream unavailable' }, 502)
         } finally {
