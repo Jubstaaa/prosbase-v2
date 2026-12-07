@@ -1,19 +1,17 @@
-import { queryOptions, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
 import { DataFreshness } from '@/components/ui/data-freshness.tsx'
-import { api } from '@/lib/api.ts'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'
-
-const POPULAR_CHAMPIONS = 8
+import { homeQueries } from './home.queries.ts'
 
 export function HomePopularChampions() {
-    const query = useQuery(popularChampionsQuery(POPULAR_CHAMPIONS))
+    const query = useQuery(homeQueries.popularChampions())
     const { data: popular } = query
     const { data: championsByKey } = useChampionsByKey()
     const popularChampions = useMemo(
@@ -68,11 +66,4 @@ export function HomePopularChampions() {
             )}
         </HomeSection>
     )
-}
-
-function popularChampionsQuery(limit: number) {
-    return queryOptions({
-        queryFn: () => api.popularChampions(limit),
-        queryKey: ['champion-stats', 'popular', limit],
-    })
 }
