@@ -10,11 +10,12 @@ import { cn } from '@/lib/cn.ts'
 import {
     type DdragonRuneTree,
     groupItemsByTimestamp,
-    itemIcon,
-    spellIcon,
-    summonerSpellIcon,
 } from '@/lib/lol/ddragon.ts'
-import { useChampionDetail, useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
+import {
+    useChampionDetail,
+    useChampionsByKey,
+    useDdragon,
+} from '@/lib/lol/use-ddragon.ts'
 
 import { ownedItems } from './owned-items.ts'
 import { RuneTree } from './probuild-rune-tree.tsx'
@@ -142,6 +143,7 @@ function BuildPath({
 }: {
     itemGroups: ReturnType<typeof groupItemsByTimestamp>
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
             <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
@@ -158,7 +160,7 @@ function BuildPath({
                                         className="w-10 h-10 object-cover border border-[#333] rounded"
                                         key={j}
                                         referrerPolicy="no-referrer"
-                                        src={itemIcon(item.itemId)}
+                                        src={ddragon.item(item.itemId)}
                                     />
                                 ))}
                             </div>
@@ -186,6 +188,7 @@ function CompleteBuild({
     completeItems: number[]
     roleBoundItem: number
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex flex-col justify-center items-start rounded-xl border border-white/5 overflow-hidden w-full">
             <div className="w-full flex px-4 py-2.5 flex-col justify-center items-start bg-[#202020] text-sm font-semibold">
@@ -198,7 +201,7 @@ function CompleteBuild({
                             alt=""
                             className="w-10 h-10 object-cover border border-[#333] rounded"
                             referrerPolicy="no-referrer"
-                            src={itemIcon(id)}
+                            src={ddragon.item(id)}
                         />
                         {(i < completeItems.length - 1 ||
                             roleBoundItem > 0) && (
@@ -214,7 +217,7 @@ function CompleteBuild({
                         alt=""
                         className="w-9 h-9 object-cover border border-[#333] rounded opacity-70"
                         referrerPolicy="no-referrer"
-                        src={itemIcon(roleBoundItem)}
+                        src={ddragon.item(roleBoundItem)}
                         title="Role Bound"
                     />
                 )}
@@ -236,6 +239,7 @@ function ItemsPanel({
     roleBoundItem: number
     starterGroup: ReturnType<typeof groupItemsByTimestamp>[number] | undefined
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex flex-col items-start gap-4 p-4 rounded-2xl bg-[#181818]">
             <div className="w-full flex flex-wrap items-start gap-4">
@@ -248,13 +252,13 @@ function ItemsPanel({
                             alt=""
                             className="w-10 h-10 object-cover border border-[#333] rounded"
                             referrerPolicy="no-referrer"
-                            src={summonerSpellIcon(p.summoner1Id ?? 0)}
+                            src={ddragon.summonerSpell(p.summoner1Id ?? 0)}
                         />
                         <img
                             alt=""
                             className="w-10 h-10 object-cover border border-[#333] rounded"
                             referrerPolicy="no-referrer"
-                            src={summonerSpellIcon(p.summoner2Id ?? 0)}
+                            src={ddragon.summonerSpell(p.summoner2Id ?? 0)}
                         />
                     </div>
                 </div>
@@ -271,7 +275,7 @@ function ItemsPanel({
                                     className="w-10 h-10 object-cover border border-[#333] rounded"
                                     key={i}
                                     referrerPolicy="no-referrer"
-                                    src={itemIcon(item.itemId)}
+                                    src={ddragon.item(item.itemId)}
                                 />
                             ))}
                         </div>
@@ -298,6 +302,7 @@ function SkillOrder({
     champDetail: ReturnType<typeof useChampionDetail>['data']
     skillLevelUps: { skillSlot: number; timestamp: number }[]
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex gap-2 w-full">
             <div className="flex flex-col gap-1 flex-shrink-0">
@@ -310,7 +315,7 @@ function SkillOrder({
                                 alt={s.name}
                                 className="w-8 h-8 object-cover border border-[#333] rounded"
                                 referrerPolicy="no-referrer"
-                                src={spellIcon(s.image.full)}
+                                src={ddragon.spell(s.image.full)}
                             />
                         ) : (
                             <div className="w-8 h-8 bg-pb-grayhover rounded" />

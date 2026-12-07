@@ -8,8 +8,7 @@ import type { ApiResult } from '@/lib/api.ts'
 
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
-import { getChampionIcon } from '@/lib/lol/ddragon.ts'
-import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
+import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 type ChampionInfo = ReturnType<
     NonNullable<ReturnType<typeof useChampionsByKey>['data']>['get']
@@ -125,6 +124,7 @@ function VideoCard({
     showPlayer: boolean | undefined
     video: ReturnType<typeof getYoutubeVideo>
 }) {
+    const ddragon = useDdragon()
     return (
         <div
             className="relative overflow-hidden rounded-t-[24px] bg-pb-graymid border border-white/5"
@@ -137,7 +137,7 @@ function VideoCard({
                                 alt={champion.name}
                                 className="flex object-cover w-full h-full"
                                 referrerPolicy="no-referrer"
-                                src={getChampionIcon(champion.image.full)}
+                                src={ddragon.champion(champion.image.full)}
                             />
                         </span>
                     ) : (

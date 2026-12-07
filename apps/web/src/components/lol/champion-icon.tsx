@@ -1,8 +1,7 @@
 import { memo } from 'react'
 
 import { cn } from '@/lib/cn.ts'
-import { dd } from '@/lib/lol/ddragon.ts'
-import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
+import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 interface ChampionIconProps {
     championId: null | number
@@ -27,6 +26,7 @@ export const ChampionIcon = memo(function ChampionIcon({
     className,
     size = 'md',
 }: ChampionIconProps) {
+    const ddragon = useDdragon()
     const { data: champions } = useChampionsByKey()
 
     const champ = championId ? champions?.get(championId) : undefined
@@ -49,7 +49,7 @@ export const ChampionIcon = memo(function ChampionIcon({
             height={SIZE_PX[size]}
             loading="lazy"
             referrerPolicy="no-referrer"
-            src={dd.images.champion(champ.image.full)}
+            src={ddragon.champion(champ.image.full)}
             width={SIZE_PX[size]}
         />
     )

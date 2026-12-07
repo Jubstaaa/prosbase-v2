@@ -1,4 +1,4 @@
-import { itemIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -83,6 +83,7 @@ function formatKdaRatio(kills: number, deaths: number, assists: number) {
 }
 
 function ItemsCell({ p }: { p: ScoreboardPlayer }) {
+    const ddragon = useDdragon()
     return (
         <td className="px-4 py-4">
             <div className="flex items-center gap-0.5">
@@ -92,7 +93,7 @@ function ItemsCell({ p }: { p: ScoreboardPlayer }) {
                         className="w-[20px] h-[20px] rounded flex-shrink-0"
                         key={idx}
                         referrerPolicy="no-referrer"
-                        src={itemIcon(id)}
+                        src={ddragon.item(id)}
                     />
                 ))}
                 {p.roleBoundItem != null && p.roleBoundItem > 0 && (
@@ -100,7 +101,7 @@ function ItemsCell({ p }: { p: ScoreboardPlayer }) {
                         alt=""
                         className="w-[16px] h-[16px] rounded opacity-70 flex-shrink-0"
                         referrerPolicy="no-referrer"
-                        src={itemIcon(p.roleBoundItem)}
+                        src={ddragon.item(p.roleBoundItem)}
                         title="Role Bound"
                     />
                 )}
@@ -109,7 +110,7 @@ function ItemsCell({ p }: { p: ScoreboardPlayer }) {
                         alt=""
                         className="w-[16px] h-[16px] rounded opacity-50 flex-shrink-0"
                         referrerPolicy="no-referrer"
-                        src={itemIcon(p.wardItem)}
+                        src={ddragon.item(p.wardItem)}
                     />
                 )}
             </div>

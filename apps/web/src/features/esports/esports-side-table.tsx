@@ -10,7 +10,7 @@ import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import { getChampionIcon, itemIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import { percent } from './esports.utils.ts'
 
@@ -132,6 +132,7 @@ function PlayerRow({
     isLive: boolean
     player: EsportsPlayerLine
 }) {
+    const ddragon = useDdragon()
     const health =
         player.maxHp > 0 ? Math.min(100, (player.hp / player.maxHp) * 100) : 0
     const kp = percent(player.killParticipation)
@@ -147,7 +148,7 @@ function PlayerRow({
                         <img
                             alt={player.champion}
                             className="h-10 w-10 rounded-xl"
-                            src={getChampionIcon(`${player.champion}.png`)}
+                            src={ddragon.champion(`${player.champion}.png`)}
                         />
                     ) : (
                         <span className="block h-10 w-10 rounded-xl bg-pb-graylight" />
@@ -207,7 +208,7 @@ function PlayerRow({
                                 alt=""
                                 className="h-6 w-6 rounded-md"
                                 key={`${item}-${index}`}
-                                src={itemIcon(item)}
+                                src={ddragon.item(item)}
                             />
                         ))}
                         <span className="ml-auto text-2xs font-semibold tabular-nums text-white/50 lg:hidden">

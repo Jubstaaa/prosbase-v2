@@ -1,7 +1,9 @@
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
+
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration, formatNumber } from '@/lib/format.ts'
-import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { ScoreboardTeam } from './match-scoreboard.types.ts'
 
@@ -72,6 +74,7 @@ function ChampionStrip({
     isBlue: boolean
     players: ScoreboardTeam['players']
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex items-center gap-0.5 lg:gap-1">
             {players.map((p, i) => {
@@ -88,7 +91,7 @@ function ChampionStrip({
                                 alt=""
                                 className="w-full h-full object-cover grayscale"
                                 referrerPolicy="no-referrer"
-                                src={getChampionIcon(champ.image.full)}
+                                src={ddragon.champion(champ.image.full)}
                             />
                         ) : (
                             <div className="w-full h-full bg-white/5" />

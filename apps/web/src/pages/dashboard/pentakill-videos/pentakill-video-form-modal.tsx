@@ -1,6 +1,7 @@
 import { Button } from '@heroui/react'
 import { type Dispatch, type SetStateAction, useState } from 'react'
 
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 import type { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
@@ -10,7 +11,7 @@ import {
     dashboardLabelClass,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import { loadAdminPlayerOptions } from '../admin-player-options.ts'
 
@@ -122,6 +123,7 @@ function ChampionField({
     setForm: Dispatch<SetStateAction<PentakillVideoForm>>
     value: string
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="space-y-2">
             <span className={dashboardLabelClass}>Champion</span>
@@ -137,7 +139,7 @@ function ChampionField({
                                     .includes(search.trim().toLowerCase())
                         )
                         .map(champion => ({
-                            imageUrl: getChampionIcon(champion.image.full),
+                            imageUrl: ddragon.champion(champion.image.full),
                             label: champion.name,
                             value: champion.key,
                         })),

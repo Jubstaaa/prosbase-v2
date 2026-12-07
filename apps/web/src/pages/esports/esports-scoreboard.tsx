@@ -1,12 +1,9 @@
 import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared/esports'
 
-import { Skeleton } from '@heroui/react'
-
 import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { EsportsObjectives } from '@/features/esports/esports-objectives.tsx'
 import { EsportsSideTable } from '@/features/esports/esports-side-table.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
 
 import { EsportsEventLog } from './esports-event-log.tsx'
 import { EsportsGoldChart } from './esports-gold-chart.tsx'
@@ -24,19 +21,11 @@ const WAITING_MESSAGES = {
 
 export function EsportsScoreboard({ game, teams }: EsportsScoreboardProps) {
     const { hideScores } = useEsportsPrefs()
-    const { data: version } = useDdragonVersion()
 
     const snapshot = game.snapshot
     if (!snapshot)
         return (
             <EmptyState icon="clock" message={WAITING_MESSAGES[game.state]} />
-        )
-    if (!version)
-        return (
-            <Skeleton
-                animationType="pulse"
-                className="h-96 rounded-2xl bg-pb-graymid"
-            />
         )
 
     const isLive = game.state === 'inProgress'

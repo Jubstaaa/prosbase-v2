@@ -1,8 +1,11 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter } from 'react-router'
 
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
+
+import { createTestQueryClient } from '@/test/render.tsx'
 
 import type {
     ScoreboardPlayer,
@@ -78,15 +81,17 @@ function desktopTable(teamLabel: string) {
 
 function renderScoreboard(teams: ScoreboardTeam[], mode: 'completed' | 'live') {
     return render(
-        <MemoryRouter>
-            <MatchScoreboard
-                champions={CHAMPIONS}
-                header={<h2>Header</h2>}
-                mode={mode}
-                runes={[]}
-                teams={teams}
-            />
-        </MemoryRouter>
+        <QueryClientProvider client={createTestQueryClient()}>
+            <MemoryRouter>
+                <MatchScoreboard
+                    champions={CHAMPIONS}
+                    header={<h2>Header</h2>}
+                    mode={mode}
+                    runes={[]}
+                    teams={teams}
+                />
+            </MemoryRouter>
+        </QueryClientProvider>
     )
 }
 

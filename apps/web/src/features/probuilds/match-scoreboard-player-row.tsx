@@ -1,8 +1,6 @@
-import {
-    type DdragonChampion,
-    type DdragonRuneTree,
-    getPerkIcon,
-} from '@/lib/lol/ddragon.ts'
+import type { DdragonChampion, DdragonRuneTree } from '@/lib/lol/ddragon.ts'
+
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -54,8 +52,9 @@ function RunesCell({
     player: ScoreboardPlayer
     runes: DdragonRuneTree[]
 }) {
-    const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null
-    const subStyle = p.subStyleId ? getPerkIcon(p.subStyleId, runes) : null
+    const ddragon = useDdragon()
+    const mainRune = p.mainRuneId ? ddragon.perk(p.mainRuneId, runes) : null
+    const subStyle = p.subStyleId ? ddragon.perk(p.subStyleId, runes) : null
 
     return (
         <td className="px-6 py-4">

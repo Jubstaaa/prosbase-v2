@@ -22,6 +22,8 @@ import {
     metaResponse,
     unavailableMeta,
 } from './lib/document-meta.ts'
+import { latestDdragonVersion } from './lib/lol/ddragon-version.server.ts'
+import { ddragonQueries } from './lib/lol/ddragon.ts'
 import { lookupMeta, siteUrl } from './lib/meta.server.ts'
 import { getQueryClient } from './lib/query-client.ts'
 import { rendersOnServer } from './routes/route-handle.ts'
@@ -42,6 +44,10 @@ export default function App({ loaderData }: Route.ComponentProps) {
         client.setQueryData(metaQueryKey(pathname), loaderData.meta, {
             updatedAt: loaderData.available ? Date.now() : 0,
         })
+        client.setQueryData(
+            ddragonQueries.version().queryKey,
+            loaderData.ddragonVersion
+        )
         return client
     })
 
@@ -82,7 +88,10 @@ export function Layout({ children }: { children: ReactNode }) {
 }
 
 export async function loader({ url }: Route.LoaderArgs) {
-    const meta = await lookupMeta(url.pathname)
+    const [meta, ddragonVersion] = await Promise.all([
+        lookupMeta(url.pathname),
+        latestDdragonVersion(),
+    ])
     const response = metaResponse(meta)
 
     if (response.redirect)
@@ -91,6 +100,7 @@ export async function loader({ url }: Route.LoaderArgs) {
     return data(
         {
             available: meta !== undefined,
+            ddragonVersion,
             meta: meta ?? unavailableMeta(siteUrl, url.pathname),
         },
         { headers: response.headers, status: response.status }

@@ -11,7 +11,7 @@ import { Link } from 'react-router'
 import { Icon } from '@/components/icons/icon.tsx'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
-import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import { summonerHref, summonerSubtitle } from './search-results.ts'
 
@@ -20,6 +20,7 @@ export function ChampionsSection({
 }: {
     champions: SearchChampionResult[]
 }) {
+    const ddragon = useDdragon()
     if (champions.length === 0) return null
 
     return (
@@ -34,7 +35,7 @@ export function ChampionsSection({
                             alt={champion.name}
                             className="w-8 h-8 shrink-0 rounded-lg object-cover"
                             referrerPolicy="no-referrer"
-                            src={getChampionIcon(`${champion.id}.png`)}
+                            src={ddragon.champion(`${champion.id}.png`)}
                         />
                         <div className="min-w-0 flex-1">
                             <p className="text-[13px] font-bold truncate">
@@ -149,6 +150,7 @@ export function SummonersSection({
 }: {
     summoners: SearchSummonerResult[]
 }) {
+    const ddragon = useDdragon()
     if (summoners.length === 0) return null
 
     return (
@@ -164,7 +166,7 @@ export function SummonersSection({
                                 alt={summoner.gameName}
                                 className="w-8 h-8 shrink-0 rounded-lg object-cover"
                                 referrerPolicy="no-referrer"
-                                src={getProfileIconUrl(summoner.profileIcon)}
+                                src={ddragon.profileIcon(summoner.profileIcon)}
                             />
                         ) : (
                             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/5 text-white/25">

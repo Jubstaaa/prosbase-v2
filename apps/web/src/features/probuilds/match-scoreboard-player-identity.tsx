@@ -1,12 +1,10 @@
 import { Link } from 'react-router'
 
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
+
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
-import {
-    type DdragonChampion,
-    getChampionIcon,
-    summonerSpellIcon,
-} from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -17,6 +15,7 @@ export function PlayerIdentityCell({
     champ: DdragonChampion | undefined
     player: ScoreboardPlayer
 }) {
+    const ddragon = useDdragon()
     return (
         <td className="px-8 py-4">
             <div className="flex items-center gap-4">
@@ -27,7 +26,7 @@ export function PlayerIdentityCell({
                                 alt=""
                                 className="w-full h-full object-cover"
                                 referrerPolicy="no-referrer"
-                                src={summonerSpellIcon(p.spell1Id)}
+                                src={ddragon.summonerSpell(p.spell1Id)}
                             />
                         </div>
                         <div className="w-5 h-5 rounded bg-black/40 border border-white/5 overflow-hidden shadow-inner">
@@ -35,7 +34,7 @@ export function PlayerIdentityCell({
                                 alt=""
                                 className="w-full h-full object-cover"
                                 referrerPolicy="no-referrer"
-                                src={summonerSpellIcon(p.spell2Id)}
+                                src={ddragon.summonerSpell(p.spell2Id)}
                             />
                         </div>
                     </div>
@@ -54,7 +53,7 @@ export function PlayerIdentityCell({
                                     alt=""
                                     className="w-full h-full object-cover"
                                     referrerPolicy="no-referrer"
-                                    src={getChampionIcon(champ.image.full)}
+                                    src={ddragon.champion(champ.image.full)}
                                 />
                             ) : (
                                 <div className="w-full h-full bg-white/5" />

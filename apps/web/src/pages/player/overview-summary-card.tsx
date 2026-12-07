@@ -8,8 +8,7 @@ import type {
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'
 
-import { getProfileIconUrl } from '@/lib/lol/ddragon.ts'
-import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import {
     deriveOverviewSummary,
@@ -35,7 +34,6 @@ export function OverviewSummaryCard({
     selectedSummoner,
     sortedAccounts,
 }: OverviewSummaryCardProps) {
-    const { data: ddragonVersion } = useDdragonVersion()
     const summary = deriveOverviewSummary(overview, selectedAccount, player)
     const accountLabel = selectedAccount
         ? `${selectedAccount.gameName}#${selectedAccount.tagLine}`
@@ -45,14 +43,12 @@ export function OverviewSummaryCard({
         <div className="flex flex-col gap-6">
             <OverviewHeader
                 accountLabel={accountLabel}
-                ddragonVersion={ddragonVersion}
                 player={player}
                 selectedSummoner={selectedSummoner}
             />
             <PlacementGrid summary={summary} />
             <AccountSwitcher
                 accounts={sortedAccounts}
-                ddragonVersion={ddragonVersion}
                 onSelectAccount={onSelectAccount}
                 selected={selectedSummoner}
             />
@@ -88,15 +84,14 @@ export function OverviewSummaryCard({
 
 function AccountSwitcher({
     accounts,
-    ddragonVersion,
     onSelectAccount,
     selected,
 }: {
     accounts: PlayerSummoner[]
-    ddragonVersion: string | undefined
     onSelectAccount: (accountId: string) => void
     selected: null | PlayerSummoner | undefined
 }) {
+    const ddragon = useDdragon()
     const [emblaRef] = useEmblaCarousel({
         align: 'start',
         containScroll: 'trimSnaps',
@@ -123,14 +118,13 @@ function AccountSwitcher({
                                 className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-pb-graydark px-4 text-xs font-bold text-pb-white opacity-70 data-[hovered=true]:bg-pb-graydark data-[selected=true]:border-white/10 data-[selected=true]:bg-pb-graydark data-[selected=true]:opacity-100"
                                 id={summoner.id}
                                 key={summoner.id}>
-                                {summoner.profileIcon && ddragonVersion ? (
+                                {summoner.profileIcon ? (
                                     <img
                                         alt=""
                                         className="w-4 h-4 rounded-full"
                                         referrerPolicy="no-referrer"
-                                        src={getProfileIconUrl(
-                                            summoner.profileIcon,
-                                            ddragonVersion
+                                        src={ddragon.profileIcon(
+                                            summoner.profileIcon
                                         )}
                                     />
                                 ) : (
@@ -148,27 +142,23 @@ function AccountSwitcher({
 
 function OverviewHeader({
     accountLabel,
-    ddragonVersion,
     player,
     selectedSummoner,
 }: {
     accountLabel: null | string
-    ddragonVersion: string | undefined
     player: PlayerProfile
     selectedSummoner: null | PlayerSummoner | undefined
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex items-start justify-between gap-4">
             <div className="flex items-center gap-4 min-w-0">
-                {selectedSummoner?.profileIcon && ddragonVersion ? (
+                {selectedSummoner?.profileIcon ? (
                     <img
                         alt={accountLabel ?? player.rosterName ?? ''}
                         className="w-16 h-16 rounded-xl object-cover flex-shrink-0"
                         referrerPolicy="no-referrer"
-                        src={getProfileIconUrl(
-                            selectedSummoner.profileIcon,
-                            ddragonVersion
-                        )}
+                        src={ddragon.profileIcon(selectedSummoner.profileIcon)}
                     />
                 ) : (
                     <div className="w-16 h-16 rounded-xl bg-pb-graydark border border-white/5" />

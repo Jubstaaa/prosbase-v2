@@ -2,23 +2,21 @@ import type { ProbuildListRow } from '@prosbase/shared/player'
 
 import { memo, useId, useState } from 'react'
 
+import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
+
 import { Icon } from '@/components/icons/icon.tsx'
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration, timeAgo } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import {
-    type DdragonRuneTree,
-    getPerkIcon,
-    itemIcon,
-    summonerSpellIcon,
-} from '@/lib/lol/ddragon.ts'
 import { matchEndedAt } from '@/lib/lol/match-ended-at.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import { ownedItems } from './owned-items.ts'
 import { MatchDetail } from './probuild-match-detail.tsx'
 
 function LoadoutBlock({ build }: { build: ProbuildListRow }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex flex-col gap-0.5 flex-shrink-0">
             <img
@@ -27,7 +25,7 @@ function LoadoutBlock({ build }: { build: ProbuildListRow }) {
                 height={18}
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                src={summonerSpellIcon(build.summoner1Id ?? 0)}
+                src={ddragon.summonerSpell(build.summoner1Id ?? 0)}
                 width={18}
             />
             <img
@@ -36,7 +34,7 @@ function LoadoutBlock({ build }: { build: ProbuildListRow }) {
                 height={18}
                 loading="lazy"
                 referrerPolicy="no-referrer"
-                src={summonerSpellIcon(build.summoner2Id ?? 0)}
+                src={ddragon.summonerSpell(build.summoner2Id ?? 0)}
                 width={18}
             />
         </div>
@@ -76,6 +74,7 @@ function RowItems({
     roleBoundItem: number
     wardId: number
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="hidden lg:flex items-center gap-0.5 flex-shrink-0">
             {itemIds.map((id, idx) => (
@@ -86,7 +85,7 @@ function RowItems({
                     key={idx}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    src={itemIcon(id)}
+                    src={ddragon.item(id)}
                     width={22}
                 />
             ))}
@@ -97,7 +96,7 @@ function RowItems({
                     height={18}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    src={itemIcon(roleBoundItem)}
+                    src={ddragon.item(roleBoundItem)}
                     title="Role Bound"
                     width={18}
                 />
@@ -109,7 +108,7 @@ function RowItems({
                     height={18}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    src={itemIcon(wardId)}
+                    src={ddragon.item(wardId)}
                     width={18}
                 />
             )}
@@ -164,6 +163,7 @@ function RuneBlock({
     build: ProbuildListRow
     runes: DdragonRuneTree[]
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="hidden lg:flex flex-col gap-0.5 flex-shrink-0">
             {build.primaryPerk1 && (
@@ -173,7 +173,7 @@ function RuneBlock({
                     height={18}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    src={getPerkIcon(build.primaryPerk1, runes)}
+                    src={ddragon.perk(build.primaryPerk1, runes)}
                     width={18}
                 />
             )}
@@ -184,7 +184,7 @@ function RuneBlock({
                     height={14}
                     loading="lazy"
                     referrerPolicy="no-referrer"
-                    src={getPerkIcon(build.subStyle, runes)}
+                    src={ddragon.perk(build.subStyle, runes)}
                     width={14}
                 />
             )}

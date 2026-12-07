@@ -31,9 +31,9 @@ export function getSpectateTarget(
     return { gameName, region, tagLine }
 }
 
-export function overlayChampionsQuery(authorized: boolean) {
+export function overlayChampionsQuery(version: string, authorized: boolean) {
     return queryOptions({
-        ...ddragonQueries.champions(),
+        ...ddragonQueries.champions(version),
         ...unattended,
         enabled: authorized,
         refetchInterval: retryUntilLoaded,

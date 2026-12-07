@@ -11,8 +11,7 @@ import {
 } from '@/features/dashboard/dashboard-ui.tsx'
 import { adminApi, type AdminApiResult } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
-import { getProfileIconUrl } from '@/lib/lol/ddragon.ts'
-import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { loadRegionOptions } from '@/pages/dashboard/assign/assign-region-options.ts'
 import { useSummonerMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
@@ -29,7 +28,6 @@ export function AddSummonerModal({
     onClose,
     onSaved,
 }: AddSummonerModalProps) {
-    const { data: ddragonVersion } = useDdragonVersion()
     const summonerMutations = useSummonerMutations()
     const [gameName, setGameName] = useState('')
     const [tagLine, setTagLine] = useState('')
@@ -117,10 +115,7 @@ export function AddSummonerModal({
                     tagLine={tagLine}
                 />
             ) : (
-                <FetchedPreview
-                    ddragonVersion={ddragonVersion}
-                    fetchedData={fetchedData}
-                />
+                <FetchedPreview fetchedData={fetchedData} />
             )}
 
             <DashboardError message={error} />
@@ -128,13 +123,8 @@ export function AddSummonerModal({
     )
 }
 
-function FetchedPreview({
-    ddragonVersion,
-    fetchedData,
-}: {
-    ddragonVersion: string | undefined
-    fetchedData: FetchedSummoner
-}) {
+function FetchedPreview({ fetchedData }: { fetchedData: FetchedSummoner }) {
+    const ddragon = useDdragon()
     return (
         <div className="space-y-4">
             <div className="flex items-center gap-4">
@@ -142,10 +132,7 @@ function FetchedPreview({
                     alt="Profile Icon"
                     className="w-16 h-16 rounded-lg"
                     referrerPolicy="no-referrer"
-                    src={getProfileIconUrl(
-                        fetchedData.profileIcon,
-                        ddragonVersion
-                    )}
+                    src={ddragon.profileIcon(fetchedData.profileIcon)}
                 />
                 <div>
                     <div className="text-lg font-bold">

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import {
     cleanup,
     fireEvent,
@@ -11,6 +11,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 
 import { LocationProbe } from '@/test/location-probe.tsx'
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
+import { createTestQueryClient } from '@/test/render.tsx'
 
 import { ProbuildsPage } from './probuilds.tsx'
 
@@ -23,9 +24,7 @@ afterEach(() => {
 })
 
 function renderBothRoutes(url: string) {
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-    })
+    const queryClient = createTestQueryClient()
     render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>

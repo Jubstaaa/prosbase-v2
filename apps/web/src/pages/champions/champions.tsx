@@ -8,12 +8,13 @@ import { Loading } from '@/components/ui/loading.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualGrid } from '@/components/ui/virtual-grid.tsx'
 import { useColumns } from '@/hooks/use-columns.ts'
-import { classIcon, getChampionIcon } from '@/lib/lol/ddragon.ts'
-import { useChampions } from '@/lib/lol/use-ddragon.ts'
+import { classIcon } from '@/lib/lol/ddragon.ts'
+import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 const GRID_COLUMNS = { default: 3, lg: 8, md: 6, sm: 4, xl: 10 }
 
 export function ChampionsPage() {
+    const ddragon = useDdragon()
     const [search, setSearch] = useState('')
     const [debouncedSearch] = useDebounce(search, 500)
 
@@ -76,7 +77,7 @@ export function ChampionsPage() {
                                                 : 'lazy'
                                         }
                                         referrerPolicy="no-referrer"
-                                        src={getChampionIcon(champ.image.full)}
+                                        src={ddragon.champion(champ.image.full)}
                                     />
                                     <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent opacity-50 group-hover:opacity-0 transition-opacity" />
                                 </div>

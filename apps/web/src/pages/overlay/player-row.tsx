@@ -1,5 +1,7 @@
+import type { DdragonImages } from '@/lib/lol/ddragon.ts'
+
 import { CDN_URL, getPlayerImage } from '@/lib/images.ts'
-import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { Champions, PlayerCard } from './overlay-types.ts'
 
@@ -10,7 +12,8 @@ export function PlayerRow({
     champions: Champions
     player: PlayerCard
 }) {
-    const champUrl = getChampionImageUrl(player.championId, champions)
+    const ddragon = useDdragon()
+    const champUrl = championImageUrl(player.championId, champions, ddragon)
     const photo = getPlayerImage(player.photo)
     const flagUrl = player.nationalities[0]
         ? `https://flagsapi.com/${player.nationalities[0].toUpperCase()}/flat/64.png`
@@ -64,9 +67,13 @@ export function PlayerRow({
     )
 }
 
-function getChampionImageUrl(championId: number, champions: Champions): string {
+function championImageUrl(
+    championId: number,
+    champions: Champions,
+    ddragon: DdragonImages
+): string {
     const champion = Object.values(champions).find(
         entry => Number(entry.key) === championId
     )
-    return champion ? getChampionIcon(champion.image.full) : ''
+    return champion ? ddragon.champion(champion.image.full) : ''
 }

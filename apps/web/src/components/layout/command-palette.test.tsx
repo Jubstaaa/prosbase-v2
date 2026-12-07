@@ -1,11 +1,12 @@
 import type { SearchResults } from '@prosbase/shared/api'
 
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { MemoryRouter, useLocation } from 'react-router'
 
 import { mockApi } from '@/test/render.tsx'
+import { createTestQueryClient } from '@/test/render.tsx'
 
 import { CommandPalette } from './command-palette.tsx'
 
@@ -58,12 +59,7 @@ function renderPalette(answer: unknown) {
     restoreFetch = api.restore
     const onClose = mock(() => {})
     render(
-        <QueryClientProvider
-            client={
-                new QueryClient({
-                    defaultOptions: { queries: { retry: false } },
-                })
-            }>
+        <QueryClientProvider client={createTestQueryClient()}>
             <MemoryRouter initialEntries={['/']}>
                 <CommandPalette isOpen onClose={onClose} />
                 <Location />

@@ -11,7 +11,7 @@ import { DragonIcon } from '@/features/esports/esports-dragon-icon.tsx'
 import { eventHeadline } from '@/features/esports/esports.utils.ts'
 import { cn } from '@/lib/cn.ts'
 import { formatDuration } from '@/lib/format.ts'
-import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 interface EsportsEventIconProps {
     event: EsportsGameEvent
@@ -136,6 +136,7 @@ function EventIcon({ event }: EsportsEventIconProps) {
 }
 
 function Players({ className, players }: EsportsEventPlayersProps) {
+    const ddragon = useDdragon()
     return (
         <span
             className={cn(
@@ -149,7 +150,7 @@ function Players({ className, players }: EsportsEventPlayersProps) {
                             alt={player.champion}
                             className="h-5 w-5 rounded"
                             loading="lazy"
-                            src={getChampionIcon(`${player.champion}.png`)}
+                            src={ddragon.champion(`${player.champion}.png`)}
                         />
                     )}
                     {player.name}
