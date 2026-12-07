@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useSyncExternalStore } from 'react'
 
 type Breakpoint = '2xl' | 'lg' | 'md' | 'sm' | 'xl'
 
@@ -22,27 +22,27 @@ const BREAKPOINTS: Record<Breakpoint, number> = {
 const ORDERED: Breakpoint[] = ['2xl', 'xl', 'lg', 'md', 'sm']
 
 export function useColumns(config: BreakpointColumns): number {
-    const [columns, setColumns] = useState(() => resolve(config))
-
-    useEffect(() => {
-        const update = () => {
-            setColumns(resolve(config))
-        }
-        window.addEventListener('resize', update)
-        return () => {
-            window.removeEventListener('resize', update)
-        }
-    }, [config])
-
-    return columns
+    const current = useCallback(() => resolve(config), [config])
+    return useSyncExternalStore(
+        subscribeToResize,
+        current,
+        () => config.default
+    )
 }
 
 function resolve(config: BreakpointColumns): number {
-    const w = typeof window !== 'undefined' ? window.innerWidth : 0
+    const w = window.innerWidth
     for (const bp of ORDERED) {
         if (config[bp] !== undefined && w >= BREAKPOINTS[bp]) {
             return config[bp]
         }
     }
     return config.default
+}
+
+function subscribeToResize(onResize: () => void) {
+    window.addEventListener('resize', onResize)
+    return () => {
+        window.removeEventListener('resize', onResize)
+    }
 }
