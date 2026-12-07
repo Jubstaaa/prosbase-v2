@@ -76,8 +76,7 @@ export function Layout({ children }: { children: ReactNode }) {
     )
 }
 
-export async function loader({ request }: Route.LoaderArgs) {
-    const url = new URL(request.url)
+export async function loader({ url }: Route.LoaderArgs) {
     const meta = await lookupMeta(url.pathname)
     const response = metaResponse(meta)
 
@@ -91,4 +90,8 @@ export async function loader({ request }: Route.LoaderArgs) {
         },
         { headers: response.headers, status: response.status }
     )
+}
+
+export function shouldRevalidate() {
+    return false
 }
