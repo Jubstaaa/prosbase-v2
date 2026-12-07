@@ -1,9 +1,8 @@
-import { Input } from '@heroui/react'
-
 import type { PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
 
 import { OptionSelect } from '@/components/filters/option-select.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     dashboardInputClass,
     dashboardLabelClass,

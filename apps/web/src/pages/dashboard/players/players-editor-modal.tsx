@@ -1,13 +1,13 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Input, Label, TextField } from '@heroui/react'
-
 import type {
     PlayerFormState,
     SetPlayerField,
 } from '@/pages/dashboard/players/players-form.ts'
 
 import { Button } from '@/components/ui/button.tsx'
+import { Field, FieldLabel } from '@/components/ui/field.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -75,38 +75,54 @@ export function PlayerEditorModal({
                     void onSave()
                 }}>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <TextField
-                        className="gap-2"
-                        isRequired
-                        onChange={value => {
-                            setField('rosterName', value)
-                        }}
-                        value={form.rosterName}>
-                        <Label className={dashboardLabelClass}>
+                    <Field className="gap-2">
+                        <FieldLabel
+                            className={dashboardLabelClass}
+                            htmlFor="player-roster-name">
                             Roster Name
-                        </Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
-                    <TextField
-                        className="gap-2"
-                        onChange={value => {
-                            setField('realName', value)
-                        }}
-                        value={form.realName}>
-                        <Label className={dashboardLabelClass}>Real Name</Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
+                        </FieldLabel>
+                        <Input
+                            className={dashboardInputClass}
+                            id="player-roster-name"
+                            onChange={e => {
+                                setField('rosterName', e.target.value)
+                            }}
+                            required
+                            value={form.rosterName}
+                        />
+                    </Field>
+                    <Field className="gap-2">
+                        <FieldLabel
+                            className={dashboardLabelClass}
+                            htmlFor="player-real-name">
+                            Real Name
+                        </FieldLabel>
+                        <Input
+                            className={dashboardInputClass}
+                            id="player-real-name"
+                            onChange={e => {
+                                setField('realName', e.target.value)
+                            }}
+                            value={form.realName}
+                        />
+                    </Field>
                     <RoleField form={form} setField={setField} />
-                    <TextField
-                        className="gap-2"
-                        onChange={value => {
-                            setField('birthdate', value)
-                        }}
-                        type="date"
-                        value={form.birthdate}>
-                        <Label className={dashboardLabelClass}>Birthdate</Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
+                    <Field className="gap-2">
+                        <FieldLabel
+                            className={dashboardLabelClass}
+                            htmlFor="player-birthdate">
+                            Birthdate
+                        </FieldLabel>
+                        <Input
+                            className={dashboardInputClass}
+                            id="player-birthdate"
+                            onChange={e => {
+                                setField('birthdate', e.target.value)
+                            }}
+                            type="date"
+                            value={form.birthdate}
+                        />
+                    </Field>
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">

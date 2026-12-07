@@ -12,7 +12,7 @@ export const dashboardCardClass =
 export const dashboardInsetCardClass =
     'rounded-xl border border-white/5 bg-pb-graydark'
 export const dashboardInputClass =
-    'w-full h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand-500/50'
+    'w-full h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white outline-none transition-colors placeholder:text-white/30 focus:border-brand-500/50 dark:bg-pb-graydark'
 export const dashboardLabelClass =
     'block text-2xs font-black uppercase tracking-[0.18em] text-white/50'
 export const dashboardHelperClass = 'text-sm text-white/50'
