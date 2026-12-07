@@ -8,8 +8,7 @@ import type { ApiResult } from '@/lib/api.ts'
 
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
-import { useDdragon } from '@/lib/lol/use-ddragon.ts'
-import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
+import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 type ChampionInfo = ReturnType<
     NonNullable<ReturnType<typeof useChampionsByKey>['data']>['get']

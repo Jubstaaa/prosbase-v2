@@ -11,8 +11,11 @@ import {
     type DdragonRuneTree,
     groupItemsByTimestamp,
 } from '@/lib/lol/ddragon.ts'
-import { useDdragon } from '@/lib/lol/use-ddragon.ts'
-import { useChampionDetail, useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
+import {
+    useChampionDetail,
+    useChampionsByKey,
+    useDdragon,
+} from '@/lib/lol/use-ddragon.ts'
 
 import { ownedItems } from './owned-items.ts'
 import { RuneTree } from './probuild-rune-tree.tsx'

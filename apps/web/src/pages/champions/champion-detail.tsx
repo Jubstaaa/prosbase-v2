@@ -4,8 +4,11 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { getChampionSplash } from '@/lib/images.ts'
 import { classIcon, type DdragonChampion } from '@/lib/lol/ddragon.ts'
-import { useDdragon } from '@/lib/lol/use-ddragon.ts'
-import { useChampionDetail, useChampions } from '@/lib/lol/use-ddragon.ts'
+import {
+    useChampionDetail,
+    useChampions,
+    useDdragon,
+} from '@/lib/lol/use-ddragon.ts'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 

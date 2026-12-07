@@ -9,8 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber, formatPercent } from '@/lib/format.ts'
-import { useDdragon } from '@/lib/lol/use-ddragon.ts'
-import { useChampions } from '@/lib/lol/use-ddragon.ts'
+import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 
 const COLUMNS = [

@@ -9,8 +9,7 @@ import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualGrid } from '@/components/ui/virtual-grid.tsx'
 import { useColumns } from '@/hooks/use-columns.ts'
 import { classIcon } from '@/lib/lol/ddragon.ts'
-import { useDdragon } from '@/lib/lol/use-ddragon.ts'
-import { useChampions } from '@/lib/lol/use-ddragon.ts'
+import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 const GRID_COLUMNS = { default: 3, lg: 8, md: 6, sm: 4, xl: 10 }
 
