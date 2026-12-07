@@ -13,13 +13,17 @@ const META: RouteMeta = {
 }
 
 let answer: RouteMeta | undefined = META
+const lookups: string[] = []
 
 void mock.module('./lib/meta.server.ts', () => ({
-    lookupMeta: () => Promise.resolve(answer),
+    lookupMeta: (path: string) => {
+        lookups.push(path)
+        return Promise.resolve(answer)
+    },
     siteUrl: 'https://prosbase.com',
 }))
 
-const { loader } = await import('./root.tsx')
+const { loader, shouldRevalidate } = await import('./root.tsx')
 
 function load(url: string) {
     return loader({
@@ -27,6 +31,7 @@ function load(url: string) {
         params: {},
         request: new Request(url),
         unstable_pattern: '',
+        url: new URL(url.replace(/\.data(?=$|\?)/, '')),
     } as unknown as Route.LoaderArgs)
 }
 
@@ -44,6 +49,18 @@ async function page(url: string) {
 }
 
 describe('root loader', () => {
+    test('looks up the page path, not the data request path', async () => {
+        answer = META
+
+        await page('https://prosbase.com/pros.data?role=mid')
+
+        expect(lookups.at(-1)).toBe('/pros')
+    })
+
+    test('never runs again after the document, as RouteMeta fetches meta on client navigations', () => {
+        expect(shouldRevalidate()).toBe(false)
+    })
+
     test('passes the route meta to the page with edge cache headers', async () => {
         answer = META
 

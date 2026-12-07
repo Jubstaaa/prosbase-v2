@@ -17,6 +17,7 @@ export default defineConfig([
                         'headers',
                         'links',
                         'loader',
+                        'shouldRevalidate',
                     ],
                 },
             ],
