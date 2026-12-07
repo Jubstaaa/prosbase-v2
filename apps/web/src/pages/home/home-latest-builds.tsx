@@ -4,7 +4,6 @@ import { Link } from 'react-router'
 
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
-import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { timeAgo } from '@/lib/format.ts'
 import {
     matchEndedAt,
@@ -13,11 +12,10 @@ import {
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'
-
-const LATEST_BUILDS = 5
+import { homeQueries, LATEST_BUILDS } from './home.queries.ts'
 
 export function HomeLatestBuilds() {
-    const query = useQuery(probuildQueries.latest(LATEST_BUILDS))
+    const query = useQuery(homeQueries.latestBuilds())
     const { data: builds } = query
     const latestBuilds = useMemo(
         () => sortByMostRecentlyEnded(builds?.data ?? []),
@@ -46,7 +44,9 @@ export function HomeLatestBuilds() {
                                 <p className="truncate text-[13px] font-bold">
                                     {build.rosterName}
                                 </p>
-                                <p className="text-2xs text-white/50">
+                                <p
+                                    className="text-2xs text-white/50"
+                                    suppressHydrationWarning>
                                     {timeAgo(
                                         matchEndedAt(
                                             build.gameStartTime,

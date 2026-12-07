@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { PentakillVideoGrid } from '@/features/pentakills/pentakill-video-grid.tsx'
-import { pentakillQueries } from '@/pages/pentakills/pentakills.queries.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError } from './home-status.tsx'
-
-const PENTAKILLS = 4
+import { homeQueries } from './home.queries.ts'
 
 export function HomeRecentPentakills() {
-    const query = useQuery(pentakillQueries.latest(PENTAKILLS))
+    const query = useQuery(homeQueries.pentakills())
 
     return (
         <HomeSection
