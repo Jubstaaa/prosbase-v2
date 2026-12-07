@@ -1,10 +1,10 @@
-import type { PlayerListFilters } from '@prosbase/shared/player'
-
 import { Skeleton } from '@heroui/react'
 import { isRole, type Role } from '@prosbase/shared/constants'
-import { infiniteQueryOptions, useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
+
+import type { api } from '@/lib/api.ts'
 
 import { RoleToggleGroup } from '@/components/filters/role-toggle-group.tsx'
 import { SearchInput } from '@/components/filters/search-input.tsx'
@@ -15,10 +15,13 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadMore } from '@/components/ui/load-more.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualGrid } from '@/components/ui/virtual-grid.tsx'
-import { api } from '@/lib/api.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
+import {
+    playerListFilters,
+    playerQueries,
+} from '@/pages/player/player.queries.ts'
 
 const GRID_COLUMNS = { default: 1, lg: 3, sm: 2 }
 
@@ -41,7 +44,7 @@ export function ProsPage() {
     const [women, setWomen] = useUrlParam('women')
     const womenOnly = women === 'true'
 
-    const filters = buildFilters(role, search.committed, womenOnly)
+    const filters = playerListFilters(role, search.committed, womenOnly)
 
     const {
         data,
@@ -52,7 +55,7 @@ export function ProsPage() {
         isLoading,
         isLoadingError,
         refetch,
-    } = useInfiniteQuery(prosQuery(filters))
+    } = useInfiniteQuery(playerQueries.list(filters))
 
     const players = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],
@@ -122,14 +125,6 @@ export function ProsPage() {
     )
 }
 
-function buildFilters(role: null | string, search: string, womenOnly: boolean) {
-    const filters: PlayerListFilters = {}
-    if (role) filters.role = role
-    if (search) filters.search = search
-    if (womenOnly) filters.women = true
-    return filters
-}
-
 function pageHeading(role: null | string, roleName: null | string) {
     if (!role) {
         return {
@@ -188,20 +183,6 @@ function PlayerCard({ player }: { player: ProPlayer }) {
             </div>
         </Link>
     )
-}
-
-function prosQuery(filters: PlayerListFilters) {
-    return infiniteQueryOptions({
-        queryFn: ({ pageParam }) =>
-            api.players({
-                ...filters,
-                ...(pageParam === undefined ? {} : { cursor: pageParam }),
-                limit: 27,
-            }),
-        initialPageParam: undefined as string | undefined,
-        getNextPageParam: lastPage => lastPage.meta.nextCursor ?? undefined,
-        queryKey: ['players', 'list', filters],
-    })
 }
 
 function ProsSkeleton() {
