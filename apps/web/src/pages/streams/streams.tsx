@@ -1,6 +1,6 @@
 import type { LiveStream } from '@prosbase/shared/player'
 
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { Play } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -61,7 +61,6 @@ export function StreamsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {Array.from({ length: 6 }).map((_, i) => (
                         <Skeleton
-                            animationType="pulse"
                             className="bg-pb-graymid rounded-xl border border-white/5 overflow-hidden"
                             key={i}>
                             <div className="h-12" />

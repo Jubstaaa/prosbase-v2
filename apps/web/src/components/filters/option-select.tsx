@@ -42,7 +42,7 @@ export function OptionSelect<V extends string>({
             onChange={handleChange}
             placeholder={placeholder}
             value={value}>
-            <Select.Trigger className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] data-[hovered=true]:border-white/10">
+            <Select.Trigger className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] hover:border-white/10">
                 {startIcon && (
                     <span className="flex-shrink-0 text-white/60">
                         {startIcon}
@@ -55,7 +55,7 @@ export function OptionSelect<V extends string>({
                 <ListBox className="max-h-72 overflow-y-auto">
                     {options.map(option => (
                         <ListBox.Item
-                            className="mb-1 gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 last:mb-0 data-[focused=true]:bg-white/5 data-[hovered=true]:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
+                            className="mb-1 gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 last:mb-0 data-[focused=true]:bg-white/5 hover:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
                             id={option.value}
                             key={option.value}
                             textValue={option.label}>

@@ -1,14 +1,8 @@
 import type { ReactNode } from 'react'
 
-import {
-    Autocomplete,
-    Button,
-    Collection,
-    ListBox,
-    ListBoxLoadMoreItem,
-    SearchField,
-    Spinner,
-} from '@heroui/react'
+import { Autocomplete, Collection, ListBox, ListBoxLoadMoreItem, SearchField } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { cn } from 'cn'
 import { Check } from 'lucide-react'
 
@@ -70,8 +64,6 @@ export function OptionsPopover({
                         {query.isLoading && (
                             <Spinner
                                 className="me-3 text-brand-500"
-                                color="current"
-                                size="sm"
                             />
                         )}
                     </SearchField.Group>
@@ -97,7 +89,7 @@ export function OptionsPopover({
                     <Collection items={options}>
                         {option => (
                             <ListBox.Item
-                                className="mb-1 gap-3 rounded-xl px-3 py-2 text-white/85 last:mb-0 data-[focused=true]:bg-white/5 data-[hovered=true]:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
+                                className="mb-1 gap-3 rounded-xl px-3 py-2 text-white/85 last:mb-0 data-[focused=true]:bg-white/5 hover:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
                                 id={option.value}
                                 textValue={option.label}>
                                 {({ isSelected }) =>
@@ -126,8 +118,6 @@ export function OptionsPopover({
                             }}>
                             <Spinner
                                 className="text-brand-500"
-                                color="current"
-                                size="sm"
                             />
                         </ListBoxLoadMoreItem>
                     )}
@@ -187,9 +177,9 @@ function OptionsError({
             className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-white/60"
             role="alert">
             {message}
-            <Button
+            <Button type="button"
                 className="text-brand-500"
-                onPress={onRetry}
+                onClick={onRetry}
                 size="sm"
                 variant="ghost">
                 Retry

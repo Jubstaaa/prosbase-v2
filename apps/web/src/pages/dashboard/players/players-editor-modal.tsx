@@ -1,6 +1,7 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Button, Input, Label, TextField } from '@heroui/react'
+import { Input, Label, TextField } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 
 import type {
     PlayerFormState,
@@ -148,16 +149,16 @@ function EditorFooter({
 }) {
     return (
         <>
-            <Button
+            <Button type="button"
                 className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
-                onPress={onClose}
+                onClick={onClose}
                 variant="ghost">
                 Cancel
             </Button>
             <Button
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                 form="manual-player-form"
-                isPending={isSubmitting}
+                disabled={isSubmitting}
                 type="submit">
                 {isSubmitting
                     ? 'Saving...'

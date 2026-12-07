@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 
@@ -62,27 +62,27 @@ export function SummonerRow({
                 )}
             </div>
             <div className="flex gap-2 px-4 py-2.5">
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
-                    onPress={() => {
+                    onClick={() => {
                         onAssign(summoner)
                     }}
                     size="sm">
                     {summoner.player ? 'Reassign' : 'Assign'}
                 </Button>
                 {summoner.player ? (
-                    <Button
+                    <Button type="button"
                         className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
-                        onPress={() => {
+                        onClick={() => {
                             onUnassign(summoner)
                         }}
                         size="sm">
                         Unassign
                     </Button>
                 ) : null}
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
-                    onPress={() => {
+                    onClick={() => {
                         onDelete(summoner)
                     }}
                     size="sm">

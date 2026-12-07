@@ -1,7 +1,7 @@
 import type { EsportsEvent } from '@prosbase/shared/esports'
 import type { ComponentProps } from 'react'
 
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -165,7 +165,6 @@ function StandingsSection({
                 <EsportsStandings standings={standings} />
             ) : (
                 <Skeleton
-                    animationType="pulse"
                     className="h-40 rounded-2xl bg-pb-graymid"
                 />
             )}

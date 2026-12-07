@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -119,7 +119,6 @@ function TeamsSkeleton() {
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
             {Array.from({ length: 12 }).map((_, i) => (
                 <Skeleton
-                    animationType="pulse"
                     className="flex flex-col items-center gap-2.5 bg-pb-graymid border border-white/5 rounded-2xl p-4"
                     key={i}>
                     <div className="w-14 h-14 rounded-xl bg-white/5" />

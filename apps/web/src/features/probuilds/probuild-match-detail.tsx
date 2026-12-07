@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -43,7 +43,7 @@ export function MatchDetail({
     if (isLoading) {
         return (
             <div className="flex justify-center py-6 border-t border-white/5">
-                <Spinner className="size-5 text-brand-500" color="current" />
+                <Spinner className="size-5 text-brand-500" />
             </div>
         )
     }

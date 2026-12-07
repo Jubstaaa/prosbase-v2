@@ -1,4 +1,5 @@
-import { Button, Disclosure } from '@heroui/react'
+import { Disclosure } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
@@ -41,13 +42,13 @@ export function SeasonSplitRow({
                     </Disclosure.Trigger>
                 </Disclosure.Heading>
 
-                <Button
+                <Button type="button"
                     className={
                         split.isCurrent
                             ? 'h-9 rounded-xl bg-brand-700 text-white'
                             : 'h-9 rounded-xl bg-pb-graymid text-white'
                     }
-                    onPress={() => {
+                    onClick={() => {
                         setCurrentSplit.mutate(split.id)
                     }}
                     size="sm">

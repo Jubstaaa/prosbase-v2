@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router'
@@ -21,7 +21,7 @@ export function DashboardGuard() {
     if (isLoading) {
         return (
             <div className="min-h-screen flex items-center justify-center bg-pb-graydark">
-                <Spinner className="text-brand-500" color="current" size="lg" />
+                <Spinner className="size-8 text-brand-500" />
             </div>
         )
     }

@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -59,7 +59,6 @@ export function LeaguesPage() {
                 leagues.length === 0 &&
                 Array.from({ length: 6 }).map((_, i) => (
                     <Skeleton
-                        animationType="pulse"
                         className="h-[72px] bg-pb-graymid rounded-2xl border border-white/5"
                         key={i}
                     />

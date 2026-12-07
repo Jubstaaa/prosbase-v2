@@ -110,7 +110,7 @@ export function AsyncSelect({
             placeholder={placeholder}
             selectionMode={multiple ? 'multiple' : 'single'}
             value={multiple ? selectedValues : (selectedValues[0] ?? null)}>
-            <Autocomplete.Trigger className="min-h-10 w-full items-center gap-2 rounded-xl border-white/5 bg-pb-graydark py-0 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] data-[hovered=true]:border-white/10 data-[hovered=true]:bg-pb-graydark">
+            <Autocomplete.Trigger className="min-h-10 w-full items-center gap-2 rounded-xl border-white/5 bg-pb-graydark py-0 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] hover:border-white/10 hover:bg-pb-graydark">
                 {startIcon && (
                     <span className="flex-shrink-0 text-white/60">
                         {startIcon}

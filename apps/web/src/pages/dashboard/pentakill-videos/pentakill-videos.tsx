@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
@@ -268,9 +268,9 @@ function VideoToolbar({
                 placeholder="Search by player..."
                 value={search}
             />
-            <Button
+            <Button type="button"
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                onPress={onAdd}>
+                onClick={onAdd}>
                 Add Entry
             </Button>
         </div>

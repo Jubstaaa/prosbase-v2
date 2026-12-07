@@ -1,13 +1,5 @@
-import {
-    Autocomplete,
-    Collection,
-    Header,
-    Kbd,
-    ListBox,
-    Modal,
-    SearchField,
-    Spinner,
-} from '@heroui/react'
+import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
@@ -50,7 +42,7 @@ export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
 function CommandPaletteOption({ item }: { item: CommandPaletteItem }) {
     return (
         <ListBox.Item
-            className="gap-3 rounded-xl px-3 py-2 transition-colors data-[focus-visible=true]:ring-0 data-[focus-visible=true]:ring-offset-0 data-[focused=true]:bg-brand-500/15 data-[hovered=true]:bg-white/5 data-[focused=true]:data-[hovered=true]:bg-brand-500/15"
+            className="gap-3 rounded-xl px-3 py-2 transition-colors focus-visible:ring-0 focus-visible:ring-offset-0 data-[focused=true]:bg-brand-500/15 hover:bg-white/5 data-[focused=true]:hover:bg-brand-500/15"
             id={item.id}
             textValue={item.label}>
             {item.image ? (
@@ -128,8 +120,6 @@ function CommandPaletteSearch({
                     {isFetching && (
                         <Spinner
                             className="text-brand-500"
-                            color="current"
-                            size="sm"
                         />
                     )}
                     <Kbd className="hidden h-auto rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-3xs text-white/50 sm:inline-flex">

@@ -1,6 +1,6 @@
 import type { ProbuildListRow, ProbuildQuery } from '@prosbase/shared/player'
 
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { ROLES } from '@prosbase/shared/constants'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
@@ -179,7 +179,6 @@ function FeedBody({
                 <div className="flex justify-center py-10">
                     <Spinner
                         className="size-5 text-brand-500"
-                        color="current"
                     />
                 </div>
             )

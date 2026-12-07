@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { AlertDialog, Button, Modal } from '@heroui/react'
+import { AlertDialog, Modal } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { cn } from 'cn'
 
 import type { ConfirmRequest } from '@/hooks/use-confirm-dialog.ts'
@@ -56,9 +57,9 @@ export function DashboardError({ message, onRetry }: DashboardErrorProps) {
             role="alert">
             <p>{message}</p>
             {onRetry && (
-                <Button
+                <Button type="button"
                     className="text-red-200"
-                    onPress={onRetry}
+                    onClick={onRetry}
                     size="sm"
                     variant="ghost">
                     Retry
@@ -148,20 +149,20 @@ export function DashboardConfirmDialog({
                         {request?.message}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
-                        <Button
+                        <Button type="button"
                             className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
-                            onPress={() => {
+                            onClick={() => {
                                 onSettle(false)
                             }}
                             variant="ghost">
                             Cancel
                         </Button>
-                        <Button
+                        <Button type="button"
                             className="h-10 rounded-xl px-4 text-sm font-bold"
-                            onPress={() => {
+                            onClick={() => {
                                 onSettle(true)
                             }}
-                            variant="danger">
+                            variant="destructive">
                             {request?.confirmLabel ?? 'Delete'}
                         </Button>
                     </AlertDialog.Footer>

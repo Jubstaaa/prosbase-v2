@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 
@@ -22,7 +22,6 @@ export function SectionSkeleton({ rows }: { rows: number }) {
         <div className="flex flex-col gap-2">
             {Array.from({ length: rows }).map((_, index) => (
                 <Skeleton
-                    animationType="pulse"
                     className="h-14 rounded-xl bg-white/5"
                     key={index}
                 />

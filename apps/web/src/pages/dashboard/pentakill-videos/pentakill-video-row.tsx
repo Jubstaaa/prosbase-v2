@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { Link } from 'react-router'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
@@ -84,19 +84,19 @@ export function PentakillVideoRow({
             </div>
 
             <div className="flex w-[160px] shrink-0 gap-2 py-3">
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl bg-pb-graymid px-3 text-xs font-semibold text-white"
-                    onPress={() => {
+                    onClick={() => {
                         onEdit(row)
                     }}
                     size="sm"
                     variant="ghost">
                     Edit
                 </Button>
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300"
-                    isDisabled={isDeleting}
-                    onPress={() => {
+                    disabled={isDeleting}
+                    onClick={() => {
                         onDelete(row)
                     }}
                     size="sm"

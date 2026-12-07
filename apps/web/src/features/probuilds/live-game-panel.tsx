@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import {
     type QueryKey,
     useQuery,
@@ -153,7 +153,7 @@ function LiveGameBody({
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
-                <Spinner className="text-brand-500" color="current" />
+                <Spinner className="size-6 text-brand-500" />
                 <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">
                     Synchronizing Game Data...
                 </span>

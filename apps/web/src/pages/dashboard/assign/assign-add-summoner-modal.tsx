@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useCallback, useState } from 'react'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
@@ -264,24 +264,24 @@ function SummonerFooter({
 }) {
     return fetchedData ? (
         <>
-            <Button
+            <Button type="button"
                 className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                onPress={close}
+                onClick={close}
                 variant="ghost">
                 Cancel
             </Button>
-            <Button
+            <Button type="button"
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                isDisabled={isSaving}
-                onPress={onSave}>
+                disabled={isSaving}
+                onClick={onSave}>
                 {isSaving ? 'Saving...' : 'Save to Database'}
             </Button>
         </>
     ) : (
-        <Button
+        <Button type="button"
             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-            isDisabled={isFetching || !canFetch}
-            onPress={onFetch}>
+            disabled={isFetching || !canFetch}
+            onClick={onFetch}>
             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
         </Button>
     )

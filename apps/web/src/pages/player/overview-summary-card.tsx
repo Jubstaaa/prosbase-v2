@@ -5,9 +5,9 @@ import type {
     PlayerSummoner,
 } from '@prosbase/shared/player'
 
-import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import useEmblaCarousel from 'embla-carousel-react'
 
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import {
@@ -103,21 +103,19 @@ function AccountSwitcher({
             <div className="flex flex-col items-start justify-center gap-4">
                 <span className="font-bold">Accounts</span>
                 <div className="w-full overflow-hidden" ref={emblaRef}>
-                    <ToggleButtonGroup
+                    <ToggleGroup
                         aria-label="Account"
                         className="flex items-center gap-3"
-                        disallowEmptySelection
-                        onSelectionChange={keys => {
-                            const [id] = keys
-                            if (id !== undefined) onSelectAccount(String(id))
+                        onValueChange={id => {
+                            if (id) onSelectAccount(id)
                         }}
-                        selectedKeys={selected ? [selected.id] : []}
-                        selectionMode="single">
+                        type="single"
+                        value={selected?.id ?? ''}>
                         {accounts.map(summoner => (
-                            <ToggleButton
-                                className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-pb-graydark px-4 text-xs font-bold text-pb-white opacity-70 data-[hovered=true]:bg-pb-graydark data-[selected=true]:border-white/10 data-[selected=true]:bg-pb-graydark data-[selected=true]:opacity-100"
-                                id={summoner.id}
-                                key={summoner.id}>
+                            <ToggleGroupItem
+                                className="inline-flex h-8 min-w-0 shrink-0 items-center gap-2 rounded-lg border border-transparent bg-pb-graydark px-4 text-xs font-bold text-pb-white opacity-70 hover:bg-pb-graydark hover:text-pb-white data-[state=on]:border-white/10 data-[state=on]:bg-pb-graydark data-[state=on]:opacity-100"
+                                key={summoner.id}
+                                value={summoner.id}>
                                 {summoner.profileIcon ? (
                                     <img
                                         alt=""
@@ -131,9 +129,9 @@ function AccountSwitcher({
                                     <div className="w-4 h-4 rounded-full bg-white/10" />
                                 )}
                                 {summoner.gameName}#{summoner.tagLine}
-                            </ToggleButton>
+                            </ToggleGroupItem>
                         ))}
-                    </ToggleButtonGroup>
+                    </ToggleGroup>
                 </div>
             </div>
         </div>

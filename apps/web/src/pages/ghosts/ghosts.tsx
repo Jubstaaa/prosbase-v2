@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -217,7 +217,6 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
 function GhostSkeleton() {
     return (
         <Skeleton
-            animationType="pulse"
             className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
             <div className="flex gap-3 pb-3 border-b border-white/5 items-center">
                 <div className="w-10 h-10 rounded bg-white/5" />

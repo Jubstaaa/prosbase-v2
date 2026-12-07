@@ -1,6 +1,6 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { Upload } from 'lucide-react'
 
 import type {
@@ -116,20 +116,20 @@ export function PhotoField({
                 />
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                            className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white"
-                            onPress={onUploadClick}
+                        <Button type="button"
+                            className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:bg-pb-graymid hover:text-white"
+                            onClick={onUploadClick}
                             variant="secondary">
                             <Upload className="h-4 w-4" />
                             {isUploading ? 'Uploading...' : 'Upload'}
                         </Button>
                         {form.photo && (
-                            <Button
-                                className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors data-[hovered=true]:bg-red-500/15"
-                                onPress={() => {
+                            <Button type="button"
+                                className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                onClick={() => {
                                     setField('photo', '')
                                 }}
-                                variant="danger-soft">
+                                variant="destructive">
                                 Remove
                             </Button>
                         )}

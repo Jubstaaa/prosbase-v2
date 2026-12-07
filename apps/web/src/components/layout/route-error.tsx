@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useEffect } from 'react'
 import { useRouteError } from 'react-router'
 
@@ -13,9 +13,9 @@ export function RouteError() {
         <div className="flex flex-col items-center justify-center min-h-[50vh] gap-4">
             <div className="text-6xl font-bold opacity-10">Error</div>
             <p className="text-sm opacity-50">Something went wrong.</p>
-            <Button
-                className="h-auto rounded-lg bg-pb-graymid px-4 py-2 text-sm font-bold text-white transition-colors data-[hovered=true]:bg-pb-grayhover"
-                onPress={() => {
+            <Button type="button"
+                className="h-auto rounded-lg bg-pb-graymid px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-pb-grayhover"
+                onClick={() => {
                     window.location.reload()
                 }}
                 variant="secondary">

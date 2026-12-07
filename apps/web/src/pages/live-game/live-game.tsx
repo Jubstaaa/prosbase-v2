@@ -1,11 +1,5 @@
-import {
-    Button,
-    FieldError,
-    Form,
-    Input,
-    Label,
-    TextField,
-} from '@heroui/react'
+import { FieldError, Form, Input, Label, TextField } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -165,7 +159,7 @@ function LiveGameForm({
                 ) : null}
                 <Button
                     className="w-full h-10 bg-brand-700 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all"
-                    isDisabled={isSubmitting || !region}
+                    disabled={isSubmitting || !region}
                     type="submit">
                     {isSubmitting ? 'Checking...' : 'Check Live Game'}
                 </Button>

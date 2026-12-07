@@ -16,6 +16,7 @@ import {
 import type { Route } from './+types/root'
 
 import { ServerShell } from './components/layout/server-shell.tsx'
+import { TooltipProvider } from './components/ui/tooltip.tsx'
 import stylesheet from './index.css?url'
 import {
     metaQueryKey,
@@ -54,9 +55,11 @@ export default function App({ loaderData }: Route.ComponentProps) {
     return (
         <QueryClientProvider client={queryClient}>
             {!pageRendersItself && <ServerShell meta={loaderData.meta} />}
-            <div className="bg-background">
-                <Outlet />
-            </div>
+            <TooltipProvider delayDuration={200}>
+                <div className="bg-background">
+                    <Outlet />
+                </div>
+            </TooltipProvider>
         </QueryClientProvider>
     )
 }

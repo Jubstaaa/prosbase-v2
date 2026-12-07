@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
@@ -155,10 +155,10 @@ function RequestActions({
     return (
         <div className="flex shrink-0 gap-2">
             {request.status !== 'done' && (
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'done')
                     }}
                     size="sm">
@@ -166,22 +166,22 @@ function RequestActions({
                 </Button>
             )}
             {request.status !== 'rejected' && (
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl px-3 text-sm font-semibold"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'rejected')
                     }}
                     size="sm"
-                    variant="danger-soft">
+                    variant="destructive">
                     Reject
                 </Button>
             )}
             {request.status !== 'pending' && (
-                <Button
+                <Button type="button"
                     className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'pending')
                     }}
                     size="sm"

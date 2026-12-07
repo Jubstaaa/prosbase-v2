@@ -1,13 +1,13 @@
-import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
-import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
 import { Icon } from '@/components/icons/icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
+import { Toggle } from '@/components/ui/toggle.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
 
 const REGION_CODES = SUMMONER_REGIONS.map(region => region.code)
 const BUTTON_CLASS =
-    'flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500'
+    'flex h-auto min-w-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all hover:bg-transparent hover:text-brand-500 data-[state=on]:bg-transparent data-[state=on]:text-brand-500'
 
 interface RegionToggleGroupProps {
     onChange: (region: null | string) => void
@@ -19,37 +19,40 @@ export function RegionToggleGroup({ onChange, value }: RegionToggleGroupProps) {
 
     return (
         <div className="w-full hidden lg:flex px-1 py-1 justify-between items-center rounded-xl bg-pb-graydark">
-            <ToggleButton
+            <Toggle
                 className={BUTTON_CLASS}
-                isSelected={current === null}
-                onChange={() => {
+                onPressedChange={() => {
                     if (current !== null) onChange(null)
-                }}>
+                }}
+                pressed={current === null}>
                 <Icon className="h-5 w-5" type="leagues" />
                 ALL
-            </ToggleButton>
-            <ToggleButtonGroup
+            </Toggle>
+            <ToggleGroup
                 aria-label="Regions"
                 className="contents"
-                onSelectionChange={keys => {
-                    onChange(exclusiveSelection(keys, REGION_CODES, current))
+                onValueChange={selected => {
+                    onChange(
+                        REGION_CODES.find(code => code === selected) ?? null
+                    )
                 }}
-                selectedKeys={current ? [current] : []}
-                selectionMode="multiple">
+                spacing={0}
+                type="single"
+                value={current ?? ''}>
                 {SUMMONER_REGIONS.map(region => (
-                    <ToggleButton
+                    <ToggleGroupItem
                         className={BUTTON_CLASS}
-                        id={region.code}
-                        key={region.code}>
+                        key={region.code}
+                        value={region.code}>
                         <RegionIcon
                             alt=""
                             className="h-5 w-5"
                             region={region.code}
                         />
                         {region.code}
-                    </ToggleButton>
+                    </ToggleGroupItem>
                 ))}
-            </ToggleButtonGroup>
+            </ToggleGroup>
         </div>
     )
 }

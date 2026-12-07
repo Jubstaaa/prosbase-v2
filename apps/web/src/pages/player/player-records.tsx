@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 
@@ -67,11 +67,9 @@ function RecordsSkeleton() {
                     className="rounded-[20px] bg-pb-graymid p-5 border border-white/5"
                     key={idx}>
                     <Skeleton
-                        animationType="pulse"
                         className="h-24 rounded-2xl bg-white/5"
                     />
                     <Skeleton
-                        animationType="pulse"
                         className="mt-4 h-20 rounded-2xl bg-white/5"
                     />
                 </div>

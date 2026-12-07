@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useMutation } from '@tanstack/react-query'
 import { CheckCircle2 } from 'lucide-react'
 import { type Dispatch, type SetStateAction, useState } from 'react'
@@ -184,7 +184,7 @@ function ProfileForm({
             <div className="flex justify-end">
                 <Button
                     className="h-10 rounded-xl bg-brand-700 px-6 text-sm font-bold text-white"
-                    isPending={submit.isPending}
+                    disabled={submit.isPending}
                     type="submit">
                     Submit Profile
                 </Button>

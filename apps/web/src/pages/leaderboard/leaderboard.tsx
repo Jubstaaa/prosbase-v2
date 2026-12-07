@@ -1,4 +1,4 @@
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
@@ -78,7 +78,7 @@ export function LeaderboardPage() {
 
                 {isLoading && items.length === 0 && (
                     <div className="flex justify-center py-10">
-                        <Spinner className="text-brand-500" color="current" />
+                        <Spinner className="size-6 text-brand-500" />
                     </div>
                 )}
 

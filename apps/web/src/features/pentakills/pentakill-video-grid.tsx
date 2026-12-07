@@ -1,4 +1,4 @@
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
@@ -96,15 +96,12 @@ function GridSkeleton() {
                     className="rounded-[28px] border border-white/5 bg-pb-graymid p-5"
                     key={idx}>
                     <Skeleton
-                        animationType="pulse"
                         className="aspect-video rounded-2xl bg-white/5"
                     />
                     <Skeleton
-                        animationType="pulse"
                         className="mt-4 h-4 w-40 rounded bg-white/5"
                     />
                     <Skeleton
-                        animationType="pulse"
                         className="mt-2 h-3 w-24 rounded bg-white/5"
                     />
                 </div>

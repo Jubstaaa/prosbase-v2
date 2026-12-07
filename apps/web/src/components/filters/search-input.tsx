@@ -29,7 +29,7 @@ export function SearchInput({
             className={cn('flex-1', className)}
             onChange={onChange}
             value={value}>
-            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 data-[hovered=true]:bg-pb-graydark">
+            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 hover:bg-pb-graydark">
                 <SearchField.Input
                     className="px-4 text-sm text-white placeholder:text-white/50"
                     placeholder={placeholder}

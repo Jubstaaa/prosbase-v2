@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { Check, Download, Plus } from 'lucide-react'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
@@ -76,9 +76,9 @@ export function AssignFilters({
                 Excel
             </a>
 
-            <Button
+            <Button type="button"
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                onPress={onAdd}>
+                onClick={onAdd}>
                 <Plus className="h-4 w-4" />
                 Add Summoner
             </Button>

@@ -1,4 +1,5 @@
-import { Skeleton, Tabs } from '@heroui/react'
+import { Tabs } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -97,7 +98,7 @@ export function PlayerStatsTab() {
                         className="flex flex-wrap gap-1 rounded-xl bg-pb-graymid p-1">
                         {tabs.map(tab => (
                             <Tabs.Tab
-                                className="flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-bold text-white/70 transition-colors data-[hovered=true]:bg-pb-grayhover data-[hovered=true]:text-white data-[selected=true]:bg-brand-700 data-[selected=true]:text-white"
+                                className="flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-bold text-white/70 transition-colors hover:bg-pb-grayhover hover:text-white data-[selected=true]:bg-brand-700 data-[selected=true]:text-white"
                                 id={tab}
                                 key={tab}>
                                 {tab === 'career' ? 'Career' : tab}
@@ -213,7 +214,6 @@ function StatsSkeleton() {
         <div className="flex flex-col gap-4">
             {Array.from({ length: 2 }).map((_, idx) => (
                 <Skeleton
-                    animationType="pulse"
                     className="h-64 rounded-2xl bg-pb-graymid border border-white/5"
                     key={idx}
                 />

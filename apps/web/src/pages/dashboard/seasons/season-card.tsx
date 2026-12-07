@@ -1,4 +1,5 @@
-import { Button, Disclosure } from '@heroui/react'
+import { Disclosure } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { useState } from 'react'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
@@ -114,10 +115,10 @@ function AddSplitForm({
                     type="number"
                     value={order}
                 />
-                <Button
+                <Button type="button"
                     className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                    isDisabled={!order || createSplit.isPending}
-                    onPress={() => {
+                    disabled={!order || createSplit.isPending}
+                    onClick={() => {
                         createSplit.mutate({
                             name: name.trim() || null,
                             order: Number(order),

@@ -1,4 +1,4 @@
-import { Button } from '@heroui/react'
+import { Button } from '@/components/ui/button.tsx'
 import { cn } from 'cn'
 
 interface ErrorMessageProps {
@@ -24,9 +24,9 @@ export function ErrorMessage({
                 !
             </span>
             <p className="text-sm opacity-60">{message}</p>
-            <Button
-                className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 transition-colors data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-400"
-                onPress={
+            <Button type="button"
+                className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 transition-colors hover:bg-transparent hover:text-brand-400"
+                onClick={
                     onRetry ??
                     (() => {
                         window.location.reload()

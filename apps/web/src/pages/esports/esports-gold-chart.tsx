@@ -1,6 +1,6 @@
 import type { EsportsGoldPoint } from '@prosbase/shared/esports'
 
-import { Skeleton } from '@heroui/react'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { lazy, Suspense, useMemo, useState } from 'react'
@@ -70,7 +70,6 @@ export function EsportsGoldChart({
     if (isLoading)
         return (
             <Skeleton
-                animationType="pulse"
                 className="h-48 rounded-2xl bg-pb-graymid"
             />
         )
@@ -96,7 +95,6 @@ export function EsportsGoldChart({
             <Suspense
                 fallback={
                     <Skeleton
-                        animationType="pulse"
                         className="h-50 rounded-xl bg-pb-graydark/60"
                     />
                 }>
