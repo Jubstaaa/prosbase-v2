@@ -1,17 +1,17 @@
-import {
-    Autocomplete,
-    Collection,
-    Header,
-    Kbd,
-    ListBox,
-    Modal,
-    SearchField,
-    Spinner,
-} from '@heroui/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon } from '@/components/icons/icon.tsx'
+import {
+    Command,
+    CommandGroup,
+    CommandInput,
+    CommandItem,
+    CommandList,
+} from '@/components/ui/command.tsx'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog.tsx'
+import { Kbd } from '@/components/ui/kbd.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
@@ -27,32 +27,36 @@ interface CommandPaletteProps {
 
 export function CommandPalette({ isOpen, onClose }: CommandPaletteProps) {
     return (
-        <Modal.Backdrop
-            className="bg-black/70 backdrop-blur-sm"
-            isOpen={isOpen}
+        <Dialog
             onOpenChange={open => {
                 if (!open) onClose()
             }}
-            variant="blur">
-            <Modal.Container
-                className="px-4 pt-[10vh] sm:w-full sm:px-4 sm:pt-[10vh]"
-                placement="top">
-                <Modal.Dialog
-                    aria-label="Search Prosbase"
-                    className="max-w-2xl overflow-hidden rounded-2xl border border-white/10 bg-pb-graydark p-0 shadow-2xl">
-                    <CommandPaletteSearch onClose={onClose} />
-                </Modal.Dialog>
-            </Modal.Container>
-        </Modal.Backdrop>
+            open={isOpen}>
+            <DialogContent
+                aria-describedby={undefined}
+                className="top-[10vh] max-w-[calc(100%-2rem)] translate-y-0 gap-0 overflow-hidden rounded-2xl border border-white/10 bg-pb-graydark p-0 shadow-2xl ring-0 sm:max-w-2xl"
+                showCloseButton={false}>
+                <DialogTitle className="sr-only">Search Prosbase</DialogTitle>
+                <CommandPaletteSearch onClose={onClose} />
+            </DialogContent>
+        </Dialog>
     )
 }
 
-function CommandPaletteOption({ item }: { item: CommandPaletteItem }) {
+function CommandPaletteOption({
+    item,
+    onSelect,
+}: {
+    item: CommandPaletteItem
+    onSelect: (item: CommandPaletteItem) => void
+}) {
     return (
-        <ListBox.Item
-            className="gap-3 rounded-xl px-3 py-2 transition-colors data-[focus-visible=true]:ring-0 data-[focus-visible=true]:ring-offset-0 data-[focused=true]:bg-brand-500/15 data-[hovered=true]:bg-white/5 data-[focused=true]:data-[hovered=true]:bg-brand-500/15"
-            id={item.id}
-            textValue={item.label}>
+        <CommandItem
+            className="gap-3 rounded-xl px-3 py-2 transition-colors hover:bg-white/5 data-selected:bg-brand-500/15"
+            onSelect={() => {
+                onSelect(item)
+            }}
+            value={item.id}>
             {item.image ? (
                 <img
                     alt=""
@@ -73,7 +77,7 @@ function CommandPaletteOption({ item }: { item: CommandPaletteItem }) {
                     {item.hint}
                 </span>
             )}
-        </ListBox.Item>
+        </CommandItem>
     )
 }
 
@@ -97,83 +101,59 @@ function CommandPaletteSearch({
         [results, ddragon]
     )
 
-    const itemsById = useMemo(
-        () =>
-            new Map(
-                sections
-                    .flatMap(section => section.items)
-                    .map(item => [item.id, item] as const)
-            ),
-        [sections]
-    )
-
     const showEmpty = isSearchable && !isFetching && sections.length === 0
 
-    return (
-        <Autocomplete.Filter inputValue={query} onInputChange={setQuery}>
-            <SearchField
-                aria-label="Search Prosbase"
-                // eslint-disable-next-line jsx-a11y/no-autofocus -- the palette is a modal dialog; focus must move to its search field when it opens
-                autoFocus
-                className="border-b border-white/5 px-4"
-                onKeyDown={event => {
-                    if (event.key === 'Escape') onClose()
-                }}>
-                <SearchField.Group className="h-14 gap-3 overflow-visible rounded-none border-0 bg-transparent shadow-none focus-within:ring-0">
-                    <SearchField.SearchIcon className="size-5 shrink-0 text-white/30" />
-                    <SearchField.Input
-                        className="h-full p-0 ps-0 text-sm text-white placeholder:text-white/30"
-                        placeholder="Search players, teams, leagues, champions..."
-                    />
-                    {isFetching && (
-                        <Spinner
-                            className="text-brand-500"
-                            color="current"
-                            size="sm"
-                        />
-                    )}
-                    <Kbd className="hidden h-auto rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-3xs text-white/50 sm:inline-flex">
-                        ESC
-                    </Kbd>
-                </SearchField.Group>
-            </SearchField>
+    const open = (item: CommandPaletteItem) => {
+        void navigate(item.to)
+        onClose()
+    }
 
-            <div className="max-h-[60vh] overflow-y-auto p-2">
+    return (
+        <Command
+            className="rounded-none bg-transparent p-0"
+            label="Search Prosbase"
+            shouldFilter={false}>
+            <div className="relative flex items-center gap-3 border-b border-white/5 px-3 py-2 [&>[data-slot=command-input-wrapper]]:flex-1">
+                <CommandInput
+                    className="h-10 text-sm text-white placeholder:text-white/30"
+                    onValueChange={setQuery}
+                    placeholder="Search players, teams, leagues, champions..."
+                    value={query}
+                />
+                {isFetching && <Spinner className="text-brand-500" />}
+                <Kbd className="hidden h-auto rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-3xs text-white/50 sm:inline-flex">
+                    ESC
+                </Kbd>
+            </div>
+
+            <CommandList
+                aria-label="Search results"
+                className="max-h-[60vh] p-2">
                 {!isSearchable && (
                     <p className="px-3 py-8 text-center text-xs text-white/50">
                         Type at least {MIN_SEARCH_LENGTH} characters to search
                     </p>
                 )}
-
-                <ListBox
-                    aria-label="Search results"
-                    className="p-0"
-                    items={sections}
-                    onAction={key => {
-                        const item = itemsById.get(String(key))
-                        if (!item) return
-                        void navigate(item.to)
-                        onClose()
-                    }}
-                    renderEmptyState={() =>
-                        showEmpty ? (
-                            <p className="px-3 py-8 text-center text-xs text-white/50">
-                                No results for &ldquo;{debouncedQuery}&rdquo;
-                            </p>
-                        ) : null
-                    }>
-                    {section => (
-                        <ListBox.Section className="mb-1" id={section.group}>
-                            <Header className="px-3 py-2 text-3xs font-black uppercase tracking-[0.2em] text-white/50">
-                                {section.title}
-                            </Header>
-                            <Collection items={section.items}>
-                                {item => <CommandPaletteOption item={item} />}
-                            </Collection>
-                        </ListBox.Section>
-                    )}
-                </ListBox>
-            </div>
-        </Autocomplete.Filter>
+                {showEmpty && (
+                    <p className="px-3 py-8 text-center text-xs text-white/50">
+                        No results for &ldquo;{debouncedQuery}&rdquo;
+                    </p>
+                )}
+                {sections.map(section => (
+                    <CommandGroup
+                        className="mb-1 p-0 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-3xs **:[[cmdk-group-heading]]:font-black **:[[cmdk-group-heading]]:tracking-[0.2em] **:[[cmdk-group-heading]]:text-white/50 **:[[cmdk-group-heading]]:uppercase"
+                        heading={section.title}
+                        key={section.group}>
+                        {section.items.map(item => (
+                            <CommandPaletteOption
+                                item={item}
+                                key={item.id}
+                                onSelect={open}
+                            />
+                        ))}
+                    </CommandGroup>
+                ))}
+            </CommandList>
+        </Command>
     )
 }

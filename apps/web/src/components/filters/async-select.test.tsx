@@ -71,6 +71,7 @@ describe('AsyncSelect', () => {
                     this.callback(
                         [
                             {
+                                intersectionRatio: 1,
                                 isIntersecting: true,
                                 target,
                             } as IntersectionObserverEntry,

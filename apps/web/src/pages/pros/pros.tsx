@@ -1,4 +1,3 @@
-import { Skeleton } from '@heroui/react'
 import { isRole, type Role } from '@prosbase/shared/constants'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -15,6 +14,7 @@ import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { LoadMore } from '@/components/shared/load-more.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
 import { VirtualGrid } from '@/components/shared/virtual-grid.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
 import { useUrlParam, useUrlSearchText } from '@/lib/url-state.ts'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
@@ -190,7 +190,6 @@ function ProsSkeleton() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
             {Array.from({ length: 9 }).map((_, i) => (
                 <Skeleton
-                    animationType="pulse"
                     className="h-[88px] bg-pb-graymid rounded-xl"
                     key={i}
                 />

@@ -1,11 +1,11 @@
 import type { PlayerOverview, PlayerProfile } from '@prosbase/shared/player'
 
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
-import { cn } from '@/lib/cn.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { getStreamSource } from '@/pages/player/player.utils.ts'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'

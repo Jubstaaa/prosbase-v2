@@ -1,9 +1,12 @@
-import { Tooltip } from '@heroui/react'
+import { cn } from 'cn'
 import { Check } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Button } from 'react-aria-components'
 
-import { cn } from '@/lib/cn.ts'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip.tsx'
 
 interface CopyButtonProps {
     children: React.ReactNode
@@ -45,17 +48,15 @@ export function CopyButton({
     }, [value])
 
     return (
-        <Tooltip
-            delay={200}
-            isOpen={isTooltipOpen || copied}
-            onOpenChange={setIsTooltipOpen}>
-            <Button
+        <Tooltip onOpenChange={setIsTooltipOpen} open={isTooltipOpen || copied}>
+            <TooltipTrigger
                 aria-label={tooltip}
                 className={cn('cursor-pointer', className)}
-                onPress={() => void handleCopy()}>
+                onClick={() => void handleCopy()}
+                type="button">
                 {copied ? <Check className="w-4 h-4" /> : children}
-            </Button>
-            <Tooltip.Content>{copied ? 'Copied' : tooltip}</Tooltip.Content>
+            </TooltipTrigger>
+            <TooltipContent>{copied ? 'Copied' : tooltip}</TooltipContent>
         </Tooltip>
     )
 }

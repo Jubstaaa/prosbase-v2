@@ -1,9 +1,9 @@
+import { cn } from 'cn'
 import { useMemo } from 'react'
 
 import type { DdragonChampion, DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import { Icon } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
 
 import type {
     MatchScoreboardProps,

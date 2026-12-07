@@ -1,7 +1,7 @@
-import { Button } from '@heroui/react'
 import { useCallback, useState } from 'react'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -266,22 +266,25 @@ function SummonerFooter({
         <>
             <Button
                 className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                onPress={close}
+                onClick={close}
+                type="button"
                 variant="ghost">
                 Cancel
             </Button>
             <Button
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                isDisabled={isSaving}
-                onPress={onSave}>
+                disabled={isSaving}
+                onClick={onSave}
+                type="button">
                 {isSaving ? 'Saving...' : 'Save to Database'}
             </Button>
         </>
     ) : (
         <Button
             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-            isDisabled={isFetching || !canFetch}
-            onPress={onFetch}>
+            disabled={isFetching || !canFetch}
+            onClick={onFetch}
+            type="button">
             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
         </Button>
     )

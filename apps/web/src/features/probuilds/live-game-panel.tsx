@@ -1,4 +1,3 @@
-import { Spinner } from '@heroui/react'
 import {
     type QueryKey,
     useQuery,
@@ -10,6 +9,7 @@ import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types
 import type { ApiResult } from '@/lib/api.ts'
 
 import { Icon } from '@/components/icons/icon.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/format.ts'
 import { useChampionsByKey, useRunes } from '@/lib/lol/use-ddragon.ts'
@@ -153,7 +153,7 @@ function LiveGameBody({
     if (isLoading) {
         return (
             <div className="flex flex-col items-center justify-center py-24 gap-6 text-foreground">
-                <Spinner className="text-brand-500" color="current" />
+                <Spinner className="size-6 text-brand-500" />
                 <span className="text-xs font-black text-white/50 uppercase tracking-[0.4em]">
                     Synchronizing Game Data...
                 </span>

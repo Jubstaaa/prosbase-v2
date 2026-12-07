@@ -1,7 +1,6 @@
-import { Button } from '@heroui/react'
-
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import { RatingCell } from '@/pages/dashboard/assign/rating-cell.tsx'
 
@@ -64,28 +63,31 @@ export function SummonerRow({
             <div className="flex gap-2 px-4 py-2.5">
                 <Button
                     className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
-                    onPress={() => {
+                    onClick={() => {
                         onAssign(summoner)
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     {summoner.player ? 'Reassign' : 'Assign'}
                 </Button>
                 {summoner.player ? (
                     <Button
                         className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
-                        onPress={() => {
+                        onClick={() => {
                             onUnassign(summoner)
                         }}
-                        size="sm">
+                        size="sm"
+                        type="button">
                         Unassign
                     </Button>
                 ) : null}
                 <Button
                     className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
-                    onPress={() => {
+                    onClick={() => {
                         onDelete(summoner)
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     Delete
                 </Button>
             </div>

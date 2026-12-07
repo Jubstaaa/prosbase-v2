@@ -1,4 +1,3 @@
-import { Spinner } from '@heroui/react'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -7,6 +6,7 @@ import { Icon } from '@/components/icons/icon.tsx'
 import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 
 import {
@@ -49,11 +49,7 @@ export function SearchPage() {
             className="w-full"
             endContent={
                 isFetching ? (
-                    <Spinner
-                        className="text-brand-500"
-                        color="current"
-                        size="sm"
-                    />
+                    <Spinner className="text-brand-500" />
                 ) : (
                     <Icon className="w-4 h-4" type="search" />
                 )
@@ -120,7 +116,7 @@ function SearchResults({
 
             {isFetching && !hasResults && (
                 <div className="flex justify-center py-12">
-                    <Spinner className="text-brand-500" color="current" />
+                    <Spinner className="size-6 text-brand-500" />
                 </div>
             )}
 

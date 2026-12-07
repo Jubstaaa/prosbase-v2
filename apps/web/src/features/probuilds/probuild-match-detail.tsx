@@ -1,11 +1,11 @@
-import { Spinner } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useMemo, useState } from 'react'
 
 import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
-import { cn } from '@/lib/cn.ts'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { MatchScoreboard } from './match-scoreboard.tsx'
@@ -43,7 +43,7 @@ export function MatchDetail({
     if (isLoading) {
         return (
             <div className="flex justify-center py-6 border-t border-white/5">
-                <Spinner className="size-5 text-brand-500" color="current" />
+                <Spinner className="size-5 text-brand-500" />
             </div>
         )
     }

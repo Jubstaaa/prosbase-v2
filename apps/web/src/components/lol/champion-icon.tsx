@@ -1,6 +1,6 @@
+import { cn } from 'cn'
 import { memo } from 'react'
 
-import { cn } from '@/lib/cn.ts'
 import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 interface ChampionIconProps {

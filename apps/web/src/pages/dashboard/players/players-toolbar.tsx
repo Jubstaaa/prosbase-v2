@@ -1,4 +1,3 @@
-import { Button } from '@heroui/react'
 import { Download, Plus } from 'lucide-react'
 
 import type {
@@ -11,6 +10,7 @@ import {
     type SelectOption,
 } from '@/components/filters/option-select.tsx'
 import { SearchInput } from '@/components/filters/search-input.tsx'
+import { Button } from '@/components/ui/button.tsx'
 
 const SOURCE_OPTIONS: SelectOption<SourceFilter>[] = [
     { label: 'Manual', value: 'manual' },
@@ -85,7 +85,8 @@ export function PlayersToolbar({
                 </a>
                 <Button
                     className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                    onPress={onAdd}>
+                    onClick={onAdd}
+                    type="button">
                     <Plus className="h-4 w-4" />
                     Add Player
                 </Button>

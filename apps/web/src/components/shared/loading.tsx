@@ -1,9 +1,9 @@
-import { Spinner } from '@heroui/react'
+import { Spinner } from '@/components/ui/spinner.tsx'
 
 export function Loading() {
     return (
         <div className="flex items-center justify-center py-20">
-            <Spinner className="text-brand-500" color="current" size="lg" />
+            <Spinner className="size-8 text-brand-500" />
         </div>
     )
 }

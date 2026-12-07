@@ -1,10 +1,10 @@
-import { Button } from '@heroui/react'
 import { type Dispatch, type SetStateAction, useState } from 'react'
 
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 import type { usePentakillVideoMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -62,14 +62,16 @@ export function PentakillVideoFormModal({
                 <>
                     <Button
                         className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                        onPress={close}
+                        onClick={close}
+                        type="button"
                         variant="ghost">
                         Cancel
                     </Button>
                     <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                        isDisabled={isIncomplete || save.isPending}
-                        onPress={submit}>
+                        disabled={isIncomplete || save.isPending}
+                        onClick={submit}
+                        type="button">
                         {form.id ? 'Save Changes' : 'Create Entry'}
                     </Button>
                 </>

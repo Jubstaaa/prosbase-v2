@@ -1,9 +1,11 @@
+import type { RenderOptions } from '@testing-library/react'
 import type { ReactElement } from 'react'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 
+import { TooltipProvider } from '@/components/ui/tooltip.tsx'
 import { API_URL } from '@/lib/api-core.ts'
 import { ddragonQueries, FALLBACK_DDRAGON_VERSION } from '@/lib/lol/ddragon.ts'
 
@@ -111,6 +113,10 @@ export function mockApi(
     }
 }
 
+export function renderComponent(ui: ReactElement, options?: RenderOptions) {
+    return render(ui, { wrapper: TooltipProvider, ...options })
+}
+
 export function renderRoute(
     element: ReactElement,
     { path = '/', url = path }: { path?: string; url?: string } = {}
@@ -118,13 +124,16 @@ export function renderRoute(
     const queryClient = createTestQueryClient()
     const view = render(
         <QueryClientProvider client={queryClient}>
-            <MemoryRouter initialEntries={[url]}>
-                <Routes>
-                    <Route element={<Outlet context={{ openSearch: noop }} />}>
-                        <Route element={element} path={path} />
-                    </Route>
-                </Routes>
-            </MemoryRouter>
+            <TooltipProvider>
+                <MemoryRouter initialEntries={[url]}>
+                    <Routes>
+                        <Route
+                            element={<Outlet context={{ openSearch: noop }} />}>
+                            <Route element={element} path={path} />
+                        </Route>
+                    </Routes>
+                </MemoryRouter>
+            </TooltipProvider>
         </QueryClientProvider>
     )
     return { ...view, queryClient }

@@ -1,11 +1,3 @@
-import {
-    Button,
-    FieldError,
-    Form,
-    Input,
-    Label,
-    TextField,
-} from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -13,6 +5,10 @@ import { useSearchParams } from 'react-router'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
+import { Button } from '@/components/ui/button.tsx'
+import { Field, FieldLabel } from '@/components/ui/field.tsx'
+import { Input } from '@/components/ui/input.tsx'
+import { Label } from '@/components/ui/label.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 
 import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'
@@ -65,16 +61,20 @@ export function LiveGamePage() {
 
 function GameNameField() {
     return (
-        <TextField className="flex flex-col gap-2" isRequired name="game_name">
-            <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
+        <Field className="gap-2">
+            <FieldLabel
+                className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic"
+                htmlFor="game-name">
                 Game Name
-            </Label>
+            </FieldLabel>
             <Input
-                className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all"
+                className="bg-pb-graymid border border-white/5 h-10 rounded-xl px-3 text-sm font-bold text-white outline-none focus:border-brand-500/50 transition-all dark:bg-pb-graymid"
+                id="game-name"
+                name="game_name"
                 placeholder="Faker"
+                required
             />
-            <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
-        </TextField>
+        </Field>
     )
 }
 
@@ -124,31 +124,31 @@ function LiveGameForm({
         <div className="flex flex-col items-center justify-center min-h-[60vh] w-full max-w-2xl mx-auto gap-8 text-foreground px-4">
             <LiveGameHeading />
 
-            <Form
+            <form
                 className="w-full flex flex-col gap-6"
-                onSubmit={event => void onSubmit(event)}
-                validationBehavior="native">
+                onSubmit={event => void onSubmit(event)}>
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 w-full">
                     <GameNameField />
 
-                    <TextField
-                        className="flex flex-col gap-2"
-                        isRequired
-                        name="tag_line">
-                        <Label className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic">
+                    <Field className="gap-2">
+                        <FieldLabel
+                            className="text-white/50 font-black uppercase text-3xs tracking-widest px-1 italic"
+                            htmlFor="tag-line">
                             Tag Line
-                        </Label>
+                        </FieldLabel>
                         <div className="relative">
                             <span className="absolute left-3 top-1/2 -translate-y-1/2 text-white/50 text-sm font-bold z-10">
                                 #
                             </span>
                             <Input
-                                className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full"
+                                className="bg-pb-graymid border border-white/5 h-10 rounded-xl pl-7 pr-3 text-sm font-bold text-white uppercase outline-none focus:border-brand-500/50 transition-all w-full dark:bg-pb-graymid"
+                                id="tag-line"
+                                name="tag_line"
                                 placeholder="KR1"
+                                required
                             />
                         </div>
-                        <FieldError className="text-pb-redlight text-3xs font-black uppercase italic mt-1 px-1" />
-                    </TextField>
+                    </Field>
 
                     <RegionField
                         region={region}
@@ -165,11 +165,11 @@ function LiveGameForm({
                 ) : null}
                 <Button
                     className="w-full h-10 bg-brand-700 text-white font-black uppercase italic tracking-[0.18em] rounded-xl hover:opacity-95 active:scale-[0.99] transition-all"
-                    isDisabled={isSubmitting || !region}
+                    disabled={isSubmitting || !region}
                     type="submit">
                     {isSubmitting ? 'Checking...' : 'Check Live Game'}
                 </Button>
-            </Form>
+            </form>
         </div>
     )
 }

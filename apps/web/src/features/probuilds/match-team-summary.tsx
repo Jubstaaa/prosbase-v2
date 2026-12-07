@@ -1,7 +1,8 @@
+import { cn } from 'cn'
+
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatDuration, formatNumber } from '@/lib/format.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 

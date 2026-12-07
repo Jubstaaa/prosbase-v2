@@ -106,7 +106,7 @@ describe('DashboardProfileRequestsPage', () => {
         const requests = setup()
         await screen.findByText('Rookie')
 
-        fireEvent.click(screen.getByRole('button', { name: /Status$/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Status' }))
         fireEvent.click(
             await screen.findByRole('option', { name: 'All statuses' })
         )

@@ -1,14 +1,14 @@
 import type { EsportsGoldPoint } from '@prosbase/shared/esports'
 
-import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { lazy, Suspense, useMemo, useState } from 'react'
 
 import type { EsportsChartMode } from '@/features/esports/esports.types.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
-import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
 interface EsportsGoldChartProps {
@@ -68,12 +68,7 @@ export function EsportsGoldChart({
     )
 
     if (isLoading)
-        return (
-            <Skeleton
-                animationType="pulse"
-                className="h-48 rounded-2xl bg-pb-graymid"
-            />
-        )
+        return <Skeleton className="h-48 rounded-2xl bg-pb-graymid" />
     if (isLoadingError) {
         return (
             <ErrorMessage
@@ -95,10 +90,7 @@ export function EsportsGoldChart({
             </div>
             <Suspense
                 fallback={
-                    <Skeleton
-                        animationType="pulse"
-                        className="h-50 rounded-xl bg-pb-graydark/60"
-                    />
+                    <Skeleton className="h-50 rounded-xl bg-pb-graydark/60" />
                 }>
                 <EsportsLeadChart
                     bottomCode={plot.bottomCode}

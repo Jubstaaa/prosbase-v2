@@ -1,12 +1,12 @@
 import type { ProbuildListRow } from '@prosbase/shared/player'
 
+import { cn } from 'cn'
 import { memo, useId, useState } from 'react'
 
 import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import { Icon } from '@/components/icons/icon.tsx'
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatDuration, timeAgo } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { matchEndedAt } from '@/lib/lol/match-ended-at.ts'

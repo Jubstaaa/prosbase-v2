@@ -1,50 +1,51 @@
-/*
- * Only the HeroUI styles this app renders, mirroring the layer layout of the full
- * '@heroui/styles' entry so the cascade is unchanged; the full entry ships every
- * component and added ~330 kB of render-blocking CSS.
- * When you start using another HeroUI component, add its file under components/ here,
- * keeping the order of @heroui/styles/dist/components/index.css.
- */
-@layer theme, base, components, utilities;
-
 @import 'tailwindcss';
-/* Drawer and Tooltip @apply tw-animate-css's enter/exit utilities. */
 @import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
 
-@import '@heroui/styles/base' layer(base);
-@import '@heroui/styles/base/scrollbar.css' layer(base);
+@custom-variant dark (&:is(.dark *));
 
-/* close-button: rendered by Drawer.CloseTrigger and SearchField.ClearButton. */
-@import '@heroui/styles/components/close-button.css' layer(components);
-@import '@heroui/styles/components/field-error.css' layer(components);
-@import '@heroui/styles/components/label.css' layer(components);
-@import '@heroui/styles/components/disclosure.css' layer(components);
-@import '@heroui/styles/components/tabs.css' layer(components);
-@import '@heroui/styles/components/button.css' layer(components);
-@import '@heroui/styles/components/toggle-button.css' layer(components);
-@import '@heroui/styles/components/toggle-button-group.css' layer(components);
-@import '@heroui/styles/components/list-box-item.css' layer(components);
-@import '@heroui/styles/components/list-box-section.css' layer(components);
-@import '@heroui/styles/components/list-box.css' layer(components);
-@import '@heroui/styles/components/chip.css' layer(components);
-@import '@heroui/styles/components/empty-state.css' layer(components);
-@import '@heroui/styles/components/skeleton.css' layer(components);
-@import '@heroui/styles/components/spinner.css' layer(components);
-@import '@heroui/styles/components/input.css' layer(components);
-@import '@heroui/styles/components/textfield.css' layer(components);
-@import '@heroui/styles/components/search-field.css' layer(components);
-@import '@heroui/styles/components/header.css' layer(components);
-@import '@heroui/styles/components/alert-dialog.css' layer(components);
-@import '@heroui/styles/components/drawer.css' layer(components);
-@import '@heroui/styles/components/modal.css' layer(components);
-@import '@heroui/styles/components/tooltip.css' layer(components);
-@import '@heroui/styles/components/select.css' layer(components);
-@import '@heroui/styles/components/autocomplete.css' layer(components);
-@import '@heroui/styles/components/kbd.css' layer(components);
+@theme inline {
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+}
 
-@import '@heroui/styles/themes/default' layer(theme);
-@import '@heroui/styles/utilities';
-@import '@heroui/styles/variants';
+:root {
+    --background: #101010;
+    --foreground: #fafafa;
+    --card: #1d1d1d;
+    --card-foreground: #fafafa;
+    --popover: #1d1d1d;
+    --popover-foreground: #fafafa;
+    --primary: #ad5cff;
+    --primary-foreground: #fafafa;
+    --secondary: #282828;
+    --secondary-foreground: #fafafa;
+    --muted: #282828;
+    --muted-foreground: rgba(250, 250, 250, 0.5);
+    --accent: #282828;
+    --accent-foreground: #fafafa;
+    --destructive: #cd3e3e;
+    --border: rgba(255, 255, 255, 0.08);
+    --input: rgba(255, 255, 255, 0.12);
+    --ring: #ad5cff;
+    --radius: 0.5rem;
+}
 
 @theme {
     --color-main: #101010;
@@ -70,10 +71,6 @@
     --color-brand-800: #7e2fd0;
     --color-win: #4d9a10;
     --color-loss: #cd3e3e;
-
-    /* Dark Mode Defaults */
-    --color-background: #101010;
-    --color-foreground: #fafafa;
 
     /* Caption sizes for dense tables, badges and labels. Phones raise them to 12px below. */
     --text-2xs: 0.6875rem;
@@ -164,6 +161,9 @@
 }
 
 @layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
     body {
         @apply bg-main text-pb-white font-sans antialiased selection:bg-brand-500/30;
     }
@@ -180,20 +180,6 @@
     textarea {
         font-size: 16px;
     }
-}
-
-/* HeroUI v3 Dark Theme Overrides */
-.dark {
-    --color-background: #101010;
-    --color-foreground: #fafafa;
-    --color-surface: #1d1d1d;
-    --color-surface-secondary: #282828;
-    --color-overlay: #1d1d1d;
-    --color-popover: #1d1d1d;
-    --color-muted: rgba(250, 250, 250, 0.5);
-    --color-border: rgba(255, 255, 255, 0.08);
-    --color-primary: #ad5cff;
-    --color-primary-foreground: #fafafa;
 }
 
 body:has(#pb-shell) {

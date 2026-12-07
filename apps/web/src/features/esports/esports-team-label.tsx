@@ -1,7 +1,8 @@
 import type { EsportsTeamRef } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
+
 import { isPlaceholderTeam } from '@/features/esports/esports.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface EsportsTeamLabelProps {
     className?: string

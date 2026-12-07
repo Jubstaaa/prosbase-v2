@@ -1,15 +1,15 @@
 import type { EsportsEvent } from '@prosbase/shared/esports'
 import type { ComponentProps } from 'react'
 
-import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { EsportsMatchRow } from '@/features/esports/esports-match-row.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
-import { cn } from '@/lib/cn.ts'
 import { EsportsStandings } from '@/pages/leagues/esports-standings.tsx'
 
 interface LeagueEsportsProps {
@@ -164,10 +164,7 @@ function StandingsSection({
             {standings ? (
                 <EsportsStandings standings={standings} />
             ) : (
-                <Skeleton
-                    animationType="pulse"
-                    className="h-40 rounded-2xl bg-pb-graymid"
-                />
+                <Skeleton className="h-40 rounded-2xl bg-pb-graymid" />
             )}
         </div>
     )

@@ -3,13 +3,13 @@ import type {
     EsportsGameEvent,
 } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
 import { Flame, Skull, Swords } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { Icon } from '@/components/icons/icon.tsx'
 import { DragonIcon } from '@/features/esports/esports-dragon-icon.tsx'
 import { eventHeadline } from '@/features/esports/esports.utils.ts'
-import { cn } from '@/lib/cn.ts'
 import { formatDuration } from '@/lib/format.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 

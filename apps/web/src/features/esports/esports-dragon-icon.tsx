@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
 
 import { DRAGON_ALIASES, DRAGON_LABELS } from './esports.utils.ts'
 

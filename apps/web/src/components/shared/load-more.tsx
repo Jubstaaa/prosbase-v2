@@ -1,6 +1,7 @@
-import { Button, Spinner } from '@heroui/react'
+import { cn } from 'cn'
 
-import { cn } from '@/lib/cn.ts'
+import { Button } from '@/components/ui/button.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 
 interface LoadMoreProps {
     className?: string
@@ -28,20 +29,13 @@ export function LoadMore({
                 </p>
             )}
             <Button
-                className="h-11 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-6 text-sm font-bold text-white/80 transition-colors data-[hovered=true]:border-brand-500/30 data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white data-[pending=true]:opacity-50"
-                isPending={loading}
-                onPress={onClick}
+                className="h-11 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-6 text-sm font-bold text-white/80 transition-colors hover:border-brand-500/30 hover:bg-pb-graymid hover:text-white"
+                disabled={loading}
+                onClick={onClick}
+                type="button"
                 variant="secondary">
-                {({ isPending }) => (
-                    <>
-                        {isPending && <Spinner color="current" size="sm" />}
-                        {isPending
-                            ? 'Loading…'
-                            : failed
-                              ? 'Retry'
-                              : 'Load More'}
-                    </>
-                )}
+                {loading && <Spinner />}
+                {loading ? 'Loading…' : failed ? 'Retry' : 'Load More'}
             </Button>
         </div>
     )

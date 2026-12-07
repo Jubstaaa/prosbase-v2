@@ -1,4 +1,3 @@
-import { ToggleButton, ToggleButtonGroup } from '@heroui/react'
 import { ROLES, SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useNavigate } from 'react-router'
 
@@ -12,6 +11,8 @@ import { Icon } from '@/components/icons/icon.tsx'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
 import { Flag } from '@/components/shared/flag.tsx'
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { Toggle } from '@/components/ui/toggle.tsx'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { playerOptions } from '@/lib/lol/player-options.ts'
@@ -21,9 +22,9 @@ import type { LeaderboardFilterState } from './use-leaderboard-filters.ts'
 const TEAM_FILTERS = ['true', 'false'] as const
 
 const regionButtonClass =
-    'flex h-auto min-w-0 shrink-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all data-[hovered=true]:bg-transparent data-[hovered=true]:text-brand-500 data-[selected=true]:bg-transparent data-[selected=true]:text-brand-500'
+    'flex h-auto min-w-0 shrink-0 flex-col items-center gap-1 bg-transparent px-2 py-1 text-3xs font-bold text-white/50 transition-all hover:bg-transparent hover:text-brand-500 data-[state=on]:bg-transparent data-[state=on]:text-brand-500'
 const segmentClass =
-    'h-10 min-w-0 rounded-none bg-pb-graydark px-4 text-sm font-semibold whitespace-nowrap text-white/65 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-700 data-[selected=true]:text-white'
+    'h-10 min-w-0 rounded-none bg-pb-graydark px-4 text-sm font-semibold whitespace-nowrap text-white/65 transition-all hover:bg-pb-grayhover data-[state=on]:bg-brand-700 data-[state=on]:text-white'
 
 export function LeaderboardFilters({
     state,
@@ -176,46 +177,53 @@ function PlayerRoleTeamBar({ state }: { state: LeaderboardFilterState }) {
 
     return (
         <div className="flex w-full flex-wrap items-center gap-2.5">
-            <ToggleButtonGroup
+            <ToggleGroup
                 aria-label="Roles"
                 className="flex overflow-hidden rounded-xl border border-white/5"
-                onSelectionChange={keys => {
+                onValueChange={selected => {
                     const changed = ROLES.find(
-                        role => keys.has(role) !== state.roles.includes(role)
+                        role =>
+                            selected.includes(role) !==
+                            state.roles.includes(role)
                     )
                     if (changed) state.toggleRole(changed)
                 }}
-                selectedKeys={state.roles}
-                selectionMode="multiple">
+                spacing={0}
+                type="multiple"
+                value={state.roles}>
                 {ROLES.map(role => (
-                    <ToggleButton
+                    <ToggleGroupItem
                         aria-label={role}
-                        className="flex h-10 w-10 min-w-0 items-center justify-center rounded-none bg-pb-graydark opacity-60 transition-all data-[hovered=true]:bg-pb-grayhover data-[selected=true]:bg-brand-500 data-[selected=true]:opacity-100"
-                        id={role}
-                        isIconOnly
-                        key={role}>
+                        className="flex h-10 w-10 min-w-0 items-center justify-center rounded-none bg-pb-graydark opacity-60 transition-all hover:bg-pb-grayhover data-[state=on]:bg-brand-500 data-[state=on]:opacity-100"
+                        key={role}
+                        value={role}>
                         <RoleIcon className="h-4 w-4" role={role} />
-                    </ToggleButton>
+                    </ToggleGroupItem>
                 ))}
-            </ToggleButtonGroup>
+            </ToggleGroup>
 
-            <ToggleButtonGroup
+            <ToggleGroup
                 aria-label="Team"
                 className="flex overflow-hidden rounded-xl border border-white/5"
-                onSelectionChange={keys => {
+                onValueChange={selected => {
                     state.setHasTeam(
-                        exclusiveSelection(keys, TEAM_FILTERS, state.hasTeam)
+                        exclusiveSelection(
+                            selected,
+                            TEAM_FILTERS,
+                            state.hasTeam
+                        )
                     )
                 }}
-                selectedKeys={state.hasTeam ? [state.hasTeam] : []}
-                selectionMode="multiple">
-                <ToggleButton className={segmentClass} id="true">
+                spacing={0}
+                type="multiple"
+                value={state.hasTeam ? [state.hasTeam] : []}>
+                <ToggleGroupItem className={segmentClass} value="true">
                     Team
-                </ToggleButton>
-                <ToggleButton className={segmentClass} id="false">
+                </ToggleGroupItem>
+                <ToggleGroupItem className={segmentClass} value="false">
                     No Team
-                </ToggleButton>
-            </ToggleButtonGroup>
+                </ToggleGroupItem>
+            </ToggleGroup>
 
             <WomenLeagueToggle
                 active={state.women}
@@ -240,40 +248,41 @@ function PlayerRoleTeamBar({ state }: { state: LeaderboardFilterState }) {
 function RegionBar({ state }: { state: LeaderboardFilterState }) {
     return (
         <div className="w-full flex px-1 py-1 gap-1 items-center rounded-xl bg-pb-graydark overflow-x-auto lg:gap-0 lg:justify-between lg:overflow-visible">
-            <ToggleButton
+            <Toggle
                 className={regionButtonClass}
-                isSelected={state.regions.length === 0}
-                onChange={state.clearRegions}>
+                onPressedChange={state.clearRegions}
+                pressed={state.regions.length === 0}>
                 <Icon className="h-5 w-5" type="leagues" />
                 ALL
-            </ToggleButton>
-            <ToggleButtonGroup
+            </Toggle>
+            <ToggleGroup
                 aria-label="Regions"
                 className="contents"
-                onSelectionChange={keys => {
+                onValueChange={selected => {
                     const changed = SUMMONER_REGIONS.find(
                         region =>
-                            keys.has(region.code) !==
+                            selected.includes(region.code) !==
                             state.regions.includes(region.code)
                     )
                     if (changed) state.toggleRegion(changed.code)
                 }}
-                selectedKeys={state.regions}
-                selectionMode="multiple">
+                spacing={0}
+                type="multiple"
+                value={state.regions}>
                 {SUMMONER_REGIONS.map(region => (
-                    <ToggleButton
+                    <ToggleGroupItem
                         className={regionButtonClass}
-                        id={region.code}
-                        key={region.code}>
+                        key={region.code}
+                        value={region.code}>
                         <RegionIcon
                             alt=""
                             className="h-5 w-5"
                             region={region.code}
                         />
                         {region.code}
-                    </ToggleButton>
+                    </ToggleGroupItem>
                 ))}
-            </ToggleButtonGroup>
+            </ToggleGroup>
         </div>
     )
 }

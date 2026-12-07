@@ -1,11 +1,10 @@
-import { Skeleton } from '@heroui/react'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from 'react-aria-components'
 import { Link } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
 import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
@@ -95,18 +94,9 @@ function GridSkeleton() {
                 <div
                     className="rounded-[28px] border border-white/5 bg-pb-graymid p-5"
                     key={idx}>
-                    <Skeleton
-                        animationType="pulse"
-                        className="aspect-video rounded-2xl bg-white/5"
-                    />
-                    <Skeleton
-                        animationType="pulse"
-                        className="mt-4 h-4 w-40 rounded bg-white/5"
-                    />
-                    <Skeleton
-                        animationType="pulse"
-                        className="mt-2 h-3 w-24 rounded bg-white/5"
-                    />
+                    <Skeleton className="aspect-video rounded-2xl bg-white/5" />
+                    <Skeleton className="mt-4 h-4 w-40 rounded bg-white/5" />
+                    <Skeleton className="mt-2 h-3 w-24 rounded bg-white/5" />
                 </div>
             ))}
         </div>
@@ -224,12 +214,13 @@ function YoutubePoster({
     }
 
     return (
-        <Button
+        <button
             aria-label={`Play ${title}`}
             className="group relative block h-full w-full cursor-pointer"
-            onPress={() => {
+            onClick={() => {
                 setIsPlaying(true)
-            }}>
+            }}
+            type="button">
             <img
                 alt=""
                 className="h-full w-full object-cover"
@@ -237,10 +228,10 @@ function YoutubePoster({
                 src={`https://i.ytimg.com/vi_webp/${id}/hqdefault.webp`}
             />
             <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex h-12 w-16 items-center justify-center rounded-2xl bg-black/70 text-white transition-colors group-hover:bg-[#f00] group-data-[focus-visible]:bg-[#f00]">
+                <span className="flex h-12 w-16 items-center justify-center rounded-2xl bg-black/70 text-white transition-colors group-hover:bg-[#f00] group-focus-visible:bg-[#f00]">
                     <Play className="h-6 w-6 fill-current" />
                 </span>
             </span>
-        </Button>
+        </button>
     )
 }

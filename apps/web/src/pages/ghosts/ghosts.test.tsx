@@ -145,7 +145,7 @@ describe('GhostsPage', () => {
         renderGhosts()
         await screen.findByText('Hide on bush#KR1')
 
-        fireEvent.click(screen.getByRole('button', { name: /Region$/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Region' }))
         fireEvent.click(await screen.findByRole('option', { name: 'Korea' }))
         fireEvent.change(
             screen.getByRole('searchbox', { name: 'Search summoners' }),

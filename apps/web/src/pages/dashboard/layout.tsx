@@ -1,11 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useCallback } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router'
 
 import { RouterScrollRestoration } from '@/components/layout/router-scroll-restoration.tsx'
 import { adminApi } from '@/lib/admin-api.ts'
 import { ApiError } from '@/lib/api-core.ts'
-import { cn } from '@/lib/cn.ts'
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 
 import { forgetAdminData } from './dashboard.queries.ts'

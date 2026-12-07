@@ -1,6 +1,5 @@
-import { Button } from '@heroui/react'
-
 import { Icon } from '@/components/icons/icon.tsx'
+import { Button } from '@/components/ui/button.tsx'
 
 import { Logo } from './logo.tsx'
 
@@ -14,9 +13,10 @@ export function Navbar({ onOpenMenu }: NavbarProps) {
             <Logo />
             <Button
                 aria-label="Open menu"
-                className="size-10 min-w-0 rounded-xl p-2 text-white/70 transition-colors data-[hovered=true]:bg-transparent data-[hovered=true]:text-white"
-                isIconOnly
-                onPress={onOpenMenu}
+                className="size-10 min-w-0 rounded-xl p-2 text-white/70 transition-colors hover:bg-transparent hover:text-white"
+                onClick={onOpenMenu}
+                size="icon"
+                type="button"
                 variant="ghost">
                 <Icon className="m-0 w-6 h-6" type="hamburger" />
             </Button>

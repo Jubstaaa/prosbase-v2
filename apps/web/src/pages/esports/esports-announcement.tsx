@@ -1,7 +1,8 @@
 import type { EsportsGameEvent } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
+
 import { eventHeadline } from '@/features/esports/esports.utils.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface EsportsAnnouncementBannerProps {
     announcement: EsportsGameEvent | null

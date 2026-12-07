@@ -1,8 +1,8 @@
-import { Button } from '@heroui/react'
 import { useState } from 'react'
 
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -49,16 +49,18 @@ export function CreateSeasonModal({
                 <>
                     <Button
                         className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
-                        onPress={close}
+                        onClick={close}
+                        type="button"
                         variant="ghost">
                         Cancel
                     </Button>
                     <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                        isDisabled={
+                        disabled={
                             !name.trim() || !order || createSeason.isPending
                         }
-                        onPress={submit}>
+                        onClick={submit}
+                        type="button">
                         Create Season
                     </Button>
                 </>

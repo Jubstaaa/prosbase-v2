@@ -1,16 +1,13 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Button, Input, Label, TextField } from '@heroui/react'
-
 import type {
     PlayerFormState,
     SetPlayerField,
 } from '@/pages/dashboard/players/players-form.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
-    dashboardInputClass,
-    dashboardLabelClass,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
 import {
@@ -19,6 +16,7 @@ import {
     RoleField,
     SummonersField,
     TeamField,
+    TextInputField,
 } from '@/pages/dashboard/players/players-editor-fields.tsx'
 import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'
 
@@ -74,38 +72,27 @@ export function PlayerEditorModal({
                     void onSave()
                 }}>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <TextField
-                        className="gap-2"
-                        isRequired
-                        onChange={value => {
-                            setField('rosterName', value)
-                        }}
-                        value={form.rosterName}>
-                        <Label className={dashboardLabelClass}>
-                            Roster Name
-                        </Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
-                    <TextField
-                        className="gap-2"
-                        onChange={value => {
-                            setField('realName', value)
-                        }}
-                        value={form.realName}>
-                        <Label className={dashboardLabelClass}>Real Name</Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
+                    <TextInputField
+                        field="rosterName"
+                        form={form}
+                        label="Roster Name"
+                        required
+                        setField={setField}
+                    />
+                    <TextInputField
+                        field="realName"
+                        form={form}
+                        label="Real Name"
+                        setField={setField}
+                    />
                     <RoleField form={form} setField={setField} />
-                    <TextField
-                        className="gap-2"
-                        onChange={value => {
-                            setField('birthdate', value)
-                        }}
+                    <TextInputField
+                        field="birthdate"
+                        form={form}
+                        label="Birthdate"
+                        setField={setField}
                         type="date"
-                        value={form.birthdate}>
-                        <Label className={dashboardLabelClass}>Birthdate</Label>
-                        <Input className={dashboardInputClass} />
-                    </TextField>
+                    />
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">
@@ -150,14 +137,15 @@ function EditorFooter({
         <>
             <Button
                 className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
-                onPress={onClose}
+                onClick={onClose}
+                type="button"
                 variant="ghost">
                 Cancel
             </Button>
             <Button
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
+                disabled={isSubmitting}
                 form="manual-player-form"
-                isPending={isSubmitting}
                 type="submit">
                 {isSubmitting
                     ? 'Saving...'

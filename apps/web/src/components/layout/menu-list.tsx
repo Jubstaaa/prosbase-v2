@@ -1,8 +1,13 @@
-import { Disclosure } from '@heroui/react'
+import { cn } from 'cn'
+import { ChevronDown } from 'lucide-react'
 import { useLocation } from 'react-router'
 
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible.tsx'
 
 import { MenuItem } from './menu-item.tsx'
 
@@ -73,20 +78,20 @@ function MenuGroupItem({
     const isActive = group.children.some(child => pathname.startsWith(child.to))
 
     return (
-        <Disclosure defaultExpanded={isActive}>
-            <Disclosure.Trigger
+        <Collapsible defaultOpen={isActive}>
+            <CollapsibleTrigger
                 className={cn(
-                    'font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
+                    'group font-bold text-sm px-4 h-11 flex items-center justify-start gap-3 transition-all rounded-xl w-full',
                     isActive
                         ? 'text-white'
                         : 'opacity-75 hover:opacity-100 text-gray-400 hover:text-white'
                 )}>
                 <Icon className="w-5 h-5 flex-shrink-0" type={group.icon} />
                 <span className="flex-1 text-left">{group.text}</span>
-                <Disclosure.Indicator className="w-4 h-4" />
-            </Disclosure.Trigger>
-            <Disclosure.Content>
-                <Disclosure.Body className="flex flex-col gap-1 pl-4">
+                <ChevronDown className="w-4 h-4 transition-transform group-data-[state=open]:-rotate-180" />
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+                <div className="flex flex-col gap-1 pl-4">
                     {group.children.map(child => (
                         <MenuItem
                             key={child.to}
@@ -94,8 +99,8 @@ function MenuGroupItem({
                             onNavigate={onNavigate}
                         />
                     ))}
-                </Disclosure.Body>
-            </Disclosure.Content>
-        </Disclosure>
+                </div>
+            </CollapsibleContent>
+        </Collapsible>
     )
 }

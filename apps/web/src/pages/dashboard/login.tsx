@@ -1,10 +1,11 @@
 import type { SyntheticEvent } from 'react'
 
-import { Button, Input } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Button } from '@/components/ui/button.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     dashboardInputClass,
     dashboardLabelClass,
@@ -96,7 +97,7 @@ export function DashboardLoginPage() {
 
                     <Button
                         className="h-10 w-full rounded-xl bg-brand-700 text-sm font-bold text-white"
-                        isDisabled={
+                        disabled={
                             isPending ||
                             !password ||
                             (codeRequired && code.length !== 6)

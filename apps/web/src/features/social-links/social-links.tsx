@@ -1,9 +1,12 @@
-import { Tooltip } from '@heroui/react'
+import { cn } from 'cn'
 import { Radio } from 'lucide-react'
-import { Link } from 'react-aria-components'
 
 import { CopyButton } from '@/components/shared/copy-button.tsx'
-import { cn } from '@/lib/cn.ts'
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipTrigger,
+} from '@/components/ui/tooltip.tsx'
 
 import { toSocialUrl } from './social-links.utils.ts'
 
@@ -232,16 +235,18 @@ function SocialIcon({ className, link, platform }: SocialIconProps) {
     }
 
     return (
-        <Tooltip delay={200}>
-            <Link
-                aria-label={label}
-                className={iconClassName}
-                href={url}
-                rel="noopener noreferrer"
-                target="_blank">
-                <SocialPlatformIcon height={16} width={16} />
-            </Link>
-            <Tooltip.Content>{label}</Tooltip.Content>
+        <Tooltip>
+            <TooltipTrigger asChild>
+                <a
+                    aria-label={label}
+                    className={iconClassName}
+                    href={url}
+                    rel="noopener noreferrer"
+                    target="_blank">
+                    <SocialPlatformIcon height={16} width={16} />
+                </a>
+            </TooltipTrigger>
+            <TooltipContent>{label}</TooltipContent>
         </Tooltip>
     )
 }

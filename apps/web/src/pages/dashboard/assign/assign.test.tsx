@@ -281,7 +281,7 @@ describe('DashboardAssignPage', () => {
         fireEvent.click(
             within(dialog).getByRole('button', { name: /Search player/ })
         )
-        const search = await screen.findByRole('searchbox', {
+        const search = await screen.findByRole('combobox', {
             name: 'Search player...',
         })
         fireEvent.change(search, { target: { value: 'fa' } })

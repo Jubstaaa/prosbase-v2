@@ -4,7 +4,11 @@ import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
     globalIgnores(['.react-router', 'build']),
-    ...react({ refresh: 'vite', tsconfigRootDir: import.meta.dirname }),
+    ...react({
+        generated: ['src/components/ui/**'],
+        refresh: 'vite',
+        tsconfigRootDir: import.meta.dirname,
+    }),
     {
         files: ['src/root.tsx', 'src/routes/**/*.tsx'],
         rules: {

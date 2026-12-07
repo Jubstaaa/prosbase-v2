@@ -71,7 +71,7 @@ function renderPalette(answer: unknown) {
 
 function type(value: string) {
     fireEvent.change(
-        screen.getByRole('searchbox', { name: 'Search Prosbase' }),
+        screen.getByRole('combobox', { name: 'Search Prosbase' }),
         { target: { value } }
     )
 }
@@ -135,7 +135,7 @@ describe('CommandPalette', () => {
         const { onClose } = renderPalette(RESULTS)
 
         fireEvent.keyDown(
-            screen.getByRole('searchbox', { name: 'Search Prosbase' }),
+            screen.getByRole('combobox', { name: 'Search Prosbase' }),
             { key: 'Escape' }
         )
 

@@ -1,15 +1,17 @@
-import { Button } from '@heroui/react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 
 import type { AdminApiResult, ProfileRequestStatus } from '@/lib/admin-api.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import { adminApi } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 
 type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]
+import { cn } from 'cn'
+
 import {
     OptionSelect,
     type SelectOption,
@@ -24,7 +26,6 @@ import {
     DashboardListState,
     DashboardSection,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatDateTime, roleLabel } from '@/lib/format.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'
@@ -156,34 +157,37 @@ function RequestActions({
             {request.status !== 'done' && (
                 <Button
                     className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'done')
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     Mark done
                 </Button>
             )}
             {request.status !== 'rejected' && (
                 <Button
                     className="h-9 rounded-xl px-3 text-sm font-semibold"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'rejected')
                     }}
                     size="sm"
-                    variant="danger-soft">
+                    type="button"
+                    variant="destructive">
                     Reject
                 </Button>
             )}
             {request.status !== 'pending' && (
                 <Button
                     className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
-                    isDisabled={isUpdating}
-                    onPress={() => {
+                    disabled={isUpdating}
+                    onClick={() => {
                         onStatus(request.id, 'pending')
                     }}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Reopen
                 </Button>

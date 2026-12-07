@@ -1,5 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
+
+import { renderComponent } from '@/test/render.tsx'
 
 import { CopyButton } from './copy-button.tsx'
 
@@ -13,7 +15,7 @@ afterEach(() => {
 
 describe('CopyButton', () => {
     test('is one tab stop: the copy button is the tooltip trigger, not wrapped in a second button', () => {
-        render(
+        renderComponent(
             <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
             </CopyButton>
@@ -29,7 +31,7 @@ describe('CopyButton', () => {
     })
 
     test('focusing it from the keyboard shows what it copies', async () => {
-        render(
+        renderComponent(
             <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
             </CopyButton>
@@ -49,7 +51,7 @@ describe('CopyButton', () => {
             configurable: true,
             value: { writeText },
         })
-        render(
+        renderComponent(
             <CopyButton tooltip="Copy Riot ID" value="Faker#KR1">
                 copy
             </CopyButton>

@@ -1,6 +1,5 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Button } from '@heroui/react'
 import { Upload } from 'lucide-react'
 
 import type {
@@ -9,8 +8,12 @@ import type {
 } from '@/pages/dashboard/players/players-form.ts'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
+import { Field, FieldLabel } from '@/components/ui/field.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     dashboardHelperClass,
+    dashboardInputClass,
     dashboardInsetCardClass,
     dashboardLabelClass,
 } from '@/features/dashboard/dashboard-ui.tsx'
@@ -32,6 +35,8 @@ const ROLE_OPTIONS = [
     'CASTER',
     'SUBSTITUTE',
 ]
+
+type TextFieldKey = 'birthdate' | 'realName' | 'rosterName'
 
 export function NationalitiesField({
     form,
@@ -117,19 +122,21 @@ export function PhotoField({
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <Button
-                            className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors data-[hovered=true]:bg-pb-graymid data-[hovered=true]:text-white"
-                            onPress={onUploadClick}
+                            className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:bg-pb-graymid hover:text-white"
+                            onClick={onUploadClick}
+                            type="button"
                             variant="secondary">
                             <Upload className="h-4 w-4" />
                             {isUploading ? 'Uploading...' : 'Upload'}
                         </Button>
                         {form.photo && (
                             <Button
-                                className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors data-[hovered=true]:bg-red-500/15"
-                                onPress={() => {
+                                className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
+                                onClick={() => {
                                     setField('photo', '')
                                 }}
-                                variant="danger-soft">
+                                type="button"
+                                variant="destructive">
                                 Remove
                             </Button>
                         )}
@@ -277,5 +284,41 @@ export function TeamField({
                 value={form.teamId}
             />
         </div>
+    )
+}
+
+export function TextInputField({
+    field,
+    form,
+    label,
+    required = false,
+    setField,
+    type = 'text',
+}: {
+    field: TextFieldKey
+    form: PlayerFormState
+    label: string
+    required?: boolean
+    setField: SetPlayerField
+    type?: 'date' | 'text'
+}) {
+    const id = `player-${field}`
+
+    return (
+        <Field className="gap-2">
+            <FieldLabel className={dashboardLabelClass} htmlFor={id}>
+                {label}
+            </FieldLabel>
+            <Input
+                className={dashboardInputClass}
+                id={id}
+                onChange={e => {
+                    setField(field, e.target.value)
+                }}
+                required={required}
+                type={type}
+                value={form[field]}
+            />
+        </Field>
     )
 }

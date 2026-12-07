@@ -1,4 +1,4 @@
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
 
 import { ROLE_ICONS } from './role-icon-map.ts'
 

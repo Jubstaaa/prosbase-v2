@@ -1,7 +1,8 @@
+import { cn } from 'cn'
+
 import type { getStreamSource } from '@/pages/player/player.utils.ts'
 
 import { useHydrated } from '@/hooks/use-hydrated.ts'
-import { cn } from '@/lib/cn.ts'
 import { twitchEmbedUrl, twitchUsername } from '@/lib/links/twitch.ts'
 
 export function PlayerStreamCard({

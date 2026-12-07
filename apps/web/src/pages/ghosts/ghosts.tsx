@@ -1,4 +1,3 @@
-import { Skeleton } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
@@ -14,6 +13,7 @@ import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { LoadMore } from '@/components/shared/load-more.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
 import { VirtualGrid } from '@/components/shared/virtual-grid.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { api, type ApiResult } from '@/lib/api.ts'
 import { formatRank, winRate } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
@@ -216,9 +216,7 @@ function Ghost({ item }: { item: ApiResult<'ghosts'>['data'][number] }) {
 
 function GhostSkeleton() {
     return (
-        <Skeleton
-            animationType="pulse"
-            className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
+        <Skeleton className="relative p-4 flex flex-col bg-pb-graymid rounded-xl border border-white/5 overflow-hidden">
             <div className="flex gap-3 pb-3 border-b border-white/5 items-center">
                 <div className="w-10 h-10 rounded bg-white/5" />
                 <div className="flex flex-col gap-1.5 flex-1">

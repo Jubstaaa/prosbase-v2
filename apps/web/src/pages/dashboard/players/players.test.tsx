@@ -143,7 +143,7 @@ describe('DashboardPlayersPage', () => {
         const { requests } = setup()
         await screen.findByText('Faker')
 
-        fireEvent.click(screen.getByRole('button', { name: /^Manual/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Source' }))
         fireEvent.click(
             await screen.findByRole('option', { name: 'Leaguepedia' })
         )
@@ -165,7 +165,7 @@ describe('DashboardPlayersPage', () => {
         const { requests } = setup()
         await screen.findByText('Faker')
 
-        fireEvent.click(screen.getByRole('button', { name: /Any accounts/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Accounts' }))
         fireEvent.click(
             await screen.findByRole('option', { name: 'Without accounts' })
         )
@@ -220,7 +220,7 @@ describe('DashboardPlayersPage', () => {
             { target: { value: '' } }
         )
         fireEvent.click(
-            within(dialog).getByRole('button', { name: /Platform 1$/ })
+            within(dialog).getByRole('combobox', { name: 'Platform 1' })
         )
         fireEvent.click(await screen.findByRole('option', { name: 'YOUTUBE' }))
         fireEvent.change(

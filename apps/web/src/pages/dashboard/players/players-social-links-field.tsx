@@ -1,8 +1,8 @@
-import { Button, Input } from '@heroui/react'
-
 import type { PlayerFormState } from '@/pages/dashboard/players/players-form.ts'
 
 import { OptionSelect } from '@/components/filters/option-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     dashboardInputClass,
     dashboardLabelClass,
@@ -50,11 +50,12 @@ export function PlayerSocialLinksField({
             <div className="flex items-center justify-between">
                 <span className={dashboardLabelClass}>Social Links</span>
                 <Button
-                    className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 data-[hovered=true]:bg-transparent"
-                    onPress={() => {
+                    className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 hover:bg-transparent"
+                    onClick={() => {
                         onChange([...socialLinks, { link: '', platform: '' }])
                     }}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Add Link
                 </Button>
@@ -93,14 +94,15 @@ export function PlayerSocialLinksField({
                             value={entry.link}
                         />
                         <Button
-                            className="h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors data-[hovered=true]:bg-pb-graydark data-[hovered=true]:text-white"
-                            onPress={() => {
+                            className="h-10 rounded-xl border border-white/5 bg-pb-graydark px-3 text-sm font-semibold text-white/60 transition-colors hover:bg-pb-graydark hover:text-white"
+                            onClick={() => {
                                 onChange(
                                     socialLinks.filter(
                                         (_, itemIndex) => itemIndex !== index
                                     )
                                 )
                             }}
+                            type="button"
                             variant="secondary">
                             Remove
                         </Button>

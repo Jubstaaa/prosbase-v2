@@ -3,7 +3,6 @@ import {
     act,
     cleanup,
     fireEvent,
-    render,
     screen,
     waitFor,
     within,
@@ -20,7 +19,7 @@ import {
 import { RouterProvider } from 'react-router/dom'
 
 import * as analytics from '@/lib/analytics.ts'
-import { mockApi, unavailable } from '@/test/render.tsx'
+import { mockApi, renderComponent, unavailable } from '@/test/render.tsx'
 
 import type { LayoutOutletContext } from './layout.types.ts'
 
@@ -56,7 +55,7 @@ function renderLayout(url = '/pros') {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false } },
     })
-    return render(
+    return renderComponent(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>
                 <Routes>
@@ -266,7 +265,7 @@ describe('Layout', () => {
             ],
             { initialEntries: ['/pros'] }
         )
-        render(
+        renderComponent(
             <QueryClientProvider client={queryClient}>
                 <RouterProvider router={router} />
             </QueryClientProvider>
@@ -297,7 +296,7 @@ describe('RouteError', () => {
             { element: <Broken />, errorElement: <RouteError />, path: '/' },
         ])
 
-        render(<RouterProvider router={router} />)
+        renderComponent(<RouterProvider router={router} />)
 
         expect(screen.getByText('Something went wrong.')).toBeTruthy()
     })
@@ -308,7 +307,7 @@ describe('RouteError', () => {
             { element: <Broken />, errorElement: <RouteError />, path: '/' },
         ])
 
-        render(<RouterProvider router={router} />)
+        renderComponent(<RouterProvider router={router} />)
 
         expect(
             logged.mock.calls.some(args =>
@@ -328,7 +327,7 @@ describe('RouteError', () => {
         const reload = spyOn(window.location, 'reload').mockImplementation(
             () => {}
         )
-        render(
+        renderComponent(
             <RouterProvider
                 router={createMemoryRouter([
                     {

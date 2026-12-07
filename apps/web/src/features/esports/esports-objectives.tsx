@@ -1,7 +1,8 @@
 import type { EsportsSide } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
+
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
 import { DragonIcon } from './esports-dragon-icon.tsx'
