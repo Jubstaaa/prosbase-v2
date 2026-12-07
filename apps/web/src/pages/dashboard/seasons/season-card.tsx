@@ -1,10 +1,15 @@
-import { Disclosure } from '@heroui/react'
+import { ChevronDown } from 'lucide-react'
 import { useState } from 'react'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 import { Button } from '@/components/ui/button.tsx'
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible.tsx'
 import {
     DashboardError,
     dashboardHelperClass,
@@ -34,9 +39,9 @@ const insetInputClass = dashboardInputClass.replace(
 export function SeasonCard({ mutations, season }: SeasonCardProps) {
     return (
         <DashboardSection className="space-y-0 overflow-hidden p-0">
-            <Disclosure>
-                <Disclosure.Heading>
-                    <Disclosure.Trigger className="flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-white/[0.02]">
+            <Collapsible>
+                <h3>
+                    <CollapsibleTrigger className="group flex w-full items-center justify-between gap-4 px-5 py-5 text-left transition-colors hover:bg-white/[0.02]">
                         <div className="min-w-0">
                             <h2 className="text-lg font-bold text-white">
                                 {season.name}
@@ -46,12 +51,12 @@ export function SeasonCard({ mutations, season }: SeasonCardProps) {
                                 splits
                             </p>
                         </div>
-                        <Disclosure.Indicator className="h-5 w-5 text-white/45" />
-                    </Disclosure.Trigger>
-                </Disclosure.Heading>
+                        <ChevronDown className="h-5 w-5 text-white/45 transition-transform group-data-[state=open]:-rotate-180" />
+                    </CollapsibleTrigger>
+                </h3>
 
-                <Disclosure.Content>
-                    <Disclosure.Body className="space-y-4 border-t border-white/5 px-5 py-5">
+                <CollapsibleContent>
+                    <div className="space-y-4 border-t border-white/5 px-5 py-5">
                         <AddSplitForm
                             createSplit={mutations.createSplit}
                             seasonId={season.id}
@@ -66,9 +71,9 @@ export function SeasonCard({ mutations, season }: SeasonCardProps) {
                                 />
                             ))}
                         </div>
-                    </Disclosure.Body>
-                </Disclosure.Content>
-            </Disclosure>
+                    </div>
+                </CollapsibleContent>
+            </Collapsible>
         </DashboardSection>
     )
 }

@@ -1,10 +1,15 @@
-import { Disclosure } from '@heroui/react'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
+import { ChevronDown } from 'lucide-react'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
 import { Button } from '@/components/ui/button.tsx'
+import {
+    Collapsible,
+    CollapsibleContent,
+    CollapsibleTrigger,
+} from '@/components/ui/collapsible.tsx'
 import {
     dashboardInputClass,
     dashboardInsetCardClass,
@@ -25,10 +30,10 @@ export function SeasonSplitRow({
     upsertWindow,
 }: SeasonSplitRowProps) {
     return (
-        <Disclosure className={`${dashboardInsetCardClass} overflow-hidden`}>
+        <Collapsible className={`${dashboardInsetCardClass} overflow-hidden`}>
             <div className="flex items-center gap-3 pr-4 transition-colors hover:bg-white/[0.02]">
-                <Disclosure.Heading className="min-w-0 flex-1">
-                    <Disclosure.Trigger className="flex w-full min-w-0 items-center justify-between gap-4 py-4 pl-4 text-left">
+                <h3 className="min-w-0 flex-1">
+                    <CollapsibleTrigger className="group flex w-full min-w-0 items-center justify-between gap-4 py-4 pl-4 text-left">
                         <div className="min-w-0">
                             <div className="font-bold text-white">
                                 {split.name ?? `Split ${split.order}`}
@@ -38,9 +43,9 @@ export function SeasonSplitRow({
                                 {split.isCurrent ? '· Current Split' : ''}
                             </div>
                         </div>
-                        <Disclosure.Indicator className="h-4 w-4 shrink-0 text-white/45" />
-                    </Disclosure.Trigger>
-                </Disclosure.Heading>
+                        <ChevronDown className="h-4 w-4 shrink-0 text-white/45 transition-transform group-data-[state=open]:-rotate-180" />
+                    </CollapsibleTrigger>
+                </h3>
 
                 <Button
                     className={
@@ -57,8 +62,8 @@ export function SeasonSplitRow({
                 </Button>
             </div>
 
-            <Disclosure.Content>
-                <Disclosure.Body className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">
+            <CollapsibleContent>
+                <div className="grid grid-cols-1 gap-3 border-t border-white/5 p-4 md:grid-cols-2 xl:grid-cols-3">
                     {SUMMONER_REGIONS.map(({ code: region }) => {
                         const existing = split.regionWindows.find(
                             window => window.regionCode === region
@@ -100,9 +105,9 @@ export function SeasonSplitRow({
                             </div>
                         )
                     })}
-                </Disclosure.Body>
-            </Disclosure.Content>
-        </Disclosure>
+                </div>
+            </CollapsibleContent>
+        </Collapsible>
     )
 }
 

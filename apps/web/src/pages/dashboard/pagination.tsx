@@ -1,6 +1,13 @@
-import { Pagination as HeroPagination } from '@heroui/react'
 import { cn } from 'cn'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+
+import { Button } from '@/components/ui/button.tsx'
+import {
+    PaginationContent,
+    PaginationEllipsis,
+    PaginationItem,
+    Pagination as PaginationNav,
+} from '@/components/ui/pagination.tsx'
 
 interface PaginationProps {
     className?: string
@@ -10,7 +17,7 @@ interface PaginationProps {
 }
 
 const NAV_BUTTON_CLASS =
-    'flex h-9 w-9 items-center justify-center rounded-lg bg-pb-graymid border border-white/5 text-white/70 transition-colors hover:text-white disabled:cursor-not-allowed disabled:opacity-40'
+    'flex h-9 w-9 items-center justify-center rounded-lg bg-pb-graymid border border-white/5 text-white/70 transition-colors hover:bg-pb-graymid hover:text-white disabled:cursor-not-allowed disabled:opacity-40'
 
 export function Pagination({
     className,
@@ -21,56 +28,61 @@ export function Pagination({
     if (totalPages <= 1) return null
 
     return (
-        <HeroPagination className={cn('py-8', className)}>
-            <HeroPagination.Content className="flex items-center justify-center gap-1">
-                <HeroPagination.Item>
-                    <HeroPagination.Previous
+        <PaginationNav className={cn('py-8', className)}>
+            <PaginationContent className="gap-1">
+                <PaginationItem>
+                    <Button
                         aria-label="Previous page"
                         className={NAV_BUTTON_CLASS}
-                        isDisabled={page <= 1}
-                        onPress={() => {
+                        disabled={page <= 1}
+                        onClick={() => {
                             onChange(page - 1)
-                        }}>
+                        }}
+                        type="button">
                         <ChevronLeft className="w-4 h-4" />
-                    </HeroPagination.Previous>
-                </HeroPagination.Item>
+                    </Button>
+                </PaginationItem>
 
                 {pageItems(page, totalPages).map((item, idx) => (
-                    <HeroPagination.Item
+                    <PaginationItem
                         key={item === 'ellipsis' ? `ellipsis-${idx}` : item}>
                         {item === 'ellipsis' ? (
-                            <HeroPagination.Ellipsis className="flex h-9 w-9 items-center justify-center text-white/50" />
+                            <PaginationEllipsis className="h-9 w-9 text-white/50" />
                         ) : (
-                            <HeroPagination.Link
+                            <Button
+                                aria-current={
+                                    item === page ? 'page' : undefined
+                                }
                                 className={cn(
                                     'h-9 w-9 rounded-lg text-sm font-bold transition-colors',
                                     item === page
-                                        ? 'bg-brand-700 text-white'
-                                        : 'bg-pb-graymid border border-white/5 text-white/70 hover:text-white'
+                                        ? 'bg-brand-700 text-white hover:bg-brand-700'
+                                        : 'bg-pb-graymid border border-white/5 text-white/70 hover:bg-pb-graymid hover:text-white'
                                 )}
-                                isActive={item === page}
-                                onPress={() => {
+                                onClick={() => {
                                     onChange(item)
-                                }}>
+                                }}
+                                type="button">
                                 {item}
-                            </HeroPagination.Link>
+                            </Button>
                         )}
-                    </HeroPagination.Item>
+                    </PaginationItem>
                 ))}
 
-                <HeroPagination.Item>
-                    <HeroPagination.Next
+                <PaginationItem>
+                    <Button
                         aria-label="Next page"
                         className={NAV_BUTTON_CLASS}
-                        isDisabled={page >= totalPages}
-                        onPress={() => {
+                        disabled={page >= totalPages}
+                        onClick={() => {
                             onChange(page + 1)
-                        }}>
+                        }}
+                        type="button">
                         <ChevronRight className="w-4 h-4" />
-                    </HeroPagination.Next>
-                </HeroPagination.Item>
-            </HeroPagination.Content>
-        </HeroPagination>
+                    </Button>
+                </PaginationItem>
+            </PaginationContent>
+        </PaginationNav>
     )
 }
 

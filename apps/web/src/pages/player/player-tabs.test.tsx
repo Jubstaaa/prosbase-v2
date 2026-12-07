@@ -1,6 +1,6 @@
 import type { PlayerProfile } from '@prosbase/shared/player'
 
-import { act, cleanup, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
@@ -74,7 +74,7 @@ describe('PlayerStatsTab', () => {
         expect(latest.getAttribute('aria-selected')).toBe('true')
         expect(screen.getByText('LCK 2026')).toBeDefined()
 
-        act(() => screen.getByRole('tab', { name: '2025' }).click())
+        fireEvent.mouseDown(screen.getByRole('tab', { name: '2025' }))
 
         expect(await screen.findByText('LCK 2025')).toBeDefined()
         expect(screen.queryByText('LCK 2026')).toBeNull()

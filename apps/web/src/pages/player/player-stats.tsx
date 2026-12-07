@@ -1,4 +1,3 @@
-import { Tabs } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -9,6 +8,12 @@ import type { ApiResult } from '@/lib/api.ts'
 import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { Skeleton } from '@/components/ui/skeleton.tsx'
+import {
+    Tabs,
+    TabsContent,
+    TabsList,
+    TabsTrigger,
+} from '@/components/ui/tabs.tsx'
 import { formatNumber, formatPercent } from '@/lib/format.ts'
 import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
@@ -87,28 +92,22 @@ export function PlayerStatsTab() {
 
     return (
         <div className="flex flex-col">
-            <Tabs
-                onSelectionChange={key => {
-                    setActiveTab(String(key))
-                }}
-                selectedKey={currentTab}>
-                <Tabs.ListContainer className="w-full lg:w-fit">
-                    <Tabs.List
-                        aria-label="Statistics period"
-                        className="flex flex-wrap gap-1 rounded-xl bg-pb-graymid p-1">
-                        {tabs.map(tab => (
-                            <Tabs.Tab
-                                className="flex h-8 items-center justify-center rounded-lg px-3.5 text-xs font-bold text-white/70 transition-colors hover:bg-pb-grayhover hover:text-white data-[selected=true]:bg-brand-700 data-[selected=true]:text-white"
-                                id={tab}
-                                key={tab}>
-                                {tab === 'career' ? 'Career' : tab}
-                            </Tabs.Tab>
-                        ))}
-                    </Tabs.List>
-                </Tabs.ListContainer>
-                <Tabs.Panel
-                    className="mt-4 flex flex-col gap-4"
-                    id={currentTab}>
+            <Tabs onValueChange={setActiveTab} value={currentTab}>
+                <TabsList
+                    aria-label="Statistics period"
+                    className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl bg-pb-graymid p-1 group-data-horizontal/tabs:h-auto lg:w-fit">
+                    {tabs.map(tab => (
+                        <TabsTrigger
+                            className="flex h-8 flex-none items-center justify-center rounded-lg border-0 px-3.5 text-xs font-bold text-white/70 transition-colors hover:bg-pb-grayhover hover:text-white data-active:bg-brand-700 data-active:text-white dark:text-white/70 dark:hover:text-white dark:data-active:border-transparent dark:data-active:bg-brand-700 dark:data-active:text-white"
+                            key={tab}
+                            value={tab}>
+                            {tab === 'career' ? 'Career' : tab}
+                        </TabsTrigger>
+                    ))}
+                </TabsList>
+                <TabsContent
+                    className="mt-2 flex flex-col gap-4"
+                    value={currentTab}>
                     {currentTab === 'career' ? (
                         career && career.overall.games > 0 ? (
                             <StatTable
@@ -134,7 +133,7 @@ export function PlayerStatsTab() {
                             />
                         ))
                     )}
-                </Tabs.Panel>
+                </TabsContent>
             </Tabs>
         </div>
     )

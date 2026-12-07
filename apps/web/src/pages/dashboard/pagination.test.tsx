@@ -11,9 +11,9 @@ const render = (page: number, totalPages: number) =>
 const pageLabels = (html: string) =>
     [
         ...html.matchAll(
-            /data-slot="pagination-(?:link|ellipsis)"[^>]*>([^<]+)</g
+            /data-slot="pagination-item"><(?:button[^>]*>(\d+)<|span[^>]*data-slot="pagination-ellipsis")/g
         ),
-    ].map(match => match[1])
+    ].map(match => match[1] ?? '…')
 
 describe('Pagination', () => {
     test('renders nothing for a single page', () => {
