@@ -2,15 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 
 import { getPlayerImage } from '@/lib/images.ts'
-import { streamQueries } from '@/pages/streams/streams.queries.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'
-
-const LIVE_STREAMS = 6
+import { homeQueries } from './home.queries.ts'
 
 export function HomeLiveStreams() {
-    const query = useQuery(streamQueries.live(LIVE_STREAMS))
+    const query = useQuery(homeQueries.liveStreams())
     const liveStreams = query.data?.data ?? []
 
     return (
