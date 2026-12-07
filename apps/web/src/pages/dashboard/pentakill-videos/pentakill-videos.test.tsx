@@ -244,7 +244,7 @@ describe('DashboardPentakillVideosPage', () => {
             within(dialog).getByRole('button', { name: /Search player/ })
         )
         fireEvent.change(
-            await screen.findByRole('searchbox', { name: 'Player' }),
+            await screen.findByRole('combobox', { name: 'Player' }),
             { target: { value: 'ze' } }
         )
         fireEvent.click(

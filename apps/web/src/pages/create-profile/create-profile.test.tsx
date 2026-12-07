@@ -60,7 +60,7 @@ describe('CreateProfilePage', () => {
         })
 
         type('Player Name', 'Faker')
-        fireEvent.click(screen.getByRole('button', { name: /Select role/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Role' }))
         fireEvent.click(await screen.findByRole('option', { name: 'Mid' }))
         type('Discord', 'faker#0001')
         type('Social Media Links', 'https://x.com/faker')

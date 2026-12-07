@@ -23,7 +23,7 @@ describe('OptionSelect', () => {
         )
 
         expect(
-            screen.getByRole('button', { name: /Region/ }).textContent
+            screen.getByRole('combobox', { name: 'Region' }).textContent
         ).toContain('All Regions')
     })
 
@@ -39,10 +39,10 @@ describe('OptionSelect', () => {
             />
         )
         expect(
-            screen.getByRole('button', { name: /Region/ }).textContent
+            screen.getByRole('combobox', { name: 'Region' }).textContent
         ).toContain('Korea')
 
-        fireEvent.click(screen.getByRole('button', { name: /Region/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Region' }))
         fireEvent.click(
             await screen.findByRole('option', { name: 'Europe West' })
         )

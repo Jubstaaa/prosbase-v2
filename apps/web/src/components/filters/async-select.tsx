@@ -2,7 +2,7 @@ import type { QueryKey } from '@tanstack/react-query'
 
 import { cn } from 'cn'
 import { ChevronDown, X } from 'lucide-react'
-import { type ReactNode, useMemo, useState } from 'react'
+import { type ReactNode, useId, useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 
 import {
@@ -120,13 +120,14 @@ export function AsyncSelect({
     }
 
     const label = ariaLabel ?? placeholder
+    const id = useId()
 
     return (
         <Popover onOpenChange={setIsOpen} open={isOpen}>
             <div className={cn('relative w-full self-start', className)}>
                 <PopoverTrigger asChild>
                     <button
-                        aria-label={label}
+                        aria-labelledby={`${id}-label ${id}-value`}
                         className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 pr-16 text-left text-sm text-white transition-colors outline-none hover:border-white/10 focus-visible:border-brand-500"
                         type="button">
                         {startIcon && (
@@ -134,7 +135,12 @@ export function AsyncSelect({
                                 {startIcon}
                             </span>
                         )}
-                        <span className="min-w-0 flex-1 text-sm text-current">
+                        <span className="sr-only" id={`${id}-label`}>
+                            {label}
+                        </span>
+                        <span
+                            className="min-w-0 flex-1 text-sm text-current"
+                            id={`${id}-value`}>
                             <SelectedValue
                                 multiple={multiple}
                                 placeholder={placeholder}
@@ -147,7 +153,7 @@ export function AsyncSelect({
                 <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-white/50">
                     {selectedValues.length > 0 && (
                         <button
-                            aria-label={`Clear ${label}`}
+                            aria-label="Clear"
                             className="pointer-events-auto size-6 rounded-md p-1 hover:text-white"
                             onClick={() => {
                                 setSearch('')

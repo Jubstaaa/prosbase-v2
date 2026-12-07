@@ -138,7 +138,7 @@ describe('ProbuildsPage', () => {
         renderProbuilds('/probuilds?rank=MASTER')
         await waitFor(() => expect(feedRequests().at(-1)?.rank).toBe('MASTER'))
 
-        fireEvent.click(screen.getByRole('button', { name: /Rank$/ }))
+        fireEvent.click(screen.getByRole('combobox', { name: 'Rank' }))
         fireEvent.click(await screen.findByRole('option', { name: 'Any rank' }))
 
         await waitFor(() => expect(feedRequests().at(-1)?.rank).toBeUndefined())

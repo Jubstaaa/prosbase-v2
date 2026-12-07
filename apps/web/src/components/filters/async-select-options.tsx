@@ -59,10 +59,12 @@ export function OptionsList({
     setSearch,
 }: OptionsListProps) {
     return (
-        <Command className="bg-transparent p-0" shouldFilter={false}>
+        <Command
+            className="bg-transparent p-0"
+            label={ariaLabel}
+            shouldFilter={false}>
             <div className="relative border-b border-white/5 p-1.5">
                 <CommandInput
-                    aria-label={ariaLabel}
                     className="text-sm font-semibold text-white placeholder:text-white/30"
                     onValueChange={setSearch}
                     placeholder={placeholder}

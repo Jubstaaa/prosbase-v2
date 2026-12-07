@@ -111,10 +111,10 @@ function CommandPaletteSearch({
     return (
         <Command
             className="rounded-none bg-transparent p-0"
+            label="Search Prosbase"
             shouldFilter={false}>
             <div className="relative flex items-center gap-3 border-b border-white/5 px-3 py-2 [&>[data-slot=command-input-wrapper]]:flex-1">
                 <CommandInput
-                    aria-label="Search Prosbase"
                     className="h-10 text-sm text-white placeholder:text-white/30"
                     onValueChange={setQuery}
                     placeholder="Search players, teams, leagues, champions..."
