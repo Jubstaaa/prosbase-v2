@@ -1,6 +1,5 @@
-import { Skeleton } from '@/components/ui/skeleton.tsx'
-
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 
 export function SectionError({
     query,
@@ -21,10 +20,7 @@ export function SectionSkeleton({ rows }: { rows: number }) {
     return (
         <div className="flex flex-col gap-2">
             {Array.from({ length: rows }).map((_, index) => (
-                <Skeleton
-                    className="h-14 rounded-xl bg-white/5"
-                    key={index}
-                />
+                <Skeleton className="h-14 rounded-xl bg-white/5" key={index} />
             ))}
         </div>
     )

@@ -1,11 +1,11 @@
 import type { SyntheticEvent } from 'react'
 
 import { Input } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     dashboardInputClass,
     dashboardLabelClass,

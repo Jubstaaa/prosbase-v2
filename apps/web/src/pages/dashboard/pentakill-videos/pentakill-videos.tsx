@@ -1,4 +1,3 @@
-import { Button } from '@/components/ui/button.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
@@ -8,6 +7,7 @@ import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 import { SearchInput } from '@/components/filters/search-input.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
 import { VirtualList } from '@/components/shared/virtual-list.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,
@@ -268,9 +268,10 @@ function VideoToolbar({
                 placeholder="Search by player..."
                 value={search}
             />
-            <Button type="button"
+            <Button
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
-                onClick={onAdd}>
+                onClick={onAdd}
+                type="button">
                 Add Entry
             </Button>
         </div>

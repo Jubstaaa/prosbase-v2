@@ -1,5 +1,6 @@
 import { type Role, ROLES } from '@prosbase/shared/constants'
 
+import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
 
@@ -14,11 +15,11 @@ export function RoleToggleGroup({ onChange, value }: RoleToggleGroupProps) {
             aria-label="Roles"
             className="flex overflow-hidden rounded-xl border border-white/5"
             onValueChange={selected => {
-                onChange(ROLES.find(role => role === selected) ?? null)
+                onChange(exclusiveSelection(selected, ROLES, value))
             }}
             spacing={0}
-            type="single"
-            value={value ?? ''}>
+            type="multiple"
+            value={value ? [value] : []}>
             {ROLES.map(role => (
                 <ToggleGroupItem
                     aria-label={role}

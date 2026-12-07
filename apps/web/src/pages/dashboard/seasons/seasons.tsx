@@ -1,9 +1,9 @@
-import { Button } from '@/components/ui/button.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { PageContent } from '@/components/shared/page-content.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInsetCardClass,
@@ -48,11 +48,12 @@ export function DashboardSeasonsPage() {
                             />
                         </div>
 
-                        <Button type="button"
+                        <Button
                             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                             onClick={() => {
                                 setIsCreateModalOpen(true)
-                            }}>
+                            }}
+                            type="button">
                             <Plus className="h-4 w-4" />
                             Create Season
                         </Button>

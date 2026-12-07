@@ -5,7 +5,6 @@ import type {
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { render } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
@@ -13,6 +12,7 @@ import { LocationProbe } from '@/test/location-probe.tsx'
 import {
     type ApiRequest,
     mockApi,
+    renderComponent,
     renderRoute,
     unavailable,
 } from '@/test/render.tsx'
@@ -470,7 +470,7 @@ describe('LeaderboardPage', () => {
             'GET /leaderboard': page([row('Chovy', 1400)]),
             'GET /players': players,
         }).restore
-        render(
+        renderComponent(
             <QueryClientProvider
                 client={
                     new QueryClient({

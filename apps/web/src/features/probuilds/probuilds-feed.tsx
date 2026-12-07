@@ -1,6 +1,5 @@
 import type { ProbuildListRow, ProbuildQuery } from '@prosbase/shared/player'
 
-import { Spinner } from '@/components/ui/spinner.tsx'
 import { ROLES } from '@prosbase/shared/constants'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { type ReactNode, useCallback, useMemo, useState } from 'react'
@@ -13,6 +12,7 @@ import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { LoadMore } from '@/components/shared/load-more.tsx'
 import { VirtualList } from '@/components/shared/virtual-list.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { ProbuildRow } from '@/features/probuilds/probuild-row.tsx'
 import { probuildQueries } from '@/features/probuilds/probuilds.queries.ts'
 import { sortByMostRecentlyEnded } from '@/lib/lol/match-ended-at.ts'
@@ -177,9 +177,7 @@ function FeedBody({
         if (isPending) {
             return (
                 <div className="flex justify-center py-10">
-                    <Spinner
-                        className="size-5 text-brand-500"
-                    />
+                    <Spinner className="size-5 text-brand-500" />
                 </div>
             )
         }

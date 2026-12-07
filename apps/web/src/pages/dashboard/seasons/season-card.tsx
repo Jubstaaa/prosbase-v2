@@ -1,10 +1,10 @@
 import { Disclosure } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
 import { useState } from 'react'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardHelperClass,
@@ -115,7 +115,7 @@ function AddSplitForm({
                     type="number"
                     value={order}
                 />
-                <Button type="button"
+                <Button
                     className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                     disabled={!order || createSplit.isPending}
                     onClick={() => {
@@ -124,7 +124,8 @@ function AddSplitForm({
                             order: Number(order),
                             seasonId,
                         })
-                    }}>
+                    }}
+                    type="button">
                     Add Split
                 </Button>
             </div>

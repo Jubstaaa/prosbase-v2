@@ -1,9 +1,9 @@
-import { Button } from '@/components/ui/button.tsx'
 import { Link } from 'react-router'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
@@ -84,22 +84,24 @@ export function PentakillVideoRow({
             </div>
 
             <div className="flex w-[160px] shrink-0 gap-2 py-3">
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl bg-pb-graymid px-3 text-xs font-semibold text-white"
                     onClick={() => {
                         onEdit(row)
                     }}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Edit
                 </Button>
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-semibold text-red-300"
                     disabled={isDeleting}
                     onClick={() => {
                         onDelete(row)
                     }}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Delete
                 </Button>

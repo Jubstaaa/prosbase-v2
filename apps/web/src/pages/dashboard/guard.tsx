@@ -1,9 +1,9 @@
-import { Spinner } from '@/components/ui/spinner.tsx'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
 import { Navigate, Outlet } from 'react-router'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 
 import { adminQueries, forgetAdminData } from './dashboard.queries.ts'
 

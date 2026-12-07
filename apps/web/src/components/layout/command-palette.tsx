@@ -1,9 +1,17 @@
-import { Autocomplete, Collection, Header, Kbd, ListBox, Modal, SearchField } from '@heroui/react'
-import { Spinner } from '@/components/ui/spinner.tsx'
+import {
+    Autocomplete,
+    Collection,
+    Header,
+    Kbd,
+    ListBox,
+    Modal,
+    SearchField,
+} from '@heroui/react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
 
 import { Icon } from '@/components/icons/icon.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
@@ -117,11 +125,7 @@ function CommandPaletteSearch({
                         className="h-full p-0 ps-0 text-sm text-white placeholder:text-white/30"
                         placeholder="Search players, teams, leagues, champions..."
                     />
-                    {isFetching && (
-                        <Spinner
-                            className="text-brand-500"
-                        />
-                    )}
+                    {isFetching && <Spinner className="text-brand-500" />}
                     <Kbd className="hidden h-auto rounded-md border border-white/10 bg-transparent px-1.5 py-0.5 text-3xs text-white/50 sm:inline-flex">
                         ESC
                     </Kbd>

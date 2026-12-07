@@ -1,4 +1,3 @@
-import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { Play } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from 'react-aria-components'
@@ -6,6 +5,7 @@ import { Link } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
 import { useChampionsByKey, useDdragon } from '@/lib/lol/use-ddragon.ts'
@@ -95,15 +95,9 @@ function GridSkeleton() {
                 <div
                     className="rounded-[28px] border border-white/5 bg-pb-graymid p-5"
                     key={idx}>
-                    <Skeleton
-                        className="aspect-video rounded-2xl bg-white/5"
-                    />
-                    <Skeleton
-                        className="mt-4 h-4 w-40 rounded bg-white/5"
-                    />
-                    <Skeleton
-                        className="mt-2 h-3 w-24 rounded bg-white/5"
-                    />
+                    <Skeleton className="aspect-video rounded-2xl bg-white/5" />
+                    <Skeleton className="mt-4 h-4 w-40 rounded bg-white/5" />
+                    <Skeleton className="mt-2 h-3 w-24 rounded bg-white/5" />
                 </div>
             ))}
         </div>

@@ -1,4 +1,3 @@
-import { Spinner } from '@/components/ui/spinner.tsx'
 import {
     type QueryKey,
     useQuery,
@@ -10,6 +9,7 @@ import type { ScoreboardTeam } from '@/features/probuilds/match-scoreboard.types
 import type { ApiResult } from '@/lib/api.ts'
 
 import { Icon } from '@/components/icons/icon.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MatchScoreboard } from '@/features/probuilds/match-scoreboard.tsx'
 import { formatDuration } from '@/lib/format.ts'
 import { useChampionsByKey, useRunes } from '@/lib/lol/use-ddragon.ts'

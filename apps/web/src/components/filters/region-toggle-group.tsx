@@ -1,9 +1,10 @@
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
+import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
 import { Icon } from '@/components/icons/icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
-import { Toggle } from '@/components/ui/toggle.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { Toggle } from '@/components/ui/toggle.tsx'
 
 const REGION_CODES = SUMMONER_REGIONS.map(region => region.code)
 const BUTTON_CLASS =
@@ -33,12 +34,12 @@ export function RegionToggleGroup({ onChange, value }: RegionToggleGroupProps) {
                 className="contents"
                 onValueChange={selected => {
                     onChange(
-                        REGION_CODES.find(code => code === selected) ?? null
+                        exclusiveSelection(selected, REGION_CODES, current)
                     )
                 }}
                 spacing={0}
-                type="single"
-                value={current ?? ''}>
+                type="multiple"
+                value={current ? [current] : []}>
                 {SUMMONER_REGIONS.map(region => (
                     <ToggleGroupItem
                         className={BUTTON_CLASS}

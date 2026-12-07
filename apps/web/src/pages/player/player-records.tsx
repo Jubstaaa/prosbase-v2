@@ -1,10 +1,10 @@
-import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { formatRank } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
@@ -66,12 +66,8 @@ function RecordsSkeleton() {
                 <div
                     className="rounded-[20px] bg-pb-graymid p-5 border border-white/5"
                     key={idx}>
-                    <Skeleton
-                        className="h-24 rounded-2xl bg-white/5"
-                    />
-                    <Skeleton
-                        className="mt-4 h-20 rounded-2xl bg-white/5"
-                    />
+                    <Skeleton className="h-24 rounded-2xl bg-white/5" />
+                    <Skeleton className="mt-4 h-20 rounded-2xl bg-white/5" />
                 </div>
             ))}
         </div>

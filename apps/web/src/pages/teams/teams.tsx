@@ -1,4 +1,3 @@
-import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
@@ -12,6 +11,7 @@ import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { LoadMore } from '@/components/shared/load-more.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
 import { VirtualGrid } from '@/components/shared/virtual-grid.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { api, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 

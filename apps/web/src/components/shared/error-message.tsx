@@ -1,5 +1,6 @@
-import { Button } from '@/components/ui/button.tsx'
 import { cn } from 'cn'
+
+import { Button } from '@/components/ui/button.tsx'
 
 interface ErrorMessageProps {
     className?: string
@@ -24,7 +25,7 @@ export function ErrorMessage({
                 !
             </span>
             <p className="text-sm opacity-60">{message}</p>
-            <Button type="button"
+            <Button
                 className="h-auto min-w-0 bg-transparent p-0 text-xs font-semibold text-brand-500 transition-colors hover:bg-transparent hover:text-brand-400"
                 onClick={
                     onRetry ??
@@ -33,6 +34,7 @@ export function ErrorMessage({
                     })
                 }
                 size="sm"
+                type="button"
                 variant="ghost">
                 Try Again
             </Button>

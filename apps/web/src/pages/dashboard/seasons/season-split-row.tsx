@@ -1,10 +1,10 @@
 import { Disclosure } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     dashboardInputClass,
     dashboardInsetCardClass,
@@ -42,7 +42,7 @@ export function SeasonSplitRow({
                     </Disclosure.Trigger>
                 </Disclosure.Heading>
 
-                <Button type="button"
+                <Button
                     className={
                         split.isCurrent
                             ? 'h-9 rounded-xl bg-brand-700 text-white'
@@ -51,7 +51,8 @@ export function SeasonSplitRow({
                     onClick={() => {
                         setCurrentSplit.mutate(split.id)
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     {split.isCurrent ? 'Current' : 'Set Current'}
                 </Button>
             </div>

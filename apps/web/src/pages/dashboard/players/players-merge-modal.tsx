@@ -1,9 +1,8 @@
-import { Button } from '@/components/ui/button.tsx'
-
 import {
     AsyncSelect,
     type AsyncSelectOption,
 } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardLabelClass,
@@ -40,16 +39,18 @@ export function PlayerMergeModal({
             description="Moves summoners to the fandom player and deletes the manual record. The fandom player keeps its own slug and fandom data."
             footer={
                 <>
-                    <Button type="button"
+                    <Button
                         className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
                         onClick={onClose}
+                        type="button"
                         variant="ghost">
                         Cancel
                     </Button>
-                    <Button type="button"
+                    <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                         disabled={isSubmitting}
-                        onClick={onMerge}>
+                        onClick={onMerge}
+                        type="button">
                         {isSubmitting ? 'Merging...' : 'Merge'}
                     </Button>
                 </>

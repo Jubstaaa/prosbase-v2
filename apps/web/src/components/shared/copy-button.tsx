@@ -48,9 +48,7 @@ export function CopyButton({
     }, [value])
 
     return (
-        <Tooltip
-            onOpenChange={setIsTooltipOpen}
-            open={isTooltipOpen || copied}>
+        <Tooltip onOpenChange={setIsTooltipOpen} open={isTooltipOpen || copied}>
             <TooltipTrigger
                 aria-label={tooltip}
                 className={cn('cursor-pointer', className)}

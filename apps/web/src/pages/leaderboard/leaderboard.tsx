@@ -1,4 +1,3 @@
-import { Spinner } from '@/components/ui/spinner.tsx'
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { useMemo } from 'react'
 
@@ -7,6 +6,7 @@ import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { LoadMore } from '@/components/shared/load-more.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
 import { VirtualList } from '@/components/shared/virtual-list.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { LeaderboardRow } from '@/features/leaderboard/leaderboard-row-cells.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 

@@ -2,11 +2,11 @@ import type { EsportsSchedule } from '@prosbase/shared/esports'
 import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
 
-import { mockApi, unavailable } from '@/test/render.tsx'
+import { mockApi, renderComponent, unavailable } from '@/test/render.tsx'
 import { createTestQueryClient } from '@/test/render.tsx'
 
 import { PlayerLiveRoute } from './player-live-route.tsx'
@@ -54,7 +54,7 @@ function player(overrides: Partial<PlayerProfile> = {}): PlayerProfile {
 
 function renderPlayer(url: string) {
     const queryClient = createTestQueryClient()
-    render(
+    renderComponent(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>
                 <Routes>

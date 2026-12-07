@@ -1,14 +1,10 @@
 import { useOverlayState } from '@heroui/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import {
-    cleanup,
-    fireEvent,
-    render,
-    screen,
-    waitFor,
-} from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
+
+import { renderComponent } from '@/test/render.tsx'
 
 import { MobileMenu } from './mobile-menu.tsx'
 
@@ -23,7 +19,7 @@ function renderOpenMenu() {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { enabled: false } },
     })
-    return render(
+    return renderComponent(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={['/']}>
                 <OpenMenu />

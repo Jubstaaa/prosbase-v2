@@ -1,7 +1,6 @@
-import { Button } from '@/components/ui/button.tsx'
-
 import type { AdminApiResult } from '@/lib/admin-api.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import { getPlayerImage } from '@/lib/images.ts'
 import { RatingCell } from '@/pages/dashboard/assign/rating-cell.tsx'
 
@@ -62,30 +61,33 @@ export function SummonerRow({
                 )}
             </div>
             <div className="flex gap-2 px-4 py-2.5">
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl bg-brand-500/15 px-3 text-xs font-bold text-brand-500"
                     onClick={() => {
                         onAssign(summoner)
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     {summoner.player ? 'Reassign' : 'Assign'}
                 </Button>
                 {summoner.player ? (
-                    <Button type="button"
+                    <Button
                         className="h-9 rounded-xl bg-red-500/15 px-3 text-xs font-bold text-red-400"
                         onClick={() => {
                             onUnassign(summoner)
                         }}
-                        size="sm">
+                        size="sm"
+                        type="button">
                         Unassign
                     </Button>
                 ) : null}
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl bg-white/10 px-3 text-xs font-bold text-white/75"
                     onClick={() => {
                         onDelete(summoner)
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     Delete
                 </Button>
             </div>

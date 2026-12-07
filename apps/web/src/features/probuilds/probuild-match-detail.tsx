@@ -1,4 +1,3 @@
-import { Spinner } from '@/components/ui/spinner.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -6,6 +5,7 @@ import { useMemo, useState } from 'react'
 import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { MatchScoreboard } from './match-scoreboard.tsx'

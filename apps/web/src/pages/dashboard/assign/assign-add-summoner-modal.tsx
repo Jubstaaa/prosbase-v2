@@ -1,7 +1,7 @@
-import { Button } from '@/components/ui/button.tsx'
 import { useCallback, useState } from 'react'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -264,24 +264,27 @@ function SummonerFooter({
 }) {
     return fetchedData ? (
         <>
-            <Button type="button"
+            <Button
                 className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                 onClick={close}
+                type="button"
                 variant="ghost">
                 Cancel
             </Button>
-            <Button type="button"
+            <Button
                 className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                 disabled={isSaving}
-                onClick={onSave}>
+                onClick={onSave}
+                type="button">
                 {isSaving ? 'Saving...' : 'Save to Database'}
             </Button>
         </>
     ) : (
-        <Button type="button"
+        <Button
             className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
             disabled={isFetching || !canFetch}
-            onClick={onFetch}>
+            onClick={onFetch}
+            type="button">
             {isFetching ? 'Fetching...' : 'Fetch from Riot'}
         </Button>
     )

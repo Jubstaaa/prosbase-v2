@@ -1,5 +1,4 @@
 import { Tabs } from '@heroui/react'
-import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { useQuery } from '@tanstack/react-query'
 import { cn } from 'cn'
 import { useMemo, useState } from 'react'
@@ -9,6 +8,7 @@ import type { ApiResult } from '@/lib/api.ts'
 
 import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Skeleton } from '@/components/ui/skeleton.tsx'
 import { formatNumber, formatPercent } from '@/lib/format.ts'
 import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'

@@ -1,10 +1,10 @@
-import { Button } from '@/components/ui/button.tsx'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 
 import type { AdminApiResult, ProfileRequestStatus } from '@/lib/admin-api.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import { adminApi } from '@/lib/admin-api.ts'
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
@@ -155,36 +155,39 @@ function RequestActions({
     return (
         <div className="flex shrink-0 gap-2">
             {request.status !== 'done' && (
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl bg-brand-700 px-3 text-sm font-bold text-white"
                     disabled={isUpdating}
                     onClick={() => {
                         onStatus(request.id, 'done')
                     }}
-                    size="sm">
+                    size="sm"
+                    type="button">
                     Mark done
                 </Button>
             )}
             {request.status !== 'rejected' && (
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl px-3 text-sm font-semibold"
                     disabled={isUpdating}
                     onClick={() => {
                         onStatus(request.id, 'rejected')
                     }}
                     size="sm"
+                    type="button"
                     variant="destructive">
                     Reject
                 </Button>
             )}
             {request.status !== 'pending' && (
-                <Button type="button"
+                <Button
                     className="h-9 rounded-xl px-3 text-sm font-semibold text-white/60"
                     disabled={isUpdating}
                     onClick={() => {
                         onStatus(request.id, 'pending')
                     }}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Reopen
                 </Button>

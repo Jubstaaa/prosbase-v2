@@ -1,8 +1,8 @@
-import { Button } from '@/components/ui/button.tsx'
 import { useState } from 'react'
 
 import type { useSeasonMutations } from '@/pages/dashboard/use-dashboard-mutations.ts'
 
+import { Button } from '@/components/ui/button.tsx'
 import {
     DashboardError,
     dashboardInputClass,
@@ -47,18 +47,20 @@ export function CreateSeasonModal({
             description="Add a new season and define its display order."
             footer={
                 <>
-                    <Button type="button"
+                    <Button
                         className="h-10 rounded-xl bg-pb-graydark px-4 text-sm font-semibold text-white"
                         onClick={close}
+                        type="button"
                         variant="ghost">
                         Cancel
                     </Button>
-                    <Button type="button"
+                    <Button
                         className="h-10 rounded-xl bg-brand-700 px-4 text-sm font-bold text-white"
                         disabled={
                             !name.trim() || !order || createSeason.isPending
                         }
-                        onClick={submit}>
+                        onClick={submit}
+                        type="button">
                         Create Season
                     </Button>
                 </>

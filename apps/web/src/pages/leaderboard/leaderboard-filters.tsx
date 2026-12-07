@@ -5,13 +5,14 @@ import {
     AsyncSelect,
     type AsyncSelectOption,
 } from '@/components/filters/async-select.tsx'
+import { exclusiveSelection } from '@/components/filters/toggle-selection.ts'
 import { WomenLeagueToggle } from '@/components/filters/women-league-toggle.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
 import { Flag } from '@/components/shared/flag.tsx'
-import { Toggle } from '@/components/ui/toggle.tsx'
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group.tsx'
+import { Toggle } from '@/components/ui/toggle.tsx'
 import { api, type CountryList, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 import { playerOptions } from '@/lib/lol/player-options.ts'
@@ -182,7 +183,8 @@ function PlayerRoleTeamBar({ state }: { state: LeaderboardFilterState }) {
                 onValueChange={selected => {
                     const changed = ROLES.find(
                         role =>
-                            selected.includes(role) !== state.roles.includes(role)
+                            selected.includes(role) !==
+                            state.roles.includes(role)
                     )
                     if (changed) state.toggleRole(changed)
                 }}
@@ -205,12 +207,16 @@ function PlayerRoleTeamBar({ state }: { state: LeaderboardFilterState }) {
                 className="flex overflow-hidden rounded-xl border border-white/5"
                 onValueChange={selected => {
                     state.setHasTeam(
-                        TEAM_FILTERS.find(filter => filter === selected) ?? null
+                        exclusiveSelection(
+                            selected,
+                            TEAM_FILTERS,
+                            state.hasTeam
+                        )
                     )
                 }}
                 spacing={0}
-                type="single"
-                value={state.hasTeam ?? ''}>
+                type="multiple"
+                value={state.hasTeam ? [state.hasTeam] : []}>
                 <ToggleGroupItem className={segmentClass} value="true">
                     Team
                 </ToggleGroupItem>

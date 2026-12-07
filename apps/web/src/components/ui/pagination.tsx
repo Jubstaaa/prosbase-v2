@@ -9,10 +9,10 @@ import {
 
 import { Button } from '@/components/ui/button'
 
-type PaginationLinkProps = Pick<React.ComponentProps<typeof Button>, 'size'> & React.ComponentProps<'a'> &
-    {
-    isActive?: boolean
-}
+type PaginationLinkProps = Pick<React.ComponentProps<typeof Button>, 'size'> &
+    React.ComponentProps<'a'> & {
+        isActive?: boolean
+    }
 
 function Pagination({ className, ...props }: React.ComponentProps<'nav'>) {
     return (

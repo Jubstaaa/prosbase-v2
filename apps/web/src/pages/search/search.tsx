@@ -1,4 +1,3 @@
-import { Spinner } from '@/components/ui/spinner.tsx'
 import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 
@@ -7,6 +6,7 @@ import { Icon } from '@/components/icons/icon.tsx'
 import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { PageContent } from '@/components/shared/page-content.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 
 import {
@@ -49,9 +49,7 @@ export function SearchPage() {
             className="w-full"
             endContent={
                 isFetching ? (
-                    <Spinner
-                        className="text-brand-500"
-                    />
+                    <Spinner className="text-brand-500" />
                 ) : (
                     <Icon className="w-4 h-4" type="search" />
                 )

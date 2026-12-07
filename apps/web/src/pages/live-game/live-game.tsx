@@ -1,5 +1,4 @@
 import { FieldError, Form, Input, Label, TextField } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
@@ -7,6 +6,7 @@ import { useSearchParams } from 'react-router'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import { LiveGamePanel } from '@/features/probuilds/live-game-panel.tsx'
 
 import { liveGameQuery, searchLiveGame } from './live-game.queries.ts'

@@ -1,10 +1,11 @@
 import type { ReactNode } from 'react'
 
 import { AlertDialog, Modal } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
 import { cn } from 'cn'
 
 import type { ConfirmRequest } from '@/hooks/use-confirm-dialog.ts'
+
+import { Button } from '@/components/ui/button.tsx'
 
 export const dashboardCardClass =
     'rounded-2xl border border-white/5 bg-pb-graymid'
@@ -57,10 +58,11 @@ export function DashboardError({ message, onRetry }: DashboardErrorProps) {
             role="alert">
             <p>{message}</p>
             {onRetry && (
-                <Button type="button"
+                <Button
                     className="text-red-200"
                     onClick={onRetry}
                     size="sm"
+                    type="button"
                     variant="ghost">
                     Retry
                 </Button>
@@ -149,19 +151,21 @@ export function DashboardConfirmDialog({
                         {request?.message}
                     </AlertDialog.Body>
                     <AlertDialog.Footer>
-                        <Button type="button"
+                        <Button
                             className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
                             onClick={() => {
                                 onSettle(false)
                             }}
+                            type="button"
                             variant="ghost">
                             Cancel
                         </Button>
-                        <Button type="button"
+                        <Button
                             className="h-10 rounded-xl px-4 text-sm font-bold"
                             onClick={() => {
                                 onSettle(true)
                             }}
+                            type="button"
                             variant="destructive">
                             {request?.confirmLabel ?? 'Delete'}
                         </Button>

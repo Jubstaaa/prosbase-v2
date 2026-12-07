@@ -2,11 +2,12 @@ import {
     act,
     cleanup,
     fireEvent,
-    render,
     screen,
     waitFor,
 } from '@testing-library/react'
 import { afterEach, describe, expect, mock, test } from 'bun:test'
+
+import { renderComponent } from '@/test/render.tsx'
 
 import { SocialLinks } from './social-links.tsx'
 
@@ -27,7 +28,7 @@ afterEach(() => {
 
 describe('SocialLinks', () => {
     test('opens web addresses in a new tab, adding the scheme a bare domain lacks', () => {
-        render(
+        renderComponent(
             <SocialLinks
                 links={[
                     { link: 'https://x.com/faker', platform: 'TWITTER' },
@@ -46,7 +47,7 @@ describe('SocialLinks', () => {
     })
 
     test('each link is one tab stop, the whole tile, and its own tooltip trigger', async () => {
-        render(
+        renderComponent(
             <SocialLinks
                 links={[{ link: 'https://x.com/faker', platform: 'TWITTER' }]}
             />
@@ -66,7 +67,7 @@ describe('SocialLinks', () => {
     })
 
     test('a handle copy button fills its tile too', () => {
-        render(
+        renderComponent(
             <SocialLinks
                 links={[{ link: 'faker#0001', platform: 'DISCORD' }]}
             />
@@ -78,7 +79,7 @@ describe('SocialLinks', () => {
     })
 
     test('leaves out platforms it has no icon for, and renders nothing when none are left', () => {
-        const { container } = render(
+        const { container } = renderComponent(
             <SocialLinks
                 links={[
                     {
@@ -96,7 +97,7 @@ describe('SocialLinks', () => {
     test('a handle that is not an address is copied, and the button confirms it', async () => {
         const writeText = mock((_text: string) => Promise.resolve())
         stubClipboard(writeText)
-        render(
+        renderComponent(
             <SocialLinks
                 links={[{ link: ' faker#0001 ', platform: 'DISCORD' }]}
             />
@@ -120,7 +121,7 @@ describe('SocialLinks', () => {
         const realWarn = console.warn
         console.warn = warn
         try {
-            render(
+            renderComponent(
                 <SocialLinks
                     links={[{ link: 'faker#0001', platform: 'DISCORD' }]}
                 />

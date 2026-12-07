@@ -1,6 +1,5 @@
 import type { ChangeEvent, RefObject } from 'react'
 
-import { Button } from '@/components/ui/button.tsx'
 import { Upload } from 'lucide-react'
 
 import type {
@@ -9,6 +8,7 @@ import type {
 } from '@/pages/dashboard/players/players-form.ts'
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
+import { Button } from '@/components/ui/button.tsx'
 import {
     dashboardHelperClass,
     dashboardInsetCardClass,
@@ -116,19 +116,21 @@ export function PhotoField({
                 />
                 <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                        <Button type="button"
+                        <Button
                             className="h-10 gap-2 rounded-xl border border-white/5 bg-pb-graymid px-3 text-sm font-semibold text-white/70 transition-colors hover:bg-pb-graymid hover:text-white"
                             onClick={onUploadClick}
+                            type="button"
                             variant="secondary">
                             <Upload className="h-4 w-4" />
                             {isUploading ? 'Uploading...' : 'Upload'}
                         </Button>
                         {form.photo && (
-                            <Button type="button"
+                            <Button
                                 className="h-10 gap-2 rounded-xl border border-red-500/20 bg-red-500/10 px-3 text-sm font-semibold text-red-300 transition-colors hover:bg-red-500/15"
                                 onClick={() => {
                                     setField('photo', '')
                                 }}
+                                type="button"
                                 variant="destructive">
                                 Remove
                             </Button>

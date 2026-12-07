@@ -1,12 +1,19 @@
 import type { ReactNode } from 'react'
 
-import { Autocomplete, Collection, ListBox, ListBoxLoadMoreItem, SearchField } from '@heroui/react'
-import { Button } from '@/components/ui/button.tsx'
-import { Spinner } from '@/components/ui/spinner.tsx'
+import {
+    Autocomplete,
+    Collection,
+    ListBox,
+    ListBoxLoadMoreItem,
+    SearchField,
+} from '@heroui/react'
 import { cn } from 'cn'
 import { Check } from 'lucide-react'
 
 import type { AsyncSelectOption } from '@/components/filters/async-select.utils.ts'
+
+import { Button } from '@/components/ui/button.tsx'
+import { Spinner } from '@/components/ui/spinner.tsx'
 
 import type { AsyncOptionsQuery } from './use-async-options.ts'
 
@@ -62,9 +69,7 @@ export function OptionsPopover({
                             placeholder={placeholder}
                         />
                         {query.isLoading && (
-                            <Spinner
-                                className="me-3 text-brand-500"
-                            />
+                            <Spinner className="me-3 text-brand-500" />
                         )}
                     </SearchField.Group>
                 </SearchField>
@@ -116,9 +121,7 @@ export function OptionsPopover({
                                 )
                                     void query.fetchNextPage()
                             }}>
-                            <Spinner
-                                className="text-brand-500"
-                            />
+                            <Spinner className="text-brand-500" />
                         </ListBoxLoadMoreItem>
                     )}
                 </ListBox>
@@ -177,10 +180,11 @@ function OptionsError({
             className="flex flex-col items-center gap-2 px-3 py-6 text-center text-sm text-white/60"
             role="alert">
             {message}
-            <Button type="button"
+            <Button
                 className="text-brand-500"
                 onClick={onRetry}
                 size="sm"
+                type="button"
                 variant="ghost">
                 Retry
             </Button>
