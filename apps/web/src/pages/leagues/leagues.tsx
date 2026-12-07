@@ -4,6 +4,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router'
 import { useDebounce } from 'use-debounce'
 
+import type { api } from '@/lib/api.ts'
+
 import { SearchInput } from '@/components/filters/search-input.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
 import { EmptyState } from '@/components/ui/empty-state.tsx'
@@ -11,8 +13,9 @@ import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { LoadMore } from '@/components/ui/load-more.tsx'
 import { PageContent } from '@/components/ui/page-content.tsx'
 import { VirtualList } from '@/components/ui/virtual-list.tsx'
-import { api } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
+
+import { leagueQueries } from './league.queries.ts'
 
 type LeagueItem = Awaited<ReturnType<typeof api.leagues>>['data'][number]
 
@@ -29,20 +32,7 @@ export function LeaguesPage() {
         isLoading,
         isLoadingError,
         refetch,
-    } = useInfiniteQuery({
-        queryFn: ({ pageParam }) =>
-            api.leagues({
-                limit: 6,
-                page: pageParam,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-            }),
-        initialPageParam: 1,
-        getNextPageParam: lastPage => {
-            const meta = lastPage.meta
-            return meta.hasNextPage ? meta.page + 1 : undefined
-        },
-        queryKey: ['leagues', 'list', debouncedSearch],
-    })
+    } = useInfiniteQuery(leagueQueries.list(debouncedSearch))
 
     const leagues = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],

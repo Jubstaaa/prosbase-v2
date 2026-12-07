@@ -6,7 +6,7 @@ import { VirtuosoGrid } from 'react-virtuoso'
 
 import { useColumns } from '@/hooks/use-columns.ts'
 
-import { getScrollParent } from './virtual-scroll.utils.ts'
+import { getScrollParent, initialItemCount } from './virtual-scroll.utils.ts'
 
 interface BreakpointColumns {
     '2xl'?: number
@@ -81,6 +81,7 @@ export function VirtualGrid<T>({
                 bottom: estimateRowSize * 6,
                 top: estimateRowSize * 10,
             }}
+            initialItemCount={initialItemCount(items.length)}
             itemClassName="min-w-0"
             itemContent={(index, item) => renderItem(item, index)}
             listClassName="grid"
