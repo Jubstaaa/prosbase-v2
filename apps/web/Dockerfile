@@ -24,10 +24,11 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/
 WORKDIR /app
 COPY --from=build /app/apps/web/build ./build
 ENV NODE_ENV=production
-ENV PORT=80
-ENV API_ORIGIN=http://api:3001
+ENV PORT=3000
+ENV API_ORIGIN=http://kamal-proxy
+LABEL service=prosbase-web
 USER bun
-EXPOSE 80
+EXPOSE 3000
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
     CMD ["bun", "-e", "const r = await fetch(`http://127.0.0.1:${process.env.PORT}/robots.txt`); process.exit(r.ok ? 0 : 1)"]
 CMD ["bun", "build/server/index.js"]

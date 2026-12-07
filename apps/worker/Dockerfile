@@ -23,5 +23,8 @@ COPY packages/lolesports ./packages/lolesports
 COPY packages/match-db ./packages/match-db
 COPY packages/riot-api ./packages/riot-api
 COPY packages/shared ./packages/shared
+LABEL service=prosbase-worker
 USER bun
-CMD ["bun", "--smol", "run", "apps/worker/src/index.ts"]
+HEALTHCHECK --interval=10s --timeout=10s --start-period=60s --retries=3 \
+    CMD ["bun", "-e", "const t = Number(await Bun.file('/tmp/worker-heartbeat').text().catch(() => 0)); process.exit(Date.now() - t < 90000 ? 0 : 1)"]
+CMD ["bun", "--env-file=/run/secrets/app.env", "--smol", "run", "apps/worker/src/index.ts"]

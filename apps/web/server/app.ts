@@ -110,8 +110,13 @@ function createApiProxy(
     fetchApi: FetchApi,
     logger: Pick<Logger, 'error'>
 ) {
+    const apiHost = new URL(apiOrigin).host
+
     return async (c: Context, pathname: string) => {
         const url = new URL(c.req.url)
+        const headers = new Headers(c.req.raw.headers)
+        headers.set('x-forwarded-host', headers.get('host') ?? url.host)
+        headers.set('host', apiHost)
 
         const timeout = new AbortController()
         const timer = setTimeout(() => {
@@ -121,7 +126,7 @@ function createApiProxy(
         try {
             return await proxy(`${apiOrigin}${pathname}${url.search}`, {
                 customFetch: fetchApi,
-                raw: c.req.raw,
+                raw: new Request(c.req.raw, { headers }),
                 signal: AbortSignal.any([c.req.raw.signal, timeout.signal]),
             })
         } catch (error) {

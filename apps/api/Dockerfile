@@ -26,8 +26,9 @@ WORKDIR /app/apps/api
 COPY --from=deps /app/node_modules/.bun /app/node_modules/.bun
 COPY --from=deps /app/apps/api/node_modules ./node_modules
 COPY --from=build /app/apps/api/dist ./dist
+LABEL service=prosbase-api
 USER bun
 EXPOSE 3001
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
     CMD ["bun", "-e", "const r = await fetch(`http://127.0.0.1:${process.env.PORT ?? 3001}/api/health`); process.exit(r.ok ? 0 : 1)"]
-CMD ["bun", "--smol", "run", "dist/index.js"]
+CMD ["bun", "--env-file=/run/secrets/app.env", "--smol", "run", "dist/index.js"]

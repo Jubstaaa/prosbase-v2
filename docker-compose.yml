@@ -6,25 +6,6 @@ x-logging: &default-logging
         max-size: 10m
         max-file: '3'
 
-x-worker-heartbeat: &worker-heartbeat
-    test:
-        [
-            'CMD',
-            'bun',
-            '-e',
-            "const t = Number(await Bun.file('/tmp/worker-heartbeat').text().catch(() => 0)); process.exit(Date.now() - t < 90000 ? 0 : 1)",
-        ]
-    interval: 30s
-    timeout: 10s
-    retries: 3
-    start_period: 60s
-
-x-http-probe: &http-probe
-    interval: 10s
-    timeout: 5s
-    retries: 6
-    start_period: 20s
-
 services:
     postgres:
         image: postgres:17
@@ -121,193 +102,21 @@ services:
             timeout: 5s
             retries: 5
 
-    migrate:
-        image: ghcr.io/jubstaaa/prosbase-v2/migrate:${RELEASE:-current}
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        depends_on:
-            postgres:
-                condition: service_healthy
-        environment:
-            DATABASE_URL: postgresql://prosbase:${POSTGRES_PASSWORD}@postgres:5432/prosbase
-            PGAPPNAME: migrate
-        restart: 'no'
-
-    api:
-        image: ghcr.io/jubstaaa/prosbase-v2/api:${RELEASE:-current}
-        restart: unless-stopped
-        init: true
-        mem_limit: 384m
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        healthcheck:
-            <<: *http-probe
-            test:
-                [
-                    'CMD',
-                    'bash',
-                    '-c',
-                    'exec 3<>/dev/tcp/127.0.0.1/3001 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"',
-                ]
-        depends_on:
-            migrate:
-                condition: service_completed_successfully
-            postgres:
-                condition: service_healthy
-            mongo:
-                condition: service_healthy
-            redis:
-                condition: service_healthy
-            cache-redis:
-                condition: service_healthy
-        environment:
-            NODE_ENV: production
-            LOG_LEVEL: ${LOG_LEVEL:-info}
-            PORT: 3001
-            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
-            PGAPPNAME: api
-            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
-            REDIS_URL: redis://redis:6379
-            CACHE_REDIS_URL: redis://cache-redis:6379
-            RIOT_API_KEY: ${RIOT_API_KEY}
-            DO_SPACES_BUCKET: ${DO_SPACES_BUCKET}
-            DO_SPACES_REGION: ${DO_SPACES_REGION}
-            DO_SPACES_ENDPOINT: ${DO_SPACES_ENDPOINT}
-            DO_SPACES_PUBLIC_URL: ${DO_SPACES_PUBLIC_URL}
-            DO_SPACES_KEY: ${DO_SPACES_KEY}
-            DO_SPACES_SECRET: ${DO_SPACES_SECRET}
-            ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-            ADMIN_TOTP_SECRET: ${ADMIN_TOTP_SECRET:-}
-            JWT_SECRET: ${JWT_SECRET}
-            CORS_ORIGIN: ${CORS_ORIGIN}
-            OVERLAY_KEY: ${OVERLAY_KEY}
-            SITE_URL: ${SITE_URL}
-            PROFILE_DISCORD_WEBHOOK_URL: ${PROFILE_DISCORD_WEBHOOK_URL:-${ESPORTS_DISCORD_WEBHOOK_URL:-}}
-            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
-
-    worker:
-        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
-        restart: unless-stopped
-        init: true
-        stop_grace_period: 30s
-        mem_limit: 640m
-        healthcheck: *worker-heartbeat
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        depends_on:
-            migrate:
-                condition: service_completed_successfully
-            postgres:
-                condition: service_healthy
-            mongo:
-                condition: service_healthy
-            redis:
-                condition: service_healthy
-            cache-redis:
-                condition: service_healthy
-        environment:
-            NODE_ENV: production
-            LOG_LEVEL: ${LOG_LEVEL:-info}
-            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
-            PGAPPNAME: worker
-            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
-            REDIS_URL: redis://redis:6379
-            CACHE_REDIS_URL: redis://cache-redis:6379
-            RIOT_API_KEY: ${RIOT_API_KEY}
-            TWITCH_CLIENT_ID: ${TWITCH_CLIENT_ID}
-            TWITCH_OAUTH_TOKEN: ${TWITCH_OAUTH_TOKEN}
-
-    match-worker:
-        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
-        pull_policy: never
-        restart: unless-stopped
-        init: true
-        stop_grace_period: 30s
-        mem_limit: 256m
-        healthcheck: *worker-heartbeat
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        command: ['bun', '--smol', 'run', 'apps/worker/src/match.ts']
-        depends_on:
-            migrate:
-                condition: service_completed_successfully
-            postgres:
-                condition: service_healthy
-            mongo:
-                condition: service_healthy
-            redis:
-                condition: service_healthy
-        environment:
-            NODE_ENV: production
-            LOG_LEVEL: ${LOG_LEVEL:-info}
-            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
-            PGAPPNAME: match-worker
-            MONGODB_URL: mongodb://prosbase:${MONGO_PASSWORD}@mongo:27017/prosbase?authSource=admin
-            REDIS_URL: redis://redis:6379
-            RIOT_API_KEY: ${RIOT_API_KEY}
-
-    esports-worker:
-        image: ghcr.io/jubstaaa/prosbase-v2/worker:${RELEASE:-current}
-        pull_policy: never
-        restart: unless-stopped
-        init: true
-        stop_grace_period: 30s
-        mem_limit: 192m
-        healthcheck: *worker-heartbeat
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        command: ['bun', '--smol', 'run', 'apps/worker/src/esports.ts']
-        depends_on:
-            migrate:
-                condition: service_completed_successfully
-            postgres:
-                condition: service_healthy
-            redis:
-                condition: service_healthy
-        environment:
-            NODE_ENV: production
-            LOG_LEVEL: ${LOG_LEVEL:-info}
-            DATABASE_URL: postgresql://prosbase_app:${POSTGRES_APP_PASSWORD:?POSTGRES_APP_PASSWORD is not set}@postgres:5432/prosbase
-            PGAPPNAME: esports-worker
-            REDIS_URL: redis://redis:6379
-            SITE_URL: ${SITE_URL}
-            ESPORTS_DISCORD_WEBHOOK_URL: ${ESPORTS_DISCORD_WEBHOOK_URL:-}
-            LOLESPORTS_API_KEY: ${LOLESPORTS_API_KEY:-}
-
-    web:
-        image: ghcr.io/jubstaaa/prosbase-v2/web:${RELEASE:-current}
-        restart: unless-stopped
-        init: true
-        mem_limit: 256m
-        logging: *default-logging
-        security_opt: ['no-new-privileges:true']
-        environment:
-            SITE_URL: ${SITE_URL}
-        healthcheck:
-            <<: *http-probe
-            test:
-                [
-                    'CMD',
-                    'bash',
-                    '-c',
-                    'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /robots.txt HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"',
-                ]
-        depends_on:
-            - api
-        sysctls:
-            net.ipv4.ip_unprivileged_port_start: '0'
-
     cloudflared:
         profiles: ['tunnel']
         image: cloudflare/cloudflared:2026.10.7
         restart: unless-stopped
-        command: tunnel --no-autoupdate run --url http://web:80
+        command: tunnel --no-autoupdate run --url http://kamal-proxy:80
         mem_limit: 64m
         logging: *default-logging
-        depends_on:
-            - web
+        networks:
+            - kamal
         environment:
             TUNNEL_TOKEN: ${TUNNEL_TOKEN:-}
+
+networks:
+    kamal:
+        external: true
 
 volumes:
     postgres_data:

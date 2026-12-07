@@ -33,7 +33,7 @@ bun run lint
 | Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY` | `REDIS_URL`, `LOG_LEVEL`                                                                                               |
 | Esports worker | `DATABASE_URL` unless `ESPORTS_RECORD=false`  | `REDIS_URL`, `ESPORTS_RECORD`, `ESPORTS_DISCORD_WEBHOOK_URL`, `LOLESPORTS_API_KEY`, `SITE_URL`, `LOG_LEVEL`            |
 
-`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). Without the Twitch keys the stream-status job logs a warning and skips. `LOG_LEVEL=debug` adds a line per job and per skipped loop tick. In production, `docker compose kill -s SIGUSR2 <service>` writes a heap snapshot ([Diagnostics](#diagnostics)).
+`REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). Without the Twitch keys the stream-status job logs a warning and skips. `LOG_LEVEL=debug` adds a line per job and per skipped loop tick. In production, `docker kill -s SIGUSR2 <container>` (list them with `docker ps --filter label=service=prosbase-worker`) writes a heap snapshot ([Diagnostics](#diagnostics)).
 
 ## Jobs and loops
 
@@ -72,5 +72,5 @@ Riot API (`packages/riot-api`): twisted retries once on 429 and every call is ra
 ## Diagnostics
 
 - `LOG_LEVEL=debug` in `/opt/prosbase/.env` adds a line per BullMQ job and per skipped loop tick. Restart the service to apply it.
-- `docker compose kill -s SIGUSR2 <service>` asks a worker for a heap snapshot (`apps/worker`, heap-snapshot module). Two snapshots taken some time apart, compared in Chrome DevTools, show what is piling up; writing one pauses the process for a few seconds.
+- `docker kill -s SIGUSR2 <container>` (list them with `docker ps --filter label=service=prosbase-worker`) asks a worker for a heap snapshot (`apps/worker`, heap-snapshot module). Two snapshots taken some time apart, compared in Chrome DevTools, show what is piling up; writing one pauses the process for a few seconds.
 - Worker healthchecks read a heartbeat file the process writes every 30 seconds while Redis answers and its consumers run; the container turns unhealthy once the file is older than 90 seconds. Docker does not restart an unhealthy container by itself: the status gates the deploy's `--wait` and shows in `docker ps`.

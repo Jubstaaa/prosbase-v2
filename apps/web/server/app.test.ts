@@ -175,6 +175,18 @@ describe('API proxy', () => {
         expect(await res.json()).toEqual({ id: 7 })
     })
 
+    test("addresses the API by its own host and keeps the visitor's in X-Forwarded-Host", async () => {
+        const { app, requests } = appWith()
+
+        await app.request('http://prosbase.com/api/players', {
+            headers: { host: 'prosbase.com' },
+        })
+
+        const forwarded = requests[0]!
+        expect(forwarded.headers.get('host')).toBe('api.test:3001')
+        expect(forwarded.headers.get('x-forwarded-host')).toBe('prosbase.com')
+    })
+
     test('passes API errors through unchanged', async () => {
         const { app } = appWith(() =>
             Promise.resolve(
