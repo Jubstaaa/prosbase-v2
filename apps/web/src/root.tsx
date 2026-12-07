@@ -10,6 +10,7 @@ import {
     redirect,
     Scripts,
     useLocation,
+    useMatches,
 } from 'react-router'
 
 import type { Route } from './+types/root'
@@ -23,6 +24,7 @@ import {
 } from './lib/document-meta.ts'
 import { lookupMeta, siteUrl } from './lib/meta.server.ts'
 import { getQueryClient } from './lib/query-client.ts'
+import { rendersOnServer } from './routes/route-handle.ts'
 
 export const links: Route.LinksFunction = () => [
     { href: '/logo.svg', rel: 'icon', type: 'image/svg+xml' },
@@ -32,6 +34,9 @@ export const links: Route.LinksFunction = () => [
 
 export default function App({ loaderData }: Route.ComponentProps) {
     const { pathname } = useLocation()
+    const pageRendersItself = useMatches().some(match =>
+        rendersOnServer(match.handle)
+    )
     const [queryClient] = useState(() => {
         const client = getQueryClient()
         client.setQueryData(metaQueryKey(pathname), loaderData.meta, {
@@ -42,7 +47,7 @@ export default function App({ loaderData }: Route.ComponentProps) {
 
     return (
         <QueryClientProvider client={queryClient}>
-            <ServerShell meta={loaderData.meta} />
+            {!pageRendersItself && <ServerShell meta={loaderData.meta} />}
             <div className="bg-background">
                 <Outlet />
             </div>

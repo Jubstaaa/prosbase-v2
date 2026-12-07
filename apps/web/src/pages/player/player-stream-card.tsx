@@ -1,5 +1,6 @@
 import type { getStreamSource } from '@/pages/player/player.utils.ts'
 
+import { useHydrated } from '@/hooks/use-hydrated.ts'
 import { cn } from '@/lib/cn.ts'
 import { twitchEmbedUrl, twitchUsername } from '@/lib/links/twitch.ts'
 
@@ -8,6 +9,8 @@ export function PlayerStreamCard({
 }: {
     source: ReturnType<typeof getStreamSource>
 }) {
+    const hydrated = useHydrated()
+
     if (!source) {
         return null
     }
@@ -50,12 +53,16 @@ export function PlayerStreamCard({
             </div>
             {canEmbedTwitch ? (
                 stream ? (
-                    <iframe
-                        allowFullScreen
-                        className="w-full aspect-video"
-                        src={twitchEmbedUrl(channel)}
-                        title={`${channel} on Twitch`}
-                    />
+                    hydrated ? (
+                        <iframe
+                            allowFullScreen
+                            className="w-full aspect-video"
+                            src={twitchEmbedUrl(channel)}
+                            title={`${channel} on Twitch`}
+                        />
+                    ) : (
+                        <div className="w-full aspect-video" />
+                    )
                 ) : (
                     <div className="px-4 pb-4 text-sm text-white/60">
                         Not live right now.

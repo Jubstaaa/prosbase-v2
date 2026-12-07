@@ -103,7 +103,6 @@ function StreamCard({ stream }: { stream: LiveStream }) {
     const flagCode = player.nationalities[0]?.code
     const [isPlaying, setIsPlaying] = useState(false)
     const previewUrl = twitchPreviewUrl(stream.username)
-    const embedUrl = twitchEmbedUrl(stream.username)
 
     return (
         <div className="flex flex-col rounded-xl bg-pb-graymid border border-white/5 overflow-hidden hover:border-white/10 transition-colors">
@@ -154,7 +153,7 @@ function StreamCard({ stream }: { stream: LiveStream }) {
                 <iframe
                     allowFullScreen
                     className="aspect-video w-full"
-                    src={embedUrl}
+                    src={twitchEmbedUrl(stream.username)}
                     title={`${stream.username} on Twitch`}
                 />
             ) : (
