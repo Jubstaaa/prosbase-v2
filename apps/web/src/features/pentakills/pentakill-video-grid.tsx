@@ -1,6 +1,5 @@
 import { Play } from 'lucide-react'
 import { useState } from 'react'
-import { Button } from 'react-aria-components'
 import { Link } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
@@ -215,12 +214,13 @@ function YoutubePoster({
     }
 
     return (
-        <Button
+        <button
             aria-label={`Play ${title}`}
             className="group relative block h-full w-full cursor-pointer"
-            onPress={() => {
+            onClick={() => {
                 setIsPlaying(true)
-            }}>
+            }}
+            type="button">
             <img
                 alt=""
                 className="h-full w-full object-cover"
@@ -228,10 +228,10 @@ function YoutubePoster({
                 src={`https://i.ytimg.com/vi_webp/${id}/hqdefault.webp`}
             />
             <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex h-12 w-16 items-center justify-center rounded-2xl bg-black/70 text-white transition-colors group-hover:bg-[#f00] group-data-[focus-visible]:bg-[#f00]">
+                <span className="flex h-12 w-16 items-center justify-center rounded-2xl bg-black/70 text-white transition-colors group-hover:bg-[#f00] group-focus-visible:bg-[#f00]">
                     <Play className="h-6 w-6 fill-current" />
                 </span>
             </span>
-        </Button>
+        </button>
     )
 }

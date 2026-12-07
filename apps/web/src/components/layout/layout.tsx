@@ -1,4 +1,3 @@
-import { useOverlayState } from '@heroui/react'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet, useLocation } from 'react-router'
 
@@ -18,7 +17,7 @@ const CommandPalette = lazy(() =>
 )
 
 export function Layout() {
-    const menuState = useOverlayState()
+    const [isMenuOpen, setIsMenuOpen] = useState(false)
     const { pathname } = useLocation()
 
     const [isSearchOpen, setIsSearchOpen] = useState(false)
@@ -31,7 +30,7 @@ export function Layout() {
     }, [])
 
     function handleOpenSearchFromMenu() {
-        menuState.close()
+        setIsMenuOpen(false)
         setIsSearchOpen(true)
     }
 
@@ -77,7 +76,7 @@ export function Layout() {
                 <div className="container w-full mx-auto flex flex-col py-8 px-4 lg:px-0">
                     <Navbar
                         onOpenMenu={() => {
-                            menuState.open()
+                            setIsMenuOpen(true)
                         }}
                     />
                     <main
@@ -95,8 +94,9 @@ export function Layout() {
             </div>
 
             <MobileMenu
+                onOpenChange={setIsMenuOpen}
                 onOpenSearch={handleOpenSearchFromMenu}
-                state={menuState}
+                open={isMenuOpen}
             />
             <Suspense fallback={null}>
                 <CommandPalette isOpen={isSearchOpen} onClose={closeSearch} />

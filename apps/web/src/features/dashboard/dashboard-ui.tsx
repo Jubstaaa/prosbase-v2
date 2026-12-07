@@ -1,11 +1,26 @@
 import type { ReactNode } from 'react'
 
-import { AlertDialog, Modal } from '@heroui/react'
 import { cn } from 'cn'
 
 import type { ConfirmRequest } from '@/hooks/use-confirm-dialog.ts'
 
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from '@/components/ui/alert-dialog.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+} from '@/components/ui/dialog.tsx'
 
 export const dashboardCardClass =
     'rounded-2xl border border-white/5 bg-pb-graymid'
@@ -132,47 +147,37 @@ export function DashboardConfirmDialog({
     request,
 }: DashboardConfirmDialogProps) {
     return (
-        <AlertDialog.Backdrop
-            className="bg-black/70"
-
-            isKeyboardDismissDisabled={false}
-            isOpen={request !== null}
+        <AlertDialog
             onOpenChange={open => {
                 if (!open) onSettle(false)
-            }}>
-            <AlertDialog.Container placement="center" size="sm">
-                <AlertDialog.Dialog className="rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl">
-                    <AlertDialog.Header>
-                        <AlertDialog.Heading className="text-lg font-bold text-white">
-                            {request?.title}
-                        </AlertDialog.Heading>
-                    </AlertDialog.Header>
-                    <AlertDialog.Body className={dashboardHelperClass}>
+            }}
+            open={request !== null}>
+            <AlertDialogContent className="rounded-2xl border border-white/10 bg-pb-graymid shadow-2xl ring-0">
+                <AlertDialogHeader>
+                    <AlertDialogTitle className="text-lg font-bold text-white">
+                        {request?.title}
+                    </AlertDialogTitle>
+                    <AlertDialogDescription className={dashboardHelperClass}>
                         {request?.message}
-                    </AlertDialog.Body>
-                    <AlertDialog.Footer>
-                        <Button
-                            className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
-                            onClick={() => {
-                                onSettle(false)
-                            }}
-                            type="button"
-                            variant="ghost">
-                            Cancel
-                        </Button>
-                        <Button
-                            className="h-10 rounded-xl px-4 text-sm font-bold"
-                            onClick={() => {
-                                onSettle(true)
-                            }}
-                            type="button"
-                            variant="destructive">
-                            {request?.confirmLabel ?? 'Delete'}
-                        </Button>
-                    </AlertDialog.Footer>
-                </AlertDialog.Dialog>
-            </AlertDialog.Container>
-        </AlertDialog.Backdrop>
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter className="mx-0 mb-0 rounded-none border-0 bg-transparent p-0">
+                    <AlertDialogCancel
+                        className="h-10 rounded-xl px-4 text-sm font-semibold text-white/60"
+                        variant="ghost">
+                        Cancel
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                        className="h-10 rounded-xl px-4 text-sm font-bold"
+                        onClick={() => {
+                            onSettle(true)
+                        }}
+                        variant="destructive">
+                        {request?.confirmLabel ?? 'Delete'}
+                    </AlertDialogAction>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
     )
 }
 
@@ -186,49 +191,39 @@ export function DashboardModal({
     title,
 }: DashboardModalProps) {
     return (
-        <Modal.Backdrop
-            className="bg-black/70"
-            isDismissable={false}
-            isOpen={isOpen}
+        <Dialog
             onOpenChange={open => {
                 if (!open) onClose()
-            }}>
-            <Modal.Container
-                className="sm:w-full sm:p-4"
-                placement="center"
-                scroll="inside">
-                <Modal.Dialog
-                    className={cn(
-                        'max-h-[calc(100vh-2rem)] overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid p-0 shadow-2xl',
-                        MODAL_MAX_WIDTH[size]
-                    )}>
-                    <Modal.CloseTrigger
-                        aria-label="Close modal"
-                        className="right-4 top-4 z-10 size-9 rounded-xl bg-white/5 text-white/50 transition-colors hover:bg-white/10 hover:text-white"
-                    />
+            }}
+            open={isOpen}>
+            <DialogContent
+                aria-describedby={undefined}
+                className={cn(
+                    'flex max-h-[calc(100vh-2rem)] flex-col gap-0 overflow-hidden rounded-2xl border border-white/10 bg-pb-graymid p-0 shadow-2xl ring-0 sm:max-w-none',
+                    MODAL_MAX_WIDTH[size]
+                )}
+                onInteractOutside={event => {
+                    event.preventDefault()
+                }}>
+                <DialogHeader className="gap-1 border-b border-white/5 px-6 py-5 pr-16">
+                    <DialogTitle className="text-lg font-bold text-white">
+                        {title}
+                    </DialogTitle>
+                    {description && (
+                        <p className={dashboardHelperClass}>{description}</p>
+                    )}
+                </DialogHeader>
 
-                    <Modal.Header className="gap-1 border-b border-white/5 px-6 py-5 pr-16">
-                        <Modal.Heading className="text-lg font-bold text-white">
-                            {title}
-                        </Modal.Heading>
-                        {description && (
-                            <p className={dashboardHelperClass}>
-                                {description}
-                            </p>
-                        )}
-                    </Modal.Header>
+                <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 py-5 text-base leading-normal text-white">
+                    {children}
+                </div>
 
-                    <Modal.Body className="m-0 mt-0 space-y-4 px-6 py-5 text-base leading-normal text-white">
-                        {children}
-                    </Modal.Body>
-
-                    {footer ? (
-                        <Modal.Footer className="mt-0 border-t border-white/5 px-6 py-4">
-                            {footer}
-                        </Modal.Footer>
-                    ) : null}
-                </Modal.Dialog>
-            </Modal.Container>
-        </Modal.Backdrop>
+                {footer ? (
+                    <div className="flex justify-end gap-2 border-t border-white/5 px-6 py-4">
+                        {footer}
+                    </div>
+                ) : null}
+            </DialogContent>
+        </Dialog>
     )
 }
