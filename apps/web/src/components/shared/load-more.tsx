@@ -1,6 +1,5 @@
 import { Button, Spinner } from '@heroui/react'
-
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
 
 interface LoadMoreProps {
     className?: string

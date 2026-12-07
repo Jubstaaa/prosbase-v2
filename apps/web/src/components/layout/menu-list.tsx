@@ -1,8 +1,8 @@
 import { Disclosure } from '@heroui/react'
+import { cn } from 'cn'
 import { useLocation } from 'react-router'
 
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
 
 import { MenuItem } from './menu-item.tsx'
 

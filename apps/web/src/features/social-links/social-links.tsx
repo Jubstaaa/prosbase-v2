@@ -1,9 +1,9 @@
 import { Tooltip } from '@heroui/react'
+import { cn } from 'cn'
 import { Radio } from 'lucide-react'
 import { Link } from 'react-aria-components'
 
 import { CopyButton } from '@/components/shared/copy-button.tsx'
-import { cn } from '@/lib/cn.ts'
 
 import { toSocialUrl } from './social-links.utils.ts'
 

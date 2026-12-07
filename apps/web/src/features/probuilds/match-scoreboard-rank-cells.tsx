@@ -1,4 +1,5 @@
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
+
 import { winRate } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
 

@@ -1,8 +1,8 @@
+import { cn } from 'cn'
 import { NavLink } from 'react-router'
 
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { EsportsLiveBadge } from '@/features/esports/esports-live-badge.tsx'
-import { cn } from '@/lib/cn.ts'
 
 import { LivePulse } from '../shared/live-pulse.tsx'
 

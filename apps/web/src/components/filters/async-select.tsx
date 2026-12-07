@@ -1,6 +1,7 @@
 import type { QueryKey } from '@tanstack/react-query'
 
 import { Autocomplete, Chip, type Key } from '@heroui/react'
+import { cn } from 'cn'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 
@@ -9,7 +10,6 @@ import {
     resolveOption,
     selectedValuesOf,
 } from '@/components/filters/async-select.utils.ts'
-import { cn } from '@/lib/cn.ts'
 
 import { OptionImage, OptionsPopover } from './async-select-options.tsx'
 import { type LoadOptions, useAsyncOptions } from './use-async-options.ts'

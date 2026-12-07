@@ -1,4 +1,5 @@
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
+
 import { formatNumber } from '@/lib/format.ts'
 
 export function DamageBar({

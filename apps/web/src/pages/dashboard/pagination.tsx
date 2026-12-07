@@ -1,7 +1,6 @@
 import { Pagination as HeroPagination } from '@heroui/react'
+import { cn } from 'cn'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
-
-import { cn } from '@/lib/cn.ts'
 
 interface PaginationProps {
     className?: string

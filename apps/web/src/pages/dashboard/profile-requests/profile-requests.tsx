@@ -10,6 +10,8 @@ import { getErrorMessage } from '@/lib/api-core.ts'
 import { adminKeys, adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 
 type ProfileRequest = AdminApiResult<'getProfileRequests'>['data'][number]
+import { cn } from 'cn'
+
 import {
     OptionSelect,
     type SelectOption,
@@ -24,7 +26,6 @@ import {
     DashboardListState,
     DashboardSection,
 } from '@/features/dashboard/dashboard-ui.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatDateTime, roleLabel } from '@/lib/format.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
 import { Pagination } from '@/pages/dashboard/pagination.tsx'

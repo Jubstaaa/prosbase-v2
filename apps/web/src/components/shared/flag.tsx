@@ -1,7 +1,6 @@
+import { cn } from 'cn'
 import { Globe } from 'lucide-react'
 import ReactCountryFlag from 'react-country-flag'
-
-import { cn } from '@/lib/cn.ts'
 
 interface FlagProps {
     className?: string | undefined

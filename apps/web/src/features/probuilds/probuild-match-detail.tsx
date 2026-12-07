@@ -1,11 +1,11 @@
 import { Spinner } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { useMemo, useState } from 'react'
 
 import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
-import { cn } from '@/lib/cn.ts'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { MatchScoreboard } from './match-scoreboard.tsx'

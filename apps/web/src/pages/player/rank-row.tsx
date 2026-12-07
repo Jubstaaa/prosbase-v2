@@ -1,6 +1,7 @@
 import type { PlayerPeak } from '@prosbase/shared/player'
 
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
+
 import { formatRank, timeAgo, winRate } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
 

@@ -1,9 +1,9 @@
+import { cn } from 'cn'
 import { Eye, EyeOff, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect } from 'react'
 
 import { unlockAudio } from '@/features/esports/esports.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface EsportsPreferencesProps {
     showSound?: boolean

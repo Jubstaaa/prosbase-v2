@@ -1,8 +1,8 @@
+import { cn } from 'cn'
 import { Link } from 'react-router'
 
 import type { DdragonChampion, DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
-import { cn } from '@/lib/cn.ts'
 import { winRate } from '@/lib/format.ts'
 import { getPlayerImage, getRankImage } from '@/lib/images.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'

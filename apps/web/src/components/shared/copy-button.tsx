@@ -1,9 +1,8 @@
 import { Tooltip } from '@heroui/react'
+import { cn } from 'cn'
 import { Check } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Button } from 'react-aria-components'
-
-import { cn } from '@/lib/cn.ts'
 
 interface CopyButtonProps {
     children: React.ReactNode

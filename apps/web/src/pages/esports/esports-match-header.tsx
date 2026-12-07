@@ -1,5 +1,6 @@
 import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
 import { Link } from 'react-router'
 
 import { LivePulse } from '@/components/shared/live-pulse.tsx'
@@ -11,7 +12,6 @@ import {
     teamKey,
 } from '@/features/esports/esports.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface EsportsHeaderTeamProps {
     align: 'left' | 'right'

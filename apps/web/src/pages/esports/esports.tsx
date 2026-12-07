@@ -1,5 +1,6 @@
 import type { EsportsEvent } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
 import { useCallback, useMemo, useState } from 'react'
 
 import type { EsportsTab } from '@/features/esports/esports.types.ts'
@@ -18,7 +19,6 @@ import {
 } from '@/features/esports/esports.utils.ts'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
 import { useEsportsSchedule } from '@/features/esports/use-esports-schedule.ts'
-import { cn } from '@/lib/cn.ts'
 import { EsportsPreferences } from '@/pages/esports/esports-preferences.tsx'
 
 import { EsportsLeagueFilter } from './esports-league-filter.tsx'

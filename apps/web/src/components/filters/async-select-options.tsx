@@ -9,11 +9,10 @@ import {
     SearchField,
     Spinner,
 } from '@heroui/react'
+import { cn } from 'cn'
 import { Check } from 'lucide-react'
 
 import type { AsyncSelectOption } from '@/components/filters/async-select.utils.ts'
-
-import { cn } from '@/lib/cn.ts'
 
 import type { AsyncOptionsQuery } from './use-async-options.ts'
 

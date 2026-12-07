@@ -1,10 +1,9 @@
 import type { ReactNode } from 'react'
 
 import { AlertDialog, Button, Modal } from '@heroui/react'
+import { cn } from 'cn'
 
 import type { ConfirmRequest } from '@/hooks/use-confirm-dialog.ts'
-
-import { cn } from '@/lib/cn.ts'
 
 export const dashboardCardClass =
     'rounded-2xl border border-white/5 bg-pb-graymid'

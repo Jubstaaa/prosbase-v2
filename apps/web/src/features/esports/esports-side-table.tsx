@@ -4,10 +4,10 @@ import type {
     EsportsSide,
 } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
 import { Link } from 'react-router'
 
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
 import { useDdragon } from '@/lib/lol/use-ddragon.ts'

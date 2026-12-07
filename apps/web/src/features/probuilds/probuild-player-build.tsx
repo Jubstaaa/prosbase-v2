@@ -3,10 +3,10 @@ import type {
     ProbuildListRow,
 } from '@prosbase/shared/player'
 
+import { cn } from 'cn'
 import { useMemo } from 'react'
 
 import { Icon } from '@/components/icons/icon.tsx'
-import { cn } from '@/lib/cn.ts'
 import {
     type DdragonRuneTree,
     groupItemsByTimestamp,

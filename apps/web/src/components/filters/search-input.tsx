@@ -1,8 +1,7 @@
 import type { ReactNode, Ref } from 'react'
 
 import { SearchField } from '@heroui/react'
-
-import { cn } from '@/lib/cn.ts'
+import { cn } from 'cn'
 
 interface SearchInputProps {
     className?: string

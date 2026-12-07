@@ -1,5 +1,6 @@
 import type { EsportsGoldPoint } from '@prosbase/shared/esports'
 
+import { cn } from 'cn'
 import { useId, useMemo } from 'react'
 import {
     Area,
@@ -13,7 +14,6 @@ import {
 
 import type { EsportsChartMode } from '@/features/esports/esports.types.ts'
 
-import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
 interface EsportsLeadChartProps {

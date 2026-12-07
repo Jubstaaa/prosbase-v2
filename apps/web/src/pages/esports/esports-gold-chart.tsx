@@ -2,13 +2,13 @@ import type { EsportsGoldPoint } from '@prosbase/shared/esports'
 
 import { Skeleton } from '@heroui/react'
 import { useQuery } from '@tanstack/react-query'
+import { cn } from 'cn'
 import { lazy, Suspense, useMemo, useState } from 'react'
 
 import type { EsportsChartMode } from '@/features/esports/esports.types.ts'
 
 import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
-import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'
 
 interface EsportsGoldChartProps {

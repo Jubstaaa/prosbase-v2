@@ -1,8 +1,8 @@
+import { cn } from 'cn'
 import { Star } from 'lucide-react'
 import { useCallback } from 'react'
 
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'
-import { cn } from '@/lib/cn.ts'
 
 interface EsportsFollowButtonProps {
     className?: string

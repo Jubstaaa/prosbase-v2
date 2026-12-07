@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
 
 import { type Key, ListBox, Select } from '@heroui/react'
+import { cn } from 'cn'
 import { Check } from 'lucide-react'
-
-import { cn } from '@/lib/cn.ts'
 
 export interface SelectOption<V extends string> {
     label: string
