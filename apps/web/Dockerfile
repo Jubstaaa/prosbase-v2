@@ -18,17 +18,16 @@ RUN bun install --frozen-lockfile
 COPY . .
 WORKDIR /app/apps/web
 RUN bun run build
-RUN bun build server/index.ts --target bun --outfile server.js
 
 FROM oven/bun:1.4.4-slim@sha256:1846adf22496bd711036aae8be147e57bdebbaea2e5264e3e0b5af1db187d9a4
 RUN apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY --from=build /app/apps/web/dist ./dist
-COPY --from=build /app/apps/web/server.js ./server.js
+COPY --from=build /app/apps/web/build ./build
+ENV NODE_ENV=production
 ENV PORT=80
 ENV API_ORIGIN=http://api:3001
 USER bun
 EXPOSE 80
 HEALTHCHECK --interval=10s --timeout=5s --start-period=20s --retries=6 \
     CMD ["bun", "-e", "const r = await fetch(`http://127.0.0.1:${process.env.PORT}/robots.txt`); process.exit(r.ok ? 0 : 1)"]
-CMD ["bun", "server.js"]
+CMD ["bun", "build/server/index.js"]

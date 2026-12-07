@@ -1,20 +1,19 @@
-import type { RouteObject } from 'react-router'
+import type { RouteConfigEntry } from '@react-router/dev/routes'
 
-import { QueryClient } from '@tanstack/react-query'
 import { describe, expect, test } from 'bun:test'
 
-import { createRoutes } from './app-routes.tsx'
+import routes from './routes.ts'
 
-function describeTree(routes: RouteObject[], prefix = ''): string[] {
-    return routes.flatMap(route => {
+function describeTree(entries: RouteConfigEntry[], prefix = ''): string[] {
+    return entries.flatMap(route => {
         const segment = route.index ? '(index)' : (route.path ?? '')
         const path = segment ? `${prefix}/${segment}` : prefix
         return [path, ...describeTree(route.children ?? [], path)]
     })
 }
 
-describe('createRoutes', () => {
-    const tree = describeTree(createRoutes(new QueryClient()))
+describe('routes', () => {
+    const tree = describeTree(routes)
 
     test('keeps every public page reachable', () => {
         for (const path of [

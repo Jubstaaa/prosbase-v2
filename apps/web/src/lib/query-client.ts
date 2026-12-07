@@ -28,3 +28,11 @@ export function createQueryClient(): QueryClient {
 
     return queryClient
 }
+
+let browserQueryClient: QueryClient | undefined
+
+export function getQueryClient(): QueryClient {
+    if (typeof window === 'undefined') return createQueryClient()
+    browserQueryClient ??= createQueryClient()
+    return browserQueryClient
+}

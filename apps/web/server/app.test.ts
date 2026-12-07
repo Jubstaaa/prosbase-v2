@@ -1,39 +1,17 @@
-import type { RouteMeta } from '@prosbase/shared/api'
-
-import {
-    afterAll,
-    afterEach,
-    beforeAll,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    mock,
-    test,
-} from 'bun:test'
+import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { createApp } from './app.ts'
 
-const HTML =
-    '<html><head><title>Old</title></head><body><div id="root"></div></body></html>'
-
-const META: RouteMeta = {
-    canonical: 'https://prosbase.com/player/faker',
-    description: 'Pro player',
-    ogImage: 'https://prosbase.com/og/default.png',
-    ogType: 'profile',
-    title: 'Faker',
-}
-
 type FetchApi = (request: Request) => Promise<Response>
 
 function appWith(
-    fetchApi: FetchApi = () => Promise.resolve(Response.json(META))
+    fetchApi: FetchApi = () => Promise.resolve(Response.json({}))
 ) {
     const requests: Request[] = []
+    const documents: string[] = []
     const logger = { error: mock() }
     const app = createApp({
         apiOrigin: 'http://api.test:3001',
@@ -41,11 +19,17 @@ function appWith(
             requests.push(request)
             return fetchApi(request)
         },
-        indexHtml: HTML,
+        handleDocument: request => {
+            documents.push(request.url)
+            const url = new URL(request.url)
+            return Promise.resolve(
+                new Response(`document ${url.pathname}${url.search}`)
+            )
+        },
         logger,
         siteUrl: 'https://prosbase.com',
     })
-    return { app, logger, requests }
+    return { app, documents, logger, requests }
 }
 
 describe('security headers', () => {
@@ -218,171 +202,24 @@ describe('API proxy', () => {
 })
 
 describe('pages', () => {
-    test('render the route meta into the document', async () => {
-        const { app, requests } = appWith()
+    test('go to the React Router document handler', async () => {
+        const { app, documents } = appWith()
 
-        const res = await app.request('http://prosbase.com/player/faker')
+        const res = await app.request('http://prosbase.com/player/faker?x=1')
 
-        expect(await res.text()).toContain('<title>Faker</title>')
-        expect(requests[0]!.url).toBe(
-            'http://api.test:3001/api/meta?path=%2Fplayer%2Ffaker'
-        )
-    })
-
-    test('answer 503 without caching and log why when meta cannot be loaded', async () => {
-        const { app, logger } = appWith(() =>
-            Promise.reject(new TypeError('connection refused'))
-        )
-
-        const res = await app.request('http://prosbase.com/player/faker')
-
-        expect(res.status).toBe(503)
-        expect(res.headers.get('Cache-Control')).toBe('no-store')
-        expect(await res.text()).toContain('Temporarily Unavailable')
-        expect(logger.error).toHaveBeenCalledTimes(1)
+        expect(res.status).toBe(200)
+        expect(await res.text()).toBe('document /player/faker?x=1')
+        expect(documents).toEqual(['http://prosbase.com/player/faker?x=1'])
     })
 
     test('collapse trailing slashes with a redirect', async () => {
-        const { app } = appWith()
+        const { app, documents } = appWith()
 
         const res = await app.request('http://prosbase.com/pros/')
 
         expect(res.status).toBe(301)
         expect(res.headers.get('Location')).toBe('/pros')
-    })
-
-    test('a redirect from the route meta is a 301 that keeps the query', async () => {
-        const { app } = appWith(() =>
-            Promise.resolve(
-                Response.json({
-                    ...META,
-                    redirect: '/champions/Ahri',
-                    status: 301,
-                })
-            )
-        )
-
-        const res = await app.request(
-            'http://prosbase.com/champions/ahri?patch=15.1'
-        )
-
-        expect(res.status).toBe(301)
-        expect(res.headers.get('Location')).toBe('/champions/Ahri?patch=15.1')
-    })
-
-    test('a meta redirect is asked for again on the next request, never served from the cache', async () => {
-        const { app, requests } = appWith(() =>
-            Promise.resolve(
-                Response.json({
-                    ...META,
-                    redirect: '/champions/Ahri',
-                    status: 301,
-                })
-            )
-        )
-
-        await app.request('http://prosbase.com/champions/ahri')
-        const second = await app.request(
-            'http://prosbase.com/champions/ahri?patch=15.1'
-        )
-
-        expect(second.status).toBe(301)
-        expect(second.headers.get('Location')).toBe(
-            '/champions/Ahri?patch=15.1'
-        )
-        expect(requests).toHaveLength(2)
-    })
-})
-
-describe('meta cache', () => {
-    const PAGE = 'http://prosbase.com/player/faker'
-
-    beforeEach(() => {
-        jest.useFakeTimers()
-        jest.advanceTimersByTime(1)
-    })
-    afterEach(() => {
-        jest.useRealTimers()
-    })
-
-    test('serves a path from memory for a minute, then asks the API again', async () => {
-        const { app, requests } = appWith()
-
-        await app.request(PAGE)
-        jest.advanceTimersByTime(59_000)
-        await app.request(PAGE)
-        expect(requests).toHaveLength(1)
-
-        jest.advanceTimersByTime(2_000)
-        const res = await app.request(PAGE)
-        expect(requests).toHaveLength(2)
-        expect(await res.text()).toContain('<title>Faker</title>')
-    })
-
-    test('concurrent requests for a path share one lookup', async () => {
-        const { app, requests } = appWith()
-
-        const pages = await Promise.all([
-            app.request(PAGE),
-            app.request(PAGE),
-            app.request(PAGE),
-        ])
-
-        expect(pages.map(res => res.status)).toEqual([200, 200, 200])
-        expect(requests).toHaveLength(1)
-    })
-
-    test('replays the last good meta for as long as the API stays away', async () => {
-        let healthy = true
-        const { app, logger, requests } = appWith(() =>
-            healthy
-                ? Promise.resolve(Response.json(META))
-                : Promise.reject(new TypeError('connection refused'))
-        )
-
-        await app.request(PAGE)
-        healthy = false
-        jest.advanceTimersByTime(5 * 60_000)
-
-        for (const attempt of [1, 2]) {
-            const res = await app.request(PAGE)
-            expect(res.status).toBe(200)
-            expect(await res.text()).toContain('<title>Faker</title>')
-            expect(requests).toHaveLength(1 + attempt)
-        }
-        expect(logger.error).toHaveBeenCalledTimes(2)
-    })
-
-    test('never caches a redirect or a 404, nor lets one replace the last good meta', async () => {
-        let answer: () => Response = () => Response.json(META)
-        const { app, requests } = appWith(() => Promise.try(answer))
-
-        await app.request(PAGE)
-        jest.advanceTimersByTime(61_000)
-        answer = () => Response.json({ ...META, status: 404 })
-        expect((await app.request(PAGE)).status).toBe(404)
-        expect((await app.request(PAGE)).status).toBe(404)
-        expect(requests).toHaveLength(3)
-
-        answer = () => {
-            throw new TypeError('connection refused')
-        }
-        const res = await app.request(PAGE)
-        expect(res.status).toBe(200)
-        expect(await res.text()).toContain('<title>Faker</title>')
-    })
-
-    test('holds at most 5000 paths, dropping the least recently used', async () => {
-        const { app, requests } = appWith()
-
-        for (let i = 0; i <= 5000; i++)
-            await app.request(`http://prosbase.com/player/p${i}`)
-        expect(requests).toHaveLength(5001)
-
-        await app.request('http://prosbase.com/player/p5000')
-        expect(requests).toHaveLength(5001)
-        await app.request('http://prosbase.com/player/p0')
-        expect(requests).toHaveLength(5002)
+        expect(documents).toHaveLength(0)
     })
 })
 
@@ -392,15 +229,34 @@ describe('static files', () => {
 
     beforeAll(async () => {
         dir = await mkdtemp(join(tmpdir(), 'prosbase-web-static-'))
-        await mkdir(join(dir, 'dist', 'ranks'), { recursive: true })
-        await mkdir(join(dir, 'dist', 'runes'), { recursive: true })
-        await mkdir(join(dir, 'dist', 'regions'), { recursive: true })
-        await mkdir(join(dir, 'dist', 'champions'), { recursive: true })
-        await writeFile(join(dir, 'dist', 'ranks', 'gold.webp'), 'webp')
-        await writeFile(join(dir, 'dist', 'runes', '8112.webp'), 'webp')
-        await writeFile(join(dir, 'dist', 'regions', 'kr.svg'), '<svg/>')
-        await writeFile(join(dir, 'dist', 'champions', 'Ahri.webp'), 'webp')
-        await writeFile(join(dir, 'dist', 'robots.txt'), 'User-agent: *')
+        await mkdir(join(dir, 'build', 'client', 'ranks'), { recursive: true })
+        await mkdir(join(dir, 'build', 'client', 'runes'), { recursive: true })
+        await mkdir(join(dir, 'build', 'client', 'regions'), {
+            recursive: true,
+        })
+        await mkdir(join(dir, 'build', 'client', 'champions'), {
+            recursive: true,
+        })
+        await writeFile(
+            join(dir, 'build', 'client', 'ranks', 'gold.webp'),
+            'webp'
+        )
+        await writeFile(
+            join(dir, 'build', 'client', 'runes', '8112.webp'),
+            'webp'
+        )
+        await writeFile(
+            join(dir, 'build', 'client', 'regions', 'kr.svg'),
+            '<svg/>'
+        )
+        await writeFile(
+            join(dir, 'build', 'client', 'champions', 'Ahri.webp'),
+            'webp'
+        )
+        await writeFile(
+            join(dir, 'build', 'client', 'robots.txt'),
+            'User-agent: *'
+        )
 
         originalCwd = process.cwd()
         process.chdir(dir)

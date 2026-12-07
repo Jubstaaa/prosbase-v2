@@ -1,15 +1,28 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
 import { afterAll, afterEach, describe, expect, test } from 'bun:test'
+import { useState } from 'react'
+import { createBrowserRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 
+import { getQueryClient } from '@/lib/query-client.ts'
 import { mockApi } from '@/test/render.tsx'
+import { routeObjects } from '@/test/route-tree.ts'
 
-import { App } from './app.tsx'
+function App() {
+    const [router] = useState(() => createBrowserRouter(routeObjects()))
+    return <RouterProvider router={router} />
+}
 
 let api = mockApi({}, { offline: true })
 api.restore()
 
-afterEach(() => {
+const queryClient = getQueryClient()
+queryClient.setDefaultOptions({ queries: { retry: false } })
+
+afterEach(async () => {
+    await queryClient.cancelQueries()
+    queryClient.clear()
     api.restore()
     cleanup()
 })
@@ -22,9 +35,6 @@ function openApp(url: string) {
     act(() => {
         window.history.pushState(null, '', url)
         window.dispatchEvent(new PopStateEvent('popstate'))
-    })
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
     })
     render(
         <QueryClientProvider client={queryClient}>

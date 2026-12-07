@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react'
+
+import { QueryClientProvider } from '@tanstack/react-query'
+import { useState } from 'react'
+import {
+    data,
+    Links,
+    Meta,
+    Outlet,
+    redirect,
+    Scripts,
+    useLocation,
+} from 'react-router'
+
+import type { Route } from './+types/root'
+
+import { ServerShell } from './components/layout/server-shell.tsx'
+import stylesheet from './index.css?url'
+import {
+    metaQueryKey,
+    metaResponse,
+    unavailableMeta,
+} from './lib/document-meta.ts'
+import { lookupMeta, siteUrl } from './lib/meta.server.ts'
+import { getQueryClient } from './lib/query-client.ts'
+
+export const links: Route.LinksFunction = () => [
+    { href: '/logo.svg', rel: 'icon', type: 'image/svg+xml' },
+    { href: 'https://static.wikia.nocookie.net', rel: 'preconnect' },
+    { href: stylesheet, rel: 'stylesheet' },
+]
+
+export default function App({ loaderData }: Route.ComponentProps) {
+    const { pathname } = useLocation()
+    const [queryClient] = useState(() => {
+        const client = getQueryClient()
+        client.setQueryData(metaQueryKey(pathname), loaderData.meta, {
+            updatedAt: loaderData.available ? Date.now() : 0,
+        })
+        return client
+    })
+
+    return (
+        <QueryClientProvider client={queryClient}>
+            <ServerShell meta={loaderData.meta} />
+            <div className="bg-background">
+                <Outlet />
+            </div>
+        </QueryClientProvider>
+    )
+}
+
+export function headers({ loaderHeaders }: Route.HeadersArgs) {
+    return loaderHeaders
+}
+
+export function Layout({ children }: { children: ReactNode }) {
+    return (
+        <html className="dark" lang="en">
+            <head>
+                <meta charSet="UTF-8" />
+                <meta
+                    content="width=device-width, initial-scale=1.0"
+                    name="viewport"
+                />
+                <Meta />
+                <Links />
+            </head>
+            <body>
+                <div className="text-foreground bg-background min-h-screen font-sans">
+                    {children}
+                </div>
+                <Scripts />
+            </body>
+        </html>
+    )
+}
+
+export async function loader({ request }: Route.LoaderArgs) {
+    const url = new URL(request.url)
+    const meta = await lookupMeta(url.pathname)
+    const response = metaResponse(meta)
+
+    if (response.redirect)
+        return redirect(`${response.redirect}${url.search}`, 301)
+
+    return data(
+        {
+            available: meta !== undefined,
+            meta: meta ?? unavailableMeta(siteUrl, url.pathname),
+        },
+        { headers: response.headers, status: response.status }
+    )
+}

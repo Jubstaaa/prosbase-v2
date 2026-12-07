@@ -18,19 +18,3 @@ export function firstContentfulPaint(): Promise<void> {
         observer.observe({ buffered: true, type: 'paint' })
     })
 }
-
-export function retireServerShell(
-    painted: Promise<void> = firstContentfulPaint()
-): void {
-    const shell = document.getElementById('pb-shell')
-    if (!shell) return
-
-    shell.setAttribute('inert', '')
-    void painted.then(() =>
-        requestAnimationFrame(() =>
-            requestAnimationFrame(() => {
-                shell.remove()
-            })
-        )
-    )
-}

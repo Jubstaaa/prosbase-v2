@@ -171,7 +171,7 @@ describe('Layout', () => {
             document.head
                 .querySelector('meta[name="robots"]')
                 ?.getAttribute('content')
-        ).toBe('noindex')
+        ).toBe('noindex, follow')
         expect(
             document.head
                 .querySelector('meta[property="og:image"]')

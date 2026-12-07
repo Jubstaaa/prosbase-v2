@@ -1,23 +1,14 @@
-import type { RouteMeta } from '@prosbase/shared/api'
 import type { Logger } from '@prosbase/shared/logger'
 import type { Context, MiddlewareHandler } from 'hono'
+import type { RequestHandler } from 'react-router'
 
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
 import { proxy } from 'hono/proxy'
 import { secureHeaders } from 'hono/secure-headers'
-import { LRUCache } from 'lru-cache'
 
-import {
-    canonicalPath,
-    injectHead,
-    injectShell,
-    metaResponse,
-} from './app.utils.ts'
+import { canonicalPath } from './app.utils.ts'
 
-const META_TIMEOUT_MS = 5000
-const META_CACHE_LIMIT = 5000
-const META_FRESH_MS = 60_000
 const API_TIMEOUT_MS = 30_000
 
 const SELF_HOSTED_ICONS =
@@ -26,46 +17,27 @@ const SELF_HOSTED_ICONS =
 export interface AppOptions {
     apiOrigin: string
     fetchApi?: (request: Request) => Promise<Response>
-    indexHtml: string
+    handleDocument: RequestHandler
     logger: Pick<Logger, 'error'>
     siteUrl: string
+    staticRoot?: string
 }
 
 type FetchApi = (request: Request) => Promise<Response>
 
-class UncachedMeta extends Error {
-    constructor(readonly meta: RouteMeta) {
-        super(`meta status ${meta.status}`)
-    }
-}
-
 export function createApp({
     apiOrigin,
     fetchApi = fetch,
-    indexHtml,
+    handleDocument,
     logger,
     siteUrl,
+    staticRoot = './build/client',
 }: AppOptions): Hono {
     const canonicalHost = URL.canParse(siteUrl)
         ? new URL(siteUrl).host.toLowerCase()
         : 'prosbase.com'
 
-    const metaCache = createMetaCache(apiOrigin, fetchApi)
     const proxyToApi = createApiProxy(apiOrigin, fetchApi, logger)
-
-    function render(m: RouteMeta): string {
-        return injectShell(injectHead(indexHtml, m), m)
-    }
-
-    async function lookupMeta(path: string): Promise<RouteMeta | undefined> {
-        try {
-            return await metaCache.fetch(path)
-        } catch (error) {
-            if (error instanceof UncachedMeta) return error.meta
-            logger.error({ err: error, path }, 'meta lookup failed')
-            return metaCache.get(path, { allowStale: true })
-        }
-    }
 
     const app = new Hono()
 
@@ -110,7 +82,7 @@ export function createApp({
         proxyToApi(c, `/api/sitemaps/${c.req.param('file')}`)
     )
 
-    app.use('*', createFilesOnly())
+    app.use('*', createFilesOnly(staticRoot))
 
     app.all('/assets/*', c => c.notFound())
 
@@ -128,18 +100,7 @@ export function createApp({
         return next()
     })
 
-    app.get('*', async c => {
-        const path = c.req.path
-        const meta = await lookupMeta(path)
-        const { headers, redirect, status } = metaResponse(meta)
-
-        if (redirect)
-            return c.redirect(`${redirect}${new URL(c.req.url).search}`, 301)
-
-        for (const [name, value] of Object.entries(headers))
-            c.header(name, value)
-        return c.html(render(meta ?? unavailableMeta(siteUrl, path)), status)
-    })
+    app.all('*', c => handleDocument(c.req.raw))
 
     return app
 }
@@ -175,7 +136,7 @@ function createApiProxy(
     }
 }
 
-function createFilesOnly(): MiddlewareHandler {
+function createFilesOnly(root: string): MiddlewareHandler {
     // eslint-disable-next-line @typescript-eslint/no-deprecated -- @hono/bun is the replacement and is not a dependency yet
     const staticFiles = serveStatic({
         onFound: (_path, c) => {
@@ -188,52 +149,12 @@ function createFilesOnly(): MiddlewareHandler {
                 )
             }
         },
-        root: './dist',
+        root,
     })
 
     return (c, next) => {
         if (/\.[a-z0-9]+$/i.test(new URL(c.req.url).pathname))
             return staticFiles(c, next)
         return next()
-    }
-}
-
-function createMetaCache(apiOrigin: string, fetchApi: FetchApi) {
-    return new LRUCache<string, RouteMeta>({
-        fetchMethod: async (path, _stale, { signal }) => {
-            const res = await fetchApi(
-                new Request(
-                    `${apiOrigin}/api/meta?path=${encodeURIComponent(path)}`,
-                    {
-                        signal: AbortSignal.any([
-                            signal,
-                            AbortSignal.timeout(META_TIMEOUT_MS),
-                        ]),
-                    }
-                )
-            )
-            if (!res.ok) throw new Error(`status ${res.status}`)
-            const meta = (await res.json()) as RouteMeta
-            if (meta.status && meta.status !== 200) throw new UncachedMeta(meta)
-            return meta
-        },
-        max: META_CACHE_LIMIT,
-        noDeleteOnFetchRejection: true,
-        noDeleteOnStaleGet: true,
-        ttl: META_FRESH_MS,
-    })
-}
-
-function unavailableMeta(siteUrl: string, path: string): RouteMeta {
-    return {
-        canonical: `${siteUrl}${path}`,
-        description:
-            'Prosbase data is temporarily unavailable. Please try again shortly.',
-        h1: 'Temporarily Unavailable',
-        intro: 'Live data is temporarily unavailable. Please try again in a few moments.',
-        noindex: true,
-        ogImage: `${siteUrl}/og/default.png`,
-        ogType: 'website',
-        title: 'Prosbase — Temporarily Unavailable',
     }
 }
