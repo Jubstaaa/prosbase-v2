@@ -15,6 +15,8 @@ import { VirtualGrid } from '@/components/ui/virtual-grid.tsx'
 import { api, type TeamListPage } from '@/lib/api.ts'
 import { getTeamLogo } from '@/lib/images.ts'
 
+import { teamQueries } from './team.queries.ts'
+
 const GRID_COLUMNS = { default: 2, lg: 5, md: 4, sm: 3, xl: 6 }
 
 type TeamItem = TeamListPage['data'][number]
@@ -33,19 +35,7 @@ export function TeamsPage() {
         isLoading,
         isLoadingError,
         refetch,
-    } = useInfiniteQuery({
-        queryFn: ({ pageParam }): Promise<TeamListPage> =>
-            api.teams({
-                limit: 50,
-                page: pageParam,
-                ...(debouncedSearch ? { search: debouncedSearch } : {}),
-                ...(league ? { league } : {}),
-            }),
-        initialPageParam: 1,
-        getNextPageParam: ({ meta }) =>
-            meta.hasNextPage ? meta.page + 1 : undefined,
-        queryKey: ['teams', 'list', { league, search: debouncedSearch }],
-    })
+    } = useInfiniteQuery(teamQueries.list({ league, search: debouncedSearch }))
 
     const teams = useMemo(
         () => data?.pages.flatMap(page => page.data) ?? [],
