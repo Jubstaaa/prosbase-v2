@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { useMemo } from 'react'
 import { Virtuoso } from 'react-virtuoso'
 
-import { getScrollParent } from './virtual-scroll.utils.ts'
+import { getScrollParent, initialItemCount } from './virtual-scroll.utils.ts'
 
 interface VirtualListProps<T> {
     className?: string
@@ -28,7 +28,7 @@ export function VirtualList<T>({
                 bottom: estimateSize * 8,
                 top: estimateSize * 14,
             }}
-            initialItemCount={initialItemCount(items.length, estimateSize)}
+            initialItemCount={initialItemCount(items.length)}
             itemContent={(index, item) => renderItem(item, index)}
             overscan={{ main: estimateSize * 10, reverse: estimateSize * 18 }}
             totalCount={items.length}
@@ -38,12 +38,4 @@ export function VirtualList<T>({
                 : { customScrollParent: scrollParent })}
         />
     )
-}
-
-function initialItemCount(total: number, estimateSize: number) {
-    const screenful =
-        typeof window === 'undefined'
-            ? 0
-            : Math.ceil(window.innerHeight / estimateSize)
-    return Math.min(total, screenful)
 }
