@@ -105,9 +105,9 @@ function TeamHeader({ team }: { team: Team }) {
 
                 <div className="flex min-w-0 flex-col justify-between gap-4 items-start">
                     <div className="flex flex-col items-start gap-2 w-full">
-                        <div className="flex items-center justify-center gap-2 text-2xl font-bold">
+                        <h1 className="flex items-center justify-center gap-2 text-2xl font-bold">
                             {team.name}
-                        </div>
+                        </h1>
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold min-w-0 w-full">
                             <div className="flex items-center gap-1 shrink-0">
                                 <span className="opacity-80">
