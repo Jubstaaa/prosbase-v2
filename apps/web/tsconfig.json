@@ -4,13 +4,16 @@
         "types": ["bun", "vite/client", "vite-plugin-svgr/client"],
         "paths": {
             "@/*": ["./src/*", "../api/src/*"]
-        }
+        },
+        "rootDirs": [".", "./.react-router/types"]
     },
     "include": [
+        ".react-router/types/**/*",
         "src",
         "server",
         "scripts",
         "vite.config.ts",
-        "eslint.config.ts"
+        "eslint.config.ts",
+        "react-router.config.ts"
     ]
 }

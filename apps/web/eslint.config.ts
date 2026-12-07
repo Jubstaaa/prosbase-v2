@@ -1,9 +1,27 @@
 import { react } from '@jubstaa/config/eslint/react'
 import pluginQuery from '@tanstack/eslint-plugin-query'
-import { defineConfig } from 'eslint/config'
+import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
+    globalIgnores(['.react-router', 'build']),
     ...react({ refresh: 'vite', tsconfigRootDir: import.meta.dirname }),
+    {
+        files: ['src/root.tsx', 'src/routes/**/*.tsx'],
+        rules: {
+            'react-refresh/only-export-components': [
+                'error',
+                {
+                    allowConstantExport: true,
+                    allowExportNames: [
+                        'clientLoader',
+                        'headers',
+                        'links',
+                        'loader',
+                    ],
+                },
+            ],
+        },
+    },
     pluginQuery.configs['flat/recommended'],
     {
         rules: {

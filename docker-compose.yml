@@ -278,7 +278,7 @@ services:
         image: ghcr.io/jubstaaa/prosbase-v2/web:${RELEASE:-current}
         restart: unless-stopped
         init: true
-        mem_limit: 96m
+        mem_limit: 256m
         logging: *default-logging
         security_opt: ['no-new-privileges:true']
         environment:

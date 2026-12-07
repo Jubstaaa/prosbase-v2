@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { parseWebServerEnv } from './env.ts'
+import { parseWebServerEnv } from './web-env.server.ts'
 
 describe('parseWebServerEnv', () => {
     test('defaults to the compose api service, port 80 and the production site', () => {

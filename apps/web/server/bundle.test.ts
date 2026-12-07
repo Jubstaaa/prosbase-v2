@@ -12,12 +12,13 @@ describe('bundled web server', () => {
 
     beforeAll(async () => {
         dir = await mkdtemp(join(tmpdir(), 'prosbase-web-bundle-'))
-        await mkdir(join(dir, 'dist', 'assets'), { recursive: true })
+        const client = join(dir, 'build', 'client')
+        await mkdir(join(client, 'assets'), { recursive: true })
         await writeFile(
-            join(dir, 'dist', 'assets', 'app-abc123.js'),
+            join(client, 'assets', 'app-abc123.js'),
             'console.log(1)'
         )
-        await writeFile(join(dir, 'dist', 'robots.txt'), 'User-agent: *')
+        await writeFile(join(client, 'robots.txt'), 'User-agent: *')
 
         const build = await Bun.build({
             entrypoints: [join(import.meta.dir, 'app.ts')],
@@ -31,7 +32,8 @@ describe('bundled web server', () => {
         )) as typeof AppModule
         app = createApp({
             apiOrigin: 'http://127.0.0.1:1',
-            indexHtml: '<html></html>',
+            handleDocument: () =>
+                Promise.resolve(new Response('<html></html>')),
             logger: { error: () => undefined },
             siteUrl: 'https://prosbase.com',
         })

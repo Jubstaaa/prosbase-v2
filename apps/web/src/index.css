@@ -195,3 +195,69 @@
     --color-primary: #ad5cff;
     --color-primary-foreground: #fafafa;
 }
+
+body:has(#pb-shell) {
+    isolation: isolate;
+}
+
+#pb-shell {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    z-index: -1;
+}
+
+.pb-shell-body {
+    max-width: 64rem;
+    margin: 0 auto;
+    padding: 4rem 1.5rem;
+    color: #fafafa;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+}
+
+#pb-shell h1 {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.3;
+    margin: 0 0 0.75rem;
+}
+
+#pb-shell p {
+    font-size: 0.9375rem;
+    line-height: 1.7;
+    color: rgba(250, 250, 250, 0.6);
+    margin: 0 0 1.5rem;
+    max-width: 48rem;
+}
+
+#pb-shell nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem 1.25rem;
+    font-size: 0.8125rem;
+}
+
+#pb-shell a {
+    color: rgba(250, 250, 250, 0.5);
+    text-decoration: none;
+}
+
+.pb-shell-photo {
+    display: block;
+    width: 100%;
+    max-width: 22rem;
+    height: 260px;
+    object-fit: cover;
+    object-position: top;
+    border-radius: 28px;
+    margin: 0 0 1.5rem;
+}
+
+.pb-shell-splash {
+    display: block;
+    width: 100%;
+    height: 400px;
+    object-fit: cover;
+    opacity: 0.4;
+}

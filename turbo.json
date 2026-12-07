@@ -4,7 +4,7 @@
         "build": {
             "dependsOn": ["^build"],
             "env": ["SITE_URL", "TAURI_ENV_DEBUG"],
-            "outputs": ["dist/**", "public/robots.txt"]
+            "outputs": ["build/**", "dist/**", "public/robots.txt"]
         },
         "dev": {
             "cache": false,

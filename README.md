@@ -77,7 +77,7 @@ Every variable is listed, with comments, in [`.env.example`](.env.example); the 
 | Main worker    | `DATABASE_URL`, `RIOT_API_KEY`                                | `REDIS_URL`, `CACHE_REDIS_URL`, `LOG_LEVEL`, `TWITCH_CLIENT_ID`, `TWITCH_OAUTH_TOKEN`                                                                                                                  |
 | Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY`                 | `REDIS_URL`, `LOG_LEVEL`                                                                                                                                                                               |
 | Esports worker | `DATABASE_URL`, unless `ESPORTS_RECORD=false`                 | `REDIS_URL`, `SITE_URL`, `LOG_LEVEL`, `LOLESPORTS_API_KEY`, `ESPORTS_DISCORD_WEBHOOK_URL`                                                                                                              |
-| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:robots` reads `SITE_URL`; `apps/web/server/env.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT`                |
+| Web (build)    | none                                                          | `VITE_API_URL` (default `http://localhost:3001/api`), `VITE_GA_MEASUREMENT_ID`; `generate:robots` reads `SITE_URL`; `apps/web/src/lib/web-env.server.ts` validates `API_ORIGIN`, `SITE_URL`, `PORT`    |
 
 `REDIS_URL` defaults to `redis://localhost:56379` (the dev Redis). `RIOT_API_KEY` is optional for the API process, but its live-game lookups and admin account lookups fail without it. Production-only values (`POSTGRES_*`, `MONGO_PASSWORD`, `TUNNEL_TOKEN`, `BACKUP_*`) are described in `.env.example` and [Deployment](#deployment).
 
@@ -101,7 +101,7 @@ flowchart LR
     redis[(Redis<br/>queues + shared data)]
     cache[(cache-redis<br/>response cache)]
     api[API<br/>apps/api]
-    web[Web SPA + server<br/>apps/web]
+    web[Web app + server<br/>apps/web]
     overlay[OBS overlay<br/>/stream-overlay]
     desktop[Desktop app<br/>apps/desktop]
     riot --> main
@@ -141,7 +141,7 @@ flowchart LR
 
 - **Workers**: one image run as three processes; what each does, the BullMQ jobs with their schedules and the interval loops are in [apps/worker](apps/worker/README.md).
 - **API** (Hono): serves `/api/*` from Postgres, Mongo and the worker-written Redis keys, caches public responses in `cache-redis`, and runs the admin endpoints behind a JWT.
-- **Web**: a React SPA (Vite). In production `apps/web/server` serves the build, proxies `/api` (and the sitemaps the API builds) to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
+- **Web**: a React app in React Router framework mode (Vite), rendered on the server. In production `apps/web/server` serves the build and the rendered pages, proxies `/api` (and the sitemaps the API builds) to the API and does the host redirects. The OBS overlay is the `/stream-overlay` route.
 - **Desktop** (Tauri): always talks to the production API (`/api/live/*`, `/api/overlay/state`, `/api/admin/login`).
 - **Production topology**: Cloudflare, then a tunnel (`cloudflared`), then `web`, then `api`. No public host port. Deploys never touch the datastores.
 
@@ -153,7 +153,7 @@ Response caching (Cloudflare edge, cache-redis, worker-written Redis data) and t
 
 Logging is pino, JSON on stdout, written synchronously so Docker's json-file driver keeps every line even when a process exits right after logging. Each line carries `service` and `module`, ISO time, and errors under `err` with their cause chain; URLs in fetch errors are redacted, since a Discord webhook URL is a secret. `LOG_LEVEL` (default `info`) is validated by both env schemas; `debug` adds a line per BullMQ job and per skipped loop tick. The API writes one `request` line per request, except `/api/health`. Outages (Redis connections, cache store, rate-limit store) are logged once when they start and once when they end, not once per request.
 
-- **Fail fast at startup.** Each process parses its environment with zod (`apps/api/src/env.ts`, `apps/worker/src/runtime/env.ts`, `apps/web/server/env.ts`) and exits naming the missing or malformed keys. A malformed `ADMIN_TOTP_SECRET` also stops the API, so the deploy's health check rolls the release back.
+- **Fail fast at startup.** Each process parses its environment with zod (`apps/api/src/env.ts`, `apps/worker/src/runtime/env.ts`, `apps/web/src/lib/web-env.server.ts`) and exits naming the missing or malformed keys. A malformed `ADMIN_TOTP_SECRET` also stops the API, so the deploy's health check rolls the release back.
 - **Validate at the boundary.** API request bodies and strict queries go through zod (`@hono/zod-validator`) and answer `400` with the first failing field. Public list routes parse leniently and fall back to defaults.
 - **One error shape.** The API's `onError` turns an `HTTPException` into `{ "error": message }` with its status and logs anything else before answering `500 { "error": "Internal server error" }`. Expected failures throw the classes in `apps/api/src/lib/errors.ts` (see [apps/api](apps/api/README.md#errors)).
 - **Degrade on optional infrastructure.** A cache outage serves uncached responses; cache invalidation after a committed write never rejects; optional features (Twitch, Spaces uploads, Discord, the overlay) switch themselves off when their keys are empty.

@@ -26,13 +26,28 @@ const config: IConfiguration = {
             to: {},
         },
         {
+            name: 'not-to-unresolvable',
+            severity: 'error',
+            comment:
+                'React Router generates route types under .react-router/types (joined through rootDirs) and the server build as a virtual module, so neither is a file on disk.',
+            from: {},
+            to: {
+                couldNotResolve: true,
+                pathNot: ['(^|/)\\+types/', '^virtual:react-router/'],
+            },
+        },
+        {
             name: 'not-to-dev-dep',
             severity: 'error',
             comment:
                 'Shipped code must only use runtime dependencies; a devDependency is missing from production installs.',
             from: {
                 path: '^(apps|packages)/[^/]+/(src|server)/',
-                pathNot: ['\\.test\\.tsx?$', '^apps/[^/]+/src/test/'],
+                pathNot: [
+                    '\\.test\\.tsx?$',
+                    '^apps/[^/]+/src/test/',
+                    '^apps/web/src/routes\\.ts$',
+                ],
             },
             to: {
                 dependencyTypes: ['npm-dev'],

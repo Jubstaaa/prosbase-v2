@@ -3,6 +3,8 @@ node_modules
 **/node_modules
 dist
 **/dist
+apps/web/build
+apps/web/.react-router
 .git
 .env
 .env.*
