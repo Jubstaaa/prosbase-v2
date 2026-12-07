@@ -1,16 +1,11 @@
 import { Link } from 'react-router'
 
+import type { DdragonChampion, DdragonRuneTree } from '@/lib/lol/ddragon.ts'
+
 import { cn } from '@/lib/cn.ts'
 import { winRate } from '@/lib/format.ts'
 import { getPlayerImage, getRankImage } from '@/lib/images.ts'
-import {
-    type DdragonChampion,
-    type DdragonRuneTree,
-    getChampionIcon,
-    getPerkIcon,
-    itemIcon,
-    summonerSpellIcon,
-} from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import type { ScoreboardPlayer } from './match-scoreboard.types.ts'
 
@@ -29,8 +24,9 @@ export function MobilePlayerRow({
     player: ScoreboardPlayer
     runes: DdragonRuneTree[]
 }) {
+    const ddragon = useDdragon()
     const champ = getChampById(p.championId)
-    const mainRune = p.mainRuneId ? getPerkIcon(p.mainRuneId, runes) : null
+    const mainRune = p.mainRuneId ? ddragon.perk(p.mainRuneId, runes) : null
     const rankImage = p.rank ? getRankImage(p.rank.tier) : null
     const wr = p.rank ? winRate(p.rank.wins, p.rank.losses) : null
 
@@ -140,6 +136,7 @@ function MobileIdentity({
     mainRune: null | string
     p: ScoreboardPlayer
 }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex items-center gap-1.5 shrink-0">
             <div className="flex flex-col gap-0.5">
@@ -147,13 +144,13 @@ function MobileIdentity({
                     alt=""
                     className="w-4 h-4 rounded"
                     referrerPolicy="no-referrer"
-                    src={summonerSpellIcon(p.spell1Id)}
+                    src={ddragon.summonerSpell(p.spell1Id)}
                 />
                 <img
                     alt=""
                     className="w-4 h-4 rounded"
                     referrerPolicy="no-referrer"
-                    src={summonerSpellIcon(p.spell2Id)}
+                    src={ddragon.summonerSpell(p.spell2Id)}
                 />
             </div>
             <div className="w-7 h-7 rounded-full overflow-hidden border border-white/10 bg-pb-grayhover shrink-0">
@@ -171,7 +168,7 @@ function MobileIdentity({
                             alt=""
                             className="w-full h-full object-cover"
                             referrerPolicy="no-referrer"
-                            src={getChampionIcon(champ.image.full)}
+                            src={ddragon.champion(champ.image.full)}
                         />
                     ) : (
                         <div className="w-full h-full bg-white/5" />
@@ -196,6 +193,7 @@ function MobileIdentity({
 }
 
 function MobileItems({ items }: { items: number[] }) {
+    const ddragon = useDdragon()
     return (
         <div className="flex items-center gap-0.5 shrink-0">
             {items.slice(0, 3).map((id, idx) => (
@@ -204,7 +202,7 @@ function MobileItems({ items }: { items: number[] }) {
                     className="w-[18px] h-[18px] rounded"
                     key={idx}
                     referrerPolicy="no-referrer"
-                    src={itemIcon(id)}
+                    src={ddragon.item(id)}
                 />
             ))}
             {items.length > 3 && (

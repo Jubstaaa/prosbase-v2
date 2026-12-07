@@ -17,7 +17,7 @@ import {
 import { getErrorMessage } from '@/lib/api-core.ts'
 import { formatDateTime } from '@/lib/format.ts'
 import { getPlayerImage } from '@/lib/images.ts'
-import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 import { adminQueries } from '@/pages/dashboard/dashboard.queries.ts'
 import { pageTotals } from '@/pages/dashboard/page-totals.ts'
@@ -148,6 +148,7 @@ function PentakillTableRow({
     idx: number
     row: PentakillRow
 }) {
+    const ddragon = useDdragon()
     return (
         <div
             className={`flex items-center min-h-[56px] border-b border-white/5 px-4 last:border-0 ${idx % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}>
@@ -196,7 +197,7 @@ function PentakillTableRow({
                             alt={champion.name}
                             className="h-8 w-8 rounded-lg object-cover"
                             referrerPolicy="no-referrer"
-                            src={getChampionIcon(champion.image.full)}
+                            src={ddragon.champion(champion.image.full)}
                         />
                         <div className="truncate text-sm font-bold">
                             {champion.name}

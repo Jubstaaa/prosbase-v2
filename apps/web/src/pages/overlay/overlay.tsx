@@ -1,6 +1,8 @@
 import { useQuery } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 
+import { useDdragonVersion } from '@/lib/lol/use-ddragon.ts'
+
 import { LiveGameView } from './live-game-view.tsx'
 import { NO_CHAMPIONS } from './overlay-types.ts'
 import {
@@ -16,7 +18,7 @@ export function OverlayPage() {
     const [key] = useState(getOverlayKey)
     const authorized = useQuery(overlayKeyQuery(key)).data?.valid === true
     const { data: champions = NO_CHAMPIONS } = useQuery(
-        overlayChampionsQuery(authorized)
+        overlayChampionsQuery(useDdragonVersion(), authorized)
     )
     const { data: state } = useQuery(overlayStateQuery(key, authorized))
     const spectateTarget = state ? getSpectateTarget(state) : null

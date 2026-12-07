@@ -216,7 +216,7 @@ describe('LiveGamePage', () => {
         })
 
         game = { ...GAME, gameLength: 600 }
-        await act(() => queryClient.refetchQueries())
+        await act(() => queryClient.refetchQueries({ queryKey: ['live'] }))
 
         expect(await screen.findByText('12:00')).toBeTruthy()
     })

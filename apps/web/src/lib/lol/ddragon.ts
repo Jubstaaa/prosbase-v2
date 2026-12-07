@@ -10,8 +10,6 @@ import { queryOptions } from '@tanstack/react-query'
 import selfHostedChampionIds from './champion-icon-ids.json'
 import selfHostedRuneIds from './rune-icon-ids.json'
 
-export const dd = createDdragon({ language: 'en_US' })
-
 export interface DdragonChampion {
     blurb: string
     id: string
@@ -50,83 +48,53 @@ interface DdragonSpell {
     name: string
 }
 
-const FALLBACK_VERSION = '15.1.1'
-
-let versionPromise: null | Promise<string> = null
-let currentVersion = FALLBACK_VERSION
-
-export async function fetchChampions(): Promise<
-    Record<string, DdragonChampion>
-> {
-    return fetchDdragonChampions<DdragonChampion>(await getLatestVersion())
-}
-
-export async function fetchRunes(): Promise<DdragonRuneTree[]> {
-    return fetchDdragonRunes<DdragonRuneTree[]>(await getLatestVersion())
-}
-
-export function getLatestVersion(): Promise<string> {
-    versionPromise ??= fetchLatestDdragonVersion()
-        .then(latest => {
-            currentVersion = latest
-            dd.configure({ version: latest })
-            return latest
-        })
-        .catch((error: unknown) => {
-            versionPromise = null
-            throw error
-        })
-    return versionPromise
-}
-
-export function resetLatestVersion(known?: string): void {
-    versionPromise = known === undefined ? null : Promise.resolve(known)
-    currentVersion = known ?? FALLBACK_VERSION
-    if (known !== undefined) dd.configure({ version: known })
-}
+export const FALLBACK_DDRAGON_VERSION = '15.1.1'
 
 const SELF_HOSTED_CHAMPIONS = new Set<string>(selfHostedChampionIds)
-
-export function getChampionIcon(full: string): string {
-    const id = full.replace(/\.png$/, '')
-    return SELF_HOSTED_CHAMPIONS.has(id)
-        ? `/champions/${id}.webp`
-        : dd.images.champion(full)
-}
-
-export function getProfileIconUrl(
-    iconId: number,
-    version = currentVersion
-): string {
-    return createDdragon({ language: 'en_US', version }).images.profileicon(
-        `${iconId}.png`
-    )
-}
-
 const SELF_HOSTED_RUNES = new Set<number>(selfHostedRuneIds)
 
-export function runeIcon(rune: { icon: string; id: number }): string {
-    return SELF_HOSTED_RUNES.has(rune.id)
-        ? `/runes/${rune.id}.webp`
-        : dd.images.rune(rune.icon)
+export type DdragonImages = ReturnType<typeof ddragonImages>
+
+export function ddragonImages(version: string) {
+    const images = createDdragon({ language: 'en_US', version }).images
+    const rune = (entry: { icon: string; id: number }) =>
+        SELF_HOSTED_RUNES.has(entry.id)
+            ? `/runes/${entry.id}.webp`
+            : images.rune(entry.icon)
+    return {
+        champion: (full: string) => {
+            const id = full.replace(/\.png$/, '')
+            return SELF_HOSTED_CHAMPIONS.has(id)
+                ? `/champions/${id}.webp`
+                : images.champion(full)
+        },
+        item: (itemId: number) => images.item(`${itemId}.png`),
+        passive: (full: string) => images.passive(full),
+        perk: (perkId: number, runes: DdragonRuneTree[]) =>
+            perkIcons(runes, rune).get(perkId) ?? '',
+        profileIcon: (iconId: number) => images.profileicon(`${iconId}.png`),
+        rune,
+        spell: (full: string) => images.spell(full),
+        summonerSpell: (spellId: number) =>
+            images.summoner(SUMMONER_SPELL_MAP[spellId] ?? 'SummonerFlash.png'),
+    }
 }
 
 const perkIconsByRunes = new WeakMap<DdragonRuneTree[], Map<number, string>>()
 
-export function getPerkIcon(perkId: number, runes: DdragonRuneTree[]): string {
-    return perkIcons(runes).get(perkId) ?? ''
-}
-
-function perkIcons(runes: DdragonRuneTree[]): Map<number, string> {
+function perkIcons(
+    runes: DdragonRuneTree[],
+    rune: (entry: { icon: string; id: number }) => string
+): Map<number, string> {
     const cached = perkIconsByRunes.get(runes)
     if (cached) return cached
 
     const icons = new Map<number, string>()
     for (const style of runes) {
-        icons.set(style.id, runeIcon(style))
+        icons.set(style.id, rune(style))
         for (const slot of style.slots) {
             for (const perk of slot.runes) {
-                icons.set(perk.id, runeIcon(perk))
+                icons.set(perk.id, rune(perk))
             }
         }
     }
@@ -155,23 +123,6 @@ const SUMMONER_SPELL_MAP: Record<number, string> = {
 
 export function classIcon(className: string): string {
     return `/classes/${className.toLowerCase()}.webp`
-}
-
-export function itemIcon(itemId: number): string {
-    return dd.images.item(`${itemId}.png`)
-}
-
-export function passiveIcon(passiveImageFull: string): string {
-    return dd.images.passive(passiveImageFull)
-}
-
-export function spellIcon(spellImageFull: string): string {
-    return dd.images.spell(spellImageFull)
-}
-
-export function summonerSpellIcon(spellId: number): string {
-    const name = SUMMONER_SPELL_MAP[spellId] ?? 'SummonerFlash.png'
-    return dd.images.summoner(name)
 }
 
 const STAT_SHARD_MAP: Record<number, string> = {
@@ -209,37 +160,38 @@ export function statShardIcon(shardId: number): string {
 }
 
 async function fetchChampionDetail(
+    version: string,
     championId: string
 ): Promise<DdragonChampionDetail | null> {
     const data = await fetchDdragonChampionDetail<{
         data: Record<string, DdragonChampionDetail>
-    }>(await getLatestVersion(), championId)
+    }>(version, championId)
 
     return Object.values(data.data)[0] ?? null
 }
 
 export const ddragonQueries = {
-    championDetail: (championId: string) =>
+    championDetail: (version: string, championId: string) =>
         queryOptions({
-            queryFn: () => fetchChampionDetail(championId),
-            queryKey: ['ddragon', 'champion-detail', championId],
+            queryFn: () => fetchChampionDetail(version, championId),
+            queryKey: ['ddragon', 'champion-detail', championId, version],
             staleTime: Infinity,
         }),
-    champions: () =>
+    champions: (version: string) =>
         queryOptions({
-            queryFn: fetchChampions,
-            queryKey: ['ddragon', 'champions'],
+            queryFn: () => fetchDdragonChampions<DdragonChampion>(version),
+            queryKey: ['ddragon', 'champions', version],
             staleTime: Infinity,
         }),
-    runes: () =>
+    runes: (version: string) =>
         queryOptions({
-            queryFn: fetchRunes,
-            queryKey: ['ddragon', 'runes'],
+            queryFn: () => fetchDdragonRunes<DdragonRuneTree[]>(version),
+            queryKey: ['ddragon', 'runes', version],
             staleTime: Infinity,
         }),
     version: () =>
         queryOptions({
-            queryFn: getLatestVersion,
+            queryFn: fetchLatestDdragonVersion,
             queryKey: ['ddragon', 'version'],
             staleTime: Infinity,
         }),

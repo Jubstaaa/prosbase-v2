@@ -5,6 +5,7 @@ import { render } from '@testing-library/react'
 import { MemoryRouter, Outlet, Route, Routes } from 'react-router'
 
 import { API_URL } from '@/lib/api-core.ts'
+import { ddragonQueries, FALLBACK_DDRAGON_VERSION } from '@/lib/lol/ddragon.ts'
 
 const noop = () => {}
 
@@ -13,6 +14,17 @@ export interface ApiRequest {
     method: string
     path: string
     query: URLSearchParams
+}
+
+export function createTestQueryClient(): QueryClient {
+    const queryClient = new QueryClient({
+        defaultOptions: { queries: { retry: false } },
+    })
+    queryClient.setQueryData(
+        ddragonQueries.version().queryKey,
+        FALLBACK_DDRAGON_VERSION
+    )
+    return queryClient
 }
 
 export function failRequestsExcept(answers: Record<string, unknown> = {}) {
@@ -103,9 +115,7 @@ export function renderRoute(
     element: ReactElement,
     { path = '/', url = path }: { path?: string; url?: string } = {}
 ) {
-    const queryClient = new QueryClient({
-        defaultOptions: { queries: { retry: false } },
-    })
+    const queryClient = createTestQueryClient()
     const view = render(
         <QueryClientProvider client={queryClient}>
             <MemoryRouter initialEntries={[url]}>

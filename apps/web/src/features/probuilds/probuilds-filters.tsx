@@ -7,8 +7,8 @@ import { OptionSelect } from '@/components/filters/option-select.tsx'
 import { RegionToggleGroup } from '@/components/filters/region-toggle-group.tsx'
 import { RoleToggleGroup } from '@/components/filters/role-toggle-group.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
-import { dd } from '@/lib/lol/ddragon.ts'
 import { playerOptions } from '@/lib/lol/player-options.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import {
     type ProbuildFilterKey,
@@ -143,6 +143,7 @@ function ChampionFilter({
     onChange: (value: null | string | string[]) => void
     value: null | string
 }) {
+    const ddragon = useDdragon()
     return (
         <AsyncSelect
             className="w-full lg:flex-[1_1_32%]"
@@ -154,7 +155,7 @@ function ChampionFilter({
                             !q || champion.name.toLowerCase().includes(q)
                     )
                     .map(champion => ({
-                        imageUrl: dd.images.champion(champion.image.full),
+                        imageUrl: ddragon.champion(champion.image.full),
                         label: champion.name,
                         value: champion.key,
                     }))

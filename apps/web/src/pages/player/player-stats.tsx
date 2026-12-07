@@ -9,7 +9,7 @@ import { EmptyState } from '@/components/ui/empty-state.tsx'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber, formatPercent } from '@/lib/format.ts'
-import { getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { useChampions } from '@/lib/lol/use-ddragon.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 
@@ -342,6 +342,7 @@ function totalCells(s: StatLine) {
 
 function useChampionIconMap() {
     const { data: champData } = useChampions()
+    const ddragon = useDdragon()
 
     return useMemo(() => {
         const map = new Map<string, string>()
@@ -349,9 +350,9 @@ function useChampionIconMap() {
             if (champ.name && champ.image.full)
                 map.set(
                     champ.name.toLowerCase(),
-                    getChampionIcon(champ.image.full)
+                    ddragon.champion(champ.image.full)
                 )
         }
         return map
-    }, [champData])
+    }, [champData, ddragon])
 }

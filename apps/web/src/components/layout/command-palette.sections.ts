@@ -7,9 +7,10 @@ import type {
     SearchTeamResult,
 } from '@prosbase/shared/api'
 
+import type { DdragonImages } from '@/lib/lol/ddragon.ts'
+
 import { roleLabel } from '@/lib/format.ts'
 import { getPlayerImage, getTeamLogo } from '@/lib/images.ts'
-import { getChampionIcon, getProfileIconUrl } from '@/lib/lol/ddragon.ts'
 
 export type CommandPaletteGroup =
     'champions' | 'leagues' | 'players' | 'summoners' | 'teams'
@@ -39,7 +40,8 @@ const GROUP_TITLES: Record<CommandPaletteGroup, string> = {
 }
 
 export function buildCommandPaletteSections(
-    results: SearchResults
+    results: SearchResults,
+    ddragon: DdragonImages
 ): CommandPaletteSection[] {
     const sections: CommandPaletteSection[] = [
         {
@@ -59,12 +61,16 @@ export function buildCommandPaletteSections(
         },
         {
             group: 'summoners',
-            items: results.summoners.map(summonerItem),
+            items: results.summoners.map(summoner =>
+                summonerItem(summoner, ddragon)
+            ),
             title: GROUP_TITLES.summoners,
         },
         {
             group: 'champions',
-            items: results.champions.map(championItem),
+            items: results.champions.map(champion =>
+                championItem(champion, ddragon)
+            ),
             title: GROUP_TITLES.champions,
         },
     ]
@@ -72,13 +78,16 @@ export function buildCommandPaletteSections(
     return sections.filter(section => section.items.length > 0)
 }
 
-function championItem(champion: SearchChampionResult): CommandPaletteItem {
+function championItem(
+    champion: SearchChampionResult,
+    ddragon: DdragonImages
+): CommandPaletteItem {
     return {
         fallbackIcon: 'champions',
         group: 'champions',
         hint: champion.title,
         id: `champion-${champion.id}`,
-        image: getChampionIcon(`${champion.id}.png`),
+        image: ddragon.champion(`${champion.id}.png`),
         label: champion.name,
         to: `/champions/${champion.id}`,
     }
@@ -109,7 +118,10 @@ function playerItem(player: SearchPlayerResult): CommandPaletteItem {
     }
 }
 
-function summonerItem(summoner: SearchSummonerResult): CommandPaletteItem {
+function summonerItem(
+    summoner: SearchSummonerResult,
+    ddragon: DdragonImages
+): CommandPaletteItem {
     const riotId = `${summoner.gameName}#${summoner.tagLine}`
     return {
         fallbackIcon: 'ghosts',
@@ -120,7 +132,7 @@ function summonerItem(summoner: SearchSummonerResult): CommandPaletteItem {
               [summoner.rank, summoner.region].filter(Boolean).join(' · ')),
         id: `summoner-${summoner.id}`,
         image: summoner.profileIcon
-            ? getProfileIconUrl(summoner.profileIcon)
+            ? ddragon.profileIcon(summoner.profileIcon)
             : null,
         label: riotId,
         to: summoner.player

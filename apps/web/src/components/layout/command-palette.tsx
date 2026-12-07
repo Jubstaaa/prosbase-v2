@@ -13,6 +13,7 @@ import { useNavigate } from 'react-router'
 
 import { Icon } from '@/components/icons/icon.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 import {
     buildCommandPaletteSections,
@@ -83,6 +84,7 @@ function CommandPaletteSearch({
 
     const [query, setQuery] = useState('')
 
+    const ddragon = useDdragon()
     const {
         data: results,
         isFetching,
@@ -91,8 +93,8 @@ function CommandPaletteSearch({
     } = useSearch(query)
 
     const sections = useMemo(
-        () => (results ? buildCommandPaletteSections(results) : []),
-        [results]
+        () => (results ? buildCommandPaletteSections(results, ddragon) : []),
+        [results, ddragon]
     )
 
     const itemsById = useMemo(

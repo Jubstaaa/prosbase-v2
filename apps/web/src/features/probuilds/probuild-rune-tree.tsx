@@ -1,10 +1,10 @@
 import { cn } from '@/lib/cn.ts'
 import {
     type DdragonRuneTree,
-    runeIcon,
     statShardColor,
     statShardIcon,
 } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 const RUNE_TREE_COLORS: Record<number, string> = {
     8000: '#C8AA6E',
@@ -24,6 +24,7 @@ export function RuneTree({
     statShards?: number[]
     tree: DdragonRuneTree
 }) {
+    const ddragon = useDdragon()
     const treeColor = RUNE_TREE_COLORS[tree.id] ?? '#AD5CFF'
 
     return (
@@ -33,7 +34,7 @@ export function RuneTree({
                     alt=""
                     className="w-6 h-6 object-contain rounded-full"
                     referrerPolicy="no-referrer"
-                    src={runeIcon(tree)}
+                    src={ddragon.rune(tree)}
                 />
                 <span
                     className="text-sm font-bold"
@@ -55,7 +56,7 @@ export function RuneTree({
                                         selected ? '' : 'grayscale opacity-40'
                                     )}
                                     referrerPolicy="no-referrer"
-                                    src={runeIcon(rune)}
+                                    src={ddragon.rune(rune)}
                                 />
                             </div>
                         )
@@ -79,7 +80,7 @@ export function RuneTree({
                                         selected ? '' : 'grayscale opacity-40'
                                     )}
                                     referrerPolicy="no-referrer"
-                                    src={runeIcon(rune)}
+                                    src={ddragon.rune(rune)}
                                     style={
                                         selected
                                             ? {

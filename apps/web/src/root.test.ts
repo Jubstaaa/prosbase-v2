@@ -23,6 +23,10 @@ void mock.module('./lib/meta.server.ts', () => ({
     siteUrl: 'https://prosbase.com',
 }))
 
+void mock.module('./lib/lol/ddragon-version.server.ts', () => ({
+    latestDdragonVersion: () => Promise.resolve('16.1.1'),
+}))
+
 const { loader, shouldRevalidate } = await import('./root.tsx')
 
 function load(url: string) {
@@ -61,13 +65,17 @@ describe('root loader', () => {
         expect(shouldRevalidate()).toBe(false)
     })
 
-    test('passes the route meta to the page with edge cache headers', async () => {
+    test('passes the route meta and the Data Dragon version to the page with edge cache headers', async () => {
         answer = META
 
         const result = await page('https://prosbase.com/player/faker')
 
         expect(result.init?.status).toBe(200)
-        expect(result.data).toEqual({ available: true, meta: META })
+        expect(result.data).toEqual({
+            available: true,
+            ddragonVersion: '16.1.1',
+            meta: META,
+        })
         expect(new Headers(result.init?.headers).get('Cache-Control')).toBe(
             'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
         )

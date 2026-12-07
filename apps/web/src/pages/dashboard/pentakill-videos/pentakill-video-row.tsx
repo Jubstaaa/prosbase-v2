@@ -2,10 +2,11 @@ import { Button } from '@heroui/react'
 import { Link } from 'react-router'
 
 import type { AdminApiResult } from '@/lib/admin-api.ts'
+import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
 import { getPlayerImage } from '@/lib/images.ts'
 import { extractYoutubeId } from '@/lib/links/youtube.ts'
-import { type DdragonChampion, getChampionIcon } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 
 export type PentakillVideo =
     AdminApiResult<'getPentakillVideos'>['data'][number]
@@ -27,6 +28,7 @@ export function PentakillVideoRow({
     onEdit,
     row,
 }: PentakillVideoRowProps) {
+    const ddragon = useDdragon()
     return (
         <div
             className={`flex items-center min-h-[64px] border-b border-white/5 last:border-0 px-4 ${index % 2 !== 0 ? 'bg-white/[0.02]' : ''}`}>
@@ -58,7 +60,7 @@ export function PentakillVideoRow({
                             alt={champion.name}
                             className="w-8 h-8 rounded-lg object-cover"
                             referrerPolicy="no-referrer"
-                            src={getChampionIcon(champion.image.full)}
+                            src={ddragon.champion(champion.image.full)}
                         />
                         <div className="truncate text-sm font-bold">
                             {champion.name}

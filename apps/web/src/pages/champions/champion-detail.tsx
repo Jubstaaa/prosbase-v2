@@ -3,18 +3,14 @@ import { Navigate, useLocation, useParams } from 'react-router'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { getChampionSplash } from '@/lib/images.ts'
-import {
-    classIcon,
-    type DdragonChampion,
-    getChampionIcon,
-    passiveIcon,
-    spellIcon,
-} from '@/lib/lol/ddragon.ts'
+import { classIcon, type DdragonChampion } from '@/lib/lol/ddragon.ts'
+import { useDdragon } from '@/lib/lol/use-ddragon.ts'
 import { useChampionDetail, useChampions } from '@/lib/lol/use-ddragon.ts'
 import { ChampionProbuilds } from '@/pages/champions/champion-probuilds.tsx'
 import { NotFoundPage } from '@/pages/not-found/not-found.tsx'
 
 export function ChampionDetailPage() {
+    const ddragon = useDdragon()
     const { slug } = useParams()
     const location = useLocation()
 
@@ -24,9 +20,9 @@ export function ChampionDetailPage() {
 
     const skills = detail
         ? [
-              { icon: passiveIcon(detail.passive.image.full), key: 'P' },
+              { icon: ddragon.passive(detail.passive.image.full), key: 'P' },
               ...detail.spells.map((spell, index) => ({
-                  icon: spellIcon(spell.image.full),
+                  icon: ddragon.spell(spell.image.full),
                   key: ['Q', 'W', 'E', 'R'][index] ?? '',
               })),
           ]
@@ -61,7 +57,7 @@ export function ChampionDetailPage() {
                             alt=""
                             className="w-full h-full object-cover"
                             referrerPolicy="no-referrer"
-                            src={getChampionIcon(champion.image.full)}
+                            src={ddragon.champion(champion.image.full)}
                         />
                     </div>
                     <div className="flex flex-col gap-2 mb-2">
