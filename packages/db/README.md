@@ -9,12 +9,16 @@ The Postgres schema (Drizzle ORM), the shared database connection, a few shared 
 
 ## Schema changes
 
-There are no migration files. `drizzle-kit push` diffs `src/schema` against the database and applies the difference, locally through `bun run db:push` (root) and in production through the `migrate` service on every deploy (`Dockerfile`: `scripts/ensure-extensions.ts`, then `scripts/push.sh`).
+There are no migration files. `drizzle-kit push` diffs `src/schema` against the database and applies the difference, locally through `bun run db:push` (root) and in production through the `migrate` service on every deploy (`Dockerfile`: `scripts/ensure-extensions.ts`, then `scripts/push.sh`). So SQL written anywhere else is never applied, a renamed column is a drop plus an add unless done in two deploys, and a unique index over existing duplicates fails the deploy.
 
-- Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema. See [Contributing](../../README.md#contributing).
+- Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema.
 - `scripts/ensure-extensions.ts` installs `pg_trgm` (the trigram search indexes need it), sets the similarity threshold and sets `summoners_match_info` to analyze after 0.5% of its rows change. Push cannot install extensions. It runs before push, so on an empty database the table does not exist yet: the analyze setting is skipped and applied on the next run (the next deploy; `db:setup` runs it again after push itself).
 - `scripts/push.sh` wraps `drizzle-kit push`, which runs its statements one by one, logs a failing one and still exits 0. The wrapper fails unless drizzle printed its own success line, so a deploy never continues on a half-applied schema.
 - A data fix that has to run before a push (for example, removing duplicates before a unique index) is a script run by hand and removed after it has run; the git history keeps the earlier ones.
+
+## Postgres client
+
+The apps use postgres.js 4 through Drizzle, which overrides the parsers for `timestamp`, `timestamptz` and `date` and the `jsonb` serializer; `src/connection.test.ts` fails if an upgrade stops honouring that. postgres.js 4 lets the server type every parameter, so in raw SQL (`` sql`...` ``, `db.execute`) pass a timestamp as an ISO string (`date.toISOString()`), never a `Date`.
 
 ## Roles
 
