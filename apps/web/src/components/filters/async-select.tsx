@@ -110,62 +110,32 @@ export function AsyncSelect({
     }
 
     function emit(values: string[]) {
-        if (values.length === 0) {
-            onChange(null, null)
-            return
-        }
-        const nextOptions = values.map(next => resolveOption(optionMap, next))
-        if (multiple) onChange(values, nextOptions)
-        else onChange(values[0] ?? null, nextOptions[0] ?? null)
+        onChange(...changeOf(values, multiple, optionMap))
     }
 
     const label = ariaLabel ?? placeholder
-    const id = useId()
 
     return (
         <Popover onOpenChange={setIsOpen} open={isOpen}>
-            <div className={cn('relative w-full self-start', className)}>
-                <PopoverTrigger asChild>
-                    <button
-                        aria-labelledby={`${id}-label ${id}-value`}
-                        className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 pr-16 text-left text-sm text-white transition-colors outline-none hover:border-white/10 focus-visible:border-brand-500"
-                        type="button">
-                        {startIcon && (
-                            <span className="flex-shrink-0 text-white/60">
-                                {startIcon}
-                            </span>
-                        )}
-                        <span className="sr-only" id={`${id}-label`}>
-                            {label}
-                        </span>
-                        <span
-                            className="min-w-0 flex-1 text-sm text-current"
-                            id={`${id}-value`}>
-                            <SelectedValue
-                                multiple={multiple}
-                                placeholder={placeholder}
-                                renderValue={renderValue}
-                                selectedOptions={selectedOptions}
-                            />
-                        </span>
-                    </button>
-                </PopoverTrigger>
-                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-white/50">
-                    {selectedValues.length > 0 && (
-                        <button
-                            aria-label="Clear"
-                            className="pointer-events-auto size-6 rounded-md p-1 hover:text-white"
-                            onClick={() => {
-                                setSearch('')
-                                emit([])
-                            }}
-                            type="button">
-                            <X className="size-4" />
-                        </button>
-                    )}
-                    <ChevronDown aria-hidden="true" className="size-4" />
-                </span>
-            </div>
+            <SelectTrigger
+                className={className}
+                label={label}
+                onClear={
+                    selectedValues.length > 0
+                        ? () => {
+                              setSearch('')
+                              emit([])
+                          }
+                        : undefined
+                }
+                startIcon={startIcon}>
+                <SelectedValue
+                    multiple={multiple}
+                    placeholder={placeholder}
+                    renderValue={renderValue}
+                    selectedOptions={selectedOptions}
+                />
+            </SelectTrigger>
 
             <PopoverContent
                 align="start"
@@ -186,6 +156,17 @@ export function AsyncSelect({
             </PopoverContent>
         </Popover>
     )
+}
+
+function changeOf(
+    values: string[],
+    multiple: boolean,
+    optionMap: Map<string, AsyncSelectOption>
+): [null | string | string[], AsyncSelectOption | AsyncSelectOption[] | null] {
+    const [first] = values
+    if (first === undefined) return [null, null]
+    if (!multiple) return [first, resolveOption(optionMap, first)]
+    return [values, values.map(value => resolveOption(optionMap, value))]
 }
 
 function SelectedValue({
@@ -238,5 +219,58 @@ function SelectedValue({
                 </span>
             )}
         </span>
+    )
+}
+
+function SelectTrigger({
+    children,
+    className,
+    label,
+    onClear,
+    startIcon,
+}: {
+    children: ReactNode
+    className: string | undefined
+    label: string
+    onClear: (() => void) | undefined
+    startIcon: ReactNode
+}) {
+    const id = useId()
+
+    return (
+        <div className={cn('relative w-full self-start', className)}>
+            <PopoverTrigger asChild>
+                <button
+                    aria-labelledby={`${id}-label ${id}-value`}
+                    className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 pr-16 text-left text-sm text-white transition-colors outline-none hover:border-white/10 focus-visible:border-brand-500"
+                    type="button">
+                    {startIcon && (
+                        <span className="flex-shrink-0 text-white/60">
+                            {startIcon}
+                        </span>
+                    )}
+                    <span className="sr-only" id={`${id}-label`}>
+                        {label}
+                    </span>
+                    <span
+                        className="min-w-0 flex-1 text-sm text-current"
+                        id={`${id}-value`}>
+                        {children}
+                    </span>
+                </button>
+            </PopoverTrigger>
+            <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-white/50">
+                {onClear && (
+                    <button
+                        aria-label="Clear"
+                        className="pointer-events-auto size-6 rounded-md p-1 hover:text-white"
+                        onClick={onClear}
+                        type="button">
+                        <X className="size-4" />
+                    </button>
+                )}
+                <ChevronDown aria-hidden="true" className="size-4" />
+            </span>
+        </div>
     )
 }

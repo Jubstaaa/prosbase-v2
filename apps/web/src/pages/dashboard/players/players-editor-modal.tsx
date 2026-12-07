@@ -6,12 +6,8 @@ import type {
 } from '@/pages/dashboard/players/players-form.ts'
 
 import { Button } from '@/components/ui/button.tsx'
-import { Field, FieldLabel } from '@/components/ui/field.tsx'
-import { Input } from '@/components/ui/input.tsx'
 import {
     DashboardError,
-    dashboardInputClass,
-    dashboardLabelClass,
     DashboardModal,
 } from '@/features/dashboard/dashboard-ui.tsx'
 import {
@@ -20,6 +16,7 @@ import {
     RoleField,
     SummonersField,
     TeamField,
+    TextInputField,
 } from '@/pages/dashboard/players/players-editor-fields.tsx'
 import { PlayerSocialLinksField } from '@/pages/dashboard/players/players-social-links-field.tsx'
 
@@ -75,54 +72,27 @@ export function PlayerEditorModal({
                     void onSave()
                 }}>
                 <div className="grid gap-4 lg:grid-cols-2">
-                    <Field className="gap-2">
-                        <FieldLabel
-                            className={dashboardLabelClass}
-                            htmlFor="player-roster-name">
-                            Roster Name
-                        </FieldLabel>
-                        <Input
-                            className={dashboardInputClass}
-                            id="player-roster-name"
-                            onChange={e => {
-                                setField('rosterName', e.target.value)
-                            }}
-                            required
-                            value={form.rosterName}
-                        />
-                    </Field>
-                    <Field className="gap-2">
-                        <FieldLabel
-                            className={dashboardLabelClass}
-                            htmlFor="player-real-name">
-                            Real Name
-                        </FieldLabel>
-                        <Input
-                            className={dashboardInputClass}
-                            id="player-real-name"
-                            onChange={e => {
-                                setField('realName', e.target.value)
-                            }}
-                            value={form.realName}
-                        />
-                    </Field>
+                    <TextInputField
+                        field="rosterName"
+                        form={form}
+                        label="Roster Name"
+                        required
+                        setField={setField}
+                    />
+                    <TextInputField
+                        field="realName"
+                        form={form}
+                        label="Real Name"
+                        setField={setField}
+                    />
                     <RoleField form={form} setField={setField} />
-                    <Field className="gap-2">
-                        <FieldLabel
-                            className={dashboardLabelClass}
-                            htmlFor="player-birthdate">
-                            Birthdate
-                        </FieldLabel>
-                        <Input
-                            className={dashboardInputClass}
-                            id="player-birthdate"
-                            onChange={e => {
-                                setField('birthdate', e.target.value)
-                            }}
-                            type="date"
-                            value={form.birthdate}
-                        />
-                    </Field>
+                    <TextInputField
+                        field="birthdate"
+                        form={form}
+                        label="Birthdate"
+                        setField={setField}
+                        type="date"
+                    />
                 </div>
 
                 <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_220px]">

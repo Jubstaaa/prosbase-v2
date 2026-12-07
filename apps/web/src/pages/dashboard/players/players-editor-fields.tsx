@@ -9,8 +9,11 @@ import type {
 
 import { AsyncSelect } from '@/components/filters/async-select.tsx'
 import { Button } from '@/components/ui/button.tsx'
+import { Field, FieldLabel } from '@/components/ui/field.tsx'
+import { Input } from '@/components/ui/input.tsx'
 import {
     dashboardHelperClass,
+    dashboardInputClass,
     dashboardInsetCardClass,
     dashboardLabelClass,
 } from '@/features/dashboard/dashboard-ui.tsx'
@@ -32,6 +35,8 @@ const ROLE_OPTIONS = [
     'CASTER',
     'SUBSTITUTE',
 ]
+
+type TextFieldKey = 'birthdate' | 'realName' | 'rosterName'
 
 export function NationalitiesField({
     form,
@@ -279,5 +284,41 @@ export function TeamField({
                 value={form.teamId}
             />
         </div>
+    )
+}
+
+export function TextInputField({
+    field,
+    form,
+    label,
+    required = false,
+    setField,
+    type = 'text',
+}: {
+    field: TextFieldKey
+    form: PlayerFormState
+    label: string
+    required?: boolean
+    setField: SetPlayerField
+    type?: 'date' | 'text'
+}) {
+    const id = `player-${field}`
+
+    return (
+        <Field className="gap-2">
+            <FieldLabel className={dashboardLabelClass} htmlFor={id}>
+                {label}
+            </FieldLabel>
+            <Input
+                className={dashboardInputClass}
+                id={id}
+                onChange={e => {
+                    setField(field, e.target.value)
+                }}
+                required={required}
+                type={type}
+                value={form[field]}
+            />
+        </Field>
     )
 }
