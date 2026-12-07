@@ -6,8 +6,8 @@ import { useDebounce } from 'use-debounce'
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 
 import { SearchInput } from '@/components/filters/search-input.tsx'
-import { PageContent } from '@/components/ui/page-content.tsx'
-import { VirtualList } from '@/components/ui/virtual-list.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
+import { VirtualList } from '@/components/shared/virtual-list.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,

@@ -4,8 +4,8 @@ import { Link, useParams } from 'react-router'
 import type { ApiResult } from '@/lib/api.ts'
 
 import { Icon } from '@/components/icons/icon.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Loading } from '@/components/ui/loading.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Loading } from '@/components/shared/loading.tsx'
 import {
     LeaderboardPlayerColumn,
     LeaderboardRatingColumn,

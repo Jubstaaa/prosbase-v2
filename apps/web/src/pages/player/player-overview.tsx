@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { cn } from '@/lib/cn.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { getStreamSource } from '@/pages/player/player.utils.ts'

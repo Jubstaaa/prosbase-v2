@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 
 import type { DdragonRuneTree } from '@/lib/lol/ddragon.ts'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { cn } from '@/lib/cn.ts'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 

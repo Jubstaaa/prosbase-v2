@@ -1,4 +1,4 @@
-import { VirtualList } from '@/components/ui/virtual-list.tsx'
+import { VirtualList } from '@/components/shared/virtual-list.tsx'
 import {
     type Summoner,
     SummonerRow,

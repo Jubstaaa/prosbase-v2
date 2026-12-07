@@ -4,7 +4,7 @@ import { Navigate, useParams } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { formatRank } from '@/lib/format.ts'
 import { getRankImage } from '@/lib/images.ts'
 import { playerQueries } from '@/pages/player/player.queries.ts'

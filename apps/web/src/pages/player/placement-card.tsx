@@ -1,7 +1,7 @@
 import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { RoleIcon } from '@/components/icons/role-icon.tsx'
 import { RegionIcon } from '@/components/lol/region-icon.tsx'
-import { Flag } from '@/components/ui/flag.tsx'
+import { Flag } from '@/components/shared/flag.tsx'
 
 import { classifyPlacementLabel } from './overview-summary.ts'
 

@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Navigate, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { PentakillVideoGrid } from '@/features/pentakills/pentakill-video-grid.tsx'
 import { playerQueries } from '@/pages/player/player.queries.ts'
 import { usePlayerQuery } from '@/pages/player/use-player.ts'

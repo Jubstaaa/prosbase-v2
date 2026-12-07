@@ -1,6 +1,6 @@
 import { Skeleton } from '@heroui/react'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 
 export function SectionError({
     query,

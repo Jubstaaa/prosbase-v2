@@ -14,8 +14,8 @@ import {
     OptionSelect,
     type SelectOption,
 } from '@/components/filters/option-select.tsx'
-import { CopyButton } from '@/components/ui/copy-button.tsx'
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { CopyButton } from '@/components/shared/copy-button.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import {
     DashboardError,
     dashboardHelperClass,

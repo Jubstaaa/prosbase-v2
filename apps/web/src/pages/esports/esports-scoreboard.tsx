@@ -1,6 +1,6 @@
 import type { EsportsEventTeam, EsportsGame } from '@prosbase/shared/esports'
 
-import { EmptyState } from '@/components/ui/empty-state.tsx'
+import { EmptyState } from '@/components/shared/empty-state.tsx'
 import { EsportsObjectives } from '@/features/esports/esports-objectives.tsx'
 import { EsportsSideTable } from '@/features/esports/esports-side-table.tsx'
 import { useEsportsPrefs } from '@/features/esports/use-esports-prefs.ts'

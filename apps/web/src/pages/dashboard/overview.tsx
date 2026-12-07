@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import {
     dashboardCardClass,
     dashboardHelperClass,

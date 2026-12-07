@@ -1,7 +1,7 @@
 import { Navigate, useLocation, useParams } from 'react-router'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { Loading } from '@/components/ui/loading.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { Loading } from '@/components/shared/loading.tsx'
 import { getChampionSplash } from '@/lib/images.ts'
 import { classIcon, findChampion } from '@/lib/lol/ddragon.ts'
 import {
