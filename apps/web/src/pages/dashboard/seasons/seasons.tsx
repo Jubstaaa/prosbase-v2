@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { useState } from 'react'
 
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import {
     DashboardError,
     dashboardInsetCardClass,

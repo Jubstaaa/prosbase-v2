@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { Link } from 'react-router'
 
 import { ChampionIcon } from '@/components/lol/champion-icon.tsx'
-import { DataFreshness } from '@/components/ui/data-freshness.tsx'
+import { DataFreshness } from '@/components/shared/data-freshness.tsx'
 import { useChampionsByKey } from '@/lib/lol/use-ddragon.ts'
 
 import { HomeSection } from './home-section.tsx'

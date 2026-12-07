@@ -5,8 +5,8 @@ import { useParams } from 'react-router'
 
 import type { ApiResult } from '@/lib/api.ts'
 
-import { EmptyState } from '@/components/ui/empty-state.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { EmptyState } from '@/components/shared/empty-state.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber, formatPercent } from '@/lib/format.ts'
 import { useChampions, useDdragon } from '@/lib/lol/use-ddragon.ts'

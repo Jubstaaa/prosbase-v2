@@ -9,7 +9,7 @@ import { useDebounce } from 'use-debounce'
 
 import type { Summoner } from '@/pages/dashboard/assign/assign-summoner-row.tsx'
 
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,

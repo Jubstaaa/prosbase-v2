@@ -2,7 +2,7 @@ import type { EsportsEventTeam, EsportsMatch } from '@prosbase/shared/esports'
 
 import { Link } from 'react-router'
 
-import { LivePulse } from '@/components/ui/live-pulse.tsx'
+import { LivePulse } from '@/components/shared/live-pulse.tsx'
 import { EsportsFollowButton } from '@/features/esports/esports-follow-button.tsx'
 import {
     countdown,

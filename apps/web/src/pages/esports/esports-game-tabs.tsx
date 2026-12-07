@@ -1,6 +1,6 @@
 import type { EsportsGame } from '@prosbase/shared/esports'
 
-import { LivePulse } from '@/components/ui/live-pulse.tsx'
+import { LivePulse } from '@/components/shared/live-pulse.tsx'
 import { cn } from '@/lib/cn.ts'
 
 interface EsportsGameTabsProps {

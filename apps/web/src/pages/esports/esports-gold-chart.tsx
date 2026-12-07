@@ -6,7 +6,7 @@ import { lazy, Suspense, useMemo, useState } from 'react'
 
 import type { EsportsChartMode } from '@/features/esports/esports.types.ts'
 
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
 import { esportsQueries } from '@/features/esports/esports.queries.ts'
 import { cn } from '@/lib/cn.ts'
 import { formatNumber } from '@/lib/format.ts'

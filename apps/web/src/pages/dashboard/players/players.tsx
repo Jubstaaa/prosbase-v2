@@ -6,7 +6,7 @@ import type {
     SourceFilter,
 } from '@/pages/dashboard/players/players.types.ts'
 
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import {
     DashboardConfirmDialog,
     DashboardError,

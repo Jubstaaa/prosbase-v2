@@ -4,7 +4,7 @@ import { Icon, type IconType } from '@/components/icons/icon.tsx'
 import { EsportsLiveBadge } from '@/features/esports/esports-live-badge.tsx'
 import { cn } from '@/lib/cn.ts'
 
-import { LivePulse } from '../ui/live-pulse.tsx'
+import { LivePulse } from '../shared/live-pulse.tsx'
 
 interface MenuItemProps {
     badge?: string

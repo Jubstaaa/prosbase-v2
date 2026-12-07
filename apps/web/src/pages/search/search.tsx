@@ -4,9 +4,9 @@ import { useSearchParams } from 'react-router'
 
 import { SearchInput } from '@/components/filters/search-input.tsx'
 import { Icon } from '@/components/icons/icon.tsx'
-import { EmptyState } from '@/components/ui/empty-state.tsx'
-import { ErrorMessage } from '@/components/ui/error-message.tsx'
-import { PageContent } from '@/components/ui/page-content.tsx'
+import { EmptyState } from '@/components/shared/empty-state.tsx'
+import { ErrorMessage } from '@/components/shared/error-message.tsx'
+import { PageContent } from '@/components/shared/page-content.tsx'
 import { MIN_SEARCH_LENGTH, useSearch } from '@/hooks/use-search.ts'
 
 import {
