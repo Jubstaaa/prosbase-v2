@@ -14,6 +14,7 @@ export default defineConfig([
                     allowConstantExport: true,
                     allowExportNames: [
                         'clientLoader',
+                        'handle',
                         'headers',
                         'links',
                         'loader',

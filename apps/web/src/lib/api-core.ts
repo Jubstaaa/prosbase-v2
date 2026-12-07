@@ -3,8 +3,9 @@ import type { ClientResponse, parseResponse } from 'hono/client'
 
 import { hc } from 'hono/client'
 
-export const API_URL =
-    import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
+export const API_URL = import.meta.env.SSR
+    ? `${process.env.API_ORIGIN ?? 'http://api:3001'}/api`
+    : import.meta.env.VITE_API_URL || 'http://localhost:3001/api'
 
 export class ApiError extends Error {
     constructor(
