@@ -3,7 +3,7 @@ import { Navigate, useLocation, useParams } from 'react-router'
 import { ErrorMessage } from '@/components/ui/error-message.tsx'
 import { Loading } from '@/components/ui/loading.tsx'
 import { getChampionSplash } from '@/lib/images.ts'
-import { classIcon, type DdragonChampion } from '@/lib/lol/ddragon.ts'
+import { classIcon, findChampion } from '@/lib/lol/ddragon.ts'
 import {
     useChampionDetail,
     useChampions,
@@ -110,18 +110,5 @@ export function ChampionDetailPage() {
 
             <ChampionProbuilds championId={champion.key} />
         </div>
-    )
-}
-
-function findChampion(
-    champions: Record<string, DdragonChampion> | undefined,
-    slug: string | undefined
-) {
-    if (!champions || !slug) return undefined
-    const exact = champions[slug]
-    if (exact) return exact
-    const wanted = slug.toLowerCase()
-    return Object.values(champions).find(
-        champion => champion.id.toLowerCase() === wanted
     )
 }

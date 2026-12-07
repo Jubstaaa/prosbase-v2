@@ -206,6 +206,19 @@ interface TimedItem {
     timestamp: number
 }
 
+export function findChampion(
+    champions: Record<string, DdragonChampion> | undefined,
+    slug: string | undefined
+) {
+    if (!champions || !slug) return undefined
+    const exact = champions[slug]
+    if (exact) return exact
+    const wanted = slug.toLowerCase()
+    return Object.values(champions).find(
+        champion => champion.id.toLowerCase() === wanted
+    )
+}
+
 export function groupItemsByTimestamp(
     items: { itemId: number; timestamp: number }[],
     thresholdMs = 30000
