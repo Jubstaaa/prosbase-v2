@@ -22,7 +22,7 @@ In production the app processes connect as `prosbase_app`, which can read and wr
 
 ## Connections
 
-Each service sets `PGAPPNAME` to its compose service name (`migrate`, `api`, `worker`, `match-worker`, `esports-worker`), which postgres.js and drizzle-kit send as `application_name`. To see who holds connections:
+Each process sets `PGAPPNAME` to its name (`migrate`, `api`, `worker`, `match-worker`, `esports-worker`), which postgres.js and drizzle-kit send as `application_name`. To see who holds connections:
 
 ```bash
 docker compose exec postgres psql -U prosbase -c "SELECT application_name, state, count(*) FROM pg_stat_activity WHERE datname = 'prosbase' GROUP BY 1, 2 ORDER BY 3 DESC"

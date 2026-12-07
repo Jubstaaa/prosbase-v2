@@ -1,0 +1,67 @@
+service: prosbase-worker
+image: jubstaaa/prosbase-v2/worker
+primary_role: worker
+servers:
+    worker:
+        hosts:
+            - droplet
+        proxy: false
+        env:
+            clear:
+                PGAPPNAME: worker
+        options:
+            init: true
+            memory: 640m
+            network: prosbase_default
+            security-opt: no-new-privileges:true
+    match:
+        hosts:
+            - droplet
+        proxy: false
+        cmd: bun --env-file=/run/secrets/app.env --smol run apps/worker/src/match.ts
+        env:
+            clear:
+                PGAPPNAME: match-worker
+        options:
+            init: true
+            memory: 256m
+            network: prosbase_default
+            security-opt: no-new-privileges:true
+    esports:
+        hosts:
+            - droplet
+        proxy: false
+        cmd: bun --env-file=/run/secrets/app.env --smol run apps/worker/src/esports.ts
+        env:
+            clear:
+                PGAPPNAME: esports-worker
+        options:
+            init: true
+            memory: 192m
+            network: prosbase_default
+            security-opt: no-new-privileges:true
+env:
+    clear:
+        NODE_ENV: production
+        SITE_URL: https://prosbase.com
+volumes:
+    - /opt/prosbase/.env.worker:/run/secrets/app.env:ro
+registry:
+    server: ghcr.io
+    username: jubstaaa
+    password:
+        - KAMAL_REGISTRY_PASSWORD
+builder:
+    arch: amd64
+ssh:
+    user: deploy
+    config: true
+logging:
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: 3
+retain_containers: 3
+deploy_timeout: 120
+drain_timeout: 30
+hooks_path: <%= ENV.fetch("KAMAL_HOOKS_PATH", ".kamal/hooks") %>

@@ -81,8 +81,10 @@ if [ "${CONFIRM_PRODUCTION_RESTORE:-}" != "prosbase" ]; then
     exit 1
 fi
 
-docker compose stop api worker match-worker esports-worker web
+mapfile -t apps < <(docker ps -q --filter label=service=prosbase-api \
+    --filter label=service=prosbase-worker --filter label=service=prosbase-web)
+[ "${#apps[@]}" -eq 0 ] || docker stop "${apps[@]}" > /dev/null
 decrypt | docker compose exec -T postgres pg_restore -U prosbase -d prosbase \
     --clean --if-exists --no-owner --no-privileges --single-transaction
-RELEASE="$(cat .release)" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker web
-echo "restore: production database replaced from $dump; app containers restarted"
+[ "${#apps[@]}" -eq 0 ] || docker start "${apps[@]}" > /dev/null
+echo "restore: production database replaced from $dump; ${#apps[@]} app containers restarted"

@@ -1,0 +1,53 @@
+service: prosbase-api
+image: jubstaaa/prosbase-v2/api
+servers:
+    web:
+        hosts:
+            - droplet
+        options:
+            init: true
+            memory: 384m
+            network: prosbase_default
+            security-opt: no-new-privileges:true
+env:
+    clear:
+        NODE_ENV: production
+        PORT: 3001
+        PGAPPNAME: api
+        SITE_URL: https://prosbase.com
+volumes:
+    - /opt/prosbase/.env.api:/run/secrets/app.env:ro
+proxy:
+    host: kamal-proxy
+    app_port: 3001
+    ssl: false
+    response_timeout: 60
+    healthcheck:
+        path: /api/health
+        interval: 2
+        timeout: 5
+    run:
+        bind_ips:
+            - 127.0.0.1
+        http_port: 3100
+        https_port: 3143
+        options:
+            memory: 64m
+registry:
+    server: ghcr.io
+    username: jubstaaa
+    password:
+        - KAMAL_REGISTRY_PASSWORD
+builder:
+    arch: amd64
+ssh:
+    user: deploy
+    config: true
+logging:
+    driver: json-file
+    options:
+        max-size: 10m
+        max-file: 3
+retain_containers: 3
+deploy_timeout: 90
+hooks_path: <%= ENV.fetch("KAMAL_HOOKS_PATH", ".kamal/hooks") %>

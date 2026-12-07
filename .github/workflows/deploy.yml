@@ -1,4 +1,4 @@
-name: Deploy to Digital Ocean
+name: Deploy
 
 on:
     push:
@@ -7,6 +7,13 @@ on:
             - '**.md'
             - 'apps/desktop/**'
             - 'scripts/load-test.js'
+    workflow_dispatch:
+        inputs:
+            image_tag:
+                description: 'Rollback: redeploy the images of an earlier commit on main, by its full 40-char SHA. Empty deploys HEAD. The schema is not rolled back.'
+                required: false
+                default: ''
+                type: string
 
 permissions:
     contents: read
@@ -15,309 +22,209 @@ env:
     REGISTRY: ghcr.io/jubstaaa/prosbase-v2
 
 jobs:
-    gate:
+    image:
+        if: ${{ !inputs.image_tag }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
             contents: read
-            pull-requests: read
-            checks: read
-        outputs:
-            verified: ${{ steps.verify.outputs.verified }}
-        steps:
-            - name: Find the merged PR and compare what it tested
-              id: verify
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  REPO: ${{ github.repository }}
-                  SHA: ${{ github.sha }}
-              run: |
-                  set -euo pipefail
-                  verified=false
-                  head=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty')
-                  if [ -n "$head" ]; then
-                    main_tree=$(gh api "repos/$REPO/git/commits/$SHA" --jq .tree.sha)
-                    head_tree=$(gh api "repos/$REPO/git/commits/$head" --jq .tree.sha)
-                    latest=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=check&filter=all" \
-                      --jq '[.check_runs[] | select(.app.slug == "github-actions" and .conclusion != null and .conclusion != "cancelled")]
-                            | sort_by(.completed_at) | last | .conclusion // "none"')
-                    if [ "$main_tree" = "$head_tree" ] && [ "$latest" = "success" ]; then
-                      verified=true
-                    fi
-                    echo "PR head $head: main tree $main_tree, PR tree $head_tree, latest check: $latest"
-                  else
-                    echo "No merged PR for $SHA"
-                  fi
-                  echo "verified=$verified" >> "$GITHUB_OUTPUT"
-                  echo "Reuse the PR check: $verified"
-
-            - name: Warm the Trivy database cache
-              continue-on-error: true
-              uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-              env:
-                  TRIVY_SKIP_VERSION_CHECK: 'true'
-              with:
-                  scan-type: fs
-                  scan-ref: .
-                  scanners: vuln,misconfig
-                  version: v0.76.1
-
-    check:
-        needs: gate
-        if: always() && !cancelled() && needs.gate.outputs.verified != 'true'
-        uses: ./.github/workflows/check.yml
-
-    images:
-        needs: [gate, check]
-        if: >-
-            always() && !cancelled() &&
-            (needs.check.result == 'success' ||
-             (needs.check.result == 'skipped' && needs.gate.outputs.verified == 'true'))
-        runs-on: ubuntu-latest
-        timeout-minutes: 30
-        permissions:
-            contents: read
             packages: write
-        strategy:
-            matrix:
-                include:
-                    - image: migrate
-                      dockerfile: packages/db/Dockerfile
-                    - image: api
-                      dockerfile: apps/api/Dockerfile
-                    - image: worker
-                      dockerfile: apps/worker/Dockerfile
-                    - image: web
-                      dockerfile: apps/web/Dockerfile
-                      build-args: VITE_GA_MEASUREMENT_ID=${{ vars.VITE_GA_MEASUREMENT_ID }}
+            attestations: read
+        outputs:
+            found: ${{ steps.migrate.outputs.found == 'true' && steps.api.outputs.found == 'true' && steps.worker.outputs.found == 'true' && steps.web.outputs.found == 'true' }}
         steps:
-            - name: Require the analytics ID
-              if: matrix.image == 'web'
-              env:
-                  GA_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
-              run: test -n "$GA_ID" || { echo "::error::vars.VITE_GA_MEASUREMENT_ID is empty"; exit 1; }
-
             - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
               with:
-                  ref: ${{ needs.check.outputs.sha || github.sha }}
                   persist-credentials: false
-
-            - id: meta
-              uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-              with:
-                  images: ${{ env.REGISTRY }}/${{ matrix.image }}
-                  tags: type=raw,value=${{ needs.check.outputs.sha || github.sha }}
-
-            - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
             - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
               with:
                   registry: ghcr.io
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
-
-            - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+            - id: migrate
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
               with:
-                  context: .
-                  file: ${{ matrix.dockerfile }}
-                  load: true
-                  push: false
-                  tags: ${{ steps.meta.outputs.tags }}
-                  labels: ${{ steps.meta.outputs.labels }}
-                  build-args: ${{ matrix.build-args }}
-                  cache-from: type=gha,scope=${{ matrix.image }}
-                  cache-to: type=gha,mode=max,scope=${{ matrix.image }}
-
-            - uses: Jubstaaa/deploy-actions/image-scan@c1e9773e588c3ab0488d8118cfce3474cd0d54d2 # v4.0.0
-              with:
-                  image: ${{ steps.meta.outputs.tags }}
-
-            - name: Push the image
+                  image: ${{ env.REGISTRY }}/migrate
+                  promote-to: ${{ github.sha }}
               env:
-                  TAG: ${{ steps.meta.outputs.tags }}
-              run: docker push "$TAG"
+                  GH_TOKEN: ${{ github.token }}
+            - id: api
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/api
+                  promote-to: ${{ github.sha }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - id: worker
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/worker
+                  promote-to: ${{ github.sha }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - id: web
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/web
+                  promote-to: ${{ github.sha }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
 
-    deploy:
-        needs: [check, images]
-        if: always() && !cancelled() && needs.images.result == 'success'
-        runs-on: ubuntu-latest
-        timeout-minutes: 90
+    ci:
+        needs: image
+        if: ${{ needs.image.outputs.found != 'true' }}
+        uses: ./.github/workflows/check.yml
+        with:
+            images: true
         permissions:
             contents: read
-            packages: read
+            packages: write
+            id-token: write
+            attestations: write
+
+    deploy:
         environment:
             name: production
             url: https://prosbase.com
+        needs: [image, ci]
+        if: ${{ !cancelled() && (inputs.image_tag || needs.image.outputs.found == 'true' || needs.ci.result == 'success') }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
         concurrency:
             group: deploy-production
             cancel-in-progress: false
+        permissions:
+            contents: read
+            packages: read
+            attestations: read
+        outputs:
+            previous: ${{ steps.prepare.outputs.previous }}
+        env:
+            IMAGE_TAG: ${{ inputs.image_tag || github.sha }}
         steps:
-            - name: Deploy via SSH
-              uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
+            - name: Check that the commit is on main
               env:
-                  SHA: ${{ needs.check.outputs.sha || github.sha }}
-                  GHCR_USER: ${{ github.actor }}
-                  GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GH_TOKEN: ${{ github.token }}
+              run: |
+                  [[ "$IMAGE_TAG" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::image_tag must be a full 40-char commit SHA"; exit 1; }
+                  status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$IMAGE_TAG...main" --jq .status)
+                  [[ "$status" == ahead || "$status" == identical ]] || { echo "::error::$IMAGE_TAG is not a commit on main"; exit 1; }
+            - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  ref: ${{ env.IMAGE_TAG }}
+                  persist-credentials: false
+            - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+              with:
+                  registry: ghcr.io
+                  username: ${{ github.actor }}
+                  password: ${{ secrets.GITHUB_TOKEN }}
+            - id: migrate
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/migrate
+                  tag: ${{ env.IMAGE_TAG }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - id: api
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/api
+                  tag: ${{ env.IMAGE_TAG }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - id: worker
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/worker
+                  tag: ${{ env.IMAGE_TAG }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - id: web
+              uses: Jubstaaa/deploy-actions/image-tag@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  image: ${{ env.REGISTRY }}/web
+                  tag: ${{ env.IMAGE_TAG }}
+              env:
+                  GH_TOKEN: ${{ github.token }}
+            - name: Refuse an unverified image
+              if: steps.migrate.outputs.found != 'true' || steps.api.outputs.found != 'true' || steps.worker.outputs.found != 'true' || steps.web.outputs.found != 'true'
+              run: |
+                  echo "::error::not all four images of $IMAGE_TAG have a provenance attestation from that commit's tree"
+                  exit 1
+            - uses: Jubstaaa/deploy-actions/ssh@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
               with:
                   host: ${{ secrets.DO_HOST }}
-                  username: ${{ vars.DEPLOY_SSH_USER || 'root' }}
+                  user: deploy
                   key: ${{ secrets.DO_SSH_KEY }}
-                  fingerprint: ${{ secrets.DO_HOST_FINGERPRINT }}
-                  envs: SHA,GHCR_USER,GHCR_TOKEN
-                  command_timeout: 85m
-                  script: |
-                      set -euo pipefail
-                      cd /opt/prosbase
+                  known-hosts: ${{ secrets.DO_KNOWN_HOSTS }}
+            - id: prepare
+              name: Dump if the schema changed, then migrate
+              if: ${{ !inputs.image_tag }}
+              env:
+                  GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  MIGRATE_IMAGE: ${{ env.REGISTRY }}/migrate@${{ steps.migrate.outputs.digest }}
+              run: |
+                  printf '%s' "$GHCR_TOKEN" | ssh droplet docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin > /dev/null
+                  status=0
+                  ssh droplet bash -s -- "$IMAGE_TAG" "$MIGRATE_IMAGE" < scripts/deploy/prepare.sh | tee "$RUNNER_TEMP/prepare.log" || status=$?
+                  echo "previous=$(sed -n 's/^previous=//p' "$RUNNER_TEMP/prepare.log" | head -n 1)" >> "$GITHUB_OUTPUT"
+                  exit "$status"
+            - uses: Jubstaaa/deploy-actions/kamal@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  config-file: config/deploy.api.yml
+                  version: ${{ env.IMAGE_TAG }}
+                  image: ${{ env.REGISTRY }}/api
+                  image-digest: ${{ steps.api.outputs.digest }}
+                  registry-password: ${{ secrets.GITHUB_TOKEN }}
+            - uses: Jubstaaa/deploy-actions/kamal@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  config-file: config/deploy.worker.yml
+                  version: ${{ env.IMAGE_TAG }}
+                  image: ${{ env.REGISTRY }}/worker
+                  image-digest: ${{ steps.worker.outputs.digest }}
+                  registry-password: ${{ secrets.GITHUB_TOKEN }}
+            - uses: Jubstaaa/deploy-actions/kamal@b08c4e0c6048d84ddbcaeb77a37097b3a4874bae # v4.7.0
+              with:
+                  config-file: config/deploy.web.yml
+                  version: ${{ env.IMAGE_TAG }}
+                  image: ${{ env.REGISTRY }}/web
+                  image-digest: ${{ steps.web.outputs.digest }}
+                  registry-password: ${{ secrets.GITHUB_TOKEN }}
+            - name: Check the public site
+              run: |
+                  for path in /api/health /robots.txt /; do
+                      curl --fail --silent --show-error --retry 5 --retry-delay 3 --retry-all-errors --max-time 15 \
+                          --output /dev/null --write-out "%{http_code} $path\n" "https://prosbase.com$path"
+                  done
 
-                      exec 9>/var/lock/prosbase-droplet.lock
-                      flock -w 900 9 || { echo "::error::droplet busy for 15 minutes"; exit 1; }
-
-                      APP="api worker match-worker esports-worker web"
-                      IMAGES="migrate api worker web"
-                      LEGACY=prosbase
-                      DATASTORES="postgres mongo redis cache-redis"
-                      if [ -e .release ]; then
-                        PREVIOUS=$(cat .release)
-                      else
-                        PREVIOUS=""
-                        echo "::warning::no .release on the droplet; deploying as a first release, with no automatic rollback"
-                      fi
-
-                      git fetch --quiet origin main
-                      if ! git merge-base --is-ancestor "$SHA" origin/main; then
-                        echo "::error::$SHA is not on origin/main; refusing to deploy it"; exit 1
-                      fi
-                      if [ -n "$PREVIOUS" ] && ! git merge-base --is-ancestor "$PREVIOUS" "$SHA"; then
-                        echo "::error::$SHA is older than the live release $PREVIOUS. Use rollback.yml to go back."
-                        exit 1
-                      fi
-                      git checkout --force --detach "$SHA"
-                      git clean -fd -e .env -e '.env.*' -e .docker -e .release -e .releases
-
-                      for svc in $DATASTORES; do
-                        cid=$(docker compose ps -aq "$svc" | awk 'NR==1')
-                        if [ -z "$cid" ]; then
-                          echo "::error::$svc has no container on this droplet. Create it by hand (README, Deploy), then re-run."
-                          exit 1
-                        fi
-                        want=$(docker compose config --hash "$svc" | awk '{print $2}')
-                        have=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.config-hash" }}' "$cid")
-                        if [ "$want" != "$have" ]; then
-                          echo "::error::$svc differs from docker-compose.yml. Deploys do not recreate datastores: run the datastore maintenance step (README, Deploy), then re-run this deploy."
-                          exit 1
-                        fi
-                      done
-
-                      docker_root=$(docker info -f '{{ .DockerRootDir }}')
-                      free_kb=$(df -Pk "$docker_root" | awk 'NR == 2 { print $4 }')
-                      if [ "$free_kb" -lt $((4 * 1024 * 1024)) ]; then
-                        echo "::error::only $((free_kb / 1024 / 1024)) GB free under $docker_root; 4 GB is needed to pull. Run 'docker builder prune -af' and 'docker image prune' on the droplet, then re-run. Not 'prune -a': it deletes the kept releases' images."
-                        exit 1
-                      fi
-
-                      DOCKER_CONFIG=$(mktemp -d)
-                      export DOCKER_CONFIG
-                      trap 'rm -rf "$DOCKER_CONFIG"' EXIT
-                      printf '%s' "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
-
-                      export RELEASE="$SHA"
-                      timeout 10m docker compose pull --quiet $IMAGES
-
-                      dump="/var/backups/prosbase/pre-$SHA.dump"
-                      if [ -z "$PREVIOUS" ] || ! git diff --quiet "$PREVIOUS" "$SHA" -- packages/db/src/schema; then
-                        mkdir -p /var/backups/prosbase && chmod 700 /var/backups/prosbase
-                        if ( umask 077; timeout 30m docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase > "$dump" ); then
-                          find /var/backups/prosbase -maxdepth 1 -name 'pre-*.dump' -printf '%T@ %p\n' | sort -rn \
-                            | awk 'NR > 2 { sub(/^[^ ]* /, ""); print }' | xargs -r rm --
-                        else
-                          rm -f "$dump"
-                          if [ -z "$PREVIOUS" ]; then
-                            echo "::error::pre-migration dump failed and there is no previous release to roll back to; nothing was migrated"
-                            exit 1
-                          fi
-                          echo "::warning::pre-migration dump failed; the migration runs without it"
-                        fi
-                      fi
-
-                      echo "Planned schema changes:"
-                      plan=$(timeout 5m docker compose run --rm --no-deps -T --entrypoint sh migrate -c \
-                        'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
-                        | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g') || true
-                      grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' <<< "$plan" \
-                        || echo "::warning::the schema plan printed nothing recognisable; the migration runs unreviewed"
-
-                      timeout 15m docker compose run --rm --no-deps -T migrate
-
-                      have_release() {
-                        local refs ref
-                        refs=$(RELEASE="$1" docker compose config --images $APP) && [ -n "$refs" ] \
-                          || { echo "::error::the compose file of $1 does not resolve its app images"; return 1; }
-                        for ref in $(sort -u <<< "$refs"); do
-                          docker image inspect "$ref" >/dev/null 2>&1 && continue
-                          case "$ref" in
-                            ghcr.io/*) docker pull --quiet "$ref" >/dev/null || { echo "::error::$ref could not be pulled from GHCR"; return 1; } ;;
-                            *) echo "::error::$ref is no longer on the droplet"; return 1 ;;
-                          esac
-                        done
-                      }
-
-                      rollback() {
-                        echo "::error::release $SHA failed verification"
-                        docker compose ps -a $APP || true
-                        docker compose logs --tail 80 $APP || true
-                        if [ -z "$PREVIOUS" ]; then
-                          echo "::error::no previous release is available to roll back to"
-                        elif ! { git checkout --force --detach "$PREVIOUS" && have_release "$PREVIOUS"; }; then
-                          echo "::error::could not prepare $PREVIOUS for a rollback (see above); act on the droplet"
-                        elif RELEASE="$PREVIOUS" docker compose up -d --no-deps --no-build --wait --wait-timeout 120 $APP; then
-                          echo "::error::rolled back to $PREVIOUS. The schema was not rolled back."
-                        else
-                          echo "::error::rollback to $PREVIOUS also failed; act on the droplet"
-                        fi
-                        exit 1
-                      }
-
-                      docker compose up -d --no-deps --no-build --wait --wait-timeout 120 api worker match-worker esports-worker || rollback
-                      docker compose up -d --no-deps --no-build --wait --wait-timeout 120 web || rollback
-
-                      containers=$(docker compose ps -aq $APP) && [ -n "$containers" ] \
-                        || { echo "::error::no app containers found after the swap"; rollback; }
-                      baseline=""
-                      for container in $containers; do
-                        baseline="$baseline$container $(docker inspect -f '{{.RestartCount}}' "$container")"$'\n'
-                      done
-                      sleep 20
-                      for container in $containers; do
-                        want=$(awk -v c="$container" '$1 == c { print $2 }' <<< "$baseline")
-                        [ "$(docker inspect -f '{{.State.Running}} {{.RestartCount}}' "$container")" = "true ${want:-none}" ] || rollback
-                      done
-                      web_health() { docker compose exec -T web bash -c 'exec 3<>/dev/tcp/127.0.0.1/80 && printf "GET /api/health HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200"'; }
-                      for attempt in 1 2 3 4 5; do
-                        web_health && break
-                        [ "$attempt" = 5 ] && rollback
-                        sleep 2
-                      done
-
-                      echo "$SHA" > .release.tmp && mv .release.tmp .release
-                      grep -qxF "$SHA" .releases 2>/dev/null || echo "$SHA" >> .releases
-                      tail -n 5 .releases > .releases.tmp && mv .releases.tmp .releases
-                      refs=$(docker compose config --images $IMAGES | sort -u)
-                      for ref in $refs; do
-                        docker tag "$ref" "${ref%:*}:current" || echo "::warning::$SHA is live, but $ref was not tagged :current"
-                      done
-                      for ref in $refs; do
-                        repo=${ref%:*}
-                        for tag in $(docker image ls "$repo" --format '{{.Tag}}'); do
-                          case "$tag" in
-                            current|"$SHA") ;;
-                            *) grep -qxF "$tag" .releases || docker image rm "$repo:$tag" >/dev/null || true ;;
-                          esac
-                        done
-                      done
-                      for image in $IMAGES; do
-                        for tag in $(docker image ls "$LEGACY/$image" --format '{{.Tag}}'); do
-                          grep -qxF "$tag" .releases || docker image rm "$LEGACY/$image:$tag" >/dev/null || true
-                        done
-                      done
-                      docker image prune -f
-                      echo "Live release is $SHA"
+    alert:
+        needs: [image, ci, deploy]
+        if: ${{ failure() && github.ref == 'refs/heads/main' }}
+        runs-on: ubuntu-latest
+        timeout-minutes: 5
+        permissions:
+            issues: write
+        steps:
+            - name: Open or update the deploy-failure issue
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  PREVIOUS: ${{ needs.deploy.outputs.previous }}
+                  TITLE: Production deploy failed
+              run: |
+                  body="Run: $RUN_URL (commit $GITHUB_SHA). Each Kamal service keeps its old container when the new one fails, so production may run a mix of releases."
+                  if [ -n "$PREVIOUS" ]; then
+                      body="$body Release before this one: $PREVIOUS (run Deploy with image_tag=$PREVIOUS to roll back; the schema stays)."
+                  fi
+                  gh label create deploy-failure --force --color B60205 \
+                      --description 'Opened by the deploy workflow'
+                  existing=$(gh issue list --state open --author app/github-actions \
+                      --label deploy-failure --search "\"$TITLE\" in:title" \
+                      --json number,author \
+                      --jq '[.[] | select(.author.is_bot and .author.login == "app/github-actions")][0].number // empty')
+                  if [ -n "$existing" ]; then
+                      gh issue comment "$existing" --body "$body"
+                  else
+                      gh issue create --title "$TITLE" --body "$body" --label deploy-failure
+                  fi
