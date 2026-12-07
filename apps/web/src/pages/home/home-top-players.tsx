@@ -1,15 +1,13 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { LeaderboardRow } from '@/features/leaderboard/leaderboard-row-cells.tsx'
-import { leaderboardQueries } from '@/pages/leaderboard/leaderboard.queries.ts'
 
 import { HomeSection } from './home-section.tsx'
 import { SectionError, SectionSkeleton } from './home-status.tsx'
-
-const TOP_PLAYERS = 5
+import { homeQueries, TOP_PLAYERS } from './home.queries.ts'
 
 export function HomeTopPlayers() {
-    const query = useQuery(leaderboardQueries.top(TOP_PLAYERS))
+    const query = useQuery(homeQueries.topPlayers())
     const topPlayers = query.data?.data ?? []
 
     return (
