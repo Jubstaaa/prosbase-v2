@@ -29,7 +29,7 @@ File names: hooks are `use-*.ts`, helpers `*.utils.ts`, and React Query definiti
 | `bun run generate:icons`  | Rank emblems (`public/ranks`) and rune icons (`public/runes`, `src/lib/lol/rune-icon-ids.json`) as small WebP; rerun when Riot adds a tier or rune |
 | `bun run test`            | `src/` tests in happy-dom (`src/test/dom.ts`), then the server tests without it                                                                    |
 | `bun run type-check`      | `react-router typegen`, then `tsc --noEmit`                                                                                                        |
-| `bun run lint`            | ESLint                                                                                                                                             |
+| `bun run lint`            | `react-router typegen`, then ESLint                                                                                                                |
 
 ## Environment
 
