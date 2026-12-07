@@ -1,8 +1,14 @@
 import type { ReactNode } from 'react'
 
-import { type Key, ListBox, Select } from '@heroui/react'
 import { cn } from 'cn'
-import { Check } from 'lucide-react'
+
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select.tsx'
 
 export interface SelectOption<V extends string> {
     label: string
@@ -30,52 +36,43 @@ export function OptionSelect<V extends string>({
     startIcon,
     value,
 }: OptionSelectProps<V>) {
-    const handleChange = (key: Key | null) => {
-        onChange(options.find(option => option.value === key)?.value ?? null)
-    }
-
     return (
         <Select
-            aria-label={label}
-            className={cn('w-full', className)}
-            isRequired={isRequired}
-            onChange={handleChange}
-            placeholder={placeholder}
-            value={value}>
-            <Select.Trigger className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] hover:border-white/10">
+            onValueChange={selected => {
+                onChange(
+                    options.find(option => option.value === selected)?.value ??
+                        null
+                )
+            }}
+            required={isRequired}
+            value={value ?? ''}>
+            <SelectTrigger
+                aria-label={label}
+                className={cn(
+                    'flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 text-left text-sm text-white shadow-none transition-colors hover:border-white/10 focus-visible:border-brand-500 data-placeholder:text-white/50 dark:bg-pb-graydark dark:hover:bg-pb-graydark [&>svg]:text-white/50',
+                    className
+                )}>
                 {startIcon && (
                     <span className="flex-shrink-0 text-white/60">
                         {startIcon}
                     </span>
                 )}
-                <Select.Value className="min-w-0 flex-1 truncate text-sm text-current data-[placeholder=true]:text-white/50" />
-                <Select.Indicator className="text-white/50" />
-            </Select.Trigger>
-            <Select.Popover className="rounded-2xl border border-white/10 bg-pb-graymid p-2 shadow-2xl [--focus:var(--color-brand-500)]">
-                <ListBox className="max-h-72 overflow-y-auto">
-                    {options.map(option => (
-                        <ListBox.Item
-                            className="mb-1 gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 last:mb-0 data-[focused=true]:bg-white/5 hover:bg-white/5 data-[selected=true]:bg-brand-500/20 data-[selected=true]:text-white"
-                            id={option.value}
-                            key={option.value}
-                            textValue={option.label}>
-                            {({ isSelected }) => (
-                                <>
-                                    <span className="min-w-0 flex-1 truncate">
-                                        {option.label}
-                                    </span>
-                                    {isSelected && (
-                                        <Check
-                                            aria-hidden="true"
-                                            className="h-4 w-4 text-brand-400"
-                                        />
-                                    )}
-                                </>
-                            )}
-                        </ListBox.Item>
-                    ))}
-                </ListBox>
-            </Select.Popover>
+                <span className="min-w-0 flex-1 truncate text-left">
+                    <SelectValue placeholder={placeholder} />
+                </span>
+            </SelectTrigger>
+            <SelectContent
+                className="max-h-72 rounded-2xl border border-white/10 bg-pb-graymid p-2 shadow-2xl ring-0"
+                position="popper">
+                {options.map(option => (
+                    <SelectItem
+                        className="mb-1 gap-3 rounded-xl px-3 py-2 text-sm font-semibold text-white/85 last:mb-0 focus:bg-white/5 focus:text-white data-[state=checked]:bg-brand-500/20 data-[state=checked]:text-white [&_svg]:text-brand-400"
+                        key={option.value}
+                        value={option.value}>
+                        {option.label}
+                    </SelectItem>
+                ))}
+            </SelectContent>
         </Select>
     )
 }

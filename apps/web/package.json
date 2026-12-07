@@ -13,8 +13,6 @@
         "type-check": "react-router typegen && tsc --noEmit"
     },
     "dependencies": {
-        "@heroui/react": "^3.2.7",
-        "@heroui/styles": "^3.2.7",
         "@internationalized/date": "3.12.4",
         "@lolmath/ddragon": "^2.0.4",
         "@prosbase/shared": "workspace:*",
@@ -30,10 +28,10 @@
         "lucide-react": "^1.71.0",
         "radix-ui": "^1.8.3",
         "react": "^19.3.1",
-        "react-aria-components": "1.22.1",
         "react-country-flag": "^3.1.0",
         "react-dom": "^19.3.1",
         "react-ga4": "^3.0.1",
+        "react-intersection-observer": "^11.0.1",
         "react-router": "^8.5.3",
         "react-virtuoso": "^4.18.21",
         "recharts": "^3.10.1",

@@ -1,7 +1,7 @@
 import type { QueryKey } from '@tanstack/react-query'
 
-import { Autocomplete, Chip, type Key } from '@heroui/react'
 import { cn } from 'cn'
+import { ChevronDown, X } from 'lucide-react'
 import { type ReactNode, useMemo, useState } from 'react'
 import { useDebounce } from 'use-debounce'
 
@@ -10,8 +10,14 @@ import {
     resolveOption,
     selectedValuesOf,
 } from '@/components/filters/async-select.utils.ts'
+import { Badge } from '@/components/ui/badge.tsx'
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover.tsx'
 
-import { OptionImage, OptionsPopover } from './async-select-options.tsx'
+import { OptionImage, OptionsList } from './async-select-options.tsx'
 import { type LoadOptions, useAsyncOptions } from './use-async-options.ts'
 
 export type { AsyncSelectOption } from '@/components/filters/async-select.utils.ts'
@@ -91,55 +97,88 @@ export function AsyncSelect({
         resolveOption(optionMap, selectedValue)
     )
 
-    function handleChange(next: Key | Key[] | null) {
-        const [nextValue, nextOptions] = selectionOf(next, multiple, optionMap)
-        onChange(nextValue, nextOptions)
+    function select(option: AsyncSelectOption) {
+        if (!multiple) {
+            onChange(option.value, option)
+            setIsOpen(false)
+            return
+        }
+        const values = selectedValues.includes(option.value)
+            ? selectedValues.filter(selected => selected !== option.value)
+            : [...selectedValues, option.value]
+        emit(values)
     }
 
-    return (
-        <Autocomplete
-            allowsEmptyCollection
-            aria-label={ariaLabel ?? placeholder}
-            className={cn('w-full self-start', className)}
-            isOpen={isOpen}
-            onChange={handleChange}
-            onClear={() => {
-                setSearch('')
-            }}
-            onOpenChange={setIsOpen}
-            placeholder={placeholder}
-            selectionMode={multiple ? 'multiple' : 'single'}
-            value={multiple ? selectedValues : (selectedValues[0] ?? null)}>
-            <Autocomplete.Trigger className="min-h-10 w-full items-center gap-2 rounded-xl border-white/5 bg-pb-graydark py-0 text-left text-sm text-white shadow-none transition-colors [--focus:var(--color-brand-500)] hover:border-white/10 hover:bg-pb-graydark">
-                {startIcon && (
-                    <span className="flex-shrink-0 text-white/60">
-                        {startIcon}
-                    </span>
-                )}
-                <Autocomplete.Value className="min-w-0 text-sm text-current">
-                    {() => (
-                        <SelectedValue
-                            multiple={multiple}
-                            placeholder={placeholder}
-                            renderValue={renderValue}
-                            selectedOptions={selectedOptions}
-                        />
-                    )}
-                </Autocomplete.Value>
-                <Autocomplete.ClearButton className="size-6 rounded-md p-1 text-white/50 hover:bg-transparent hover:text-white" />
-                <Autocomplete.Indicator className="text-white/50" />
-            </Autocomplete.Trigger>
+    function emit(values: string[]) {
+        if (values.length === 0) {
+            onChange(null, null)
+            return
+        }
+        const nextOptions = values.map(next => resolveOption(optionMap, next))
+        if (multiple) onChange(values, nextOptions)
+        else onChange(values[0] ?? null, nextOptions[0] ?? null)
+    }
 
-            <OptionsPopover
-                ariaLabel={ariaLabel ?? placeholder}
-                options={options}
-                placeholder={placeholder}
-                query={query}
-                renderOption={renderOption}
-                search={search}
-                setSearch={setSearch}
-            />
-        </Autocomplete>
+    const label = ariaLabel ?? placeholder
+
+    return (
+        <Popover onOpenChange={setIsOpen} open={isOpen}>
+            <div className={cn('relative w-full self-start', className)}>
+                <PopoverTrigger asChild>
+                    <button
+                        aria-label={label}
+                        className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-white/5 bg-pb-graydark px-3 pr-16 text-left text-sm text-white transition-colors outline-none hover:border-white/10 focus-visible:border-brand-500"
+                        type="button">
+                        {startIcon && (
+                            <span className="flex-shrink-0 text-white/60">
+                                {startIcon}
+                            </span>
+                        )}
+                        <span className="min-w-0 flex-1 text-sm text-current">
+                            <SelectedValue
+                                multiple={multiple}
+                                placeholder={placeholder}
+                                renderValue={renderValue}
+                                selectedOptions={selectedOptions}
+                            />
+                        </span>
+                    </button>
+                </PopoverTrigger>
+                <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1 text-white/50">
+                    {selectedValues.length > 0 && (
+                        <button
+                            aria-label={`Clear ${label}`}
+                            className="pointer-events-auto size-6 rounded-md p-1 hover:text-white"
+                            onClick={() => {
+                                setSearch('')
+                                emit([])
+                            }}
+                            type="button">
+                            <X className="size-4" />
+                        </button>
+                    )}
+                    <ChevronDown aria-hidden="true" className="size-4" />
+                </span>
+            </div>
+
+            <PopoverContent
+                align="start"
+                className="w-(--radix-popover-trigger-width) min-w-64 rounded-2xl border border-white/10 bg-pb-graymid p-0 shadow-2xl ring-0">
+                <OptionsList
+                    ariaLabel={label}
+                    isSelected={optionValue =>
+                        selectedValues.includes(optionValue)
+                    }
+                    onSelect={select}
+                    options={options}
+                    placeholder={placeholder}
+                    query={query}
+                    renderOption={renderOption}
+                    search={search}
+                    setSearch={setSearch}
+                />
+            </PopoverContent>
+        </Popover>
     )
 }
 
@@ -156,8 +195,8 @@ function SelectedValue({
         return (
             <span className="flex items-center gap-1.5 overflow-hidden text-white">
                 {selectedOptions.slice(0, 2).map(option => (
-                    <Chip
-                        className="max-w-[120px] gap-1 rounded-md bg-white/7 px-2 py-1 text-xs leading-4 font-semibold text-white"
+                    <Badge
+                        className="h-auto max-w-[120px] gap-1 rounded-md border-0 bg-white/7 px-2 py-1 text-xs leading-4 font-semibold text-white"
                         key={option.value}>
                         {option.imageUrl && (
                             <OptionImage
@@ -166,7 +205,7 @@ function SelectedValue({
                             />
                         )}
                         <span className="truncate">{option.label}</span>
-                    </Chip>
+                    </Badge>
                 ))}
                 {selectedOptions.length > 2 && (
                     <span className="text-xs font-semibold text-white/60">
@@ -194,24 +233,4 @@ function SelectedValue({
             )}
         </span>
     )
-}
-
-function selectionOf(
-    next: Key | Key[] | null,
-    multiple: boolean,
-    optionMap: Map<string, AsyncSelectOption>
-): [null | string | string[], AsyncSelectOption | AsyncSelectOption[] | null] {
-    if (multiple) {
-        const values = Array.isArray(next) ? next.map(String) : []
-        const nextOptions = values.map(nextValue =>
-            resolveOption(optionMap, nextValue)
-        )
-        return [
-            values.length > 0 ? values : null,
-            nextOptions.length > 0 ? nextOptions : null,
-        ]
-    }
-
-    const nextValue = next === null || Array.isArray(next) ? null : String(next)
-    return [nextValue, nextValue ? resolveOption(optionMap, nextValue) : null]
 }

@@ -1,7 +1,12 @@
 import type { ReactNode, Ref } from 'react'
 
-import { SearchField } from '@heroui/react'
 import { cn } from 'cn'
+
+import {
+    InputGroup,
+    InputGroupAddon,
+    InputGroupInput,
+} from '@/components/ui/input-group.tsx'
 
 interface SearchInputProps {
     className?: string
@@ -24,23 +29,29 @@ export function SearchInput({
     value,
 }: SearchInputProps) {
     return (
-        <SearchField
-            aria-label={label}
-            className={cn('flex-1', className)}
-            onChange={onChange}
-            value={value}>
-            <SearchField.Group className="h-10 w-full rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors focus-within:border-brand-500/50 focus-within:ring-0 hover:bg-pb-graydark">
-                <SearchField.Input
-                    className="px-4 text-sm text-white placeholder:text-white/50"
-                    placeholder={placeholder}
-                    ref={inputRef}
-                />
-                {endContent && (
-                    <span className="me-3 flex shrink-0 items-center text-white/30">
-                        {endContent}
-                    </span>
-                )}
-            </SearchField.Group>
-        </SearchField>
+        <InputGroup
+            className={cn(
+                'h-10 flex-1 rounded-xl border-white/5 bg-pb-graydark shadow-none transition-colors has-[[data-slot=input-group-control]:focus-visible]:border-brand-500/50 has-[[data-slot=input-group-control]:focus-visible]:ring-0 dark:bg-pb-graydark',
+                className
+            )}>
+            <InputGroupInput
+                aria-label={label}
+                className="px-4 text-sm text-white placeholder:text-white/50"
+                onChange={event => {
+                    onChange(event.target.value)
+                }}
+                placeholder={placeholder}
+                ref={inputRef}
+                type="search"
+                value={value}
+            />
+            {endContent && (
+                <InputGroupAddon
+                    align="inline-end"
+                    className="me-1 text-white/30">
+                    {endContent}
+                </InputGroupAddon>
+            )}
+        </InputGroup>
     )
 }
