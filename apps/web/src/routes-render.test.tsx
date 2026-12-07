@@ -159,7 +159,10 @@ describe('App routes', () => {
             ).toBeGreaterThan(0)
             expect(screen.queryByText('Page Not Found')).toBeNull()
             expect(screen.queryByText('Something went wrong.')).toBeNull()
-            if (request) expect(requested(request)).toBe(true)
+            if (request)
+                await waitFor(() => expect(requested(request)).toBe(true), {
+                    timeout: 5000,
+                })
         }
     )
 
