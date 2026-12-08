@@ -12,34 +12,27 @@ const compose = Bun.YAML.parse(
     services?: Record<string, undefined | { ports?: string[] }>
 }
 
-function defaultHostPort(service: string): number {
-    const published = compose.services?.[service]?.ports?.[0]
-    if (!published)
-        throw new Error(
-            `${service} publishes no port in docker-compose.dev.yml`
-        )
-    const match = /\$\{\w+:-(\d+)\}/.exec(published)
-    if (!match) throw new Error(`${service} publishes no overridable host port`)
-    return Number(match[1])
-}
-
 describe('dev datastores', () => {
     test.each([
         ['postgres', 'DATABASE_URL'],
         ['mongo', 'MONGODB_URL'],
         ['redis', 'REDIS_URL'],
     ])(
-        '%s: the .env.example URL uses the port docker-compose.dev.yml publishes',
+        '%s: the .env.example URL reaches the docker-compose.dev.yml service',
         (service, variable) => {
-            expect(Number(new URL(example[variable]!).port)).toBe(
-                defaultHostPort(service)
-            )
+            expect(compose.services).toHaveProperty(service)
+            expect(new URL(example[variable]!).hostname).toBe(service)
         }
     )
 
-    test('the code-level Redis fallback points at the dev Redis too', () => {
-        expect(Number(new URL(DEFAULT_REDIS_URL).port)).toBe(
-            defaultHostPort('redis')
-        )
+    test.each(['postgres', 'mongo', 'redis'])(
+        '%s publishes no port to the host',
+        service => {
+            expect(compose.services?.[service]?.ports).toBeUndefined()
+        }
+    )
+
+    test('the code-level Redis fallback is the dev Redis too', () => {
+        expect(DEFAULT_REDIS_URL).toBe(example.REDIS_URL!)
     })
 })
