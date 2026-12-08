@@ -25,12 +25,12 @@ git checkout --force --detach "$SHA"
 git clean -fd -e .env -e '.env.*' -e .docker -e .release -e .releases
 
 for svc in $DATASTORES; do
-    cid=$(docker compose ps -aq "$svc" | head -n 1)
+    cid=$(docker compose -f compose.prod.yaml ps -aq "$svc" | head -n 1)
     [ -n "$cid" ] || { echo "::error::$svc has no container. Create it by hand (scripts/README.md), then re-run."; exit 1; }
-    want=$(docker compose config --hash "$svc" | awk '{print $2}')
+    want=$(docker compose -f compose.prod.yaml config --hash "$svc" | awk '{print $2}')
     have=$(docker inspect -f '{{ index .Config.Labels "com.docker.compose.config-hash" }}' "$cid")
     if [ "$want" != "$have" ]; then
-        echo "::error::$svc differs from docker-compose.yml. Deploys do not recreate datastores: see scripts/README.md, Recreating a datastore."
+        echo "::error::$svc differs from compose.prod.yaml. Deploys do not recreate datastores: see scripts/README.md, Recreating a datastore."
         exit 1
     fi
 done
@@ -45,7 +45,7 @@ timeout 10m docker pull --quiet "$MIGRATE_IMAGE" > /dev/null
 
 if [ -z "$previous" ] || ! git diff --quiet "$previous" "$SHA" -- packages/db/src/schema; then
     dump="$BACKUPS/pre-$SHA.dump"
-    if (umask 077 && timeout 30m docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase > "$dump"); then
+    if (umask 077 && timeout 30m docker compose -f compose.prod.yaml exec -T postgres pg_dump -U prosbase -Fc prosbase > "$dump"); then
         find "$BACKUPS" -maxdepth 1 -name 'pre-*.dump' -printf '%T@ %p\n' | sort -rn \
             | awk 'NR > 2 { sub(/^[^ ]* /, ""); print }' | xargs -r rm --
     else

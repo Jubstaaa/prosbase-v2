@@ -38,7 +38,7 @@
                 "$TURBO_DEFAULT$",
                 "$TURBO_ROOT$/tsconfig.json",
                 "$TURBO_ROOT$/.env.example",
-                "$TURBO_ROOT$/docker-compose.dev.yml"
+                "$TURBO_ROOT$/compose.yaml"
             ]
         }
     }

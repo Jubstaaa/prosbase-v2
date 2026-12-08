@@ -102,8 +102,8 @@ mv -- "$config_partial" "$config_file"
 pg_file="$LOCAL_DIR/prosbase-postgres-$stamp.dump.enc"
 pg_partial="$pg_file.partial"
 partial_files+=("$pg_partial")
-docker compose exec -T postgres pg_dump -U prosbase -Fc prosbase | encrypt > "$pg_partial"
-decrypt "$pg_partial" | docker compose exec -T postgres sh -c 'pg_restore --list >/dev/null && cat >/dev/null'
+docker compose -f compose.prod.yaml exec -T postgres pg_dump -U prosbase -Fc prosbase | encrypt > "$pg_partial"
+decrypt "$pg_partial" | docker compose -f compose.prod.yaml exec -T postgres sh -c 'pg_restore --list >/dev/null && cat >/dev/null'
 mv -- "$pg_partial" "$pg_file"
 files=("$config_file" "$pg_file")
 
@@ -111,7 +111,7 @@ if [ "${BACKUP_MONGO:-0}" = "1" ]; then
     mongo_file="$LOCAL_DIR/prosbase-mongo-$stamp.archive.enc"
     mongo_partial="$mongo_file.partial"
     partial_files+=("$mongo_partial")
-    docker compose exec -T mongo sh -c \
+    docker compose -f compose.prod.yaml exec -T mongo sh -c \
         'mongodump --quiet --archive --gzip --username "$MONGO_INITDB_ROOT_USERNAME" --password "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin' \
         | encrypt > "$mongo_partial"
     mv -- "$mongo_partial" "$mongo_file"

@@ -8,7 +8,7 @@ root=$(cd "$(dirname "$0")/../.." && pwd)
 work=$(mktemp -d)
 
 compose() {
-    docker compose --project-name prosbase --project-directory "$root" --env-file "$work/.env" "$@"
+    docker compose -f "$root/compose.prod.yaml" --project-name prosbase --project-directory "$root" --env-file "$work/.env" "$@"
 }
 
 cleanup() {

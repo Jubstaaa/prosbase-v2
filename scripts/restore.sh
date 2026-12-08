@@ -70,7 +70,7 @@ if [ "$mode" = "test" ]; then
     docker exec "$name" psql -U postgres -d prosbase -Atc \
         "select 'players', count(*) from players union all select 'summoners', count(*) from summoners"
     echo "restore test: production counts for comparison"
-    docker compose exec -T postgres psql -U prosbase -d prosbase -Atc \
+    docker compose -f compose.prod.yaml exec -T postgres psql -U prosbase -d prosbase -Atc \
         "select 'players', count(*) from players union all select 'summoners', count(*) from summoners"
     echo "restore test: passed (container removed)"
     exit 0
@@ -84,7 +84,7 @@ fi
 mapfile -t apps < <(docker ps -q --filter label=service=prosbase-api \
     --filter label=service=prosbase-worker --filter label=service=prosbase-web)
 [ "${#apps[@]}" -eq 0 ] || docker stop "${apps[@]}" > /dev/null
-decrypt | docker compose exec -T postgres pg_restore -U prosbase -d prosbase \
+decrypt | docker compose -f compose.prod.yaml exec -T postgres pg_restore -U prosbase -d prosbase \
     --clean --if-exists --no-owner --no-privileges --single-transaction
 [ "${#apps[@]}" -eq 0 ] || docker start "${apps[@]}" > /dev/null
 echo "restore: production database replaced from $dump; ${#apps[@]} app containers restarted"
