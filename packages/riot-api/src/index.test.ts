@@ -61,7 +61,10 @@ describe('when Riot never answers', () => {
             call().then(
                 () => 'resolved',
                 (error: unknown) =>
-                    error instanceof TimeoutError ? 'timeout' : String(error)
+                    error instanceof TimeoutError &&
+                    /^Riot \S+ timed out/.test(error.message)
+                        ? 'timeout'
+                        : String(error)
             ),
             new Promise(resolve =>
                 realSetTimeout(() => resolve('still pending'), 50)
