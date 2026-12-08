@@ -1,6 +1,6 @@
 import Redis from 'ioredis'
 
-export const DEFAULT_REDIS_URL = 'redis://localhost:56379'
+export const DEFAULT_REDIS_URL = 'redis://redis:6379'
 
 export type RedisRole =
     'cache-invalidation' | 'data' | 'queue' | 'rate-limit' | 'response-cache'

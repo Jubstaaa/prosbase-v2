@@ -1,0 +1,6 @@
+{
+    "name": "prosbase-v2",
+    "dockerComposeFile": "../docker-compose.dev.yml",
+    "service": "dev",
+    "workspaceFolder": "/app"
+}

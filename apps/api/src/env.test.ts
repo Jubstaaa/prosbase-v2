@@ -52,7 +52,7 @@ describe('parseApiEnv', () => {
             DO_SPACES_KEY: '',
             OVERLAY_KEY: '',
         })
-        expect(env.REDIS_URL).toBe('redis://localhost:56379')
+        expect(env.REDIS_URL).toBe('redis://redis:6379')
         expect(env.CACHE_REDIS_URL).toBeUndefined()
         expect(env.PORT).toBe(3001)
         expect(env.CORS_ORIGIN).toEqual(['http://localhost:3000'])
