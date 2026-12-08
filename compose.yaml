@@ -4,6 +4,7 @@ services:
     dev:
         build:
             target: dev
+        command: [bun, run, dev, --env-mode=loose, --, --host, 0.0.0.0]
         ports:
             - 127.0.0.1:3000:3000
             - 127.0.0.1:3001:3001

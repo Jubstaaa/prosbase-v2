@@ -7,7 +7,7 @@ const root = new URL('../../../', import.meta.url)
 const example = parseEnv(await Bun.file(new URL('.env.example', root)).text())
 
 const compose = Bun.YAML.parse(
-    await Bun.file(new URL('docker-compose.dev.yml', root)).text()
+    await Bun.file(new URL('compose.yaml', root)).text()
 ) as {
     services?: Record<string, undefined | { ports?: string[] }>
 }
@@ -18,7 +18,7 @@ describe('dev datastores', () => {
         ['mongo', 'MONGODB_URL'],
         ['redis', 'REDIS_URL'],
     ])(
-        '%s: the .env.example URL reaches the docker-compose.dev.yml service',
+        '%s: the .env.example URL reaches the compose.yaml service',
         (service, variable) => {
             expect(compose.services).toHaveProperty(service)
             expect(new URL(example[variable]!).hostname).toBe(service)

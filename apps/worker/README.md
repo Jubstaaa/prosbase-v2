@@ -33,7 +33,7 @@ bun run lint
 | Match worker   | `DATABASE_URL`, `MONGODB_URL`, `RIOT_API_KEY` | `REDIS_URL`, `LOG_LEVEL`                                                                                               |
 | Esports worker | `DATABASE_URL` unless `ESPORTS_RECORD=false`  | `REDIS_URL`, `ESPORTS_RECORD`, `ESPORTS_DISCORD_WEBHOOK_URL`, `LOLESPORTS_API_KEY`, `SITE_URL`, `LOG_LEVEL`            |
 
-`REDIS_URL` defaults to `redis://redis:6379` (the dev Redis in `docker-compose.dev.yml`). Without the Twitch keys the stream-status job logs a warning and skips. `LOG_LEVEL=debug` adds a line per job and per skipped loop tick. In production, `docker kill -s SIGUSR2 <container>` (list them with `docker ps --filter label=service=prosbase-worker`) writes a heap snapshot ([Diagnostics](#diagnostics)).
+`REDIS_URL` defaults to `redis://redis:6379` (the dev Redis in `compose.yaml`). Without the Twitch keys the stream-status job logs a warning and skips. `LOG_LEVEL=debug` adds a line per job and per skipped loop tick. In production, `docker kill -s SIGUSR2 <container>` (list them with `docker ps --filter label=service=prosbase-worker`) writes a heap snapshot ([Diagnostics](#diagnostics)).
 
 ## Jobs and loops
 

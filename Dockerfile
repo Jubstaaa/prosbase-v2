@@ -14,4 +14,4 @@ RUN install -d -o bun -g bun node_modules \
     packages/riot-api/node_modules packages/shared/node_modules
 USER bun
 ENTRYPOINT ["sh", "-c", "bun install --frozen-lockfile && exec \"$@\"", "--"]
-CMD ["bun", "run", "dev", "--env-mode=loose", "--", "--host", "0.0.0.0"]
+CMD ["bun", "run", "dev", "--env-mode=loose"]
