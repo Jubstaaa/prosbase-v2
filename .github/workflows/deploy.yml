@@ -42,28 +42,28 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
             - id: migrate
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/migrate
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: api
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/api
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: worker
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/worker
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: web
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/web
                   promote-to: ${{ github.sha }}
@@ -119,28 +119,28 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
             - id: migrate
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/migrate
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: api
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/api
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: worker
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/worker
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: web
-              uses: Jubstaaa/deploy-actions/image-tag@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+              uses: Jubstaaa/deploy-actions/image-tag@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   image: ${{ env.REGISTRY }}/web
                   tag: ${{ env.IMAGE_TAG }}
@@ -151,7 +151,7 @@ jobs:
               run: |
                   echo "::error::not all four images of $IMAGE_TAG have a provenance attestation from that commit's tree"
                   exit 1
-            - uses: Jubstaaa/deploy-actions/ssh@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+            - uses: Jubstaaa/deploy-actions/ssh@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   host: ${{ secrets.DO_HOST }}
                   user: deploy
@@ -169,21 +169,21 @@ jobs:
                   ssh droplet bash -s -- "$IMAGE_TAG" "$MIGRATE_IMAGE" < scripts/deploy/prepare.sh | tee "$RUNNER_TEMP/prepare.log" || status=$?
                   echo "previous=$(sed -n 's/^previous=//p' "$RUNNER_TEMP/prepare.log" | head -n 1)" >> "$GITHUB_OUTPUT"
                   exit "$status"
-            - uses: Jubstaaa/deploy-actions/kamal@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+            - uses: Jubstaaa/deploy-actions/kamal@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   config-file: config/deploy.api.yml
                   version: ${{ env.IMAGE_TAG }}
                   image: ${{ env.REGISTRY }}/api
                   image-digest: ${{ steps.api.outputs.digest }}
                   registry-password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: Jubstaaa/deploy-actions/kamal@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+            - uses: Jubstaaa/deploy-actions/kamal@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   config-file: config/deploy.worker.yml
                   version: ${{ env.IMAGE_TAG }}
                   image: ${{ env.REGISTRY }}/worker
                   image-digest: ${{ steps.worker.outputs.digest }}
                   registry-password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: Jubstaaa/deploy-actions/kamal@03a2e5898d72d3f7f99fe27071cf38c2ebf5d151 # v4.7.1
+            - uses: Jubstaaa/deploy-actions/kamal@7910066b70792f3464b39512ddcccd453f26124b # v5.0.0
               with:
                   config-file: config/deploy.web.yml
                   version: ${{ env.IMAGE_TAG }}
