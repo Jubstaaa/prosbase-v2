@@ -199,32 +199,14 @@ jobs:
 
     alert:
         needs: [image, ci, deploy]
-        if: ${{ failure() && github.ref == 'refs/heads/main' }}
+        if: ${{ always() && github.ref == 'refs/heads/main' }}
         runs-on: ubuntu-latest
         timeout-minutes: 5
         permissions:
             issues: write
         steps:
-            - name: Open or update the deploy-failure issue
-              env:
-                  GH_TOKEN: ${{ github.token }}
-                  GH_REPO: ${{ github.repository }}
-                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-                  PREVIOUS: ${{ needs.deploy.outputs.previous }}
-                  TITLE: Production deploy failed
-              run: |
-                  body="Run: $RUN_URL (commit $GITHUB_SHA). Each Kamal service keeps its old container when the new one fails, so production may run a mix of releases."
-                  if [ -n "$PREVIOUS" ]; then
-                      body="$body Release before this one: $PREVIOUS (run Deploy with image_tag=$PREVIOUS to roll back; the schema stays)."
-                  fi
-                  gh label create deploy-failure --force --color B60205 \
-                      --description 'Opened by the deploy workflow'
-                  existing=$(gh issue list --state open --author app/github-actions \
-                      --label deploy-failure --search "\"$TITLE\" in:title" \
-                      --json number,author \
-                      --jq '[.[] | select(.author.is_bot and .author.login == "app/github-actions")][0].number // empty')
-                  if [ -n "$existing" ]; then
-                      gh issue comment "$existing" --body "$body"
-                  else
-                      gh issue create --title "$TITLE" --body "$body" --label deploy-failure
-                  fi
+            - uses: Jubstaaa/deploy-actions/deploy-alert@657b62bdfbe6ba4bb3b9ed67168f12bac77b6249 # v6.1.0
+              with:
+                  result: ${{ contains(needs.*.result, 'failure') && 'failure' || needs.deploy.result }}
+                  message: >-
+                      ${{ format('Each Kamal service keeps its old container when the new one fails, so production may run a mix of releases.{0}', needs.deploy.outputs.previous && format(' Release before this one: {0} (run Deploy with image_tag={0} to roll back; the schema stays).', needs.deploy.outputs.previous) || '') }}
