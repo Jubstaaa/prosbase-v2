@@ -236,7 +236,7 @@ jobs:
 
             - id: tree
               if: github.event_name == 'pull_request' && env.PUSH == 'true'
-              uses: Jubstaaa/deploy-actions/image-tag@2fca905e75219dcca6b3f8eeae616f6e0e3ecafc # v5.0.1
+              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
               with:
                   image: ${{ env.REGISTRY }}/web
               env:
@@ -259,16 +259,16 @@ jobs:
                   files: docker-bake.hcl
                   load: true
 
-            - uses: Jubstaaa/deploy-actions/image-scan@2fca905e75219dcca6b3f8eeae616f6e0e3ecafc # v5.0.1
+            - uses: Jubstaaa/deploy-actions/image-scan@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
               with:
                   image: ${{ env.REGISTRY }}/migrate:${{ env.TAG }}
-            - uses: Jubstaaa/deploy-actions/image-scan@2fca905e75219dcca6b3f8eeae616f6e0e3ecafc # v5.0.1
+            - uses: Jubstaaa/deploy-actions/image-scan@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
               with:
                   image: ${{ env.REGISTRY }}/api:${{ env.TAG }}
-            - uses: Jubstaaa/deploy-actions/image-scan@2fca905e75219dcca6b3f8eeae616f6e0e3ecafc # v5.0.1
+            - uses: Jubstaaa/deploy-actions/image-scan@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
               with:
                   image: ${{ env.REGISTRY }}/worker:${{ env.TAG }}
-            - uses: Jubstaaa/deploy-actions/image-scan@2fca905e75219dcca6b3f8eeae616f6e0e3ecafc # v5.0.1
+            - uses: Jubstaaa/deploy-actions/image-scan@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
               with:
                   image: ${{ env.REGISTRY }}/web:${{ env.TAG }}
 
