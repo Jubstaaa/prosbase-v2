@@ -24,6 +24,7 @@
     },
     "dependencies": {
         "@lolmath/ddragon": "^2.0.4",
+        "es-toolkit": "1.53.2",
         "pino": "10.4.0",
         "zod": "^4.6.7"
     }
