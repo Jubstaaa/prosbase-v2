@@ -18,7 +18,7 @@ echo "previous=$previous"
 git fetch --quiet origin main
 git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA is not on origin/main"; exit 1; }
 if [ -n "$previous" ] && ! git merge-base --is-ancestor "$previous" "$SHA"; then
-    echo "::error::$SHA is older than the live release $previous; roll back with the deploy workflow's image_tag"
+    echo "::error::$SHA is older than the live release $previous; roll back with the deploy workflow's version input"
     exit 1
 fi
 git checkout --force --detach "$SHA"
