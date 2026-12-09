@@ -16,4 +16,13 @@ describe('normalizeSiteUrl', () => {
             'http://localhost:5173'
         )
     })
+
+    test('trims long runs of slashes in linear time', () => {
+        const slashes = '/'.repeat(100_000)
+        const started = performance.now()
+        expect(normalizeSiteUrl(`https://prosbase.com${slashes}x`)).toBe(
+            `https://prosbase.com${slashes}x`
+        )
+        expect(performance.now() - started).toBeLessThan(100)
+    })
 })
