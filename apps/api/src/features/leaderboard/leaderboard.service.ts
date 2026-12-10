@@ -299,7 +299,10 @@ async function rankFromDatabase(
         })
         .from(summoners)
         .innerJoin(players, eq(summoners.playerId, players.id))
-        .leftJoin(teams, eq(players.teamId, teams.id))
+        .leftJoin(
+            teams,
+            and(eq(players.teamId, teams.id), eq(teams.isDisbanded, false))
+        )
         .where(buildLeaderboardWhere(filters))
         .orderBy(
             summoners.playerId,
