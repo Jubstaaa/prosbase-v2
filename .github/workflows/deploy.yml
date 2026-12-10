@@ -42,28 +42,28 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
             - id: migrate
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/migrate
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: api
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/api
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: worker
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/worker
                   promote-to: ${{ github.sha }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: web
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/web
                   promote-to: ${{ github.sha }}
@@ -119,28 +119,28 @@ jobs:
                   username: ${{ github.actor }}
                   password: ${{ secrets.GITHUB_TOKEN }}
             - id: migrate
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/migrate
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: api
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/api
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: worker
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/worker
                   tag: ${{ env.IMAGE_TAG }}
               env:
                   GH_TOKEN: ${{ github.token }}
             - id: web
-              uses: Jubstaaa/deploy-actions/image-tag@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+              uses: Jubstaaa/deploy-actions/image-tag@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   image: ${{ env.REGISTRY }}/web
                   tag: ${{ env.IMAGE_TAG }}
@@ -151,7 +151,7 @@ jobs:
               run: |
                   echo "::error::not all four images of $IMAGE_TAG have a provenance attestation from that commit's tree"
                   exit 1
-            - uses: Jubstaaa/deploy-actions/ssh@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/ssh@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   host: ${{ secrets.DO_HOST }}
                   user: deploy
@@ -169,21 +169,21 @@ jobs:
                   ssh droplet bash -s -- "$IMAGE_TAG" "$MIGRATE_IMAGE" < scripts/deploy/prepare.sh | tee "$RUNNER_TEMP/prepare.log" || status=$?
                   echo "previous=$(sed -n 's/^previous=//p' "$RUNNER_TEMP/prepare.log" | head -n 1)" >> "$GITHUB_OUTPUT"
                   exit "$status"
-            - uses: Jubstaaa/deploy-actions/kamal@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/kamal@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   config-file: config/deploy.api.yml
                   version: ${{ env.IMAGE_TAG }}
                   image: ${{ env.REGISTRY }}/api
                   image-digest: ${{ steps.api.outputs.digest }}
                   registry-password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: Jubstaaa/deploy-actions/kamal@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/kamal@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   config-file: config/deploy.worker.yml
                   version: ${{ env.IMAGE_TAG }}
                   image: ${{ env.REGISTRY }}/worker
                   image-digest: ${{ steps.worker.outputs.digest }}
                   registry-password: ${{ secrets.GITHUB_TOKEN }}
-            - uses: Jubstaaa/deploy-actions/kamal@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/kamal@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   config-file: config/deploy.web.yml
                   version: ${{ env.IMAGE_TAG }}
@@ -197,6 +197,21 @@ jobs:
                           --output /dev/null --write-out "%{http_code} $path\n" "https://prosbase.com$path"
                   done
 
+    smoke:
+        needs: deploy
+        if: ${{ needs.deploy.result == 'success' }}
+        permissions:
+            contents: read
+        uses: Jubstaaa/deploy-actions/.github/workflows/playwright-smoke.yml@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
+        with:
+            base-urls: https://prosbase.com
+            wait-for-url: 60
+            paths: |
+                /
+                /champions
+                /leaderboards
+                /leagues
+
     alert:
         needs: [image, ci, deploy]
         if: ${{ always() && github.ref == 'refs/heads/main' }}
@@ -205,7 +220,7 @@ jobs:
         permissions:
             issues: write
         steps:
-            - uses: Jubstaaa/deploy-actions/deploy-alert@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/deploy-alert@9ee3dd32a0a1d33d1874a00594253a762225b4e4 # v7.0.2
               with:
                   result: ${{ contains(needs.*.result, 'failure') && 'failure' || needs.deploy.result }}
                   message: >-
