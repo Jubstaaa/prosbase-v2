@@ -10,7 +10,7 @@ permissions:
 
 jobs:
     production:
-        uses: Jubstaaa/deploy-actions/.github/workflows/lighthouse.yml@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+        uses: Jubstaaa/deploy-actions/.github/workflows/lighthouse.yml@bfa7defe91209ebc235f9d48267ca008161ad82e # v7.0.1
         with:
             node-version-file: .node-version
             app-directory: apps/web
@@ -26,7 +26,7 @@ jobs:
         permissions:
             issues: write
         steps:
-            - uses: Jubstaaa/deploy-actions/deploy-alert@b6f549b2d8c919fbab2c20120e10f535bb47a3c0 # v6.2.0
+            - uses: Jubstaaa/deploy-actions/deploy-alert@bfa7defe91209ebc235f9d48267ca008161ad82e # v7.0.1
               with:
                   result: ${{ needs.production.result }}
                   title: Lighthouse audit of production failed
