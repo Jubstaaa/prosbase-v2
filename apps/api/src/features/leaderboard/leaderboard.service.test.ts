@@ -1,6 +1,7 @@
-import { players } from '@prosbase/db'
+import { players, teams } from '@prosbase/db'
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { isNotNull, isNull } from 'drizzle-orm'
+import { eq, isNotNull, isNull, type SQL } from 'drizzle-orm'
+import { PgDialect } from 'drizzle-orm/pg-core'
 
 import {
     answerByTable,
@@ -197,4 +198,18 @@ describe('leaderboard entries', () => {
             expect(whereIncludes(asked.find(isRanking)!, condition)).toBe(true)
         }
     )
+
+    test('links no team that is disbanded', async () => {
+        const asked = answerByTable({ summoners: () => [] })
+
+        await getLeaderboard({ ...NO_FILTERS, limit: 50, offset: 0 })
+
+        const join = asked
+            .find(isRanking)!
+            .calls.find(call => call.method === 'leftJoin')!.args[1] as SQL
+        const dialect = new PgDialect()
+        expect(dialect.sqlToQuery(join).sql).toContain(
+            dialect.sqlToQuery(eq(teams.isDisbanded, false)).sql
+        )
+    })
 })
