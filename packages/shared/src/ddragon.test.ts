@@ -10,11 +10,14 @@ import {
 
 const realFetch = globalThis.fetch
 
+const signals: (AbortSignal | null | undefined)[] = []
+
 function respondWith(handler: (url: string) => Response) {
     const calls: string[] = []
-    globalThis.fetch = ((input: RequestInfo | URL) => {
+    globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
         const url = input instanceof Request ? input.url : input.toString()
         calls.push(url)
+        signals.push(init?.signal)
         return Promise.resolve(handler(url))
     }) as typeof fetch
     return calls
@@ -22,6 +25,7 @@ function respondWith(handler: (url: string) => Response) {
 
 afterEach(() => {
     globalThis.fetch = realFetch
+    signals.length = 0
 })
 
 describe('fetchDdragonRunes', () => {
@@ -43,6 +47,15 @@ describe('fetchDdragonRunes', () => {
             'Data Dragon request failed with status 403'
         )
     })
+})
+
+test('gives every request a deadline so a hung Data Dragon cannot block the loaders', async () => {
+    respondWith(() => Response.json([{ id: 8000 }]))
+
+    await fetchDdragonRunes('16.1.1')
+
+    expect(signals).toHaveLength(1)
+    expect(signals[0]).toBeInstanceOf(AbortSignal)
 })
 
 describe('fetchDdragonChampionDetail', () => {

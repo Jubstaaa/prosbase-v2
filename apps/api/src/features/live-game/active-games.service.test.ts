@@ -66,7 +66,7 @@ const game = (
     ...overrides,
 })
 
-type SpectatorAnswer = 'hang' | Response
+type SpectatorAnswer = 'hang' | Promise<Response> | Response
 
 function databaseAnswers(...answers: unknown[][]) {
     database.query = () => Promise.resolve(answers.shift() ?? [])
@@ -88,6 +88,10 @@ function riotAnswers(answer: (puuid: string) => SpectatorAnswer) {
         riotStalled.resolve(undefined)
         return new Promise<Response>(() => {})
     }) as typeof fetch
+}
+
+async function settleMicrotasks() {
+    for (let turn = 0; turn < 50; turn++) await Promise.resolve()
 }
 
 const notInGame = () =>
@@ -319,6 +323,36 @@ describe('getActiveProGames', () => {
             await pending
 
             expect(settled!.map(g => g.gameId)).toEqual([1])
+        })
+
+        test('starts no Riot lookup after the deadline', async () => {
+            jest.useFakeTimers()
+            const ladder = Array.from({ length: 400 }, (_, i) => pro(i + 1))
+            databaseAnswers(ladder.map(summonerRow))
+            riotAnswers(
+                () =>
+                    new Promise(resolve =>
+                        setTimeout(() => {
+                            resolve(notInGame())
+                        }, 1000)
+                    )
+            )
+
+            const pending = getActiveProGames()
+            for (let elapsed = 0; elapsed <= SCAN_DEADLINE_MS; elapsed += 250) {
+                await settleMicrotasks()
+                jest.advanceTimersByTime(250)
+            }
+            await pending
+            const startedByDeadline = spectatorRequests.length
+
+            for (let tick = 0; tick < 40; tick++) {
+                jest.advanceTimersByTime(1000)
+                await settleMicrotasks()
+            }
+
+            expect(startedByDeadline).toBeLessThan(ladder.length)
+            expect(spectatorRequests).toHaveLength(startedByDeadline)
         })
 
         test('returns an empty list when nothing was found before the deadline', async () => {

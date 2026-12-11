@@ -1,6 +1,7 @@
 import { createDdragon } from '@lolmath/ddragon'
 
 const LANGUAGE = 'en_US'
+const REQUEST_TIMEOUT_MS = 10_000
 
 export async function fetchDdragonChampionDetail<T>(
     version: string,
@@ -50,7 +51,9 @@ function ddragonAt(version?: string) {
 }
 
 async function fetchDdragonJson<T>(url: string): Promise<T> {
-    const res = await fetch(url)
+    const res = await fetch(url, {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    })
     if (!res.ok)
         throw new Error(
             `Data Dragon request failed with status ${res.status}: ${url}`

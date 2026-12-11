@@ -30,6 +30,7 @@ import {
     type RiotMatch,
 } from './schemas.ts'
 
+export { RIOT_CONCURRENCY } from './client.ts'
 export {
     isRiotNotFound,
     isRiotUnavailable,

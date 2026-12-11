@@ -1,12 +1,15 @@
 import { db, loadNationalities, players, summoners } from '@prosbase/db'
-import { getActiveRankedGame, RiotResponseError } from '@prosbase/riot-api'
+import {
+    getActiveRankedGame,
+    RIOT_CONCURRENCY,
+    RiotResponseError,
+} from '@prosbase/riot-api'
 import { and, desc, inArray, isNotNull, sql } from 'drizzle-orm'
 
 import { createLogger } from '@/logger.ts'
 
 const log = createLogger('live')
-
-const BATCH_SIZE = 250
+const BATCH_SIZE = RIOT_CONCURRENCY
 const MAX_GAMES = 10
 
 const SCAN_DEADLINE_MS = 8000
