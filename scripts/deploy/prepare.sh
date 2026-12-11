@@ -60,11 +60,4 @@ migrate() {
         --security-opt no-new-privileges:true "$@"
 }
 
-echo "Planned schema changes:"
-plan=$(timeout 5m migrate --entrypoint sh "$MIGRATE_IMAGE" -c \
-    'DATABASE_URL="$DATABASE_URL?default_transaction_read_only=on" bunx drizzle-kit push --verbose' 2>&1 \
-    | sed -e 's/\x1b\[[0-9;]*[A-Za-z]//g') || true
-grep -E '^(ALTER|CREATE|DROP|TRUNCATE|DELETE)|No changes detected|You.re about to' <<< "$plan" \
-    || echo "::warning::the schema plan printed nothing recognisable; the migration runs unreviewed"
-
 timeout 15m migrate "$MIGRATE_IMAGE"

@@ -23,7 +23,6 @@
             "entry": ["src/match.ts", "src/esports.ts", "src/scripts/*.ts"]
         },
         "packages/db": {
-            "entry": ["scripts/*.ts"],
             "includeEntryExports": true
         },
         // Package entries are imported by the apps, so an export nobody imports is dead code,

@@ -20,4 +20,4 @@ COPY packages/db ./packages/db
 COPY packages/shared ./packages/shared
 WORKDIR /app/packages/db
 USER bun
-CMD ["sh", "-c", "bun run scripts/ensure-extensions.ts && sh scripts/push.sh"]
+CMD ["bunx", "drizzle-kit", "migrate"]
