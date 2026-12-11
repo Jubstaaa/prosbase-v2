@@ -27,6 +27,7 @@ export type StoreFactory = (name: string) => Store
 
 interface LimitOptions {
     failClosed?: boolean
+    failedOnly?: boolean
     message?: string
 }
 
@@ -90,6 +91,13 @@ export function createRateLimits(storeFor: StoreFactory) {
             standardHeaders: 'draft-6',
             store: guarded(name, storeFor(name), options),
             windowMs,
+            ...(options.failedOnly
+                ? {
+                      requestWasSuccessful: (c: Context) =>
+                          c.res.status !== 401,
+                      skipSuccessfulRequests: true,
+                  }
+                : {}),
         })
     }
 

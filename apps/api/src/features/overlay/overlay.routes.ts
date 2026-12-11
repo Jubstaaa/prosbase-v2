@@ -41,15 +41,24 @@ export const overlayRoutes = new Hono()
             return c.json({ valid: isOverlayKey(c.req.valid('query').key) })
         }
     )
-    .get('/state', overlayKeyAuth, queryParams(overlayKeyQuery), async c => {
-        c.header('Cache-Control', 'no-store')
-        const state: OverlayState = (await readValidJson(
-            redis,
-            STATE_KEY,
-            overlayStateSchema
-        )) ?? { mode: 'idle' }
-        return c.json(state)
-    })
+    .get(
+        '/state',
+        ipRateLimit('overlay-state-failures', 10, 60_000, {
+            failClosed: true,
+            failedOnly: true,
+        }),
+        overlayKeyAuth,
+        queryParams(overlayKeyQuery),
+        async c => {
+            c.header('Cache-Control', 'no-store')
+            const state: OverlayState = (await readValidJson(
+                redis,
+                STATE_KEY,
+                overlayStateSchema
+            )) ?? { mode: 'idle' }
+            return c.json(state)
+        }
+    )
     .post('/state', adminAuth, jsonBody(overlayStateSchema), async c => {
         await redis.set(
             STATE_KEY,

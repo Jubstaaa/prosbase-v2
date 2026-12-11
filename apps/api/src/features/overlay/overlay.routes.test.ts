@@ -165,6 +165,19 @@ describe('overlay key', () => {
         expect(await verify('overlay')).toBe(false)
     })
 
+    test('a correct key can poll state without hitting the limit', async () => {
+        for (let poll = 0; poll < 15; poll++) {
+            expect((await readState('overlay-key')).status).toBe(200)
+        }
+    })
+
+    test('state stops answering a client after ten wrong keys, even with the right one', async () => {
+        for (let guess = 0; guess < 10; guess++) {
+            expect((await readState(`guess-${String(guess)}`)).status).toBe(401)
+        }
+        expect((await readState('overlay-key')).status).toBe(429)
+    })
+
     test('verify is refused while the rate-limit store is unreachable', async () => {
         const outage = spyOn(redis, 'evalsha').mockRejectedValue(
             new Error('redis down')
