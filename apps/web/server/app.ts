@@ -1,6 +1,6 @@
 import type { Logger } from '@prosbase/shared/logger'
 import type { Context, MiddlewareHandler } from 'hono'
-import type { RequestHandler } from 'react-router'
+import type { RequestHandler, ServerBuild } from 'react-router'
 
 import { Hono } from 'hono'
 import { serveStatic } from 'hono/bun'
@@ -103,6 +103,28 @@ export function createApp({
     app.all('*', c => handleDocument(c.req.raw))
 
     return app
+}
+
+export function withErrorLogging(
+    build: ServerBuild,
+    logger: Pick<Logger, 'error'>
+): ServerBuild {
+    return {
+        ...build,
+        entry: {
+            ...build.entry,
+            module: {
+                ...build.entry.module,
+                handleError: (error, { request }) => {
+                    if (request.signal.aborted) return
+                    logger.error(
+                        { err: error, path: new URL(request.url).pathname },
+                        'Server render failed'
+                    )
+                },
+            },
+        },
+    }
 }
 
 function createApiProxy(

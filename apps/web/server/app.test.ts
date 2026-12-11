@@ -1,9 +1,11 @@
+import type { ServerBuild } from 'react-router'
+
 import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { createApp } from './app.ts'
+import { createApp, withErrorLogging } from './app.ts'
 
 type FetchApi = (request: Request) => Promise<Response>
 
@@ -388,4 +390,43 @@ describe('API proxy paths', () => {
             expect(new URL(requests[0]!.url).pathname).toStartWith('/api/')
         }
     )
+})
+
+describe('withErrorLogging', () => {
+    const build = { entry: { module: {} } } as unknown as ServerBuild
+
+    function handleErrorOf(logger: { error: ReturnType<typeof mock> }) {
+        const handleError = withErrorLogging(build, logger).entry.module
+            .handleError
+        if (!handleError) throw new Error('handleError is missing')
+        return handleError
+    }
+
+    test('logs a server render error at error level, which reports it', () => {
+        const logger = { error: mock() }
+        const error = new Error('loader exploded')
+
+        handleErrorOf(logger)(error, {
+            request: new Request('https://prosbase.com/leaderboards?page=2'),
+        } as never)
+
+        expect(logger.error).toHaveBeenCalledWith(
+            { err: error, path: '/leaderboards' },
+            'Server render failed'
+        )
+    })
+
+    test('ignores errors of requests the client aborted', () => {
+        const logger = { error: mock() }
+        const controller = new AbortController()
+        controller.abort()
+
+        handleErrorOf(logger)(new Error('aborted'), {
+            request: new Request('https://prosbase.com/', {
+                signal: controller.signal,
+            }),
+        } as never)
+
+        expect(logger.error).not.toHaveBeenCalled()
+    })
 })
