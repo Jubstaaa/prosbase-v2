@@ -37,7 +37,6 @@ const apiEnvSchema = z
         DO_SPACES_PUBLIC_URL: z.string().optional(),
         DO_SPACES_REGION: z.string().optional(),
         DO_SPACES_SECRET: z.string().optional(),
-        GLITCHTIP_DSN: z.url().optional(),
 
         JWT_SECRET: z
             .string()

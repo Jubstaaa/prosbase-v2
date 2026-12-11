@@ -10,10 +10,6 @@ variable "VITE_GA_MEASUREMENT_ID" {
   default = ""
 }
 
-variable "VITE_GLITCHTIP_DSN" {
-  default = ""
-}
-
 variable "CACHE_WRITE" {
   default = "false"
 }
@@ -27,7 +23,7 @@ target "image" {
   context    = "."
   dockerfile = item.dockerfile
   tags       = ["${REGISTRY}/${item.name}:${TAG}"]
-  args       = item.name == "web" ? { VITE_GA_MEASUREMENT_ID = VITE_GA_MEASUREMENT_ID, VITE_GLITCHTIP_DSN = VITE_GLITCHTIP_DSN } : {}
+  args       = item.name == "web" ? { VITE_GA_MEASUREMENT_ID = VITE_GA_MEASUREMENT_ID } : {}
   cache-from = ["type=gha,scope=${item.name}"]
   cache-to   = CACHE_WRITE == "true" ? ["type=gha,mode=max,scope=${item.name}"] : []
   matrix = {

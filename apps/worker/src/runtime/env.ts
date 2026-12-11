@@ -10,8 +10,6 @@ const workerEnvSchema = z.object({
 
     ESPORTS_RECORD: z.stringbool().default(true),
 
-    GLITCHTIP_DSN: z.url().optional(),
-
     LOG_LEVEL: z.enum(LOG_LEVELS).default(DEFAULT_LOG_LEVEL),
 
     LOLESPORTS_API_KEY: z.string().optional(),

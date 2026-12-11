@@ -1,9 +1,4 @@
 import {
-    flushErrorReports,
-    initErrorReporting,
-} from '@prosbase/shared/error-reporting'
-
-import {
     redisSyncHealthStore,
     startEsportsSyncLoop,
 } from './leaguepedia/esports-sync.ts'
@@ -27,8 +22,7 @@ import { createSummonerRefreshWorker } from './workers/summoner-refresh.ts'
 const log = createLogger('main')
 
 async function main() {
-    const env = parseWorkerEnv(mainWorkerEnvSchema, process.env)
-    initErrorReporting('worker', env.GLITCHTIP_DSN)
+    parseWorkerEnv(mainWorkerEnvSchema, process.env)
     log.info('Prosbase Worker v2.0.0 - Starting')
     snapshotHeapOnSignal('worker')
 
@@ -72,5 +66,5 @@ async function main() {
 
 main().catch((error: unknown) => {
     log.fatal({ err: error }, 'Prosbase Worker failed to start')
-    void flushErrorReports().then(() => process.exit(1))
+    process.exit(1)
 })
