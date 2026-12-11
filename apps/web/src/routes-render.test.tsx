@@ -1,9 +1,9 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
-import { afterAll, afterEach, describe, expect, test } from 'bun:test'
 import { useState } from 'react'
 import { createBrowserRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { afterAll, afterEach, describe, expect, test } from 'vitest'
 
 import { getQueryClient } from '@/lib/query-client.ts'
 import { mockApi, renderComponent } from '@/test/render.tsx'

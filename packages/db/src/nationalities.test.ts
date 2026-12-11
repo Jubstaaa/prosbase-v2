@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pg-proxy'
+import { describe, expect, test } from 'vitest'
 
 import type { Database } from './connection.ts'
 

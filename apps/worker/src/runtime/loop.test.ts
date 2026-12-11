@@ -3,18 +3,17 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
     type Mock,
-    spyOn,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { createLogger } from './logger.ts'
 import { startGuardedLoop } from './loop.ts'
 
 async function advance(ms: number) {
     await settle()
-    jest.advanceTimersByTime(ms)
+    vi.advanceTimersByTime(ms)
     await settle()
 }
 
@@ -28,13 +27,13 @@ describe('startGuardedLoop', () => {
     let debugLog: Mock<typeof log.debug>
 
     beforeEach(() => {
-        jest.useFakeTimers()
-        errorLog = spyOn(log, 'error')
-        debugLog = spyOn(log, 'debug')
+        vi.useFakeTimers()
+        errorLog = vi.spyOn(log, 'error')
+        debugLog = vi.spyOn(log, 'debug')
     })
 
     afterEach(() => {
-        jest.useRealTimers()
+        vi.useRealTimers()
         errorLog.mockRestore()
         debugLog.mockRestore()
     })

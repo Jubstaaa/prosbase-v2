@@ -5,7 +5,7 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { renderComponent } from '@/test/render.tsx'
 
@@ -95,7 +95,7 @@ describe('SocialLinks', () => {
     })
 
     test('a handle that is not an address is copied, and the button confirms it', async () => {
-        const writeText = mock((_text: string) => Promise.resolve())
+        const writeText = vi.fn((_text: string) => Promise.resolve())
         stubClipboard(writeText)
         renderComponent(
             <SocialLinks
@@ -117,7 +117,7 @@ describe('SocialLinks', () => {
 
     test('a refused clipboard write does not claim the handle was copied', async () => {
         stubClipboard(() => Promise.reject(new Error('denied')))
-        const warn = mock(() => {})
+        const warn = vi.fn(() => {})
         const realWarn = console.warn
         console.warn = warn
         try {

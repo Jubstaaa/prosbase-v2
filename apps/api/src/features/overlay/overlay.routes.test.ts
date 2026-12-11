@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { app } from '@/index.ts'
 import { createAdminToken } from '@/middleware/auth.ts'
@@ -179,9 +179,9 @@ describe('overlay key', () => {
     })
 
     test('verify is refused while the rate-limit store is unreachable', async () => {
-        const outage = spyOn(redis, 'evalsha').mockRejectedValue(
-            new Error('redis down')
-        )
+        const outage = vi
+            .spyOn(redis, 'evalsha')
+            .mockRejectedValue(new Error('redis down'))
         try {
             const res = await app.request('/api/overlay/verify?key=overlay-key')
 

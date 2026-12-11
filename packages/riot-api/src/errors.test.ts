@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { TimeoutError } from 'es-toolkit'
+import { describe, expect, test } from 'vitest'
 
 import { isRiotNotFound, isRiotUnavailable, riotErrorStatus } from './errors.ts'
 

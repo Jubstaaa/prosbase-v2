@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { TimeoutError } from 'es-toolkit'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import coopGameWithBots from './fixtures/spectator-coop-bots.json'
 import customGame from './fixtures/spectator-custom.json'

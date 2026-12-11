@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { app } from '@/index.ts'
 import { answerByTable, cacheRedis, database } from '@/test/setup.ts'

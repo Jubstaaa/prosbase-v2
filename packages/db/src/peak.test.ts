@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test'
 import { sql } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, test } from 'vitest'
 
 delete process.env.DATABASE_URL
 const { keepHigherPeak, ladderScore, peakHistory, peakScore, summoners } =
@@ -20,8 +20,8 @@ describe('peakScore', () => {
     })
 
     test('scores an unranked row as zero', () => {
-        expect(score.sql).toStartWith(
-            '(CASE WHEN excluded.rank IS NULL THEN 0 ELSE'
+        expect(score.sql).toMatch(
+            /^\(CASE WHEN excluded\.rank IS NULL THEN 0 ELSE/
         )
     })
 
@@ -82,8 +82,8 @@ describe('keepHigherPeak', () => {
         expect(incoming).toContain('excluded.rank')
         expect(incoming).not.toContain('"peaked_rank"')
         expect(stored).toContain('"summoners"."peaked_rank"')
-        expect(rank).toEndWith(
-            'THEN excluded.rank ELSE "summoners"."peaked_rank" END'
+        expect(rank).toMatch(
+            /THEN excluded\.rank ELSE "summoners"\."peaked_rank" END$/
         )
     })
 
@@ -93,8 +93,8 @@ describe('keepHigherPeak', () => {
         expect(lp.split(' THEN excluded.league_points')[0]).toBe(
             rank.split(' THEN excluded.rank')[0]
         )
-        expect(lp).toEndWith(
-            'THEN excluded.league_points ELSE "summoners"."peaked_lp" END'
+        expect(lp).toMatch(
+            /THEN excluded\.league_points ELSE "summoners"\."peaked_lp" END$/
         )
     })
 })
@@ -103,6 +103,6 @@ describe('peakHistory', () => {
     test('is built without a database connection', () => {
         const query = dialect.sqlToQuery(sql`SELECT * FROM ${peakHistory}`).sql
         expect(query).toContain(' union all ')
-        expect(query).toEndWith('"peak_history"')
+        expect(query).toMatch(/"peak_history"$/)
     })
 })

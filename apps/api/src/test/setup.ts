@@ -1,7 +1,7 @@
-import { mock, type Mock } from 'bun:test'
 import { getTableName, is, sql, type SQL, Subquery, Table } from 'drizzle-orm'
 import { PgDialect } from 'drizzle-orm/pg-core'
 import { Readable } from 'node:stream'
+import { type Mock, vi } from 'vitest'
 
 import type { createLogger } from '../logger.ts'
 
@@ -281,12 +281,12 @@ function renderWhere(query: RecordedQuery) {
 
 const db = queryRoot(null)
 
-await mock.module('../redis.ts', () => ({
+vi.mock('../redis.ts', () => ({
     cacheRedis,
     rateLimitRedis: redis,
     redis,
 }))
-await mock.module('@prosbase/db/connection', () => ({
+vi.mock('@prosbase/db/connection', () => ({
     db,
     getDb: () => db,
 }))

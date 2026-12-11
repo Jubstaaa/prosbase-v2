@@ -1,7 +1,7 @@
 import type { Database } from '@prosbase/db'
 
 import { leagues, teamLeagues, teams } from '@prosbase/db'
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createLogger } from '@/runtime/logger.ts'
@@ -17,7 +17,7 @@ const log = createLogger('esports-sync-team-leagues')
 
 const ROSTERS = 'TournamentRosters,Tournaments'
 
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 interface Scenario {
     cargo?: Record<string, Error | Row[]>
@@ -67,7 +67,7 @@ const msi = { id: 200, name: 'Mid-Season Invitational' }
 
 describe('runTeamLeagueSync', () => {
     test('links each team to each league it played once, however many tournaments it entered', async () => {
-        const infoLog = spyOn(log, 'info')
+        const infoLog = vi.spyOn(log, 'info')
         const { linked, run } = setup({
             cargo: {
                 [ROSTERS]: [
@@ -140,7 +140,7 @@ describe('runTeamLeagueSync', () => {
     })
 
     test('reports each team name that did not resolve with how often it appeared', async () => {
-        const warnLog = spyOn(log, 'warn')
+        const warnLog = vi.spyOn(log, 'warn')
         const { run } = setup({
             cargo: {
                 [ROSTERS]: [
@@ -167,7 +167,7 @@ describe('runTeamLeagueSync', () => {
     })
 
     test('reports nothing unresolved when every team is known', async () => {
-        const warnLog = spyOn(log, 'warn')
+        const warnLog = vi.spyOn(log, 'warn')
         const { run } = setup({
             cargo: { [ROSTERS]: [{ League: 'Unknown Cup', Team: 'T1' }] },
             dbLeagues: [lck],

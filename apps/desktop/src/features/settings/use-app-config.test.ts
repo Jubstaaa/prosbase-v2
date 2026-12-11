@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { Settings } from '@/tauri/commands.ts'
 
@@ -20,7 +20,7 @@ const SETTINGS: Settings = {
 let commands: Record<string, CommandHandler> = {}
 const invokeCalls: { args: Args; command: string }[] = []
 
-const invoke = mock((command: string, args: Args = {}) => {
+const invoke = vi.fn((command: string, args: Args = {}) => {
     invokeCalls.push({ args, command })
     const handler = commands[command]
     if (!handler)
@@ -28,7 +28,7 @@ const invoke = mock((command: string, args: Args = {}) => {
     return new Promise(resolve => resolve(handler(args)))
 })
 
-await mock.module('@tauri-apps/api/core', () => ({ invoke }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
 
 const { act, renderHook } = await import('@testing-library/react')
 const { useAppConfig } = await import('./use-app-config.ts')
@@ -120,8 +120,8 @@ describe('useAppConfig loading', () => {
         const { hook } = await loaded()
 
         expect(hook.result.current.settings).toBeNull()
-        expect(hook.result.current.loadError).toStartWith(
-            'get_config returned an unexpected shape'
+        expect(hook.result.current.loadError).toMatch(
+            /^get_config returned an unexpected shape/
         )
         expect(hook.result.current.loadError).not.toContain('leaked')
     })
@@ -170,8 +170,8 @@ describe('useAppConfig login', () => {
         await act(() => hook.result.current.handleLogin('secret', ''))
 
         expect(hook.result.current.authenticated).toBe(true)
-        expect(logs[0]).toStartWith(
-            'Authenticated, but the login answer was unexpected: admin_login returned an unexpected shape'
+        expect(logs[0]).toMatch(
+            /^Authenticated, but the login answer was unexpected: admin_login returned an unexpected shape/
         )
     })
 
@@ -186,8 +186,8 @@ describe('useAppConfig login', () => {
                 .catch((err: unknown) => void (thrown = err))
         )
 
-        expect((thrown as Error).message).toStartWith(
-            'admin_login returned an unexpected shape'
+        expect((thrown as Error).message).toMatch(
+            /^admin_login returned an unexpected shape/
         )
         expect(hook.result.current.authenticated).toBe(false)
     })

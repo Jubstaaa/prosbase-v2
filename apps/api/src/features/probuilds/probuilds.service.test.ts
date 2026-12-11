@@ -1,5 +1,5 @@
 import * as matchDb from '@prosbase/match-db'
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { NotFoundError } from '@/lib/errors.ts'
 import { createLogger } from '@/logger.ts'
@@ -165,7 +165,7 @@ describe('patchExists', () => {
     )
 
     test('a patch with games exists, and that is remembered for a day', async () => {
-        const set = spyOn(cacheRedis, 'set')
+        const set = vi.spyOn(cacheRedis, 'set')
         answerByTable({ summoners_match_info: () => [{ patch: '16.22' }] })
 
         expect(await patchExists('16.22')).toBe(true)
@@ -175,7 +175,7 @@ describe('patchExists', () => {
     })
 
     test('a patch without games is checked again within minutes', async () => {
-        const set = spyOn(cacheRedis, 'set')
+        const set = vi.spyOn(cacheRedis, 'set')
         answerByTable({ summoners_match_info: () => [] })
 
         expect(await patchExists('16.23')).toBe(false)
@@ -226,14 +226,14 @@ describe('getProbuildDetail', () => {
 
     function timelines(find: () => Promise<unknown[]>) {
         const collection = { find: () => ({ toArray: find }) }
-        return spyOn(matchDb, 'getTimelineCollection').mockImplementation(
-            () => collection as never
-        )
+        return vi
+            .spyOn(matchDb, 'getTimelineCollection')
+            .mockImplementation(() => collection as never)
     }
 
     let errorLog: LogSpy
     beforeEach(() => {
-        errorLog = spyOn(createLogger('probuilds'), 'error')
+        errorLog = vi.spyOn(createLogger('probuilds'), 'error')
     })
     afterEach(() => {
         errorLog.mockRestore()

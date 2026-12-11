@@ -1,6 +1,6 @@
 import type { EsportsGameSnapshot } from '@prosbase/shared/esports'
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 import { z } from 'zod'
 
 import completedDetails from './fixtures/details-completed-last.json'

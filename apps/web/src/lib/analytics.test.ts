@@ -1,6 +1,6 @@
 import { waitFor } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import ReactGA from 'react-ga4'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { initAnalytics, resetAnalytics, trackPageView } from './analytics.ts'
 

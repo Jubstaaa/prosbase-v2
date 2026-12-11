@@ -5,8 +5,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, jest, test } from 'bun:test'
 import { useLocation } from 'react-router'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'
 
@@ -21,7 +21,7 @@ let api = mockApi()
 api.restore()
 
 afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
     api.restore()
     cleanup()
 })
@@ -174,13 +174,13 @@ describe('LiveGamePage', () => {
 
     test('the clock starts two minutes past the game length and ticks every second', async () => {
         api = mockApi({ ...DDRAGON_DOWN, '/live/check': GAME })
-        jest.useFakeTimers()
+        vi.useFakeTimers()
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
         expect(await screen.findByText('7:00')).toBeTruthy()
 
         act(() => {
-            jest.advanceTimersByTime(2000)
+            vi.advanceTimersByTime(2000)
         })
 
         expect(screen.getByText('7:02')).toBeTruthy()
@@ -191,13 +191,13 @@ describe('LiveGamePage', () => {
             ...DDRAGON_DOWN,
             '/live/check': { ...GAME, gameLength: 0 },
         })
-        jest.useFakeTimers()
+        vi.useFakeTimers()
 
         renderLive('/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR')
         expect(await screen.findByText('0:00')).toBeTruthy()
 
         act(() => {
-            jest.advanceTimersByTime(3000)
+            vi.advanceTimersByTime(3000)
         })
 
         expect(screen.getByText('0:00')).toBeTruthy()
@@ -206,13 +206,13 @@ describe('LiveGamePage', () => {
     test('a refreshed game with a new length restarts the clock from it', async () => {
         let game = GAME
         api = mockApi({ ...DDRAGON_DOWN, '/live/check': () => game })
-        jest.useFakeTimers()
+        vi.useFakeTimers()
         const { queryClient } = renderLive(
             '/live?game_name=Hide%20on%20bush&tag_line=KR1&region=KR'
         )
         expect(await screen.findByText('7:00')).toBeTruthy()
         act(() => {
-            jest.advanceTimersByTime(5000)
+            vi.advanceTimersByTime(5000)
         })
 
         game = { ...GAME, gameLength: 600 }

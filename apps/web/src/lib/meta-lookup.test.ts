@@ -1,14 +1,6 @@
 import type { RouteMeta } from '@prosbase/shared/api'
 
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    mock,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createMetaLookup } from './meta-lookup.ts'
 
@@ -24,7 +16,7 @@ const PATH = '/player/faker'
 
 function lookupWith(answer: () => Response = () => Response.json(META)) {
     const requests: Request[] = []
-    const logger = { error: mock() }
+    const logger = { error: vi.fn() }
     const lookup = createMetaLookup({
         apiOrigin: 'http://api.test:3001',
         fetchApi: request => {
@@ -38,11 +30,12 @@ function lookupWith(answer: () => Response = () => Response.json(META)) {
 
 describe('meta lookup', () => {
     beforeEach(() => {
-        jest.useFakeTimers()
-        jest.advanceTimersByTime(1)
+        vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+        vi.useFakeTimers()
+        vi.advanceTimersByTime(1)
     })
     afterEach(() => {
-        jest.useRealTimers()
+        vi.useRealTimers()
     })
 
     test('asks the API meta endpoint with the encoded path', async () => {
@@ -58,11 +51,11 @@ describe('meta lookup', () => {
         const { lookup, requests } = lookupWith()
 
         await lookup(PATH)
-        jest.advanceTimersByTime(59_000)
+        vi.advanceTimersByTime(59_000)
         await lookup(PATH)
         expect(requests).toHaveLength(1)
 
-        jest.advanceTimersByTime(2000)
+        vi.advanceTimersByTime(2000)
         expect(await lookup(PATH)).toEqual(META)
         expect(requests).toHaveLength(2)
     })
@@ -84,7 +77,7 @@ describe('meta lookup', () => {
 
         await lookup(PATH)
         healthy = false
-        jest.advanceTimersByTime(5 * 60_000)
+        vi.advanceTimersByTime(5 * 60_000)
 
         for (const attempt of [1, 2]) {
             expect(await lookup(PATH)).toEqual(META)
@@ -106,7 +99,7 @@ describe('meta lookup', () => {
         const { lookup, requests } = lookupWith(() => answer())
 
         await lookup(PATH)
-        jest.advanceTimersByTime(61_000)
+        vi.advanceTimersByTime(61_000)
         answer = () => Response.json({ ...META, status: 404 })
         expect((await lookup(PATH))?.status).toBe(404)
         expect((await lookup(PATH))?.status).toBe(404)

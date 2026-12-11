@@ -16,7 +16,7 @@
         "db:migrate": "drizzle-kit migrate",
         "db:studio": "drizzle-kit studio",
         "lint": "eslint --max-warnings 0 .",
-        "test": "bun test",
+        "test": "bun --bun vitest run",
         "type-check": "tsc --noEmit"
     },
     "dependencies": {
@@ -27,6 +27,7 @@
         "postgres": "^4.1.1"
     },
     "devDependencies": {
-        "drizzle-kit": "^0.31.11"
+        "drizzle-kit": "^0.31.11",
+        "vitest": "^5.1.2"
     }
 }

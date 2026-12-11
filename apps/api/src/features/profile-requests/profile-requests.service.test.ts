@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { env } from '@/env.ts'
 import { NotFoundError } from '@/lib/errors.ts'
@@ -98,7 +98,7 @@ describe('createProfileRequest', () => {
     })
 
     test('keeps the saved request when Discord fails, logging why', async () => {
-        const warn = spyOn(log, 'warn')
+        const warn = vi.spyOn(log, 'warn')
         discordAnswers(500)
         answerByStatement({ 'insert profile_requests': stored })
 

@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 
 import { cleanup, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { renderRoute } from '@/test/render.tsx'
 

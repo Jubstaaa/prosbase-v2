@@ -1,6 +1,6 @@
-# Each workspace runs its own tests with its own setup (apps/api preloads its mocks); `bun test`
-# from the repo root would run them all without it and reach for real datastores. Point the root
-# at a guard that explains what to run instead.
+# The tests run with vitest (`bun run test`), each workspace with its own setup (apps/api stubs its
+# datastores). `bun test` would still pick up the vitest files and run them without that setup,
+# reaching for real datastores, so point it at a guard that explains what to run instead.
 [test]
 root = "scripts/test-guard"
 

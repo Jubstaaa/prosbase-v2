@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { RawScheduleResponse } from './raw-schemas.ts'
 
@@ -49,7 +49,7 @@ describe('buildSchedule', () => {
             outcome: 'win',
             record: { losses: 0, wins: 3 },
         })
-        expect(quarterfinal.teams[0]!.image).toStartWith('https://')
+        expect(quarterfinal.teams[0]!.image).toMatch(/^https:\/\//)
     })
 
     test('getLive overrides a stale schedule entry', () => {

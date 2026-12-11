@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { Settings } from './tauri/commands.ts'
 
@@ -25,21 +25,21 @@ let getConfig: () => unknown = () => ({
 let saveConfig: (args: Args) => unknown = () => []
 let adminLogin: (args: Args) => unknown = () => []
 
-const invoke = mock((command: string, args: Args = {}) => {
+const invoke = vi.fn((command: string, args: Args = {}) => {
     if (command === 'get_config') return Promise.resolve().then(getConfig)
     if (command === 'save_config') return Promise.resolve(saveConfig(args))
     if (command === 'admin_login') return Promise.resolve(adminLogin(args))
     return Promise.reject(new Error(`Unexpected command ${command}`))
 })
 
-await mock.module('@tauri-apps/api/core', () => ({ invoke }))
-await mock.module('@tauri-apps/api/event', () => ({
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
+vi.mock('@tauri-apps/api/event', () => ({
     listen: () => Promise.resolve(() => {}),
 }))
-await mock.module('@tauri-apps/plugin-updater', () => ({
+vi.mock('@tauri-apps/plugin-updater', () => ({
     check: () => Promise.resolve(null),
 }))
-await mock.module('@tauri-apps/plugin-process', () => ({
+vi.mock('@tauri-apps/plugin-process', () => ({
     relaunch: async () => {},
 }))
 

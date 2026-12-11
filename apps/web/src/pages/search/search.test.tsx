@@ -1,7 +1,7 @@
 import type { SearchResults } from '@prosbase/shared/api'
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { type ApiRequest, mockApi, renderRoute } from '@/test/render.tsx'
 
@@ -12,7 +12,7 @@ let restoreFetch = () => {}
 afterEach(() => {
     restoreFetch()
     cleanup()
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 const NO_RESULTS: SearchResults = {
@@ -84,7 +84,7 @@ function serve(answer: unknown) {
 
 describe('SearchPage', () => {
     test('asks for more characters before it searches', async () => {
-        jest.useFakeTimers()
+        vi.useFakeTimers()
         const api = serve(RESULTS)
         renderSearch()
 
@@ -97,7 +97,7 @@ describe('SearchPage', () => {
             screen.getByText('Type at least 2 characters to search')
         ).toBeDefined()
         await act(() => {
-            jest.advanceTimersByTime(300)
+            vi.advanceTimersByTime(300)
         })
         expect(searchTerms(api.requests)).toEqual([])
     })

@@ -1,7 +1,7 @@
 import { test } from 'bun:test'
 
-test('tests run per workspace', () => {
+test('tests run with vitest', () => {
     throw new Error(
-        'Run `bun run test` from the repo root (Turborepo runs each workspace with its own setup), or `bun test` inside a workspace.'
+        'Run `bun run test` (vitest, each workspace with its own setup) instead of `bun test`, which would run the tests without their setup.'
     )
 })

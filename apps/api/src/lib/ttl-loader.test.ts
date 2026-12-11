@@ -1,13 +1,14 @@
-import { afterAll, beforeAll, describe, expect, jest, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest'
 
 import { ttlLoader } from './ttl-loader.ts'
 
 beforeAll(() => {
-    jest.useFakeTimers()
-    jest.advanceTimersByTime(1)
+    vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+    vi.useFakeTimers()
+    vi.advanceTimersByTime(1)
 })
 afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 function counting<T>(produce: (call: number) => Promise<T>) {
@@ -22,9 +23,9 @@ describe('ttlLoader', () => {
         const get = ttlLoader(1000, source.load)
 
         expect(await get()).toEqual({ call: 1 })
-        jest.advanceTimersByTime(999)
+        vi.advanceTimersByTime(999)
         expect(await get()).toEqual({ call: 1 })
-        jest.advanceTimersByTime(2)
+        vi.advanceTimersByTime(2)
         expect(await get()).toEqual({ call: 2 })
         expect(source.calls()).toBe(2)
     })
@@ -66,7 +67,7 @@ describe('ttlLoader', () => {
         const get = ttlLoader(1000, source.load)
 
         await get()
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
 
         await expect(get()).rejects.toThrow('down')
         expect(await get()).toEqual({ call: 3 })
@@ -90,7 +91,7 @@ describe('ttlLoader with serveStale', () => {
         const get = ttlLoader(1000, source.load, { serveStale: true })
 
         expect(await get()).toEqual({ call: 1 })
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
         expect(await get()).toEqual({ call: 1 })
         expect(await get()).toEqual({ call: 1 })
         expect(source.calls()).toBe(2)
@@ -112,14 +113,14 @@ describe('ttlLoader with serveStale', () => {
         })
 
         await get()
-        jest.advanceTimersByTime(60 * 60 * 1000 + 1)
+        vi.advanceTimersByTime(60 * 60 * 1000 + 1)
         expect(await get()).toEqual({ call: 1 })
         await settle()
         expect(await get()).toEqual({ call: 1 })
         expect(await get()).toEqual({ call: 1 })
         expect(source.calls()).toBe(2)
 
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
         expect(await get()).toEqual({ call: 1 })
         await settle()
         expect(await get()).toEqual({ call: 3 })
@@ -147,20 +148,20 @@ describe('ttlLoader with serveStale', () => {
         })
 
         await get()
-        jest.advanceTimersByTime(10_001)
+        vi.advanceTimersByTime(10_001)
         await get()
         await settle()
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
         await get()
         await settle()
         expect(await get()).toEqual({ call: 3 })
 
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
         await get()
         await settle()
         expect(source.calls()).toBe(3)
 
-        jest.advanceTimersByTime(5001)
+        vi.advanceTimersByTime(5001)
         await get()
         await settle()
         expect(source.calls()).toBe(4)
@@ -178,10 +179,10 @@ describe('ttlLoader with serveStale', () => {
         })
 
         await get()
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
         await get()
         await settle()
-        jest.advanceTimersByTime(1001)
+        vi.advanceTimersByTime(1001)
         await get()
         await settle()
         expect(source.calls()).toBe(3)

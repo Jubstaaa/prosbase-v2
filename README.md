@@ -212,7 +212,7 @@ The two other worker processes run on their own: `docker compose run --rm dev bu
 
 ### Testing
 
-`bun run test` runs `bun test` in every workspace through Turbo. Tests need no `.env` and no running datastores: the API's test preload (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
+`bun run test` runs vitest in every workspace through Turbo, under the Bun runtime (`bun --bun vitest run`), because the apps run on Bun. `bun --bun vitest` from the repo root runs the same workspaces as vitest projects. Tests need no `.env` and no running datastores: the API's test setup (`apps/api/src/test/setup.ts`) overwrites every service URL with a closed port, so a test that forgets a stub fails fast instead of reaching a real service. Tests live next to the code they cover as `*.test.ts`. Desktop hook tests that render React run on happy-dom.
 
 CI runs more than `bun run verify`; see [Contributing](#contributing).
 

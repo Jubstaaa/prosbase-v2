@@ -10,8 +10,8 @@ import type { EsportsEvent } from '@prosbase/shared/esports'
 import type { SQL } from 'drizzle-orm'
 
 import { esportsGameFrames, esportsGames, esportsWinModels } from '@prosbase/db'
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { RecorderDeps } from './esports-recorder.ts'
 
@@ -482,16 +482,16 @@ function recentDeps(
 
 function recorderLogLines() {
     const lines: { fields: Record<string, unknown>; level: string }[] = []
-    const capture = (level: string) => (fields: Record<string, unknown>) =>
-        void lines.push({ fields, level })
+    const capture = (level: string) => (fields: unknown) =>
+        void lines.push({ fields: fields as Record<string, unknown>, level })
     const log = createLogger(RECORDER_LOOP)
     for (const level of ['debug', 'info', 'warn'] as const)
-        spyOn(log, level).mockImplementation(capture(level))
+        vi.spyOn(log, level).mockImplementation(capture(level))
     return lines
 }
 
 describe('recordRecentSeries', () => {
-    afterEach(() => mock.restore())
+    afterEach(() => vi.restoreAllMocks())
 
     test('stops starting new series once the game budget is spent', async () => {
         const { db, state } = fakeDb()

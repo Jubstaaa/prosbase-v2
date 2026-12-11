@@ -1,5 +1,5 @@
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from '@/logger.ts'
 import { redis } from '@/test/setup.ts'
@@ -53,7 +53,7 @@ describe('getStreams', () => {
             SHARED_REDIS_KEYS.liveStreams,
             '[{"username": "faker"'
         )
-        const logged = spyOn(createLogger('streams'), 'error')
+        const logged = vi.spyOn(createLogger('streams'), 'error')
 
         expect(await getStreams({ limit: 10, offset: 0 })).toEqual({
             data: [],
@@ -68,7 +68,7 @@ describe('getStreams', () => {
             SHARED_REDIS_KEYS.liveStreams,
             JSON.stringify([{ username: 'faker', viewers: 10 }])
         )
-        const logged = spyOn(createLogger('streams'), 'error')
+        const logged = vi.spyOn(createLogger('streams'), 'error')
 
         await getStreams({ limit: 10, offset: 0 })
 
@@ -80,10 +80,10 @@ describe('getStreams', () => {
 
     test('a Redis failure shows no streams and is logged', async () => {
         const failure = new Error('redis down')
-        const get = spyOn(redis, 'get').mockImplementation(() =>
-            Promise.reject(failure)
-        )
-        const logged = spyOn(createLogger('streams'), 'error')
+        const get = vi
+            .spyOn(redis, 'get')
+            .mockImplementation(() => Promise.reject(failure))
+        const logged = vi.spyOn(createLogger('streams'), 'error')
 
         expect(await getStreams({ limit: 10, offset: 0 })).toEqual({
             data: [],

@@ -1,6 +1,6 @@
 import type { RouteMeta } from '@prosbase/shared/api'
 
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 import type { Route } from './+types/root'
 
@@ -15,7 +15,7 @@ const META: RouteMeta = {
 let answer: RouteMeta | undefined = META
 const lookups: string[] = []
 
-void mock.module('./lib/meta.server.ts', () => ({
+vi.mock('./lib/meta.server.ts', () => ({
     lookupMeta: (path: string) => {
         lookups.push(path)
         return Promise.resolve(answer)
@@ -23,7 +23,7 @@ void mock.module('./lib/meta.server.ts', () => ({
     siteUrl: 'https://prosbase.com',
 }))
 
-void mock.module('./lib/lol/ddragon-version.server.ts', () => ({
+vi.mock('./lib/lol/ddragon-version.server.ts', () => ({
     latestDdragonVersion: () => Promise.resolve('16.1.1'),
 }))
 

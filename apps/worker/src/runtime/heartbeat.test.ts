@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, jest, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { BeatResult } from './heartbeat.ts'
 
@@ -17,7 +17,7 @@ async function settle() {
 
 describe('beat', () => {
     test('writes the current time when Redis answers and the workers run', async () => {
-        const write = mock((_file: string, _contents: string) =>
+        const write = vi.fn((_file: string, _contents: string) =>
             Promise.resolve()
         )
         const before = Date.now()
@@ -39,7 +39,7 @@ describe('beat', () => {
     })
 
     test('skips the write and names the workers that have stopped', async () => {
-        const write = mock(() => Promise.resolve())
+        const write = vi.fn(() => Promise.resolve())
         const workers = [
             worker('leaderboard-update', true),
             worker('summoner-refresh', false),
@@ -67,7 +67,7 @@ describe('beat', () => {
     })
 
     test('skips the write when Redis fails', async () => {
-        const write = mock(() => Promise.resolve())
+        const write = vi.fn(() => Promise.resolve())
         const closed = new Error('Connection is closed.')
         const redis = { ping: () => Promise.reject(closed) }
 
@@ -80,20 +80,20 @@ describe('beat', () => {
     })
 
     test('skips the write when Redis does not answer in time', async () => {
-        jest.useFakeTimers()
+        vi.useFakeTimers()
         try {
-            const write = mock(() => Promise.resolve())
+            const write = vi.fn(() => Promise.resolve())
             const redis = { ping: () => new Promise(() => {}) }
             let result: BeatResult | undefined
             const beating = beat({ redis, write }).then(
                 value => (result = value)
             )
 
-            jest.advanceTimersByTime(4_999)
+            vi.advanceTimersByTime(4_999)
             await settle()
             expect(result).toBeUndefined()
 
-            jest.advanceTimersByTime(1)
+            vi.advanceTimersByTime(1)
             await beating
 
             expect(result).toMatchObject({
@@ -102,7 +102,7 @@ describe('beat', () => {
             })
             expect(write).not.toHaveBeenCalled()
         } finally {
-            jest.useRealTimers()
+            vi.useRealTimers()
         }
     })
 })
@@ -196,13 +196,12 @@ describe('beatReporter', () => {
 })
 
 describe('startHeartbeat', () => {
-    afterEach(() => mock.restore())
+    afterEach(() => vi.restoreAllMocks())
 
     test('sends a heartbeat file it cannot write through the outage reporter', async () => {
-        const warn = spyOn(
-            createLogger('heartbeat'),
-            'warn'
-        ).mockImplementation(() => undefined)
+        const warn = vi
+            .spyOn(createLogger('heartbeat'), 'warn')
+            .mockImplementation(() => undefined)
         const full = new Error('ENOSPC: no space left on device')
 
         const stop = startHeartbeat({

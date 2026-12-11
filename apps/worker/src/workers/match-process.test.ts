@@ -10,8 +10,8 @@ import type { SQL } from 'drizzle-orm'
 import { matchInfo, matchList, summoners, teamMatchInfo } from '@prosbase/db'
 import { RiotResponseError } from '@prosbase/riot-api'
 import { UnrecoverableError } from 'bullmq'
-import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, test } from 'vitest'
 
 import type { MatchProcessDeps } from './match-process.ts'
 

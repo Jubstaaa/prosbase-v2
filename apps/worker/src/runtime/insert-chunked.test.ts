@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { insertChunked } from './insert-chunked.ts'
 import { createLogger } from './logger.ts'
@@ -6,12 +6,12 @@ import { createLogger } from './logger.ts'
 const log = createLogger('insert-chunked-test')
 const identify = (row: number | string) => ({ rowId: row })
 
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 function quietLog() {
     return {
-        error: spyOn(log, 'error').mockImplementation(() => undefined),
-        warn: spyOn(log, 'warn').mockImplementation(() => undefined),
+        error: vi.spyOn(log, 'error').mockImplementation(() => undefined),
+        warn: vi.spyOn(log, 'warn').mockImplementation(() => undefined),
     }
 }
 

@@ -1,11 +1,4 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    setSystemTime,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { NotFoundError } from '@/lib/errors.ts'
 import {
@@ -30,9 +23,9 @@ const NOW = new Date('2026-11-20T12:00:00Z')
 
 beforeEach(() => {
     database.reset()
-    setSystemTime(NOW)
+    vi.setSystemTime(NOW)
 })
-afterEach(() => setSystemTime())
+afterEach(() => vi.useRealTimers())
 
 const echo =
     (method: 'set' | 'values') => (query: Parameters<typeof argumentOf>[0]) => [

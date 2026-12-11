@@ -1,11 +1,11 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 let invokeResult: unknown = null
-await mock.module('@tauri-apps/api/core', () => ({
+vi.mock('@tauri-apps/api/core', () => ({
     invoke: () => Promise.resolve(invokeResult),
 }))
 
-await mock.module('@tauri-apps/api/event', () => ({
+vi.mock('@tauri-apps/api/event', () => ({
     listen: () => Promise.resolve(() => {}),
 }))
 
@@ -49,8 +49,8 @@ describe('command results', () => {
             .catch((err: unknown) => err)
 
         expect(error).toBeInstanceOf(Error)
-        expect((error as Error).message).toStartWith(
-            'check_game_status returned an unexpected shape:'
+        expect((error as Error).message).toMatch(
+            /^check_game_status returned an unexpected shape:/
         )
         expect((error as Error).message).toContain('active')
         expect((error as Error).message).not.toContain('{')

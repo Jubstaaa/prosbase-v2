@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { HTTPException } from 'hono/http-exception'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { LogSpy } from '../test/setup.ts'
 
@@ -23,8 +23,8 @@ let errorLog: LogSpy
 let warnLog: LogSpy
 
 beforeEach(() => {
-    errorLog = spyOn(log, 'error')
-    warnLog = spyOn(log, 'warn')
+    errorLog = vi.spyOn(log, 'error')
+    warnLog = vi.spyOn(log, 'warn')
 })
 afterEach(() => {
     errorLog.mockRestore()

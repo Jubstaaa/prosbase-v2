@@ -1,15 +1,6 @@
 import { type PutObjectCommandInput, S3Client } from '@aws-sdk/client-s3'
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    mock,
-    setSystemTime,
-    spyOn,
-    test,
-} from 'bun:test'
 import sharp from 'sharp'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { env } from '@/env.ts'
 import { app } from '@/index.ts'
@@ -51,17 +42,18 @@ function configureStorage(config: {
 beforeEach(() => {
     configureStorage(STORAGE)
     sent = []
-    spyOn(S3Client.prototype, 'send').mockImplementation(command => {
+    // eslint-disable-next-line @typescript-eslint/no-misused-promises -- send() also has a callback overload that returns void; the stub implements the promise form the service uses.
+    vi.spyOn(S3Client.prototype, 'send').mockImplementation(command => {
         sent.push(command.input as PutObjectCommandInput)
         return Promise.resolve({})
     })
-    setSystemTime(NOW)
+    vi.setSystemTime(NOW)
 })
 
 afterEach(() => {
     configureStorage(originalStorage)
-    setSystemTime()
-    mock.restore()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
 })
 
 function form(file: File) {
@@ -212,9 +204,9 @@ describe(`POST /api/admin${PLAYER_IMAGE_PATH}`, () => {
     })
 
     test('hides a storage failure behind a generic 500 and logs it', async () => {
-        const logged = spyOn(errorLog, 'error')
-        spyOn(S3Client.prototype, 'send').mockImplementation(() =>
-            Promise.reject(new Error('AccessDenied'))
+        const logged = vi.spyOn(errorLog, 'error')
+        vi.spyOn(S3Client.prototype, 'send').mockRejectedValue(
+            new Error('AccessDenied')
         )
 
         const response = await postImage(

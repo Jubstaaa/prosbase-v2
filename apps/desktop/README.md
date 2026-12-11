@@ -151,7 +151,7 @@ bun run dev:desktop          # Vite on http://localhost:3003 plus the Tauri wind
 
 # From apps/desktop
 bun run tauri build          # installers, the same command CI runs
-bun test                     # React hooks and lib tests (happy-dom)
+bun run test                 # React hooks and lib tests (vitest, happy-dom)
 
 # From apps/desktop/src-tauri, what CI runs on Windows (needs ../dist: run `bun run build` first)
 cargo fmt --check
@@ -163,7 +163,7 @@ The front end parses every command result with the zod schemas in `src/tauri/com
 `src/tauri/contract.test.ts` and `src-tauri/src/contract_tests.rs` meet in `src/tauri/fixtures/`: Rust
 writes the results there and reads the arguments back, the front end writes the arguments and parses
 the results. After changing a command's types on purpose, rerun the side you changed with
-`UPDATE_CONTRACT_FIXTURES=1` (`bun test` or `cargo test`), then the other side's tests.
+`UPDATE_CONTRACT_FIXTURES=1` (`bun run test` or `cargo test`), then the other side's tests.
 
 | Path                        | What                                                                                                       |
 | --------------------------- | ---------------------------------------------------------------------------------------------------------- |

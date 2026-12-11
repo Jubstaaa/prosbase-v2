@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 import {
     reloadOnStaleChunks,
@@ -11,7 +11,7 @@ function failChunkLoad(target: EventTarget) {
 
 function fakeWindow(storage: Pick<Storage, 'getItem' | 'setItem'>) {
     const target = new EventTarget()
-    const reload = mock(() => {})
+    const reload = vi.fn(() => {})
     return {
         reload,
         win: Object.assign(target, {

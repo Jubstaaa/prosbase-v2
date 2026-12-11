@@ -1,5 +1,6 @@
 import type { SQL } from 'drizzle-orm'
 
+import { PgDialect } from 'drizzle-orm/pg-core'
 import {
     afterAll,
     afterEach,
@@ -7,11 +8,10 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
-    spyOn,
+    type MockInstance,
     test,
-} from 'bun:test'
-import { PgDialect } from 'drizzle-orm/pg-core'
+    vi,
+} from 'vitest'
 
 import { clearChampionCache } from '@/domain/champions.ts'
 import { app } from '@/index.ts'
@@ -28,16 +28,16 @@ import {
 import { visiblePlayerCondition } from '../players/visibility.ts'
 import { clearSitemapCache, resetSitemapState } from './sitemap.service.ts'
 
-let fetchSpy: ReturnType<typeof spyOn<typeof globalThis, 'fetch'>>
+let fetchSpy: MockInstance<typeof globalThis.fetch>
 
 beforeEach(() => {
     database.reset()
     database.query = () => Promise.resolve([])
     resetSitemapState()
     clearChampionCache()
-    fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(
-        new Response('down', { status: 503 })
-    )
+    fetchSpy = vi
+        .spyOn(globalThis, 'fetch')
+        .mockResolvedValue(new Response('down', { status: 503 }))
 })
 
 afterEach(() => {
@@ -49,7 +49,7 @@ describe('/api/sitemap.xml', () => {
         const res = await app.request('/api/sitemap.xml')
 
         expect(res.status).toBe(200)
-        expect(res.headers.get('content-type')).toStartWith('application/xml')
+        expect(res.headers.get('content-type')).toMatch(/^application\/xml/)
         expect(res.headers.get('cache-control')).toContain('public')
         expect(await res.text()).toContain('<sitemapindex')
     })
@@ -194,17 +194,17 @@ describe('/api/sitemap.xml', () => {
 
 describe('/api/sitemap.xml after a good build', () => {
     beforeAll(() => {
-        jest.useFakeTimers()
-        jest.advanceTimersByTime(1)
+        vi.useFakeTimers()
+        vi.advanceTimersByTime(1)
     })
     afterAll(() => {
-        jest.useRealTimers()
+        vi.useRealTimers()
     })
 
     test('a failed hourly rebuild keeps serving the last good copy without retrying on every request', async () => {
         const first = await (await app.request('/api/sitemap.xml')).text()
         database.query = () => Promise.reject(new Error('db down'))
-        jest.advanceTimersByTime(60 * 60 * 1000 + 1)
+        vi.advanceTimersByTime(60 * 60 * 1000 + 1)
 
         const res = await app.request('/api/sitemap.xml')
         expect(res.status).toBe(200)
@@ -220,7 +220,7 @@ describe('/api/sitemap.xml after a good build', () => {
 
 describe('champion pages', () => {
     test('a Data Dragon outage keeps the champion pages of the last good build', async () => {
-        fetchSpy.mockImplementation(((input: RequestInfo | URL) =>
+        fetchSpy.mockImplementation((input: RequestInfo | URL) =>
             Promise.resolve(
                 requestUrl(input).endsWith('/api/versions.json')
                     ? Response.json(['15.1.1'])
@@ -233,15 +233,15 @@ describe('champion pages', () => {
                               },
                           },
                       })
-            )) as unknown as typeof fetch)
+            )
+        )
         expect(
             await (await app.request('/api/sitemaps/champions.xml')).text()
         ).toContain('/champions/Ahri</loc>')
 
-        fetchSpy.mockImplementation((() =>
-            Promise.resolve(
-                new Response('down', { status: 503 })
-            )) as unknown as typeof fetch)
+        fetchSpy.mockImplementation(() =>
+            Promise.resolve(new Response('down', { status: 503 }))
+        )
         clearChampionCache()
         clearSitemapCache()
 

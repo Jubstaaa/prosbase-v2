@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { answerByTable, cacheRedis, database, redis } from '../test/setup.ts'
 import { getLatestPatch, getPatchesWithLastPlayed } from './patches.ts'
@@ -11,7 +11,7 @@ beforeEach(() => {
 
 describe('getLatestPatch', () => {
     test('is read from the database and kept on the cache Redis for ten minutes', async () => {
-        const set = spyOn(cacheRedis, 'set')
+        const set = vi.spyOn(cacheRedis, 'set')
         answerByTable({ summoners_match_info: () => [{ patch: '16.22' }] })
 
         expect(await getLatestPatch()).toBe('16.22')
@@ -31,12 +31,12 @@ describe('getLatestPatch', () => {
     })
 
     test('a Redis outage falls back to the database', async () => {
-        const get = spyOn(cacheRedis, 'get').mockRejectedValue(
-            new Error('ECONNREFUSED')
-        )
-        const set = spyOn(cacheRedis, 'set').mockRejectedValue(
-            new Error('ECONNREFUSED')
-        )
+        const get = vi
+            .spyOn(cacheRedis, 'get')
+            .mockRejectedValue(new Error('ECONNREFUSED'))
+        const set = vi
+            .spyOn(cacheRedis, 'set')
+            .mockRejectedValue(new Error('ECONNREFUSED'))
         answerByTable({ summoners_match_info: () => [{ patch: '16.22' }] })
 
         expect(await getLatestPatch()).toBe('16.22')

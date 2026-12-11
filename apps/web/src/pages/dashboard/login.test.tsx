@@ -6,8 +6,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { ADMIN_SESSION_QUERY_KEY } from '@/lib/query-client.ts'
 import { mockApi } from '@/test/render.tsx'

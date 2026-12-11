@@ -1,7 +1,7 @@
 import type { Database } from '@prosbase/db'
 
 import { matchList, matchListSummoner, summoners } from '@prosbase/db'
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { MatchCollectionDeps } from './match-collection.ts'
 

@@ -1,7 +1,7 @@
 import { act } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { hydrateRoot, type Root } from 'react-dom/client'
 import { renderToString } from 'react-dom/server'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { useColumns } from './use-columns.ts'
 

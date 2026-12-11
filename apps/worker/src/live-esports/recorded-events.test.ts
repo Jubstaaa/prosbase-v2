@@ -1,7 +1,7 @@
 import type { EsportsGameEvent } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { appendGameEvents } from './recorded-events.ts'
 

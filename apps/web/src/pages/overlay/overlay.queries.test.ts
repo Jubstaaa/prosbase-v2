@@ -1,7 +1,7 @@
 import type { OverlayState } from '@prosbase/shared/esports'
 
 import { QueryClient, QueryObserver } from '@tanstack/react-query'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import {
     GAME_POLL_MS,

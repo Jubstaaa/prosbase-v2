@@ -1,7 +1,7 @@
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import type { DdragonChampion } from '@/lib/lol/ddragon.ts'
 

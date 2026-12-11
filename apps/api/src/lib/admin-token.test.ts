@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, setSystemTime, test } from 'bun:test'
 import { decode, sign } from 'hono/jwt'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { createToken, TOKEN_TTL_SECONDS, verifyToken } from './admin-token.ts'
 
@@ -9,7 +9,7 @@ const NOW = 1_700_000_000_000
 const NOW_SECONDS = NOW / 1000
 
 afterEach(() => {
-    setSystemTime()
+    vi.useRealTimers()
 })
 
 function encodeSegment(value: object) {
@@ -18,7 +18,7 @@ function encodeSegment(value: object) {
 
 describe('admin token', () => {
     test('a fresh token verifies with the secret that signed it', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const token = await createToken(KEY, NOW)
 
         expect(await verifyToken(KEY, token)).toMatchObject({
@@ -43,7 +43,7 @@ describe('admin token', () => {
     })
 
     test('rejects a token signed with another secret', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         expect(
             await verifyToken(
                 KEY,
@@ -56,7 +56,7 @@ describe('admin token', () => {
     })
 
     test('rejects a tampered signature', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const [header, payload, signature] = (
             await createToken(KEY, NOW)
         ).split('.')
@@ -69,7 +69,7 @@ describe('admin token', () => {
     })
 
     test('rejects a tampered payload', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const [header, , signature] = (await createToken(KEY, NOW)).split('.')
         const forged = encodeSegment({
             exp: NOW_SECONDS * 2,
@@ -84,7 +84,7 @@ describe('admin token', () => {
     })
 
     test('rejects an unsigned token', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const payload = encodeSegment({
             exp: NOW_SECONDS + 60,
             iat: NOW_SECONDS,
@@ -103,15 +103,15 @@ describe('admin token', () => {
     test('expires after the token lifetime', async () => {
         const token = await createToken(KEY, NOW)
 
-        setSystemTime(NOW + (TOKEN_TTL_SECONDS - 1) * 1000)
+        vi.setSystemTime(NOW + (TOKEN_TTL_SECONDS - 1) * 1000)
         expect(await verifyToken(KEY, token)).not.toBeNull()
 
-        setSystemTime(NOW + (TOKEN_TTL_SECONDS + 1) * 1000)
+        vi.setSystemTime(NOW + (TOKEN_TTL_SECONDS + 1) * 1000)
         expect(await verifyToken(KEY, token)).toBeNull()
     })
 
     test('rejects a correctly signed token that is not an admin token', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const exp = NOW_SECONDS + 60
 
         expect(
@@ -156,13 +156,13 @@ describe('admin token', () => {
             { ...KEY, audience: 'https://preview.prosbase.com' },
             NOW
         )
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
 
         expect(await verifyToken(KEY, previewToken)).toBeNull()
     })
 
     test('refuses the pre-JWT token format and other algorithms', async () => {
-        setSystemTime(NOW)
+        vi.setSystemTime(NOW)
         const exp = NOW_SECONDS + 60
         const legacy = `${Buffer.from(JSON.stringify({ exp: NOW + 60_000, role: 'admin' })).toString('base64')}.${'ab'.repeat(32)}`
 

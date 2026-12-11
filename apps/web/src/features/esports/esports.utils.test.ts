@@ -1,6 +1,6 @@
 import type { EsportsEvent } from '@prosbase/shared/esports'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import { groupByDay } from './esports.utils.ts'
 

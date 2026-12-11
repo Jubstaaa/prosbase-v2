@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { getTableConfig, PgTable } from 'drizzle-orm/pg-core'
+import { describe, expect, test } from 'vitest'
 
 import * as schema from './index.ts'
 
