@@ -39,8 +39,6 @@ report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 # generated before every web build (scripts/generate-robots.ts)
 apps/web/public/robots.txt
 
-# drizzle
-packages/db/drizzle
 
 # tauri
 apps/desktop/src-tauri/target

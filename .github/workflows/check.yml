@@ -135,6 +135,9 @@ jobs:
             - name: Dependency graph
               run: bun run depcruise
 
+            - name: Migrations match the schema
+              run: bun run db:drift
+
             - name: Dependency audit
               run: bun audit --audit-level=high
 

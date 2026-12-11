@@ -9,12 +9,12 @@ The Postgres schema (Drizzle ORM), the shared database connection, a few shared 
 
 ## Schema changes
 
-There are no migration files. `drizzle-kit push` diffs `src/schema` against the database and applies the difference, locally through `bun run db:push` (root) and in production through the `migrate` service on every deploy (`Dockerfile`: `scripts/ensure-extensions.ts`, then `scripts/push.sh`). So SQL written anywhere else is never applied, a renamed column is a drop plus an add unless done in two deploys, and a unique index over existing duplicates fails the deploy.
+Every schema change ships as a versioned migration in `drizzle/`: change `src/schema`, run `bun run db:generate` (root), review the SQL and commit it with the change. Production applies pending migrations with `drizzle-kit migrate` in the `migrate` service on each deploy (`Dockerfile`); locally `bun run db:migrate` (root) does the same. CI fails when `src/schema` and `drizzle/` disagree (`bun run db:drift`).
 
-- Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema.
-- `scripts/ensure-extensions.ts` installs `pg_trgm` (the trigram search indexes need it), sets the similarity threshold and sets `summoners_match_info` to analyze after 0.5% of its rows change. Push cannot install extensions. It runs before push, so on an empty database the table does not exist yet: the analyze setting is skipped and applied on the next run (the next deploy; `db:setup` runs it again after push itself).
-- `scripts/push.sh` wraps `drizzle-kit push`, which runs its statements one by one, logs a failing one and still exits 0. The wrapper fails unless drizzle printed its own success line, so a deploy never continues on a half-applied schema.
-- A data fix that has to run before a push (for example, removing duplicates before a unique index) is a script run by hand and removed after it has run; the git history keeps the earlier ones.
+- Changes must be additive per release (new table, nullable column, index); drops and renames ship one release later, so a rollback still runs against the newer schema. A rename that drizzle-kit writes as a drop plus an add is edited into `ALTER ... RENAME` before committing.
+- `0000_extensions.sql` installs `pg_trgm` (the trigram search indexes need it) and sets the similarity threshold; `0002_table_settings.sql` makes `summoners_match_info` analyze after 0.5% of its rows change. Settings like these go into a custom migration (`drizzle-kit generate --custom`).
+- A database built before these migrations existed (by the old `drizzle-kit push`) already has the baseline's tables. Mark `0001_baseline` as applied once, then `drizzle-kit migrate` runs only what follows it: insert its row into `drizzle.__drizzle_migrations` (`hash` = SHA-256 of `drizzle/0001_baseline.sql`, `created_at` = its `when` in `drizzle/meta/_journal.json`). `0000_extensions` is older, so it is skipped; it only repeats settings such a database already has.
+- A data fix that has to run before a schema change (for example, removing duplicates before a unique index) goes into the same migration, before the DDL.
 
 ## Postgres client
 
@@ -34,11 +34,12 @@ docker compose -f compose.prod.yaml exec postgres psql -U prosbase -c "SELECT ap
 
 ## Scripts
 
-| Script                                         | Does                                                                                   |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `bun run db:setup` (root)                      | `ensure-extensions.ts`, push, `ensure-extensions.ts` again, against the local database |
-| `bun run db:push` / `bun run db:studio` (root) | Push the schema / open Drizzle Studio                                                  |
-| `bun run test`                                 | `bun test`                                                                             |
-| `bun run type-check`, `bun run lint`           |                                                                                        |
+| Script                               | Does                                                          |
+| ------------------------------------ | ------------------------------------------------------------- |
+| `bun run db:migrate` (root)          | Apply pending migrations to the local database                |
+| `bun run db:generate` (root)         | Write a migration for a schema change                         |
+| `bun run db:drift` (root)            | Fail when the schema and the migrations disagree (CI runs it) |
+| `bun run test`                       | `bun test`                                                    |
+| `bun run type-check`, `bun run lint` |                                                               |
 
 Reads `DATABASE_URL` (connection and drizzle-kit), `REDIS_URL` and `CACHE_REDIS_URL` (Redis factory).
