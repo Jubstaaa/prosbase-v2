@@ -110,9 +110,8 @@ export function ProbuildsFeed({
 
     const items = useMemo(
         () =>
-            sortByMostRecentlyEnded(
-                data?.pages.flatMap(page => page.data) ?? []
-            ),
+            data?.pages.flatMap(page => sortByMostRecentlyEnded(page.data)) ??
+            [],
         [data]
     )
 

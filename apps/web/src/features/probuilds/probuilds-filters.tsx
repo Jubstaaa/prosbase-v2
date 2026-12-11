@@ -164,7 +164,7 @@ function ChampionFilter({
                 onChange(value)
             }}
             placeholder="All Champions"
-            queryKey={['options', 'champions']}
+            queryKey={['options', 'champions', champions.length]}
             startIcon={<Icon className="w-[18px] h-[18px]" type="champions" />}
             value={value}
         />

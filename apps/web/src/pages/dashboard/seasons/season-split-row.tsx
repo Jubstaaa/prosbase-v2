@@ -1,3 +1,8 @@
+import {
+    fromDate,
+    getLocalTimeZone,
+    toCalendarDateTime,
+} from '@internationalized/date'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { ChevronDown } from 'lucide-react'
 
@@ -81,9 +86,7 @@ export function SeasonSplitRow({
                                     className={dashboardInputClass}
                                     defaultValue={
                                         existing?.endAt
-                                            ? new Date(existing.endAt)
-                                                  .toISOString()
-                                                  .slice(0, 16)
+                                            ? toLocalInputValue(existing.endAt)
                                             : ''
                                     }
                                     onBlur={e => {
@@ -109,6 +112,12 @@ export function SeasonSplitRow({
             </CollapsibleContent>
         </Collapsible>
     )
+}
+
+function toLocalInputValue(instant: Date | string): string {
+    return toCalendarDateTime(fromDate(new Date(instant), getLocalTimeZone()))
+        .toString()
+        .slice(0, 16)
 }
 
 function windowStatus(window: Split['regionWindows'][number] | undefined) {
