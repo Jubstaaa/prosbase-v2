@@ -58,18 +58,58 @@ export async function ladderPage(
     }))
 }
 
-export async function ladderPlacement(
+export async function ladderPlacements(
     where: SQL | undefined,
-    playerId: number
-): Promise<null | number> {
-    const { best, ranked } = rankedLadder(where)
-    const [row] = await db
-        .with(best, ranked)
-        .select({ placement: ranked.placement })
-        .from(ranked)
-        .where(eq(ranked.playerId, playerId))
+    player: { countryCode: null | string; id: number }
+) {
+    const best = bestAccounts(where)
+    const hasCountry = inArray(
+        best.playerId,
+        queryBuilder
+            .select({ playerId: playerNationalities.playerId })
+            .from(playerNationalities)
+            .where(
+                eq(playerNationalities.countryCode, player.countryCode ?? '')
+            )
+    )
+    const byRole = sql`partition by lower(${best.playerRole})`
+    const upToRow = sql`rows between unbounded preceding and current row`
+    const placements = queryBuilder.$with('placements').as(
+        queryBuilder
+            .select({
+                country: placementSql(
+                    sql`count(*) filter (where ${hasCountry}) over (order by ${ladderOrder(best)} ${upToRow})`,
+                    'country'
+                ),
+                overall: placementSql(
+                    sql`row_number() over (order by ${ladderOrder(best)})`,
+                    'overall'
+                ),
+                playerId: sql<number>`${best.playerId}`.as('placed_player_id'),
+                role: placementSql(
+                    sql`row_number() over (${byRole} order by ${ladderOrder(best)})`,
+                    'role'
+                ),
+                roleCountry: placementSql(
+                    sql`count(*) filter (where ${hasCountry}) over (${byRole} order by ${ladderOrder(best)} ${upToRow})`,
+                    'role_country'
+                ),
+            })
+            .from(best)
+    )
 
-    return row?.placement ?? null
+    const [row] = await db
+        .with(best, placements)
+        .select({
+            country: placements.country,
+            overall: placements.overall,
+            role: placements.role,
+            roleCountry: placements.roleCountry,
+        })
+        .from(placements)
+        .where(eq(placements.playerId, player.id))
+
+    return row ?? null
 }
 
 export function ladderWhere(filters: LadderFilters): SQL | undefined {
@@ -129,7 +169,29 @@ export function ladderWhere(filters: LadderFilters): SQL | undefined {
 }
 
 export function rankedLadder(where: SQL | undefined) {
-    const best = queryBuilder.$with('best').as(
+    const best = bestAccounts(where)
+    const ranked = queryBuilder.$with('ranked').as(
+        queryBuilder
+            .select({
+                placement: placementSql(
+                    sql`row_number() over (order by ${ladderOrder(best)})`,
+                    'placement'
+                ),
+                playerId: sql<number>`${best.playerId}`.as('ranked_player_id'),
+                total: placementSql(sql`count(*) over ()`, 'total'),
+            })
+            .from(best)
+    )
+
+    return { best, ranked }
+}
+
+function aliased<T>(column: Column, alias: string) {
+    return sql<T>`${column}`.as(alias)
+}
+
+function bestAccounts(where: SQL | undefined) {
+    return queryBuilder.$with('best').as(
         queryBuilder
             .selectDistinctOn([summoners.playerId], {
                 leaguePoints: summoners.leaguePoints,
@@ -163,25 +225,12 @@ export function rankedLadder(where: SQL | undefined) {
                 desc(summoners.leaguePoints)
             )
     )
-
-    const ranked = queryBuilder.$with('ranked').as(
-        queryBuilder
-            .select({
-                placement:
-                    sql<number>`row_number() over (order by ${best.rankScore} desc, coalesce(${best.leaguePoints}, 0) desc, ${best.playerId})`
-                        .mapWith(Number)
-                        .as('placement'),
-                playerId: sql<number>`${best.playerId}`.as('ranked_player_id'),
-                total: sql<number>`count(*) over ()`
-                    .mapWith(Number)
-                    .as('total'),
-            })
-            .from(best)
-    )
-
-    return { best, ranked }
 }
 
-function aliased<T>(column: Column, alias: string) {
-    return sql<T>`${column}`.as(alias)
+function ladderOrder(best: ReturnType<typeof bestAccounts>) {
+    return sql`${best.rankScore} desc, coalesce(${best.leaguePoints}, 0) desc, ${best.playerId}`
+}
+
+function placementSql(window: SQL, alias: string) {
+    return sql<number>`${window}`.mapWith(Number).as(alias)
 }

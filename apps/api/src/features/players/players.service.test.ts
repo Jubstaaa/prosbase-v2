@@ -178,12 +178,14 @@ describe('getPlayerOverviewBySlug', () => {
         ...overrides,
     })
     const placementOf = (query: RecordedQuery) => {
-        const { params, sql } = ladderStatement(query)
-        const byRole = params.includes('mid')
-        const byCountry = sql.includes('"player_nationalities"')
-        const placement = [1, 2, 3, 4][Number(byRole) + 2 * Number(byCountry)]
+        const shift = ladderStatement(query).params.includes('EUW') ? 10 : 0
         return [
-            { placement: params.includes('EUW') ? placement! + 10 : placement },
+            {
+                country: 3 + shift,
+                overall: 1 + shift,
+                role: 2 + shift,
+                roleCountry: 4 + shift,
+            },
         ]
     }
     const peak = (
@@ -214,6 +216,7 @@ describe('getPlayerOverviewBySlug', () => {
                 peak('main', null, null, 'GRANDMASTER I'),
                 peak('smurf', 5, 2, 'MASTER I'),
             ],
+            placements: placementOf,
             player_nationalities: () => [
                 { code: 'KR', playerId: 1 },
                 { code: 'KR', playerId: 3 },
@@ -222,7 +225,6 @@ describe('getPlayerOverviewBySlug', () => {
                 ...FAKER,
                 nationalities: [{ countryCode: 'KR' }],
             }),
-            ranked: placementOf,
             splits: () => ({ id: 7, seasonId: 2 }),
             summoners: () => [
                 account('main', {
@@ -301,8 +303,21 @@ describe('getPlayerOverviewBySlug', () => {
         })
     })
 
+    test('asks one placement query per scope and filters by the player and their first nationality', async () => {
+        const asked = overviewAnswers()
+
+        await getPlayerOverviewBySlug('faker')
+
+        const placementQueries = asked.filter(
+            query => queriedTable(query) === 'placements'
+        )
+        expect(placementQueries).toHaveLength(3)
+        expect(whereParams(placementQueries[0]!)).toEqual([1])
+        expect(ladderStatement(placementQueries[0]!).params).not.toContain('KR')
+    })
+
     test('a player off the ladder has no placement', async () => {
-        overviewAnswers({ ranked: () => [] })
+        overviewAnswers({ placements: () => [] })
 
         const overview = await getPlayerOverviewBySlug('faker')
 

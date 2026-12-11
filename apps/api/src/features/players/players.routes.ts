@@ -3,6 +3,7 @@ import { z } from 'zod'
 
 import { flag, lenientInt, optionalText } from '@/lib/query-params.ts'
 import { cache, queryKey } from '@/middleware/cache.ts'
+import { ipRateLimit } from '@/middleware/rate-limit.ts'
 import { queryParams, slugParam } from '@/middleware/validate.ts'
 
 import { getPlayers } from './list.service.ts'
@@ -44,6 +45,7 @@ export const playersRoutes = new Hono()
     .get(
         '/:slug/overview',
         cache({ key: playerKey, ttl: 120 }),
+        ipRateLimit('player-overview', 60, 60_000),
         slugParam,
         async c => {
             return c.json(

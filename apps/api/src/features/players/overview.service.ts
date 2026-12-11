@@ -9,7 +9,7 @@ import type {
 import { db, peakScore, splits, summoners } from '@prosbase/db'
 import { and, desc, eq } from 'drizzle-orm'
 
-import { ladderPlacement, ladderWhere } from '@/domain/ladder.ts'
+import { ladderPlacements, ladderWhere } from '@/domain/ladder.ts'
 import { playerSlugIs } from '@/domain/player-slug.ts'
 
 import { loadPeakHistory, type PeakRow, toPeak } from './peaks.ts'
@@ -182,25 +182,25 @@ async function placementsIn(
     playerId: number,
     { countryCode, role }: PlacementFilter
 ) {
-    const countryCodes = countryCode ? [countryCode] : []
-    const roles = role ? [role] : []
-    const placement = (filters: {
-        countryCodes?: string[]
-        roles?: string[]
-    }) => ladderPlacement(ladderWhere({ regionCodes, ...filters }), playerId)
+    const placed = await ladderPlacements(ladderWhere({ regionCodes }), {
+        countryCode,
+        id: playerId,
+    })
+    if (!placed) return notOnLadder(label)
 
-    const [overall, byRole, byCountry, byRoleCountry] = await Promise.all([
-        placement({}),
-        placement({ roles }),
-        placement({ countryCodes }),
-        placement({ countryCodes, roles }),
-    ])
+    const byRole = role ? placed.role : placed.overall
+    const byCountry = countryCode ? placed.country : placed.overall
     return {
         country: byCountry,
         label,
-        overall,
+        overall: placed.overall,
         role: byRole,
-        roleCountry: byRoleCountry,
+        roleCountry:
+            countryCode && role
+                ? placed.roleCountry
+                : role
+                  ? byRole
+                  : byCountry,
     }
 }
 
