@@ -4,9 +4,9 @@ import {
     describe,
     expect,
     type Mock,
-    spyOn,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { createLogger } from './logger.ts'
 import { runShutdown } from './shutdown.ts'
@@ -16,7 +16,7 @@ describe('runShutdown', () => {
     let errorLog: Mock<typeof log.error>
 
     beforeEach(() => {
-        errorLog = spyOn(log, 'error')
+        errorLog = vi.spyOn(log, 'error')
     })
 
     afterEach(() => {

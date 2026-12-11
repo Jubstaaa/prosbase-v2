@@ -1,6 +1,6 @@
 import { sharedLogger } from '@prosbase/shared/logger'
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { drizzle } from 'drizzle-orm/pg-proxy'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { Database } from './connection.ts'
 
@@ -42,8 +42,8 @@ describe('linkEarlierMatches', () => {
         const [{ params, sql }] = statements as [
             { params: unknown[]; sql: string },
         ]
-        expect(sql).toStartWith(
-            'update "summoners_match_info" set "summoner_id" = "summoners_match_info"."puuid"'
+        expect(sql).toMatch(
+            /^update "summoners_match_info" set "summoner_id" = "summoners_match_info"\."puuid"/
         )
         expect(sql).toContain('"summoners_match_info"."summoner_id" is null')
 
@@ -94,10 +94,9 @@ describe('linkEarlierMatches', () => {
     })
 
     test('logs a failed chunk and carries on', async () => {
-        const logged = spyOn(
-            sharedLogger('match-history'),
-            'error'
-        ).mockImplementation(() => {})
+        const logged = vi
+            .spyOn(sharedLogger('match-history'), 'error')
+            .mockImplementation(() => {})
         const { db, statements } = recordingDb(true)
 
         await linkEarlierMatches(

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { ConflictError, NotFoundError } from '@/lib/errors.ts'
 import {

@@ -1,12 +1,4 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from '@/logger.ts'
 import { database, type LogSpy, requestUrl } from '@/test/setup.ts'
@@ -102,11 +94,11 @@ beforeEach(() => {
     spectatorRequests = []
     riotStalled = Promise.withResolvers<undefined>()
     database.reset()
-    warnLog = spyOn(createLogger('live'), 'warn')
+    warnLog = vi.spyOn(createLogger('live'), 'warn')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
-    jest.useRealTimers()
+    vi.useRealTimers()
     warnLog.mockRestore()
 })
 
@@ -264,7 +256,7 @@ describe('getActiveProGames', () => {
             [],
             [summonerRow(c)]
         )
-        const errorLog = spyOn(createLogger('live'), 'error')
+        const errorLog = vi.spyOn(createLogger('live'), 'error')
         riotAnswers(puuid => {
             if (puuid === c.puuid) return inGame(game(3, [{ puuid: c.puuid }]))
             if (puuid === a.puuid)
@@ -294,7 +286,7 @@ describe('getActiveProGames', () => {
         const pros = Array.from({ length: 251 }, (_, i) => pro(i + 1))
 
         test('returns the games found so far when Riot stalls, instead of outliving the edge timeout', async () => {
-            jest.useFakeTimers()
+            vi.useFakeTimers()
             const first = pros[0]!
             databaseAnswers(
                 pros.map(summonerRow),
@@ -315,18 +307,18 @@ describe('getActiveProGames', () => {
             await riotStalled.promise
             expect(database.queries).toBe(3)
 
-            jest.advanceTimersByTime(SCAN_DEADLINE_MS - 1)
+            vi.advanceTimersByTime(SCAN_DEADLINE_MS - 1)
             await Promise.resolve()
             expect(settled).toBeNull()
 
-            jest.advanceTimersByTime(1)
+            vi.advanceTimersByTime(1)
             await pending
 
             expect(settled!.map(g => g.gameId)).toEqual([1])
         })
 
         test('starts no Riot lookup after the deadline', async () => {
-            jest.useFakeTimers()
+            vi.useFakeTimers()
             const ladder = Array.from({ length: 400 }, (_, i) => pro(i + 1))
             databaseAnswers(ladder.map(summonerRow))
             riotAnswers(
@@ -341,13 +333,13 @@ describe('getActiveProGames', () => {
             const pending = getActiveProGames()
             for (let elapsed = 0; elapsed <= SCAN_DEADLINE_MS; elapsed += 250) {
                 await settleMicrotasks()
-                jest.advanceTimersByTime(250)
+                vi.advanceTimersByTime(250)
             }
             await pending
             const startedByDeadline = spectatorRequests.length
 
             for (let tick = 0; tick < 40; tick++) {
-                jest.advanceTimersByTime(1000)
+                vi.advanceTimersByTime(1000)
                 await settleMicrotasks()
             }
 
@@ -356,13 +348,13 @@ describe('getActiveProGames', () => {
         })
 
         test('returns an empty list when nothing was found before the deadline', async () => {
-            jest.useFakeTimers()
+            vi.useFakeTimers()
             databaseAnswers([summonerRow(pros[0]!)], [])
             riotAnswers(() => 'hang')
 
             const pending = getActiveProGames()
             await riotStalled.promise
-            jest.advanceTimersByTime(SCAN_DEADLINE_MS)
+            vi.advanceTimersByTime(SCAN_DEADLINE_MS)
 
             expect(await pending).toEqual([])
         })

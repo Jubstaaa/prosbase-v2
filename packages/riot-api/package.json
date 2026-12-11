@@ -6,7 +6,7 @@
     "types": "./src/index.ts",
     "scripts": {
         "lint": "eslint --max-warnings 0 .",
-        "test": "bun test",
+        "test": "bun --bun vitest run",
         "type-check": "tsc --noEmit"
     },
     "dependencies": {
@@ -14,5 +14,8 @@
         "es-toolkit": "1.53.2",
         "twisted": "^1.83.0",
         "zod": "^4.6.7"
+    },
+    "devDependencies": {
+        "vitest": "^5.1.2"
     }
 }

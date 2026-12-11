@@ -1,5 +1,5 @@
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { app } from './index.ts'
 import { createLogger } from './logger.ts'
@@ -22,7 +22,10 @@ beforeEach(() => {
     database.reset()
     redis.entries.clear()
     cacheRedis.entries.clear()
-    spies = quietLogs.flatMap(log => [spyOn(log, 'error'), spyOn(log, 'warn')])
+    spies = quietLogs.flatMap(log => [
+        vi.spyOn(log, 'error'),
+        vi.spyOn(log, 'warn'),
+    ])
 })
 
 function handlerLines() {

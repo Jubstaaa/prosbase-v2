@@ -1,9 +1,9 @@
 import type { OverlayActiveGame, OverlayState } from '@prosbase/shared/esports'
 
-import { describe, expect, expectTypeOf, mock, test } from 'bun:test'
+import { describe, expect, expectTypeOf, test, vi } from 'vitest'
 
 const sent: Record<string, unknown> = {}
-await mock.module('@tauri-apps/api/core', () => ({
+vi.mock('@tauri-apps/api/core', () => ({
     invoke: (command: string, args: unknown) => {
         sent[command] = args
         return Promise.resolve(
@@ -12,7 +12,7 @@ await mock.module('@tauri-apps/api/core', () => ({
     },
 }))
 
-await mock.module('@tauri-apps/api/event', () => ({
+vi.mock('@tauri-apps/api/event', () => ({
     listen: () => Promise.resolve(() => {}),
 }))
 

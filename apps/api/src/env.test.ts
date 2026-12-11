@@ -1,6 +1,6 @@
-import { describe, expect, test } from 'bun:test'
 import { parseEnv } from 'node:util'
 import { Secret } from 'otpauth'
+import { describe, expect, test } from 'vitest'
 
 import { parseApiEnv, usesExampleJwtSecret } from './env.ts'
 

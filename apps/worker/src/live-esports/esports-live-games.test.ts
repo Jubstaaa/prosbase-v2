@@ -13,15 +13,7 @@ import type {
 } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    mock,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { LiveGamesDeps } from './esports-live-games.ts'
 
@@ -33,9 +25,9 @@ const NOW = Date.parse('2026-11-21T12:00:00Z')
 const DAY_S = 24 * 60 * 60
 
 beforeEach(() => {
-    spyOn(log, 'warn').mockImplementation(() => undefined)
+    vi.spyOn(log, 'warn').mockImplementation(() => undefined)
 })
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 function memoryStore(initial: Record<string, unknown> = {}) {
     const entries = new Map(

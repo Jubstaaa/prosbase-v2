@@ -5,10 +5,9 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
-    mock,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import type {
     ActiveGame,
@@ -32,7 +31,7 @@ type CommandHandler = (args: Args) => unknown
 let commands: Record<string, CommandHandler> = {}
 const invokeCalls: { args: Args; command: string }[] = []
 
-const invoke = mock((command: string, sent: Args = {}) => {
+const invoke = vi.fn((command: string, sent: Args = {}) => {
     const args = (sent.request ?? sent) as Args
     invokeCalls.push({ args, command })
     const handler = commands[command]
@@ -42,13 +41,13 @@ const invoke = mock((command: string, sent: Args = {}) => {
     return new Promise(resolve => resolve(handler(args)))
 })
 
-await mock.module('@tauri-apps/api/core', () => ({ invoke }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
 
 const eventListeners = new Map<
     string,
     Set<(event: { payload: unknown }) => void>
 >()
-const listen = mock(
+const listen = vi.fn(
     (name: string, handler: (event: { payload: unknown }) => void) => {
         const handlers = eventListeners.get(name) ?? new Set()
         handlers.add(handler)
@@ -56,7 +55,7 @@ const listen = mock(
         return Promise.resolve(() => void handlers.delete(handler))
     }
 )
-await mock.module('@tauri-apps/api/event', () => ({ listen }))
+vi.mock('@tauri-apps/api/event', () => ({ listen }))
 
 type Listener = (...args: never[]) => void
 
@@ -139,7 +138,7 @@ function emit(name: string, payload: unknown) {
         handler({ payload })
 }
 
-await mock.module('@twurple/chat', () => ({ ChatClient: FakeChatClient }))
+vi.mock('@twurple/chat', () => ({ ChatClient: FakeChatClient }))
 
 const { act, renderHook } = await import('@testing-library/react')
 const { useStreamManager } = await import('./use-stream-manager.ts')
@@ -182,7 +181,7 @@ interface HookProps {
 
 async function advance(ms: number) {
     await act(async () => {
-        jest.advanceTimersByTime(ms)
+        vi.advanceTimersByTime(ms)
         await flush()
     })
 }
@@ -225,19 +224,19 @@ function liveGame(id: number, names: (null | string)[]): LiveGame {
 
 function setup() {
     const logs: string[] = []
-    const addLog = mock((msg: string) => void logs.push(msg))
+    const addLog = vi.fn((msg: string) => void logs.push(msg))
     const overlay: DesktopOverlayState[] = []
-    const syncOverlay = mock(
+    const syncOverlay = vi.fn(
         (state: DesktopOverlayState) => void overlay.push(state)
     )
-    const logout = mock(() => Promise.resolve())
+    const logout = vi.fn(() => Promise.resolve())
     const updaterEvents: string[] = []
     const updater = {
-        runEnded: mock((reason: string) => {
+        runEnded: vi.fn((reason: string) => {
             updaterEvents.push(`runEnded:${reason}`)
             return Promise.resolve()
         }),
-        streamStarted: mock(() => void updaterEvents.push('streamStarted')),
+        streamStarted: vi.fn(() => void updaterEvents.push('streamStarted')),
     }
     const updaterRef = { current: updater as unknown as AutoUpdater }
 
@@ -286,7 +285,7 @@ function unauthorizedError(message: string): CommandError {
 }
 
 beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
     FakeChatClient.instances = []
     FakeChatClient.loginFails = false
     invokeCalls.length = 0
@@ -303,7 +302,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 describe('useStreamManager start', () => {
@@ -854,7 +853,7 @@ describe('useStreamManager stop', () => {
         hook.unmount()
         const callsAtUnmount = invokeCalls.length
         await act(async () => {
-            jest.advanceTimersByTime(600000)
+            vi.advanceTimersByTime(600000)
             await flush()
         })
 

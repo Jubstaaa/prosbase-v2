@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { OptionSelect } from './option-select.tsx'
 
@@ -28,7 +28,7 @@ describe('OptionSelect', () => {
     })
 
     test('shows the picked option and reports the typed value of a new pick', async () => {
-        const onChange = mock((_value: 'EUW' | 'KR' | null) => {})
+        const onChange = vi.fn((_value: 'EUW' | 'KR' | null) => {})
         render(
             <OptionSelect
                 label="Region"

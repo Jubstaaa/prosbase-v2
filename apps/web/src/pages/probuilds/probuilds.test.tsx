@@ -6,8 +6,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { LocationProbe } from '@/test/location-probe.tsx'
 import { mockApi, renderRoute, unavailable } from '@/test/render.tsx'

@@ -1,14 +1,6 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    setSystemTime,
-    spyOn,
-    test,
-} from 'bun:test'
 import { decode } from 'hono/jwt'
 import { Secret, TOTP } from 'otpauth'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { env } from '@/env.ts'
 import { app } from '@/index.ts'
@@ -59,9 +51,9 @@ beforeEach(async () => {
     await failedLoginLimit.reset()
     redis.entries.clear()
     database.reset()
-    warnLog = spyOn(adminLog, 'warn')
-    errorLog = spyOn(adminLog, 'error')
-    rateLimitErrorLog = spyOn(rateLimitLog, 'error')
+    warnLog = vi.spyOn(adminLog, 'warn')
+    errorLog = vi.spyOn(adminLog, 'error')
+    rateLimitErrorLog = vi.spyOn(rateLimitLog, 'error')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
@@ -215,9 +207,9 @@ describe('admin auth', () => {
     })
 
     test('login is refused while the rate-limit store is unreachable', async () => {
-        const outage = spyOn(redis, 'evalsha').mockRejectedValue(
-            new Error('redis down')
-        )
+        const outage = vi
+            .spyOn(redis, 'evalsha')
+            .mockRejectedValue(new Error('redis down'))
         try {
             const res = await login(
                 'correct horse battery staple',
@@ -459,9 +451,9 @@ describe('admin logout', () => {
 
     test('a failed revocation still logs this browser out and says so', async () => {
         const token = await createAdminToken()
-        const failingSet = spyOn(redis, 'set').mockRejectedValue(
-            new Error('OOM command not allowed')
-        )
+        const failingSet = vi
+            .spyOn(redis, 'set')
+            .mockRejectedValue(new Error('OOM command not allowed'))
 
         const res = await logout({ Cookie: `admin_token=${token}` })
 
@@ -493,7 +485,7 @@ describe('admin logout', () => {
             exp: number
             jti: string
         }
-        const set = spyOn(redis, 'set')
+        const set = vi.spyOn(redis, 'set')
 
         await logout({ Authorization: `Bearer ${token}` })
 
@@ -509,7 +501,7 @@ describe('admin logout', () => {
 
     test('an expired token is refused', async () => {
         const token = await createAdminToken()
-        setSystemTime(Date.now() + (TOKEN_TTL_SECONDS + 1) * 1000)
+        vi.setSystemTime(Date.now() + (TOKEN_TTL_SECONDS + 1) * 1000)
         try {
             const res = await seasons(token)
 
@@ -518,7 +510,7 @@ describe('admin logout', () => {
                 error: 'Invalid or expired token',
             })
         } finally {
-            setSystemTime()
+            vi.useRealTimers()
         }
     })
 

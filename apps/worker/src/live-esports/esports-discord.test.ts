@@ -6,9 +6,9 @@ import {
     describe,
     expect,
     type Mock,
-    spyOn,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { createLogger } from '../runtime/logger.ts'
 import { announceLiveMatches } from './esports-discord.ts'
@@ -93,7 +93,7 @@ const event = (matchId: string, home = 'T1', away = 'Gen.G'): EsportsEvent => ({
 const log = createLogger('esports-discord')
 let warn: Mock<typeof log.warn>
 beforeEach(() => {
-    warn = spyOn(log, 'warn')
+    warn = vi.spyOn(log, 'warn')
 })
 afterEach(() => warn.mockRestore())
 

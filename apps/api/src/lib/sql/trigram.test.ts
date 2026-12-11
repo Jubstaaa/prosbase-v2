@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, test } from 'vitest'
 
 import { playerMatches, playerRelevance } from './trigram.ts'
 

@@ -1,5 +1,5 @@
 import * as Sentry from '@sentry/bun'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { flushErrorReports, initErrorReporting } from './error-reporting.ts'
 import { createLoggerFactory } from './logger.ts'
@@ -21,7 +21,7 @@ describe('initErrorReporting', () => {
         const client = Sentry.getClient()
         expect(client?.getIntegrationByName('Pino')).toBeDefined()
         expect(client?.getIntegrationByName('ProcessSession')).toBeUndefined()
-        expect(client?.getOptions().environment).toBeString()
+        expect(client?.getOptions().environment).toBeTypeOf('string')
     })
 })
 

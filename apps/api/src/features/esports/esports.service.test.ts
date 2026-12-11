@@ -7,10 +7,9 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
-    spyOn,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { UpstreamError } from '@/lib/errors.ts'
 import {
@@ -34,9 +33,9 @@ describe('feed outages', () => {
         ['standings', () => getEsportsStandings('110000000000000000')],
         ['a match', () => findEsportsMatch('110000000000000001')],
     ])('loading %s fails as an upstream error', async (_name, load) => {
-        const fetchSpy = spyOn(globalThis, 'fetch').mockResolvedValue(
-            new Response('down', { status: 503 })
-        )
+        const fetchSpy = vi
+            .spyOn(globalThis, 'fetch')
+            .mockResolvedValue(new Response('down', { status: 503 }))
         database.query = () => Promise.resolve([])
         try {
             const failure = await load().catch((error: unknown) => error)
@@ -60,18 +59,19 @@ const SCHEDULE: EsportsSchedule = {
 const TIMELINE = { complete: true, points: [] }
 
 beforeAll(() => {
-    jest.useFakeTimers()
-    jest.advanceTimersByTime(1)
+    vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+    vi.useFakeTimers()
+    vi.advanceTimersByTime(1)
 })
 
 beforeEach(() => {
     clearEsportsCaches()
-    jest.advanceTimersByTime(TEN_MINUTES + 1)
+    vi.advanceTimersByTime(TEN_MINUTES + 1)
     database.reset()
     redis.entries.clear()
 })
 afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 function countOn(asked: RecordedQuery[], table: string) {
@@ -96,11 +96,11 @@ describe('entity index', () => {
         const asked = indexAnswers()
 
         await findEsportsSchedule()
-        jest.advanceTimersByTime(TEN_MINUTES - 1)
+        vi.advanceTimersByTime(TEN_MINUTES - 1)
         await findEsportsSchedule()
         expect(countOn(asked, 'teams')).toBe(1)
 
-        jest.advanceTimersByTime(2)
+        vi.advanceTimersByTime(2)
         await findEsportsSchedule()
         expect(countOn(asked, 'teams')).toBe(2)
     })
@@ -151,11 +151,11 @@ describe('win model', () => {
         const asked = timelineAnswers()
 
         expect(await getEsportsTimeline('g1')).toEqual(TIMELINE)
-        jest.advanceTimersByTime(TEN_MINUTES - 1)
+        vi.advanceTimersByTime(TEN_MINUTES - 1)
         await getEsportsTimeline('g1')
         expect(countOn(asked, 'esports_win_models')).toBe(1)
 
-        jest.advanceTimersByTime(2)
+        vi.advanceTimersByTime(2)
         await getEsportsTimeline('g1')
         expect(countOn(asked, 'esports_win_models')).toBe(2)
     })

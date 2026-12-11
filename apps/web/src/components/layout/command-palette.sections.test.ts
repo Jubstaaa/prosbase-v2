@@ -1,6 +1,6 @@
 import type { SearchResults } from '@prosbase/shared/api'
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { ddragonImages } from '@/lib/lol/ddragon.ts'
 

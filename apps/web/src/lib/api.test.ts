@@ -1,6 +1,6 @@
 import type { PlayerListFilters } from '@prosbase/shared/player'
 
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { adminApi } from './admin-api.ts'
 import { ApiError, getErrorMessage, toQueryString } from './api-core.ts'
@@ -9,7 +9,7 @@ import { api } from './api.ts'
 const realFetch = globalThis.fetch
 
 function mockFetch(response: Response) {
-    const fetchMock = mock((_url: string, _init?: RequestInit) =>
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) =>
         Promise.resolve(response)
     )
     globalThis.fetch = fetchMock as unknown as typeof fetch
@@ -57,7 +57,7 @@ describe('reading API responses', () => {
         const fetchMock = mockFetch(Response.json({ id: 1 }))
 
         expect(await api.player('faker')).toEqual({ id: 1 } as never)
-        expect(fetchMock.mock.calls[0]?.[0]).toEndWith('/players/faker')
+        expect(fetchMock.mock.calls[0]?.[0]).toMatch(/\/players\/faker$/)
     })
 
     test('throws the API error message and status on a non-2xx response', async () => {
@@ -157,7 +157,7 @@ describe('adminApi', () => {
         } as never)
 
         const [url, init] = fetchMock.mock.calls[0] ?? []
-        expect(url).toEndWith('/admin/player-images')
+        expect(url).toMatch(/\/admin\/player-images$/)
         expect(init?.method).toBe('POST')
         expect(init?.credentials).toBe('include')
         expect(init?.body).toBeInstanceOf(FormData)
@@ -262,7 +262,9 @@ describe('api (typed client)', () => {
 
             await run()
 
-            expect(fetchMock.mock.calls[0]?.[0]).toEndWith(expected)
+            expect(
+                String(fetchMock.mock.calls[0]?.[0]).endsWith(expected)
+            ).toBe(true)
             expect(fetchMock.mock.calls[0]?.[1]?.method).toBe('GET')
         }
     )

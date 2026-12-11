@@ -10,15 +10,7 @@ import type {
 import type { EsportsEvent, EsportsSchedule } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    mock,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { ScheduleDeps } from './esports-schedule.ts'
 
@@ -31,9 +23,9 @@ const HOUR = 60 * 60_000
 
 beforeEach(() => {
     for (const level of ['debug', 'info', 'warn'] as const)
-        spyOn(log, level).mockImplementation(() => undefined)
+        vi.spyOn(log, level).mockImplementation(() => undefined)
 })
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 function memoryStore() {
     const entries = new Map<string, { ttl: number; value: string }>()

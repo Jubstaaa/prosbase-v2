@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { CacheStore } from './cache.ts'
 
@@ -137,7 +137,7 @@ describe('cache middleware', () => {
     })
 
     test('a store outage degrades to uncached responses and is logged once, not per request', async () => {
-        const logged = spyOn(log, 'error')
+        const logged = vi.spyOn(log, 'error')
         const cache = createCache(failingStore())
         const app = new Hono().get(
             '/items',
@@ -158,8 +158,8 @@ describe('cache middleware', () => {
     })
 
     test('a store that recovers is reported, and a later outage is logged again', async () => {
-        const logged = spyOn(log, 'error')
-        const recovered = spyOn(log, 'info')
+        const logged = vi.spyOn(log, 'error')
+        const recovered = vi.spyOn(log, 'info')
         let down = true
         const store: CacheStore = {
             get: () =>
@@ -333,7 +333,7 @@ describe('invalidatePlayerCaches', () => {
     })
 
     test('one failing pattern does not stop the others from being dropped', async () => {
-        const logged = spyOn(log, 'error')
+        const logged = vi.spyOn(log, 'error')
         cacheRedis.entries.set('players:/api/players/faker:', '{}')
         cacheRedis.entries.set('search:faker', '[]')
         cacheRedis.scanStream = (options: { match: string }) => {
@@ -351,7 +351,7 @@ describe('invalidatePlayerCaches', () => {
     })
 
     test('a cache outage is logged and does not reject', async () => {
-        const logged = spyOn(log, 'error')
+        const logged = vi.spyOn(log, 'error')
         cacheRedis.scanStream = () => {
             throw new Error('redis down')
         }

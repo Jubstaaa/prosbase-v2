@@ -1,7 +1,7 @@
 import type { EsportsEvent } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS } from '@prosbase/lolesports'
-import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { EsportsTasks } from './esports-loops.ts'
 
@@ -13,7 +13,7 @@ const HOUR = 60 * MINUTE
 
 async function advance(ms: number) {
     await settle()
-    jest.advanceTimersByTime(ms)
+    await vi.advanceTimersByTimeAsync(ms)
     await settle()
 }
 
@@ -49,8 +49,8 @@ function countingTasks() {
 }
 
 describe('startEsportsLoops', () => {
-    beforeEach(() => jest.useFakeTimers())
-    afterEach(() => jest.useRealTimers())
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
     test('runs every enabled task at once on start', async () => {
         const { runs, tasks } = countingTasks()

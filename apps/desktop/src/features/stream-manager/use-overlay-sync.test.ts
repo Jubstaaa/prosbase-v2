@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { afterAll, beforeEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { CommandError, DesktopOverlayState } from '@/tauri/commands.ts'
 
@@ -13,14 +13,14 @@ type Args = Record<string, unknown>
 let setOverlayState: (args: Args) => Promise<void> = async () => {}
 const overlayCalls: Args[] = []
 
-const invoke = mock(async (command: string, args: Args = {}) => {
+const invoke = vi.fn(async (command: string, args: Args = {}) => {
     if (command !== 'set_overlay_state')
         throw new Error(`Unexpected command ${command}`)
     overlayCalls.push(args)
     return setOverlayState(args)
 })
 
-await mock.module('@tauri-apps/api/core', () => ({ invoke }))
+vi.mock('@tauri-apps/api/core', () => ({ invoke }))
 
 const { act, renderHook } = await import('@testing-library/react')
 const { useOverlaySync } = await import('./use-overlay-sync.ts')
@@ -48,7 +48,7 @@ async function flush() {
 function setup(authenticated = true) {
     const logs: string[] = []
     const addLog = (msg: string) => void logs.push(msg)
-    const onAuthExpired = mock(async () => {})
+    const onAuthExpired = vi.fn(async () => {})
     const hook = renderHook(
         (props: { authenticated: boolean }) =>
             useOverlaySync(props.authenticated, addLog, onAuthExpired),

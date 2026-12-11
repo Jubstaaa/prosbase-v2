@@ -5,9 +5,9 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { NotFoundError } from '@/lib/errors.ts'
 import {
@@ -43,16 +43,16 @@ const FAKER = {
 }
 
 beforeAll(() => {
-    jest.useFakeTimers()
-    jest.setSystemTime(Date.UTC(2026, 0, 1))
+    vi.useFakeTimers()
+    vi.setSystemTime(Date.UTC(2026, 0, 1))
 })
 beforeEach(() => {
-    jest.advanceTimersByTime(3_600_000)
+    vi.advanceTimersByTime(3_600_000)
     database.reset()
     redis.entries.clear()
 })
 afterAll(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 describe('slug resolution', () => {

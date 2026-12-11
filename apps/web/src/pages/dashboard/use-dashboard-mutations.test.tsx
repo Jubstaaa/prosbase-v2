@@ -6,7 +6,7 @@ import {
     type QueryKey,
 } from '@tanstack/react-query'
 import { act, cleanup, renderHook } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import {
     usePentakillVideoMutations,

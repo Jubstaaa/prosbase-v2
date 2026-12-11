@@ -1,7 +1,7 @@
 import type { Database } from '@prosbase/db'
 
 import { deletedSummoners, matchInfo, summoners } from '@prosbase/db'
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 import type { BelowTierMemory } from './ghost-discovery.ts'
 
@@ -214,10 +214,9 @@ describe('processGhostDiscovery', () => {
         const { db } = fakeDb({
             candidates: [{ ...candidate('far-away'), platform: 'XX9' }],
         })
-        const info = spyOn(
-            createLogger('ghost-discovery'),
-            'info'
-        ).mockImplementation(() => undefined)
+        const info = vi
+            .spyOn(createLogger('ghost-discovery'), 'info')
+            .mockImplementation(() => undefined)
 
         try {
             await processGhostDiscovery({

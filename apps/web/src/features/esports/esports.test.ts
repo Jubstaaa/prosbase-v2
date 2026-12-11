@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { playSound, unlockAudio } from './esports.ts'
 
@@ -19,7 +19,7 @@ describe('playSound', () => {
                 return plays === 1 ? Promise.resolve() : Promise.reject(failure)
             }
         } as unknown as typeof Audio
-        const warn = spyOn(console, 'warn').mockImplementation(() => {})
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
 
         unlockAudio()
         playSound('https://cdn.example/kill.mp3')

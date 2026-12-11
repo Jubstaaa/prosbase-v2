@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { hc } from 'hono/client'
+import { describe, expect, test } from 'vitest'
 
 import type { AppType } from './index.ts'
 
@@ -19,6 +19,6 @@ describe('AppType', () => {
             client['profile-requests'].$post,
         ]
 
-        for (const route of routes) expect(route).toBeFunction()
+        for (const route of routes) expect(route).toBeTypeOf('function')
     })
 })

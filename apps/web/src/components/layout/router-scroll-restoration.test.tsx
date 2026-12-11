@@ -1,7 +1,7 @@
 import { act, cleanup, render } from '@testing-library/react'
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { RouterScrollRestoration } from './router-scroll-restoration.tsx'
 
@@ -9,7 +9,9 @@ afterEach(cleanup)
 
 describe('RouterScrollRestoration', () => {
     test('scrolls to the top for a new page but not for a filter change in the query', async () => {
-        const scrollTo = spyOn(window, 'scrollTo').mockImplementation(() => {})
+        const scrollTo = vi
+            .spyOn(window, 'scrollTo')
+            .mockImplementation(() => {})
         const router = createMemoryRouter(
             [{ element: <RouterScrollRestoration />, path: '*' }],
             { initialEntries: ['/pros'] }

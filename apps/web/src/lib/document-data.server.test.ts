@@ -1,5 +1,5 @@
 import { noop } from '@tanstack/react-query'
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { documentData } from './document-data.server.ts'
 

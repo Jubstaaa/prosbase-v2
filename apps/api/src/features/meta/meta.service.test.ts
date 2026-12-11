@@ -1,4 +1,4 @@
-import { describe, expect, spyOn, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from '@/logger.ts'
 
@@ -81,7 +81,7 @@ const loaders: MetaLoaders = {
 
 describe('resolveMeta', () => {
     test('a failing loader falls back to the unavailable meta and says why', async () => {
-        const logged = spyOn(createLogger('meta'), 'error')
+        const logged = vi.spyOn(createLogger('meta'), 'error')
         const outage = new Error('connection refused')
 
         const meta = await resolveMeta(SITE, '/teams/t1', {

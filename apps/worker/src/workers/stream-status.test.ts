@@ -3,14 +3,14 @@ import type { LiveStream } from '@prosbase/shared/player'
 
 import { playerNationalities, players, playerSocialLinks } from '@prosbase/db'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import type { StreamStatusDeps } from './stream-status.ts'
 
 import { createLogger } from '../runtime/logger.ts'
 import { liveStreamList, processStreamStatus } from './stream-status.ts'
 
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 interface Player {
     id: number
@@ -49,7 +49,7 @@ function logLines() {
     const lines: { fields: unknown; level: string }[] = []
     const log = createLogger('stream-status')
     for (const level of ['debug', 'info', 'warn', 'error'] as const)
-        spyOn(log, level).mockImplementation(
+        vi.spyOn(log, level).mockImplementation(
             (fields: unknown) => void lines.push({ fields, level })
         )
     return lines

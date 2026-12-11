@@ -6,8 +6,8 @@ import {
     screen,
     waitFor,
 } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { createQueryClient } from '@/lib/query-client.ts'
 

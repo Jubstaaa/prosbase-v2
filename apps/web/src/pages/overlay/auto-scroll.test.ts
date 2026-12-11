@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { CYCLE_MS, HOLD_MS, SCROLL_MS, scrollKeyframes } from './auto-scroll.ts'
 

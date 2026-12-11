@@ -2,8 +2,8 @@ import type { Database } from '@prosbase/db'
 import type { SQL } from 'drizzle-orm'
 
 import { splitRegionWindows, summonerArchives, summoners } from '@prosbase/db'
-import { describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { describe, expect, test } from 'vitest'
 
 import type { SeasonArchiveDeps } from './season-archive.ts'
 

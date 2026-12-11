@@ -7,7 +7,6 @@ import {
     waitFor,
     within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
 import {
     createMemoryRouter,
     Link,
@@ -17,6 +16,7 @@ import {
     useOutletContext,
 } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import * as analytics from '@/lib/analytics.ts'
 import { mockApi, renderComponent, unavailable } from '@/test/render.tsx'
@@ -232,7 +232,7 @@ describe('Layout', () => {
         renderLayout()
         const container = document.getElementById('scroll-container')
         if (!container) throw new Error('No scroll container')
-        const scrollTo = mock(() => {})
+        const scrollTo = vi.fn(() => {})
         container.scrollTo = scrollTo
 
         act(() => screen.getByRole('link', { name: 'to streams' }).click())
@@ -247,9 +247,9 @@ describe('Layout', () => {
 
     test('reports a page view per page, not per filter change in the query', async () => {
         api = mockApi({}, { offline: true })
-        const pageViews = spyOn(analytics, 'trackPageView').mockImplementation(
-            () => {}
-        )
+        const pageViews = vi
+            .spyOn(analytics, 'trackPageView')
+            .mockImplementation(() => {})
         const queryClient = new QueryClient({
             defaultOptions: { queries: { retry: false } },
         })
@@ -284,14 +284,14 @@ describe('Layout', () => {
 })
 
 describe('RouteError', () => {
-    afterEach(() => mock.restore())
+    afterEach(() => vi.restoreAllMocks())
 
     function Broken(): never {
         throw new Error('render failed')
     }
 
     test('a page that throws while rendering shows the error page instead', () => {
-        spyOn(console, 'error').mockImplementation(() => {})
+        vi.spyOn(console, 'error').mockImplementation(() => {})
         const router = createMemoryRouter([
             { element: <Broken />, errorElement: <RouteError />, path: '/' },
         ])
@@ -302,7 +302,7 @@ describe('RouteError', () => {
     })
 
     test('logs what went wrong, so the failure is not lost behind the generic page', () => {
-        const logged = spyOn(console, 'error').mockImplementation(() => {})
+        const logged = vi.spyOn(console, 'error').mockImplementation(() => {})
         const router = createMemoryRouter([
             { element: <Broken />, errorElement: <RouteError />, path: '/' },
         ])
@@ -323,10 +323,10 @@ describe('RouteError', () => {
     })
 
     test('Try Again loads the page again', () => {
-        spyOn(console, 'error').mockImplementation(() => {})
-        const reload = spyOn(window.location, 'reload').mockImplementation(
-            () => {}
-        )
+        vi.spyOn(console, 'error').mockImplementation(() => {})
+        const reload = vi
+            .spyOn(window.location, 'reload')
+            .mockImplementation(() => {})
         renderComponent(
             <RouterProvider
                 router={createMemoryRouter([
