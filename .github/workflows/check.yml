@@ -175,7 +175,6 @@ jobs:
               uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7.5.0
               env:
                   VITE_GA_MEASUREMENT_ID: ${{ vars.VITE_GA_MEASUREMENT_ID }}
-                  # Public browser DSN; empty keeps client error reporting off.
                   VITE_GLITCHTIP_DSN: ${{ vars.VITE_GLITCHTIP_DSN }}
                   CACHE_WRITE: ${{ github.event_name != 'pull_request' }}
               with:
