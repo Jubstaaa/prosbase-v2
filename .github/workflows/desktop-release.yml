@@ -85,6 +85,7 @@ jobs:
 
     sign-and-stage:
         needs: build-windows
+        environment: desktop-release
         runs-on: ubuntu-latest
         name: Sign and stage update
         timeout-minutes: 15

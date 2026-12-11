@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { useDebouncedCallback } from 'use-debounce'
 
@@ -10,12 +10,18 @@ type UpdateSearchParams = (
 
 export function useSearchParamsUpdate(): UpdateSearchParams {
     const [searchParams, setSearchParams] = useSearchParams()
+    const pending = useRef<null | URLSearchParams>(null)
+    useEffect(() => {
+        pending.current = null
+    }, [searchParams])
     return useCallback<UpdateSearchParams>(
         (change, options) => {
-            const next = new URLSearchParams(searchParams)
+            const base = pending.current ?? searchParams
+            const next = new URLSearchParams(base)
             change(next)
-            if (next.toString() !== searchParams.toString())
-                setSearchParams(next, options)
+            if (next.toString() === base.toString()) return
+            pending.current = next
+            setSearchParams(next, options)
         },
         [searchParams, setSearchParams]
     )

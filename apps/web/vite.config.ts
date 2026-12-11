@@ -14,9 +14,6 @@ export default defineConfig(({ command }) => ({
             },
         },
     },
-    optimizeDeps: {
-        include: ['@heroui/react', 'clsx', 'tailwind-merge'],
-    },
     plugins: [reactRouter(), svgr(), tailwindcss()],
     resolve: {
         alias: {

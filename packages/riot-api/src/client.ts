@@ -26,11 +26,14 @@ const TWISTED_REGION: Record<PlatformId, TwistedRegion> = {
     vn2: Regions.VIETNAM,
 }
 
+const CONCURRENCY = 20
+
 let _lolApi: LolApi | null = null
 let _riotApi: null | RiotApi = null
 
 export function getLolApi(): LolApi {
     _lolApi ??= new LolApi({
+        concurrency: CONCURRENCY,
         key: getApiKey(),
         rateLimitRetry: true,
         rateLimitRetryAttempts: 1,
@@ -39,7 +42,7 @@ export function getLolApi(): LolApi {
 }
 
 export function getRiotApi(): RiotApi {
-    _riotApi ??= new RiotApi({ key: getApiKey() })
+    _riotApi ??= new RiotApi({ concurrency: CONCURRENCY, key: getApiKey() })
     return _riotApi
 }
 

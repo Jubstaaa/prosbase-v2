@@ -38,6 +38,22 @@ describe('useSearchParamsUpdate', () => {
         expect(result.current.location.search).toBe('?role=mid&region=KR')
         expect(result.current.location.key).not.toBe(before)
     })
+
+    test('two changes in the same tick both land', () => {
+        const { result } = renderHook(
+            () => ({
+                location: useLocation(),
+                update: useSearchParamsUpdate(),
+            }),
+            { wrapper: inRouter('/leaderboards') }
+        )
+
+        act(() => {
+            result.current.update(next => next.set('role', 'mid'))
+            result.current.update(next => next.set('region', 'KR'))
+        })
+        expect(result.current.location.search).toBe('?role=mid&region=KR')
+    })
 })
 
 describe('useUrlParam', () => {

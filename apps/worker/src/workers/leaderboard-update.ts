@@ -8,6 +8,7 @@ import {
     db as defaultDb,
     linkEarlierMatches as defaultLinkEarlierMatches,
     refreshPlayerPeaks as defaultRefreshPlayerPeaks,
+    deletedSummoners,
     keepHigherPeak,
     summoners,
 } from '@prosbase/db'
@@ -142,6 +143,24 @@ export function splitByKnown<T extends RankedEntry>(
     return { knownRows, newEntries }
 }
 
+async function dropDeleted(db: Database, entries: RankedEntry[]) {
+    const deleted = new Set<string>()
+
+    for (const ids of chunk(
+        entries.map(entry => entry.puuid),
+        LOOKUP_CHUNK
+    )) {
+        const rows = await db
+            .select({ puuid: deletedSummoners.puuid })
+            .from(deletedSummoners)
+            .where(inArray(deletedSummoners.puuid, ids))
+
+        for (const row of rows) deleted.add(row.puuid)
+    }
+
+    return entries.filter(entry => !deleted.has(entry.puuid))
+}
+
 async function fetchLadder(
     regionCode: RegionCode,
     deps: LeaderboardUpdateDeps
@@ -254,7 +273,10 @@ async function updateRegion(
     regionCode: RegionCode,
     deps: LeaderboardUpdateDeps
 ) {
-    const entries = await fetchLadder(regionCode, deps)
+    const entries = await dropDeleted(
+        deps.db,
+        await fetchLadder(regionCode, deps)
+    )
     const known = await findKnown(
         deps.db,
         entries.map(entry => entry.puuid)

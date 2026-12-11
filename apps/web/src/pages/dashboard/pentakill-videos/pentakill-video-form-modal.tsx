@@ -153,7 +153,12 @@ function ChampionField({
                     }))
                 }}
                 placeholder="Select champion"
-                queryKey={['admin', 'options', 'pentakill-video-champions']}
+                queryKey={[
+                    'admin',
+                    'options',
+                    'pentakill-video-champions',
+                    champions.length,
+                ]}
                 renderValue={() =>
                     selectedChampion?.name ?? 'Selected champion'
                 }

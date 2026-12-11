@@ -15,6 +15,15 @@ export async function documentData(
     client.setDefaultOptions({
         queries: { ...client.getDefaultOptions().queries, retry: false },
     })
-    await Promise.race([Promise.all(prefetch(client)), setTimeout(timeoutMs)])
+    const timer = new AbortController()
+    try {
+        await Promise.race([
+            Promise.all(prefetch(client)),
+            setTimeout(timeoutMs, undefined, { signal: timer.signal }),
+        ])
+    } finally {
+        timer.abort()
+        await client.cancelQueries()
+    }
     return dehydrate(client)
 }
