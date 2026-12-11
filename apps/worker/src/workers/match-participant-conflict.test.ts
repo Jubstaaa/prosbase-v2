@@ -1,7 +1,7 @@
 import { matchInfo } from '@prosbase/db'
-import { describe, expect, test } from 'bun:test'
 import { getTableConfig, PgDialect } from 'drizzle-orm/pg-core'
 import { drizzle } from 'drizzle-orm/postgres-js'
+import { describe, expect, test } from 'vitest'
 
 import { PARTICIPANT_CONFLICT } from './match-process.ts'
 

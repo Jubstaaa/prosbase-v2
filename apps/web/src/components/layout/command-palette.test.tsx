@@ -2,8 +2,8 @@ import type { SearchResults } from '@prosbase/shared/api'
 
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { MemoryRouter, useLocation } from 'react-router'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { mockApi } from '@/test/render.tsx'
 import { createTestQueryClient } from '@/test/render.tsx'
@@ -57,7 +57,7 @@ function Location() {
 function renderPalette(answer: unknown) {
     const api = mockApi({ '/search': answer })
     restoreFetch = api.restore
-    const onClose = mock(() => {})
+    const onClose = vi.fn(() => {})
     render(
         <QueryClientProvider client={createTestQueryClient()}>
             <MemoryRouter initialEntries={['/']}>

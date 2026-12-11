@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { renderComponent } from '@/test/render.tsx'
 
@@ -28,7 +28,7 @@ describe('WomenLeagueToggle', () => {
     })
 
     test('pressing it asks the page to flip the filter', () => {
-        const onClick = mock(() => {})
+        const onClick = vi.fn(() => {})
         renderComponent(<WomenLeagueToggle active={false} onClick={onClick} />)
 
         fireEvent.click(screen.getByRole('button', { name: 'Women' }))

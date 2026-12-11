@@ -1,15 +1,15 @@
 import type { Worker } from 'bullmq'
 
+import { EventEmitter } from 'node:events'
 import {
     afterEach,
     beforeEach,
     describe,
     expect,
     type Mock,
-    spyOn,
     test,
-} from 'bun:test'
-import { EventEmitter } from 'node:events'
+    vi,
+} from 'vitest'
 
 import { createLogger } from './logger.ts'
 import { logConnectionErrors, superviseWorkers } from './worker-events.ts'
@@ -21,8 +21,8 @@ describe('error listeners', () => {
     let redisErrorLog: Mock<typeof redisLog.error>
 
     beforeEach(() => {
-        workerErrorLog = spyOn(workerLog, 'error')
-        redisErrorLog = spyOn(redisLog, 'error')
+        workerErrorLog = vi.spyOn(workerLog, 'error')
+        redisErrorLog = vi.spyOn(redisLog, 'error')
     })
 
     afterEach(() => {
@@ -62,8 +62,8 @@ describe('error listeners', () => {
     })
 
     test('job progress is logged at debug, below the default level', () => {
-        const debugLog = spyOn(createLogger('match-process'), 'debug')
-        const infoLog = spyOn(createLogger('match-process'), 'info')
+        const debugLog = vi.spyOn(createLogger('match-process'), 'debug')
+        const infoLog = vi.spyOn(createLogger('match-process'), 'info')
         const worker = Object.assign(new EventEmitter(), {
             name: 'match-process',
         })

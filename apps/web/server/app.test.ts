@@ -1,9 +1,17 @@
 import type { ServerBuild } from 'react-router'
 
-import { afterAll, beforeAll, describe, expect, mock, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import {
+    afterAll,
+    beforeAll,
+    describe,
+    expect,
+    type Mock,
+    test,
+    vi,
+} from 'vitest'
 
 import { createApp, withErrorLogging } from './app.ts'
 
@@ -14,7 +22,7 @@ function appWith(
 ) {
     const requests: Request[] = []
     const documents: string[] = []
-    const logger = { error: mock() }
+    const logger = { error: vi.fn() }
     const app = createApp({
         apiOrigin: 'http://api.test:3001',
         fetchApi: request => {
@@ -326,7 +334,7 @@ describe('sitemaps', () => {
         )
 
         expect(index.status).toBe(200)
-        expect(index.headers.get('Content-Type')).toStartWith('application/xml')
+        expect(index.headers.get('Content-Type')).toMatch(/^application\/xml/)
         expect(await file.text()).toBe('<sitemapindex/>')
         expect(requests.map(request => request.url)).toEqual([
             'http://api.test:3001/api/sitemap.xml',
@@ -387,7 +395,7 @@ describe('API proxy paths', () => {
             await app.request(`http://prosbase.com${path}`)
 
             expect(requests).toHaveLength(1)
-            expect(new URL(requests[0]!.url).pathname).toStartWith('/api/')
+            expect(new URL(requests[0]!.url).pathname).toMatch(/^\/api\//)
         }
     )
 })
@@ -395,7 +403,7 @@ describe('API proxy paths', () => {
 describe('withErrorLogging', () => {
     const build = { entry: { module: {} } } as unknown as ServerBuild
 
-    function handleErrorOf(logger: { error: ReturnType<typeof mock> }) {
+    function handleErrorOf(logger: { error: Mock }) {
         const handleError = withErrorLogging(build, logger).entry.module
             .handleError
         if (!handleError) throw new Error('handleError is missing')
@@ -403,7 +411,7 @@ describe('withErrorLogging', () => {
     }
 
     test('logs a server render error at error level, which reports it', () => {
-        const logger = { error: mock() }
+        const logger = { error: vi.fn() }
         const error = new Error('loader exploded')
 
         handleErrorOf(logger)(error, {
@@ -417,7 +425,7 @@ describe('withErrorLogging', () => {
     })
 
     test('ignores errors of requests the client aborted', () => {
-        const logger = { error: mock() }
+        const logger = { error: vi.fn() }
         const controller = new AbortController()
         controller.abort()
 

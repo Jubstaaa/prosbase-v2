@@ -1,5 +1,5 @@
 import { GlobalRegistrator } from '@happy-dom/global-registrator'
-import { afterAll, afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterAll, afterEach, describe, expect, test, vi } from 'vitest'
 
 GlobalRegistrator.register()
 afterAll(() => GlobalRegistrator.unregister())
@@ -45,7 +45,7 @@ function submit() {
 
 describe('Login', () => {
     test('cannot be submitted without a password', async () => {
-        const onLogin = mock((_password: string, _code: string) =>
+        const onLogin = vi.fn((_password: string, _code: string) =>
             Promise.resolve()
         )
         render(<Login onLogin={onLogin} />)
@@ -58,7 +58,7 @@ describe('Login', () => {
     })
 
     test('sends the password and the code, keeping only the digits of the code', async () => {
-        const onLogin = mock((_password: string, _code: string) =>
+        const onLogin = vi.fn((_password: string, _code: string) =>
             Promise.resolve()
         )
         render(<Login onLogin={onLogin} />)
@@ -89,7 +89,7 @@ describe('Login', () => {
     })
 
     test('shows why a login failed and lets the user try again', async () => {
-        const onLogin = mock(() =>
+        const onLogin = vi.fn(() =>
             Promise.reject(new Error('Invalid password or code'))
         )
         render(<Login onLogin={onLogin} />)

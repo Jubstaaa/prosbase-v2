@@ -1,7 +1,7 @@
 import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { failRequestsExcept, renderRoute } from '@/test/render.tsx'
 

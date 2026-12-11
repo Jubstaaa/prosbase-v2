@@ -5,7 +5,7 @@ import {
     waitFor,
     within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { type ApiRequest, mockApi, renderRoute } from '@/test/render.tsx'
 
@@ -188,7 +188,7 @@ describe('DashboardPlayersPage', () => {
             screen.getByRole('link', { name: 'Excel' }).getAttribute('href') ??
                 ''
         )
-        expect(exportUrl.pathname).toEndWith('/admin/export/players')
+        expect(exportUrl.pathname).toMatch(/\/admin\/export\/players$/)
         expect(Object.fromEntries(exportUrl.searchParams)).toEqual({
             accounts: 'without',
             search: 'fak',

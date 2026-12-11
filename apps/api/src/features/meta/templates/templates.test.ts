@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { championMeta } from './champion.ts'
 import { canonicalUrl, ogImageUrl } from './common.ts'

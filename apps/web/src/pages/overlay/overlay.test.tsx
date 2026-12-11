@@ -6,7 +6,7 @@ import type {
 import type { QueryClient } from '@tanstack/react-query'
 
 import { act, cleanup, screen, waitFor } from '@testing-library/react'
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 
 import { mockApi, renderRoute } from '@/test/render.tsx'
 

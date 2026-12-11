@@ -1,7 +1,7 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 
 import type * as AppModule from './app.ts'
 
@@ -21,7 +21,7 @@ describe('bundled web server', () => {
         await writeFile(join(client, 'robots.txt'), 'User-agent: *')
 
         const build = await Bun.build({
-            entrypoints: [join(import.meta.dir, 'app.ts')],
+            entrypoints: [join(import.meta.dirname, 'app.ts')],
             outdir: dir,
             target: 'bun',
         })

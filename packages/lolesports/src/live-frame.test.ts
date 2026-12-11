@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import completedDetails from './fixtures/details-completed-last.json'
 import completedWindow from './fixtures/window-completed-last.json'

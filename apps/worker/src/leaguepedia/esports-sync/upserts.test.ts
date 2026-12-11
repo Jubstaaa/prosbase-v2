@@ -8,7 +8,7 @@ import {
     teams,
     teamSocialLinks,
 } from '@prosbase/db'
-import { afterEach, describe, expect, mock, spyOn, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { z } from 'zod'
 
 import { createLogger } from '@/runtime/logger.ts'
@@ -22,7 +22,7 @@ import { runTeamSync } from './teams.ts'
 
 type Row = Record<string, unknown>
 
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 function fakeDb(
     rejects: (table: unknown, row: Row) => boolean = () => false,
@@ -195,10 +195,9 @@ describe('runTeamSync', () => {
     })
 
     test('reports its progress at info level while it resolves logos', async () => {
-        const infoLog = spyOn(
-            createLogger('esports-sync-teams'),
-            'info'
-        ).mockImplementation(() => {})
+        const infoLog = vi
+            .spyOn(createLogger('esports-sync-teams'), 'info')
+            .mockImplementation(() => {})
         const manyTeams = Array.from({ length: 600 }, (_, index) => ({
             _pageID: index + 1,
             Image: `Team${index + 1}.png`,
@@ -308,10 +307,9 @@ describe('runPlayerSync', () => {
     })
 
     test('names the nationalities it could not map instead of dropping them silently', async () => {
-        const warnLog = spyOn(
-            createLogger('esports-sync-players'),
-            'warn'
-        ).mockImplementation(() => undefined)
+        const warnLog = vi
+            .spyOn(createLogger('esports-sync-players'), 'warn')
+            .mockImplementation(() => undefined)
         const { db, rowsOf } = fakeDb()
 
         await runPlayerSync(
@@ -387,10 +385,9 @@ describe('playerRecords', () => {
     })
 
     test('names the player whose row could not be built and carries on with the others', () => {
-        const errorLog = spyOn(
-            createLogger('esports-sync-players'),
-            'error'
-        ).mockImplementation(() => undefined)
+        const errorLog = vi
+            .spyOn(createLogger('esports-sync-players'), 'error')
+            .mockImplementation(() => undefined)
         const brokenCounts = {
             get: (handle: string) => {
                 if (handle === 'broken') throw new Error('boom')

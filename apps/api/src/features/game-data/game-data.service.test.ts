@@ -1,5 +1,5 @@
 import { RANKS, SUMMONER_REGIONS } from '@prosbase/shared/constants'
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { NotFoundError } from '@/lib/errors.ts'
 import {

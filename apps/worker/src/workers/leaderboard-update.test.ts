@@ -5,16 +5,8 @@ import type { SQL } from 'drizzle-orm'
 import { deletedSummoners } from '@prosbase/db'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    mock,
-    spyOn,
-    test,
-} from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { LeaderboardUpdateDeps } from './leaderboard-update.ts'
 
@@ -36,9 +28,9 @@ const [firstRegion, secondRegion] = SUMMONER_REGIONS
 
 beforeEach(() => {
     for (const level of ['debug', 'info', 'warn', 'error'] as const)
-        spyOn(log, level).mockImplementation(() => undefined)
+        vi.spyOn(log, level).mockImplementation(() => undefined)
 })
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 interface Ladder {
     challenger?: LadderEntry[]
@@ -435,8 +427,8 @@ describe('processLeaderboardUpdate', () => {
     })
 
     test('a new account Riot cannot resolve is counted and skipped while the rest are written', async () => {
-        const warnLog = spyOn(log, 'warn')
-        const infoLog = spyOn(log, 'info')
+        const warnLog = vi.spyOn(log, 'warn')
+        const infoLog = vi.spyOn(log, 'info')
         const { run, state } = setup({
             failingAccounts: ['lost'],
             ladders: {

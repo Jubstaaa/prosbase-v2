@@ -1,6 +1,6 @@
 import type { RouteMeta } from '@prosbase/shared/api'
 
-import { beforeEach, describe, expect, test } from 'bun:test'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { app } from '@/index.ts'
 import { cacheRedis, database } from '@/test/setup.ts'

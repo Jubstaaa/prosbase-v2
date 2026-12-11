@@ -1,12 +1,4 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    mock,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { rejectCommand } from '@/test/reject-command.ts'
 
@@ -25,7 +17,7 @@ type StatusResult = () => Promise<{
 }>
 
 async function advance(ms: number) {
-    jest.advanceTimersByTime(ms)
+    vi.advanceTimersByTime(ms)
     for (let i = 0; i < 20; i++) await Promise.resolve()
 }
 
@@ -50,9 +42,9 @@ function setup() {
     const watch: GameWatch = {
         game: { gameName: 'Caps', region: 'euw', tagLine: 'EUW' },
         log: message => void logs.push(message),
-        onAuthExpired: mock(async () => {}),
-        onSpectatorDelayOver: mock(() => {}),
-        onStillLive: mock(() => {}),
+        onAuthExpired: vi.fn(async () => {}),
+        onSpectatorDelayOver: vi.fn(() => {}),
+        onStillLive: vi.fn(() => {}),
     }
 
     return {
@@ -68,11 +60,11 @@ function setup() {
 }
 
 beforeEach(() => {
-    jest.useFakeTimers()
+    vi.useFakeTimers()
 })
 
 afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 describe('GameMonitor', () => {
@@ -186,7 +178,7 @@ describe('GameMonitor', () => {
 
     test('starting a new watch replaces the previous one', async () => {
         const { countOf, monitor, watch } = setup()
-        const replacement = { ...watch, onStillLive: mock(() => {}) }
+        const replacement = { ...watch, onStillLive: vi.fn(() => {}) }
         monitor.start(watch)
         monitor.start(replacement)
 

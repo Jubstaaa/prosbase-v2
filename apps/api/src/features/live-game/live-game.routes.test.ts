@@ -1,12 +1,4 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { app } from '@/index.ts'
 import { createLogger } from '@/logger.ts'
@@ -78,8 +70,8 @@ beforeEach(() => {
     cacheRedis.entries.clear()
     database.reset()
     database.query = () => Promise.resolve([])
-    errorLog = spyOn(log, 'error')
-    warnLog = spyOn(log, 'warn')
+    errorLog = vi.spyOn(log, 'error')
+    warnLog = vi.spyOn(log, 'warn')
 })
 afterEach(() => {
     globalThis.fetch = realFetch
@@ -335,7 +327,9 @@ describe('GET /api/live/check', () => {
 
         await check('gameName=Hide&tagLine=KR1')
 
-        expect(riotRequests[0]).toStartWith('https://europe.api.riotgames.com/')
+        expect(riotRequests[0]).toMatch(
+            /^https:\/\/europe\.api\.riotgames\.com\//
+        )
     })
 })
 
@@ -399,7 +393,7 @@ describe('GET /api/live/active scan', () => {
         database.query = () => Promise.resolve(answers.shift() ?? [])
     })
     afterEach(() => {
-        jest.useRealTimers()
+        vi.useRealTimers()
     })
 
     test('a list of games is cached', async () => {
@@ -420,7 +414,7 @@ describe('GET /api/live/active scan', () => {
 
     test('an empty list from a scan that ran out of time is served but not cached', async () => {
         const token = await createAdminToken()
-        jest.useFakeTimers()
+        vi.useFakeTimers()
         const riotAsked = Promise.withResolvers<undefined>()
         globalThis.fetch = (() => {
             riotAsked.resolve(undefined)
@@ -431,7 +425,7 @@ describe('GET /api/live/active scan', () => {
             headers: { Authorization: `Bearer ${token}` },
         })
         await riotAsked.promise
-        jest.advanceTimersByTime(8000)
+        vi.advanceTimersByTime(8000)
         const res = await pending
 
         expect(res.status).toBe(200)

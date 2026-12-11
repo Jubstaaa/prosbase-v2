@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import {
     assignPlayerSlugs,
@@ -331,8 +331,8 @@ describe('decodeHtmlEntities', () => {
 
 describe('wikiImageUrl', () => {
     test('capitalises the first letter like MediaWiki does', () => {
-        expect(wikiImageUrl('esubaherdyn.jpg')).toEndWith(
-            '/b/b5/Esubaherdyn.jpg'
+        expect(wikiImageUrl('esubaherdyn.jpg')).toMatch(
+            /\/b\/b5\/Esubaherdyn\.jpg$/
         )
     })
 

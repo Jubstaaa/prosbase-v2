@@ -3,8 +3,8 @@ import type { PlayerProfile } from '@prosbase/shared/player'
 
 import { QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
 import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { mockApi, renderComponent, unavailable } from '@/test/render.tsx'
 import { createTestQueryClient } from '@/test/render.tsx'

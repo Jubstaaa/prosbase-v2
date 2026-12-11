@@ -4,9 +4,9 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { requestUrl } from '../test/setup.ts'
 import {
@@ -75,8 +75,9 @@ describe('champion data cache', () => {
     let requests = 0
 
     beforeAll(() => {
-        jest.useFakeTimers()
-        jest.advanceTimersByTime(1)
+        vi.spyOn(performance, 'now').mockImplementation(() => Date.now())
+        vi.useFakeTimers()
+        vi.advanceTimersByTime(1)
         globalThis.fetch = ((input: RequestInfo | URL) => {
             requests++
             if (!ddragonUp)
@@ -99,13 +100,13 @@ describe('champion data cache', () => {
         }) as typeof fetch
     })
     afterAll(() => {
-        jest.useRealTimers()
+        vi.useRealTimers()
         globalThis.fetch = realFetch
     })
 
     beforeEach(() => {
         clearChampionCache()
-        jest.advanceTimersByTime(DAY_MS + 1)
+        vi.advanceTimersByTime(DAY_MS + 1)
         ddragonUp = true
         requests = 0
     })
@@ -118,11 +119,11 @@ describe('champion data cache', () => {
         })
         expect(requests).toBe(2)
 
-        jest.advanceTimersByTime(DAY_MS - 1)
+        vi.advanceTimersByTime(DAY_MS - 1)
         await getChampionList()
         expect(requests).toBe(2)
 
-        jest.advanceTimersByTime(2)
+        vi.advanceTimersByTime(2)
         await getChampionList()
         expect(requests).toBe(4)
     })

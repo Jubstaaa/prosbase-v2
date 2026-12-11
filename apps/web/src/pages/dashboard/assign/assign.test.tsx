@@ -5,7 +5,7 @@ import {
     waitFor,
     within,
 } from '@testing-library/react'
-import { afterEach, describe, expect, test } from 'bun:test'
+import { afterEach, describe, expect, test } from 'vitest'
 
 import { type ApiRequest, mockApi, renderRoute } from '@/test/render.tsx'
 
@@ -258,7 +258,7 @@ describe('DashboardAssignPage', () => {
         )
         expect(
             requests.find(request => request.method === 'DELETE')?.path
-        ).toEndWith('/admin/summoners/puuid-2')
+        ).toMatch(/\/admin\/summoners\/puuid-2$/)
         await waitFor(() =>
             expect(summonerRequests(requests).length).toBeGreaterThan(before)
         )

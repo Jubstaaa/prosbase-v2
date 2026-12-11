@@ -1,8 +1,8 @@
 import type Redis from 'ioredis'
 
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { RedisStore, type Store } from 'hono-rate-limiter'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from '../logger.ts'
 import { type LogSpy, memoryRedis, redis } from '../test/setup.ts'
@@ -169,8 +169,8 @@ describe('when the store is unreachable', () => {
     beforeEach(() => {
         failing = true
         decrementFailing = true
-        errorLog = spyOn(log, 'error')
-        infoLog = spyOn(log, 'info')
+        errorLog = vi.spyOn(log, 'error')
+        infoLog = vi.spyOn(log, 'info')
     })
     afterEach(() => {
         errorLog.mockRestore()

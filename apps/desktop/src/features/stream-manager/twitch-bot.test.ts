@@ -1,12 +1,4 @@
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    jest,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type {
     BotEvent,
@@ -157,11 +149,11 @@ async function startConnect(
 
 beforeEach(() => {
     FakeChat.instances = []
-    jest.useFakeTimers()
+    vi.useFakeTimers()
 })
 
 afterEach(() => {
-    jest.useRealTimers()
+    vi.useRealTimers()
 })
 
 describe('TwitchStreamBot connection lifecycle', () => {
@@ -404,11 +396,11 @@ describe('TwitchStreamBot poll lifecycle', () => {
         chat.chat('2', '!vote3')
         chat.chat('3', '!vote1')
 
-        jest.advanceTimersByTime(1000)
+        vi.advanceTimersByTime(1000)
         expect(bot.getPoll().timeLeft).toBe(2)
         expect(bot.getPoll().status).toBe('active')
 
-        jest.advanceTimersByTime(2000)
+        vi.advanceTimersByTime(2000)
 
         const ended = bot.getPoll()
         expect(ended.status).toBe('ended')
@@ -419,13 +411,13 @@ describe('TwitchStreamBot poll lifecycle', () => {
             { channel: 'channel', text: 'Winner !: Match 3' },
         ])
 
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
         expect(eventsOf(events, 'poll-ended')).toHaveLength(1)
     })
 
     test('a tie is broken at random among the top options', async () => {
         const { bot, chat } = await connected()
-        const random = spyOn(Math, 'random').mockReturnValue(0.99)
+        const random = vi.spyOn(Math, 'random').mockReturnValue(0.99)
 
         bot.startPoll([option('a'), option('b'), option('c')])
         chat.chat('1', '!vote1')
@@ -452,7 +444,7 @@ describe('TwitchStreamBot poll lifecycle', () => {
 
         bot.startPoll([option('a')], 2)
         bot.resetPoll()
-        jest.advanceTimersByTime(5000)
+        vi.advanceTimersByTime(5000)
 
         expect(bot.getPoll()).toEqual({
             duration: 45,

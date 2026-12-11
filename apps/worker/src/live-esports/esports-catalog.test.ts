@@ -2,15 +2,7 @@ import type { FeedResult, RawTournamentsResponse } from '@prosbase/lolesports'
 import type { EsportsLeagueTournaments } from '@prosbase/shared/esports'
 
 import { ESPORTS_KEYS, TRACKED_LEAGUES } from '@prosbase/lolesports'
-import {
-    afterEach,
-    beforeEach,
-    describe,
-    expect,
-    mock,
-    spyOn,
-    test,
-} from 'bun:test'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from '../runtime/logger.ts'
 import { CATALOG_LOOP, pollCatalog } from './esports-catalog.ts'
@@ -19,9 +11,9 @@ const log = createLogger(CATALOG_LOOP)
 
 beforeEach(() => {
     for (const level of ['info', 'warn'] as const)
-        spyOn(log, level).mockImplementation(() => undefined)
+        vi.spyOn(log, level).mockImplementation(() => undefined)
 })
-afterEach(() => mock.restore())
+afterEach(() => vi.restoreAllMocks())
 
 function memoryStore() {
     const entries = new Map<string, { ttl: number; value: string }>()

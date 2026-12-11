@@ -1,5 +1,5 @@
-import { beforeEach, describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import { database, type RecordedQuery, whereIncludes } from '@/test/setup.ts'
 

@@ -1,6 +1,6 @@
 import type { RiotLeagueEntry } from '@prosbase/shared/api'
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import type { RowOutcome } from './summoner-refresh.utils.ts'
 

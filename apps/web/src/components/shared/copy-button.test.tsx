@@ -1,5 +1,5 @@
 import { act, cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { renderComponent } from '@/test/render.tsx'
 
@@ -46,7 +46,7 @@ describe('CopyButton', () => {
     })
 
     test('pressing it copies the value and confirms', async () => {
-        const writeText = mock((_text: string) => Promise.resolve())
+        const writeText = vi.fn((_text: string) => Promise.resolve())
         Object.defineProperty(navigator, 'clipboard', {
             configurable: true,
             value: { writeText },

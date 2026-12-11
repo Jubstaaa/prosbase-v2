@@ -39,7 +39,7 @@ docker compose -f compose.prod.yaml exec postgres psql -U prosbase -c "SELECT ap
 | `bun run db:migrate` (root)          | Apply pending migrations to the local database                |
 | `bun run db:generate` (root)         | Write a migration for a schema change                         |
 | `bun run db:drift` (root)            | Fail when the schema and the migrations disagree (CI runs it) |
-| `bun run test`                       | `bun test`                                                    |
+| `bun run test`                       | vitest                                                        |
 | `bun run type-check`, `bun run lint` |                                                               |
 
 Reads `DATABASE_URL` (connection and drizzle-kit), `REDIS_URL` and `CACHE_REDIS_URL` (Redis factory).

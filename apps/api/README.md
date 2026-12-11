@@ -14,7 +14,7 @@ src/
 │                      search filters, …); nothing feature-specific
 ├── middleware/        cross-cutting middleware: auth, cache, error handler, rate limits,
 │                      request log, validators
-├── test/setup.ts      test preload: stubs Redis and the database (see "Tests")
+├── test/setup.ts      test setup: stubs Redis and the database (see "Tests")
 └── index.ts, env.ts, logger.ts, redis.ts
 ```
 
@@ -41,7 +41,7 @@ Services and routes report an expected failure by throwing one of the classes in
 
 ## Tests
 
-`bun test` (from this folder, or `bun run test` at the root). `src/test/setup.ts` replaces Redis with an in-memory fake and the database with a recorder: a test decides what each query answers.
+`bun run test` (from this folder or at the root). `src/test/setup.ts` replaces Redis with an in-memory fake and the database with a recorder: a test decides what each query answers.
 
 - **Service tests** assert what the service asks for (`whereParams`: the values a query filters on; `whereIncludes`: whether it applies a shared condition such as `visiblePlayerCondition()`) and what it makes of the rows it gets back. They never assert SQL text.
 - **SQL builders** (`lib/sql/search-filters.ts`, `lib/sql/trigram.ts`, `domain/player-slug.ts`, `features/players/visibility.ts`) are tested on the SQL they produce.
@@ -53,7 +53,7 @@ Services and routes report an expected failure by throwing one of the classes in
 | -------------------- | --------------------------------------- |
 | `bun run dev`        | `bun --watch src/index.ts` on port 3001 |
 | `bun run build`      | Bundle to `dist/` (used by the image)   |
-| `bun run test`       | `bun test`, no datastores needed        |
+| `bun run test`       | vitest, no datastores needed            |
 | `bun run type-check` | `tsc --noEmit`                          |
 | `bun run lint`       | ESLint                                  |
 

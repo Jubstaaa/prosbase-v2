@@ -1,9 +1,9 @@
 import type { RouteMeta as Meta } from '@prosbase/shared/api'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
+import { describe, expect, test } from 'vitest'
 
 import { metaQueryKey } from '@/lib/document-meta.ts'
 

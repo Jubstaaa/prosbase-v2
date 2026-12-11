@@ -3,10 +3,10 @@ import {
     beforeEach,
     describe,
     expect,
-    jest,
-    spyOn,
+    type MockInstance,
     test,
-} from 'bun:test'
+    vi,
+} from 'vitest'
 
 import { createLogger } from '../runtime/logger.ts'
 import {
@@ -68,11 +68,11 @@ function memoryHealth(
     return { recorded, seen, store }
 }
 
-let errorLog: ReturnType<typeof spyOn<typeof log, 'error'>>
-let warnLog: ReturnType<typeof spyOn<typeof log, 'warn'>>
+let errorLog: MockInstance<typeof log.error>
+let warnLog: MockInstance<typeof log.warn>
 beforeEach(() => {
-    errorLog = spyOn(log, 'error').mockImplementation(() => {})
-    warnLog = spyOn(log, 'warn').mockImplementation(() => {})
+    errorLog = vi.spyOn(log, 'error').mockImplementation(() => {})
+    warnLog = vi.spyOn(log, 'warn').mockImplementation(() => {})
 })
 afterEach(() => {
     errorLog.mockRestore()
@@ -288,18 +288,18 @@ describe('runEsportsSync', () => {
 })
 
 describe('startEsportsSyncLoop', () => {
-    beforeEach(() => jest.useFakeTimers())
-    afterEach(() => jest.useRealTimers())
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
     test('the startup run holds team-leagues and players back while teams take minutes', async () => {
         const { events, finish, steps } = controlledSteps()
         const loop = startEsportsSyncLoop({ steps })
 
-        jest.advanceTimersByTime(60_000)
+        vi.advanceTimersByTime(60_000)
         await settle()
         expect(events).toEqual(['leagues:start'])
         await finish('leagues')
-        jest.advanceTimersByTime(10 * 60_000)
+        vi.advanceTimersByTime(10 * 60_000)
         await settle()
         expect(events).toEqual(['leagues:start', 'leagues:end', 'teams:start'])
         await finish('teams')
@@ -318,7 +318,7 @@ describe('startEsportsSyncLoop', () => {
     test('stop waits for the current step only', async () => {
         const { events, finish, steps } = controlledSteps()
         const loop = startEsportsSyncLoop({ steps })
-        jest.advanceTimersByTime(60_000)
+        vi.advanceTimersByTime(60_000)
         await settle()
 
         const stopped = loop.stop()

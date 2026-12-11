@@ -1,5 +1,5 @@
-import { describe, expect, test } from 'bun:test'
 import { parseEnv } from 'node:util'
+import { describe, expect, test } from 'vitest'
 
 import {
     esportsWorkerEnvSchema,

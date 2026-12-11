@@ -1,7 +1,7 @@
 import type { SQL } from 'drizzle-orm'
 
-import { beforeEach, describe, expect, test } from 'bun:test'
 import { PgDialect } from 'drizzle-orm/pg-core'
+import { beforeEach, describe, expect, test } from 'vitest'
 
 import {
     argumentOf,

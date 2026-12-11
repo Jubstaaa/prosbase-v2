@@ -1,4 +1,4 @@
-import { describe, expect, mock, test } from 'bun:test'
+import { describe, expect, test, vi } from 'vitest'
 
 import type { PendingUpdate } from './updater.ts'
 
@@ -6,8 +6,8 @@ import { AutoUpdater } from './updater.ts'
 
 function fakeUpdate(overrides: Partial<PendingUpdate> = {}) {
     return {
-        download: mock(async () => {}),
-        install: mock(async () => {}),
+        download: vi.fn(async () => {}),
+        install: vi.fn(async () => {}),
         version: '0.1.17',
         ...overrides,
     }
@@ -15,8 +15,8 @@ function fakeUpdate(overrides: Partial<PendingUpdate> = {}) {
 
 function setup(update: null | PendingUpdate, streaming = false) {
     const logs: string[] = []
-    const relaunch = mock(async () => {})
-    const check = mock(() => Promise.resolve(update))
+    const relaunch = vi.fn(async () => {})
+    const check = vi.fn(() => Promise.resolve(update))
     const updater = new AutoUpdater({
         check,
         log: message => logs.push(message),
@@ -102,7 +102,7 @@ describe('AutoUpdater', () => {
 
     test('logs a failed download and tries again on the next check', async () => {
         const update = fakeUpdate({
-            download: mock(async () => {
+            download: vi.fn(async () => {
                 throw new Error('offline')
             }),
         })
@@ -118,7 +118,7 @@ describe('AutoUpdater', () => {
 
     test('logs a failed install and downloads again on the next check', async () => {
         const update = fakeUpdate({
-            install: mock(async () => {
+            install: vi.fn(async () => {
                 throw new Error('locked')
             }),
         })

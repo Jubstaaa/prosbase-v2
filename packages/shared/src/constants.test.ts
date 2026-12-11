@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { isRole, RANK_TIERS, RANKS, tiersAtOrAbove } from './constants.ts'
 

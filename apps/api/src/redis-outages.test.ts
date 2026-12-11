@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import { EventEmitter } from 'node:events'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 
 import { createLogger } from './logger.ts'
 import { logOutages } from './redis-outages.ts'
@@ -11,7 +11,7 @@ describe('logOutages', () => {
     afterEach(() => spies.splice(0).forEach(spy => spy.mockRestore()))
 
     test('an error event does not throw for lack of a listener', () => {
-        spies.push(spyOn(log, 'error').mockImplementation(() => {}))
+        spies.push(vi.spyOn(log, 'error').mockImplementation(() => {}))
         const client = new EventEmitter()
         logOutages('data', client)
 
@@ -21,8 +21,8 @@ describe('logOutages', () => {
     })
 
     test('logs one line per outage and one when the connection is back', () => {
-        const errors = spyOn(log, 'error').mockImplementation(() => {})
-        const infos = spyOn(log, 'info').mockImplementation(() => {})
+        const errors = vi.spyOn(log, 'error').mockImplementation(() => {})
+        const infos = vi.spyOn(log, 'info').mockImplementation(() => {})
         spies.push(errors, infos)
         const client = new EventEmitter()
         logOutages('response-cache', client)
@@ -41,7 +41,7 @@ describe('logOutages', () => {
     })
 
     test('a ready event without an outage logs nothing', () => {
-        const infos = spyOn(log, 'info').mockImplementation(() => {})
+        const infos = vi.spyOn(log, 'info').mockImplementation(() => {})
         spies.push(infos)
         const client = new EventEmitter()
         logOutages('rate-limit', client)

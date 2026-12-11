@@ -1,7 +1,7 @@
 import type { RouteMeta } from '@prosbase/shared/api'
 
-import { describe, expect, test } from 'bun:test'
 import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, test } from 'vitest'
 
 import { ServerShell } from './server-shell.tsx'
 
@@ -23,7 +23,7 @@ describe('ServerShell', () => {
     test('renders the heading, intro and section links, out of the tab order', () => {
         const html = shell(META)
 
-        expect(html).toStartWith('<div id="pb-shell" inert="">')
+        expect(html).toMatch(/^<div id="pb-shell" inert="">/)
         expect(html).toContain('<h1>Faker</h1><p>Mid laner for T1.</p>')
         expect(html).toContain('<a href="/pros">Pro Players</a>')
     })

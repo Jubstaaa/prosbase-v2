@@ -1,5 +1,5 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 
 import type { LogSpy } from '../test/setup.ts'
 
@@ -22,7 +22,7 @@ function app() {
 describe('requestLog', () => {
     let info: LogSpy
     beforeEach(() => {
-        info = spyOn(log, 'info')
+        info = vi.spyOn(log, 'info')
     })
     afterEach(() => info.mockRestore())
 

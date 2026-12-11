@@ -1,6 +1,6 @@
 import type { JobsOptions } from 'bullmq'
 
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, test } from 'vitest'
 
 import { setupSchedulers } from './queues.ts'
 
