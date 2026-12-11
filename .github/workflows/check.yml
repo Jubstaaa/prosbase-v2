@@ -181,17 +181,31 @@ jobs:
               with:
                   workspaces: apps/desktop/src-tauri
 
-            - name: Install cargo-audit
-              uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
-              with:
-                  tool: cargo-audit
-
             - name: Rust checks
               working-directory: apps/desktop/src-tauri
               run: |
                   cargo fmt --check
                   cargo clippy --all-targets --locked -- -D warnings
                   cargo test --locked
+
+    desktop-audit:
+        needs: changes
+        if: >-
+            !cancelled() && (inputs.desktop ||
+            (github.event_name == 'pull_request' &&
+            (needs.changes.result != 'success' || needs.changes.outputs.desktop == 'true')))
+        runs-on: ubuntu-latest
+        timeout-minutes: 10
+        steps:
+            - name: Checkout
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
+
+            - name: Install cargo-audit
+              uses: taiki-e/install-action@75a7c0f87bd666af3cdb75c5b9e9d03ab6044e6f # v2.90.6
+              with:
+                  tool: cargo-audit
 
             - name: Rust dependency audit
               working-directory: apps/desktop/src-tauri
@@ -301,11 +315,11 @@ jobs:
 
     check:
         if: always()
-        needs: [verify, desktop, images]
+        needs: [verify, desktop, desktop-audit, images]
         runs-on: ubuntu-latest
         timeout-minutes: 2
         steps:
             - uses: re-actors/alls-green@b5b5b37504aa4183270bd3d855c52a67f212be35 # v1.3.0
               with:
-                  allowed-skips: desktop, images
+                  allowed-skips: desktop, desktop-audit, images
                   jobs: ${{ toJSON(needs) }}
