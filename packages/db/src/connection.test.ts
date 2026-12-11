@@ -22,6 +22,11 @@ describe('the database client', () => {
         }
     )
 
+    test('gives up connecting after 10 s and closes idle connections', () => {
+        expect(client.options.connect_timeout).toBe(10)
+        expect(client.options.idle_timeout).toBe(60)
+    })
+
     test('sends the jsonb text Drizzle built without encoding it again', () => {
         const json = JSON.stringify({ kills: 3 })
 

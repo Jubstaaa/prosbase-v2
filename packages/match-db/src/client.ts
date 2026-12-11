@@ -3,13 +3,19 @@ import { type Collection, MongoClient } from 'mongodb'
 
 import type { MatchTimelineDocument } from './models/match-timeline.ts'
 
+const MONGO_TIMEOUTS = {
+    connectTimeoutMS: 5000,
+    serverSelectionTimeoutMS: 5000,
+    socketTimeoutMS: 30_000,
+}
+
 let client: MongoClient | null = null
 
 function getClient(): MongoClient {
     if (!client) {
         const mongoUrl = process.env.MONGODB_URL
         if (!mongoUrl) throw new Error('MONGODB_URL is not set')
-        client = new MongoClient(mongoUrl)
+        client = new MongoClient(mongoUrl, MONGO_TIMEOUTS)
     }
     return client
 }

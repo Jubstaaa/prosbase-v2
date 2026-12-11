@@ -5,10 +5,19 @@ import postgres from 'postgres'
 
 import * as schema from './schema/index.ts'
 
+const CONNECT_TIMEOUT_SECONDS = 10
+const IDLE_TIMEOUT_SECONDS = 60
+
 export function createDb(
     connectionString: string
 ): PostgresJsDatabase<typeof schema> & { $client: postgres.Sql } {
-    return drizzle(postgres(connectionString), { schema })
+    return drizzle(
+        postgres(connectionString, {
+            connect_timeout: CONNECT_TIMEOUT_SECONDS,
+            idle_timeout: IDLE_TIMEOUT_SECONDS,
+        }),
+        { schema }
+    )
 }
 
 let _db: null | PostgresJsDatabase<typeof schema> = null
