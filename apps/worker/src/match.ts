@@ -1,4 +1,8 @@
 import { ensureIndexes, mongo } from '@prosbase/match-db'
+import {
+    flushErrorReports,
+    initErrorReporting,
+} from '@prosbase/shared/error-reporting'
 
 import { matchWorkerEnvSchema, parseWorkerEnv } from './runtime/env.ts'
 import { snapshotHeapOnSignal } from './runtime/heap-snapshot.ts'
@@ -14,10 +18,12 @@ const log = createLogger('match-worker')
 snapshotHeapOnSignal('match-worker')
 
 try {
-    parseWorkerEnv(matchWorkerEnvSchema, process.env)
+    const env = parseWorkerEnv(matchWorkerEnvSchema, process.env)
+    initErrorReporting('match-worker', env.GLITCHTIP_DSN)
     await ensureIndexes()
 } catch (error) {
     log.fatal({ err: error }, 'Prosbase match worker failed to start')
+    await flushErrorReports()
     process.exit(1)
 }
 

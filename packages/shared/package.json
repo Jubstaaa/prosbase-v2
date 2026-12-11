@@ -7,6 +7,7 @@
         "./api": "./src/api/index.ts",
         "./constants": "./src/constants.ts",
         "./discord": "./src/discord.ts",
+        "./error-reporting": "./src/error-reporting.ts",
         "./esports": "./src/esports/index.ts",
         "./logger": "./src/logger.ts",
         "./overlay-schema": "./src/esports/overlay-schema.ts",
@@ -23,7 +24,9 @@
         "type-check": "tsc --noEmit"
     },
     "dependencies": {
+        "@jubstaa/glitchtip": "^1.0.1",
         "@lolmath/ddragon": "^2.0.4",
+        "@sentry/bun": "^11.23.0",
         "es-toolkit": "1.53.2",
         "pino": "10.4.0",
         "zod": "^4.6.7"

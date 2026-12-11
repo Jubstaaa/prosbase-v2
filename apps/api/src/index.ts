@@ -1,3 +1,4 @@
+import { initErrorReporting } from '@prosbase/shared/error-reporting'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { except } from 'hono/combine'
@@ -23,6 +24,8 @@ import { sitemapRoutes } from './features/sitemap/sitemap.routes.ts'
 import { streamsRoutes } from './features/streams/streams.routes.ts'
 import { errorHandler } from './middleware/error.ts'
 import { requestLog } from './middleware/request-log.ts'
+
+initErrorReporting('api', env.GLITCHTIP_DSN)
 
 export const app = new Hono()
 const allowedOrigins = [...env.CORS_ORIGIN]
