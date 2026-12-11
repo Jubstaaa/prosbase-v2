@@ -10,8 +10,8 @@
         ".": {
             "entry": ["scripts/*.js", "scripts/test-guard/*.test.ts"],
             "ignoreDependencies": ["k6", "eslint-plugin-jsx-a11y"],
-            // A system binary (`bun run security:fs`), like k6; CI installs it with trivy-action.
-            "ignoreBinaries": ["trivy"]
+            // System binaries: trivy (`bun run security:fs`) and shellcheck (`bun run lint:shell`, preinstalled on the CI runner).
+            "ignoreBinaries": ["shellcheck", "trivy"]
         },
         "apps/web": {
             "entry": ["server/index.ts", "server/**/*.test.ts", "scripts/*.ts"]
