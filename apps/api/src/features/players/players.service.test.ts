@@ -13,7 +13,9 @@ import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByTable,
     database,
+    ladderStatement,
     queriedTable,
+    type RecordedQuery,
     redis,
     whereParams,
 } from '@/test/setup.ts'
@@ -175,18 +177,17 @@ describe('getPlayerOverviewBySlug', () => {
         wins: 0,
         ...overrides,
     })
-    const ranked = (
-        playerId: number,
-        rankScore: number,
-        role = 'MID',
-        region = 'KR'
-    ) => ({
-        leaguePoints: 0,
-        playerId,
-        rankScore,
-        region,
-        role,
-    })
+    const placementOf = (query: RecordedQuery) => {
+        const shift = ladderStatement(query).params.includes('EUW') ? 10 : 0
+        return [
+            {
+                country: 3 + shift,
+                overall: 1 + shift,
+                role: 2 + shift,
+                roleCountry: 4 + shift,
+            },
+        ]
+    }
     const peak = (
         puuid: string,
         splitId: null | number,
@@ -215,6 +216,7 @@ describe('getPlayerOverviewBySlug', () => {
                 peak('main', null, null, 'GRANDMASTER I'),
                 peak('smurf', 5, 2, 'MASTER I'),
             ],
+            placements: placementOf,
             player_nationalities: () => [
                 { code: 'KR', playerId: 1 },
                 { code: 'KR', playerId: 3 },
@@ -224,21 +226,19 @@ describe('getPlayerOverviewBySlug', () => {
                 nationalities: [{ countryCode: 'KR' }],
             }),
             splits: () => ({ id: 7, seasonId: 2 }),
-            summoners: query =>
-                query.path.includes('selectDistinctOn')
-                    ? [ranked(2, 900, 'TOP'), ranked(1, 800), ranked(3, 700)]
-                    : [
-                          account('main', {
-                              losses: 10,
-                              updatedAt: new Date('2026-01-02'),
-                              wins: 30,
-                          }),
-                          account('smurf', {
-                              losses: 7,
-                              updatedAt: new Date('2026-01-05'),
-                              wins: 3,
-                          }),
-                      ],
+            summoners: () => [
+                account('main', {
+                    losses: 10,
+                    updatedAt: new Date('2026-01-02'),
+                    wins: 30,
+                }),
+                account('smurf', {
+                    losses: 7,
+                    region: 'EUW',
+                    updatedAt: new Date('2026-01-05'),
+                    wins: 3,
+                }),
+            ],
             ...overrides,
         })
     }
@@ -273,21 +273,60 @@ describe('getPlayerOverviewBySlug', () => {
         ])
     })
 
-    test('places the player overall, by role and by country', async () => {
+    test('places the player overall, by role and by country, globally and in the region of each account', async () => {
         overviewAnswers()
 
         const overview = await getPlayerOverviewBySlug('faker')
 
-        expect(overview.placementsByAccount.main!.global).toEqual({
-            country: 1,
-            label: 'GB',
-            overall: 2,
-            role: 1,
-            roleCountry: 1,
+        expect(overview.placementsByAccount.main).toEqual({
+            global: {
+                country: 3,
+                label: 'GB',
+                overall: 1,
+                role: 2,
+                roleCountry: 4,
+            },
+            region: {
+                country: 3,
+                label: 'KR',
+                overall: 1,
+                role: 2,
+                roleCountry: 4,
+            },
         })
-        expect(overview.placementsByAccount.main!.region).toMatchObject({
-            label: 'KR',
-            overall: 2,
+        expect(overview.placementsByAccount.smurf!.region).toEqual({
+            country: 13,
+            label: 'EUW',
+            overall: 11,
+            role: 12,
+            roleCountry: 14,
+        })
+    })
+
+    test('asks one placement query per scope and filters by the player and their first nationality', async () => {
+        const asked = overviewAnswers()
+
+        await getPlayerOverviewBySlug('faker')
+
+        const placementQueries = asked.filter(
+            query => queriedTable(query) === 'placements'
+        )
+        expect(placementQueries).toHaveLength(3)
+        expect(whereParams(placementQueries[0]!)).toEqual([1])
+        expect(ladderStatement(placementQueries[0]!).params).not.toContain('KR')
+    })
+
+    test('a player off the ladder has no placement', async () => {
+        overviewAnswers({ placements: () => [] })
+
+        const overview = await getPlayerOverviewBySlug('faker')
+
+        expect(overview.placementsByAccount.main!.global).toEqual({
+            country: null,
+            label: 'GB',
+            overall: null,
+            role: null,
+            roleCountry: null,
         })
     })
 
@@ -324,63 +363,6 @@ describe('getPlayerOverviewBySlug', () => {
             totalGames: 0,
             winRate: 0,
         })
-    })
-
-    test('reuses the ranked placement list for a minute', async () => {
-        const asked = overviewAnswers()
-        const placementQueries = () =>
-            asked.filter(query => query.path.includes('selectDistinctOn'))
-                .length
-
-        await getPlayerOverviewBySlug('faker')
-
-        expect(placementQueries()).toBe(2)
-
-        jest.advanceTimersByTime(59_000)
-        await getPlayerOverviewBySlug('faker')
-        expect(placementQueries()).toBe(2)
-
-        jest.advanceTimersByTime(2_000)
-        await getPlayerOverviewBySlug('faker')
-        expect(placementQueries()).toBe(4)
-    })
-
-    test('concurrent overviews share one placement load', async () => {
-        const asked = overviewAnswers()
-
-        await Promise.all([
-            getPlayerOverviewBySlug('faker'),
-            getPlayerOverviewBySlug('faker'),
-        ])
-
-        expect(
-            asked.filter(query => query.path.includes('selectDistinctOn'))
-                .length
-        ).toBe(2)
-    })
-
-    test('a failed placement load is not kept for the next request', async () => {
-        let failing = true
-        const asked = overviewAnswers({
-            summoners: query => {
-                if (!query.path.includes('selectDistinctOn'))
-                    return [account('main')]
-                if (failing) throw new Error('statement timeout')
-                return [ranked(1, 800)]
-            },
-        })
-
-        await expect(getPlayerOverviewBySlug('faker')).rejects.toThrow(
-            'statement timeout'
-        )
-        failing = false
-        const overview = await getPlayerOverviewBySlug('faker')
-
-        expect(overview.placementsByAccount.main!.global.overall).toBe(1)
-        expect(
-            asked.filter(query => query.path.includes('selectDistinctOn'))
-                .length
-        ).toBe(4)
     })
 })
 

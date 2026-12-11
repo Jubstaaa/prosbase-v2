@@ -9,10 +9,10 @@ import type {
 import { db, peakScore, splits, summoners } from '@prosbase/db'
 import { and, desc, eq } from 'drizzle-orm'
 
+import { ladderPlacements, ladderWhere } from '@/domain/ladder.ts'
 import { playerSlugIs } from '@/domain/player-slug.ts'
 
 import { loadPeakHistory, type PeakRow, toPeak } from './peaks.ts'
-import { findPlacement, getPlacementRows } from './placements.ts'
 import { playerNotFound, visiblePlayerCondition } from './visibility.ts'
 
 type Account = PlayerOverviewAccount<Date>
@@ -20,8 +20,6 @@ interface PlacementFilter {
     countryCode: null | string
     role: null | string
 }
-
-type PlacementRows = Awaited<ReturnType<typeof getPlacementRows>>
 
 export async function getPlayerOverviewBySlug(
     slug: string
@@ -142,42 +140,67 @@ async function loadPlacements(
     filter: PlacementFilter
 ): Promise<Record<string, PlayerAccountPlacements>> {
     const regions = [...new Set(accounts.map(account => account.region))]
-    const [globalRows, ...regionalRows] = await Promise.all([
-        getPlacementRows(),
-        ...regions.map(region => getPlacementRows(region)),
+    const [global, regional] = await Promise.all([
+        placementsIn([], 'GB', playerId, filter),
+        Promise.all(
+            regions.map(
+                async region =>
+                    [
+                        region,
+                        await placementsIn([region], region, playerId, filter),
+                    ] as const
+            )
+        ),
     ])
-    const rowsByRegion = new Map(
-        regions.map((region, index) => [region, regionalRows[index] ?? []])
-    )
+    const byRegion = new Map(regional)
 
     return Object.fromEntries(
         accounts.map(account => [
             account.id,
             {
-                global: placementIn(globalRows, 'GB', playerId, filter),
-                region: placementIn(
-                    rowsByRegion.get(account.region) ?? [],
-                    account.region,
-                    playerId,
-                    filter
-                ),
+                global,
+                region:
+                    byRegion.get(account.region) ?? notOnLadder(account.region),
             },
         ])
     )
 }
 
-function placementIn(
-    rows: PlacementRows,
+function notOnLadder(label: string) {
+    return {
+        country: null,
+        label,
+        overall: null,
+        role: null,
+        roleCountry: null,
+    }
+}
+
+async function placementsIn(
+    regionCodes: string[],
     label: string,
     playerId: number,
     { countryCode, role }: PlacementFilter
 ) {
+    const placed = await ladderPlacements(ladderWhere({ regionCodes }), {
+        countryCode,
+        id: playerId,
+    })
+    if (!placed) return notOnLadder(label)
+
+    const byRole = role ? placed.role : placed.overall
+    const byCountry = countryCode ? placed.country : placed.overall
     return {
-        country: findPlacement(rows, playerId, { countryCode }),
+        country: byCountry,
         label,
-        overall: findPlacement(rows, playerId),
-        role: findPlacement(rows, playerId, { role }),
-        roleCountry: findPlacement(rows, playerId, { countryCode, role }),
+        overall: placed.overall,
+        role: byRole,
+        roleCountry:
+            countryCode && role
+                ? placed.roleCountry
+                : role
+                  ? byRole
+                  : byCountry,
     }
 }
 

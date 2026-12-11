@@ -286,17 +286,14 @@ describe('invalidatePlayerCaches', () => {
         cacheRedis.scanStream = scanStream
     })
 
-    test('drops player keys and the leaderboard pointers, and nothing else', async () => {
+    test('drops player keys, and nothing else', async () => {
         cacheRedis.entries.set('players:/api/players/faker:', '{}')
-        cacheRedis.entries.set('lbsnap:abc:cur', '1')
-        cacheRedis.entries.set('lbsnap:abc:1', '[]')
         cacheRedis.entries.set('probuilds:patches', '[]')
         redis.entries.set('overlay:state', '{}')
 
         await invalidatePlayerCaches()
 
         expect([...cacheRedis.entries.keys()].sort()).toEqual([
-            'lbsnap:abc:1',
             'probuilds:patches',
         ])
         expect([...redis.entries.keys()]).toEqual(['overlay:state'])
@@ -313,12 +310,8 @@ describe('invalidatePlayerCaches', () => {
             'pentakills:/api/pentakills:page=2',
             'ghosts:/api/ghosts:region=euw',
             'game-data:/api/game-data/teams/t1:',
-            'lbsnap:abc:cur',
-            'lbsnap:def:cur',
         ]
         const kept = [
-            'lbsnap:abc:1',
-            'lbsnap:abc:cursor',
             'probuilds:patches',
             'champions:popular:10',
             'esports:/api/esports/tournaments:',

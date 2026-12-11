@@ -4,13 +4,6 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 
 import { api } from '@/lib/api.ts'
 
-interface LeaderboardPageParam {
-    page: number
-    version?: string | undefined
-}
-
-const FIRST_PAGE: LeaderboardPageParam = { page: 1 }
-
 export const leaderboardQueries = {
     list: (filters: LeaderboardQuery) =>
         infiniteQueryOptions({
@@ -18,16 +11,11 @@ export const leaderboardQueries = {
                 api.leaderboard({
                     ...filters,
                     limit: 50,
-                    page: pageParam.page,
-                    ...(pageParam.version === undefined
-                        ? {}
-                        : { version: pageParam.version }),
+                    page: pageParam,
                 }),
-            initialPageParam: FIRST_PAGE,
+            initialPageParam: 1,
             getNextPageParam: ({ meta }) =>
-                meta.hasNextPage
-                    ? { page: meta.page + 1, version: meta.version }
-                    : undefined,
+                meta.hasNextPage ? meta.page + 1 : undefined,
             queryKey: ['leaderboard', 'list', filters],
         }),
     top: (limit: number) =>

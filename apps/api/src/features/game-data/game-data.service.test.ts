@@ -4,7 +4,9 @@ import { beforeEach, describe, expect, test } from 'bun:test'
 import { NotFoundError } from '@/lib/errors.ts'
 import {
     answerByTable,
+    argumentOf,
     database,
+    ladderRows,
     queriedTable,
     type RecordedQuery,
     whereParams,
@@ -205,21 +207,17 @@ describe('getTeams', () => {
 })
 
 describe('getLeagueBySlug', () => {
-    const ranked = (
-        playerId: number,
-        rankScore: number,
-        leaguePoints: number
-    ) => ({
+    const ranked = (playerId: number, leaguePoints: number) => ({
         leaguePoints,
         losses: 1,
-        photo: null,
         playerId,
+        playerPhoto: null,
+        playerRole: 'MID',
+        playerSlug: `p${playerId}`,
         rank: 'CHALLENGER I',
-        rankScore,
+        rankScore: 30,
         region: 'KR',
-        role: 'MID',
         rosterName: `P${playerId}`,
-        slug: `p${playerId}`,
         teamId: 10,
         teamLogo: null,
         teamName: 'T1',
@@ -242,25 +240,25 @@ describe('getLeagueBySlug', () => {
         expect(await findLeagueBySlug('nope')).toBeNull()
     })
 
-    test('shows its teams and its three best players by rank, then LP', async () => {
-        answerByTable({
+    test('shows its teams and the top three of its ladder', async () => {
+        const asked = answerByTable({
+            best: () =>
+                ladderRows([ranked(2, 900), ranked(3, 500), ranked(1, 100)]),
             leagues: () => [{ id: 1, name: 'LCK', slug: 'lck' }],
             player_nationalities: () => [{ code: 'KR', playerId: 3 }],
-            team_leagues: query =>
-                query.path.includes('selectDistinctOn')
-                    ? [
-                          ranked(1, 10, 500),
-                          ranked(2, 20, 100),
-                          ranked(3, 10, 900),
-                          ranked(4, 5, 2000),
-                      ]
-                    : [{ id: 10, name: 'T1' }],
+            team_leagues: () => [{ id: 10, name: 'T1' }],
         })
 
         const league = await getLeagueBySlug('lck')
 
         expect(league.teams).toEqual([{ id: 10, name: 'T1' }] as never)
         expect(league.topPlayers.map(p => p.player.id)).toEqual([2, 3, 1])
+        expect(
+            argumentOf(
+                asked.find(query => queriedTable(query) === 'best')!,
+                'limit'
+            )
+        ).toBe(3)
         expect(league.topPlayers[1]).toMatchObject({
             player: {
                 nationalities: [{ code: 'KR' }],
@@ -272,6 +270,7 @@ describe('getLeagueBySlug', () => {
 
     test('a league without players has no top players and asks for no nationalities', async () => {
         const asked = answerByTable({
+            best: () => [],
             leagues: () => [{ id: 1 }],
             team_leagues: () => [],
         })

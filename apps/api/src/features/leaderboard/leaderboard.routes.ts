@@ -1,5 +1,3 @@
-import type { LeaderboardResponse } from '@prosbase/shared/player'
-
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import { Hono } from 'hono'
 import { z } from 'zod'
@@ -29,7 +27,6 @@ const LEADERBOARD_PARAMS = [
     'country',
     'team',
     'women',
-    'version',
 ] as const
 
 const leaderboardQuery = paginationQuery().extend({
@@ -45,7 +42,6 @@ const leaderboardQuery = paginationQuery().extend({
     role: textList,
     search: optionalText,
     team: idList,
-    version: optionalText,
     women: flag,
 })
 
@@ -64,7 +60,7 @@ export const leaderboardRoutes = new Hono().get(
         const query = c.req.valid('query')
         const { limit, page } = query
 
-        const { data, lastUpdated, total, version } = await getLeaderboard({
+        const { data, lastUpdated, total } = await getLeaderboard({
             countryCodes: query.country,
             hasTeam: query.hasTeam,
             leagueIds: query.league,
@@ -74,25 +70,21 @@ export const leaderboardRoutes = new Hono().get(
             roles: query.role,
             search: query.search,
             teamIds: query.team,
-            version: query.version,
             women: query.women,
         })
 
-        const res = paginatedResponse({
-            data,
-            freshness: {
-                count: total,
-                countLabel: 'pro accounts',
-                updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
-            },
-            limit,
-            page,
-            total,
-        })
-        const body: LeaderboardResponse = {
-            ...res,
-            meta: { ...res.meta, version },
-        }
-        return c.json(body)
+        return c.json(
+            paginatedResponse({
+                data,
+                freshness: {
+                    count: total,
+                    countLabel: 'pro accounts',
+                    updatedAt: lastUpdated ? lastUpdated.toISOString() : null,
+                },
+                limit,
+                page,
+                total,
+            })
+        )
     }
 )

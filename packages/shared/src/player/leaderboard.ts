@@ -6,10 +6,6 @@ export interface LeaderboardLeague {
     slug: string
 }
 
-export interface LeaderboardMeta extends PageMeta {
-    version: string
-}
-
 export interface LeaderboardPlayer {
     id: number
     nationalities: { code: string }[]
@@ -30,13 +26,12 @@ export interface LeaderboardQuery {
     role?: string[]
     search?: string
     team?: string[]
-    version?: string
     women?: boolean
 }
 
 export interface LeaderboardResponse {
     data: LeaderboardRow[]
-    meta: LeaderboardMeta
+    meta: PageMeta
 }
 
 export interface LeaderboardRow {

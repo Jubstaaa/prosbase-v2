@@ -1,16 +1,13 @@
-import { players, teams } from '@prosbase/db'
 import { beforeEach, describe, expect, test } from 'bun:test'
-import { eq, isNotNull, isNull, type SQL } from 'drizzle-orm'
-import { PgDialect } from 'drizzle-orm/pg-core'
 
 import {
     answerByTable,
-    cacheRedis,
+    argumentOf,
     database,
+    ladderRows,
+    ladderStatement,
     queriedTable,
     type RecordedQuery,
-    redis,
-    whereIncludes,
     whereParams,
 } from '@/test/setup.ts'
 
@@ -25,75 +22,8 @@ const NO_FILTERS = {
     women: false,
 }
 
-const snapshotKeys = (client: typeof redis) =>
-    [...client.entries.keys()].filter(key => key.startsWith('lbsnap:'))
-
 beforeEach(() => {
-    redis.entries.clear()
-    cacheRedis.entries.clear()
     database.reset()
-    database.query = () => Promise.resolve([])
-})
-
-describe('leaderboard snapshots', () => {
-    test('are written to the evictable cache Redis only', async () => {
-        await getLeaderboard({
-            ...NO_FILTERS,
-            limit: 50,
-            offset: 0,
-            regionCodes: ['KR'],
-        })
-
-        expect(snapshotKeys(cacheRedis)).toHaveLength(2)
-        expect(snapshotKeys(redis)).toEqual([])
-    })
-
-    test('are reused for the next page instead of ranking again', async () => {
-        const first = await getLeaderboard({
-            ...NO_FILTERS,
-            limit: 50,
-            offset: 0,
-            regionCodes: ['KR'],
-        })
-        database.queries = 0
-
-        const second = await getLeaderboard({
-            ...NO_FILTERS,
-            limit: 50,
-            offset: 50,
-            regionCodes: ['KR'],
-            version: first.version,
-        })
-
-        expect(second.version).toBe(first.version)
-
-        expect(database.queries).toBe(1)
-    })
-
-    test('a pinned version whose snapshot is gone falls back to a fresh ranking', async () => {
-        const result = await getLeaderboard({
-            ...NO_FILTERS,
-            limit: 50,
-            offset: 0,
-            regionCodes: ['KR'],
-            version: '1',
-        })
-
-        expect(result.version).not.toBe('1')
-        expect(result.data).toEqual([])
-    })
-
-    test('are not written for free-text searches', async () => {
-        await getLeaderboard({
-            ...NO_FILTERS,
-            limit: 50,
-            offset: 0,
-            search: 'faker',
-        })
-
-        expect(snapshotKeys(cacheRedis)).toEqual([])
-        expect(snapshotKeys(redis)).toEqual([])
-    })
 })
 
 const ranked = (
@@ -121,25 +51,22 @@ const ranked = (
     wins: 10,
 })
 
-const isRanking = (query: RecordedQuery) =>
-    query.path.includes('selectDistinctOn')
+const isLadder = (query: RecordedQuery) => queriedTable(query) === 'best'
 
 describe('leaderboard entries', () => {
-    test('ranks by tier then LP, pages the list and attaches nationalities and team leagues', async () => {
+    test('shows the page the database ranked, with its total, nationalities and team leagues', async () => {
         const updatedAt = new Date('2026-11-20T10:00:00Z')
         const asked = answerByTable({
+            best: () =>
+                ladderRows([
+                    ranked(2, 'CHALLENGER I', 1200, { id: 7, name: 'T1' }),
+                    ranked(1, 'MASTER I', 900),
+                ]).map(row => ({
+                    ...row,
+                    ranked: { ...row.ranked, total: 3 },
+                })),
             player_nationalities: () => [{ code: 'kr', playerId: 2 }],
-            summoners: query =>
-                isRanking(query)
-                    ? [
-                          ranked(1, 'MASTER I', 900),
-                          ranked(2, 'CHALLENGER I', 1200, {
-                              id: 7,
-                              name: 'T1',
-                          }),
-                          ranked(3, 'MASTER I', 400),
-                      ]
-                    : [{ updatedAt }],
+            summoners: () => [{ updatedAt }],
             team_leagues: () => [
                 {
                     leagueName: 'LCK',
@@ -153,9 +80,12 @@ describe('leaderboard entries', () => {
         const result = await getLeaderboard({
             ...NO_FILTERS,
             limit: 2,
-            offset: 0,
+            offset: 4,
         })
 
+        const ladder = asked.find(isLadder)!
+        expect(argumentOf(ladder, 'limit')).toBe(2)
+        expect(argumentOf(ladder, 'offset')).toBe(4)
         expect(result.total).toBe(3)
         expect(result.lastUpdated).toEqual(updatedAt)
         expect(result.data.map(row => row.player.id)).toEqual([2, 1])
@@ -180,36 +110,29 @@ describe('leaderboard entries', () => {
         ).toEqual([2, 1])
     })
 
-    test.each([
-        [false, isNull(players.teamId)],
-        [true, isNotNull(players.teamId)],
-    ])(
-        'hasTeam=%p ranks only the matching players',
-        async (hasTeam, condition) => {
-            const asked = answerByTable({ summoners: () => [] })
+    test('ranks with the filters of the request', async () => {
+        const asked = answerByTable({ best: () => [], summoners: () => [] })
 
-            await getLeaderboard({
-                ...NO_FILTERS,
-                hasTeam,
-                limit: 50,
-                offset: 0,
-            })
+        await getLeaderboard({
+            ...NO_FILTERS,
+            limit: 50,
+            offset: 0,
+            regionCodes: ['KR'],
+        })
 
-            expect(whereIncludes(asked.find(isRanking)!, condition)).toBe(true)
-        }
-    )
+        expect(ladderStatement(asked.find(isLadder)!).params).toContain('KR')
+    })
 
-    test('links no team that is disbanded', async () => {
-        const asked = answerByTable({ summoners: () => [] })
+    test('an empty page has no total and asks for no nationalities', async () => {
+        const asked = answerByTable({ best: () => [], summoners: () => [] })
 
-        await getLeaderboard({ ...NO_FILTERS, limit: 50, offset: 0 })
+        const result = await getLeaderboard({
+            ...NO_FILTERS,
+            limit: 50,
+            offset: 0,
+        })
 
-        const join = asked
-            .find(isRanking)!
-            .calls.find(call => call.method === 'leftJoin')!.args[1] as SQL
-        const dialect = new PgDialect()
-        expect(dialect.sqlToQuery(join).sql).toContain(
-            dialect.sqlToQuery(eq(teams.isDisbanded, false)).sql
-        )
+        expect(result).toMatchObject({ data: [], total: 0 })
+        expect(asked.map(queriedTable)).not.toContain('player_nationalities')
     })
 })

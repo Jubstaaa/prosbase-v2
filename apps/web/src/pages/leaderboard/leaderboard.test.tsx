@@ -45,7 +45,6 @@ function page(
             page,
             total: rows.length,
             totalPages: 1,
-            version: 'v42',
         },
     }
 }
@@ -329,7 +328,6 @@ describe('LeaderboardPage', () => {
         expect(leaderboardRequests(api.requests).at(-1)).toEqual({
             limit: '50',
             page: '2',
-            version: 'v42',
         })
         await waitFor(() =>
             expect(
