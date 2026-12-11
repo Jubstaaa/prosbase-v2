@@ -13,6 +13,7 @@ concurrency:
 jobs:
     promote:
         if: startsWith(github.event.release.tag_name, 'desktop-v') && !github.event.release.prerelease
+        environment: desktop-release
         runs-on: ubuntu-latest
         name: Offer the update
         timeout-minutes: 5
