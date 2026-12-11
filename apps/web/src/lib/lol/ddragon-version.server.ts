@@ -10,12 +10,19 @@ const versions = new QueryClient({
     defaultOptions: { queries: { gcTime: Infinity, retry: false } },
 })
 
-export function latestDdragonVersion(): Promise<string> {
+export async function latestDdragonVersion(): Promise<string> {
     const latest = versions
         .query({ ...ddragonQueries.version(), staleTime: VERSION_TTL_MS })
         .catch(() => FALLBACK_DDRAGON_VERSION)
-    return Promise.race([
-        latest,
-        setTimeout(VERSION_TIMEOUT_MS, FALLBACK_DDRAGON_VERSION),
-    ])
+    const timer = new AbortController()
+    try {
+        return await Promise.race([
+            latest,
+            setTimeout(VERSION_TIMEOUT_MS, FALLBACK_DDRAGON_VERSION, {
+                signal: timer.signal,
+            }),
+        ])
+    } finally {
+        timer.abort()
+    }
 }
