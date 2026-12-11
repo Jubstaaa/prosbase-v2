@@ -2,6 +2,7 @@ import type { Database } from '@prosbase/db'
 import type { RiotChallengerLeague } from '@prosbase/shared/api'
 import type { SQL } from 'drizzle-orm'
 
+import { deletedSummoners } from '@prosbase/db'
 import { SUMMONER_REGIONS } from '@prosbase/shared/constants'
 import { SHARED_REDIS_KEYS } from '@prosbase/shared/redis-keys'
 import {
@@ -45,6 +46,7 @@ interface Ladder {
 }
 
 interface Scenario {
+    deleted?: string[]
     failingAccounts?: string[]
     failingLeagueRegions?: string[]
     ladders?: Record<string, Ladder>
@@ -74,6 +76,7 @@ function ladderEntry(puuid: string, leaguePoints = 1000): LadderEntry {
 }
 
 function setup({
+    deleted = [],
     failingAccounts = [],
     failingLeagueRegions = [],
     ladders = {},
@@ -97,11 +100,15 @@ function setup({
             }),
         }),
         select: () => ({
-            from: () => ({
+            from: (table: unknown) => ({
                 where: (condition: SQL) => {
                     const ids = new Set(dialect.sqlToQuery(condition).params)
                     return Promise.resolve(
-                        stored.filter(row => ids.has(row.id))
+                        table === deletedSummoners
+                            ? deleted
+                                  .filter(puuid => ids.has(puuid))
+                                  .map(puuid => ({ puuid }))
+                            : stored.filter(row => ids.has(row.id))
                     )
                 },
             }),
@@ -404,6 +411,27 @@ describe('processLeaderboardUpdate', () => {
         })
         expect(fresh?.identityCheckedAt).toBeInstanceOf(Date)
         expect(state.linked).toEqual(['fresh'])
+    })
+
+    test('an admin-deleted account still on the ladder is not written back', async () => {
+        const { run, state, writtenFor } = setup({
+            deleted: ['gone', 'gone-known'],
+            ladders: {
+                [firstRegion.code]: {
+                    challenger: [ladderEntry('gone'), ladderEntry('kept')],
+                    grandmaster: [ladderEntry('gone-known', 600)],
+                },
+            },
+            stored: [storedAccount('gone-known'), storedAccount('kept')],
+        })
+
+        await run()
+
+        expect(writtenFor('gone')).toEqual([])
+        expect(writtenFor('gone-known')).toEqual([])
+        expect(writtenFor('kept')).toHaveLength(1)
+        expect(state.accountLookups).toEqual([])
+        expect(state.linked).toEqual([])
     })
 
     test('a new account Riot cannot resolve is counted and skipped while the rest are written', async () => {
