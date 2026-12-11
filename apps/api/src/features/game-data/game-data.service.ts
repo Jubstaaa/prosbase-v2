@@ -19,15 +19,13 @@ import {
     desc,
     eq,
     inArray,
+    isNotNull,
     isNull,
     sql,
     type SQL,
 } from 'drizzle-orm'
 
-import {
-    byRankThenLeaguePoints,
-    summonerRankScore,
-} from '@/domain/rank-score.ts'
+import { ladderPage, ladderWhere, summonerRankScore } from '@/domain/ladder.ts'
 import { NotFoundError } from '@/lib/errors.ts'
 import { leagueFilter, teamFilter } from '@/lib/sql/search-filters.ts'
 
@@ -69,44 +67,10 @@ export async function findLeagueBySlug(slug: string) {
         )
         .orderBy(asc(teams.name))
 
-    const topPlayerRows = await db
-        .selectDistinctOn([players.id], {
-            leaguePoints: summoners.leaguePoints,
-            losses: summoners.losses,
-            photo: players.photo,
-            playerId: players.id,
-            rank: summoners.rank,
-            rankScore: summonerRankScore,
-            region: summoners.region,
-            role: players.role,
-            rosterName: players.rosterName,
-            slug: players.slug,
-            teamId: teams.id,
-            teamLogo: teams.logo,
-            teamName: teams.name,
-            teamSlug: teams.slug,
-            wins: summoners.wins,
-        })
-        .from(teamLeagues)
-        .innerJoin(teams, eq(teamLeagues.teamId, teams.id))
-        .innerJoin(players, eq(players.teamId, teams.id))
-        .innerJoin(summoners, eq(summoners.playerId, players.id))
-        .where(
-            and(
-                eq(teamLeagues.leagueId, league.id),
-                eq(teams.isDisbanded, false),
-                isNull(players.deathdate)
-            )
-        )
-        .orderBy(
-            players.id,
-            desc(summonerRankScore),
-            desc(summoners.leaguePoints)
-        )
-
-    topPlayerRows.sort(byRankThenLeaguePoints)
-
-    const topThreeRows = topPlayerRows.slice(0, 3)
+    const topThreeRows = await ladderPage(
+        and(ladderWhere({ leagueIds: [league.id] }), isNotNull(teams.id)),
+        { limit: 3, offset: 0 }
+    )
     const topPlayerIds = topThreeRows.map(row => row.playerId)
     const nationalityMap = await loadNationalities(db, topPlayerIds)
 
@@ -119,18 +83,19 @@ export async function findLeagueBySlug(slug: string) {
             player: {
                 id: row.playerId,
                 nationalities: nationalityMap.get(row.playerId) ?? [],
-                photo: row.photo,
-                role: row.role,
+                photo: row.playerPhoto,
+                role: row.playerRole,
                 rosterName: row.rosterName,
-                slug: row.slug,
-                team: row.teamId
-                    ? {
-                          id: row.teamId,
-                          logo: row.teamLogo,
-                          name: row.teamName,
-                          slug: row.teamSlug,
-                      }
-                    : null,
+                slug: row.playerSlug,
+                team:
+                    row.teamId && row.teamName !== null && row.teamSlug !== null
+                        ? {
+                              id: row.teamId,
+                              logo: row.teamLogo,
+                              name: row.teamName,
+                              slug: row.teamSlug,
+                          }
+                        : null,
             },
             rank: row.rank,
             region: { code: row.region },

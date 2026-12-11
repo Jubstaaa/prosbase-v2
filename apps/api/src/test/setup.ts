@@ -173,6 +173,22 @@ export function executedParams(query: RecordedQuery): unknown[] {
         .params
 }
 
+export function ladderRows<T extends { playerId: number }>(rows: T[]) {
+    return rows.map((best, index) => ({
+        best,
+        ranked: {
+            placement: index + 1,
+            playerId: best.playerId,
+            total: rows.length,
+        },
+    }))
+}
+
+export function ladderStatement(query: RecordedQuery) {
+    const best = argumentOf(query, 'with') as { _: { sql: SQL } }
+    return new PgDialect().sqlToQuery(best._.sql)
+}
+
 export function queriedTable(query: RecordedQuery): string {
     if (query.path[0] === 'query') return String(query.path[1])
     const isWrite =

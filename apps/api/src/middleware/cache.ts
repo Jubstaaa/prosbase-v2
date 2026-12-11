@@ -182,11 +182,9 @@ const PLAYER_CACHE_PATTERNS = [
     'game-data:*',
 ]
 
-const INVALIDATED_PATTERNS = [...PLAYER_CACHE_PATTERNS, 'lbsnap:*:cur']
-
 export async function invalidatePlayerCaches() {
     const results = await Promise.allSettled(
-        INVALIDATED_PATTERNS.map(pattern => unlinkPattern(cacheRedis, pattern))
+        PLAYER_CACHE_PATTERNS.map(pattern => unlinkPattern(cacheRedis, pattern))
     )
 
     for (const result of results) {
