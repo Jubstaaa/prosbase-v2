@@ -9,7 +9,7 @@ while IFS= read -r line || [[ -n "$line" ]]; do
     key=${BASH_REMATCH[1]}
     value=${BASH_REMATCH[2]}
     if [[ "$value" =~ [[:space:]\$\"\'\#\\] ]]; then
-        echo "write-env: $key holds a space, quote, \$, # or backslash, which Bun and Docker read differently" >&2
+        echo "write-env: $key holds a space, quote, \$, hash sign or backslash, which Bun and Docker read differently" >&2
         exit 1
     fi
     env[$key]=$value

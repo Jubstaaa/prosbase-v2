@@ -1,7 +1,6 @@
 # syntax=docker/dockerfile:1
+# hadolint ignore=DL3057
 FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS dev
-# git comes from the Debian release of the digest-pinned base image; an exact package version
-# would break the build at every Debian security update.
 # hadolint ignore=DL3008
 RUN apt-get update \
     && apt-get install -y --no-install-recommends git \

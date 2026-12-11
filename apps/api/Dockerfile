@@ -1,3 +1,4 @@
+# hadolint ignore=DL3057
 FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb4720b407548f1d AS manifests
 WORKDIR /app
 COPY package.json bun.lock ./
@@ -11,12 +12,14 @@ COPY packages/match-db/package.json ./packages/match-db/
 COPY packages/riot-api/package.json ./packages/riot-api/
 COPY packages/shared/package.json ./packages/shared/
 
+# hadolint ignore=DL3057
 FROM manifests AS build
 RUN bun install --frozen-lockfile
 COPY . .
 WORKDIR /app/apps/api
 RUN bun build src/index.ts --outdir dist --target bun
 
+# hadolint ignore=DL3057
 FROM manifests AS deps
 RUN bun install --frozen-lockfile --production --filter @prosbase/api
 

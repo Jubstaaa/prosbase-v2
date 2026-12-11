@@ -12,7 +12,9 @@
         "packages/*"
     ],
     "scripts": {
+        "audit": "bun audit --audit-level=high",
         "build": "turbo run build",
+        "check:bun-pin": "scripts/check-bun-pin.sh",
         "db:drift": "cd packages/db && bun run db:check && bun run db:drift",
         "db:generate": "cd packages/db && bun run db:generate",
         "db:migrate": "cd packages/db && bun --env-file=../../.env run db:migrate",
@@ -31,6 +33,7 @@
         "knip": "knip",
         "lint": "turbo run lint //#lint:root --continue",
         "lint:root": "eslint --max-warnings 0 scripts eslint.config.ts prettier.config.ts",
+        "lint:shell": "shellcheck -s bash --severity=warning scripts/*.sh scripts/deploy/*.sh",
         "release:desktop": "cd apps/desktop && bun run release",
         "security:fs": "trivy fs --config trivy.yaml .",
         "test": "turbo run test",
