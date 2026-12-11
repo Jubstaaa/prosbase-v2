@@ -3,10 +3,8 @@ FROM oven/bun:1.4.4@sha256:1d22548f177f4ff38e0c15baa3c2c46c6c2060ba2d1bc573bb472
 WORKDIR /app
 ARG VITE_API_URL=/api
 ARG VITE_GA_MEASUREMENT_ID
-ARG VITE_GLITCHTIP_DSN
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_GA_MEASUREMENT_ID=$VITE_GA_MEASUREMENT_ID
-ENV VITE_GLITCHTIP_DSN=$VITE_GLITCHTIP_DSN
 COPY package.json bun.lock ./
 COPY apps/web/package.json ./apps/web/
 COPY packages/shared/package.json ./packages/shared/

@@ -1,5 +1,3 @@
-import { flushErrorReports } from '@prosbase/shared/error-reporting'
-
 import { createLogger } from './logger.ts'
 
 const log = createLogger('shutdown')
@@ -42,9 +40,7 @@ export function shutdownOnSignal(steps: ShutdownStep[]) {
     for (const signal of ['SIGTERM', 'SIGINT'] as const) {
         process.once(signal, () => {
             log.info({ signal }, `${signal} received, shutting down`)
-            void runShutdown([...steps, flushErrorReports]).then(() =>
-                process.exit(0)
-            )
+            void runShutdown(steps).then(() => process.exit(0))
         })
     }
 }
