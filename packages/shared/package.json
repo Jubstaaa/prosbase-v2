@@ -8,6 +8,7 @@
         "./constants": "./src/constants.ts",
         "./discord": "./src/discord.ts",
         "./error-reporting": "./src/error-reporting.ts",
+        "./error-scrub": "./src/error-scrub.ts",
         "./esports": "./src/esports/index.ts",
         "./logger": "./src/logger.ts",
         "./overlay-schema": "./src/esports/overlay-schema.ts",
