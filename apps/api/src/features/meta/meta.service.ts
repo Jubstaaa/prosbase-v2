@@ -201,7 +201,7 @@ async function resolvePlayer({
     const player = await loaders.player(slug)
     if (!player) return notFoundMeta(siteUrl, path)
 
-    const canonicalPath = `/player/${player.slug}${tab ? `/${tab}` : ''}`
+    const canonicalPath = `/player/${encodeURIComponent(player.slug)}${tab ? `/${tab}` : ''}`
     if (player.slug !== slug) return redirectMeta(siteUrl, canonicalPath)
     if (!tab)
         return withPlayerPhoto(
@@ -277,9 +277,9 @@ export async function resolveMeta(
         const staticHit = staticMeta(siteUrl, path)
         if (staticHit) return staticHit
 
-        const [head, slug, tab = null, ...rest] = path
-            .split('/')
-            .filter(Boolean)
+        const segments = decodedSegments(path)
+        if (!segments) return notFoundMeta(siteUrl, path)
+        const [head, slug, tab = null, ...rest] = segments
 
         if (head && !slug)
             return await resolveLegacyPlayer(siteUrl, path, head, loaders)
@@ -293,6 +293,14 @@ export async function resolveMeta(
     } catch (error) {
         log.error({ err: error, path }, `Could not resolve ${path}`)
         return unavailableMeta(siteUrl, path)
+    }
+}
+
+function decodedSegments(path: string): null | string[] {
+    try {
+        return path.split('/').filter(Boolean).map(decodeURIComponent)
+    } catch {
+        return null
     }
 }
 

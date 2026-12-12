@@ -42,27 +42,37 @@ const loaders: MetaLoaders = {
                       slug: 'remix',
                       teamName: 'Fnatic',
                   }
-                : slug === 'nopenta'
+                : slug === 'lóvely'
                   ? {
                         hasSummoners: true,
                         photo: null,
                         realName: null,
-                        role: null,
-                        rosterName: 'NoPenta',
-                        slug: 'nopenta',
+                        role: 'support',
+                        rosterName: 'Lóvely',
+                        slug: 'lóvely',
                         teamName: null,
                     }
-                  : slug === 'pentaonly'
+                  : slug === 'nopenta'
                     ? {
-                          hasSummoners: false,
+                          hasSummoners: true,
                           photo: null,
                           realName: null,
                           role: null,
-                          rosterName: 'PentaOnly',
-                          slug: 'pentaonly',
+                          rosterName: 'NoPenta',
+                          slug: 'nopenta',
                           teamName: null,
                       }
-                    : null
+                    : slug === 'pentaonly'
+                      ? {
+                            hasSummoners: false,
+                            photo: null,
+                            realName: null,
+                            role: null,
+                            rosterName: 'PentaOnly',
+                            slug: 'pentaonly',
+                            teamName: null,
+                        }
+                      : null
         ),
     playerHasPentakills: slug =>
         Promise.resolve(slug === 'remix' || slug === 'pentaonly'),
@@ -141,6 +151,18 @@ describe('resolveMeta', () => {
         expect(
             (await resolveMeta(SITE, '/player/nopenta', loaders)).playerPhoto
         ).toBeUndefined()
+    })
+
+    test('a percent-encoded player path resolves to the decoded slug', async () => {
+        const meta = await resolveMeta(SITE, '/player/l%C3%B3vely', loaders)
+        expect(meta.status).toBeUndefined()
+        expect(meta.h1).toBe('Lóvely — Pro Builds and Stats')
+        expect(meta.canonical).toBe('https://prosbase.com/player/l%C3%B3vely')
+    })
+
+    test('malformed percent-encoding -> 404', async () => {
+        const meta = await resolveMeta(SITE, '/player/%E0%A4%A', loaders)
+        expect(meta.status).toBe(404)
     })
 
     test('unresolved player slug -> 404 noindex', async () => {
