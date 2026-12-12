@@ -3,13 +3,10 @@ use crate::config::ConfigState;
 use crate::error::CommandError;
 use serde::{Deserialize, Serialize};
 
-// Cut by characters: a byte offset can land inside a multi-byte character, and slicing
-// there panics.
 fn preview(body: &str) -> String {
     body.chars().take(200).collect()
 }
 
-// Only the fields the command reads; Helix sends many more.
 #[derive(Deserialize)]
 struct HelixUsers {
     data: Vec<HelixUser>,
@@ -46,8 +43,6 @@ fn broadcaster_id(user_body: &str) -> Result<String, CommandError> {
         })
 }
 
-/// What update_twitch_title takes, as one struct so contract_tests can check the names. The
-/// OAuth token is read from the backend's own config.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct TitleRequest {

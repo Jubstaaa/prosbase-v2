@@ -1,7 +1,3 @@
-//! The active games and overlay state, as `packages/shared/src/overlay.ts` defines them.
-//! The API validates the overlay state with its own schema; these types only have to keep
-//! what the front end sends, which `contract_tests` checks against the front end's fixtures.
-
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -21,7 +17,6 @@ pub(crate) struct ProPlayer {
     pub league_points: Option<i64>,
 }
 
-/// A game from `/api/live/active`, which always sets the region.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct ActiveGame {

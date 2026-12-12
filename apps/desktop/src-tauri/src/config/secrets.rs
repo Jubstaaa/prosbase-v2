@@ -8,7 +8,6 @@ pub trait SecretStore {
     fn delete(&self, key: &str) -> Result<(), String>;
 }
 
-/// Windows Credential Manager on the stream PC, the login Keychain on a Mac.
 pub struct KeyringStore;
 
 impl KeyringStore {

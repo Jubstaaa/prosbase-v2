@@ -55,24 +55,20 @@
     --color-pb-grayhover: #282828;
     --color-pb-green: #4d9a10;
     --color-pb-red: #cd3e3e;
-    /* Red text on the dark surfaces; pb-red is 3.5:1 there. */
     --color-pb-redlight: #f26b6b;
     --color-pb-blue: #1256db;
     --color-pb-purpleprimary: #ad5cff;
     --color-pb-purplehighlight: #ad5cff;
     --color-pb-white: #fafafa;
 
-    /* Semantic Colors */
     --color-brand-400: #bd7dff;
     --color-brand-500: #ad5cff;
     --color-brand-600: #9e49f1;
-    /* Filled backgrounds behind white text: 500 and 600 are under 4.5:1 with white. */
     --color-brand-700: #8b3ce0;
     --color-brand-800: #7e2fd0;
     --color-win: #4d9a10;
     --color-loss: #cd3e3e;
 
-    /* Caption sizes for dense tables, badges and labels. Phones raise them to 12px below. */
     --text-2xs: 0.6875rem;
     --text-3xs: 0.625rem;
 
@@ -129,8 +125,6 @@
     --animate-drop-in: drop-in 200ms ease-out;
 }
 
-/* The desktop tables need 10-11px captions to fit, but on a phone that is too small to read
-   (Lighthouse's legible-font-size check wants 12px) and the mobile layouts have the room. */
 @layer theme {
     @media (width < 40rem) {
         :root {
@@ -140,7 +134,6 @@
     }
 }
 
-/* Custom Utilities */
 @utility container {
     margin-inline: auto;
     padding-inline: 1rem;
@@ -172,8 +165,6 @@
     }
 }
 
-/* iOS Safari zooms into any field whose text is under 16px. Unlayered, so it wins over
-   the text-sm utilities on phones without disabling pinch-zoom. */
 @media (width < 768px) {
     input,
     select,

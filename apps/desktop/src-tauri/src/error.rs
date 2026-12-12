@@ -1,23 +1,16 @@
 use serde::ser::SerializeStruct;
 use serde::{Serialize, Serializer};
 
-/// What a command rejects with. The front end receives `{ kind, message }`: it decides what
-/// to do from `kind` and shows `message`, so wording can change without changing behaviour.
 #[derive(Debug, thiserror::Error, PartialEq)]
 pub(crate) enum CommandError {
-    /// The service rejected the credentials that were sent.
     #[error("{0}")]
     Unauthorized(String),
-    /// The service answered with any other failure status.
     #[error("{message}")]
     Http { status: u16, message: String },
-    /// The request never got an answer.
     #[error("{0}")]
     Network(String),
-    /// The input or the response was not what the command expects.
     #[error("{0}")]
     Invalid(String),
-    /// The operating system, a process, the file system or the credential store failed.
     #[error("{0}")]
     Platform(String),
 }
@@ -47,7 +40,6 @@ impl CommandError {
 
 impl From<reqwest::Error> for CommandError {
     fn from(error: reqwest::Error) -> Self {
-        // A body that arrived but does not decode is a bad response, not a missing one.
         if error.is_decode() {
             Self::Invalid(error.to_string())
         } else {

@@ -3,12 +3,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::{Duration, Instant};
 
-/// Emitted with a message when the game the app launched exits with an error soon after
-/// starting, which the launch command itself cannot see.
 pub(crate) const SPECTATOR_EXITED_EVENT: &str = "spectator-exited";
 
-// Long enough to cover a client that refuses an outdated install or a spectator feed that
-// is not available yet, short enough not to report a stream PC user closing the game.
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 const EARLY_EXIT_WINDOW: Duration = Duration::from_secs(60);
 
@@ -18,14 +14,11 @@ const MACOS_LEAGUE_PROCESS: &str = "LeagueofLegends";
 #[cfg(target_os = "windows")]
 const WINDOWS_LEAGUE_PROCESS: &str = "League of Legends.exe";
 
-/// The game client, relative to the install's Game directory.
 #[cfg(target_os = "windows")]
 const GAME_EXECUTABLE: &str = WINDOWS_LEAGUE_PROCESS;
 #[cfg(not(target_os = "windows"))]
 const GAME_EXECUTABLE: &str = "LeagueofLegends.app/Contents/MacOS/LeagueofLegends";
 
-// Riot names every spectator server after its platform id; the list keeps an unknown
-// platform from being turned into a hostname.
 const SPECTATOR_PLATFORMS: &[&str] = &[
     "euw1", "eun1", "na1", "kr", "br1", "la1", "la2", "oc1", "tr1", "ru", "jp1", "ph2", "sg2",
     "th2", "tw2", "vn2", "me1",
@@ -38,7 +31,6 @@ fn spectator_host(platform_id: &str) -> Option<String> {
         .then(|| format!("spectator.{platform}.lol.pvp.net"))
 }
 
-/// Where to look for the game, and the places that could not be checked.
 #[derive(Default)]
 struct GameSearch {
     candidates: Vec<PathBuf>,
@@ -75,13 +67,10 @@ fn find_game_dir(search: GameSearch) -> Result<PathBuf, CommandError> {
     Err(CommandError::Platform(message))
 }
 
-// The Riot Client registers each install for uninstalling, per user or for the machine, with
-// its folder as InstallLocation. The default folders follow for an install made without it.
 #[cfg(target_os = "windows")]
 fn game_search() -> GameSearch {
     const UNINSTALL_KEY: &str =
         r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Riot Game league_of_legends.live";
-    // HRESULT_FROM_WIN32(ERROR_FILE_NOT_FOUND): no install registered there, the usual case.
     const NOT_FOUND: i32 = 0x8007_0002_u32 as i32;
 
     let mut search = GameSearch::default();
@@ -122,9 +111,6 @@ fn game_search() -> GameSearch {
     }
 }
 
-/// Starts the process and waits for it on its own thread, so it does not stay behind as a
-/// zombie once it closes. An exit with an error within `window` of the start is handed to
-/// `on_early_exit`: the client refusing to run is otherwise invisible to the app.
 fn spawn_watched(
     command: &mut Command,
     window: Duration,
@@ -151,9 +137,6 @@ fn start_game(
     window: Duration,
     on_early_exit: impl FnOnce(String) + Send + 'static,
 ) -> Result<(), CommandError> {
-    // Only -UseRads and -GameBaseDir, as on macOS where spectating works. -SkipBuild is left
-    // out: it suppresses the client's own version check, so an out-of-date install shows a
-    // black screen instead of saying it needs an update.
     spawn_watched(
         Command::new(executable)
             .arg(spectator_arg)
@@ -165,11 +148,9 @@ fn start_game(
         on_early_exit,
     )
     .map(|_| ())
-    // The argument carries the game's encryption key, so it stays out of the message.
     .map_err(|e| CommandError::Platform(format!("Could not start {}: {}", executable.display(), e)))
 }
 
-/// What launch_spectator takes, as one struct so contract_tests can check the names.
 #[derive(Debug, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct SpectateRequest {
@@ -209,7 +190,6 @@ pub(crate) fn launch_spectator(
             EARLY_EXIT_WINDOW,
             move |message| {
                 if let Err(e) = app.emit(SPECTATOR_EXITED_EVENT, &message) {
-                    // No window left to tell; stderr is all there is.
                     eprintln!("{} ({})", message, e);
                 }
             },
@@ -226,9 +206,6 @@ pub(crate) fn launch_spectator(
 #[tauri::command]
 pub(crate) async fn kill_league() -> Result<(), CommandError> {
     tauri::async_runtime::spawn_blocking(|| {
-        // taskkill returns before Windows has finished tearing the process down. A spectator
-        // launched while the previous one still holds its handles starts on top of a
-        // half-dead process and fails to fetch chunks, so wait for it to actually go.
         close_league(
             kill_command,
             league_is_running,
@@ -240,9 +217,6 @@ pub(crate) async fn kill_league() -> Result<(), CommandError> {
     .map_err(|e| CommandError::Platform(e.to_string()))?
 }
 
-/// Runs `kill`, then waits until `is_running` says the game is gone. Nothing to kill is the
-/// usual case, so a kill command that fails only matters when the game is still there: it
-/// is then part of the error, as is a check that cannot tell.
 fn close_league(
     kill: impl FnOnce() -> Result<(), String>,
     mut is_running: impl FnMut() -> Result<bool, String>,
@@ -281,8 +255,6 @@ fn kill_command() -> Result<(), String> {
         .args(["-f", MACOS_LEAGUE_PROCESS])
         .output();
 
-    // The game may have been started by an earlier run of the app, so there is no child
-    // handle to kill it through.
     #[cfg(target_os = "windows")]
     let output = console_command("taskkill")
         .args(["/F", "/IM", WINDOWS_LEAGUE_PROCESS])
@@ -295,7 +267,6 @@ fn kill_command() -> Result<(), String> {
         stderr: Vec::new(),
     });
 
-    // Its exit status only says whether there was a game to kill.
     output.map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -322,7 +293,6 @@ fn league_is_running() -> Result<bool, String> {
             .args(["-f", MACOS_LEAGUE_PROCESS])
             .output()
             .map_err(|e| e.to_string())?;
-        // pgrep exits 1 when nothing matches and higher when it could not look.
         match output.status.code() {
             Some(0) => Ok(true),
             Some(1) => Ok(false),
@@ -334,7 +304,6 @@ fn league_is_running() -> Result<bool, String> {
     Ok(false)
 }
 
-// A console program started from the GUI app would otherwise flash a console window.
 #[cfg(target_os = "windows")]
 fn console_command(program: &str) -> Command {
     use std::os::windows::process::CommandExt;
@@ -466,7 +435,6 @@ mod tests {
     fn a_launched_process_is_reaped_once_it_exits() {
         let (pid, exits) = watch("exit 0", Duration::from_secs(30));
 
-        // A child nobody waits for stays in the process table as a zombie (state Z).
         let deadline = Instant::now() + Duration::from_secs(10);
         while Instant::now() < deadline {
             let listed = Command::new("ps")

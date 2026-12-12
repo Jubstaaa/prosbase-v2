@@ -12,8 +12,6 @@ use std::path::Path;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 use tauri::Manager;
 
-/// The settings the front end shows and edits. The admin token is not one of them: it stays
-/// on this side, and commands that call the API read it from `ConfigState`.
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct Settings {
@@ -22,7 +20,6 @@ pub struct Settings {
     pub twitch_client_id: String,
 }
 
-/// Everything the app keeps. config.json has this shape with the secrets left empty.
 #[derive(Debug, Serialize, Deserialize, Clone, Default, PartialEq)]
 #[serde(default)]
 pub struct AppConfig {
@@ -38,19 +35,13 @@ pub struct LoadedConfig {
     pub warnings: Vec<String>,
 }
 
-/// The config as last loaded or saved, the only copy of the admin token outside the
-/// credential store. Empty until `get_config` has run.
 #[derive(Default)]
 pub struct ConfigState {
     current: Mutex<Option<Session>>,
-    // Held through a whole load or save, so two cannot interleave. The API commands only
-    // take `current`, briefly, and never wait for a credential store prompt.
     saving: Mutex<()>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    // The session is only ever replaced whole, after a save succeeded, so a panic elsewhere
-    // cannot leave it half-written.
     mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
@@ -75,9 +66,6 @@ impl ConfigState {
             .ok_or_else(|| CommandError::Invalid("No Twitch OAuth token is configured".to_string()))
     }
 
-    // Credential store problems come back as warnings rather than errors: the settings are
-    // still usable, and the front end shows the warnings. A config.json that cannot be read
-    // at all fails the load, so nothing is saved over it.
     fn load(&self, path: &Path, store: &impl SecretStore) -> Result<LoadedConfig, CommandError> {
         let _saving = lock(&self.saving);
         let (on_disk, read_warning) =
@@ -103,9 +91,6 @@ impl ConfigState {
         Ok(front_end)
     }
 
-    /// Applies `change` to the current config and saves it: credential store first, then
-    /// config.json, then memory. A step that fails undoes the credential store writes before
-    /// it, so the three never disagree: a login the store refuses leaves the app logged out.
     fn update(
         &self,
         path: &Path,
@@ -122,8 +107,6 @@ impl ConfigState {
         })
     }
 
-    /// Forgets the admin token, also when it could not be read at start: logging out must
-    /// remove it from the store.
     fn logout(&self, path: &Path, store: &impl SecretStore) -> Result<Vec<String>, CommandError> {
         self.save(path, store, |session| {
             session.config.auth_token.clear();
@@ -161,9 +144,6 @@ impl ConfigState {
     }
 }
 
-// The credential store can block on a system prompt (the macOS Keychain asks before
-// letting the app read its items), so every command that touches it runs off the main
-// thread, where it would freeze the window.
 async fn with_config<T: Send + 'static>(
     app: tauri::AppHandle,
     run: impl FnOnce(&ConfigState, &Path) -> Result<T, CommandError> + Send + 'static,
@@ -192,7 +172,6 @@ pub(crate) async fn save_config(
     .await
 }
 
-/// Keeps the token a login returned; the login only counts once it is saved.
 pub(crate) async fn store_admin_token(
     app: tauri::AppHandle,
     token: String,

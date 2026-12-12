@@ -1,11 +1,6 @@
-# The tests run with vitest (`bun run test`), each workspace with its own setup (apps/api stubs its
-# datastores). `bun test` would still pick up the vitest files and run them without that setup,
-# reaching for real datastores, so point it at a guard that explains what to run instead.
 [test]
 root = "scripts/test-guard"
 
 [install]
-# Hold back versions published in the last week; Renovate cannot age lock
-# file maintenance, so Bun enforces it. Own packages are exempt.
 minimumReleaseAge = 604800
 minimumReleaseAgeExcludes = ["@jubstaa/config"]
