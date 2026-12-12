@@ -149,7 +149,6 @@ fn without_a_twitch_token_the_title_cannot_be_updated() {
 #[test]
 fn a_config_json_that_cannot_be_read_fails_the_load() {
     let dir = tempfile::tempdir().unwrap();
-    // A directory where the file should be: it exists but cannot be read as one.
     let path = dir.path().join("config.json");
     std::fs::create_dir(&path).unwrap();
     let state = ConfigState::default();

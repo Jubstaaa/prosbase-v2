@@ -1,51 +1,37 @@
-# dependencies (bun install)
 node_modules
 
-# output
 out
 dist
 build
 .react-router
 *.tgz
 
-# code coverage
 coverage
 *.lcov
 
-# logs
 logs
 _.log
 report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
 
-# dotenv environment variable files
 .env
 .env.*
 !.env.example
 
-# caches
 .eslintcache
 .cache
 *.tsbuildinfo
 
-# IntelliJ based IDEs
 .idea
 
-# Finder (MacOS) folder config
 .DS_Store
 
-# turbo
 .turbo
 
-# generated before every web build (scripts/generate-robots.ts)
 apps/web/public/robots.txt
 
-
-# tauri
 apps/desktop/src-tauri/target
-# tauri-build regenerates the capability schemas on every build
 apps/desktop/src-tauri/gen/schemas
 
-# local tool state
 .playwright-mcp/
 .mcp.json
 .claude

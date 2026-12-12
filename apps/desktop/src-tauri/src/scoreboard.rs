@@ -20,8 +20,6 @@ fn league_is_frontmost() -> bool {
         .unwrap_or(false)
 }
 
-// The synthetic key press goes to whichever window has focus, so it may only be sent
-// once League is confirmed to be that window.
 fn send_key_if_focused(
     league_has_focus: impl FnOnce() -> bool,
     send_key: impl FnOnce() -> Result<(), String>,
@@ -32,8 +30,6 @@ fn send_key_if_focused(
     send_key()
 }
 
-// Sends the "X" key to the League spectator client to cycle the scoreboard
-// between item view and gold view.
 #[tauri::command]
 pub(crate) async fn toggle_scoreboard() -> Result<(), CommandError> {
     tauri::async_runtime::spawn_blocking(send_scoreboard_key)
@@ -54,8 +50,6 @@ fn send_scoreboard_key() -> Result<(), String> {
         FindWindowW, GetForegroundWindow, SetForegroundWindow,
     };
 
-    // Set-1 scan code for the "X" key. Games read raw/DirectInput and ignore
-    // virtual-key-only SendInput events, so we must send the hardware scan code.
     const SCANCODE_X: u16 = 0x2D;
 
     let hwnd = unsafe { FindWindowW(w!("RiotWindowClass"), None) }
@@ -65,8 +59,6 @@ fn send_scoreboard_key() -> Result<(), String> {
 
     send_key_if_focused(
         || unsafe {
-            // Windows often refuses a foreground request from a background process, and
-            // the return value does not say which window ended up in front. Ask instead.
             let _ = SetForegroundWindow(hwnd);
             std::thread::sleep(Duration::from_millis(100));
             GetForegroundWindow() == hwnd

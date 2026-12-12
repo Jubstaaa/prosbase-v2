@@ -1,4 +1,2 @@
-# `bun test` would run the vitest files without src/test/setup.ts and reach for real datastores;
-# point it at the root guard that says to use `bun run test`.
 [test]
 root = "../../scripts/test-guard"

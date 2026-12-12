@@ -1,12 +1,3 @@
-//! The front end parses every command result with a zod schema and sends typed arguments,
-//! both in `src/tauri/commands.ts`. These tests and `src/tauri/contract.test.ts` meet in the
-//! JSON fixtures under `src/tauri/fixtures/`: this side writes the results and must read the
-//! arguments back unchanged, the front end writes the arguments and must parse the results.
-//! A change to either side that the other does not follow fails one of the two suites.
-//!
-//! After a deliberate change, rerun with `UPDATE_CONTRACT_FIXTURES=1` on the side that
-//! changed, then run the other side's tests.
-
 use crate::api::{
     GameStatus, GameTarget, LiveGameData, LiveParticipant, LivePlayer, LoginRequest, Observers,
 };
@@ -33,7 +24,6 @@ fn read_fixture(name: &str) -> Value {
     serde_json::from_str(&text).unwrap_or_else(|e| panic!("{} is not JSON: {}", name, e))
 }
 
-/// A result type: what this side serialises must be what the fixture holds.
 fn assert_writes_fixture<T: Serialize>(name: &str, samples: &T) {
     let actual = serde_json::to_value(samples).unwrap();
     if std::env::var_os("UPDATE_CONTRACT_FIXTURES").is_some() {
@@ -49,8 +39,6 @@ fn assert_writes_fixture<T: Serialize>(name: &str, samples: &T) {
     );
 }
 
-/// An argument type: the fixture the front end wrote must deserialise and serialise back
-/// unchanged, so no field it sends is dropped or renamed on the way.
 fn assert_reads_fixture<T: Serialize + DeserializeOwned>(name: &str) {
     assert_reads::<T>(name, read_fixture(name));
 }
@@ -212,15 +200,12 @@ fn set_overlay_state_argument() {
 
 #[test]
 fn warnings_results() {
-    // admin_login, save_config and logout all answer with the credential store warnings.
     assert_writes_fixture(
         "warnings.json",
         &vec!["Could not remove the Twitch OAuth token from the credential store: denied"],
     );
 }
 
-/// Every command that takes arguments, as the front end calls it: the outer key is the
-/// command's parameter name, which Tauri matches by name.
 #[test]
 fn command_arguments() {
     let fixture = read_fixture("command-arguments.json");

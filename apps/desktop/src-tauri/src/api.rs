@@ -6,17 +6,10 @@ use reqwest::StatusCode;
 use serde::{Deserialize, Serialize};
 use std::time::Duration;
 
-// Hardcoded on purpose. This used to live in config.json, and an old file left over
-// from the beta pointed the app at beta.prosbase.com, which now 301s to the apex — a
-// redirect that drops the auth header and the POST body, so nothing worked.
 const API_URL: &str = "https://prosbase.com";
 
 pub(crate) struct Http(pub(crate) reqwest::Client);
 
-// Commands take their arguments as one struct, so the names the front end sends are these
-// fields and contract_tests can check them; Tauri matches loose parameters by name only.
-
-/// A player's Riot ID and region: what fetch_live_game and check_game_status look up.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct GameTarget {
@@ -41,7 +34,6 @@ pub(crate) struct LoginRequest {
     pub code: Option<String>,
 }
 
-// Only the fields the front end reads; /api/live/check sends many more per participant.
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub(crate) struct LiveGameData {
@@ -57,7 +49,6 @@ pub(crate) struct Observers {
     pub encryption_key: String,
 }
 
-/// A player in the game; `player` is set only for a known pro.
 #[derive(Debug, Serialize, Deserialize)]
 pub(crate) struct LiveParticipant {
     pub player: Option<LivePlayer>,
@@ -70,8 +61,6 @@ pub(crate) struct LivePlayer {
     pub slug: String,
 }
 
-// Each command reads its response through one of these, so the status-to-error mapping can
-// be tested without a server.
 fn ensure_success(
     res: reqwest::Response,
     message: impl FnOnce(StatusCode) -> String,
@@ -84,9 +73,6 @@ fn ensure_success(
     }
 }
 
-// The API answers 404 for a Riot ID it cannot find and null for a player who is not in a
-// game. Any other failure must reach the caller as one: read as "no game", a rate limit or
-// an outage would make a live game look over.
 async fn read_live_game(res: reqwest::Response) -> Result<Option<LiveGameData>, CommandError> {
     if res.status() == StatusCode::NOT_FOUND {
         return Ok(None);
@@ -117,8 +103,6 @@ fn login_error(status: StatusCode) -> String {
     }
 }
 
-// The API's cookie helper percent-encodes the value, so it is decoded whatever the token
-// format; a value that does not decode to UTF-8 is not a token we issued.
 fn admin_token<'a>(
     mut cookies: impl Iterator<Item = reqwest::cookie::Cookie<'a>>,
 ) -> Option<String> {
@@ -127,8 +111,6 @@ fn admin_token<'a>(
     (!token.is_empty()).then(|| token.into_owned())
 }
 
-// The code field is optional on the form because the API only asks for one once a second
-// factor is configured; a blank field must not be sent as an empty code.
 fn login_body(password: &str, code: Option<&str>) -> serde_json::Value {
     match code.map(str::trim).filter(|code| !code.is_empty()) {
         Some(code) => serde_json::json!({ "password": password, "code": code }),
@@ -142,8 +124,6 @@ fn read_login(res: reqwest::Response) -> Result<String, CommandError> {
         .ok_or_else(|| CommandError::Invalid("Could not extract auth token".to_string()))
 }
 
-/// Logs in and keeps the token on this side; the front end only learns that it worked, and
-/// any credential store warnings.
 #[tauri::command]
 pub(crate) async fn admin_login(
     app: tauri::AppHandle,
@@ -432,7 +412,6 @@ mod tests {
         assert_eq!(read(response(200, "[]")).map(|games| games.len()), Ok(0));
     }
 
-    // Shaped like what the API's active-games service sends, extra fields and nulls included.
     const RECORDED_ACTIVE_GAMES: &str = r#"[{
         "gameId": 7412345678, "platformId": "KR", "encryptionKey": "c2VjcmV0",
         "gameStartTime": 1763700000000, "gameLength": 612, "region": "kr",
@@ -443,7 +422,6 @@ mod tests {
         }]
     }]"#;
 
-    // Shaped like /api/live/check: Riot's spectator game with the known players joined in.
     const RECORDED_LIVE_GAME: &str = r#"{
         "gameId": 7412345678, "mapId": 11, "gameMode": "CLASSIC", "gameType": "MATCHED",
         "gameQueueConfigId": 420, "platformId": "KR", "gameStartTime": 1763700000000,

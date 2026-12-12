@@ -9,15 +9,10 @@ pub(super) fn config_path(app: &tauri::AppHandle) -> Result<PathBuf, String> {
         .path()
         .app_data_dir()
         .map_err(|e| format!("No app data directory: {}", e))?;
-    // Reading needs no directory, and a missing one fails the next save with its own error.
     fs::create_dir_all(&dir).ok();
     Ok(dir.join("config.json"))
 }
 
-/// Reads config.json. A file that cannot be read at all (locked, no permission) is an
-/// error, so nothing is saved over it. A file that reads but is not a config is copied aside
-/// instead, since the next save overwrites it, and the warning says why the settings are
-/// empty.
 pub(super) fn read_config_file(path: &Path) -> Result<(AppConfig, Option<String>), String> {
     let data = match fs::read_to_string(path) {
         Ok(data) => data,
@@ -45,9 +40,6 @@ pub(super) fn read_config_file(path: &Path) -> Result<(AppConfig, Option<String>
     }
 }
 
-// Written to a temporary file next to config.json and renamed over it, so a crash or a full
-// disk mid-write leaves the previous file instead of a truncated one. The temporary file is
-// created owner-only (0600 on Unix) and keeps that mode through the rename.
 pub(super) fn write_config_file(path: &Path, config: &AppConfig) -> Result<(), String> {
     let data = serde_json::to_string_pretty(config).map_err(|e| e.to_string())?;
     let dir = path
